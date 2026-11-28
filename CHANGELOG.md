@@ -120,9 +120,22 @@ says what the release does rather than what changed since them.
   the thousands grouping, a day-first order, and for a price (`money=True`) a
   currency code — so a module's own import door reads a sheet the way every
   other door does.
+- An instance can publish `/.well-known/security.txt` (RFC 9116). The image
+  ships none, because the address belongs to whoever runs the instance: put a
+  file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
+  `text/plain; charset=utf-8` from the next request. An instance that provides
+  none answers 404 there instead of the application start page, and `git pull`
+  leaves the operator's file alone.
 
 ### Fixed
 
+- A request that names another stack or a backup of a file — `/wp-admin`,
+  `/config.php`, `/config.php~`, `/backup.old`, anything under `/vendor/` —
+  is answered by the Web server with a plain 404 instead of the application
+  start page with a 200, so a scanner no longer reports the instance as
+  running WordPress or PHP. A label or document code that reads like one of
+  those (`RACK-7.OLD`, `PALLET~`) still opens the scan screen at the address
+  its QR prints.
 - A partner's detail sheet shows notes with their line breaks, so the contact
   people a partner import writes there are a line each.
 - A code scanned while the one before it is still being looked up is no longer
