@@ -14,8 +14,13 @@ import { ReceiveLineHeld } from "./ReceiveLineHeld";
 import { ReceiveLineProduct } from "./ReceiveLineProduct";
 import { withModuleValues } from "@/modules/warehouse/components/documentFormShared";
 import {
+  refusedFields,
+  type RowRefusal,
+} from "@/modules/warehouse/hooks/useRowRefusals";
+import {
   draftLineView,
   isHeld,
+  typedAmount,
   type ReceiveDraftLine,
   type RowPatch,
 } from "./receiveDraft";
@@ -35,6 +40,8 @@ interface Props {
   shortLine: boolean;
   /** The server refused the receipt until this row carries an expiry date. */
   needsExpiry: boolean;
+  /** The values of this row the server refused, for their fields to wear. */
+  refusal?: RowRefusal;
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;
@@ -54,6 +61,7 @@ export function ReceiveLineRow({
   focusLineKey,
   shortLine,
   needsExpiry,
+  refusal,
   onFocusHandled,
   onUpdate,
   onRemove,
@@ -79,6 +87,18 @@ export function ReceiveLineRow({
     if (needsExpiry) setDetailsOpen(true);
   }, [needsExpiry]);
 
+  const refused = refusedFields(refusal, line);
+  const heldRefused = refused.heldQuantity.error;
+  const lotRefused = refused.batchNumber.error;
+  // A refused value shows in the same pass that marks it, and its panel stays
+  // open while the reader corrects it.
+  useEffect(() => {
+    if (heldRefused) setHeldOpen(true);
+    if (lotRefused) setDetailsOpen(true);
+  }, [heldRefused, lotRefused]);
+  const showHeld = heldOpen || Boolean(heldRefused);
+  const showDetails = detailsOpen || Boolean(lotRefused);
+
   useEffect(() => {
     if (focusLineKey !== line.key) return;
     quantityRef.current?.focus();
@@ -86,7 +106,7 @@ export function ReceiveLineRow({
     onFocusHandled();
   }, [focusLineKey, line.key, onFocusHandled]);
 
-  const quantity = Number(line.quantity);
+  const quantity = typedAmount(line.quantity);
   const quantityInvalid = !Number.isFinite(quantity) || quantity <= 0;
   const expiryMissing = needsExpiry && !line.expiryDate;
 
@@ -114,7 +134,7 @@ export function ReceiveLineRow({
               variant="ghost"
               size="inline"
               className="self-start text-xs text-on-primary hover:bg-transparent hover:underline"
-              aria-expanded={detailsOpen}
+              aria-expanded={showDetails}
               onClick={() => setDetailsOpen((open) => !open)}
             >
               {t("receive.lotAndExpiry")}
@@ -124,7 +144,7 @@ export function ReceiveLineRow({
               variant="ghost"
               size="inline"
               className="self-start text-xs text-on-primary hover:bg-transparent hover:underline"
-              aria-expanded={heldOpen}
+              aria-expanded={showHeld}
               onClick={() => setHeldOpen((open) => !open)}
             >
               {t("receive.damagedOrOnHold")}
@@ -139,13 +159,16 @@ export function ReceiveLineRow({
           </div>
         </td>
         <td className="px-2 py-2.5">
-          <div className="flex w-32 items-center gap-1.5">
+          <div className="flex w-32 items-start gap-1.5">
             <Input
               ref={quantityRef}
               type="text"
               inputMode="decimal"
               aria-label={t("receive.quantityLabel", { product: line.name })}
-              aria-invalid={quantityInvalid || undefined}
+              aria-invalid={
+                quantityInvalid || Boolean(refused.quantity.error) || undefined
+              }
+              {...refused.quantity}
               value={line.quantity}
               disabled={!canWrite}
               onChange={(event) =>
@@ -159,7 +182,7 @@ export function ReceiveLineRow({
               wrapperClassName="w-20"
               className="text-right tabular-nums"
             />
-            <span className="text-xs text-on-secondary">
+            <span className="flex h-11 items-center text-xs text-on-secondary md:h-10">
               {unitLabel(t, line.uomSymbol)}
             </span>
           </div>
@@ -185,12 +208,13 @@ export function ReceiveLineRow({
         </td>
         {showPrices && (
           <td className="px-2 py-2.5">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-start gap-1.5">
               <Input
                 type="text"
                 inputMode="decimal"
                 aria-label={t("receive.unitPriceLabel", { product: line.name })}
                 value={line.unitPrice}
+                {...refused.unitPrice}
                 disabled={!canWrite}
                 onChange={(event) =>
                   onUpdate(line.key, { unitPrice: event.target.value })
@@ -204,6 +228,7 @@ export function ReceiveLineRow({
                   inputMode="decimal"
                   aria-label={t("receive.vatLabel", { product: line.name })}
                   value={line.taxRate}
+                  {...refused.taxRate}
                   disabled={!canWrite}
                   onChange={(event) =>
                     onUpdate(line.key, { taxRate: event.target.value })
@@ -228,24 +253,26 @@ export function ReceiveLineRow({
           </Button>
         </td>
       </tr>
-      {heldOpen && (
+      {showHeld && (
         <tr className="border-t border-border/60 bg-surface-inset/40">
           <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
             <ReceiveLineHeld
               line={line}
               canWrite={canWrite}
+              refused={refused.heldQuantity}
               onUpdate={onUpdate}
             />
           </td>
         </tr>
       )}
-      {detailsOpen && (
+      {showDetails && (
         <tr className="border-t border-border/60 bg-surface-inset/40">
           <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
             <div className="flex flex-wrap items-end gap-3">
               <Input
                 label={t("receive.lot")}
                 value={line.batchNumber}
+                {...refused.batchNumber}
                 disabled={!canWrite}
                 onChange={(event) =>
                   onUpdate(line.key, { batchNumber: event.target.value })

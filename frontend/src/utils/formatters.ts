@@ -642,6 +642,21 @@ export function formatNumberLocale(
   }).format(n);
 }
 
+/**
+ * A number as typed into a text box, spelled the way the API reads one.
+ *
+ * In a language that writes a decimal comma, "12,5" is sent as "12.5".
+ * Elsewhere the text goes as typed: "1,250" is more than a thousand there, and
+ * turning its comma into a point would record 1.25 without a word.
+ */
+export function typedDecimal(text: string, locale?: string): string {
+  const written = text.trim();
+  const sample = new Intl.NumberFormat(
+    locale ?? i18next.language ?? "en",
+  ).format(1.5);
+  return sample.includes(",") ? written.replace(",", ".") : written;
+}
+
 /** How many decimals a percent keeps before a too-small value widens it. */
 const MAX_PERCENT_DECIMALS = 4;
 

@@ -3,11 +3,18 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DOCUMENT_HELD_CODES } from "@/modules/warehouse/discrepancyCodes";
-import type { ReceiveDraftLine, RowPatch } from "./receiveDraft";
+import type { refusedFields } from "@/modules/warehouse/hooks/useRowRefusals";
+import {
+  typedAmount,
+  type ReceiveDraftLine,
+  type RowPatch,
+} from "./receiveDraft";
 
 interface Props {
   line: ReceiveDraftLine;
   canWrite: boolean;
+  /** The server's refusal of the held quantity, as the field wears it. */
+  refused: ReturnType<typeof refusedFields>["heldQuantity"];
   onUpdate: (key: string, patch: RowPatch) => void;
 }
 
@@ -17,10 +24,9 @@ interface Props {
  * counts it as delivered; the rest of the count is ordinary stock. Counting 20
  * and holding 2 is one row, not a row of 18 and a row of 2 for the same goods.
  */
-export function ReceiveLineHeld({ line, canWrite, onUpdate }: Props) {
+export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
   const { t } = useTranslation("warehouse");
-  const held = Number(line.heldQuantity);
-  const tooMany = held > Number(line.quantity);
+  const tooMany = typedAmount(line.heldQuantity) > typedAmount(line.quantity);
 
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -30,7 +36,8 @@ export function ReceiveLineHeld({ line, canWrite, onUpdate }: Props) {
         label={t("receive.heldQuantity")}
         aria-label={t("receive.heldQuantityLabel", { product: line.name })}
         description={t("receive.heldHint")}
-        aria-invalid={tooMany || undefined}
+        aria-invalid={tooMany || Boolean(refused.error) || undefined}
+        {...refused}
         value={line.heldQuantity}
         disabled={!canWrite}
         onChange={(event) =>
