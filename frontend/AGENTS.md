@@ -54,11 +54,7 @@ own vocabulary, not a schema in different words. They carry no schema name, so
 neither check sees them. When one *does* collide with a schema's name, rename
 it; do not put a frontend shape under a wire name to keep the gate quiet.
 
-**Mock data is typed.** A test builds a response with the factories in
-`src/test/factories/` rather than casting a partial object: `npm run
-check:test-casts` (part of `make check-frontend`) refuses a new `as unknown
-as`, `as any` or `as never` in test code. A test does not sleep either; what
-to wait for instead is named in `src/test/time.ts`.
+**Tests:** mock data and waiting follow [`TESTING.md`](TESTING.md).
 
 **Quantities and money follow `docs/TECHNICAL_DECISIONS.md` §18.** A stock
 quantity or an amount of money crosses the API as a string, never a JSON
