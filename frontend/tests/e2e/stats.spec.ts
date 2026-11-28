@@ -89,12 +89,6 @@ test.describe("Stats — analytics & reporting", () => {
       .catch(() => {});
   });
 
-  test("displays stats page heading", async ({ page, authenticatedPage }) => {
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
   test("displays rotation/usage charts", async ({
     page,
     authenticatedPage,

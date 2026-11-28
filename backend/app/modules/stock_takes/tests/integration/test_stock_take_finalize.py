@@ -95,8 +95,13 @@ class TestFinalizeTraceability:
         test_items_batch: list[Item],
         test_user: User,
     ) -> None:
-        """Finalize without applying adjustments must not create adjustment history."""
+        """A count with differences closes without touching the stock when told so.
+
+        Every row is counted three over its record, so the close has something
+        it could post; asked not to, it completes and the records keep theirs.
+        """
         org_id = test_items_batch[0].storage_location.organization_id
+        recorded = {item.id: item.quantity for item in test_items_batch}
 
         stock_take = StockTake(
             user_id=test_user.id,
@@ -114,7 +119,7 @@ class TestFinalizeTraceability:
                 item_id=item.id,
                 item_name=item.name,
                 system_quantity=item.quantity,
-                counted_quantity=item.quantity,
+                counted_quantity=item.quantity + 3,
             )
             db_session.add(stock_take_item)
 
@@ -126,7 +131,13 @@ class TestFinalizeTraceability:
             json={'apply_adjustments': False},
         )
 
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_200_OK, response.text
+        db_session.expire_all()
+        db_session.refresh(stock_take)
+        assert stock_take.status == StockTakeStatus.COMPLETED
+        for item in test_items_batch:
+            db_session.refresh(item)
+            assert item.quantity == recorded[item.id]
 
         # Count history entries after
         after_count = (

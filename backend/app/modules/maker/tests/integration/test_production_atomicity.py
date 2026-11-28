@@ -211,6 +211,64 @@ class TestProductionAtomicity:
         )
         assert new_items == []
 
+    def test_one_short_ingredient_leaves_the_ones_in_stock_on_the_shelf(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A run refused for one ingredient takes nothing of the others.
+
+        Sugar is on the shelf in full, cocoa is short: the refusal names the
+        shortage, the sugar stays where it was and the run keeps no lines.
+        """
+        sugar = _template(db_session, mk_org, name='Sugar')
+        cocoa = _template(db_session, mk_org, name='Cocoa')
+        output = _template(db_session, mk_org, name='Fudge')
+        _bom_line(db_session, mk_org, parent_id=output.id, child_id=sugar.id, qty='2.0')
+        _bom_line(db_session, mk_org, parent_id=output.id, child_id=cocoa.id, qty='5.0')
+        sugar_shelf = _quant(
+            client, mk_auth_headers, db_session, sugar, mk_input_loc.id, '10.000'
+        )
+        _quant(client, mk_auth_headers, db_session, cocoa, mk_input_loc.id, '3.000')
+        sugar_before = sugar_shelf.quantity
+
+        create_resp = client.post(
+            '/api/v1/maker/production/orders',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(output.id),
+                'planned_qty': '1.000',
+                'output_location_id': str(mk_output_loc.id),
+                'confirm_shortage': True,
+            },
+        )
+        assert create_resp.status_code == 201, create_resp.text
+        order_id = create_resp.json()['id']
+
+        complete_resp = client.post(
+            f'/api/v1/maker/production/orders/{order_id}/complete',
+            headers=mk_auth_headers,
+        )
+
+        assert complete_resp.status_code == 422, complete_resp.text
+        shortages = complete_resp.json()['detail']['shortages']
+        assert [s['child_template_id'] for s in shortages] == [str(cocoa.id)]
+        db_session.expire_all()
+        assert (
+            db_session.execute(
+                select(ShelfRow).where(ShelfRow.id == sugar_shelf.id)
+            ).scalar_one()
+        ).quantity == sugar_before
+        order = client.get(
+            f'/api/v1/maker/production/orders/{order_id}', headers=mk_auth_headers
+        ).json()
+        assert order['status'] == 'DRAFT'
+        assert order['lines'] == []
+
     def test_cancel_draft_order_succeeds(
         self,
         client: TestClient,

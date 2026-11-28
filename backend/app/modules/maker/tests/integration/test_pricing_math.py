@@ -327,7 +327,7 @@ class TestPricingEndpoint:
         )
         assert response.status_code == 200, response.text
         body = response.json()
-        assert Decimal(body['target_margin_pct']) == pricing.DEFAULT_MARGIN_PCT
+        assert Decimal(body['target_margin_pct']) == Decimal('30')
         assert body['is_default'] is True
 
     def test_set_and_get_margin_persists(
@@ -345,6 +345,9 @@ class TestPricingEndpoint:
             json={'target_margin_pct': '42'},
         )
         assert put_response.status_code == 200, put_response.text
+        saved = put_response.json()
+        assert Decimal(saved['target_margin_pct']) == Decimal('42')
+        assert saved['is_default'] is False
 
         get_response = client.get(
             self.URL_MARGIN.format(template_id=parent.id),
@@ -352,6 +355,31 @@ class TestPricingEndpoint:
         )
         body = get_response.json()
         assert Decimal(body['target_margin_pct']) == Decimal('42')
+        assert body['is_default'] is False
+
+    def test_a_margin_of_zero_is_kept(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """Zero is a price at cost, not an absent margin: it is kept as set."""
+        parent = _make_template(db_session, mk_org, name='AtCost')
+
+        put_response = client.put(
+            self.URL_MARGIN.format(template_id=parent.id),
+            headers=mk_auth_headers,
+            json={'target_margin_pct': '0'},
+        )
+        assert put_response.status_code == 200, put_response.text
+        assert Decimal(put_response.json()['target_margin_pct']) == 0
+
+        body = client.get(
+            self.URL_MARGIN.format(template_id=parent.id),
+            headers=mk_auth_headers,
+        ).json()
+        assert Decimal(body['target_margin_pct']) == 0
         assert body['is_default'] is False
 
     def test_set_margin_at_100_rejected(

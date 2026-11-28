@@ -1486,6 +1486,7 @@ class TestRecipePickingSession:
         assert r.status_code == 201
         data = r.json()
         assert 'picking_session_id' in data
+        assert data['recipe_name'] == 'Makaron z sosem'
         assert data['servings'] == 2
         assert len(data['items_to_pick']) == 1
         assert data['items_to_pick'][0]['status'] == 'pending'

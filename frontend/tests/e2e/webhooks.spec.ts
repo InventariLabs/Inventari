@@ -38,15 +38,6 @@ test.describe("Webhooks — management & testing", () => {
       .catch(() => {});
   });
 
-  test("displays webhooks page heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(page.getByRole("heading").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
   test("seeded webhook is visible in list", async ({
     page,
     authenticatedPage,

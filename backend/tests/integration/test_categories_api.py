@@ -995,6 +995,8 @@ class TestCategoryDelete:
         )
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
+        listed = await real_async_client.get('/api/v1/categories', headers=headers)
+        assert str(category.id) not in {row['id'] for row in listed.json()['items']}
 
     def test_delete_category_not_found(self, client, auth_headers):
         """Tests deleting non-existent category."""

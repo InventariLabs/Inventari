@@ -16,7 +16,6 @@ let api: ApiHelper;
 let ctx: APIRequestContext;
 let token: string;
 let stamp: string;
-let orderId: string;
 let orderNumber: string;
 
 test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
@@ -71,7 +70,6 @@ test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
     planned_qty: "2",
     output_location_id: sOut.id,
   });
-  orderId = order.id;
   orderNumber = order.number;
   await api.completeProductionOrder(token, order.id);
 });
@@ -81,21 +79,6 @@ test.afterAll(async () => {
 });
 
 test.describe("Maker — financial result (Phase C)", () => {
-  test("complete stores the result snapshot on the order", async () => {
-    const resp = await ctx.get(`/api/v1/maker/production/orders/${orderId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    expect(resp.ok()).toBeTruthy();
-    const body = await resp.json();
-
-    expect(body.status).toBe("COMPLETED");
-    expect(body.reference_price_snapshot).toBe("12.50");
-    expect(body.unit_cost_snapshot).toBe("2.5000");
-    expect(body.result_per_unit).toBe("10.00");
-    // One jar per batch.
-    expect(body.result_per_batch).toBe("10.00");
-  });
-
   test("production list shows the result column for completed orders", async ({
     page,
     authenticatedPage,

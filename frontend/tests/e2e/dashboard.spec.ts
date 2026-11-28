@@ -14,7 +14,7 @@ test.describe("Dashboard — overview & widgets", () => {
       .catch(() => {});
   });
 
-  test("dashboard page loads after login", async ({
+  test("greets the user and displays module navigation cards", async ({
     page,
     authenticatedPage,
   }) => {
@@ -23,12 +23,6 @@ test.describe("Dashboard — overview & widgets", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /^Welcome, / }),
     ).toBeVisible({ timeout: 10000 });
-  });
-
-  test("displays module navigation cards", async ({
-    page,
-    authenticatedPage,
-  }) => {
     await expect(page.locator("#launcher-modules-heading")).toBeAttached({
       timeout: 10000,
     });
