@@ -22,8 +22,8 @@ export interface RowRefusal {
 
 /**
  * What each field of a row wears for the server's refusal: the sentence, and
- * the mark the focus looks for. Both go once the value is no longer the one
- * that was refused.
+ * the mark the focus looks for. A field wears both only while it holds the
+ * value that was refused.
  */
 export function refusedFields(
   refusal: RowRefusal | undefined,
