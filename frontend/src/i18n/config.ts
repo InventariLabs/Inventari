@@ -163,6 +163,10 @@ export async function initI18n(): Promise<typeof i18n> {
     .init({
       lng: lang,
       fallbackLng: "en",
+      // A catalog may leave a label empty on purpose — the kind of a putaway
+      // rule on a product — and empty is then the translation. Read as missing,
+      // it renders the key.
+      returnEmptyString: true,
       defaultNS: "common",
       ns: [...NAMESPACES],
       preload: [lang],
