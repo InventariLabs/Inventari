@@ -236,7 +236,7 @@ const closed = {
   overproduced: false,
   total_cost: "12.50",
   output_uom_symbol: "pcs",
-  created_at: "2026-11-28T10:00:00Z",
+  created_at: "2026-01-15T10:00:00Z",
   lines: [],
   from_ingredients: {
     method: "WEIGHT",
@@ -312,7 +312,7 @@ describe("the recipe's yields", () => {
         {
           order_id: "ord-1",
           number: "PR/2026/0001",
-          day: "2026-11-28",
+          day: "2026-01-15",
           batches: "1",
           actual_qty: "6",
           yield_qty: "6.0000",

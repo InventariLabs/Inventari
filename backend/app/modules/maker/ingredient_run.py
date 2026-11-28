@@ -392,8 +392,12 @@ async def estimate(
             batch_g = sum((w or Decimal('0') for _e, w, _g in weights), Decimal('0'))
             in_g = sum((g or Decimal('0') for _e, _w, g in weights), Decimal('0'))
             batches = in_g / batch_g
-            read.batch_weight_g = quantise(batch_g, 2)
-            read.weight_in_g = quantise(in_g, 2)
+            read = read.model_copy(
+                update={
+                    'batch_weight_g': quantise(batch_g, 2),
+                    'weight_in_g': quantise(in_g, 2),
+                }
+            )
     else:
         read.skipped = [
             each.name for each in lines if put_in[each.line.child_template_id] <= 0
@@ -406,8 +410,12 @@ async def estimate(
             ),
             key=lambda pair: pair[0],
         )
-        read.limiting_template_id = limiting.line.child_template_id
-        read.limiting_name = limiting.name
+        read = read.model_copy(
+            update={
+                'limiting_template_id': limiting.line.child_template_id,
+                'limiting_name': limiting.name,
+            }
+        )
 
     if batches is None:
         return Estimate(read, stated)
@@ -587,11 +595,15 @@ async def run_read(
     if order.actual_qty is None:
         return read
     lost = (order.planned_qty - order.actual_qty) / order.planned_qty
-    read.batch_yield_qty = quantise(order.actual_qty / batches, 4)
-    read.loss_percent = quantise(lost * Decimal('100'), 1)
-    if order.total_cost:
-        read.loss_cost = quantise(order.total_cost * lost, 2)
-    return read
+    return read.model_copy(
+        update={
+            'batch_yield_qty': quantise(order.actual_qty / batches, 4),
+            'loss_percent': quantise(lost * Decimal('100'), 1),
+            'loss_cost': (
+                quantise(order.total_cost * lost, 2) if order.total_cost else None
+            ),
+        }
+    )
 
 
 async def recipe_yields(
