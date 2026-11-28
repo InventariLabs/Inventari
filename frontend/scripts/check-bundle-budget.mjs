@@ -723,6 +723,17 @@ const dist = join(root, "dist");
  * reading plus a step of five, to 705, 650, 675 and 685. Merged with the
  * development line at 7907aca735, the same screens measure 701.2, 647.4,
  * 672.7 and 680.6, still inside those.
+ *
+ * Re-measured 2026-11-28 on the move to i18next 27.2.3 and react-i18next
+ * 18.0.3: the development line at e4dca0fcb3 measures initial 194.6, app first
+ * paint 415.4 and receive 493.4 KiB gz, the same tree with the new libraries
+ * 196.3, 417.1 and 495.1. Every screen pays the same 1.7: i18next 27 alone
+ * (beside react-i18next 17) adds 2.1 to the entry and react-i18next 18 takes
+ * 0.4 back. It is library code, not an import that walked into the startup
+ * path. That one phone budget moves a step of five, to 500; the others stand
+ * under theirs (app first paint 417.1 of 420, login 422.1 of 425, launcher
+ * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
+ * products 682.5 of 685).
  */
 const BUDGETS = {
   initial: 245,
