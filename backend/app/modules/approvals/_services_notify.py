@@ -246,8 +246,8 @@ async def clear_settled_notices(
 ) -> None:
     """Mark a settled request's unread notices read.
 
-    A request that was decided, withdrawn or released no longer waits for
-    anybody, and the bell must stop counting a decision nobody can take. Call
+    A request that was decided, withdrawn or released waits for
+    nobody, and the bell must stop counting a decision nobody can take. Call
     it before the outcome notices are written: they report the end of the
     request and stay unread.
     """

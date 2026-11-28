@@ -364,7 +364,7 @@ def differs_from_builtin(
     template: DocumentTemplate,
     built_ins: list[tuple[str, str, str]],
 ) -> bool:
-    """Whether the copy's body is no longer the built-in's, byte for byte.
+    """Whether the copy's body differs from the built-in's, byte for byte.
 
     A comparison of content, not of versions: a copy nobody touched while the
     built-in moved on differs too, and resetting it is exactly what brings it

@@ -1,7 +1,7 @@
 """A scanning session nobody is working in stops holding its document.
 
-Closing the picking or receiving sheet releases the session, so whoever closed it
-no longer holds the document: completion and cancellation stay open. A worker
+Closing the picking or receiving sheet releases the session, and with it the
+closer's hold on the document: completion and cancellation stay open. A worker
 who walked away from the sheet blocks nobody.
 
 A session is released when its holder closes the sheet (``paused``), or when
@@ -52,7 +52,7 @@ async def idle_minutes_async(db: AsyncSession, org_id: UUID) -> int:
 
 
 async def session_released_async(db: AsyncSession, session: WmsPickSession) -> bool:
-    """Whether an open session holds its document no longer."""
+    """Whether an open session has let go of its document."""
     if session.status == 'paused':
         return True
     if session.status != 'active':

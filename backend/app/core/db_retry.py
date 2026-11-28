@@ -10,7 +10,7 @@ every RPC up to five times on exactly these two codes; this is the same
 net under the paths the locks do not cover.
 
 The retry is a pure ASGI middleware, not a route wrapper, because the
-route tree is no longer walkable: since FastAPI 0.141 an
+route tree cannot be walked: from FastAPI 0.141 on, an
 ``include_router`` parks a lazy ``_IncludedRouter`` in the parent and
 materialises its own route copies at match time, so touching the
 original route objects covers nothing that was included. The middleware

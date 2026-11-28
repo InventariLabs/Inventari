@@ -67,7 +67,7 @@ async def resolve_scanned_item_by_barcode(
     found = await core_api.items.find_by_barcode_async(db, org_id, barcode)
     if found:
         item = await lock_record_for_pick(db, org_id, found.id)
-        # A record emptied while its lock was waited for no longer answers to
+        # A record emptied while its lock was waited for does not answer to
         # the barcode.
         if item and item.quantity and item.quantity > 0:
             return item

@@ -221,8 +221,8 @@ class AiConnectionService:
         else:
             verdict = 'contract_failed'
 
-        # The probe's verdict belongs on the row, not only in the toast that
-        # shows it once. A connection whose vision test failed keeps no VISION
+        # The probe's verdict belongs on the row, not only in a toast that
+        # disappears. A connection whose vision test failed keeps no VISION
         # badge and is not a candidate for reading photographs, and the row says
         # the model was asked and did not manage. A draft has no row to write to.
         if connection_id is not None and contract['checked']:

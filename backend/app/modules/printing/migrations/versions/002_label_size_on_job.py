@@ -1,6 +1,6 @@
 """printing module — the label size moves from the printer to the print job.
 
-A printer no longer has a media profile or a label size: the server draws
+A printer has no media profile or label size: the server draws
 one label file for every printer, at the size the person chose, and the
 print agent fits it to its own printer. ``print_agents`` loses ``media``,
 ``width_mm`` and ``height_mm``; ``print_jobs`` gains ``width_mm`` and

@@ -32,7 +32,7 @@ class RecipeNutrition(BaseModel):
     recipe_id: UUID
     servings: int
     #: The ratio these figures were multiplied by — the truth behind the
-    #: rounded ``servings``, which one int can no longer carry.
+    #: rounded ``servings``, which one int cannot carry.
     scale: float
     per_serving: NutritionSummary
     total: NutritionSummary

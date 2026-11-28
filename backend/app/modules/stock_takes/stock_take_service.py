@@ -116,7 +116,7 @@ async def _the_shelf_today(
     The count claims the location and its descendants, so the shelf is the
     tree below it, and the row of an item that has left that tree is simply
     not in here. That is the answer to a third question too: a row whose item
-    is no longer standing where it was counted is not the shelf's to settle.
+    has moved from where it was counted is not the shelf's to settle.
     """
     tree_ids, _family_ids, _paths = await get_storage_tree(
         db, organization_id, stock_take.storage_location_id
@@ -137,7 +137,7 @@ async def _rows_whose_stock_moved(
     items: list[StockTakeItem],
     standing: dict[UUID, ItemDTO],
 ) -> list[dict[str, Any]]:
-    """Counted rows whose system quantity is no longer what the system holds.
+    """Counted rows whose system quantity differs from what the system holds.
 
     The snapshot is frozen when the count is created and the posting writes an
     absolute quantity, so a movement made in between — a delivery received, a
@@ -278,7 +278,7 @@ def _shelf_postings(
     there to show it, not the count to hide it.
 
     The difference between the two numbers is the shelf's loss, and the
-    holds that no longer have stock behind it give way to that, before any
+    holds left without stock behind them give way to that, before any
     record moves.
 
     A shelf with no counted row on it is not touched at all: nobody looked
@@ -933,8 +933,8 @@ async def _refuse_a_count_that_cannot_be_posted(
         )
 
     # Before any of the questions about the differences: are they still
-    # differences? A row counted against a quantity the shelf no longer
-    # has is a statement about a state that has passed, and asking
+    # differences? A row counted against a quantity the shelf has moved
+    # away from is a statement about a state that has passed, and asking
     # whether it was explained or whether it is inside the tolerance
     # asks the wrong thing about the wrong number. The shelf read here
     # is the one the posting settles the shelf on, further down.
@@ -1059,7 +1059,7 @@ async def finalize_stock_take(
 
         # What every shelf this count touched has to hold, worked out before
         # anything is written: the difference is settled on those numbers,
-        # and the holds that no longer have stock behind them give way first.
+        # and the holds left without stock behind them give way first.
         postings = _shelf_postings(items, standing)
         # Every group this count settles is locked first, in one order: the
         # anchors those groups stand on, before the first write. The record
@@ -1124,7 +1124,7 @@ async def finalize_stock_take(
             # must not eat into another document's claim. The release above
             # is the shelf's, the way the holds are, and it runs before
             # these writes: a shelf counted down has to stop promising what
-            # it no longer holds before its own records say so.
+            # it does not hold before its own records say so.
             #
             # Why the shelf disagreed with the records travels with the
             # correction. Kept only on the count, it answered the question

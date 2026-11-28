@@ -20,8 +20,8 @@ Two findings, both blocking:
 
 - a ``pytest.skip()`` call in a test that has no entry — make the test assert
   its precondition, or register the reason;
-- an entry whose test no longer skips — the list may not describe code that
-  is gone, or it becomes the next thing nobody reads.
+- an entry whose test runs without skipping — the list may not describe
+  code that is gone, or it becomes the next thing nobody reads.
 
 Registered skips come out as ``::notice``. Fixtures and helpers outside test
 functions are not scanned: a fixture that skips says so to every test that

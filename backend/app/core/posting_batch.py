@@ -188,7 +188,7 @@ def _take_back_a_savepoints_rows(
 ) -> None:
     batch: PostingBatch | None = session.info.get(_KEY)
     if batch is not None:
-        # Rolled back objects no longer say what the database holds.
+        # Rolled back objects do not say what the database holds.
         batch.open_layers.clear()
     if batch is not None and previous_transaction.parent is None:
         # The caller's own transaction went back: every row the block held was

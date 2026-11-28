@@ -51,7 +51,7 @@ from app.models.uom import Uom
 from app.services.storage._queries import descendant_ids_async
 
 # Rendered into the statement, never bound. asyncpg prepares every statement,
-# and after five runs Postgres may plan it once for any parameters: a bound
+# and after five runs Postgres may plan it generically: a bound
 # ``0`` or ``LIMIT`` is then a number it does not know, it guesses how many
 # records hold stock and how many rows the page wants, and it sorts every
 # anchor of the organization to print fifty rows (1.9-2.8x today's page on

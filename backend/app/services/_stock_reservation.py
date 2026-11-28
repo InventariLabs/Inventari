@@ -208,7 +208,7 @@ async def release_unbacked_async(
     *,
     document_ids: Sequence[UUID] | None = None,
 ) -> Decimal:
-    """Release only the hold the remaining stock can no longer cover.
+    """Release only the hold the remaining stock cannot cover.
 
     A group of stock is shared by every record of one product at one place,
     and the reservations on it belong to documents. So stock leaving is not

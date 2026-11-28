@@ -28,10 +28,9 @@ Two gates defend the door:
   hook base fails the architecture lint and needs a deliberate, reviewed
   change.
 
-The modules shipped before this door existed import Core directly; their
-current reaches are frozen in ``module_import_surface_baseline.txt`` and only
-ever shrink. New code in a module — in this tree or outside it — imports from
-here.
+Some shipped modules import Core directly; those reaches are frozen in
+``module_import_surface_baseline.txt`` and only ever shrink. New code in a
+module — in this tree or outside it — imports from here.
 
 Six registrations stay Core's own for now and are deliberately not re-exported:
 export enrichers (``app.core.export_enrichers``), record placement

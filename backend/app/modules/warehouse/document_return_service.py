@@ -55,9 +55,9 @@ async def _record_the_goods_stand_in(
 
     A transfer moves the record its line names to the target shelf. A return
     of part of it moves that same record back and leaves the rest on the
-    target shelf under a record of its own, so the line's record no longer
-    stands where the goods are, and a second return, or an undo, naming it
-    was refused as taking from the wrong shelf. When the line's record has
+    target shelf under a record of its own, so the line's record stands apart
+    from the goods: taken at its word, a second return or an undo naming it
+    would be refused as taking from the wrong shelf. When the line's record has
     left the shelf the return takes from, the same goods are looked for
     there: same card, batch, owner and expiry, holding enough.
     """

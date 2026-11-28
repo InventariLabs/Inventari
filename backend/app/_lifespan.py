@@ -361,7 +361,7 @@ async def _start_services(
     # collection walked all of it: two to three hundred milliseconds, set off
     # most often by the requests that allocate most, which put the tail of
     # the location tree over its budget with no count in it at all. Frozen,
-    # it is no longer the collector's to walk. Not under TESTING (returned
+    # the collector does not walk it. Not under TESTING (returned
     # above): each test enters the lifespan again, and every earlier test's
     # leftovers would be frozen.
     gc.collect()
