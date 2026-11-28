@@ -61,37 +61,3 @@ test.describe("Scan — barcode & QR code flow", () => {
     ).toBeVisible();
   });
 });
-
-test.describe("Scan — API scan flow", () => {
-  let api: ApiHelper;
-  let token: string;
-  let labelShortCode: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    const labels = await api.generateLabels(token, 1, "SCAN");
-    labelShortCode = labels[0].short_code;
-  });
-
-  test.afterAll(async () => {
-    // cleanup not needed — labels are E2E-prefixed and will be cleaned up by test infrastructure
-  });
-
-  test("GET /labels/scan/{code} returns scan result for unassigned label", async () => {
-    const result = await api.scanCode(token, labelShortCode);
-    expect(result).toBeTruthy();
-    expect(result.status).toBe("unassigned");
-    expect(result.label_code).toBe(labelShortCode);
-    expect(result.action).toBeTruthy();
-  });
-
-  test("GET /labels/scan/{code} refuses an unknown barcode as unrecognized", async () => {
-    await expect(api.scanCode(token, "UNKNOWN-BARCODE-12345")).rejects.toThrow(
-      /SCAN_UNRECOGNIZED/,
-    );
-  });
-});

@@ -388,55 +388,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getRecipeNutrition(
-    token: string,
-    recipeId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/recipes/${recipeId}/nutrition`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to get recipe nutrition: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async getRecipeExport(
-    token: string,
-    recipeId: string,
-    format = "json",
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/recipes/${recipeId}/export?format=${format}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to export recipe: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async importRecipe(
-    token: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post("/api/v1/recipes/import", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      data,
-    });
-    if (!response.ok())
-      throw new Error(`Failed to import recipe: ${await response.text()}`);
-    return await response.json();
-  }
-
   async importRecipePreview(
     token: string,
     data: Record<string, unknown>,
@@ -703,17 +654,6 @@ export class ApiHelper {
     if (!response.ok())
       throw new Error(`Failed to create stock take: ${await response.text()}`);
     return await response.json();
-  }
-
-  async updateStockTakeStatus(
-    token: string,
-    id: string,
-    status: string,
-  ): Promise<void> {
-    await this.request.patch(`/api/v1/stock-takes/${id}/status`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { status },
-    });
   }
 
   async deleteStockTake(token: string, id: string): Promise<void> {
@@ -1000,36 +940,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getEquipmentDashboard(token: string): Promise<Record<string, unknown>> {
-    const response = await this.request.get("/api/v1/equipment/dashboard", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return {};
-    return await response.json();
-  }
-
-  async getAssetValuation(
-    token: string,
-    itemId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/equipment/${itemId}/valuation`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return {};
-    return await response.json();
-  }
-
-  async getFleetValuation(token: string): Promise<Record<string, unknown>> {
-    const response = await this.request.get("/api/v1/equipment/valuation", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return {};
-    return await response.json();
-  }
-
   async listPartners(
     token: string,
     params?: string,
@@ -1157,28 +1067,6 @@ export class ApiHelper {
       throw new Error(`Failed to delete API key: ${await response.text()}`);
   }
 
-  // ── Documents — extended ──────────────────────────────────────────────
-
-  async updateDocument(
-    token: string,
-    id: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(
-      `/api/v1/warehouse/documents/${id}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to update document: ${await response.text()}`);
-    return await response.json();
-  }
-
   async getDocumentRegister(
     token: string,
     params?: string,
@@ -1195,56 +1083,6 @@ export class ApiHelper {
       throw new Error(
         `Failed to get document register: ${await response.text()}`,
       );
-    return await response.json();
-  }
-
-  async createCorrection(
-    token: string,
-    data: Record<string, unknown>,
-  ): Promise<{ id: string; number: string }> {
-    const response = await this.request.post("/api/v1/warehouse/corrections", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      data,
-    });
-    if (!response.ok())
-      throw new Error(`Failed to create correction: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async listCorrections(
-    token: string,
-    docId: string,
-  ): Promise<Array<{ id: string } & Record<string, unknown>>> {
-    const response = await this.request.get(
-      `/api/v1/warehouse/documents/${docId}/corrections`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  async createReturn(
-    token: string,
-    docId: string,
-    data: Record<string, unknown>,
-  ): Promise<{ id: string; number: string }> {
-    const response = await this.request.post(
-      `/api/v1/warehouse/documents/${docId}/return`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to create return: ${await response.text()}`);
     return await response.json();
   }
 
@@ -1300,90 +1138,6 @@ export class ApiHelper {
     return (await response.json()).items;
   }
 
-  async listAssignments(
-    token: string,
-    params?: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const url = params
-      ? `/api/v1/equipment/assignments?${params}`
-      : "/api/v1/equipment/assignments";
-    const response = await this.request.get(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    const data = await response.json();
-    return data.items ?? data;
-  }
-
-  // ── Equipment — maintenance ───────────────────────────────────────────
-
-  async addMaintenanceLog(
-    token: string,
-    data: Record<string, unknown>,
-  ): Promise<{ id: string }> {
-    const response = await this.request.post("/api/v1/equipment/maintenance", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      data,
-    });
-    if (!response.ok())
-      throw new Error(
-        `Failed to add maintenance log: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async editMaintenanceLog(
-    token: string,
-    logId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(
-      `/api/v1/equipment/maintenance/${logId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to edit maintenance log: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async removeMaintenanceLog(token: string, logId: string): Promise<void> {
-    const response = await this.request.delete(
-      `/api/v1/equipment/maintenance/${logId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok() && response.status() !== 404)
-      throw new Error(
-        `Failed to remove maintenance log: ${await response.text()}`,
-      );
-  }
-
-  async listMaintenanceLogs(
-    token: string,
-    itemId: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get(
-      `/api/v1/equipment/maintenance/item/${itemId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
   // ── Equipment — models ────────────────────────────────────────────────
 
   async createModel(
@@ -1399,36 +1153,6 @@ export class ApiHelper {
     });
     if (!response.ok())
       throw new Error(`Failed to create model: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async listModels(
-    token: string,
-  ): Promise<Array<{ id: string; name: string }>> {
-    const response = await this.request.get("/api/v1/equipment/models", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  async updateModel(
-    token: string,
-    modelId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(
-      `/api/v1/equipment/models/${modelId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to update model: ${await response.text()}`);
     return await response.json();
   }
 
@@ -1490,18 +1214,6 @@ export class ApiHelper {
       throw new Error(`DELETE ${url} failed: ${await response.text()}`);
   }
 
-  async cloneModel(token: string, modelId: string): Promise<{ id: string }> {
-    const response = await this.request.post(
-      `/api/v1/equipment/models/${modelId}/clone`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to clone model: ${await response.text()}`);
-    return await response.json();
-  }
-
   // ── Equipment — campaigns ─────────────────────────────────────────────
 
   async createCampaign(
@@ -1518,16 +1230,6 @@ export class ApiHelper {
     if (!response.ok())
       throw new Error(`Failed to create campaign: ${await response.text()}`);
     return await response.json();
-  }
-
-  async listCampaigns(
-    token: string,
-  ): Promise<Array<{ id: string; name: string; status: string }>> {
-    const response = await this.request.get("/api/v1/equipment/campaigns", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    return (await response.json()).items;
   }
 
   async launchCampaign(
@@ -1575,19 +1277,6 @@ export class ApiHelper {
     return (await response.json()).url;
   }
 
-  // ── Equipment — retire ────────────────────────────────────────────────
-
-  async retireEquipment(token: string, itemId: string): Promise<void> {
-    const response = await this.request.post(
-      `/api/v1/equipment/items/${itemId}/retire`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to retire equipment: ${await response.text()}`);
-  }
-
   async archiveEquipment(token: string, itemId: string): Promise<void> {
     const response = await this.request.post(
       `/api/v1/equipment/items/${itemId}/archive`,
@@ -1597,79 +1286,6 @@ export class ApiHelper {
     );
     if (!response.ok())
       throw new Error(`Failed to archive equipment: ${await response.text()}`);
-  }
-
-  // ── Approvals — extended ──────────────────────────────────────────────
-
-  async rejectRequest(
-    token: string,
-    requestId: string,
-    data?: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/approvals/requests/${requestId}/reject`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data: data ?? {},
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to reject request: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async getRequest(
-    token: string,
-    requestId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/approvals/requests/${requestId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to get request: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async listRequests(
-    token: string,
-    params?: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const url = params
-      ? `/api/v1/approvals/requests?${params}`
-      : "/api/v1/approvals/requests";
-    const response = await this.request.get(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    const data = await response.json();
-    // Endpoint is paginated ({items, total, ...}); older callers expect an array.
-    return Array.isArray(data) ? data : (data.items ?? []);
-  }
-
-  async approveRequest(
-    token: string,
-    requestId: string,
-    data?: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/approvals/requests/${requestId}/approve`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data: data ?? {},
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to approve request: ${await response.text()}`);
-    return await response.json();
   }
 
   async updateWorkflow(
@@ -1692,100 +1308,11 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getWorkflow(
-    token: string,
-    workflowId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/approvals/workflows/${workflowId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to get workflow: ${await response.text()}`);
-    return await response.json();
-  }
-
   async cleanupApprovals(token: string): Promise<void> {
     const workflows = await this.listWorkflows(token);
     for (const w of workflows) {
       await this.deleteWorkflow(token, w.id as string).catch(() => {});
     }
-  }
-
-  // ── Recipes — picking ────────────────────────────────────────────────
-
-  async startPicking(
-    token: string,
-    recipeId: string,
-    servings = 1,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/recipes/${recipeId}/picking/start`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data: { servings },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to start picking: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async scanPicking(
-    token: string,
-    recipeId: string,
-    sessionId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/recipes/${recipeId}/picking/${sessionId}/scan`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to scan picking: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async completePicking(
-    token: string,
-    recipeId: string,
-    sessionId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/recipes/${recipeId}/picking/${sessionId}/complete`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to complete picking: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async cancelPicking(
-    token: string,
-    recipeId: string,
-    sessionId: string,
-  ): Promise<void> {
-    const response = await this.request.delete(
-      `/api/v1/recipes/${recipeId}/picking/${sessionId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok() && response.status() !== 404)
-      throw new Error(`Failed to cancel picking: ${await response.text()}`);
   }
 
   async undoPick(
@@ -1809,152 +1336,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getRecipeHistory(
-    token: string,
-    recipeId: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get(
-      `/api/v1/recipes/${recipeId}/history`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  // ── Recipes — availability ───────────────────────────────────────────
-
-  async getRecipeAvailability(
-    token: string,
-    recipeId: string,
-    servings = 0,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/recipes/${recipeId}/availability?servings=${servings}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to get recipe availability: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async getAvailableRecipes(
-    token: string,
-    params?: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const url = params
-      ? `/api/v1/recipes/available?${params}`
-      : "/api/v1/recipes/available";
-    const response = await this.request.get(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  // ── Recipes — tags ───────────────────────────────────────────────────
-
-  async listTags(
-    token: string,
-  ): Promise<Array<{ name: string; count: number; color: string | null }>> {
-    const response = await this.request.get("/api/v1/recipes/tags", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  async mergeTags(
-    token: string,
-    oldTag: string,
-    newTag: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post("/api/v1/recipes/tags/merge", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      data: { old_tag: oldTag, new_tag: newTag },
-    });
-    if (!response.ok())
-      throw new Error(`Failed to merge tags: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async setTagColor(
-    token: string,
-    tagName: string,
-    color: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.patch(
-      `/api/v1/recipes/tags/${tagName}/color`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data: { color },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to set tag color: ${await response.text()}`);
-    return await response.json();
-  }
-
-  // ── Recipes — unit conversions ───────────────────────────────────────
-
-  async listUnitConversions(
-    token: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get(
-      "/api/v1/recipes/unit-conversions",
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
-  async createUnitConversion(
-    token: string,
-    data: Record<string, unknown>,
-  ): Promise<{ id: string }> {
-    const response = await this.request.post(
-      "/api/v1/recipes/unit-conversions",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to create unit conversion: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async deleteUnitConversion(token: string, id: string): Promise<void> {
-    const response = await this.request.delete(
-      `/api/v1/recipes/unit-conversions/${id}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok() && response.status() !== 404)
-      throw new Error(
-        `Failed to delete unit conversion: ${await response.text()}`,
-      );
-  }
-
   // ── Recipes — meal plans ─────────────────────────────────────────────
 
   async createMealPlan(
@@ -1973,19 +1354,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async listMealPlans(
-    token: string,
-  ): Promise<Array<{ id: string; name: string | null; entry_count: number }>> {
-    const response = await this.request.get(
-      "/api/v1/recipes/meal-plans?limit=100",
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return (await response.json()).items;
-  }
-
   async deleteMealPlan(token: string, planId: string): Promise<void> {
     const response = await this.request.delete(
       `/api/v1/recipes/meal-plans/${planId}`,
@@ -1995,28 +1363,6 @@ export class ApiHelper {
     );
     if (!response.ok() && response.status() !== 404)
       throw new Error(`Failed to delete meal plan: ${await response.text()}`);
-  }
-
-  async addMealPlanEntry(
-    token: string,
-    planId: string,
-    data: Record<string, unknown>,
-  ): Promise<{ id: string }> {
-    const response = await this.request.post(
-      `/api/v1/recipes/meal-plans/${planId}/entries`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to add meal plan entry: ${await response.text()}`,
-      );
-    return await response.json();
   }
 
   async deleteMealPlanEntry(
@@ -2034,39 +1380,6 @@ export class ApiHelper {
       throw new Error(
         `Failed to delete meal plan entry: ${await response.text()}`,
       );
-  }
-
-  async generateMealPlanShoppingList(
-    token: string,
-    planId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/recipes/meal-plans/${planId}/generate-shopping-list`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to generate shopping list: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async getMealPlanSuggestions(
-    token: string,
-    date: string,
-    slot: string,
-    count = 5,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get(
-      `/api/v1/recipes/meal-plans/suggestions?date=${date}&slot=${slot}&count=${count}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return await response.json();
   }
 
   // ── Stock Takes — extended ───────────────────────────────────────────
@@ -2169,23 +1482,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getStockTakeReport(
-    token: string,
-    stockTakeId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/stock-takes/${stockTakeId}/report`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to get stock take report: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
   // ── Items — extended ─────────────────────────────────────────────────
 
   async getItem(
@@ -2197,58 +1493,6 @@ export class ApiHelper {
     });
     if (!response.ok())
       throw new Error(`Failed to get item: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async moveItem(
-    token: string,
-    itemId: string,
-    targetLocationId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.patch(`/api/v1/items/${itemId}/move`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      data: { to_location_id: targetLocationId },
-    });
-    if (!response.ok())
-      throw new Error(`Failed to move item: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async adjustQuantity(
-    token: string,
-    itemId: string,
-    newQuantity: number,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.patch(
-      `/api/v1/items/${itemId}/quantity`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        data: { quantity: newQuantity },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to adjust quantity: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async restoreItem(
-    token: string,
-    itemId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/items/${itemId}/restore`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to restore item: ${await response.text()}`);
     return await response.json();
   }
 
@@ -2276,91 +1520,6 @@ export class ApiHelper {
     await this.purgeItem(token, itemId);
   }
 
-  async getArchivedItems(
-    token: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get("/api/v1/items/archived", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    const data = await response.json();
-    return Array.isArray(data) ? data : (data.items ?? []);
-  }
-
-  // ── Shopping Lists — extended ───────────────────────────────────────────
-
-  async updateShoppingList(
-    token: string,
-    listId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(
-      `/api/v1/shopping-lists/${listId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to update shopping list: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async updateShoppingListItem(
-    token: string,
-    listId: string,
-    itemId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(
-      `/api/v1/shopping-lists/${listId}/items/${itemId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to update shopping list item: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async unpurchaseShoppingListItem(
-    token: string,
-    listId: string,
-    itemId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.patch(
-      `/api/v1/shopping-lists/${listId}/items/${itemId}/unpurchase`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to unpurchase item: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async bulkAddShoppingListItems(
-    token: string,
-    listId: string,
-    items: Array<Record<string, unknown>>,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.post(
-      `/api/v1/shopping-lists/${listId}/items/bulk`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data: items,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to bulk add items: ${await response.text()}`);
-    return await response.json();
-  }
-
   // ── Partners — extended ─────────────────────────────────────────────────
 
   async getPartner(
@@ -2372,20 +1531,6 @@ export class ApiHelper {
     });
     if (!response.ok())
       throw new Error(`Failed to get partner: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async updatePartner(
-    token: string,
-    partnerId: string,
-    data: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.put(`/api/v1/partners/${partnerId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data,
-    });
-    if (!response.ok())
-      throw new Error(`Failed to update partner: ${await response.text()}`);
     return await response.json();
   }
 
@@ -2401,108 +1546,6 @@ export class ApiHelper {
     );
     if (!response.ok())
       throw new Error(`Failed to activate partner: ${await response.text()}`);
-    return await response.json();
-  }
-
-  // ── Storage Locations — extended ────────────────────────────────────────
-
-  async getStorageTree(token: string): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get("/api/v1/locations/tree", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok()) return [];
-    return await response.json();
-  }
-
-  async getStorageSummary(
-    token: string,
-    storageId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/locations/${storageId}/summary`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to get storage summary: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async getStorageBreadcrumb(
-    token: string,
-    storageId: string,
-  ): Promise<Array<Record<string, unknown>>> {
-    const response = await this.request.get(
-      `/api/v1/locations/${storageId}/breadcrumb`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok()) return [];
-    return await response.json();
-  }
-
-  // ── Labels — extended ───────────────────────────────────────────────────
-
-  async assignLabelToItem(
-    token: string,
-    shortCode: string,
-    itemId: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/labels/pool/${shortCode}/assign-item?item_id=${itemId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to assign label: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async unassignLabel(
-    token: string,
-    shortCode: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.post(
-      `/api/v1/labels/pool/${shortCode}/unassign`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to unassign label: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async getLabelPoolStats(token: string): Promise<Record<string, unknown>> {
-    const response = await this.request.get("/api/v1/labels/pool/stats", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok())
-      throw new Error(
-        `Failed to get label pool stats: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  // ── Scan ────────────────────────────────────────────────────────────────
-
-  async scanCode(
-    token: string,
-    code: string,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.request.get(
-      `/api/v1/labels/scan/${encodeURIComponent(code)}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to scan code: ${await response.text()}`);
     return await response.json();
   }
 
@@ -2771,16 +1814,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getBomTree(token: string, templateId: string): Promise<unknown> {
-    const response = await this.request.get(
-      `/api/v1/maker/bom/tree/${templateId}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to get BoM tree: ${await response.text()}`);
-    return await response.json();
-  }
-
   async moveBomLine(
     token: string,
     lineId: string,
@@ -2998,72 +2031,6 @@ export class ApiHelper {
     return Array.isArray(body) ? body : (body.items ?? []);
   }
 
-  async getProductionOrder(
-    token: string,
-    orderId: string,
-  ): Promise<{
-    id: string;
-    status: string;
-    total_cost: string | null;
-    output_template_id: string;
-    planned_qty: string;
-    lines: Array<{
-      id: string;
-      child_template_id: string;
-      consumed_qty: string;
-      unit: string;
-      unit_cost_snapshot: string | null;
-      cost_source: string | null;
-    }>;
-  }> {
-    const response = await this.request.get(
-      `/api/v1/maker/production/orders/${orderId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(
-        `Failed to get production order: ${await response.text()}`,
-      );
-    return await response.json();
-  }
-
-  async previewProduction(
-    token: string,
-    data: {
-      output_template_id: string;
-      planned_qty: string | number;
-      output_location_id: string;
-      production_date?: string | null;
-      notes?: string | null;
-    },
-  ): Promise<{
-    output_template_id: string;
-    planned_qty: string;
-    total_cost: string;
-    entries: Array<{
-      child_template_id: string;
-      consumed_qty: string;
-      unit: string;
-      cost: string | null;
-      percentage_of_total: string | null;
-      cost_source: string;
-    }>;
-    missing_cost_lines: string[];
-  }> {
-    const response = await this.request.post(
-      "/api/v1/maker/production/orders/preview",
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data,
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to preview production: ${await response.text()}`);
-    return await response.json();
-  }
-
   async completeProductionOrder(
     token: string,
     orderId: string,
@@ -3105,59 +2072,6 @@ export class ApiHelper {
     return await response.json();
   }
 
-  async getCostBreakdown(
-    token: string,
-    templateId: string,
-    qty: string | number,
-  ): Promise<{
-    output_template_id: string;
-    planned_qty: string;
-    total_cost: string;
-    entries: Array<{
-      child_template_id: string;
-      consumed_qty: string;
-      unit: string;
-      cost: string | null;
-      percentage_of_total: string | null;
-      cost_source: string;
-    }>;
-    missing_cost_lines: string[];
-  }> {
-    const response = await this.request.get(
-      `/api/v1/maker/breakdown/${templateId}?qty=${qty}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to get cost breakdown: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async computePricing(
-    token: string,
-    data: {
-      template_id: string;
-      produced_qty: string | number;
-      target_margin_pct: string | number;
-    },
-  ): Promise<{
-    template_id: string;
-    produced_qty: string;
-    total_cost: string;
-    unit_cost: string;
-    target_margin_pct: string;
-    unit_sale_price: string;
-  }> {
-    const response = await this.request.post("/api/v1/maker/pricing/compute", {
-      headers: { Authorization: `Bearer ${token}` },
-      data,
-    });
-    if (!response.ok())
-      throw new Error(`Failed to compute pricing: ${await response.text()}`);
-    return await response.json();
-  }
-
   async getMargin(
     token: string,
     templateId: string,
@@ -3174,27 +2088,6 @@ export class ApiHelper {
     );
     if (!response.ok())
       throw new Error(`Failed to get margin: ${await response.text()}`);
-    return await response.json();
-  }
-
-  async setMargin(
-    token: string,
-    templateId: string,
-    targetMarginPct: string | number,
-  ): Promise<{
-    template_id: string;
-    target_margin_pct: string;
-    is_default: boolean;
-  }> {
-    const response = await this.request.put(
-      `/api/v1/maker/pricing/margin/${templateId}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data: { target_margin_pct: targetMarginPct },
-      },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to set margin: ${await response.text()}`);
     return await response.json();
   }
 }

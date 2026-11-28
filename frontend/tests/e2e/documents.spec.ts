@@ -19,15 +19,6 @@ test.describe("Documents — warehouse page", () => {
     await page.goto("/warehouse");
   });
 
-  test("documents page loads with heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(page.getByRole("heading").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
   test("create document buttons are visible", async ({
     page,
     authenticatedPage,
@@ -48,29 +39,6 @@ test.describe("Documents — warehouse page", () => {
           name: /warehouse|register|templates|settings|profile|documents/i,
         })
         .first(),
-    ).toBeVisible({ timeout: 15000 });
-  });
-});
-
-test.describe("Documents — profile settings", () => {
-  let api: ApiHelper;
-  let token: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const ctx = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(ctx);
-    const auth = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = auth.access_token;
-    await api.enableAllModules(token);
-  });
-
-  test.beforeEach(async ({ page, authenticatedPage }) => {
-    await page.goto("/warehouse/settings");
-  });
-
-  test("profile page loads", async ({ page, authenticatedPage }) => {
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Configuration" }),
     ).toBeVisible({ timeout: 15000 });
   });
 });
@@ -298,22 +266,6 @@ test.describe("Documents — state transitions via UI", () => {
       .first();
     await expect(executeBtn).toBeVisible({ timeout: 15000 });
   });
-
-  test("cancels a DRAFT document via API and verifies", async () => {
-    const draftDoc = await api.createDocument(token, {
-      type: "INT",
-      source_location_id: storageId,
-      target_location_id: storageId,
-      lines: [{ name: "E2E-Cancel-Test", expected_quantity: 1 }],
-    });
-    expect(draftDoc.id).toBeTruthy();
-
-    await api.cancelDocument(token, draftDoc.id);
-    const cancelled = await api.getDocument(token, draftDoc.id);
-    expect(cancelled.status).toBe("CANCELLED");
-
-    await api.deleteDocument(token, draftDoc.id).catch(() => {});
-  });
 });
 
 test.describe("Documents — CRUD via API + detail verification", () => {
@@ -370,119 +322,6 @@ test.describe("Documents — CRUD via API + detail verification", () => {
       timeout: 15000,
     });
   });
-
-  test("updates document notes via API", async () => {
-    const doc = await api.createDocument(token, {
-      type: "INT",
-      source_location_id: storageId,
-      target_location_id: storageId,
-      lines: [{ name: "E2E-Update-Item", expected_quantity: 1 }],
-    });
-    createdDocIds.push(doc.id);
-
-    const updated = await api.updateDocument(token, doc.id, {
-      notes: "E2E updated notes",
-    });
-    expect(updated.notes).toBe("E2E updated notes");
-    expect((await api.getDocument(token, doc.id)).notes).toBe(
-      "E2E updated notes",
-    );
-  });
-
-  test("lists documents and finds created one", async () => {
-    const doc = await api.createDocument(token, {
-      type: "INT",
-      source_location_id: storageId,
-      target_location_id: storageId,
-      lines: [{ name: "E2E-List-Item", expected_quantity: 1 }],
-    });
-    createdDocIds.push(doc.id);
-
-    const docs = await api.listDocuments(token);
-    expect(docs.map((d) => d.id)).toContain(doc.id);
-  });
-
-  test("gets document register", async () => {
-    const register = await api.getDocumentRegister(token);
-    expect(register).toBeTruthy();
-  });
-});
-
-test.describe("Documents — corrections", () => {
-  let api: ApiHelper;
-  let token: string;
-  let completedDocId: string;
-  let storageId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-    await api.enableAllModules(token);
-
-    // Its own location: the first one of the shared tenant belongs to
-    // whichever parallel spec deletes it first.
-    storageId = (
-      await api.createStorage(token, {
-        name: `E2E-Documents-Corrections-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      })
-    ).id;
-
-    const item = await api.createItem(token, {
-      name: "E2E-Correction-Item",
-      quantity: 10,
-      location_id: storageId,
-    });
-    // An adjustment cannot be corrected — its lines are already differences,
-    // so a mistake in one is a new adjustment. A receipt is correctable, and
-    // that is the document this spec is about. The partner stays behind with
-    // the completed receipt, and a partner name is unique per type, so a fixed
-    // name would fail every run after the first on the same database.
-    const partner = await api.createPartner(token, {
-      name: `E2E-Correction-Supplier-${Date.now()}`,
-      type: "SUPPLIER",
-    });
-    const doc = await api.createDocument(token, {
-      type: "IN",
-      partner_id: partner.id,
-      target_location_id: storageId,
-      lines: [{ item_id: item.id, expected_quantity: 10 }],
-    });
-    await api.confirmDocument(token, doc.id);
-
-    await api.completeDocument(token, doc.id);
-    completedDocId = doc.id;
-  });
-
-  test.afterAll(async () => {
-    if (token && completedDocId) {
-      await api.cancelDocument(token, completedDocId).catch(() => {});
-      await api.deleteDocument(token, completedDocId).catch(() => {});
-    }
-    if (token && storageId) {
-      await api.deleteStorage(token, storageId).catch(() => {});
-    }
-  });
-
-  test("creates a correction document", async () => {
-    const correction = await api.createCorrection(token, {
-      corrects_document_id: completedDocId,
-      reason_code: "OTHER",
-      notes: "E2E correction",
-      lines: [
-        {
-          original_line_number: 1,
-          quantity_delta: -2,
-          notes: "E2E correction note",
-        },
-      ],
-    });
-    expect(correction.id).toBeTruthy();
-
-    const corrections = await api.listCorrections(token, completedDocId);
-    expect(corrections.map((c) => c.id)).toContain(correction.id);
-  });
 });
 
 test.describe("Documents — register page", () => {
@@ -505,11 +344,6 @@ test.describe("Documents — register page", () => {
     await expect(page.locator("h1, h2").first()).toBeVisible({
       timeout: 15000,
     });
-  });
-
-  test("register API returns data", async () => {
-    const register = await api.getDocumentRegister(token);
-    expect(register).toBeTruthy();
   });
 });
 

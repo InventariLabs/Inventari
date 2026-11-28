@@ -41,19 +41,16 @@ test.describe("Categories — CRUD flow", () => {
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20000 });
   });
 
-  test("displays category list", async ({ page, authenticatedPage }) => {
+  test("the categories page lists the seeded category", async ({
+    page,
+    authenticatedPage,
+  }) => {
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: /product categories|kategorie/i,
       }),
     ).toBeVisible({ timeout: 20000 });
-  });
-
-  test("seeded category is visible in list", async ({
-    page,
-    authenticatedPage,
-  }) => {
     await expect(page.getByText(seedName)).toBeVisible({ timeout: 20000 });
   });
 

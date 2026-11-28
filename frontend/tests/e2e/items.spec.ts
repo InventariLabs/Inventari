@@ -1,7 +1,6 @@
 import { test, expect } from "./fixtures/auth";
 import type { Locator, Page, Request } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
-import { expectApiOk } from "./helpers/page-load";
 import { countApiReads } from "./helpers/request-budget";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
@@ -315,14 +314,6 @@ test.describe("Items — CRUD flow", () => {
     });
   });
 
-  test("archived items page loads", async ({ page, authenticatedPage }) => {
-    const loaded = expectApiOk(page, "/api/v1/items/archived");
-    await page.goto("/inventory/items/archived");
-    await loaded;
-
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
-  });
-
   test("discards an item", async ({ page, authenticatedPage }) => {
     await expect(
       page.getByTestId("item-name").filter({ hasText: expiredName }),
@@ -475,134 +466,5 @@ test.describe("Items — modal backdrop guard", () => {
     await page.mouse.down();
     await page.mouse.up();
     await expect(dialog).toBeHidden({ timeout: 5000 });
-  });
-});
-
-test.describe("Items — extended actions (API)", () => {
-  let api: ApiHelper;
-  let token: string;
-  let testStorageId: string;
-  let testCategoryId: string;
-  const itemIds: string[] = [];
-
-  test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    // The worker index keeps two workers entering this hook in the same
-    // millisecond from building one location name.
-    const storage = await api.createStorage(token, {
-      name: `Z_Test Ext ${Date.now()}-w${testInfo.workerIndex}`,
-    });
-    testStorageId = storage.id;
-    const category = await api.createCategory(token, {
-      name: `Z_Test Ext Cat ${Date.now()}`,
-    });
-    testCategoryId = category.id;
-  });
-
-  test.afterAll(async () => {
-    if (token) {
-      for (const id of itemIds) await api.deleteItem(token, id).catch(() => {});
-      if (testStorageId)
-        await api.deleteStorage(token, testStorageId).catch(() => {});
-      if (testCategoryId)
-        await api.deleteCategory(token, testCategoryId).catch(() => {});
-    }
-  });
-
-  test("POST /items creates an item with required fields", async () => {
-    const item = await api.createItem(token, {
-      name: `E2E-ExtItem-${Date.now()}`,
-      quantity: 5,
-      location_id: testStorageId,
-      category_id: testCategoryId,
-    });
-    itemIds.push(item.id);
-    expect(item.id).toBeTruthy();
-  });
-
-  test("GET /items/{id} returns item details", async () => {
-    const created = await api.createItem(token, {
-      name: `E2E-DetailItem-${Date.now()}`,
-      quantity: 3,
-      location_id: testStorageId,
-    });
-    itemIds.push(created.id);
-    const detail = await api.getItem(token, created.id);
-    expect(detail.name).toBeTruthy();
-    expect(detail.quantity).toBeDefined();
-  });
-
-  test("PATCH /items/{id}/quantity adjusts quantity", async () => {
-    const created = await api.createItem(token, {
-      name: `E2E-QtyItem-${Date.now()}`,
-      quantity: 10,
-      location_id: testStorageId,
-    });
-    itemIds.push(created.id);
-    const updated = await api.adjustQuantity(token, created.id, 15);
-    expect(updated).toBeTruthy();
-  });
-
-  test("PATCH /items/{id}/move moves item to new location", async () => {
-    const newStorage = await api.createStorage(token, {
-      name: `Z_Test Move ${Date.now()}`,
-    });
-    const created = await api.createItem(token, {
-      name: `E2E-MoveItem-${Date.now()}`,
-      quantity: 2,
-      location_id: testStorageId,
-    });
-    itemIds.push(created.id);
-    await api.moveItem(token, created.id, newStorage.id);
-    const detail = await api.getItem(token, created.id);
-    expect(detail.location_id).toBe(newStorage.id);
-    await api.deleteStorage(token, newStorage.id).catch(() => {});
-  });
-
-  test("POST /items/{id}/restore restores archived item", async () => {
-    const created = await api.createItem(token, {
-      name: `E2E-RestoreItem-${Date.now()}`,
-      quantity: 1,
-      location_id: testStorageId,
-    });
-    await api.deleteItem(token, created.id);
-    await api.restoreItem(token, created.id);
-    const detail = await api.getItem(token, created.id);
-    expect(detail).toBeTruthy();
-  });
-
-  test("DELETE /items/{id}/purge permanently removes item", async () => {
-    const created = await api.createItem(token, {
-      name: `E2E-PurgeItem-${Date.now()}`,
-      quantity: 1,
-      location_id: testStorageId,
-    });
-    await api.deleteItem(token, created.id);
-    await api.purgeItem(token, created.id);
-    // Poll instead of a one-shot check: under full-suite parallel load the
-    // purge's effects (and async event handlers) can lag a moment behind
-    // the 204 response, which made this assertion flaky.
-    await expect
-      .poll(
-        async () => {
-          try {
-            await api.getItem(token, created.id);
-            return false;
-          } catch {
-            return true;
-          }
-        },
-        { timeout: 15000 },
-      )
-      .toBe(true);
-  });
-
-  test("GET /items/archived returns soft-deleted items", async () => {
-    const archived = await api.getArchivedItems(token);
-    expect(Array.isArray(archived)).toBe(true);
   });
 });

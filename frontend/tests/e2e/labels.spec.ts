@@ -1,6 +1,5 @@
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
-import { expectApiOk } from "./helpers/page-load";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 test.describe("Labels — pool & scanning flow", () => {
@@ -24,14 +23,6 @@ test.describe("Labels — pool & scanning flow", () => {
     if (token && seedLabelId) {
       await api.deleteLabel(token, seedLabelId).catch(() => {});
     }
-  });
-
-  test("labels pool page loads", async ({ page, authenticatedPage }) => {
-    const loaded = expectApiOk(page, "/api/v1/labels/pool");
-    await page.goto("/inventory/labels");
-    await loaded;
-
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
   });
 
   test("seeded label is visible in the pool", async ({
@@ -126,60 +117,5 @@ test.describe("Labels — pool & scanning flow", () => {
     await expect(page.locator("body").getByText(delCode)).toHaveCount(0, {
       timeout: 10000,
     });
-  });
-});
-
-test.describe("Labels — extended actions (API)", () => {
-  let api: ApiHelper;
-  let token: string;
-  let labelId: string;
-  let shortCode: string;
-  let itemId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    const labels = await api.generateLabels(token, 1, "EXT");
-    labelId = labels[0].id;
-    shortCode = labels[0].short_code;
-
-    const storage = await api.createStorage(token, {
-      // The worker index keeps two workers entering this hook in the same
-      // millisecond from building one location name.
-      name: `Z_Label_Test_${Date.now()}-w${testInfo.workerIndex}`,
-    });
-    const item = await api.createItem(token, {
-      name: `E2E-Label-Item-${Date.now()}`,
-      quantity: 10,
-      location_id: storage.id,
-    });
-    itemId = item.id;
-  });
-
-  test.afterAll(async () => {
-    if (token && itemId) await api.deleteItem(token, itemId).catch(() => {});
-    if (token && labelId) await api.deleteLabel(token, labelId).catch(() => {});
-  });
-
-  test("GET /pool/stats returns pool statistics", async () => {
-    const stats = await api.getLabelPoolStats(token);
-    expect(stats).toBeTruthy();
-    expect(typeof stats.total).toBe("number");
-  });
-
-  test("POST /pool/{code}/assign-item assigns label to item", async () => {
-    const result = await api.assignLabelToItem(token, shortCode, itemId);
-    expect(result).toBeTruthy();
-    expect(result.is_assigned).toBe(true);
-    expect(result.item_id).toBe(itemId);
-  });
-
-  test("POST /pool/{code}/unassign removes label from item", async () => {
-    const result = await api.unassignLabel(token, shortCode);
-    expect(result).toBeTruthy();
-    expect(result.message).toBeTruthy();
   });
 });

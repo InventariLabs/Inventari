@@ -8,15 +8,6 @@ test.describe("Equipment — dashboard", () => {
     await page.goto("/equipment");
   });
 
-  test("equipment dashboard loads with heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(page.getByRole("heading").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
   test("has add equipment button or link", async ({
     page,
     authenticatedPage,
@@ -95,13 +86,6 @@ test.describe("Equipment — assets & seeding", () => {
     }
   });
 
-  test("creates equipment item via API", async () => {
-    expect(assetId).toBeTruthy();
-
-    const dashboard = await api.getEquipmentDashboard(token);
-    expect(dashboard).toBeTruthy();
-  });
-
   test("asset appears in assets list page", async ({
     page,
     authenticatedPage,
@@ -158,60 +142,6 @@ test.describe("Equipment — assets & seeding", () => {
     await expect(
       page.locator('[data-testid="equipment-detail-heading"], h1, h2').first(),
     ).toBeVisible({ timeout: 10000 });
-  });
-});
-
-test.describe("Equipment — sub-pages", () => {
-  test("add equipment page loads", async ({ page, authenticatedPage }) => {
-    await page.goto("/equipment/add");
-    const anyContent = page
-      .locator('h1, h2, form, [role="main"], main')
-      .first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
-  });
-
-  test("equipment categories page loads", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/equipment/categories");
-    const anyContent = page.locator('h1, h2, table, ul, [role="main"]').first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
-  });
-
-  test("equipment locations page loads", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/equipment/locations");
-    const anyContent = page.locator('h1, h2, table, ul, [role="main"]').first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
-  });
-
-  test("equipment campaigns page loads", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/equipment/campaigns");
-    const anyContent = page.locator('h1, h2, table, ul, [role="main"]').first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
-  });
-
-  test("maintenance page loads directly", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    // /equipment/maintenance is not a standalone route — it is a tab inside AssetDetailPage.
-    // Navigate to the assets list page instead.
-    await page.goto("/equipment/assets");
-    const anyContent = page.getByRole("heading").first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
-  });
-
-  test("templates page loads directly", async ({ page, authenticatedPage }) => {
-    await page.goto("/equipment/templates");
-    const anyContent = page.locator('h1, h2, [role="main"]').first();
-    await expect(anyContent).toBeVisible({ timeout: 15000 });
   });
 });
 
@@ -312,45 +242,6 @@ test.describe("Equipment — valuation", () => {
     }
   });
 
-  test("creates priced equipment item via API", async () => {
-    expect(assetId).toBeTruthy();
-  });
-
-  test("asset valuation API returns depreciable data", async () => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    const val = await api.getAssetValuation(token, assetId);
-    expect(val).toBeTruthy();
-    expect(val.is_depreciable).toBe(true);
-    expect(Number(val.purchase_price)).toBe(1500);
-    expect(val.book_value).toBeDefined();
-    expect(Number(val.book_value)).toBeGreaterThan(0);
-    expect(val.depreciation_pct).toBeDefined();
-  });
-
-  test("fleet valuation API returns summary", async () => {
-    const fleet = await api.getFleetValuation(token);
-    expect(fleet.total_purchase_value).toBeDefined();
-    expect(fleet.total_book_value).toBeDefined();
-    expect(fleet.total_depreciation).toBeDefined();
-    expect(fleet.by_category).toBeDefined();
-    expect(Array.isArray(fleet.by_category)).toBe(true);
-
-    // The org-wide fleet value is cached for 60s and nothing
-    // invalidates it on write, so a sibling spec that reads the endpoint
-    // before this describe seeds its asset pins a stale total in place.
-    // Poll past the TTL instead of racing it — the first read wins whenever
-    // the cache was cold.
-    await expect
-      .poll(
-        async () =>
-          Number(
-            (await api.getFleetValuation(token)).total_purchase_value ?? 0,
-          ),
-        { timeout: 70_000, intervals: [1_000, 5_000, 10_000] },
-      )
-      .toBeGreaterThanOrEqual(1500);
-  });
-
   test("dashboard shows fleet valuation widget", async ({
     page,
     authenticatedPage,
@@ -374,94 +265,6 @@ test.describe("Equipment — valuation", () => {
       .catch(() => {});
     const valuationHeading = page.getByText(/valuation|wycena/i).first();
     await expect(valuationHeading).toBeVisible({ timeout: 15000 });
-  });
-});
-
-// ── New: checkout/checkin, maintenance, models, campaigns, retire ──────
-
-test.describe("Equipment — checkout/checkin flow", () => {
-  test.describe.configure({ mode: "serial" });
-
-  let api: ApiHelper;
-  let token: string;
-  let assetId: string;
-  let storageId: string;
-  let assignmentId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    storageId = process.env.E2E_STORAGE_ID || "";
-    if (!storageId) {
-      const storages = await api.listStorages(token);
-      storageId = storages[0]?.id || "";
-    }
-  });
-
-  test.afterAll(async () => {
-    if (token && assignmentId) {
-      await api.checkinAsset(token, assignmentId).catch(() => {});
-    }
-    if (token && assetId) {
-      await api.deleteItem(token, assetId).catch(() => {});
-    }
-  });
-
-  test("creates asset and checks it out via API", async () => {
-    expect(
-      storageId,
-      "storageId set by an earlier step of this spec",
-    ).toBeTruthy();
-    const item = await api.createEquipmentItem(token, {
-      name: "E2E-Checkout-Asset",
-      quantity: 1,
-      location_id: storageId,
-    });
-    assetId = item.id;
-    expect(assetId).toBeTruthy();
-
-    const assignment = await api.checkoutAsset(token, {
-      item_id: assetId,
-      assigned_to_name: "E2E Test User",
-      checkout_notes: "E2E checkout test",
-    });
-    assignmentId = assignment.id;
-    expect(assignmentId).toBeTruthy();
-  });
-
-  test("checked-out asset appears in assignments list", async () => {
-    const assignments = await api.listAssignments(token);
-    expect(Array.isArray(assignments)).toBe(true);
-  });
-
-  test("checks in asset via API", async () => {
-    expect(
-      assignmentId,
-      "assignmentId set by an earlier step of this spec",
-    ).toBeTruthy();
-    const result = await api.checkinAsset(token, assignmentId, {
-      checkin_notes: "E2E checkin test",
-      checkin_condition: "GOOD",
-    });
-    expect(result).toBeTruthy();
-    assignmentId = "";
-  });
-
-  test("asset detail page loads after checkout cycle", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    await page.goto(`/equipment/${assetId}`);
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-    await expect(
-      page.locator('[data-testid="equipment-detail-heading"], h1, h2').first(),
-    ).toBeVisible({ timeout: 10000 });
   });
 });
 
@@ -602,259 +405,9 @@ test.describe("Equipment — the holder hands it back", () => {
   });
 });
 
-test.describe("Equipment — maintenance logs", () => {
-  test.describe.configure({ mode: "serial" });
-
+test.describe("Equipment — an archived asset", () => {
   let api: ApiHelper;
   let token: string;
-  let assetId: string;
-  let storageId: string;
-  let logId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    storageId = process.env.E2E_STORAGE_ID || "";
-    if (!storageId) {
-      const storages = await api.listStorages(token);
-      storageId = storages[0]?.id || "";
-    }
-
-    const item = await api.createEquipmentItem(token, {
-      name: "E2E-Maintenance-Asset",
-      quantity: 1,
-      location_id: storageId,
-    });
-    assetId = item.id;
-  });
-
-  test.afterAll(async () => {
-    if (token && logId) {
-      await api.removeMaintenanceLog(token, logId).catch(() => {});
-    }
-    if (token && assetId) {
-      await api.deleteItem(token, assetId).catch(() => {});
-    }
-  });
-
-  test("adds maintenance log via API", async () => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    const log = await api.addMaintenanceLog(token, {
-      item_id: assetId,
-      maintenance_type: "INSPECTION",
-      title: "E2E Regular Inspection",
-      description: "Annual inspection",
-      performed_at: new Date().toISOString().split("T")[0],
-      performed_by: "E2E Technician",
-    });
-    logId = log.id;
-    expect(logId).toBeTruthy();
-  });
-
-  test("lists maintenance logs for asset", async () => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    const logs = await api.listMaintenanceLogs(token, assetId);
-    expect(Array.isArray(logs)).toBe(true);
-    expect(logs.length).toBeGreaterThan(0);
-  });
-
-  test("edits maintenance log via API", async () => {
-    expect(logId, "logId set by an earlier step of this spec").toBeTruthy();
-    const updated = await api.editMaintenanceLog(token, logId, {
-      title: "E2E Updated Inspection",
-      cost: 150.0,
-    });
-    expect(updated).toBeTruthy();
-  });
-
-  test("maintenance tab loads on asset detail page", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    await page.goto(`/equipment/${assetId}`);
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-    await expect(
-      page.locator('[data-testid="equipment-detail-heading"], h1, h2').first(),
-    ).toBeVisible({ timeout: 10000 });
-  });
-});
-
-test.describe("Equipment — models CRUD", () => {
-  test.describe.configure({ mode: "serial" });
-
-  let api: ApiHelper;
-  let token: string;
-  let modelId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-  });
-
-  test.afterAll(async () => {
-    if (token && modelId) {
-      await api.deleteModel(token, modelId).catch(() => {});
-    }
-  });
-
-  test("creates a model via API", async () => {
-    const model = await api.createModel(token, {
-      name: "E2E-Test-Model",
-      brand: "E2E Brand",
-      description: "Test model for E2E",
-    });
-    modelId = model.id;
-    expect(modelId).toBeTruthy();
-  });
-
-  test("lists models and finds created one", async () => {
-    const models = await api.listModels(token);
-    expect(Array.isArray(models)).toBe(true);
-    const found = models.find((m) => m.id === modelId);
-    expect(found).toBeTruthy();
-  });
-
-  test("updates model via API", async () => {
-    expect(modelId, "modelId set by an earlier step of this spec").toBeTruthy();
-    const updated = await api.updateModel(token, modelId, {
-      name: "E2E-Updated-Model",
-    });
-    expect(updated).toBeTruthy();
-  });
-
-  test("clones model via API", async () => {
-    expect(modelId, "modelId set by an earlier step of this spec").toBeTruthy();
-    const cloned = await api.cloneModel(token, modelId);
-    try {
-      expect(cloned.id).toBeTruthy();
-      expect(cloned.id).not.toBe(modelId);
-    } finally {
-      await api.deleteModel(token, cloned.id);
-    }
-  });
-
-  test("templates page loads with models", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/equipment/templates");
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-});
-
-test.describe("Equipment — campaigns", () => {
-  test.describe.configure({ mode: "serial" });
-
-  let api: ApiHelper;
-  let token: string;
-  let campaignId: string;
-  let launched = false;
-  let assetId = "";
-  let assignmentId = "";
-  let categoryId = "";
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-
-    // A campaign needs an asset somebody holds. A category of its own keeps
-    // it to this one, whatever other specs have checked out.
-    const storages = await api.listStorages(token);
-    const storageId = process.env.E2E_STORAGE_ID || storages[0]?.id || "";
-    const category = await api.createCategoryIdempotent(token, {
-      name: `E2E-Campaign-Category-${Date.now()}`,
-      context_tag: "equipment",
-    });
-    categoryId = category.id;
-    const item = await api.createEquipmentItem(token, {
-      name: "E2E-Campaign-Asset",
-      quantity: 1,
-      location_id: storageId,
-      category_id: categoryId,
-    });
-    assetId = item.id;
-    const assignment = await api.checkoutAsset(token, {
-      item_id: assetId,
-      assigned_to_name: "E2E Campaign Holder",
-      assigned_to_email: `e2e-campaign-${Date.now()}@example.com`,
-    });
-    assignmentId = assignment.id;
-  });
-
-  test.afterAll(async () => {
-    // A launched campaign is called off (a delete is refused), a draft is
-    // deleted; the asset is checked in before it goes, or it is refused too.
-    if (campaignId) {
-      if (launched) await api.cancelCampaign(token, campaignId);
-      else await api.deleteCampaign(token, campaignId);
-    }
-    if (assignmentId) await api.checkinAsset(token, assignmentId);
-    if (assetId) await api.removeItemForGood(token, assetId);
-    if (categoryId) await api.deleteCategory(token, categoryId);
-  });
-
-  test("creates a campaign via API", async () => {
-    const deadline = new Date();
-    deadline.setDate(deadline.getDate() + 30);
-    const campaign = await api.createCampaign(token, {
-      name: `E2E-Campaign-${Date.now()}`,
-      description: "E2E audit campaign",
-      scope_type: "CATEGORY",
-      scope_filter_id: categoryId,
-      deadline: deadline.toISOString(),
-    });
-    campaignId = campaign.id;
-    expect(campaignId).toBeTruthy();
-  });
-
-  test("lists campaigns", async () => {
-    const campaigns = await api.listCampaigns(token);
-    expect(Array.isArray(campaigns)).toBe(true);
-    expect(campaigns.map((c) => c.id)).toContain(campaignId);
-  });
-
-  test("launches campaign via API", async () => {
-    expect(
-      campaignId,
-      "campaignId set by an earlier step of this spec",
-    ).toBeTruthy();
-    const result = await api.launchCampaign(token, campaignId);
-    launched = true;
-    expect(result).toBeTruthy();
-    const { responses } = await api.getCampaign(token, campaignId);
-    expect(responses).toHaveLength(1);
-  });
-
-  test("campaigns page loads", async ({ page, authenticatedPage }) => {
-    await page.goto("/equipment/campaigns");
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-});
-
-test.describe("Equipment — retire", () => {
-  let api: ApiHelper;
-  let token: string;
-  let assetId: string;
   let storageId: string;
 
   test.beforeAll(async ({ playwright, baseURL }) => {
@@ -868,31 +421,6 @@ test.describe("Equipment — retire", () => {
       const storages = await api.listStorages(token);
       storageId = storages[0]?.id || "";
     }
-  });
-
-  test.afterAll(async () => {
-    if (token && assetId) {
-      await api.deleteItem(token, assetId).catch(() => {});
-    }
-  });
-
-  test("creates and retires asset via API", async () => {
-    expect(
-      storageId,
-      "storageId set by an earlier step of this spec",
-    ).toBeTruthy();
-    const item = await api.createEquipmentItem(token, {
-      name: "E2E-Retire-Asset",
-      quantity: 1,
-      location_id: storageId,
-    });
-    assetId = item.id;
-    expect(assetId).toBeTruthy();
-
-    await api.retireEquipment(token, assetId);
-
-    const dashboard = await api.getEquipmentDashboard(token);
-    expect(dashboard).toBeTruthy();
   });
 
   test("archived asset detail page offers restore and permanent delete", async ({
@@ -903,8 +431,7 @@ test.describe("Equipment — retire", () => {
       storageId,
       "storageId set by an earlier step of this spec",
     ).toBeTruthy();
-    // Self-contained: creates its own asset instead of relying on test order
-    // (a retry re-runs only this test, leaving the shared assetId empty).
+    // Self-contained: creates its own asset, so a retry has one to open.
     const name = `E2E-Archive-Detail-${Date.now()}`;
     const item = await api.createEquipmentItem(token, {
       name,

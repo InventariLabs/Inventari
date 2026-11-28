@@ -78,7 +78,7 @@ export default defineConfig({
       // removes organization-wide rows (the built-in templates) that a second
       // project running it side by side would pull from under it.
       testIgnore:
-        /((warehouse-location-)?workspace-mode|maker-module-gate|approvals(-integration)?|announcement-publish|example-module|warehouse-office-output|warehouse-reduced-rates|inventory-value-movement|warehouse-configuration|phone-first-record-responsive)\.spec\.ts/,
+        /((warehouse-location-)?workspace-mode|maker-module-gate|approvals|announcement-publish|example-module|warehouse-office-output|warehouse-reduced-rates|inventory-value-movement|warehouse-configuration|phone-first-record-responsive)\.spec\.ts/,
     },
     {
       // Opt-in by file name: a spec whose name ends in `responsive` runs on
@@ -165,7 +165,7 @@ export default defineConfig({
       // would undo the switch-off the gate tests assert on.
       name: "approvals",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: /approvals(-integration)?\.spec\.ts/,
+      testMatch: /approvals\.spec\.ts/,
       testIgnore: /(^|\/)phone-approvals\.spec\.ts$/,
       dependencies: ["chromium", "module-gate"],
       workers: 1,

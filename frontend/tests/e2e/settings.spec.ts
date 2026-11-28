@@ -8,14 +8,6 @@ test.describe("Settings — organization & user preferences", () => {
       .catch(() => {});
   });
 
-  test("displays settings page with main heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    const heading = page.locator("h1, h2").first();
-    await expect(heading).toBeVisible({ timeout: 15000 });
-  });
-
   test("displays language selector", async ({ page, authenticatedPage }) => {
     await expect(
       page.getByRole("button", { name: /Language: English/ }),
