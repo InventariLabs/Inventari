@@ -34,8 +34,6 @@ export type EstimateRead = components["schemas"]["EstimateRead"];
 export type EstimateIngredient =
   components["schemas"]["EstimateIngredientRead"];
 export type IngredientRunInput = components["schemas"]["IngredientRunInput"];
-/** What went into a run started from its ingredients, and what it yielded. */
-export type IngredientRun = components["schemas"]["IngredientRunRead"];
 export type RunIngredient = components["schemas"]["RunIngredientRead"];
 export type RecipeYields = components["schemas"]["RecipeYields"];
 
