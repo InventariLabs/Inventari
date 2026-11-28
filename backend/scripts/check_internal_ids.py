@@ -9,6 +9,8 @@ machine.
 
 So the rule is the one AGENTS.md already states — no task id anywhere in
 this repository — and this is the part that keeps it true for the tree.
+The same holds for a private decision record: its dated name is a pointer
+nobody outside can follow.
 Test files are read like every other file: a module test or a frontend spec
 sits in the public tree exactly like production code, and its docstring is
 read by the same outsider. Citations of *published* documents are a
@@ -154,14 +156,19 @@ _PLAN_WORDS = re.compile(
     r'|(?<![\w/])plans/[A-Za-z0-9_-]+\.md'
     # the private lessons file, cited by path the same way.
     r'|(?<![\w/])tasks/lessons\.md'
+    # a private decision record, cited by its dated name: after the word or
+    # its directory, or alone when the name opens with a task-like prefix.
+    r'|(?i:\bdecisions?[\s:/]+[`\'"]?[a-z0-9]+(?:-[a-z0-9]+)+-20\d\d-\d\d-\d\d)'
+    r'|\b[a-z]{2,4}\d{1,3}(?:-[a-z0-9]+)+-20\d\d-\d\d-\d\d'
 )
 
-#: Every alternative of ``_PLAN_WORDS`` contains one of these words. The
+#: Every alternative of ``_PLAN_WORDS`` contains one of these (a decision
+#: record's name carries the year of its date). The
 #: pattern costs about a second per alternative over the million and a half
 #: lines of the tree, and this one search drops all but a few thousand of them
 #: before it runs. A new alternative needs its own word here.
 _PLAN_NEEDLE = re.compile(
-    r'Wave|WAVE|Fala|FALA|Faza|Opcja|QA|Phase|AC|docs/|tasks|plans|lessons\.md'
+    r'Wave|WAVE|Fala|FALA|Faza|Opcja|QA|Phase|AC|docs/|tasks|plans|lessons\.md|-20'
 )
 
 #: Every task number has a dash followed by a digit from one to nine, whatever
