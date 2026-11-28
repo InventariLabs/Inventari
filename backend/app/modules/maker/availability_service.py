@@ -279,7 +279,7 @@ async def _max_batches_taking_stock_first(
     """The most whole batches the shelf supports once an intermediate is taken first.
 
     With no intermediate on the shelf the leaves' bottleneck (*leaf_batches*)
-    is the answer and nothing is searched. Otherwise the need is no longer
+    is the answer and nothing is searched. Otherwise the need is not
     proportional to the batches — the shelf's dough covers the first ones and
     the flour the rest — so the largest feasible count is searched for,
     asking the same explosion a run completes with. A need nobody can measure
@@ -494,7 +494,7 @@ async def compute_availability(
     if max_batches is not None or has_unknown:
         # The bottleneck above reads the leaves of the whole formula. With an
         # intermediate on the shelf the shelf supports more batches than that,
-        # and the answer is no longer a division.
+        # and the answer is not a division.
         max_batches = await _max_batches_taking_stock_first(
             db,
             organization_id,

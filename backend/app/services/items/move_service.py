@@ -31,7 +31,7 @@ async def _location_name_async(db: AsyncSession, storage_id: UUID | None) -> str
 
     A row reading `storage_location_id: 4c3d… → 8f2a…` answers nothing at a
     glance; the reader is owed the names the map uses. The raw id is the
-    fallback for a location that no longer exists — the journal stays
+    fallback for a deleted location — the journal stays
     precise even when the tree has moved on.
     """
     if storage_id is None:

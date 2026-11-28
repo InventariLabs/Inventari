@@ -1,6 +1,6 @@
 """add claimed_at to webhook_delivery_logs (claim-then-deliver).
 
-The retry worker no longer holds ``FOR UPDATE`` row locks across HTTP calls.
+The retry worker holds no ``FOR UPDATE`` row locks across HTTP calls.
 It claims a batch in a short transaction (status ``retrying`` +
 ``claimed_at``), delivers outside the lock, and commits per row. Stale
 claims are reclaimed by later runs.

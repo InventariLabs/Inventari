@@ -51,7 +51,7 @@ async def reverse_production(
     """Put back what a completed run consumed and take off what it made.
 
     Refused for a run that is not completed, and for a run whose output has
-    since left its shelf: the goods it made are no longer there to take back,
+    since left its shelf: the goods it made are not there to take back,
     and taking other stock in their place would hide the use. The rule is the
     warehouse's own for undoing a document — a later movement off the shelf
     refuses the undo even when another receipt has replenished it.
@@ -225,7 +225,7 @@ async def _check_the_output_is_there(
     made: Decimal,
     since: datetime,
 ) -> None:
-    """Refuse the reversal when a quantity of the run's output is no longer where it was put."""
+    """Refuse the reversal when a quantity of the run's output has left its shelf."""
     produced = (
         await core_api.items.get_for_update_async(db, organization_id, item_id)
         if item_id is not None

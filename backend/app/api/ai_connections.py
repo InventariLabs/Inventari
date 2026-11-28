@@ -170,7 +170,8 @@ async def create_connection(
     try:
         created = await core_api.ai_connections.create_async(db, org_id, data)
     except IntegrityError as exc:
-        # Service has already rolled the transaction back.
+        # No rollback here: the refusal leaves ``get_async_db`` without a
+        # commit, and closing the session discards the failed transaction.
         raise ConflictException(
             'AI_CONNECTION_NAME_TAKEN',
             get_error_message(

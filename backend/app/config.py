@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     # a restart). See crypto_service._get_fernet.
     FERNET_SALT: str = ''
     # The key organization secrets are encrypted with. Empty means "use
-    # SECRET_KEY", which is what every install did before this existed — see
+    # SECRET_KEY", which ties both jobs to one key — see
     # crypto_service._get_fernet for why the two jobs are worth separating.
     ENCRYPTION_KEY: str = ''
     # The key a rotation moves away from: still read, never written, until

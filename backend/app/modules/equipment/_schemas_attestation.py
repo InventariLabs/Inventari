@@ -125,7 +125,7 @@ class AuditResponseSchema(BaseModel):
     email_sent_at: datetime | None
     reminder_sent_at: datetime | None
     created_at: datetime
-    # Why the public link can no longer take an answer, in the same
+    # Why the public link cannot take an answer, in the same
     # vocabulary the confirm/dispute refusals use ('expired',
     # 'assignment_already_returned', 'campaign_closed'). ``None`` while
     # the link is open; only the public GET fills it, and a read never

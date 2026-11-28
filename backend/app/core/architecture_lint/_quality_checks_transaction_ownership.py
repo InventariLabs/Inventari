@@ -5,7 +5,7 @@ One convention owns transactions in this codebase: services and core flush,
 and the CALLER commits — for a request that is the request-scoped session
 (``app/database.py::get_async_db``), which commits once, on success, before
 the response is written. A ``db.commit()`` in the middle of the stack slices
-the caller's unit of work in two (half of it can no longer be rolled back),
+the caller's unit of work in two (the committed half cannot be rolled back),
 and a ``db.rollback()`` there erases everything the caller wrote before
 asking — journal entries included. Both operations are gated.
 

@@ -24,6 +24,9 @@ def gate() -> ModuleType:
 # The phrases are split so that this file carries none of them in a comment.
 USED = 'used' + ' to'
 FORMER = 'former' + 'ly'
+GONE = 'no' + ' longer'
+OPENING = 'Before' + ' this'
+EXISTED = 'before' + ' this'
 
 
 @pytest.mark.parametrize(
@@ -40,6 +43,12 @@ FORMER = 'former' + 'ly'
         f'# The check then {USED} run twice.\n',
         f'# Rows {USED} be stored the way they were issued.\n',
         f'class C:\n    """\n    Two lines.\n    The rule {USED} differ.\n    """\n',
+        f'# The row is {GONE} printed.\n',
+        f'# {GONE.capitalize()} a list.\n',
+        f'# {OPENING}, the card said one number and the page another.\n',
+        f'# the card is read once. ({OPENING} the page read it twice.)\n',
+        f'# Every install did that {EXISTED} existed.\n',
+        f'# Tokens minted {EXISTED} mechanism existed carry no claim.\n',
     ],
 )
 def test_narration_in_a_python_comment_or_docstring_is_counted(
@@ -60,7 +69,9 @@ def test_narration_in_a_python_comment_or_docstring_is_counted(
         f'# It is only {USED} order the list.\n',
         f'# The label gets {USED} read the tag.\n',
         f"# A key isn't {USED} sign the request.\n",
-        '# A document that no longer exists is skipped.\n',
+        f'# The session is closed {EXISTED} returns.\n',
+        f'# A logger created {EXISTED} call keeps its level.\n',
+        '# A longer name is cut; there is no room for more.\n',
         '# The rule names the constraint.\n',
     ],
 )

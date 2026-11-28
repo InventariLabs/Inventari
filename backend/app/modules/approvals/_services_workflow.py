@@ -281,7 +281,7 @@ async def create_workflow(
         # If there are any in-flight requests, refuse to overwrite the
         # existing workflow's stages — re-shaping the stages while requests
         # are pending can leave them in a broken state (e.g. an approver
-        # hits a stage that no longer exists, or skips an authorization
+        # hits a removed stage, or skips an authorization
         # check because the restricted list was removed).  This mirrors
         # the guard in ``update_workflow``.
         waiting = await _requests_waiting_on(db, org_id, existing_workflow.id)

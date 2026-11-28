@@ -15,7 +15,7 @@ from .models import Document, DocumentLine, DocumentStatus
 
 
 class CorrectionItemMissingError(AppException):
-    """400 — a correction line references an item that no longer exists.
+    """400 — a correction line references a deleted item.
 
     carries a stable machine code plus the product name in the
        structured detail envelope so clients can render a translated message
@@ -380,7 +380,7 @@ async def _release_the_quarantine_hold_async(
     out by name; the part of the leaving quantity the free stock cannot
     cover is what the receipt's rows release, before the movement is
     written, or the movement would be refused as leaving a hold standing on
-    goods that are no longer there.
+    goods that have left.
 
     Only the receipt's rows are released. A confirmed dispatch that reserved
     the same shelf's free stock keeps its reservation; ``release_unbacked``

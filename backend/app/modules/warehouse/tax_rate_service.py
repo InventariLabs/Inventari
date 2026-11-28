@@ -70,8 +70,8 @@ async def _ensure_single_default(
     rate that took it (AUDIT.md: one row per record).
 
     The holder is read under its row lock: a request that read it while another
-    was clearing it waits for that commit, and the re-read no longer finds it
-    the default — cleared once, journalled once.
+    was clearing it waits for that commit, and the re-read finds the
+    default flag cleared — cleared once, journalled once.
 
     The row lock alone does not make the default single: with no holder there
     is no row to wait on, and a request released from the old holder's row does

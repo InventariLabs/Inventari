@@ -588,8 +588,8 @@ async def create_document(
         if made is not None:
             return made
 
-    # The closure dialog says documents dated in the month "can no longer be
-    # created or edited", so the guard checks the date before a document exists.
+    # The closure dialog says documents dated in the month cannot be
+    # created or edited, so the guard checks the date before a document exists.
     # A document born into a closed month is unusable — it cannot be confirmed,
     # completed, updated or cancelled — so it is refused at the
     # door, where the message can still be acted on by changing the date.

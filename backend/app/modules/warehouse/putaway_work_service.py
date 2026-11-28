@@ -516,7 +516,7 @@ async def put_away_async(
         if scanned is None or scanned.id != location_id:
             raise ServiceRejectionError('putaway_shelf_scan_required')
     # Asked before the move: afterwards the line has nothing waiting, and the
-    # shelf the rules suggested for it can no longer be told.
+    # shelf the rules suggested for it cannot be told.
     offer = await _home_shelf_offer_async(
         db, org_id, area_id=area_id, waiting=waiting, entry=entry, chosen_id=location_id
     )

@@ -184,7 +184,7 @@ def _fires_nothing(event_types: list[str], availability: dict[str, bool]) -> boo
 
 
 def _has_unknown_events(event_types: list[str]) -> bool:
-    """Whether any subscribed name is no longer in the catalogue.
+    """Whether any subscribed name is missing from the catalogue.
 
     A name that left the catalogue — ``item.consumed``/``item.discarded``
     were cut before the first release — matches nothing the bus emits, so the

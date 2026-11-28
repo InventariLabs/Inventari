@@ -119,8 +119,8 @@ export function useCompleteStockTakeFlow(
     const lineOf = (itemId: unknown) =>
       (lines ?? []).find((line) => line.item_id === itemId);
     // The same formatter the card behind this dialog uses, with the unit's
-    // own rounding: "2,15 kg" here and there. A decimal trimmer wrote the
-    // database's point, so the card said 2,15 and this said 2.15.
+    // own rounding: "2,15 kg" here and there. A plain decimal trimmer keeps
+    // the database's point, and the dialog would say 2.15 beside that.
     const figure = (value: unknown, itemId: unknown) => {
       const line = lineOf(itemId);
       return formatQuantityLocalized(

@@ -213,7 +213,7 @@ async def display_names_by_ids_async(
     and no walk of the organization's whole partner book to resolve a
     handful. Deactivated partners answer too — a document filed under one
     still prints the name it was filed with — and an id another
-    organization owns, or that no longer exists, is simply absent, so the
+    organization owns, or that is deleted, is simply absent, so the
     caller falls back to the name it froze with the row itself.
     """
     ids = list(dict.fromkeys(partner_ids))

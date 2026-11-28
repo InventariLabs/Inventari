@@ -467,10 +467,9 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
 
     # Locked, because the check and the write are far apart: everything
     # between here and `is_used = True` runs while the row is still unspent.
-    # Two requests carrying the same code and arriving together both read it
-    # as free, and the second one's write only set a flag that was already
-    # set -- a code meant to admit one person admitted both. The second read
-    # now waits, and when it returns the row no longer matches the filter.
+    # Unlocked, two requests carrying the same code and arriving together
+    # both read it as free, and a code meant to admit one person admits
+    # both. With the lock the second read waits, then finds the code spent.
     invitation = await db.scalar(
         select(OrganizationInvitation)
         .where(
@@ -717,8 +716,8 @@ async def change_member_role(
     set, so keeping the level would make the assignment a label change only.
 
     Refuses to take away the organization's last administrator: a workspace
-    whose every admin has been demoted can no longer manage modules, members
-    or approvals, and nothing short of database access gets it back. The guard
+    whose every admin has been demoted cannot manage modules, members or
+    approvals, and nothing short of database access gets it back. The guard
     covers the custom-role path too — a custom role replaces the enum fallback
     in permission resolution, so moving the last admin onto one could strip
     ``admin:access`` just the same.
