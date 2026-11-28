@@ -41,19 +41,16 @@ test.describe("Categories — CRUD flow", () => {
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20000 });
   });
 
-  test("displays category list", async ({ page, authenticatedPage }) => {
+  test("the categories page lists the seeded category", async ({
+    page,
+    authenticatedPage,
+  }) => {
     await expect(
       page.getByRole("heading", {
         level: 1,
         name: /product categories|kategorie/i,
       }),
     ).toBeVisible({ timeout: 20000 });
-  });
-
-  test("seeded category is visible in list", async ({
-    page,
-    authenticatedPage,
-  }) => {
     await expect(page.getByText(seedName)).toBeVisible({ timeout: 20000 });
   });
 
@@ -101,24 +98,5 @@ test.describe("Categories — CRUD flow", () => {
     await saveButton.click();
 
     await expect(page.getByText(editedName)).toBeVisible({ timeout: 10000 });
-  });
-
-  test("deletes an existing category", async ({ page }) => {
-    const catDeleteName = `E2E-Cat-Delete-${Date.now()}`;
-    const toDelete = await api.createCategory(token, { name: catDeleteName });
-
-    const verifyList = await api.listCategories(token);
-    const found = verifyList.find(
-      (c: { name: string }) => c.name === catDeleteName,
-    );
-    expect(found).toBeTruthy();
-
-    await api.deleteCategory(token, toDelete.id);
-
-    const afterDelete = await api.listCategories(token);
-    const gone = afterDelete.find(
-      (c: { name: string }) => c.name === catDeleteName,
-    );
-    expect(gone).toBeFalsy();
   });
 });

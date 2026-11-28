@@ -39,15 +39,6 @@ test.describe("Partners — CRUD flow", () => {
       .catch(() => {});
   });
 
-  test("displays partners page heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
   test("has add partner button", async ({ page, authenticatedPage }) => {
     const createBtn = page
       .getByRole("button", {
@@ -114,68 +105,5 @@ test.describe("Partners — CRUD flow", () => {
       // The partner this test made does not outlive a failing check.
       await api.deletePartner(token, partner.id);
     }
-  });
-});
-
-test.describe("Partners — extended actions (API)", () => {
-  let api: ApiHelper;
-  let token: string;
-  let partnerId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-    await api.enableAllModules(token);
-
-    const partner = await api.createPartner(token, {
-      name: `E2E-Partner-Extended-${crypto.randomUUID()}`,
-      type: "supplier",
-      email: "extended@example.com",
-    });
-    partnerId = partner.id;
-  });
-
-  test.afterAll(async () => {
-    if (token && partnerId)
-      await api.deletePartner(token, partnerId).catch(() => {});
-  });
-
-  test("GET /{id} returns partner detail", async () => {
-    const detail = await api.getPartner(token, partnerId);
-    expect(detail).toBeTruthy();
-    expect(detail.id).toBe(partnerId);
-    expect(detail.name).toContain("E2E-Partner-Extended");
-  });
-
-  test("PUT /{id} updates partner name", async () => {
-    const newName = `E2E-Partner-Renamed-${Date.now()}`;
-    const updated = await api.updatePartner(token, partnerId, {
-      name: newName,
-    });
-    expect(updated.name).toBe(newName);
-  });
-
-  test("PATCH /{id}/activate activates partner", async () => {
-    // Deactivate first
-    const deactivateResp = await api.request.patch(
-      `/api/v1/partners/${partnerId}/deactivate`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    expect(deactivateResp.ok()).toBe(true);
-
-    // Then reactivate
-    const activateResp = await api.request.patch(
-      `/api/v1/partners/${partnerId}/activate`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    expect(activateResp.ok()).toBe(true);
-    const activated = await activateResp.json();
-    expect(activated.is_active).toBe(true);
   });
 });

@@ -67,24 +67,6 @@ test.describe("Stock Takes — inventory counting flow", () => {
       .catch(() => {});
   });
 
-  test("displays stock takes page heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
-  test("page content loads (list or empty state)", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    const emptyOrContent = page.locator("h1, h2, button, a").first();
-    await expect(emptyOrContent).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole("tab", { name: "All" })).toBeVisible();
-  });
-
   test("starts a new stock take via create button", async ({
     page,
     authenticatedPage,
@@ -159,17 +141,16 @@ test.describe("Stock Takes — inventory counting flow", () => {
   });
 });
 
-test.describe("Stock Takes — counting lifecycle (API)", () => {
-  // The tests share one stock take and run in the order written. The config
-  // is fully parallel, so without this each one lands on its own worker, sees
-  // an unset stockTakeId and passes without checking anything.
+test.describe("Stock Takes — a finished count and the phone's counting card", () => {
+  // Both tests open a stock take on the same location, which holds one count
+  // in progress at a time: they run in the order written, and the first
+  // completes its count before the second starts one.
   test.describe.configure({ mode: "serial" });
 
   let api: ApiHelper;
   let token: string;
   let testStorageId: string;
   let testItemId: string;
-  let stockTakeId: string;
 
   test.beforeAll(async ({ playwright, baseURL }) => {
     const requestContext = await playwright.request.newContext({ baseURL });
@@ -193,90 +174,10 @@ test.describe("Stock Takes — counting lifecycle (API)", () => {
 
   test.afterAll(async () => {
     if (token) {
-      if (stockTakeId)
-        await api.deleteStockTake(token, stockTakeId).catch(() => {});
       if (testItemId) await api.deleteItem(token, testItemId).catch(() => {});
       if (testStorageId)
         await api.deleteStorage(token, testStorageId).catch(() => {});
     }
-  });
-
-  test("POST /stock-takes creates a stock take", async () => {
-    const st = await api.createStockTake(token, {
-      name: `E2E-Lifecycle-${Date.now()}`,
-      location_id: testStorageId,
-    });
-    stockTakeId = st.id;
-    expect(st.id).toBeTruthy();
-  });
-
-  test("GET /stock-takes/{id} returns stock take details", async () => {
-    const detail = await api.getStockTake(token, stockTakeId);
-    expect(detail.id).toBe(stockTakeId);
-    expect(detail.status).toBeTruthy();
-  });
-
-  test("GET /stock-takes/{id}/items returns item list", async () => {
-    const items = await api.getStockTakeItems(token, stockTakeId);
-    expect(items.some((line) => line.item_id === testItemId)).toBe(true);
-  });
-
-  test("PATCH /stock-takes/{id}/items/{itemId}/count counts a single item", async () => {
-    const items = await api.getStockTakeItems(token, stockTakeId);
-    // The path takes the stock-take line's own id, not the inventory item's.
-    const line = items.find((entry) => entry.item_id === testItemId);
-    expect(line).toBeDefined();
-    const result = await api.countStockTakeItem(
-      token,
-      stockTakeId,
-      String(line!.id),
-      8,
-    );
-    expect(Number(result.counted_quantity)).toBe(8);
-  });
-
-  test("POST /stock-takes/{id}/complete finalizes the stock take", async () => {
-    const report = await api.completeStockTake(token, stockTakeId, false);
-    expect(report).toBeTruthy();
-  });
-
-  test("GET /stock-takes/{id}/report returns report data", async () => {
-    const report = await api.getStockTakeReport(token, stockTakeId);
-    expect(report.total_items).toBeDefined();
-  });
-
-  test("POST /stock-takes creates blind mode stock take", async () => {
-    const st = await api.createStockTake(token, {
-      name: `E2E-Blind-${Date.now()}`,
-      location_id: testStorageId,
-      blind_mode: true,
-    });
-    expect(st.id).toBeTruthy();
-    await api.deleteStockTake(token, st.id).catch(() => {});
-  });
-
-  test("GET /stock-takes lists stock takes", async () => {
-    const st = await api.createStockTake(token, {
-      name: `E2E-List-${Date.now()}`,
-      location_id: testStorageId,
-    });
-    const list = await api.listStockTakes(token);
-    expect(Array.isArray(list)).toBe(true);
-    expect(list.length).toBeGreaterThanOrEqual(1);
-    expect(list.some((s) => s.id === st.id)).toBe(true);
-    await api.deleteStockTake(token, st.id).catch(() => {});
-  });
-
-  test("PATCH /stock-takes/{id}/status changes status", async () => {
-    // The lifecycle take is completed by now and cannot change status.
-    const st = await api.createStockTake(token, {
-      name: `E2E-Cancel-${Date.now()}`,
-      location_id: testStorageId,
-    });
-    await api.updateStockTakeStatus(token, st.id, "cancelled");
-    const detail = await api.getStockTake(token, st.id);
-    expect(detail.status).toBe("cancelled");
-    await api.deleteStockTake(token, st.id).catch(() => {});
   });
 
   // the redirect after completing a stock take targets

@@ -38,15 +38,6 @@ test.describe("Purchase Orders — page & navigation", () => {
     await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   });
 
-  test("displays purchase orders page heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(
-      page.getByRole("heading", { level: 1, name: /purchase orders/i }),
-    ).toBeVisible({ timeout: 10000 });
-  });
-
   test("has Create order button", async ({ page, authenticatedPage }) => {
     // `.first()`: an empty list also renders a Create order CTA in its
     // empty state, so the name matches two buttons.
@@ -119,14 +110,6 @@ test.describe("Purchase Orders — page & navigation", () => {
 
     const loaded = expectApiOk(page, "/api/v1/purchase-orders/templates");
     await templatesLink.click();
-    await loaded;
-
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
-  });
-
-  test("templates page loads directly", async ({ page, authenticatedPage }) => {
-    const loaded = expectApiOk(page, "/api/v1/purchase-orders/templates");
-    await page.goto("/purchase-orders/templates");
     await loaded;
 
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
@@ -210,6 +193,11 @@ test.describe("Purchase Orders — detail & linked receipts", () => {
     await page.goto(`/purchase-orders/${poId}/linked-receipts`);
     await loaded;
 
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
+    // The order read back: its number, its one line, and no receipt yet.
+    await expect(
+      page.getByRole("heading", { name: `Linked receipts — ${poNumber}` }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("No receipts created yet")).toBeVisible();
+    await expect(page.getByText("E2E Detail Item").first()).toBeVisible();
   });
 });

@@ -1547,6 +1547,40 @@ class TestItemsHistory:
         assert data['items'] == []
         assert data['has_more'] is False
 
+    def test_the_history_reads_back_a_use_a_move_and_a_disposal(
+        self,
+        client,
+        auth_headers,
+        db_session,
+        test_item,
+        test_storage_type_fridge,
+    ):
+        """What the item routes did is what the item's history lists."""
+        from app.models.storage_location import StorageLocation
+
+        fridge = StorageLocation(
+            organization_id=test_item.storage_location.organization_id,
+            created_by=test_item.storage_location.created_by,
+            storage_type_id=test_storage_type_fridge.id,
+            name='Kitchen fridge',
+        )
+        db_session.add(fridge)
+        db_session.commit()
+        url = f'/api/v1/items/{test_item.id}'
+        for action, body in (
+            ('consume', {'quantity': 1, 'reason': 'consumed'}),
+            ('move', {'to_location_id': str(fridge.id)}),
+            ('discard', {'quantity': 1, 'reason': 'expired'}),
+        ):
+            done = client.patch(f'{url}/{action}', headers=auth_headers, json=body)
+            assert done.status_code == status.HTTP_200_OK, (action, done.text)
+
+        response = client.get(f'{url}/history', headers=auth_headers)
+
+        assert response.status_code == status.HTTP_200_OK
+        actions = {entry['action'] for entry in response.json()['items']}
+        assert {'USED', 'MOVED', 'DISPOSED'} <= actions
+
     def test_get_item_history_with_data(
         self,
         client,

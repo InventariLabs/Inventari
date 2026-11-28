@@ -295,6 +295,59 @@ class TestLabelsAPI:
         assert data['action'] == 'show_quick_add'
         assert data['label_code'] == 'STM-SCAN1'
 
+    async def test_a_free_label_is_bound_to_an_item_once_and_freed_again(
+        self, real_async_client, real_async_db_session, lbl_user, lbl_org, lbl_item
+    ):
+        """A free label binds to an existing item; a bound one is refused; unbinding frees it."""
+        real_async_db_session.add(
+            LabelPool(
+                short_code='STM-BIND1',
+                organization_id=lbl_org.id,
+                created_by=lbl_user.id,
+                is_assigned=False,
+            )
+        )
+        await real_async_db_session.commit()
+        url = '/api/v1/labels/pool/STM-BIND1'
+
+        bound = await real_async_client.post(
+            f'{url}/assign-item',
+            params={'item_id': str(lbl_item.id)},
+            headers=_auth(lbl_user),
+        )
+        assert bound.status_code == status.HTTP_200_OK, bound.text
+        assert bound.json()['is_assigned'] is True
+        assert bound.json()['item_id'] == str(lbl_item.id)
+
+        again = await real_async_client.post(
+            f'{url}/assign-item',
+            params={'item_id': str(lbl_item.id)},
+            headers=_auth(lbl_user),
+        )
+        assert again.status_code == status.HTTP_400_BAD_REQUEST, again.text
+        assert again.json()['detail']['code'] == 'LABEL_ALREADY_ASSIGNED'
+
+        freed = await real_async_client.post(f'{url}/unassign', headers=_auth(lbl_user))
+        assert freed.status_code == status.HTTP_200_OK, freed.text
+        scanned = await real_async_client.get(
+            '/api/v1/labels/scan/STM-BIND1', headers=_auth(lbl_user)
+        )
+        assert scanned.json()['status'] == 'unassigned'
+
+    async def test_a_label_nobody_has_is_neither_bound_nor_freed(
+        self, real_async_client, lbl_user, lbl_item
+    ):
+        for path, params in (
+            ('assign-item', {'item_id': str(lbl_item.id)}),
+            ('unassign', {}),
+        ):
+            response = await real_async_client.post(
+                f'/api/v1/labels/pool/STM-NOBODY/{path}',
+                params=params,
+                headers=_auth(lbl_user),
+            )
+            assert response.status_code == status.HTTP_404_NOT_FOUND, path
+
     async def test_scan_label_assigned(
         self, real_async_client, real_async_db_session, lbl_user, lbl_org, lbl_item
     ):
