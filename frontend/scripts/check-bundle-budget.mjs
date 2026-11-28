@@ -734,6 +734,19 @@ const dist = join(root, "dist");
  * under theirs (app first paint 417.1 of 420, login 422.1 of 425, launcher
  * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
  * products 682.5 of 685).
+ *
+ * Re-measured 2026-11-28 on the branch that adds kits, borrower history and
+ * reminders to the rentals module, merged with the development line at
+ * 20fd523c9b: the issue screen measures 650.5 KiB gz and history 675.7, where
+ * the line alone stands at 649.7 and 674.9. What both screens pay for is the
+ * module's copy in six languages in the language chunk every first paint
+ * loads, the Polish one growing from 162.4 to 163.8; the paging and refused-row
+ * chunks regroup around the module SDK barrel and give about 0.5 back, and no
+ * import walked into either screen. Both phone budgets move a step of five,
+ * issue to 655 and history to 680; the other screens stand under theirs (app
+ * first paint 418.4 of 420, login 423.4 of 425, launcher 438.3 of 440, start
+ * 704.1 of 705, receive 495.9 of 500, products 683.3 of 685, initial 196.3
+ * of 245).
  */
 const BUDGETS = {
   initial: 245,
