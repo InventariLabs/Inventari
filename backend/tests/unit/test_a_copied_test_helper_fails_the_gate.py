@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import os
+import re
 from pathlib import Path
 from types import ModuleType
 
@@ -12,6 +15,7 @@ _SCRIPT = (
     Path(__file__).resolve().parents[2] / 'scripts' / 'check_test_helper_copies.py'
 )
 _WAREHOUSE = 'backend/app/modules/warehouse/tests/integration/test_t.py'
+_MODULE_CONFTEST = 'backend/app/modules/my_module/tests/integration/conftest.py'
 _ELSEWHERE = 'backend/tests/integration/test_t.py'
 
 
@@ -175,3 +179,15 @@ def test_what_is_not_a_document_helper_copy(
     gate: ModuleType, source: str, path: str
 ) -> None:
     assert _rules(gate, source, path) == []
+
+
+def test_the_module_testing_guide_teaches_no_copy(gate: ModuleType) -> None:
+    """A module author who copies the guide's code passes ``make lint``."""
+    root = Path(os.environ.get('INVENTARI_REPO_ROOT', Path(__file__).parents[3]))
+    guide = (root / 'docs' / 'MODULE_TESTING_GUIDE.md').read_text(encoding='utf-8')
+    blocks = re.findall(r'```python\n(.*?)```', guide, flags=re.DOTALL)
+
+    assert any('auth_headers_for' in block for block in blocks)
+    for block in blocks:
+        ast.parse(block)
+        assert gate.scan(_MODULE_CONFTEST, block) == [], block
