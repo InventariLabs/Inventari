@@ -796,6 +796,7 @@ ERRORS_PT: ErrorMessages = {
     'validation_decimal_whole_digits': 'Deve ter no máximo {whole_digits} dígitos antes da vírgula',
     'validation_decimal_max_digits': 'Deve ter no máximo {max_digits} dígitos no total',
     'validation_decimal_max_places': 'Deve ter no máximo {decimal_places} casas decimais',
+    'validation_decimal_max_places_one': 'Deve ter no máximo {decimal_places} casa decimal',
     'validation_boolean': 'Deve ser verdadeiro ou falso',
     'validation_identifier': 'Deve ser um identificador válido',
     'validation_date': 'Deve ser uma data válida',
