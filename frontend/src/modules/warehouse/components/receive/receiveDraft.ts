@@ -6,6 +6,7 @@ import type { OpenPurchaseOrderLine } from "@/hooks/useOpenPurchaseOrders";
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import { sentMetaData } from "@/modules/warehouse/components/documentFormShared";
 import type { DocumentCreate, DocumentType } from "@/modules/warehouse/types";
+import { typedDecimal } from "@/utils/formatters";
 
 export type ImportedLine = components["schemas"]["DocumentImportLineResponse"];
 
@@ -83,7 +84,7 @@ export function draftLineView(line: ReceiveDraftLine): DraftLineView {
     itemId: line.itemId,
     productTemplateId: line.productTemplateId,
     name: line.name,
-    quantity: line.quantity,
+    quantity: typedDecimal(line.quantity),
     batchNumber: line.batchNumber || null,
     metaData: line.metaData ?? {},
   };
@@ -399,9 +400,14 @@ export function withOrderLines(
   return next;
 }
 
+/** The number a box on the sheet holds; `NaN` for text that is none. */
+export function typedAmount(text: string): number {
+  return Number(typedDecimal(text));
+}
+
 /** Whether the row says part of what arrived is held back. */
 export function isHeld(line: ReceiveDraftLine): boolean {
-  return Number(line.heldQuantity) > 0;
+  return typedAmount(line.heldQuantity) > 0;
 }
 
 /** The document the screen posts: the receipt itself, with every row's count. */
@@ -429,7 +435,7 @@ export function toDocumentCreate(args: {
       name: line.name || undefined,
       sku: line.sku || undefined,
       barcode: line.barcode || undefined,
-      expected_quantity: line.quantity,
+      expected_quantity: typedDecimal(line.quantity),
       uom_id: line.uomId || undefined,
       batch_number: line.batchNumber || undefined,
       expiry_date: line.expiryDate || undefined,
@@ -439,18 +445,21 @@ export function toDocumentCreate(args: {
       // expectation to exceed when the goods are counted again on a phone.
       expected_is_count: line.sourcePoLineId ? undefined : true,
       ...(isHeld(line)
-        ? { held_quantity: line.heldQuantity, discrepancy_code: line.heldCode }
+        ? {
+            held_quantity: typedDecimal(line.heldQuantity),
+            discrepancy_code: line.heldCode,
+          }
         : {}),
       // A line loaded from the order carries the price the order agreed,
       // even while the screen keeps prices out of the reader's way; a
       // hand-entered line only has a price when accounting asked for one.
       unit_price:
         args.includePrices || line.sourcePoLineId
-          ? line.unitPrice || undefined
+          ? typedDecimal(line.unitPrice) || undefined
           : undefined,
       tax_rate:
         args.includePrices || line.sourcePoLineId
-          ? line.taxRate || undefined
+          ? typedDecimal(line.taxRate) || undefined
           : undefined,
       meta_data: sentMetaData(line.metaData),
     })),
@@ -470,7 +479,7 @@ export function draftTotals(lines: ReceiveDraftLine[]): {
     return { count: lines.length, quantity: null, unit: null };
   }
   const total = lines.reduce(
-    (sum, line) => sum + (Number(line.quantity) || 0),
+    (sum, line) => sum + (typedAmount(line.quantity) || 0),
     0,
   );
   return {
@@ -513,7 +522,8 @@ export function shortDelivery(
     if (line.sourcePoLineId === null) continue;
     arrived.set(
       line.sourcePoLineId,
-      (arrived.get(line.sourcePoLineId) ?? 0) + (Number(line.quantity) || 0),
+      (arrived.get(line.sourcePoLineId) ?? 0) +
+        (typedAmount(line.quantity) || 0),
     );
   }
 
@@ -550,11 +560,11 @@ export function draftProblem(
     if (!line.productTemplateId && !line.itemId) {
       return { problem: "noProduct" };
     }
-    const quantity = Number(line.quantity);
+    const quantity = typedAmount(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
       return { problem: "noQuantity", lineKey: line.key };
     }
-    if (Number(line.heldQuantity) > quantity) {
+    if (typedAmount(line.heldQuantity) > quantity) {
       return { problem: "heldAboveReceived", lineKey: line.key };
     }
   }

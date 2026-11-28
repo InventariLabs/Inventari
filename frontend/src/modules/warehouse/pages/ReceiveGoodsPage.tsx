@@ -49,6 +49,10 @@ import { useAuthStore } from "@/store/authStore";
 import { useDocumentMetaData } from "@/modules/warehouse/hooks/useDocumentMetaData";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
 import { useReceiptPlan } from "@/modules/warehouse/hooks/useReceiptPlan";
+import {
+  useRowRefusals,
+  type RowValue,
+} from "@/modules/warehouse/hooks/useRowRefusals";
 import type { ImportResult } from "@/modules/warehouse/components/ImportPreviewSections";
 import { useReceivingModes } from "@/modules/warehouse/hooks/usePutawayRules";
 import { waitingInReceiving } from "@/modules/warehouse/components/receive/waitingInReceiving";
@@ -812,8 +816,8 @@ function useSheetPresses(args: {
   holdsGoods: boolean;
   onPosted: (receipt: PostedReceipt) => void;
   onPostError: (message: string, code?: string | null) => void;
-  /** Take the refusal if it is the question about undated rows; false if not. */
-  onUndated: (error: unknown) => boolean;
+  /** Take a refusal the rows answer themselves; false if the sheet has to. */
+  onRowRefusal: (error: unknown) => boolean;
 }) {
   const {
     canWrite,
@@ -836,7 +840,7 @@ function useSheetPresses(args: {
     holdsGoods,
     onPosted,
     onPostError,
-    onUndated,
+    onRowRefusal,
   } = args;
   // The draft's own key, apart from the post's: the server answers a key it
   // has seen with the document it made under it.
@@ -866,7 +870,7 @@ function useSheetPresses(args: {
           askSurplus(extractApiError(error, ""), () => post(true));
           return;
         }
-        if (onUndated(error)) return;
+        if (onRowRefusal(error)) return;
         onPostError(
           extractApiError(error, t("receive.errors.postFailed")),
           extractApiErrorCode(error),
@@ -882,7 +886,7 @@ function useSheetPresses(args: {
       clearRefusals,
       onPostError,
       onPosted,
-      onUndated,
+      onRowRefusal,
       order,
       payload,
       press,
@@ -929,6 +933,7 @@ function useSheetPresses(args: {
         toast.success(t("receive.draftSaved"));
         navigate(`/warehouse/documents/${draft.id}`);
       } catch (error) {
+        if (onRowRefusal(error)) return;
         onPostError(extractApiError(error, t("receive.errors.saveFailed")));
       } finally {
         submitting.current = false;
@@ -941,6 +946,7 @@ function useSheetPresses(args: {
       holdsGoods,
       navigate,
       onPostError,
+      onRowRefusal,
       payload,
       runBeforeSubmit,
       save,
@@ -1089,6 +1095,44 @@ function useUndatedRows(
   );
 }
 
+/**
+ * Refusals the sheet answers on its rows: the undated ones, and those of a
+ * typed value, whose field wears the sentence. A phone shows no such fields.
+ */
+function useRowAnswers(
+  lines: ReceiveDraftLine[],
+  setPostError: (message: string | null) => void,
+  showPrices: boolean,
+) {
+  const { t } = useTranslation("warehouse");
+  const { data: profile } = useDocumentProfile();
+  const showTax = (profile?.tax_handling ?? "NONE") !== "NONE";
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const shows = useCallback(
+    (value: RowValue) => {
+      if (isPhone) return false;
+      if (value === "unitPrice") return showPrices;
+      if (value === "taxRate") return showPrices && showTax;
+      return true;
+    },
+    [isPhone, showPrices, showTax],
+  );
+  const undated = useUndatedRows(lines, setPostError, t);
+  const values = useRowRefusals(lines, shows);
+  return useMemo(
+    () => ({
+      cardProps: { undatedKeys: undated.keys, refusals: values.rows },
+      onRefused: (error: unknown) =>
+        undated.onUndated(error) || values.onRefused(error),
+      clear: () => {
+        undated.clear();
+        values.clear();
+      },
+    }),
+    [undated, values],
+  );
+}
+
 /** The order the reader chose, or the first one the supplier has open. */
 function chosenOf<T extends { id: string }>(orders: T[], id: string | null) {
   return orders.find((order) => order.id === id) ?? orders[0] ?? null;
@@ -1129,7 +1173,7 @@ export default function ReceiveGoodsPage() {
   const [problem, setProblem] = useState<ProblemKey | null>(null);
   useSupplierAnswersRefusal(partnerId, setProblem);
   const { postError, setPostError, postErrorFix } = usePostError(partnerId, t);
-  const undated = useUndatedRows(lines, setPostError, t);
+  const answers = useRowAnswers(lines, setPostError, showPrices);
   const [importOpen, setImportOpen] = useState(false);
   const [result, setResult] = useState<PostedReceipt | null>(null);
   // What the last paste could not put on the sheet. Kept until the next
@@ -1238,8 +1282,8 @@ export default function ReceiveGoodsPage() {
   const clearRefusals = useCallback(() => {
     setPostError(null);
     setProblem(null);
-    undated.clear();
-  }, [setPostError, undated]);
+    answers.clear();
+  }, [setPostError, answers]);
 
   const showProblem = useCallback((refusal: Refusal) => {
     setProblem(refusal.problem);
@@ -1294,7 +1338,7 @@ export default function ReceiveGoodsPage() {
     holdsGoods: lines.some(isHeld),
     onPosted: setResult,
     onPostError: setPostError,
-    onUndated: undated.onUndated,
+    onRowRefusal: answers.onRefused,
   });
 
   const { quantityEnter, addProduct, goods } = useLineEntry({
@@ -1405,7 +1449,7 @@ export default function ReceiveGoodsPage() {
             canWrite={canWrite}
             focusLineKey={focusLineKey}
             shortKeys={short.rowKeys}
-            undatedKeys={undated.keys}
+            {...answers.cardProps}
             scanRef={scanRef}
             onSelectProduct={addProduct}
             onFocusHandled={() => setFocusLineKey(null)}

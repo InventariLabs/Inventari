@@ -7,7 +7,11 @@ import {
   type PutawayPreviewLine,
   type PutawayPreviewLineInput,
 } from "@/modules/warehouse/api/putaway";
-import type { ReceiveDraftLine } from "@/modules/warehouse/components/receive/receiveDraft";
+import {
+  typedAmount,
+  type ReceiveDraftLine,
+} from "@/modules/warehouse/components/receive/receiveDraft";
+import { typedDecimal } from "@/utils/formatters";
 
 /** How long the sheet rests before the planner is asked about it. */
 const PREVIEW_DEBOUNCE_MS = 350;
@@ -33,7 +37,7 @@ export function useReceiptPlan(
   const request = useMemo(() => {
     const entries: PlanRequestEntry[] = [];
     for (const line of lines) {
-      const quantity = Number(line.quantity);
+      const quantity = typedAmount(line.quantity);
       if (!Number.isFinite(quantity) || quantity <= 0) continue;
       if (!line.productTemplateId && !line.itemId) continue;
       entries.push({
@@ -41,7 +45,7 @@ export function useReceiptPlan(
         input: {
           item_id: line.itemId,
           product_template_id: line.productTemplateId,
-          quantity: line.quantity,
+          quantity: typedDecimal(line.quantity),
           uom_id: line.uomId,
           target_location_id: line.targetLocationId,
         },

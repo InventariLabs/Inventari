@@ -734,6 +734,17 @@ const dist = join(root, "dist");
  * under theirs (app first paint 417.1 of 420, login 422.1 of 425, launcher
  * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
  * products 682.5 of 685).
+ *
+ * Re-measured 2026-11-28 on the receive sheet that reads a decimal comma and
+ * marks a refused value on its field: the development line at 20fd523c9b
+ * measures history 674.9, app first paint 417.1 and receive 495.1 KiB gz, the
+ * branch 675.1, 417.2 and 496.4. History pays 0.2 for shared code (the typed
+ * number helper in the formatters, which the first paint loads, and three
+ * more line fields in the refusal parser), not for an import that walked into
+ * it. That one phone budget moves a step of five, to 680; the others stand
+ * under theirs (initial 196.3 of 245, login 422.1 of 425, launcher 437.1 of
+ * 440, start 703.7 of 705, receive 496.4 of 500, issue 649.8 of 650, products
+ * 682.6 of 685).
  */
 const BUDGETS = {
   initial: 245,

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
+import type { RowRefusal } from "@/modules/warehouse/hooks/useRowRefusals";
 import { ReceiveLineRow } from "./ReceiveLineRow";
 import { ReceiveScanField } from "./ReceiveScanField";
 import type { ReceiveDraftLine, RowPatch } from "./receiveDraft";
@@ -28,6 +29,8 @@ interface Props {
   shortKeys: Set<string>;
   /** Rows the server refused for want of an expiry date. */
   undatedKeys: Set<string>;
+  /** Rows whose typed values the server refused, by row key. */
+  refusals: ReadonlyMap<string, RowRefusal>;
   scanRef: RefObject<HTMLInputElement>;
   onSelectProduct: (product: ProductSearchResult) => void;
   onFocusHandled: () => void;
@@ -51,6 +54,7 @@ export function ReceiveLinesCard({
   focusLineKey,
   shortKeys,
   undatedKeys,
+  refusals,
   scanRef,
   onSelectProduct,
   onFocusHandled,
@@ -152,6 +156,7 @@ export function ReceiveLinesCard({
                   focusLineKey={focusLineKey}
                   shortLine={shortKeys.has(line.key)}
                   needsExpiry={undatedKeys.has(line.key)}
+                  refusal={refusals.get(line.key)}
                   onFocusHandled={onFocusHandled}
                   onUpdate={onUpdate}
                   onRemove={onRemove}
