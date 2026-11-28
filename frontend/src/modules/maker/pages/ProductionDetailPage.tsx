@@ -95,24 +95,21 @@ export default function ProductionDetailPage() {
   } = completeRun;
 
   useEffect(() => {
+    const planned = order && {
+      qty: formatQuantityLocalized(
+        t,
+        order.planned_qty,
+        order.output_uom_symbol,
+      ),
+    };
+    const summary = order?.from_ingredients
+      ? t("fromIngredients.estimateSummary", planned)
+      : t("detail.plannedSummary", planned);
     setHeader({
       // Name the run by what is being produced, not by a quantity: three screens
       // of the module would otherwise all be titled by their amount.
       title: order?.output_template_name ?? t("detail.title"),
-      subtitle: order
-        ? t(
-            order.from_ingredients
-              ? "fromIngredients.estimateSummary"
-              : "detail.plannedSummary",
-            {
-              qty: formatQuantityLocalized(
-                t,
-                order.planned_qty,
-                order.output_uom_symbol,
-              ),
-            },
-          )
-        : t("detail.subtitle"),
+      subtitle: order ? summary : t("detail.subtitle"),
       backTo: "/maker/production",
     });
   }, [order, t, setHeader]);

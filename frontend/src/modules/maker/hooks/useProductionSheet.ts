@@ -195,10 +195,10 @@ function outputWords(
   const batch = formatQuantityLocalized(t, batchYield, unit).replace(/\.$/, "");
   return {
     unit: label,
-    batchHint: t(
-      mode === "made" ? "create.batchHintMade" : "create.batchHintPlanned",
-      { batch },
-    ),
+    batchHint:
+      mode === "made"
+        ? t("create.batchHintMade", { batch })
+        : t("create.batchHintPlanned", { batch }),
   };
 }
 

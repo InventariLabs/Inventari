@@ -71,6 +71,16 @@ function outputUnitName(t: TFunction, symbol: string | null | undefined) {
 }
 
 /** What the cost tile is called: an undone run took nothing and cost nothing now. */
+/** What the run was planned to give, under the actual output. */
+function plannedNote(t: TFunction, order: ProductionOrder) {
+  const planned = {
+    qty: formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol),
+  };
+  return order.from_ingredients
+    ? t("fromIngredients.estimateSuffix", planned)
+    : t("detail.card.plannedSuffix", planned);
+}
+
 function totalCostLabel(status: string, t: TFunction): string {
   if (status === "DRAFT") {
     return t("detail.card.totalCostAfterClosing", {
@@ -387,18 +397,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
               defaultValue: "Actual output",
             })}
             icon={<Scale size={18} />}
-            note={t(
-              order.from_ingredients
-                ? "fromIngredients.estimateSuffix"
-                : "detail.card.plannedSuffix",
-              {
-                qty: formatQuantityLocalized(
-                  t,
-                  order.planned_qty,
-                  order.output_uom_symbol,
-                ),
-              },
-            )}
+            note={plannedNote(t, order)}
           >
             {formatQuantityLocalized(
               t,

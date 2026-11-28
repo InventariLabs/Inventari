@@ -152,14 +152,15 @@ function Estimate({
     );
   }
   if (estimate.problem === "unit" || estimate.problem === "fraction") {
-    const bad = estimate.problem === "unit";
     return (
       <p className="text-sm text-on-warning">
-        {t(bad ? "fromIngredients.badUnit" : "fromIngredients.fraction", {
-          names: ((bad ? estimate.mismatched : estimate.fractional) ?? []).join(
-            ", ",
-          ),
-        })}
+        {estimate.problem === "unit"
+          ? t("fromIngredients.badUnit", {
+              names: (estimate.mismatched ?? []).join(", "),
+            })
+          : t("fromIngredients.fraction", {
+              names: (estimate.fractional ?? []).join(", "),
+            })}
       </p>
     );
   }
