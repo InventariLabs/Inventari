@@ -18,6 +18,7 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -619,7 +620,13 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         db_session: Session,
         doc_user: User,
         doc_auth_headers: dict[str, str],
+        frozen_clock: time_machine.Traveller,
     ) -> None:
+        # The journal is read in the order of its stamps, so the held clock
+        # moves a second before each act: the order is a fact, not a tie.
+        def a_second_later() -> None:
+            frozen_clock.shift(timedelta(seconds=1))
+
         created = client.post(
             '/api/v1/warehouse/work-items/custom',
             headers=doc_auth_headers,
@@ -642,6 +649,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         assert task['next_action'] is None
 
         # It can be handed to nobody, like any other task.
+        a_second_later()
         released = client.put(
             f'/api/v1/warehouse/work-items/custom/{item_id}/assignee',
             headers=doc_auth_headers,
@@ -652,6 +660,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         assert unassigned is not None
         assert unassigned['assignee_id'] is None
 
+        a_second_later()
         ticked = client.put(
             f'/api/v1/warehouse/work-items/custom/{item_id}/done',
             headers=doc_auth_headers,
@@ -664,6 +673,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         assert done['state'] == 'done'
         assert done['overdue'] is False
 
+        a_second_later()
         client.put(
             f'/api/v1/warehouse/work-items/custom/{item_id}/done',
             headers=doc_auth_headers,
@@ -671,6 +681,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         )
         assert _task(_work_items(client, doc_auth_headers), key) is not None
 
+        a_second_later()
         removed = client.delete(
             f'/api/v1/warehouse/work-items/custom/{item_id}',
             headers=doc_auth_headers,
