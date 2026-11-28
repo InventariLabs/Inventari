@@ -348,6 +348,8 @@ class TestTheEstimate:
         assert 'Onions' in refusal['detail']['message']
 
     def test_a_run_is_sized_one_way(self, passata: Passata) -> None:
+        """A quantity to make and the ingredients put in cannot both size it."""
+        passata.stock()
         both = passata.run('5', '5', planned_qty='8')
 
         passata.post(ORDERS, both, expect=422)
