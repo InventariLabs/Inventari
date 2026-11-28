@@ -26,7 +26,10 @@ import { bomApi } from "@/modules/maker/api/bom";
 import type {
   EstimateRead,
   EstimateRequest,
+  MakerRecipe,
+  MakerSettings,
   ProductionOrder,
+  ProductionPreviewResponse,
 } from "@/modules/maker/types/maker";
 
 vi.mock("@/hooks/useActiveProfile", () => ({ useActiveProfile: () => null }));
@@ -41,6 +44,80 @@ vi.mock("@/hooks/useCanWrite", () => ({
 
 const OFFER = { total: 1, first: [{ id: "loc-1" }] };
 const PRODUCT = { output_template_id: "jars", name: "Passata" };
+
+const AT = "2026-01-15T10:00:00Z";
+
+const SETTINGS: MakerSettings = {
+  organization_id: "org-1",
+  reference_direction: "MARGIN",
+  allow_overproduction: false,
+  availability_check_scope: "GLOBAL",
+  create_on_shortage_strategy: "ALLOW",
+  labor_hourly_rate: "0",
+  created_at: AT,
+  updated_at: AT,
+};
+
+const PREVIEW: ProductionPreviewResponse = {
+  output_template_id: "jars",
+  planned_qty: "8",
+  total_cost: "0",
+  ingredients_cost: "0",
+  fixed_cost: "0",
+  labour_cost: "0",
+  entries: [],
+  missing_cost_lines: [],
+  recipe_state: "has_lines",
+  has_shortage: false,
+};
+
+const RECIPE: MakerRecipe = {
+  id: "recipe-1",
+  organization_id: "org-1",
+  output_template_id: "jars",
+  name: "Passata",
+  batch_yield_qty: "7.5000",
+  batch_yield_uom_id: null,
+  process_steps: null,
+  reference_price: null,
+  is_default: true,
+  source_recipe_id: null,
+  source_snapshot_at: null,
+  created_at: AT,
+  updated_at: AT,
+};
+
+/** A run of 8 jars from ingredients that gave 6. */
+const closed: ProductionOrder = {
+  id: "ord-1",
+  organization_id: "org-1",
+  output_template_id: "jars",
+  output_location_id: "loc-1",
+  status: "COMPLETED",
+  planned_qty: "8",
+  actual_qty: "6",
+  scrap_qty: "2",
+  overproduced: false,
+  total_cost: "12.50",
+  output_uom_symbol: "pcs",
+  production_date: null,
+  notes: null,
+  created_by: null,
+  completed_by: null,
+  created_at: AT,
+  completed_at: AT,
+  uncosted_ingredients: 0,
+  lines: [],
+  from_ingredients: {
+    method: "WEIGHT",
+    batches: "1",
+    ingredients: [],
+    recipe_yield_qty: "8",
+    batch_yield_qty: "6",
+    loss_percent: "25.0",
+    loss_cost: "3.13",
+  },
+};
 
 /** The server's answer: 8 jars a batch, tomatoes and onions of unknown weight. */
 function estimateOf(request: EstimateRequest): EstimateRead {
@@ -125,13 +202,13 @@ beforeEach(() => {
   vi.spyOn(bomApi, "templateIdsWithBom").mockResolvedValue({
     template_ids: [],
   });
-  vi.spyOn(recipeApi, "getSettings").mockResolvedValue({} as never);
+  vi.spyOn(recipeApi, "getSettings").mockResolvedValue(SETTINGS);
   vi.spyOn(productionApi, "estimate").mockImplementation(async (request) =>
     estimateOf(request),
   );
-  vi.spyOn(productionApi, "preview").mockResolvedValue({} as never);
-  vi.spyOn(productionApi, "create").mockResolvedValue({ id: "o" } as never);
-  vi.spyOn(productionApi, "recordMade").mockResolvedValue({ id: "o" } as never);
+  vi.spyOn(productionApi, "preview").mockResolvedValue(PREVIEW);
+  vi.spyOn(productionApi, "create").mockResolvedValue(closed);
+  vi.spyOn(productionApi, "recordMade").mockResolvedValue(closed);
   vi.spyOn(batchesApi, "ingredientBatches").mockResolvedValue({
     ingredients: [],
   });
@@ -227,28 +304,6 @@ describe("a run from ingredients in the production form", () => {
   });
 });
 
-const closed = {
-  id: "ord-1",
-  status: "COMPLETED",
-  planned_qty: "8",
-  actual_qty: "6",
-  scrap_qty: "2",
-  overproduced: false,
-  total_cost: "12.50",
-  output_uom_symbol: "pcs",
-  created_at: "2026-01-15T10:00:00Z",
-  lines: [],
-  from_ingredients: {
-    method: "WEIGHT",
-    batches: "1",
-    ingredients: [],
-    recipe_yield_qty: "8",
-    batch_yield_qty: "6",
-    loss_percent: "25.0",
-    loss_cost: "3.13",
-  },
-} as unknown as ProductionOrder;
-
 describe("a closed run from ingredients", () => {
   it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
     withProviders(<ProductionOrderStats order={closed} />);
@@ -275,13 +330,11 @@ function Closing({ order }: { order: ProductionOrder }) {
 
 describe("closing a run from ingredients", () => {
   it("asks no question above the estimate and plans batches from the draft", async () => {
-    const draft = {
+    const draft: ProductionOrder = {
       ...closed,
       status: "DRAFT",
       actual_qty: null,
-      output_template_id: "jars",
-      output_location_id: "loc-1",
-    } as unknown as ProductionOrder;
+    };
     withProviders(<Closing order={draft} />);
     fireEvent.click(screen.getByText("open"));
 
@@ -328,7 +381,7 @@ describe("the recipe's yields", () => {
         },
       ],
     });
-    const update = vi.spyOn(recipeApi, "update").mockResolvedValue({} as never);
+    const update = vi.spyOn(recipeApi, "update").mockResolvedValue(RECIPE);
     withProviders(<RecipeYieldsCard recipeId="recipe-1" canManage />);
 
     expect(await screen.findByText(/Went in: Tomatoes 5 kg/)).toBeTruthy();
