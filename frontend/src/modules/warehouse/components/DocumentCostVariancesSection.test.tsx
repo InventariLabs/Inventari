@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n/config";
 import { renderWithProviders } from "@/test/utils";
 import { DocumentCostVariancesSection } from "./DocumentCostVariancesSection";
 
@@ -60,7 +61,10 @@ const posted = {
 };
 
 describe("DocumentCostVariancesSection", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(async () => {
+    vi.useRealTimers();
+    await act(() => i18n.changeLanguage("en"));
+  });
 
   beforeEach(() => {
     addMutate.mockClear();
@@ -101,6 +105,41 @@ describe("DocumentCostVariancesSection", () => {
       expect.anything(),
     );
   });
+
+  it.each([
+    ["pl", "12,5", "12.5"],
+    ["en", "1,250", "1,250"],
+  ])(
+    "reads a comma in the amount as %s writes it",
+    async (language, typed, sent) => {
+      await act(() => i18n.changeLanguage(language));
+      const user = userEvent.setup();
+      renderWithProviders(<DocumentCostVariancesSection documentId="doc-1" />);
+
+      const box = screen.getByLabelText(
+        i18n.t("warehouse:extraCosts.amountLabel"),
+        { exact: false },
+      );
+      await user.type(box, typed);
+      await user.type(
+        screen.getByLabelText(i18n.t("warehouse:costVariances.reasonLabel"), {
+          exact: false,
+        }),
+        "Late invoice",
+      );
+      await user.click(
+        screen.getByRole("button", {
+          name: i18n.t("warehouse:costVariances.record"),
+        }),
+      );
+
+      expect(box).toHaveValue(typed);
+      expect(addMutate).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: sent }),
+        expect.anything(),
+      );
+    },
+  );
 
   it("sends the day the cost belongs to, not the day it was typed", async () => {
     const user = userEvent.setup();

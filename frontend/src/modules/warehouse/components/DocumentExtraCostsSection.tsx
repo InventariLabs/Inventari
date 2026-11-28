@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useMoney } from "@/hooks/useMoney";
 import { extractApiError } from "@/lib/errors";
+import { typedDecimal } from "@/utils/formatters";
 import {
   useAddExtraCost,
   useExtraCosts,
@@ -51,7 +52,7 @@ export function DocumentExtraCostsSection({
   if (!data.editable && data.costs.length === 0) return null;
 
   const submit = () => {
-    const value = amount.trim();
+    const value = typedDecimal(amount);
     if (!value) return;
     add.mutate(
       { kind, amount: value, allocation_method: method },
