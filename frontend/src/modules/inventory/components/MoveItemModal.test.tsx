@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MoveItemModal } from "./MoveItemModal";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 // The two lists a move can be offered: the form's picker asks without the
 // module-owned locations, the raw list carries them too.
@@ -59,12 +59,12 @@ const foodFridge = {
   location_type: { icon: "Snowflake" },
 };
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "Butter",
-  quantity: 1,
+  quantity: "1",
   location_id: "loc-home",
-} as unknown as Item;
+});
 
 // What the endpoint answers: a search is the offered set (a stock flow's ask
 // leaves the module's places out), naming by id reaches every place.

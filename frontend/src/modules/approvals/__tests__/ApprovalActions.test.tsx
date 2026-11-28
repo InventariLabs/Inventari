@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  act,
-} from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { ApprovalActions } from "../components/ApprovalActions";
@@ -14,6 +8,7 @@ import { signInWith } from "@/test/auth";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -237,9 +232,7 @@ describe("ApprovalActions with PENDING approval", () => {
     fireEvent.click(screen.getByText("Confirm Reject"));
     // Wait a tick for any pending mutation. Wrapped in act() so background
     // queries settling during the wait (e.g. useOrgMembers) stay act-scoped.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(receivedBody).toBeNull();
   });
 
@@ -1021,9 +1014,7 @@ describe("ApprovalActions naming what a request does", () => {
     fireEvent.click(screen.getByText("Request Approval"));
     fireEvent.click(await screen.findByText("Cancel"));
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(onRequest).not.toHaveBeenCalled();
     expect(screen.queryByText(CONSEQUENCE)).not.toBeInTheDocument();
   });

@@ -49,16 +49,17 @@ vi.mock("./useItemMutations", () => ({
 }));
 
 import { useItemQuickActions } from "./useItemQuickActions";
+import { buildItem } from "@/test/factories/item";
 
 function item(over: Partial<Item> = {}): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Rice",
     quantity: "2",
     uom: null,
     category: null,
     ...over,
-  } as unknown as Item;
+  });
 }
 
 function lastOptions(mock: ReturnType<typeof vi.fn>): MutateOptions {

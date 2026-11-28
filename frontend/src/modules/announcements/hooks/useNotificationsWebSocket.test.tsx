@@ -21,6 +21,7 @@ import {
   useNotificationsWebSocket,
 } from "@/modules/announcements/hooks/useNotificationsWebSocket";
 import { useNotifications } from "@/modules/announcements/hooks/useNotifications";
+import { fakeClock, nextTurn, passTime } from "@/test/time";
 
 class FakeWebSocket {
   static readonly CONNECTING = 0;
@@ -82,7 +83,7 @@ class FakeWebSocket {
   }
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => nextTurn();
 
 function makeWrapper() {
   const queryClient = new QueryClient({
@@ -179,6 +180,7 @@ describe("useNotificationsWebSocket", () => {
   });
 
   it("does not reconnect on close code 4001 (auth failure)", async () => {
+    fakeClock();
     renderHook(() => useNotificationsWebSocket(), { wrapper: makeWrapper() });
     await flush();
 
@@ -187,19 +189,20 @@ describe("useNotificationsWebSocket", () => {
       socket.dispatch("close", { code: 4001, reason: "Missing token" }),
     );
     // Wait long enough for any (forbidden) reconnect to fire — backoff base is 1s.
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await passTime(1_500);
 
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
   it("reconnects on abnormal close (code 1006) after backoff", async () => {
+    fakeClock();
     renderHook(() => useNotificationsWebSocket(), { wrapper: makeWrapper() });
     await flush();
 
     const socket = FakeWebSocket.instances[0];
     act(() => socket.dispatch("close", { code: 1006, reason: "" }));
     // Base backoff is 1s, plus scheduling jitter.
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await passTime(1_500);
 
     expect(FakeWebSocket.instances.length).toBeGreaterThanOrEqual(2);
     expect(FakeWebSocket.instances[1].protocols).toEqual([
@@ -264,6 +267,7 @@ describe("useNotificationsWebSocket", () => {
   });
 
   it("does not reconnect a socket that a token rotation replaced mid-handshake", async () => {
+    fakeClock();
     renderHook(() => useNotificationsWebSocket(), { wrapper: makeWrapper() });
     await flush();
 
@@ -283,7 +287,7 @@ describe("useNotificationsWebSocket", () => {
     // belongs to nobody and must not schedule a reconnect.
     act(() => first.dispatch("open", {}));
     expect(first.readyState).toBe(FakeWebSocket.CLOSED);
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await passTime(1_500);
     expect(FakeWebSocket.instances).toHaveLength(2);
   });
 

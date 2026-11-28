@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { render, waitFor, act } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -13,6 +13,7 @@ import {
 
 import AssetDetailPage from "../pages/AssetDetailPage";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -136,9 +137,7 @@ describe("AssetDetailPage — freeze regression (useEffect deps)", () => {
     // Grace window for any straggler renders to settle — wrapped in act() so
     // deferred Radix Select/Tabs mount effects and the setHeader effect flush
     // inside an act boundary instead of leaking as warnings.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 500));
-    });
+    await settle();
 
     // A healthy mount commits a small constant number of times. The buggy
     // version (requestApprovalMutation in the deps array) committed 100+ times

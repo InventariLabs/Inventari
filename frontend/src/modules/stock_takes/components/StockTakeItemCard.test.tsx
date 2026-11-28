@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import type { Item } from "@/types";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import StockTakeItemCard from "./StockTakeItemCard";
+import { buildItem } from "@/test/factories/item";
 
 function findWithClass(
   container: HTMLElement,
@@ -88,13 +88,11 @@ describe("StockTakeItemCard — two records of one product", () => {
   const card = (expiry: string | null, lot: string | null) => (
     <StockTakeItemCard
       itemId={`bananas-${expiry}`}
-      item={
-        {
-          id: `bananas-${expiry}`,
-          name: "Bananas",
-          effective_expiry_date: expiry,
-        } as unknown as Item
-      }
+      item={buildItem({
+        id: `bananas-${expiry}`,
+        name: "Bananas",
+        effective_expiry_date: expiry,
+      })}
       stockTakeItem={
         {
           item_name: "Bananas",
@@ -159,9 +157,7 @@ describe("StockTakeItemCard — identical records of one product", () => {
   ) => (
     <StockTakeItemCard
       itemId={`cable-${position}`}
-      item={
-        { id: `cable-${position}`, name: "USB-C Cable 1m" } as unknown as Item
-      }
+      item={buildItem({ id: `cable-${position}`, name: "USB-C Cable 1m" })}
       stockTakeItem={
         {
           item_name: "USB-C Cable 1m",

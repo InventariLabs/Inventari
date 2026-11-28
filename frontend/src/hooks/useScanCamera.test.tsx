@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { toast } from "sonner";
 import { Html5Qrcode } from "html5-qrcode";
 import { withLanguage } from "@/test/mocks/i18n";
@@ -13,6 +13,7 @@ import {
 } from "./useScanCamera";
 import { useTorchAvailable } from "./useTorchAvailable";
 import { logger } from "@/utils/logger";
+import { fakeClock, nextTurn, passTime } from "@/test/time";
 
 const { jsQrMock } = vi.hoisted(() => ({ jsQrMock: vi.fn() }));
 vi.mock("jsqr", () => ({ default: jsQrMock }));
@@ -47,6 +48,8 @@ vi.mock("html5-qrcode", () => {
 });
 
 describe("useScanCamera", () => {
+  beforeEach(fakeClock);
+
   it("initializes with no camera error", () => {
     const mockOnCodeScanned = vi.fn();
 
@@ -154,9 +157,7 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
 
     expect(result.current.scannerError).toBe(
       "Camera access was blocked. Allow camera permission in your browser settings to scan codes.",
@@ -189,9 +190,7 @@ describe("useScanCamera", () => {
       act(() => {
         result.current.setIsCameraActive(true);
       });
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      });
+      await passTime(600);
 
       expect(result.current.scannerError).toBe(
         "Ta kamera nie spełnia wymagań skanera. Wybierz inną kamerę albo wpisz kod ręcznie poniżej.",
@@ -220,9 +219,7 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
 
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -353,27 +350,23 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(result.current.isCameraRunning).toBe(true);
     expect(start).toHaveBeenCalledTimes(1);
 
     // The panel closes; the hook stays mounted and the wish stays on.
     await act(async () => {
       document.body.innerHTML = "";
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(0);
     });
     expect(result.current.isCameraRunning).toBe(false);
     expect(result.current.isCameraActive).toBe(true);
 
     await act(async () => {
       document.body.innerHTML = '<div id="qr-reader"></div>';
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(0);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -402,18 +395,14 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(result.current.isCameraRunning).toBe(true);
 
     await act(async () => setVisibility("hidden"));
     expect(result.current.isCameraRunning).toBe(false);
 
     await act(async () => setVisibility("visible"));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -441,20 +430,14 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(start).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       track.dispatchEvent(new Event("ended"));
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(200);
+    await passTime(600);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -476,9 +459,7 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
 
     const config = start.mock.calls[0][1] as {
       qrbox: (w: number, h: number) => { width: number; height: number };
@@ -506,9 +487,7 @@ describe("useScanCamera", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
 
     const config = start.mock.calls[0][1] as {
       videoConstraints: { width: { ideal: number } };
@@ -565,6 +544,8 @@ describe("useScanCamera", () => {
 // frame it could not read; between them they say whether a code is still in
 // front of the camera, which is what these walk.
 describe("useScanCamera — one presence is one read", () => {
+  beforeEach(fakeClock);
+
   const EAN = "5901234123457";
   const OTHER_EAN = "4006381333931";
   // Frames with nothing to read before a reported code counts as gone: the
@@ -582,9 +563,7 @@ describe("useScanCamera — one presence is one read", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
 
     const current = () => {
       const call = start.mock.calls[start.mock.calls.length - 1] as unknown as [
@@ -754,20 +733,15 @@ describe("useScanCamera — one presence is one read", () => {
     // starts the camera again with the same code still in front of it.
     await act(async () => {
       document.body.innerHTML = "";
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(0);
     });
     await act(async () => {
       document.body.innerHTML = '<div id="qr-reader"></div>';
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(0);
     });
     // The camera comes back on the reader's own delay; wait for the start
     // rather than for a guess at how long that is.
-    await act(async () => {
-      const until = Date.now() + 3000;
-      while (scanner.start.mock.calls.length < 2 && Date.now() < until) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    });
+    await passTime(1000);
     expect(scanner.start).toHaveBeenCalledTimes(2);
 
     const reopened = scanner.current();
@@ -805,15 +779,8 @@ describe("useScanCamera — one presence is one read", () => {
       });
       // The restart's cooldown ends in a render, which act holds back until
       // its scope closes: one scope for the cooldown, another for the start.
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      });
-      await act(async () => {
-        const until = Date.now() + 3000;
-        while (scanner.start.mock.calls.length < 2 && Date.now() < until) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-        }
-      });
+      await passTime(200);
+      await passTime(1000);
       expect(scanner.start).toHaveBeenCalledTimes(2);
 
       const turned = scanner.current();
@@ -862,9 +829,7 @@ describe("useScanCamera — one presence is one read", () => {
       act(() => {
         result.current.setIsCameraActive(true);
       });
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      });
+      await passTime(600);
       // The library sizes its box once, at start, through this callback.
       const qrbox = (
         start.mock.calls[0][1] as {
@@ -879,23 +844,11 @@ describe("useScanCamera — one presence is one read", () => {
 
     // The resize is debounced, the restart's cooldown ends in a render that
     // act holds back until its scope closes, and the start follows on the
-    // reader's own delay: one scope for each, then wait for the start.
-    const settle = async (
-      start: { mock: { calls: unknown[] } },
-      wanted: number,
-    ) => {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-      });
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      });
-      await act(async () => {
-        const until = Date.now() + 3000;
-        while (start.mock.calls.length < wanted && Date.now() < until) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-        }
-      });
+    // reader's own delay: one scope for each.
+    const pastRestart = async () => {
+      await passTime(300);
+      await passTime(200);
+      await passTime(1000);
     };
 
     it("starts the camera again so the frame is sized for the new box", async () => {
@@ -906,7 +859,7 @@ describe("useScanCamera — one presence is one read", () => {
       act(() => {
         window.dispatchEvent(new Event("resize"));
       });
-      await settle(camera.start, 2);
+      await pastRestart();
 
       expect(camera.start).toHaveBeenCalledTimes(2);
       camera.start.mockRestore();
@@ -919,7 +872,7 @@ describe("useScanCamera — one presence is one read", () => {
       act(() => {
         window.dispatchEvent(new Event("resize"));
       });
-      await settle(camera.start, 2);
+      await pastRestart();
 
       expect(camera.start).toHaveBeenCalledTimes(1);
       camera.start.mockRestore();
@@ -1159,12 +1112,14 @@ describe("whenDecodeCanvas", () => {
     canvas.id = "qr-canvas";
     reader.appendChild(canvas);
     document.body.appendChild(reader);
-    await new Promise((r) => setTimeout(r, 20));
+    await nextTurn(2);
     expect(onCanvas).not.toHaveBeenCalled();
   });
 });
 
 describe("useScanCamera — the flashlight", () => {
+  beforeEach(fakeClock);
+
   afterEach(async () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -1190,9 +1145,7 @@ describe("useScanCamera — the flashlight", () => {
     act(() => {
       hook.result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(hook.result.current.isCameraRunning).toBe(true);
     return hook;
   }
@@ -1253,6 +1206,8 @@ describe("useScanCamera — the flashlight", () => {
 });
 
 describe("absorbReaderPlayAbort", () => {
+  beforeEach(fakeClock);
+
   const original = HTMLVideoElement.prototype.play;
   const unhandled: unknown[] = [];
   const onUnhandled = (reason: unknown) => unhandled.push(reason);
@@ -1274,7 +1229,7 @@ describe("absorbReaderPlayAbort", () => {
     process.on("unhandledRejection", onUnhandled);
     video.play();
     // Node reports an unhandled rejection after the microtask queue drains.
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await nextTurn(2);
   }
 
   it("keeps the reader's interrupted play() from surfacing as an unhandled rejection", async () => {
@@ -1308,12 +1263,10 @@ describe("absorbReaderPlayAbort", () => {
     act(() => {
       result.current.setIsCameraActive(true);
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    });
+    await passTime(600);
     expect(start).toHaveBeenCalled();
     // Node reports an unhandled rejection after the microtask queue drains.
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await nextTurn(2);
     unmount();
     vi.restoreAllMocks();
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -14,6 +14,7 @@ import {
 
 import AssetDetailPage from "../pages/AssetDetailPage";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 // These pages hide their write actions from an account that cannot write,
 // so a spec about the actions has to say who is looking at them.
@@ -159,9 +160,7 @@ describe("AssetDetailPage — check-in with open assignment", () => {
     renderPage();
     await screen.findByText("Serial Number", {}, { timeout: 5000 });
     // Give the assignments query a beat to settle before asserting absence.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
     expect(
       screen.queryByRole("button", { name: /^return$/i }),
     ).not.toBeInTheDocument();

@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  render,
-  screen,
-  waitFor,
-  fireEvent,
-  act,
-} from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { ApprovalStatusSlot } from "../slots/ApprovalStatusSlot";
@@ -13,6 +7,7 @@ import { server } from "@/test/mocks/server";
 import { signInWith } from "@/test/auth";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -340,13 +335,6 @@ const managersRequest = {
 };
 
 let listCalls = 0;
-
-/** One macrotask turn — long enough for any enabled query to reach MSW. */
-async function settle() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 describe("ApprovalStatusSlot with the target's own request", () => {
   beforeEach(() => {

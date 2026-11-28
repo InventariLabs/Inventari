@@ -608,9 +608,9 @@ jobs:
         env:
           VITE_API_URL: http://localhost:5173
           CI: "true"
-        # `html` as well: the report the upload below looks for is written by
-        # this reporter, and `github` alone left nothing to upload.
-        run: npx playwright test --reporter=github,html
+        # The reporters are the config's: `github` here, `html` for the upload
+        # below, and the tests that passed only on a retry in the job summary.
+        run: npx playwright test
 
       # The debug step above runs only for a failure before the specs. A spec
       # failing against a 500 needs the server's traceback, and one refused on

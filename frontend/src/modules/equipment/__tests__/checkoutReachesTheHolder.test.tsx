@@ -7,22 +7,22 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "Dell Latitude",
   location_id: "loc-1",
   category_id: null,
-  quantity: 1,
+  quantity: "1",
   metadata: { equipment: {} },
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
-} as unknown as Item;
+});
 
 const createWrapper = () => {
   const queryClient = new QueryClient({

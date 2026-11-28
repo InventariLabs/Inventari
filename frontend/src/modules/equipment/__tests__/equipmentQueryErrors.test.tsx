@@ -26,7 +26,7 @@ import { BulkEditDialogs } from "../components/BulkEditDialogs";
 import { ModelGridCard } from "../components/ModelGridCard";
 import { CampaignParameters } from "../components/CampaignParameters";
 import type { EquipmentModel } from "../api/equipment";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -127,12 +127,12 @@ describe("ImportEquipmentModal — the default pickers", () => {
 });
 
 describe("CheckoutModal — the location picker", () => {
-  const item = {
+  const item = buildItem({
     id: "item-1",
     name: "Laptop",
-    quantity: 1,
+    quantity: "1",
     location_id: "loc-1",
-  } as unknown as Item;
+  });
 
   it("says the search failed with a retry, and the retry asks again", async () => {
     let asked = 0;

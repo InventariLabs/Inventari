@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import StorageItemsSection from "./StorageItemsSection";
 import { tFor } from "@/test/mocks/i18n";
 import type { Item, CategoryDTO } from "@/types";
+import { buildItemCategory } from "@/test/factories/item";
+import { buildCategory } from "@/test/factories/category";
 
 // Real translator: with an identity stub the empty-state assertion below
 // held whether or not storages:detail.empty existed.
@@ -119,24 +121,14 @@ describe("StorageItemsSection", () => {
   });
 
   it("renders category filter buttons when usedCategoriesData provided", () => {
-    const category: CategoryDTO = {
-      is_active: true,
-      is_module_owned: false,
-      field_definitions: [],
-      id: "cat-1",
-      name: "Vegetables",
-      code: null,
-      icon: null,
-      sort_order: 1,
-      context_tag: null,
-    };
-    // The section reads only the code and the name off the category, which
-    // both serializations carry; the DTO is what the test builds.
+    // The section reads the code and the name off the category, which both
+    // serializations carry: the list gets the DTO, the record the nested one.
+    const category = buildCategory({ name: "Vegetables", sort_order: 1 });
     const item = makeItem({
       id: "item-1",
       name: "Carrot",
       category_id: "cat-1",
-      category: category as unknown as Item["category"],
+      category: buildItemCategory({ name: category.name }),
     });
     render(
       <StorageItemsSection

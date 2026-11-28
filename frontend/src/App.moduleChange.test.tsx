@@ -8,6 +8,7 @@ import { ModulesProvider } from "@/contexts/ModulesContext";
 import { tokenStore } from "@/lib/api/client";
 import { queryKeys } from "@/hooks/queries/keys";
 import App from "./App";
+import { settle } from "@/test/time";
 
 // Applying a workspace profile changes the organization's module list while
 // the reader is on /settings/my-modules. The route tree is rebuilt for the new
@@ -74,9 +75,7 @@ describe("a module list that changes under the reader", () => {
     });
     await waitFor(() => expect(moduleListReads).toBeGreaterThan(1));
     // Give the rebuilt router the turns it needs to redirect, if it will.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    });
+    await settle();
 
     expect(screen.queryByText(copyright)).not.toBeNull();
   });

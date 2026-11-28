@@ -4,6 +4,7 @@ import { render, screen, waitFor, fireEvent, act } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { ProductCombobox, type ProductComboboxOption } from "./ProductCombobox";
 import { Sheet } from "./Sheet";
+import { fakeClock, passTime } from "@/test/time";
 
 const search = vi.fn<(query: string) => Promise<ProductComboboxOption[]>>();
 const onSelect = vi.fn();
@@ -400,15 +401,14 @@ describe("ProductCombobox", () => {
   it("counts a character above U+FFFF once, so one emoji sends no search, draws no alert and still offers to create it", async () => {
     // The endpoint counts code points: one emoji is one, so a gate on the
     // string's UTF-16 length would send it and be answered with a refusal.
-    const user = userEvent.setup();
+    fakeClock();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     search.mockResolvedValue([]);
     const renderEmpty = vi.fn(() => <div>Nothing found</div>);
     render(<ProductCombobox {...baseProps} renderNoResults={renderEmpty} />);
 
     await user.type(screen.getByRole("combobox"), "🍎");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 400));
-    });
+    await passTime(400);
 
     expect(search).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

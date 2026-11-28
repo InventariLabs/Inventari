@@ -29,6 +29,7 @@ import AuditCampaignsPage from "../pages/AuditCampaignsPage";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import type { EquipmentAssignment } from "../api/equipment";
 import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 const mockAssignment: EquipmentAssignment = {
   id: "a-1",
@@ -55,24 +56,20 @@ const mockAssignment: EquipmentAssignment = {
   created_at: "2024-01-01T00:00:00Z",
 };
 
-const mockItem: Item = {
+const mockItem: Item = buildItem({
   id: "i-1",
   name: "Test Asset",
   description: null,
   weight: null,
-  quantity: 1,
-  added_date: null,
+  quantity: "1",
   expiry_date: null,
   brand: null,
   barcode: null,
-  status: "ACTIVE",
   category_id: null,
-  location_id: null,
-  context_tag: null,
   created_at: "2024-01-01T00:00:00Z",
   updated_at: "2024-01-01T00:00:00Z",
   metadata: { equipment: { equipment_status: "AVAILABLE" } },
-} as unknown as Item;
+});
 
 const createWrapper = () => {
   const queryClient = new QueryClient({

@@ -7,6 +7,7 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import { serveLocations } from "@/test/serveLocations";
 import userEvent from "@testing-library/user-event";
 import { StorageArchiveDialog } from "./StorageArchiveDialog";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -139,7 +140,7 @@ describe("StorageArchiveDialog — putaway rules warning", () => {
     renderDialog();
 
     await waitFor(() => expect(confirmButton()).toBeEnabled());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await settle();
     expect(screen.queryByText(/putaway rule/)).not.toBeInTheDocument();
   });
 
@@ -423,7 +424,7 @@ describe("StorageArchiveDialog", () => {
     renderDialog();
 
     await waitFor(() => expect(confirmButton()).toBeEnabled());
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await settle();
     expect(screen.queryByText(/putaway rule/)).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });

@@ -5,6 +5,7 @@ import { server } from "@/test/mocks/server";
 import { QueryWrapper } from "@/test/queryWrapper";
 import type { ReceiveDraftLine } from "@/modules/warehouse/components/receive/receiveDraft";
 import { useReceiptPlan } from "./useReceiptPlan";
+import { fakeClock, passTime, settle } from "@/test/time";
 
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
@@ -95,6 +96,7 @@ describe("useReceiptPlan — which rows are asked about and where each answer la
   });
 
   it("asks nothing while the receipt has no destination", async () => {
+    fakeClock();
     const asked = vi.fn();
     server.use(
       http.post("*/warehouse/putaway/preview", () => {
@@ -108,7 +110,8 @@ describe("useReceiptPlan — which rows are asked about and where each answer la
       { wrapper: QueryWrapper },
     );
 
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await passTime(400);
+    await settle();
     expect(asked).not.toHaveBeenCalled();
     expect(result.current.plansByKey.size).toBe(0);
     expect(result.current.isFetching).toBe(false);

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
 import { SendToPrinterButton } from "./SendToPrinterButton";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -87,7 +88,7 @@ describe("SendToPrinterButton", () => {
 
     const { container } = renderButton();
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(asked).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });

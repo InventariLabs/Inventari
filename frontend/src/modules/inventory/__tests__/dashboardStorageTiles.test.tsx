@@ -2,7 +2,7 @@ import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -10,6 +10,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import InventoryDashboard from "../pages/InventoryDashboard";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -101,9 +102,7 @@ describe("the storage tiles and the Storages tab", () => {
     expect(screen.queryByText("IT Workshop")).toBeNull();
     // The dashboard's suspended queries settle after the assertions; flush
     // them inside act so they are not picked up during teardown.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
   });
 
   it("reads the two levels the cards are made of, never the whole tree", async () => {
@@ -116,9 +115,7 @@ describe("the storage tiles and the Storages tab", () => {
     // cards are the places directly under each top-level place.
     expect(treeRequests.length).toBeGreaterThan(0);
     expect(treeRequests.every((q) => q.get("depth") === "2")).toBe(true);
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
   });
 
   it("shows the module's places once the organization opts in", async () => {
@@ -127,8 +124,6 @@ describe("the storage tiles and the Storages tab", () => {
     render(<InventoryDashboard />, { wrapper: createWrapper() });
 
     expect(await screen.findByText("IT Workshop")).toBeInTheDocument();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
   });
 });

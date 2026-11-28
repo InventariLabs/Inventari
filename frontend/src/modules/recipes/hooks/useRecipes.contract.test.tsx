@@ -36,6 +36,7 @@ import {
   useUpdateRecipe,
   useUpdateRecipeCollection,
 } from "./useRecipes";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -145,7 +146,7 @@ describe("recipe reads", () => {
     const { result } = renderHook(hook as () => { fetchStatus: string }, {
       wrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });
@@ -154,7 +155,7 @@ describe("recipe reads", () => {
     modules.enabled = false;
     const log = recordRequests();
     const { result } = renderHook(() => useRecipes(), { wrapper });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });
