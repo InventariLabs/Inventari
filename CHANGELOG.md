@@ -137,6 +137,18 @@ says what the release does rather than what changed since them.
   none answers 404 there instead of the application start page, and `git pull`
   leaves the operator's file alone.
 
+### Changed
+
+- **Breaking** for a module's frontend: the interface runs on i18next 27 and
+  react-i18next 18. A call to the resource store names the language and the
+  namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
+  `"en.my_module"` throws), and `Trans` always decodes HTML entities, in the
+  translation as in the values, which still render as text. An empty
+  translation still renders as nothing.
+- In French, Spanish, Portuguese and Polish, a sentence whose catalog lacks
+  the plural form a count calls for — an exact million, in most — reads in
+  that language instead of in English.
+
 ### Fixed
 
 - A request that names another stack or a backup of a file — `/wp-admin`,
@@ -179,6 +191,12 @@ says what the release does rather than what changed since them.
   sheet saying that the label is being checked. Where a scan adds a piece (the
   document and order line editors and the panel that executes a document), a
   second piece read while the first is still being looked up counts as well.
+- A scan no longer writes over what the scan before it put on screen. While the
+  quick-add panel of a document line editor is open, reading its product again
+  adds one piece to the quantity in it and keeps what was typed; another
+  product leaves the panel as it is, with a message that it was not added. The
+  phone's one-by-one entry does the same for another product read while one is
+  still on its card.
 - A printed label's QR code is read by the phone camera in every browser. The
   bundled scanner's zxing port fails to locate some valid matrices however
   clean the picture — about one label in a hundred — so a second reader now
@@ -220,7 +238,10 @@ says what the release does rather than what changed since them.
   (`POST /items/import/check`). Where a product found by its SKU or barcode has
   no record at the location a row names, **Leave alone** adds the row there and
   **Overwrite** refuses it, naming the location, instead of moving the record;
-  a Label Code names one record in both modes, wherever it stands.
+  a Label Code names one record in both modes, wherever it stands. In a file
+  with a quantity column per location, **Leave alone** adds the quantities for
+  the locations where the product has no record, and **Overwrite** writes no
+  stock.
 
 ### Fixed
 

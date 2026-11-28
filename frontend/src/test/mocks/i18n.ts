@@ -60,6 +60,8 @@ i18next.use(initReactI18next).init({
   >,
   lng: DEFAULT_TEST_LANGUAGE,
   fallbackLng: "en",
+  // Parity with src/i18n/config.ts: an empty label renders as nothing.
+  returnEmptyString: true,
   defaultNS: "common",
   interpolation: { escapeValue: false },
   // Parity with src/i18n/config.ts: with suspense on (the react-i18next
