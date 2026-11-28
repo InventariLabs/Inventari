@@ -29,8 +29,9 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.modules.maker.models import ProductionOrder
+from app.modules.maker.models import BoMLine, MakerRecipe, ProductionOrder
 from app.modules.maker.production_service import cancel_order, complete_production
+from tests.integration._shelf import put_on_shelf
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -47,7 +48,7 @@ class _Run:
 
 @pytest.fixture
 async def draft_run(real_async_db_session: AsyncSession) -> _Run:
-    """A committed draft with no formula: completing it alone succeeds."""
+    """A committed draft whose one ingredient is on the shelf: it can be made."""
     db = real_async_db_session
     org = Organization(
         name=f'Run race {uuid.uuid4().hex[:6]}',
@@ -60,12 +61,33 @@ async def draft_run(real_async_db_session: AsyncSession) -> _Run:
     )
     shelf = StorageLocation(organization_id=org.id, created_by=user.id, name='Bench')
     output = ProductTemplate(organization_id=org.id, name='Jam')
-    db.add_all([shelf, output])
+    sugar = ProductTemplate(organization_id=org.id, name='Sugar')
+    db.add_all([shelf, output, sugar])
     await db.flush()
+    recipe = MakerRecipe(
+        organization_id=org.id,
+        output_template_id=output.id,
+        name='Jam',
+        batch_yield_qty=Decimal('1'),
+        is_default=True,
+    )
+    db.add(recipe)
+    await db.flush()
+    db.add(
+        BoMLine(
+            organization_id=org.id,
+            recipe_id=recipe.id,
+            parent_template_id=output.id,
+            child_template_id=sugar.id,
+            qty_per_batch=Decimal('1'),
+            unit='kg',
+        )
+    )
+    await put_on_shelf(db, user, sugar, shelf.id, Decimal('10'))
     order = ProductionOrder(
         organization_id=org.id,
         output_template_id=output.id,
-        recipe_id=None,
+        recipe_id=recipe.id,
         planned_qty=Decimal('1'),
         output_storage_location_id=shelf.id,
         status='DRAFT',
@@ -114,9 +136,13 @@ async def _held_while(
     return arriving
 
 
-async def _refused(arriving: asyncio.Task[object], session: AsyncSession) -> None:
-    with pytest.raises(ServiceRejectionError):
+async def _refused(
+    arriving: asyncio.Task[object], session: AsyncSession, holder_left_it: str
+) -> None:
+    """Refused for the status the holder left, not for anything else."""
+    with pytest.raises(ServiceRejectionError) as refusal:
         await arriving
+    assert refusal.value.kwargs.get('status') == holder_left_it
     await session.rollback()
 
 
@@ -130,7 +156,7 @@ async def test_a_cancel_arriving_during_a_completion_is_refused(
         'COMPLETED',
         cancel_order(arriving, draft_run.org_id, draft_run.order_id, draft_run.user),
     )
-    await _refused(cancel, arriving)
+    await _refused(cancel, arriving, 'COMPLETED')
 
 
 async def test_a_completion_arriving_during_a_cancel_is_refused(
@@ -145,7 +171,7 @@ async def test_a_completion_arriving_during_a_cancel_is_refused(
             arriving, draft_run.org_id, draft_run.order_id, draft_run.user
         ),
     )
-    await _refused(completion, arriving)
+    await _refused(completion, arriving, 'CANCELLED')
 
     status = await holding.scalar(
         select(ProductionOrder.status).where(ProductionOrder.id == draft_run.order_id)
