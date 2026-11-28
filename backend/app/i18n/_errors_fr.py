@@ -534,6 +534,9 @@ ERRORS_FR: ErrorMessages = {
     'production_estimate_nothing': "Rien n'a été utilisé, il n'y a donc rien à estimer.",
     'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’un ordre de fabrication peut contenir.',
     'production_planned_from_ingredients': 'La quantité de cet ordre est estimée à partir de ses ingrédients. Planifiez un nouvel ordre pour changer ce qui entre.',
+    'production_run_one_size': 'La taille de l’ordre se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
+    'production_actual_without_ingredients': 'La quantité obtenue accompagne un ordre lancé à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
+    'production_estimate_ingredient_twice': 'Un ingrédient figure plus d’une fois.',
     'production_cancel_has_portions': 'Cet ordre a déjà mis une partie de sa production en stock par portions ; il ne peut pas être annulé — terminez-le plutôt.',
     'production_step_not_found': "Cet ordre n'a pas cette étape.",
     'production_update_not_draft': (

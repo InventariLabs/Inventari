@@ -15,6 +15,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.exceptions import ServiceRejectionError
 from app.schemas.pagination import PaginatedResponse
 
 from ._schemas_batches import (
@@ -62,7 +63,7 @@ class ProductionOrderCreate(BaseModel):
     @model_validator(mode='after')
     def _one_way_to_size_the_run(self) -> ProductionOrderCreate:
         if (self.planned_qty is None) == (self.from_ingredients is None):
-            raise ValueError('send either planned_qty or from_ingredients')
+            raise ServiceRejectionError('production_run_one_size')
         return self
 
 
@@ -86,7 +87,7 @@ class ProductionMadeCreate(ProductionOrderCreate):
     @model_validator(mode='after')
     def _actual_only_beside_ingredients(self) -> ProductionMadeCreate:
         if self.actual_qty is not None and self.from_ingredients is None:
-            raise ValueError('actual_qty goes with from_ingredients')
+            raise ServiceRejectionError('production_actual_without_ingredients')
         return self
 
 

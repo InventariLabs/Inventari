@@ -352,7 +352,9 @@ class TestTheEstimate:
         passata.stock()
         both = passata.run('5', '5', planned_qty='8')
 
-        passata.post(ORDERS, both, expect=422)
+        refusal = passata.post(ORDERS, both, expect=422)
+
+        assert 'one way' in str(refusal)
 
     def test_the_recipe_remembers_the_method(
         self, passata: Passata, db_session: Session

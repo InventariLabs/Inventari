@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.exceptions import ServiceRejectionError
+
 #: How a run's output is estimated from what went in: by the weight put in
 #: times the recipe's yield by weight, or by the ingredient there is the least
 #: of, measured in batches of the recipe.
@@ -31,7 +33,7 @@ class IngredientInput(BaseModel):
 
 def _each_once(inputs: list[IngredientInput]) -> list[IngredientInput]:
     if len({each.template_id for each in inputs}) != len(inputs):
-        raise ValueError('an ingredient is listed more than once')
+        raise ServiceRejectionError('production_estimate_ingredient_twice')
     return inputs
 
 

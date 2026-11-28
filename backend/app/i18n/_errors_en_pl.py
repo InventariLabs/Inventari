@@ -469,6 +469,9 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_estimate_nothing': 'Nothing was put in, so there is no output to estimate.',
         'production_estimate_too_large': 'These quantities give more output than a production run can hold.',
         'production_planned_from_ingredients': 'The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in.',
+        'production_run_one_size': 'Size the run one way: give the quantity to make, or the ingredients put in.',
+        'production_actual_without_ingredients': 'The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make.',
+        'production_estimate_ingredient_twice': 'An ingredient is listed more than once.',
         'production_cancel_has_portions': 'This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead.',
         'production_step_not_found': 'This run has no such step.',
         'production_update_not_draft': (
@@ -1646,6 +1649,9 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_estimate_nothing': 'Nic nie weszło, więc nie ma czego szacować.',
         'production_estimate_too_large': 'Z tych ilości wychodzi więcej, niż może pomieścić zlecenie produkcji.',
         'production_planned_from_ingredients': 'Ilość w tym zleceniu jest szacowana ze składników. Aby zmienić to, co ma wejść, zaplanuj nowe zlecenie.',
+        'production_run_one_size': 'Rozmiar zlecenia podaje się w jeden sposób: ilość do zrobienia albo składniki, które weszły.',
+        'production_actual_without_ingredients': 'Ilość, która wyszła, podaje się przy zleceniu od składników; w innym zleceniu jest nią ilość do zrobienia.',
+        'production_estimate_ingredient_twice': 'Któryś składnik jest wpisany więcej niż raz.',
         'production_cancel_has_portions': 'To zlecenie odłożyło już wyrób na półkę w porcjach, więc nie można go anulować — zakończ je.',
         'production_step_not_found': 'To zlecenie nie ma takiego kroku.',
         'production_update_not_draft': (

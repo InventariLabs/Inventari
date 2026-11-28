@@ -441,6 +441,9 @@ class ErrorMessages(TypedDict):
     production_estimate_nothing: str
     production_estimate_too_large: str
     production_planned_from_ingredients: str
+    production_run_one_size: str
+    production_actual_without_ingredients: str
+    production_estimate_ingredient_twice: str
     production_cancel_has_portions: str
     production_step_not_found: str
     production_update_not_draft: str

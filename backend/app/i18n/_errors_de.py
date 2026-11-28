@@ -538,6 +538,9 @@ ERRORS_DE: ErrorMessages = {
     'production_estimate_nothing': 'Es wurde nichts verwendet, also gibt es nichts zu schätzen.',
     'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Produktionslauf fassen kann.',
     'production_planned_from_ingredients': 'Die Menge dieses Produktionslaufs wird aus den Zutaten geschätzt. Plane einen neuen Lauf, um die Zutaten zu ändern.',
+    'production_run_one_size': 'Die Größe des Laufs wird auf eine Weise angegeben: die herzustellende Menge oder die verwendeten Zutaten.',
+    'production_actual_without_ingredients': 'Die erzeugte Menge gehört zu einem Lauf, der mit seinen Zutaten beginnt; sonst ist sie die herzustellende Menge.',
+    'production_estimate_ingredient_twice': 'Eine Zutat ist mehrfach aufgeführt.',
     'production_cancel_has_portions': 'Dieser Produktionslauf hat bereits Erzeugnisse in Teilmengen ins Lager gebracht und kann nicht storniert werden — schließen Sie ihn stattdessen ab.',
     'production_step_not_found': 'Dieser Produktionslauf hat keinen solchen Schritt.',
     'production_update_not_draft': (
