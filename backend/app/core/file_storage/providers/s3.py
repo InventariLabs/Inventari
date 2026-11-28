@@ -24,8 +24,8 @@ logger = get_logger(__name__)
 #: are no versions behind its keys for it to leave standing. Only these fall
 #: back to the current-object listing; every other answer to that listing is
 #: raised, because deleting the keys instead on a bucket that does keep
-#: versions writes a marker over each one and leaves every old version
-#: readable, which is the defect the versions listing exists to close.
+#: versions writes a marker over each one and leaves every version beneath
+#: it readable, which is the defect the versions listing exists to close.
 _NO_VERSION_LISTING = frozenset(
     {
         'NotImplemented',

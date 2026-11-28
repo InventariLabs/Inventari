@@ -20,7 +20,7 @@ exactly one of them:
  Writing here also invalidates the organization's analytics
 query cache: every state-changing act funnels through this journal, so a
 journaled act is the signal that the cached overview, rotation and
-forecast read-models no longer describe the rows. Writes that do not
+forecast read-models are out of date. Writes that do not
 journal — bulk item updates — invalidate explicitly.
 
 Not every entry is that signal. The cached read-models are defined over

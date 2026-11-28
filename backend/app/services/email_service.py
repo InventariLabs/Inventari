@@ -484,8 +484,8 @@ class EmailService:
         # Both paths below leave a trace the request's rollback cannot undo:
         # TESTING sends for real, production commits the job row in the
         # queue's own short transaction — a retried request would enqueue a
-        # second, identical email. Either way the request is no longer safe
-        # to repeat.
+        # second, identical email. Either way the request is unsafe to
+        # repeat.
         mark_external_effect('email:queued')
         if settings.TESTING:
             return await run_sync_in_thread(

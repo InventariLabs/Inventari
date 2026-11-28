@@ -320,7 +320,7 @@ and the static assets the frontend serves.
 | `html-url-attributes` | 3.0.1 | MIT |  |
 | `html5-qrcode` | 2.3.8 | Apache-2.0 |  |
 | `https-proxy-agent` | 5.0.1 | MIT |  |
-| `i18next` | 26.4.2 | MIT |  |
+| `i18next` | 27.2.3 | MIT |  |
 | `i18next-browser-languagedetector` | 8.3.1 | MIT |  |
 | `immer` | 11.1.18 | MIT |  |
 | `inline-style-parser` | 0.2.7 | MIT |  |
@@ -403,7 +403,7 @@ and the static assets the frontend serves.
 | `queue-microtask` | 1.2.3 | MIT |  |
 | `react` | 18.3.1 | MIT |  |
 | `react-dom` | 18.3.1 | MIT |  |
-| `react-i18next` | 17.0.15 | MIT |  |
+| `react-i18next` | 18.0.3 | MIT |  |
 | `react-is` | 19.3.0 | MIT |  |
 | `react-markdown` | 10.1.0 | MIT |  |
 | `react-redux` | 9.3.0 | MIT |  |

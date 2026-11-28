@@ -163,8 +163,8 @@ class PurchaseOrdersModule(BaseModule):
         )
         from app.core.public_api import core_api
 
-        # These four names are this module's own: the core table no longer
-        # lists them, so the registration below is what makes them known.
+        # These four names are this module's own: the core table does not
+        # list them, so the registration below is what makes them known.
         core_api.events.register_payload(
             'purchase_order.confirmed', PurchaseOrderConfirmedPayload
         )

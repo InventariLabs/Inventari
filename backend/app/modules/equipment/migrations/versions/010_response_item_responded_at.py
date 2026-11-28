@@ -6,9 +6,9 @@ Create Date: 2026-10-31
 
 A holder can now report one asset and confirm the rest in separate visits,
 so the envelope's ``responded_at`` (set when the last asset is answered)
-no longer says when a given report was made: the asset's timeline dated a
-report by the moment its neighbours were confirmed. Each item carries its
-own answer time instead.
+does not say when a given report was made: dated by it, a report on the
+asset's timeline would take the moment its neighbours were confirmed. Each
+item carries its own answer time instead.
 
 Upgrade adds the column and fills it, for an answered item of a settled
 response, from the envelope's ``responded_at`` — the only time such a row

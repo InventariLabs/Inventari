@@ -14,7 +14,7 @@ Notable differences from the OpenAI-compatible client:
   connection's decrypted key, so the key rotation that comes with
   replacing an ``AiConnection`` row behaves as expected.
 - Model name: OpenRouter exposes Google models as ``google/<model>``.
-  The native SDK rejects the prefix, so we strip it once.
+  The native SDK rejects the prefix, so it is stripped.
 - Multimodal: in-process ``PIL.Image.Image`` objects, NOT base64 data
   URIs. Slightly different shape than ``OpenAiCompatibleClient``.
 - Generation config maps one-to-one onto ``GenerateContentConfig``;

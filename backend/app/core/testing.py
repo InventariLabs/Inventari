@@ -141,11 +141,11 @@ class ModuleTestHelper:
     def grant_permissions(self, user: User, permissions: list[str]) -> None:
         """Give *user* a role in their own organization carrying *permissions*.
 
-               Module permissions (``approvals:approve`` and friends) are enforced
-        since, and a legacy ``User.role`` string no longer implies them.
-               Tests that exercise a guarded endpoint as a non-admin need an actual
-               grant, which is also what the product does — ``default_roles`` in the
-               manifest assigns these at module enable.
+        Module permissions (``approvals:approve`` and friends) are enforced
+        by the guards, and the ``User.role`` string does not imply them.
+        Tests that exercise a guarded endpoint as a non-admin need an actual
+        grant, which is also what the product does — ``default_roles`` in the
+        manifest assigns these at module enable.
         """
         from app.models.role import Role, UserRole
 

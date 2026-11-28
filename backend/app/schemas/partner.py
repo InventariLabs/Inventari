@@ -85,9 +85,8 @@ class PartnerBase(BaseModel):
     name: str = Field(max_length=255)
     code: str | None = Field(None, max_length=50)
     type: str = Field(max_length=30)
-    # Free text by design (max 50, no format validation) — domain/geo-neutral
-    # platform; per-country validation deferred to (see
-    # decision trd12-partner-tax-id-2026-08-22).
+    # Free text up to 50 characters, with no format check: tax identifiers
+    # differ by country, and the platform is country-neutral.
     tax_id: str | None = Field(None, max_length=50)
     # A private person, who has no tax id; the documents' tax-id requirement
     # does not apply to them.
@@ -127,9 +126,8 @@ class PartnerUpdate(BaseModel):
     name: PartnerName | None = None
     code: str | None = Field(None, max_length=50)
     type: str | None = Field(None, max_length=30)
-    # Free text by design (max 50, no format validation) — domain/geo-neutral
-    # platform; per-country validation deferred to (see
-    # decision trd12-partner-tax-id-2026-08-22).
+    # Free text up to 50 characters, with no format check: tax identifiers
+    # differ by country, and the platform is country-neutral.
     tax_id: str | None = Field(None, max_length=50)
     is_consumer: bool | None = None
     email: str | None = Field(None, max_length=255)

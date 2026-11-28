@@ -1070,7 +1070,7 @@ def _forget_installation_record(name: str) -> None:
 
     Without this, the row outlives the module and the next install of the
     same version is read as "already installed": ``on_install`` never
-    runs. The row is bookkeeping about a module that is no longer here, so
+    runs. The row is bookkeeping about an absent module, so
     it goes with the module. A database that cannot be reached is a
     warning and not a failed uninstall — the files are already gone.
     """

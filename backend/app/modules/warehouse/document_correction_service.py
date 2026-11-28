@@ -50,7 +50,7 @@ UNDOABLE_TYPES: frozenset[str] = frozenset(
     {dt.IN, dt.INTERNAL_IN, dt.OUT, dt.INTERNAL_OUT, dt.INT, dt.SCRAP}
 )
 
-#: Refusals that mean the stock the original posted is no longer all there:
+#: Refusals that mean part of the stock the original posted is gone:
 #: a record or a shelf left short, or a line something else already restated.
 #: They reach the reader as one sentence about an undo, with the way out.
 _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
@@ -564,12 +564,12 @@ async def _undo_document(
                 may_exceed_over_receipt=may_exceed_over_receipt,
             )
     except StockUnavailableError as exc:
-        # The shelf no longer holds what the original posted. The stock
+        # The shelf holds less than the original posted. The stock
         # service's sentence already names the product, the shelf and the
         # numbers; answer with it and point at the partial correction.
         raise ServiceRejectionError('document_undo_blocked', reason=str(exc)) from exc
     except ServiceRejectionError as exc:
-        # The record itself no longer holds the quantity — the same "used
+        # The record itself holds less than the quantity — the same "used
         # since" answered where the delta is applied, or the return's own
         # bound when another document restated the line first.
         if exc.key in _UNDO_STOCK_KEYS:

@@ -71,7 +71,7 @@ def _pick_delimiter(
     inside a field's text. A quote in a field's text means the candidate
     treated structure as content — the semicolons inside
     'nazwa,"opis; a; b; c",ilosc' split that comma line four ways
-    precisely because under a semicolon the quote no longer opens the
+    precisely because under a semicolon the quote does not open the
     field. Among the qualifying candidates the widest split wins; the
     candidates' order breaks a tie, and the order each caller passes IS
     that caller's decision (a file is comma-first, clipboard text is
@@ -741,7 +741,7 @@ class SheetColumns:
         column read it here; ``None`` when it may stay as typed.
 
         Only a column that was read as dates or numbers has anything to keep:
-        a few rows taken out of the file no longer say whether the day comes
+        a few rows taken out of the file do not say whether the day comes
         first, or whether a dot groups thousands. A cell that reads the same
         on its own, or that does not read at all, stays.
         """

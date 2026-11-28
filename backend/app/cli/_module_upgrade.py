@@ -1,12 +1,8 @@
 """Upgrading an installed community module in place.
 
-Before this, the only way from v0.1 to v0.2 was uninstall-then-install,
-and the install guard said so out loud ("Run module uninstall first").
-That instruction was a data-loss instruction: the uninstall it sent
-people to downgraded the module's migrations to base, so the route from
-one version to the next ran through ``DROP TABLE``. Nothing in
-MODULE_VERSIONING.md or MODULE_QUICKSTART.md mentioned upgrading at
-all, which is how a missing command stayed missing.
+Uninstall-then-install is no route from v0.1 to v0.2: the uninstall
+downgrades the module's migrations to base, so that route runs through
+``DROP TABLE``.
 
 What an upgrade is, concretely:
 

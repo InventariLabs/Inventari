@@ -557,7 +557,7 @@ def get_items_aggregates(
     ``user_organization_id`` is tenancy, not a filter, exactly as it is for
     the list: it names the organization whose locations ``user_storage_ids``
     already are, and it must be given wherever the list gives it, or the
-    footer would count the rows the list no longer shows.
+    footer would count the rows the list leaves out.
 
     The value is read where the statistics and the stock-as-of report read
     it. An organization that keeps a cost ledger (*has_layers*) is valued

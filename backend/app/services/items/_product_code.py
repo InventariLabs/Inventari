@@ -152,8 +152,8 @@ async def place_edited_product_code_async(
     An emptied field says the same thing in the other direction. The form
     shows the record's code or, failing that, its product's, so clearing it
     clears the product's code as well — left on the row, the save would report
-    success and the page would still show the old code. A module-owned record
-    is the exception: what it wears is its unit's tag, and emptying that
+    success and the page would still show the cleared code. A module-owned
+    record is the exception: what it wears is its unit's tag, and emptying that
     must not take the product's code from the catalogue.
 
     Returns the row's change, for the audit entry the record's edit writes.

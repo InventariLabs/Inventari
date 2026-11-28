@@ -260,8 +260,8 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
     than leave a granted approval in front of a document that moved nothing.
     Withdrawn takes the hold back. Rejected sends it to a draft — refused
     likewise when it cannot go back — and its requester is told. Every branch is a no-op on a document that is already
-    there, and the decision stands alone for a document that no longer
-    exists.
+    there, and the decision stands alone for a deleted
+    document.
     """
     warehouse = warehouse_documents()
     org_id = decision.organization_id

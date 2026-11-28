@@ -468,10 +468,10 @@ async def toggle_module(
 
     # The refusal and the store card read the same rule: what the card
     # offers as Deactivate, the API accepts, and what the API refuses,
-    # the card does not offer. (Before this read the same rule in both
-    # places, a dropped directory named like an always-on feature wore
-    # the refusal from its name alone while the card, told the module
-    # was not always-on, showed a button that could only answer 403.)
+    # the card does not offer. A rule read from the name alone would refuse
+    # a dropped directory named like an always-on feature while the card,
+    # told the module is not always-on, shows a button that can only
+    # answer 403.
     if is_always_on(module_toggle.module_name):
         raise ForbiddenException(
             message=get_error_message('module_always_on', lang).format(

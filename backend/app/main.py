@@ -128,7 +128,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
     # Read from the request, not the context variable: this handler runs in the
     # outermost middleware, where the language ``LanguageMiddleware`` set deeper
-    # in the stack is no longer visible, so a Polish reader got English here.
+    # in the stack is not visible: read from it, every reader would get English.
     lang = get_language_from_accept_header(request.headers.get('accept-language', ''))
     # A 500 answers in the same envelope as every refusal. The sentence is the
     # catalogue's generic one — an exception's own text names tables, columns
@@ -196,7 +196,7 @@ async def value_error_handler(request: Request, exc: ValueError):
     Services raise plain ``ValueError`` for business-rule violations; this
     global handler converts them to a 400 response in the same shape as
     ``ValidationException`` (``{'detail': {'code': ..., 'message': ...}}``)
-    so routers no longer need to repeat ``except ValueError: raise ...`` blocks.
+    so routers need no ``except ValueError: raise ...`` blocks of their own.
 
     The ``code`` says why: a ``ServiceRejectionError`` answers with the upper-cased
     catalogue key it was raised with (``STORAGE_TYPE_IN_USE``), which a client can

@@ -144,9 +144,9 @@ async def load_issued_api_keys(db: AsyncSession) -> Callable[[str], bool]:
 # other endpoint, including the ones that guard nothing, refuses it. Deny by
 # default: a scope nobody registered (its module gone) admits no endpoint.
 #
-# It was a list of URL prefixes once, and renaming a route silently changed
-# what a scoped key could reach. A permission is the name the endpoint itself
-# declares, so the route and the scope can no longer drift apart.
+# A list of URL prefixes would let a renamed route silently change what a
+# scoped key reaches. A permission is the name the endpoint itself declares,
+# so the route and the scope cannot drift apart.
 
 #: The attribute a permission guard carries naming the permissions it checks
 #: (set by ``require_permission`` and ``require_read_write``), which is how a

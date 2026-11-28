@@ -460,7 +460,7 @@ async def _operator_names(
     A timeline entry names the operator of each handover and return as well as
     the person the asset was with, so a return an administrator checked off
     reads as the administrator's act. One IN-query for every operator id on the page; a user
-    the org no longer knows (deleted, moved) simply stays unnamed.
+    the org does not know (deleted, moved) simply stays unnamed.
     """
     from app.core.public_api import core_api
 

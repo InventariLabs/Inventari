@@ -156,8 +156,7 @@ async def acquire_advisory_lock(db: AsyncSession, key: str) -> None:
     ``services/auth_service.py`` still passes a literal integer to
     ``pg_advisory_xact_lock`` directly. That one is a fixed magic number for a
     single critical section, so it is stable across processes; a key derived
-    from ``hash()`` is not, and the two call sites that did that no longer
-    exist.
+    from ``hash()`` is not.
     """
     await db.execute(text('SELECT pg_advisory_xact_lock(hashtext(:k))'), {'k': key})
 

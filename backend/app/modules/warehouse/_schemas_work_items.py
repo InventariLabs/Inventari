@@ -25,7 +25,7 @@ class WorkItemSchema(BaseModel):
     ``state`` is read from what has happened to the source, never typed in:
     nothing recorded is ``todo``, an open session or recorded quantities is
     ``in_progress``, a source posted or recorded in the last day is ``done``
-    (listed only when asked for), and a cancelled one is no longer a task.
+    (listed only when asked for), and a cancelled one is not a task.
     A custom task is ``done`` when it is ticked, which nothing else can say.
     """
 

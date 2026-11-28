@@ -104,8 +104,8 @@ class ReplenishmentAlertDTO(BaseModel):
 
     Produced by ``purchase_orders.replenishment_service`` and exposed to
     the documents stock router via ``purchase_orders_api`` so callers
-    never import internal module code. Mirrors the alert dict that the
-    UI consumed before this DTO existed.
+    never import internal module code. Its fields are the ones the UI
+    reads for a replenishment alert.
     """
 
     reorder_rule_id: UUID
@@ -297,7 +297,7 @@ class WorkItemDTO(BaseModel):
     ``state`` is read from the module's own records on every request — an
     open session is ``in_progress``, a source finished since
     ``WorkItemQueryDTO.done_since`` is ``done`` (returned only when that is
-    asked for), a cancelled source is no longer returned — which is what
+    asked for), a cancelled source is left out — which is what
     keeps To do free of status changes made by hand.
     """
 

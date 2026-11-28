@@ -138,7 +138,7 @@ async def carry_record_stock_async(
     quantity change made in the same request, which the caller applies
     afterwards on the new shelf. A record without a card or without stock
     has nothing in the register to carry, and neither has one that stood on
-    no shelf before (which the schema no longer allows).
+    no shelf before (which the schema forbids).
     """
     to_location_id = item.storage_location_id
     if (

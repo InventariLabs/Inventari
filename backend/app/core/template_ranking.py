@@ -4,11 +4,10 @@ Core can list an organization's product templates on its own. What it cannot
 do is order them by how often recipes use them: the usage count lives in the
 recipes module's ``RecipeIngredient`` table.
 
-Before this registry Core imported ``recipes_api`` to get that ordering, which
-also closed a loop — the only caller is ``core_api.product_templates``, used by
-the recipes template matcher, so recipes called Core which called recipes.
-
-Now recipes registers its ranker and Core asks through here.
+Core importing ``recipes_api`` for that ordering would close a loop: the only
+caller is ``core_api.product_templates``, used by the recipes template
+matcher, so recipes would call Core which calls recipes. Recipes registers
+its ranker instead, and Core asks through here.
 
 Absence degrades rather than fails: with no ranker the caller falls back to the
 plain alphabetical listing. The result is less useful for prompt building but

@@ -485,7 +485,7 @@ class ModuleRegistry:
             # the hook. Take the row with FOR UPDATE and read the version
             # again under the lock -- the worker that loses finds the new
             # version already written and does nothing. Without this an
-            # on_upgrade that rewrites stored data rewrites it once per
+            # on_upgrade that rewrites stored data runs in every
             # worker.
             locked = (
                 await db.scalars(
