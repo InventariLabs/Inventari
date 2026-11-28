@@ -1183,6 +1183,7 @@ async def uncosted_line_counts(
         .where(
             ProductionOrderLine.production_order_id.in_(order_ids),
             ProductionOrderLine.unit_cost_snapshot.is_(None),
+            ProductionOrderLine.consumed_qty > 0,
         )
         .group_by(ProductionOrderLine.production_order_id)
     )

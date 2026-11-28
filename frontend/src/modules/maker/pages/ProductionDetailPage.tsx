@@ -100,13 +100,18 @@ export default function ProductionDetailPage() {
       // of the module would otherwise all be titled by their amount.
       title: order?.output_template_name ?? t("detail.title"),
       subtitle: order
-        ? t("detail.plannedSummary", {
-            qty: formatQuantityLocalized(
-              t,
-              order.planned_qty,
-              order.output_uom_symbol,
-            ),
-          })
+        ? t(
+            order.from_ingredients
+              ? "fromIngredients.estimateSummary"
+              : "detail.plannedSummary",
+            {
+              qty: formatQuantityLocalized(
+                t,
+                order.planned_qty,
+                order.output_uom_symbol,
+              ),
+            },
+          )
         : t("detail.subtitle"),
       backTo: "/maker/production",
     });
@@ -191,7 +196,9 @@ export default function ProductionDetailPage() {
           initial={{
             // The rest of the module shows quantities trimmed; the edit form
             // was the one place that opened on a raw "1.0000".
-            planned_qty: formatDecimalQty(order.planned_qty),
+            planned_qty: order.from_ingredients
+              ? null
+              : formatDecimalQty(order.planned_qty),
             production_date: order.production_date,
             notes: order.notes,
           }}
@@ -228,6 +235,7 @@ export default function ProductionDetailPage() {
         lines={completedLines}
         planned={plannedEntries}
         isPlanned={isPlanned}
+        stated={!!order.from_ingredients}
         returned={order.status === "CANCELLED" && completedLines.length > 0}
         shortages={shortages}
         shortageCount={order.shortage_count}

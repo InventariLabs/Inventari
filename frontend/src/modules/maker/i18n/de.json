@@ -905,5 +905,57 @@
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Die Zutaten bleiben wie geplant, daher fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
     "confirm": "Ja, der Lauf hat so viel ergeben"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Lauf bemessen nach",
+      "output": "Der Ausbringung",
+      "ingredients": "Den Zutaten"
+    },
+    "wentIn": "Was hineinkommt",
+    "wentInHint": "Beginnt mit einer Charge der Formel. Ändern Sie auf die verwendete Menge; 0 für Weggelassenes.",
+    "unitOf": "Einheit von {{name}}",
+    "method": {
+      "label": "Ausbringung schätzen",
+      "weight": "Nach Gewicht",
+      "weightHint": "Eingesetztes Gesamtgewicht mal Gewichtsausbeute einer Charge. Für Eingemachtes, Suppen und Saucen.",
+      "limiting": "Nach der knappsten Zutat",
+      "limitingHint": "Die knappste Zutat bestimmt die Zahl der Chargen. Für Gebäck und gezählte Stücke."
+    },
+    "estimating": "Wird geschätzt…",
+    "incomplete": "Geben Sie für jede Zutat eine Menge ein; 0 für weggelassene.",
+    "requirement": "Geben Sie an, was hineinkommt, damit die Ausbringung geschätzt werden kann.",
+    "estimate": "Geschätzte Ausbringung: {{qty}}",
+    "byWeight": "{{putIn}} eingesetzt ÷ {{batch}} je Charge = {{batches}} × Charge zu {{yield}}",
+    "byLimiting": "{{name}} begrenzt: {{batches}} × Charge zu {{yield}}",
+    "skipped": "Weggelassen und nicht gezählt: {{names}}",
+    "noWeight": "Es ist nicht bekannt, was {{names}} wiegt, daher kann nicht nach Gewicht geschätzt werden. Hinterlegen Sie beim Produkt ein Gewicht je Einheit oder schätzen Sie nach der knappsten Zutat.",
+    "useLimiting": "Nach der knappsten Zutat schätzen",
+    "badUnit": "Die für {{names}} gewählte Einheit lässt sich nicht in die Einheit der Formel umrechnen.",
+    "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
+    "nothing": "Noch ist nichts eingesetzt.",
+    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis.",
+    "finishHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die Schätzung zu übernehmen.",
+    "quantityFixed": "Die Menge wird aus den Zutaten geschätzt. Planen Sie einen neuen Lauf, um die Zutaten zu ändern.",
+    "plannedHint": "Was dieser Lauf laut Eingabe verbraucht. Noch ist nichts abgebucht.",
+    "estimateSummary": "Geschätzt: {{qty}}",
+    "estimateSuffix": "geschätzt: {{qty}}",
+    "batchYield": "Ausbeute dieses Laufs",
+    "perBatch": "{{qty}} je Charge",
+    "recipeYield": "Formel: {{qty}} je Charge",
+    "loss": "Verlust",
+    "aboveEstimate": "Über der Schätzung",
+    "percent": "{{value}} %",
+    "lostMoney": "{{amount}} der Laufkosten stecken im Fehlenden",
+    "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs"
+  },
+  "yields": {
+    "title": "Was die letzten Läufe ergaben",
+    "average": "Im Schnitt {{qty}} je Charge · Formel: {{current}}",
+    "adopt": "Durchschnitt übernehmen",
+    "wentIn": "Eingesetzt: {{ingredients}}",
+    "cameOut": "Ergeben: {{qty}}",
+    "confirmTitle": "Ausbeute der Formel ändern?",
+    "confirmMessage": "Ausbeute einer Charge, im Verlauf festgehalten: {{from}} → {{to}}"
   }
 }

@@ -945,5 +945,57 @@
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Składniki zostają takie, jak w planie, więc koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
     "confirm": "Tak, zlecenie dało tyle"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Od czego liczyć",
+      "output": "Od wyniku",
+      "ingredients": "Od składników"
+    },
+    "wentIn": "Co wchodzi",
+    "wentInHint": "Zaczyna się od jednej partii z receptury. Zmień na to, ile faktycznie użyto; przy pominiętym wpisz 0.",
+    "unitOf": "Jednostka: {{name}}",
+    "method": {
+      "label": "Jak szacować wynik",
+      "weight": "Wagowo",
+      "weightHint": "Łączna waga wsadu razy to, ile wagowo daje partia. Do przetworów, zup i sosów.",
+      "limiting": "Według składnika, którego jest najmniej",
+      "limitingHint": "Składnik, którego jest najmniej, wyznacza liczbę partii. Do wypieków i rzeczy liczonych w sztukach."
+    },
+    "estimating": "Szacuję…",
+    "incomplete": "Podaj ilość każdego składnika; 0 przy pominiętym.",
+    "requirement": "Podaj, co wchodzi, aby oszacować wynik.",
+    "estimate": "Szacowany wynik: {{qty}}",
+    "byWeight": "Wsad {{putIn}} ÷ {{batch}} na partię = {{batches}} × partia po {{yield}}",
+    "byLimiting": "Ogranicza {{name}}: {{batches}} × partia po {{yield}}",
+    "skipped": "Pominięte, więc nieliczone: {{names}}",
+    "noWeight": "Nie wiadomo, ile waży: {{names}}, więc wyniku nie da się oszacować wagowo. Podaj na karcie produktu wagę jednostki albo licz według składnika, którego jest najmniej.",
+    "useLimiting": "Licz według składnika, którego jest najmniej",
+    "badUnit": "Jednostki podanej dla: {{names}} nie da się przeliczyć na jednostkę z receptury.",
+    "fraction": "Ilość: {{names}} jest drobniejsza, niż pozwala jednostka magazynowa. Rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.",
+    "nothing": "Nic jeszcze nie wchodzi.",
+    "completeHint": "Zostaw puste, aby przyjąć szacunek. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku.",
+    "finishHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć szacunek.",
+    "quantityFixed": "Ilość jest szacowana ze składników. Aby zmienić wsad, zaplanuj nową produkcję.",
+    "plannedHint": "Co zejdzie ze stanu, zgodnie z wpisem. Nic jeszcze nie zeszło.",
+    "estimateSummary": "Szacunek: {{qty}}",
+    "estimateSuffix": "szacunek: {{qty}}",
+    "batchYield": "Wydajność tej produkcji",
+    "perBatch": "{{qty}} na partię",
+    "recipeYield": "Receptura: {{qty}} na partię",
+    "loss": "Strata",
+    "aboveEstimate": "Powyżej szacunku",
+    "percent": "{{value}}%",
+    "lostMoney": "{{amount}} kosztu produkcji poszło w to, czego brakuje",
+    "gainedMoney": "Warte {{amount}} po koszcie produkcji"
+  },
+  "yields": {
+    "title": "Ile dawały ostatnie produkcje",
+    "average": "Średnio {{qty}} na partię · w recepturze: {{current}}",
+    "adopt": "Przyjmij średnią",
+    "wentIn": "Weszło: {{ingredients}}",
+    "cameOut": "Wyszło: {{qty}}",
+    "confirmTitle": "Zmienić wydajność receptury?",
+    "confirmMessage": "Wydajność jednej partii, zapisana w historii: {{from}} → {{to}}"
   }
 }

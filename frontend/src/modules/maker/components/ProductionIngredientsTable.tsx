@@ -26,6 +26,8 @@ interface ProductionIngredientsTableProps {
    * yet", a finished order's means "nothing" — the same table said both.
    */
   isPlanned?: boolean;
+  /** A run from ingredients: it takes what was entered, not the formula. */
+  stated?: boolean;
   /**
    * Whether the run was cancelled after it took its ingredients: the lines
    * are what it took, and cancelling put them back, so the section is
@@ -76,6 +78,10 @@ interface Row {
 }
 
 function fromLine(line: ProductionOrderLine): Row {
+  // An ingredient left out of a run from ingredients: nothing was taken, so
+  // it cost nothing and there is no rate or source to speak of.
+  const nothingTaken = Number(line.consumed_qty) === 0;
+  const priced = line.unit_cost_snapshot !== null;
   return {
     key: line.id,
     name: line.child_template_name ?? null,
@@ -84,10 +90,12 @@ function fromLine(line: ProductionOrderLine): Row {
     unit: line.unit,
     unitCost: line.unit_cost_snapshot,
     lineCost:
-      line.unit_cost_snapshot === null
-        ? null
-        : String(Number(line.unit_cost_snapshot) * Number(line.consumed_qty)),
-    costSource: line.cost_source,
+      priced || nothingTaken
+        ? String(
+            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+          )
+        : null,
+    costSource: nothingTaken && !priced ? null : line.cost_source,
     locationId: line.source_location_id,
     locationName: line.source_location_name,
     shortfall: line.shortfall_qty,
@@ -111,8 +119,11 @@ function effectsOf(line: ProductionOrderLine): {
   priceEffect: number | null;
   qtyEffect: number | null;
 } {
-  const actualRate = line.unit_cost_snapshot;
   const estimatedRate = line.estimated_unit_cost_snapshot;
+  // With nothing taken there is no price to differ: the whole difference is
+  // the quantity.
+  const actualRate =
+    Number(line.consumed_qty) === 0 ? estimatedRate : line.unit_cost_snapshot;
   if (actualRate === null || estimatedRate === null) {
     return { priceEffect: null, qtyEffect: null };
   }
@@ -159,6 +170,7 @@ export function ProductionIngredientsTable({
   planned,
   isPlanned = false,
   returned = false,
+  stated = false,
   shortages,
   shortageCount,
 }: ProductionIngredientsTableProps) {
@@ -209,9 +221,13 @@ export function ProductionIngredientsTable({
       </h2>
       {isPlanned && rows.length > 0 && (
         <p className="text-xs text-on-muted px-1">
-          {isPlanned && shortCount > 0
+          {shortCount > 0
             ? t("detail.plannedShortageHint", { count: shortCount })
-            : t("detail.plannedIngredientsHint")}
+            : t(
+                stated
+                  ? "fromIngredients.plannedHint"
+                  : "detail.plannedIngredientsHint",
+              )}
         </p>
       )}
       {rows.length === 0 ? (

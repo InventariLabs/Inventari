@@ -7,12 +7,23 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.pagination import PaginatedResponse
 
-from ._schemas_batches import IngredientLotChoice, RunBatchRead
+from ._schemas_batches import (
+    IngredientBatchPlan,
+    IngredientLotChoice,
+    RunBatchRead,
+)
 from ._schemas_breakdown import CostBreakdownResponse
+from ._schemas_ingredient_run import IngredientRunInput, IngredientRunRead
 from ._schemas_recipes import IngredientAvailabilityItem
 
 
@@ -26,7 +37,11 @@ class ProductionOrderCreate(BaseModel):
 
     output_template_id: UUID
     recipe_id: UUID | None = None
-    planned_qty: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    #: How much the run should make. Left out by a run from ingredients,
+    #: whose planned quantity is the estimate of what they give.
+    planned_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+    #: What went into the run, and how to estimate its output from it.
+    from_ingredients: IngredientRunInput | None = None
     output_location_id: UUID
     production_date: date | None = None
     notes: str | None = Field(None, max_length=500)
@@ -44,6 +59,12 @@ class ProductionOrderCreate(BaseModel):
             return None
         return value.strip() or None
 
+    @model_validator(mode='after')
+    def _one_way_to_size_the_run(self) -> ProductionOrderCreate:
+        if (self.planned_qty is None) == (self.from_ingredients is None):
+            raise ValueError('send either planned_qty or from_ingredients')
+        return self
+
 
 class ProductionMadeCreate(ProductionOrderCreate):
     """Input for POST /production/orders/made — a run that already happened.
@@ -58,6 +79,24 @@ class ProductionMadeCreate(ProductionOrderCreate):
     ingredient_lots: list[IngredientLotChoice] = Field(
         default_factory=list, max_length=500
     )
+    #: What came out of a run from ingredients; its estimate when left out.
+    #: A run sized by ``planned_qty`` says what came out there.
+    actual_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+
+    @model_validator(mode='after')
+    def _actual_only_beside_ingredients(self) -> ProductionMadeCreate:
+        if self.actual_qty is not None and self.from_ingredients is None:
+            raise ValueError('actual_qty goes with from_ingredients')
+        return self
+
+
+class ProductionPreviewRequest(ProductionOrderCreate):
+    """Input for POST /production/orders/preview — the run as the form has it."""
+
+    #: What came out of a run from ingredients being recorded as made: the
+    #: answer's ``planned_qty`` and cost per unit are read against it instead
+    #: of against the estimate.
+    actual_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
 
 
 class ProductionOrderLineRead(BaseModel):
@@ -228,6 +267,9 @@ class ProductionOrderRead(BaseModel):
     steps: list[ProductionStepRead] = Field(default_factory=list)
     #: The output put on the shelf so far, portion by portion.
     portions: list[ProductionPortionRead] = Field(default_factory=list)
+    #: What went into a run started from its ingredients, and what it yielded;
+    #: null on a run planned by its output. On the single-order read only.
+    from_ingredients: IngredientRunRead | None = None
 
 
 class ProductionStockMoveRead(BaseModel):
@@ -409,6 +451,9 @@ class ProductionPreviewResponse(CostBreakdownResponse):
     #: The output product's shelf life in days, for the best-before the
     #: form proposes.
     shelf_life_days: int | None = None
+    #: The batch plan of a run from ingredients: nobody has saved it, so there
+    #: is no draft to ask ``/ingredient-batches`` about. Null otherwise.
+    ingredient_batches: list[IngredientBatchPlan] | None = None
 
 
 class ShortageShoppingListResponse(BaseModel):

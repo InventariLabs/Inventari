@@ -110,7 +110,13 @@ async def build_batch_record(
     if order.completed_at is None:
         raise ServiceRejectionError('production_record_not_completed')
 
-    lines = await production_service.list_lines(db, organization_id, order_id)
+    # A line that consumed nothing keeps a standard beside it, for the cost
+    # comparison; the record names what went in.
+    lines = [
+        line
+        for line in await production_service.list_lines(db, organization_id, order_id)
+        if line.consumed_qty > 0
+    ]
     template_ids = list({line.child_template_id for line in lines})
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, [*template_ids, order.output_template_id]

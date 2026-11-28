@@ -182,7 +182,7 @@ async def set_facts_async(
 
 
 @dataclass(frozen=True)
-class _Units:
+class Units:
     """The organization's units and the gram every weight is read in."""
 
     by_id: dict[UUID, UomDTO]
@@ -220,10 +220,10 @@ class _Units:
         return in_stock * per_unit if ok and same else None
 
 
-async def _units_async(db: AsyncSession, organization_id: UUID) -> _Units:
+async def units_async(db: AsyncSession, organization_id: UUID) -> Units:
     uoms = await core_api.uoms.list_for_org_async(db, organization_id)
     gram = next((u for u in uoms if u.is_reference and u.symbol == 'g'), None)
-    return _Units(by_id={u.id: u for u in uoms}, gram=gram)
+    return Units(by_id={u.id: u for u in uoms}, gram=gram)
 
 
 @dataclass
@@ -263,7 +263,7 @@ def _order(ingredient: Ingredient) -> tuple[bool, Decimal, str, str]:
 class _Tree:
     templates: dict[UUID, ProductTemplateDTO]
     facts: dict[UUID, LabelFacts]
-    units: _Units
+    units: Units
     recipes: dict[UUID, MakerRecipe | None]
     #: The unit each recipe line is written in, by line id: its own unit, else
     #: the one its free text names (``bom_service.line_unit_id``), as a run reads it.
@@ -508,7 +508,7 @@ async def compose_async(
         for line in each.lines
     }
     tree = _Tree(
-        templates, facts, await _units_async(db, organization_id), recipes, line_units
+        templates, facts, await units_async(db, organization_id), recipes, line_units
     )
     product = tree.node(recipe.output_template_id, None, recipe, 0, frozenset())
     own = product.facts.allergens or ()

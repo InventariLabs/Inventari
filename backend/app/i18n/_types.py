@@ -433,6 +433,14 @@ class ErrorMessages(TypedDict):
     production_run_not_in_progress: str
     production_finish_below_portions: str
     production_portion_above_plan: str
+    production_estimate_not_in_recipe: str
+    production_estimate_ingredient_missing: str
+    production_estimate_no_weight: str
+    production_estimate_unit: str
+    production_estimate_fraction: str
+    production_estimate_nothing: str
+    production_estimate_too_large: str
+    production_planned_from_ingredients: str
     production_cancel_has_portions: str
     production_step_not_found: str
     production_update_not_draft: str

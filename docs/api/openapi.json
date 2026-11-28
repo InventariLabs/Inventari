@@ -13952,6 +13952,25 @@
               "title": "Recipe Id"
             },
             "description": "Formula to resolve; omit for the default one"
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The draft asked about; a run from ingredients takes its own",
+              "title": "Order Id"
+            },
+            "description": "The draft asked about; a run from ingredients takes its own"
           }
         ],
         "responses": {
@@ -14381,6 +14400,25 @@
               ],
               "title": "Recipe Id"
             }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The draft asked about; a run from ingredients takes its own",
+              "title": "Order Id"
+            },
+            "description": "The draft asked about; a run from ingredients takes its own"
           }
         ],
         "responses": {
@@ -14889,6 +14927,57 @@
         }
       }
     },
+    "/api/v1/maker/production/orders/estimate": {
+      "post": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Estimate Run",
+        "description": "What the ingredients put in would give, and how that was reached.\n\nRead-only. Without ``ingredients`` it answers for one batch of the recipe,\nwhich is where the form starts. An estimate that cannot be given is not\nrefused here: ``problem`` and the ingredients named with it say why.",
+        "operationId": "estimate_run_api_v1_maker_production_orders_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/maker/production/orders/made": {
       "post": {
         "tags": [
@@ -14953,7 +15042,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductionOrderCreate"
+                "$ref": "#/components/schemas/ProductionPreviewRequest"
               }
             }
           },
@@ -17132,6 +17221,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ShortagePurchaseOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/maker/recipes/{recipe_id}/yields": {
+      "get": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Get Recipe Yields",
+        "description": "The yields of the recipe's recent runs from ingredients, and their average.",
+        "operationId": "get_recipe_yields_api_v1_maker_recipes__recipe_id__yields_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeYields"
                 }
               }
             }
@@ -58825,6 +58967,277 @@
         "type": "object",
         "title": "EquipmentModelUpdate"
       },
+      "EstimateIngredientRead": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "batch_qty": {
+            "type": "string",
+            "title": "Batch Qty"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "unit_options": {
+            "items": {
+              "$ref": "#/components/schemas/UnitOption"
+            },
+            "type": "array",
+            "title": "Unit Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name",
+          "batch_qty"
+        ],
+        "title": "EstimateIngredientRead",
+        "description": "One ingredient of the recipe: what one batch takes of it.\n\n``batch_qty`` includes the line's yield loss and sits on the unit's step:\nit is what the form starts from."
+      },
+      "EstimateRead": {
+        "properties": {
+          "recipe_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recipe Id"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "WEIGHT",
+              "LIMITING"
+            ],
+            "title": "Method"
+          },
+          "batch_yield_qty": {
+            "type": "string",
+            "title": "Batch Yield Qty"
+          },
+          "output_uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Uom Symbol"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateIngredientRead"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "planned_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Qty"
+          },
+          "batches": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batches"
+          },
+          "weight_in_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight In G"
+          },
+          "batch_weight_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Weight G"
+          },
+          "limiting_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiting Template Id"
+          },
+          "limiting_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiting Name"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "weight",
+                  "unit",
+                  "fraction",
+                  "nothing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "unweighed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unweighed"
+          },
+          "mismatched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mismatched"
+          },
+          "fractional": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fractional"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "method",
+          "batch_yield_qty"
+        ],
+        "title": "EstimateRead",
+        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on\nthe weight method, ``limiting_*`` on the other. ``skipped`` names the\ningredients put in as 0, which the limiting method leaves out of count."
+      },
+      "EstimateRequest": {
+        "properties": {
+          "output_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Template Id"
+          },
+          "recipe_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Id"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WEIGHT",
+                  "LIMITING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/IngredientInput"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "output_template_id"
+        ],
+        "title": "EstimateRequest",
+        "description": "Input for POST /production/orders/estimate.\n\nWithout ``ingredients`` the answer is for one batch of the recipe, which\nis where the form starts; without ``method`` it is the recipe's own."
+      },
       "ExpectedDeliveryRead": {
         "properties": {
           "purchase_order_id": {
@@ -60933,6 +61346,46 @@
         ],
         "title": "IngredientDefaultSchema"
       },
+      "IngredientInput": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "qty"
+        ],
+        "title": "IngredientInput",
+        "description": "How much of one ingredient of the recipe went in; 0 says none did."
+      },
       "IngredientLotChoice": {
         "properties": {
           "template_id": {
@@ -61107,6 +61560,102 @@
         "type": "object",
         "title": "IngredientPriceUpdate",
         "description": "Input for PUT /recipes/ingredient-prices/{template_id}.\n\nThe price is per stock unit in the organization's money. ``None`` clears\nit: an estimate that then finds nothing says so again, rather than\nreading a stale number somebody meant to remove."
+      },
+      "IngredientRunInput": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "WEIGHT",
+              "LIMITING"
+            ],
+            "title": "Method"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientInput"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ingredients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "ingredients"
+        ],
+        "title": "IngredientRunInput",
+        "description": "What went into a run: every ingredient of the recipe, once each."
+      },
+      "IngredientRunRead": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "WEIGHT",
+              "LIMITING"
+            ],
+            "title": "Method"
+          },
+          "batches": {
+            "type": "string",
+            "title": "Batches"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RunIngredientRead"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "recipe_yield_qty": {
+            "type": "string",
+            "title": "Recipe Yield Qty"
+          },
+          "batch_yield_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Yield Qty"
+          },
+          "loss_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Percent"
+          },
+          "loss_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "batches",
+          "recipe_yield_qty"
+        ],
+        "title": "IngredientRunRead",
+        "description": "The ingredient side of a run started from what went in.\n\n``recipe_yield_qty`` is what one batch of the recipe gave on the day the\nrun was estimated. Once the run is closed ``batch_yield_qty`` is what a\nbatch's worth of these ingredients actually gave, and ``loss_percent`` and\n``loss_cost`` what fell short of the estimate, in percent and in money\n(both negative when more came out than estimated; ``loss_cost`` null when\nthe run carries no cost)."
       },
       "IngredientTemplateLink": {
         "properties": {
@@ -77027,9 +77576,22 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Planned Qty"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "output_location_id": {
             "type": "string",
@@ -77096,12 +77658,26 @@
             "type": "array",
             "maxItems": 500,
             "title": "Ingredient Lots"
+          },
+          "actual_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Qty"
           }
         },
         "type": "object",
         "required": [
           "output_template_id",
-          "planned_qty",
           "output_location_id"
         ],
         "title": "ProductionMadeCreate",
@@ -77207,9 +77783,22 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Planned Qty"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "output_location_id": {
             "type": "string",
@@ -77261,7 +77850,6 @@
         "type": "object",
         "required": [
           "output_template_id",
-          "planned_qty",
           "output_location_id"
         ],
         "title": "ProductionOrderCreate",
@@ -77963,6 +78551,16 @@
             },
             "type": "array",
             "title": "Portions"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -78181,6 +78779,120 @@
         "title": "ProductionPortionRead",
         "description": "One portion of a run's output, put on the shelf on its own day."
       },
+      "ProductionPreviewRequest": {
+        "properties": {
+          "output_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Template Id"
+          },
+          "recipe_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Id"
+          },
+          "planned_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Qty"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Location Id"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "output_lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Lot Name"
+          },
+          "confirm_shortage": {
+            "type": "boolean",
+            "title": "Confirm Shortage",
+            "default": false
+          },
+          "actual_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Qty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "output_template_id",
+          "output_location_id"
+        ],
+        "title": "ProductionPreviewRequest",
+        "description": "Input for POST /production/orders/preview \u2014 the run as the form has it."
+      },
       "ProductionPreviewResponse": {
         "properties": {
           "output_template_id": {
@@ -78323,6 +79035,20 @@
               }
             ],
             "title": "Shelf Life Days"
+          },
+          "ingredient_batches": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/IngredientBatchPlan"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Batches"
           }
         },
         "type": "object",
@@ -84302,6 +85028,115 @@
         "title": "RecipeTagItem",
         "description": "A single tag with usage count and optional color."
       },
+      "RecipeYieldRun": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RunIngredientRead"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "batches": {
+            "type": "string",
+            "title": "Batches"
+          },
+          "actual_qty": {
+            "type": "string",
+            "title": "Actual Qty"
+          },
+          "yield_qty": {
+            "type": "string",
+            "title": "Yield Qty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "batches",
+          "actual_qty",
+          "yield_qty"
+        ],
+        "title": "RecipeYieldRun",
+        "description": "One closed run of a recipe: what went in, what came out, the yield."
+      },
+      "RecipeYields": {
+        "properties": {
+          "recipe_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recipe Id"
+          },
+          "batch_yield_qty": {
+            "type": "string",
+            "title": "Batch Yield Qty"
+          },
+          "output_uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Uom Symbol"
+          },
+          "average_yield_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Yield Qty"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeYieldRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "batch_yield_qty"
+        ],
+        "title": "RecipeYields",
+        "description": "The yields of a recipe's recent runs from ingredients, with their average.\n\n``average_yield_qty`` is the mean of the listed runs' yields, to the\nprecision the recipe's own yield keeps; null when no run is listed."
+      },
       "ReconciliationResponse": {
         "properties": {
           "items_scanned": {
@@ -86547,6 +87382,60 @@
         ],
         "title": "RunBatchRead",
         "description": "One batch a run's output was filed under, as it stands now."
+      },
+      "RunIngredientRead": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "qty": {
+            "type": "string",
+            "title": "Qty"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "qty"
+        ],
+        "title": "RunIngredientRead",
+        "description": "What went into a run, one ingredient, as the person wrote it."
       },
       "SavingsOpportunity": {
         "properties": {
@@ -93652,6 +94541,26 @@
         ],
         "title": "UnitMismatch",
         "description": "Both readings, when the recipe's measure and the shelf's cannot meet.\n\nHanded over instead of a consumed quantity: with nothing recording how\nthe two units relate, any number picking took would be invented."
+      },
+      "UnitOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "symbol"
+        ],
+        "title": "UnitOption",
+        "description": "A unit an ingredient's quantity may be written in."
       },
       "UnitSchema": {
         "properties": {

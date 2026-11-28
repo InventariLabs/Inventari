@@ -9,7 +9,7 @@ import {
   Target,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -181,6 +181,101 @@ function unitCostAmount(
   return unpriced > 0 && priced === 0 ? "—" : formatted;
 }
 
+/**
+ * What a closed run from ingredients gave: this batch's yield beside the
+ * recipe's, and what fell short of the estimate in percent and in money.
+ */
+function RunYieldTiles({ order }: { order: ProductionOrder }) {
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
+  const run = order.from_ingredients;
+  if (!run || run.batch_yield_qty == null || run.loss_percent == null) {
+    return null;
+  }
+  const perBatch = (qty: string) =>
+    formatQuantityLocalized(t, qty, order.output_uom_symbol);
+  const above = Number(run.loss_percent) < 0;
+  const percent = formatQuantityValue(
+    String(Math.abs(Number(run.loss_percent))),
+  );
+  const amount =
+    run.loss_cost == null
+      ? null
+      : formatMoney(Math.abs(Number(run.loss_cost)), currency, i18n.language);
+  let amountNote: string | undefined;
+  if (amount && above) {
+    amountNote = t("fromIngredients.gainedMoney", { amount });
+  } else if (amount) {
+    amountNote = t("fromIngredients.lostMoney", { amount });
+  }
+  return (
+    <>
+      <StatTile
+        label={t("fromIngredients.batchYield")}
+        icon={<Scale size={18} />}
+        note={t("fromIngredients.recipeYield", {
+          qty: perBatch(run.recipe_yield_qty),
+        })}
+      >
+        {t("fromIngredients.perBatch", { qty: perBatch(run.batch_yield_qty) })}
+      </StatTile>
+      <StatTile
+        label={
+          above ? t("fromIngredients.aboveEstimate") : t("fromIngredients.loss")
+        }
+        icon={above ? <TrendingUp size={18} /> : <AlertTriangle size={18} />}
+        valueClass={above ? "text-accent-600" : "text-amber-600"}
+        note={amountNote}
+      >
+        {t("fromIngredients.percent", { value: percent })}
+      </StatTile>
+    </>
+  );
+}
+
+/**
+ * How a closed run's output differed from its plan: a run from ingredients
+ * reads its yield and loss; a run sized by its output what was scrapped or
+ * made on top.
+ */
+function VarianceTiles({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  if (order.from_ingredients) return <RunYieldTiles order={order} />;
+  // Backend stores the overproduction delta as a negative number; the card
+  // always shows it as a positive "+N" delta.
+  const scrapQty =
+    order.scrap_qty === null || order.scrap_qty === undefined
+      ? null
+      : Math.abs(Number(order.scrap_qty));
+  if (order.overproduced) {
+    return (
+      <StatTile
+        label={t("detail.card.overproduced", {
+          defaultValue: "Overproduced",
+        })}
+        icon={<TrendingUp size={18} />}
+        valueClass="text-accent-600"
+        className="border-accent-200 bg-accent-50/50"
+      >
+        {scrapQty !== null && !Number.isNaN(scrapQty)
+          ? `+${formatQuantityLocalized(t, scrapQty, order.output_uom_symbol)}`
+          : "—"}
+      </StatTile>
+    );
+  }
+  if (!order.scrap_qty || Number(order.scrap_qty) <= 0) return null;
+  return (
+    <StatTile
+      label={t("detail.card.scrap", { defaultValue: "Scrap" })}
+      icon={<AlertTriangle size={18} />}
+      valueClass="text-amber-600"
+      className="border-amber-200 bg-amber-50/50"
+    >
+      {formatQuantityLocalized(t, order.scrap_qty, order.output_uom_symbol)}
+    </StatTile>
+  );
+}
+
 /** The part of a closed run's cost whose output left the shelf before it closed. */
 function UnshelvedCostNote({ order }: { order: ProductionOrder }) {
   const { t, i18n } = useTranslation("maker");
@@ -201,19 +296,13 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const resultTerm = useResultTerms();
   const currency = useOrganizationCurrency();
 
-  // Backend stores the overproduction delta as a negative number; the card
-  // always shows it as a positive "+N" delta.
-  const scrapQty =
-    order.scrap_qty === null || order.scrap_qty === undefined
-      ? null
-      : Math.abs(Number(order.scrap_qty));
-
   // A line whose consumed stock carried no cost adds nothing to the total,
   // so a closed run's figure is a floor until the page says which lines it
   // leaves out. A draft has consumed nothing, so it has nothing to count.
   const closedLines = order.status === "DRAFT" ? [] : (order.lines ?? []);
   const unpricedLines = closedLines.filter(
-    (line) => line.unit_cost_snapshot === null,
+    (line) =>
+      line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
   );
   const unpriced = unpricedLines.length;
   // A total above zero with no priced ingredient was built from the run's
@@ -298,14 +387,18 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
               defaultValue: "Actual output",
             })}
             icon={<Scale size={18} />}
-            note={t("detail.card.plannedSuffix", {
-              defaultValue: "planned: {{qty}}",
-              qty: formatQuantityLocalized(
-                t,
-                order.planned_qty,
-                order.output_uom_symbol,
-              ),
-            })}
+            note={t(
+              order.from_ingredients
+                ? "fromIngredients.estimateSuffix"
+                : "detail.card.plannedSuffix",
+              {
+                qty: formatQuantityLocalized(
+                  t,
+                  order.planned_qty,
+                  order.output_uom_symbol,
+                ),
+              },
+            )}
           >
             {formatQuantityLocalized(
               t,
@@ -344,36 +437,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                 )}
               </StatTile>
             )}
-          {order.overproduced ? (
-            <StatTile
-              label={t("detail.card.overproduced", {
-                defaultValue: "Overproduced",
-              })}
-              icon={<TrendingUp size={18} />}
-              valueClass="text-accent-600"
-              className="border-accent-200 bg-accent-50/50"
-            >
-              {scrapQty !== null && !Number.isNaN(scrapQty)
-                ? `+${formatQuantityLocalized(t, scrapQty, order.output_uom_symbol)}`
-                : "—"}
-            </StatTile>
-          ) : (
-            order.scrap_qty &&
-            Number(order.scrap_qty) > 0 && (
-              <StatTile
-                label={t("detail.card.scrap", { defaultValue: "Scrap" })}
-                icon={<AlertTriangle size={18} />}
-                valueClass="text-amber-600"
-                className="border-amber-200 bg-amber-50/50"
-              >
-                {formatQuantityLocalized(
-                  t,
-                  order.scrap_qty,
-                  order.output_uom_symbol,
-                )}
-              </StatTile>
-            )
-          )}
+          <VarianceTiles order={order} />
         </div>
       )}
     </>

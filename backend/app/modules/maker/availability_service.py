@@ -36,7 +36,7 @@ from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.exceptions import EntityNotFoundError
 from app.core.public_api import core_api
 
-from . import bom_service, recipe_service
+from . import bom_service, ingredient_run, recipe_service
 from .models import MakerRecipe
 from .stock_first import StockPool
 
@@ -381,6 +381,7 @@ async def compute_availability(
     batches: Decimal | None = None,
     planned_qty: Decimal | None = None,
     location_id: UUID | None = None,
+    formula: MakerRecipe | None = None,
 ) -> AvailabilityResult:
     """Check ingredient availability for a plan or a batch count of a recipe.
 
@@ -397,6 +398,9 @@ async def compute_availability(
         times 3 is a trillionth over.
     location_id
         If set, check stock only at this location. Otherwise check globally.
+    formula
+        What a run from ingredients takes (``ingredient_run.entered_formula``);
+        the plan is exploded from it instead of from the recipe's lines.
 
     Returns
     -------
@@ -437,7 +441,12 @@ async def compute_availability(
     if planned_qty is not None:
         planned_needs, planned_uom_ids, planned_units = _aggregate_needs(
             await bom_service.explode_by_recipe_with_uom(
-                db, organization_id, recipe_id, planned_qty, pool=pool.fork()
+                db,
+                organization_id,
+                recipe_id,
+                planned_qty,
+                pool=pool.fork(),
+                formula=formula,
             )
         )
 
@@ -565,11 +574,13 @@ async def compute_shortage_list(
     planned_qty: Decimal,
     *,
     location_id: UUID | None = None,
+    formula: MakerRecipe | None = None,
 ) -> list[ShortageItem]:
     """Return only ingredients that are short for a given planned output qty.
 
     Used by create_on_shortage_strategy (WARN/BLOCK) and complete_production
-    (422 actionable list).
+    (422 actionable list). *formula* is what a run from ingredients takes, in
+    the recipe's place.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:
@@ -581,6 +592,7 @@ async def compute_shortage_list(
         recipe_id,
         planned_qty,
         pool=StockPool(db, organization_id, location_id),
+        formula=formula,
     )
 
     if not flat:
@@ -740,6 +752,18 @@ async def shortage_signals_for_orders(
         )
     )
     yields: dict[UUID, Decimal] = {row[0]: row[1] for row in recipe_rows.all()}
+    # A run from ingredients takes what it states: it is exploded from its own
+    # formula, named by the order's id.
+    formulas = {
+        o.id: formula
+        for o in drafts
+        if (formula := ingredient_run.entered_formula(o)) is not None
+    }
+    yields.update({key: formula.batch_yield_qty for key, formula in formulas.items()})
+
+    def _exploded_by(order: ProductionOrder) -> UUID:
+        assert order.recipe_id is not None  # drafts is filtered on recipe_id
+        return order.id if order.id in formulas else order.recipe_id
 
     # The scope rule completion applies, decided through the same function
     # the single-order check reads — the setting is organisation-level, the
@@ -757,9 +781,9 @@ async def shortage_signals_for_orders(
     # exactly enough stock would read as a trillionth short. A recipe whose
     # yield cannot scale a plan has no explosion to give (as before).
     plans = {
-        (o.recipe_id, o.planned_qty, _scope(o))
+        (_exploded_by(o), o.planned_qty, _scope(o))
         for o in drafts
-        if o.recipe_id is not None and (yields.get(o.recipe_id) or Decimal('0')) > 0
+        if (yields.get(_exploded_by(o)) or Decimal('0')) > 0
     }
     pools = {
         scope: StockPool(db, organization_id, scope)
@@ -771,7 +795,7 @@ async def shortage_signals_for_orders(
     ] = {}
     for plan, flat in (
         await bom_service.explode_by_recipes_with_uom(
-            db, organization_id, plans, pools=pools
+            db, organization_id, plans, pools=pools, formulas=formulas
         )
     ).items():
         if flat:
@@ -780,8 +804,7 @@ async def shortage_signals_for_orders(
     stocks_by_scope: dict[UUID | None, dict[UUID, Decimal]] = {}
     children_by_scope: dict[UUID | None, set[UUID]] = {}
     for o in drafts:
-        assert o.recipe_id is not None  # drafts is filtered on recipe_id
-        maps = needs_by_plan.get((o.recipe_id, o.planned_qty, _scope(o)))
+        maps = needs_by_plan.get((_exploded_by(o), o.planned_qty, _scope(o)))
         if maps is None:
             continue
         children_by_scope.setdefault(_scope(o), set()).update(maps[0])
@@ -799,8 +822,7 @@ async def shortage_signals_for_orders(
         )
     signals: dict[UUID, list[ShortageItem]] = {}
     for o in drafts:
-        assert o.recipe_id is not None  # drafts is filtered on recipe_id
-        maps = needs_by_plan.get((o.recipe_id, o.planned_qty, _scope(o)))
+        maps = needs_by_plan.get((_exploded_by(o), o.planned_qty, _scope(o)))
         if maps is None:
             continue
         needs, line_uom_ids, legacy_units = maps

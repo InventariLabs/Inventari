@@ -16,7 +16,11 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 export function useOverproductionGuard(order: ProductionOrder, typed: string) {
   const { t } = useTranslation("maker");
   const [acknowledged, setAcknowledged] = useState("");
-  const extra = overproductionExtra(order.planned_qty, typed);
+  // The plan of a run from ingredients is an estimate of what they give, not
+  // a target: coming out above it needs no second answer.
+  const extra = order.from_ingredients
+    ? null
+    : overproductionExtra(order.planned_qty, typed);
   const value = typed.trim();
 
   // An emptied field (a dialog opened afresh) forgets the tick.
