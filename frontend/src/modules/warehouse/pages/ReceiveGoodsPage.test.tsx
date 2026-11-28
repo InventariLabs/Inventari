@@ -21,7 +21,7 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { AxiosError } from "axios";
+import { AxiosError, AxiosHeaders } from "axios";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import i18n from "@/i18n/config";
 import * as modulesCtx from "@/contexts/ModulesContext";
@@ -1727,7 +1727,7 @@ describe("ReceiveGoodsPage", () => {
       status: 422,
       statusText: "Unprocessable Entity",
       headers: {},
-      config: { headers: {} } as never,
+      config: { headers: new AxiosHeaders() },
       data: {
         detail: entries.map(([field, msg]) => ({
           type: "decimal_parsing",
