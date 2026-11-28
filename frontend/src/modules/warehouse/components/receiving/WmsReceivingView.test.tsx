@@ -18,7 +18,7 @@ import {
 } from "@/test/scanner";
 import WmsReceivingView from "./WmsReceivingView";
 import type { WmsReceiveSession } from "@/modules/warehouse/api/documents_receiving";
-import { settle } from "@/test/time";
+import { fakeClock, settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -610,8 +610,12 @@ describe("WmsReceivingView", () => {
 
     const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
     await userEvent.clear(quantity);
-    // A hand is slower than 50 ms a key; user-event's default is not.
-    await userEvent.setup({ delay: 80 }).type(quantity, "12345{Enter}");
+    // A hand is slower than 50 ms a key; user-event's default is not. The
+    // pauses pass on a clock the test moves, so the scanner reads them whole.
+    fakeClock();
+    await userEvent
+      .setup({ delay: 80, advanceTimers: vi.advanceTimersByTime })
+      .type(quantity, "12345{Enter}");
 
     expect(quantity).toHaveValue(12345);
     expect(bodies).toHaveLength(0);
