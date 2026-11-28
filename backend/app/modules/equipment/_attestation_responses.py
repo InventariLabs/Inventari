@@ -46,7 +46,7 @@ async def _load_for_reading(db: AsyncSession, token: str) -> AuditResponse | Non
 
 
 def closure_reason(response: AuditResponse) -> str | None:
-    """Why the link can no longer take an answer — or ``None`` while it can.
+    """Why the link cannot take an answer — or ``None`` while it can.
 
     The vocabulary the confirm/dispute refusals raise, answerable without
     raising: the public GET carries it so the page can say it before the
@@ -117,8 +117,8 @@ async def _journal_the_answer(
 
     Confirming that an asset is still where the register says, or reporting
     it missing, damaged or the wrong one, is custody: it changes what the
-    organization knows about an object in the world. Before this it lived
-    on the response row and the asset's timeline only. The page has no
+    organization knows about an object in the world, so the journal carries it
+    beside the response row and the asset's timeline. The page has no
     session, so the entry has no user; the holder the response was sent to
     is its actor (``meta_data.actor``), and the campaign it answers is the
     entry's name.

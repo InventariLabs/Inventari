@@ -208,7 +208,7 @@ async def _breaker_threshold_async(db: AsyncSession, organization_id: UUID) -> i
     The value travels down to the tally as an argument because a read
     beside the counter would put a query on the session several
     concurrent deliveries share — the second coroutine to reach it would
-    knock the first's delivery out mid-flight. Reading it once at the
+    knock the first's delivery out mid-flight. One read at the
     path's entry keeps every probe on the same policy without putting a
     query where coroutines meet.
     """

@@ -294,8 +294,8 @@ class ShoppingListsAPI:
         that is completed or archived (``shopping_list_not_writable``).
 
         ``notes`` and ``note_data`` replace the line's own when given: they
-        describe the need the line was made from, which is no longer the
-        quantity it now asks for. Returns whether the line was raised.
+        describe the need the line was made from, which differs from the
+        quantity it asks for. Returns whether the line was raised.
         """
         from app.modules.shopping_lists.models import ShoppingListItem
 
@@ -444,7 +444,7 @@ class ShoppingListsAPI:
     ) -> list[tuple[ShoppingListDTO, ShoppingListItemDTO]]:
         """Async: the lines still to buy on the organization's active lists.
 
-        A line already ticked off is bought and no longer asks for anything,
+        A line already ticked off is bought and asks for nothing,
         and a completed or archived list is not one anyone shops from. The
         list being written to is left out by *exclude_list_id*, so a caller
         comparing its own lines against "the other lists" does not meet

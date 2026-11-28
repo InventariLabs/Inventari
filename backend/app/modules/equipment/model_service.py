@@ -16,9 +16,7 @@ from .schemas import EquipmentModelSchema
 #: model is a catalogue entry, and what a *thing* is filed under is the
 #: item's business (AGENTS.md §4). The module's own answer therefore lives
 #: in the module's own corner of ``meta_data``, beside the rest of what an
-#: equipment model knows about itself. Before this, the field was accepted,
-#: echoed back in the response as if stored, and dropped: twenty-six models,
-#: none with a category, and no refusal anywhere.
+#: equipment model knows about itself.
 _CATEGORY_KEY = 'category_id'
 
 

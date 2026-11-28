@@ -1,8 +1,8 @@
 """give every existing api key the permissions it effectively had.
 
-Before this chain, every key carried one fixed set, and the agent endpoints of
-the printing module asked for no permission at all; they now guard
-``printing:agent``. So an ordinary key gets the fixed set plus
+A key without a permission list holds one fixed set, and with it reaches the
+printing module's unguarded agent endpoints; those guard ``printing:agent``
+from this chain on. So an ordinary key gets the fixed set plus
 ``printing:agent`` — it could act as a print agent, and still can — and a key
 of the ``printing`` scope gets ``printing:agent`` alone, which is exactly the
 reach its path prefix gave it. A scope nobody registered opened no path, and

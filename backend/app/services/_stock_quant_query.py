@@ -87,7 +87,7 @@ async def assert_lot_consumable_async(
     in. Outside this organization the answer is the same as for a lot that
     does not exist — nothing.
 
-    A lot that no longer exists is not this function's business: the caller
+    A deleted lot is not this function's business: the caller
     is about to find no records of it anyway, and says so better.
     """
     conditions = [StockLot.id == lot_id]

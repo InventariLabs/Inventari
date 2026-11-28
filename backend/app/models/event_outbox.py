@@ -16,7 +16,7 @@ class EventOutbox(Base):
     ``event_bus.emit_transactional`` writes a row here in the SAME database
     transaction as the business operation; the outbox relay publishes it to
     the Redis event stream after commit. A crash between commit and publish
-    can no longer lose the event.
+    cannot lose the event.
     """
 
     __tablename__ = 'event_outbox'

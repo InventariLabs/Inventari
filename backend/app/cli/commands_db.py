@@ -433,9 +433,8 @@ def doctor():
 
 
 #: The revision the chain was flattened to before v0.11.0. A database that grew
-#: through the previous chain carries a revision id this checkout no longer
-#: knows; it is stamped onto this one instead of replaying a chain that no
-#: longer exists.
+#: through that chain carries a revision id this checkout does not know; it
+#: is stamped onto this one instead of replaying the absent chain.
 LEGACY_CHAIN_BASELINE = 'baseline_002'
 
 #: The last revision the previous chain reached. Only a database that records
@@ -593,9 +592,9 @@ def stamp_baseline():
     earlier revision can look the same and still miss a data-only one, and a
     schema gap would stay hidden until something reads the missing column.
 
-    Run it once per installation, before the new release's backend starts:
-    the entrypoint migrates on boot and cannot get past the revision it does
-    not know. ``DEPLOYMENT.md`` has the command in the update procedure.
+    Each installation needs one run, before the new release's backend
+    starts: the entrypoint migrates on boot and cannot get past the revision
+    it does not know. ``DEPLOYMENT.md`` has the command in the update procedure.
     """
     from alembic.config import Config
     from alembic.runtime.migration import MigrationContext

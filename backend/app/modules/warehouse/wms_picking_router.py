@@ -479,7 +479,7 @@ async def cancel_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder's own act: a screen that no longer holds this session — a
+    # The holder's own act: a screen that has lost this session — a
     # stale tab after a handover — must not discard the scans somebody else
     # is working. Letting go of another person's session is the release door.
     await _get_owned_session_for_document_async(

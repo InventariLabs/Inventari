@@ -414,7 +414,7 @@ class LabelService:
     ) -> LabelPool:
         # Keep item.label_code consistent: clearing the binding on the LabelPool
         # must also clear the cached FK on the Item, otherwise the Item keeps
-        # pointing at a label that is no longer assigned to it.
+        # pointing at a label unassigned from it.
         from app.models.item import Item
 
         bound_to = label.item_id

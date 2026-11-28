@@ -156,7 +156,7 @@ async def get_items_aggregates_endpoint(
         lambda s: get_items_aggregates_service(
             db=s,
             # Tenancy, and the same one the list gives: without it the
-            # footer would count rows the list no longer shows.
+            # footer would count rows the list leaves out.
             user_organization_id=current_user.organization_id,
             location_usage=location_usage,
             include_empty=include_empty,

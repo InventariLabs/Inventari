@@ -44,7 +44,7 @@ class ApprovalScopeChangedError(ApprovalError):
     """Raised when a workflow is switched on against a scope that has moved.
 
     The switch-on dialog sends the scope it showed; when the owning module's
-    settings changed in between, the reader agreed to a rule that is no longer
+    settings changed in between, the reader agreed to a rule other than
     the one that would hold. Its own class so the router answers with its own
     code and the dialog can read the new scope and ask again.
     """

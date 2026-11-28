@@ -183,13 +183,6 @@ function DocumentApprovalSlot({
   );
 }
 
-/** The sentence the confirm dialog asks with, kept here so the page's render
- * stays a render. Each action names the consequence the server's own rules
- * settle, so the message cannot promise an outcome the server overrules.
- *
- * `doc` is structural on purpose — the predicate in `cancelReleasesStock`
- * reads two fields, and this helper reaches no further than it does.
- */
 /**
  * The facts the confirm sentence is built from, read once.
  *
@@ -274,6 +267,13 @@ interface ConfirmFacts {
   deadEnd?: { reason: string | null; stage: string | null } | null;
 }
 
+/** The sentence the confirm dialog asks with, kept here so the page's render
+ * stays a render. Each action names the consequence the server's own rules
+ * settle, so the message cannot promise an outcome the server overrules.
+ *
+ * `doc` is structural on purpose: the sentence reads its type, its status and
+ * whether another step already posted its movement, and nothing else.
+ */
 export function confirmDialogMessage(
   confirmAction: ConfirmAction,
   doc: { type: string; status: string; stock_already_applied?: boolean },
@@ -365,10 +365,6 @@ export function confirmDialogMessage(
   return confirmAction ? t(`confirmDialog.${confirmAction}Message`) : "";
 }
 
-/** Whether the page shows the corrections card: a completed document the API
- * lets take a correction. A document that only records another step's
- * movement posted nothing, so it has no movement of its own to restate — the
- * card would offer a form no submission can pass. */
 function DocumentLoadFailed({
   error,
   onRetry,
@@ -386,6 +382,10 @@ function DocumentLoadFailed({
   );
 }
 
+/** Whether the page shows the corrections card: a completed document the API
+ * lets take a correction. A document that only records another step's
+ * movement posted nothing, so it has no movement of its own to restate — the
+ * card would offer a form no submission can pass. */
 function showsCorrections(doc: {
   status: string;
   type: string;

@@ -202,8 +202,8 @@ async def _apply_ingredient_changes(
         select(RecipeIngredient)
         .where(RecipeIngredient.recipe_id == recipe.id)
         # Two concurrent saves would otherwise each read the list before the
-        # other wrote it, and the loser's rows would be deleted as "no longer
-        # sent" — taking their picking trace out of reach with them.
+        # other wrote it, and the loser's rows would be deleted as rows the
+        # payload left out — taking their picking trace out of reach with them.
         .with_for_update()
     )
     existing = {row.id: row for row in existing_result.scalars().all()}

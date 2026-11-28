@@ -76,7 +76,7 @@ class RecipeAvailability(BaseModel):
     recipe_name: str
     servings_requested: int
     #: The ratio these quantities were multiplied by — the truth behind the
-    #: rounded ``servings_requested``, which one int can no longer carry.
+    #: rounded ``servings_requested``, which one int cannot carry.
     scale: float
     match_percentage: float
     ingredients: list[IngredientAvailability]

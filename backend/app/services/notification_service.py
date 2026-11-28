@@ -236,7 +236,7 @@ class NotificationService:
         """Map user ids to their organization ids for the WS publish fan-out.
 
         Column-level read: only ``id`` + ``organization_id`` are
-        fetched instead of full user rows. Users that no longer exist are
+        fetched instead of full user rows. Deleted users are
         omitted. Used by ``core_api.notifications.publish_async`` so the
         public API never imports ``app.models.user`` directly.
         """

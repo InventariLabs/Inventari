@@ -834,7 +834,7 @@ class ValuationService:
         — a correction of a delivery, a return to the supplier. Those goods
         arrived on one identifiable layer at one identifiable price, so that
         layer is drained first and the rest of the queue only covers what it
-        can no longer cover itself. Draining strict FIFO instead took the
+        cannot cover itself. Draining strict FIFO instead took the
         cheapest delivery in the warehouse off the books and left the
         expensive one that is actually being sent back standing on them.
 

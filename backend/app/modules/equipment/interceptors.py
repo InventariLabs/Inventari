@@ -99,9 +99,8 @@ class EquipmentItemInterceptor(ItemInterceptor):
         The mirror case is guarded too: an asset cannot be marked available
         while someone still holds it, which would hide an open assignment.
 
-        A row already carrying the status being written is left alone — an
-        asset whose status drifted before this guard existed must stay
-        editable.
+        A row already carrying the status being written is left alone: an
+        asset in that state must stay editable.
         """
         status = _incoming_status(changes)
         if status not in ('DEPLOYED', 'AVAILABLE'):

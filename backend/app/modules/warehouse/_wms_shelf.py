@@ -103,8 +103,8 @@ async def answer_shelf_scan_async(
             shelf_id=scanned.id,
             message=f'Location {shelf_caption(scanned)} confirmed',
         )
-    # The worker now stands somewhere else: the earlier confirmation no longer
-    # holds, and the next product waits for the right label again.
+    # The worker now stands somewhere else: the earlier confirmation is
+    # void, and the next product waits for the right label again.
     session.meta_data = {
         key: value
         for key, value in (session.meta_data or {}).items()
