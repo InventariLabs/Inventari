@@ -30,6 +30,25 @@ def _payload(**overrides: Any) -> dict[str, Any]:
 
 
 @pytest.mark.integration
+class TestAConversionIsKept:
+    def test_a_created_conversion_is_listed_by_its_id(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        created = client.post(
+            CONVERSIONS_URL, json=_payload(source_unit='tbsp'), headers=auth_headers
+        )
+        assert created.status_code == 201, created.text
+        conversion_id = created.json()['id']
+
+        listed = client.get(CONVERSIONS_URL, headers=auth_headers)
+
+        assert listed.status_code == 200, listed.text
+        rows = {row['id']: row for row in listed.json()['items']}
+        assert rows[conversion_id]['source_unit'] == 'tbsp'
+        assert rows[conversion_id]['ingredient_key'] == 'flour'
+
+
+@pytest.mark.integration
 class TestUnitConversionConflicts:
     def test_create_duplicate_returns_409(
         self, client: TestClient, auth_headers: dict[str, str]

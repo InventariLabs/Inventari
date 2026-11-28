@@ -205,6 +205,8 @@ class TestWorkflowEndpoints:
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.json()['name'] == 'Renamed Workflow'
+        read = client.get(f'{BASE}/workflows/{created["id"]}', headers=router_auth)
+        assert read.json()['name'] == 'Renamed Workflow'
 
     def test_update_workflow_unknown_id_returns_404(
         self, client: TestClient, router_auth: dict[str, str]

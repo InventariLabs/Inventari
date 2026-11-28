@@ -450,6 +450,22 @@ class TestShoppingListItems:
         assert Decimal(str(data['quantity'])) == 5
         assert data['notes'] == 'Updated note'
 
+    def test_an_item_is_renamed(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_shopping_list_item: ShoppingListItem,
+    ) -> None:
+        response = client.put(
+            f'/api/v1/shopping-lists/{test_shopping_list_item.shopping_list_id}/items/{test_shopping_list_item.id}',
+            headers=auth_headers,
+            json={'name': 'Oat milk', 'quantity': 5},
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()['name'] == 'Oat milk'
+        assert Decimal(str(response.json()['quantity'])) == 5
+
 
 @pytest.mark.integration
 class TestShoppingListItemPurchase:
