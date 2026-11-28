@@ -10,6 +10,7 @@ import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 
 import { useEquipmentStatusBadge } from "./useEquipmentStatusBadge";
+import { settle } from "@/test/time";
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -64,7 +65,7 @@ describe("useEquipmentStatusBadge", () => {
     });
 
     await waitFor(() => expect(asked).toBe(true));
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current).toBeNull();
   });
 });

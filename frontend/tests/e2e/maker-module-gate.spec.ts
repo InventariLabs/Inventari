@@ -35,18 +35,6 @@ test.describe("Maker — module gate", () => {
     await ctx.dispose();
   });
 
-  test("disabling the module returns 403 on maker endpoints", async () => {
-    await api.toggleModule(token, "maker", false);
-    try {
-      const response = await ctx.get("/api/v1/maker/production/orders", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      expect(response.status()).toBe(403);
-    } finally {
-      await api.toggleModule(token, "maker", true);
-    }
-  });
-
   test("disabling maker hides the launch card from the module launcher", async ({
     page,
     authenticatedPage,

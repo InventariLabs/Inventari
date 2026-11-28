@@ -10,6 +10,7 @@ vi.mock("@/lib/api/productTemplates", () => ({
 }));
 
 import { productTemplatesApi } from "@/lib/api/productTemplates";
+import { fakeClock, passTime } from "@/test/time";
 
 const mockSearch = vi.mocked(productTemplatesApi.search);
 
@@ -33,6 +34,7 @@ describe("IngredientTemplateCombobox", () => {
   });
 
   it("does not search below 2 characters", async () => {
+    fakeClock();
     render(
       <IngredientTemplateCombobox
         query="s"
@@ -41,7 +43,7 @@ describe("IngredientTemplateCombobox", () => {
         onQueryChange={vi.fn()}
       />,
     );
-    await new Promise((r) => setTimeout(r, 400));
+    await passTime(400);
     expect(mockSearch).not.toHaveBeenCalled();
   });
 

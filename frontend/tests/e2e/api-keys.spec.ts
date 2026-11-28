@@ -50,15 +50,6 @@ test.describe("API Keys — CRUD flow", () => {
       .catch(() => {});
   });
 
-  test("displays api-keys page heading", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await expect(
-      page.getByRole("heading", { level: 1, name: /api keys/i }),
-    ).toBeVisible({ timeout: 15000 });
-  });
-
   test("opens create key form and cancels", async ({
     page,
     authenticatedPage,

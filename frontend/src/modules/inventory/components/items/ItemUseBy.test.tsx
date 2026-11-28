@@ -8,14 +8,15 @@ import { server } from "@/test/mocks/server";
 import type { Item } from "@/types";
 import ItemUseBy, { isOpenedRecord } from "./ItemUseBy";
 import ExpiryChip from "./ExpiryChip";
+import { buildItem } from "@/test/factories/item";
 
 function record(fields: Record<string, unknown>): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Flour",
     expiry_date: "2027-01-31",
     ...fields,
-  } as unknown as Item;
+  });
 }
 
 const open = { opened: { at: "2026-10-01T09:00:00+00:00" } };

@@ -27,7 +27,7 @@ from app.modules.stock_takes.cycle_count_service import (
     create_schedule,
     generate_cycle_count,
 )
-from app.modules.stock_takes.models import CycleCountScope
+from app.modules.stock_takes.models import CycleCountScope, StockTakeStatus
 from app.modules.stock_takes.stock_take_service import create_stock_take_from_storage
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -147,3 +147,40 @@ class TestSomebodyFindsTheShelfBusyWithACycleCount:
                 description=None,
                 notes=None,
             )
+
+
+class TestACountThatEndedFreesTheShelf:
+    @pytest.mark.parametrize(
+        'ended', [StockTakeStatus.COMPLETED, StockTakeStatus.CANCELLED]
+    )
+    async def test_a_shelf_counted_before_takes_a_new_count(
+        self,
+        real_async_db_session: AsyncSession,
+        shelf: _Shelf,
+        ended: StockTakeStatus,
+    ) -> None:
+        """Only a running count holds the shelf; one that ended holds nothing."""
+        db = real_async_db_session
+        earlier = await create_stock_take_from_storage(
+            db,
+            shelf.org_id,
+            shelf.user_id,
+            shelf.location_id,
+            name='Last month',
+            description=None,
+            notes=None,
+        )
+        earlier.status = ended
+        await db.flush()
+
+        again = await create_stock_take_from_storage(
+            db,
+            shelf.org_id,
+            shelf.user_id,
+            shelf.location_id,
+            name='This month',
+            description=None,
+            notes=None,
+        )
+        assert again.id != earlier.id
+        assert again.status == StockTakeStatus.IN_PROGRESS

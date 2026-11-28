@@ -16,6 +16,7 @@ import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
 import { instantInsideDay } from "@/utils/zonedDay";
 import type { Item } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildItem } from "@/test/factories/item";
 
 // The organization's clock for this file. The modal must send the return
 // day inside *this* day — an instant in the browser's zone stored the next
@@ -48,7 +49,7 @@ vi.mock("@/components/ui/DateInput", () => ({
 }));
 
 const makeItem = (): Item =>
-  ({
+  buildItem({
     id: "item-1",
     location_id: "loc-1",
     category_id: null,
@@ -56,7 +57,7 @@ const makeItem = (): Item =>
     brand: null,
     description: null,
     weight: null,
-    quantity: 1,
+    quantity: "1",
     added_date: "2026-01-01",
     expiry_date: null,
     freeze_date: null,
@@ -65,7 +66,7 @@ const makeItem = (): Item =>
     metadata: null,
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
-  }) as unknown as Item;
+  });
 
 const anna = {
   id: "u1",

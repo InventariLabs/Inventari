@@ -46,8 +46,14 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: "html",
+  /* Reporter to use. See https://playwright.dev/docs/test-reporters. No run
+   * passes `--reporter`: that would drop the last one, which says which tests
+   * passed only on a retry. `html` keeps the failed attempts' traces. */
+  reporter: [
+    [process.env.CI ? "github" : "list"],
+    ["html", { open: "never" }],
+    ["./scripts/retried-tests-reporter.mjs"],
+  ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
@@ -78,7 +84,7 @@ export default defineConfig({
       // removes organization-wide rows (the built-in templates) that a second
       // project running it side by side would pull from under it.
       testIgnore:
-        /((warehouse-location-)?workspace-mode|maker-module-gate|approvals(-integration)?|announcement-publish|example-module|warehouse-office-output|warehouse-reduced-rates|inventory-value-movement|warehouse-configuration|phone-first-record-responsive)\.spec\.ts/,
+        /((warehouse-location-)?workspace-mode|maker-module-gate|approvals|announcement-publish|example-module|warehouse-office-output|warehouse-reduced-rates|inventory-value-movement|warehouse-configuration|phone-first-record-responsive)\.spec\.ts/,
     },
     {
       // Opt-in by file name: a spec whose name ends in `responsive` runs on
@@ -165,7 +171,7 @@ export default defineConfig({
       // would undo the switch-off the gate tests assert on.
       name: "approvals",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: /approvals(-integration)?\.spec\.ts/,
+      testMatch: /approvals\.spec\.ts/,
       testIgnore: /(^|\/)phone-approvals\.spec\.ts$/,
       dependencies: ["chromium", "module-gate"],
       workers: 1,

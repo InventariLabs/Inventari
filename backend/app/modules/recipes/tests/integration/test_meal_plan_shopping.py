@@ -144,6 +144,7 @@ class TestShoppingListGeneration:
             f'{PLAN_URL}/{plan_id}/generate-shopping-list', headers=auth_headers
         )
         assert r.status_code == 400
+        assert r.json()['detail']['code'] == 'MEAL_PLAN_EMPTY'
 
     def test_generate_shopping_list_with_recipe(
         self, client: TestClient, auth_headers: dict[str, str]

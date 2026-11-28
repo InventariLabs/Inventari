@@ -166,6 +166,13 @@ def _require_approval_for(
     _set_approval_rule(client, headers, types=types)
 
 
+def _approval_status(client: TestClient, headers: dict[str, str], doc_id: str) -> str:
+    """The status of the document's approval request, as its panel reads it."""
+    resp = client.get(f'/api/v1/approvals/documents/{doc_id}/approval', headers=headers)
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    return cast(str, resp.json()['status'])
+
+
 def _todo_next_action(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> str | None:
@@ -212,6 +219,7 @@ class TestAWorkflowAloneDemandsApproval:
         )
         assert confirm.status_code == status.HTTP_200_OK, confirm.text
         assert confirm.json()['status'] == DocumentStatus.PENDING_APPROVAL.value
+        assert _approval_status(client, doc_auth_headers, doc_id) == 'PENDING'
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -231,6 +239,7 @@ class TestAWorkflowAloneDemandsApproval:
             f'/api/v1/approvals/documents/{doc_id}/approve', headers=doc_auth_headers
         )
         assert approved.status_code == status.HTTP_200_OK, approved.text
+        assert _approval_status(client, doc_auth_headers, doc_id) == 'APPROVED'
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -247,6 +256,10 @@ class TestAWorkflowAloneDemandsApproval:
             json={'complete_as_planned': True},
         )
         assert done.status_code == status.HTTP_200_OK, done.text
+        read = client.get(
+            f'/api/v1/warehouse/documents/{doc_id}', headers=doc_auth_headers
+        )
+        assert read.json()['status'] == DocumentStatus.COMPLETED.value
 
     def test_picking_start_and_the_panel_both_wait(
         self,

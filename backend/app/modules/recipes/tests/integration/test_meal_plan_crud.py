@@ -144,11 +144,49 @@ class TestMealPlanCRUD:
         assert r.status_code == 404
 
     def test_list_plans(self, client: TestClient, auth_headers: dict[str, str]) -> None:
-        client.post(PLAN_URL, json=_plan_payload(name='Plan A'), headers=auth_headers)
-        client.post(PLAN_URL, json=_plan_payload(name='Plan B'), headers=auth_headers)
+        plan_a = client.post(
+            PLAN_URL, json=_plan_payload(name='Plan A'), headers=auth_headers
+        ).json()['id']
+        plan_b = client.post(
+            PLAN_URL, json=_plan_payload(name='Plan B'), headers=auth_headers
+        ).json()['id']
+        recipe_id = client.post(
+            '/api/v1/recipes', json=_recipe_payload(), headers=auth_headers
+        ).json()['id']
+        entry = client.post(
+            f'{PLAN_URL}/{plan_a}/entries',
+            json={
+                'date': date.today().isoformat(),
+                'slot': 'LUNCH',
+                'recipe_id': recipe_id,
+                'order': 0,
+            },
+            headers=auth_headers,
+        )
+        assert entry.status_code == 201, entry.text
+
         r = client.get(PLAN_URL, headers=auth_headers)
+
         assert r.status_code == 200
-        assert len(r.json()) >= 2
+        counts = {plan['id']: plan['entry_count'] for plan in r.json()['items']}
+        assert counts == {plan_a: 1, plan_b: 0}
+
+    def test_a_week_already_past_is_planned_like_any_other(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """A plan may be written down after the fact: a past week is kept."""
+        start = date.today() - timedelta(days=60)
+        r = client.post(
+            PLAN_URL,
+            json=_plan_payload(
+                start_date=start.isoformat(),
+                end_date=(start + timedelta(days=6)).isoformat(),
+            ),
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 201, r.text
+        assert r.json()['start_date'] == start.isoformat()
 
     def test_update_plan_name(
         self, client: TestClient, auth_headers: dict[str, str]

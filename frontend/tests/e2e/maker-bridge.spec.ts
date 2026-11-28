@@ -217,26 +217,4 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     expect(recipe.source_recipe_id).toBe(culinaryRecipeId);
     expect(recipe.lines).toHaveLength(2);
   });
-
-  test("where-used reports the snapshot recipe for the ingredient (Phase E)", async ({
-    authenticatedPage,
-  }) => {
-    // The fruit template is a direct ingredient of the snapshot recipe.
-    const whereUsed = await api.whereUsed(token, fruitTemplateId);
-    expect(whereUsed.items.length).toBeGreaterThan(0);
-    const entry = whereUsed.items.find(
-      (item) => item.output_template_id === outputTemplateId,
-    );
-    expect(entry).toBeTruthy();
-    expect(entry?.qty_per_batch).toBe("2.0000");
-    // The recipe line's own unit, as the bridge copied it.
-    expect(entry?.unit).toBe("g");
-
-    // A template used nowhere returns an empty list.
-    const unused = await api.createProductTemplate(token, {
-      name: `${stamp}-Unused`,
-    });
-    const empty = await api.whereUsed(token, unused.id);
-    expect(empty.items).toEqual([]);
-  });
 });

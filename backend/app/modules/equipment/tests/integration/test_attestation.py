@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.models.category import Category
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 from app.modules.equipment.models import (
@@ -308,6 +309,70 @@ class TestAuditCampaign:
         assert detail['status'] == 'ACTIVE'
         assert detail['stats']['total'] == 1
         assert detail['stats']['pending'] == 1
+
+    def test_a_campaign_over_one_category_asks_only_its_holders(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        """A category-scoped campaign asks the holders of that category's assets.
+
+        The laptop's holder is asked; the holder of a phone, checked out at the
+        same time, is not.
+        """
+        phones = Category(
+            name='Phone',
+            code=f'PHONE-{uuid.uuid4().hex[:6]}',
+            context_tag='equipment',
+            organization_id=eq_item.organization_id,
+        )
+        db_session.add(phones)
+        db_session.commit()
+        phone = Item(
+            name='Pixel 9',
+            organization_id=eq_item.organization_id,
+            storage_location_id=eq_item.storage_location_id,
+            category_id=phones.id,
+            quantity=1,
+            meta_data={'equipment': {'equipment_status': 'AVAILABLE'}},
+        )
+        db_session.add(phone)
+        db_session.commit()
+        _checkout(client, eq_auth_headers, eq_item.id)
+        _checkout(
+            client, eq_auth_headers, phone.id, name='Bob', email='bob@example.com'
+        )
+
+        created = client.post(
+            '/api/v1/equipment/campaigns',
+            headers=eq_auth_headers,
+            json={
+                'name': 'Laptop audit',
+                'deadline': _make_deadline(14),
+                'scope_type': 'CATEGORY',
+                'scope_filter_id': str(eq_item.category_id),
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+        assert created.json()['scope_type'] == 'CATEGORY'
+        assert created.json()['scope_filter_id'] == str(eq_item.category_id)
+        campaign_id = created.json()['id']
+
+        launched = client.post(
+            f'/api/v1/equipment/campaigns/{campaign_id}/launch',
+            headers=eq_auth_headers,
+        )
+
+        assert launched.status_code == status.HTTP_200_OK, launched.text
+        assert launched.json()['responses_created'] == 1
+        detail = client.get(
+            f'/api/v1/equipment/campaigns/{campaign_id}', headers=eq_auth_headers
+        ).json()
+        assert [r['assignee_email'] for r in detail['responses']] == [
+            'alice@example.com'
+        ]
 
     def test_launch_campaign_skips_no_email_assignments(
         self, client: TestClient, eq_auth_headers: dict[str, str], eq_item: Item

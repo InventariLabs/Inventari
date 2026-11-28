@@ -41,14 +41,15 @@ import { downloadBlob } from "@/utils/helpers";
 import { render, screen, waitFor } from "@/test/utils";
 import { InfoTab } from "./AssetInfoTab";
 import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 function makeItem(overrides: Partial<Item> = {}): Item {
-  return {
+  return buildItem({
     id: "asset-1",
     name: "ThinkPad T14s",
-    quantity: 1,
+    quantity: "1",
     ...overrides,
-  } as unknown as Item;
+  });
 }
 
 describe("InfoTab — image card", () => {

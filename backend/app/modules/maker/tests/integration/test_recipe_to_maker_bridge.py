@@ -173,6 +173,19 @@ class TestFromRecipeEndpoint:
         assert line['unit'] == 'kg'
         assert line['parent_template_id'] == str(output.id)
 
+        # Asked where the fruit is used, the books name the snapshot, with the
+        # line as it was copied.
+        used = client.get(
+            '/api/v1/maker/bom/where-used',
+            headers=mk_auth_headers,
+            params={'template_id': str(fruit.id)},
+        )
+        assert used.status_code == 200, used.text
+        assert [
+            (row['recipe_id'], row['qty_per_batch'], row['unit'])
+            for row in used.json()['items']
+        ] == [(body['id'], '2.0000', 'kg')]
+
     def test_from_recipe_defaults_to_pieces_without_uom(
         self,
         client: TestClient,

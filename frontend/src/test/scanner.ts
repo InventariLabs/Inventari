@@ -61,13 +61,14 @@ function atScannerPace<T>(send: (tick: () => void) => T): T {
 }
 
 /**
- * A person's pause between the keys the test has sent so far and the next
- * burst. The burst starts that much later on the scanner's clock instead of
- * after a real wait: a wall-clock pause is only as long as the host keeps it,
- * and this one is the same on any host and costs the run nothing.
+ * A pause between the keys the test has sent so far and the next burst: a
+ * person's by default, or `ms` for a screen that needs a longer one. The burst
+ * starts that much later on the scanner's clock instead of after a real wait:
+ * a wall-clock pause is only as long as the host keeps it, and this one is the
+ * same on any host and costs the run nothing.
  */
-export function pauseBeforeScan() {
-  pauseEndsAt = (lastBurstEndedAt ?? Date.now()) + PERSON_PAUSE_MS;
+export function pauseBeforeScan(ms = PERSON_PAUSE_MS) {
+  pauseEndsAt = (lastBurstEndedAt ?? Date.now()) + ms;
 }
 
 /**

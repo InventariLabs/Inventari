@@ -20,6 +20,7 @@ import type { ProductProfile, Organization, LauncherCategory } from "@/types";
 import { Home } from "lucide-react";
 import { onePage } from "@/test/mocks/page";
 import { signInWith } from "@/test/auth";
+import { buildOrganization } from "@/test/factories/organization";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -36,18 +37,14 @@ const profile: ProductProfile = {
   },
 };
 
-const org: Organization = {
-  can_send_email: false,
-  timezone: "UTC",
-  currency: "PLN",
-  id: "org-1",
+const org = buildOrganization({
   name: "Test",
-  created_at: new Date().toISOString(),
+  currency: "PLN",
   created_by: null,
   settings: null,
   active_profile_id: "food_home",
   onboarding_completed: true,
-};
+});
 
 function mod(
   name: string,

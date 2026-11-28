@@ -15,6 +15,7 @@ import { useAuthStore } from "@/store/authStore";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import InventoryDashboard from "@/modules/inventory/pages/InventoryDashboard";
 import EquipmentDashboardPage from "@/modules/equipment/pages/EquipmentDashboardPage";
+import { turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -87,12 +88,6 @@ const holdEverything = () =>
     return HttpResponse.json({});
   });
 
-async function flush() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
-  });
-}
-
 function expectNoClaims(list: ReadonlyArray<() => string>) {
   for (const claim of list) {
     expect(screen.queryByText(claim())).not.toBeInTheDocument();
@@ -126,7 +121,7 @@ describe("overview cards while their queries are pending", () => {
         holdEverything(),
       );
       mount(page);
-      await flush();
+      await turns();
       expectNoClaims(claims[name]);
     });
 
@@ -140,7 +135,7 @@ describe("overview cards while their queries are pending", () => {
         holdEverything(),
       );
       mount(page);
-      await flush();
+      await turns();
       expectNoClaims(claims[name]);
     });
   }
@@ -194,7 +189,7 @@ describe("overview cards while their queries are pending", () => {
     // The totals strip draws once the dashboard has answered: from here on
     // the four warranties are known and the fleet still is not.
     await screen.findByText(t("equipment:dashboard.in_maintenance"));
-    await flush();
+    await turns();
     expect(screen.queryByText(ATTENTION_HEADING)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /show all/i })).toBeNull();
   });

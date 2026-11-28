@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Item } from "@/types";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import StockTakeItemsList from "./StockTakeItemsList";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * Two receipts and a putaway into one place: three records of one cable
@@ -32,11 +32,11 @@ function renderList(showDiscrepancies: boolean) {
       locationLevelFilter=""
       shelfId={null}
       getItemById={(id) =>
-        ({
+        buildItem({
           id,
           name: "USB-C Cable 1m",
           created_at: added[id as keyof typeof added],
-        }) as unknown as Item
+        })
       }
       getStockTakeItem={(id) =>
         ({
