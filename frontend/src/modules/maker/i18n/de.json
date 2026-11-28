@@ -956,6 +956,6 @@
     "wentIn": "Eingesetzt: {{ingredients}}",
     "cameOut": "Ergeben: {{qty}}",
     "confirmTitle": "Ausbeute der Formel ändern?",
-    "confirmMessage": "Ausbeute einer Charge, im Verlauf festgehalten: {{from}} → {{to}}"
+    "confirmMessage": "Ausbeute einer Charge: {{from}} → {{to}}. Die Änderung wird im Auditprotokoll festgehalten."
   }
 }

@@ -961,6 +961,6 @@
     "wentIn": "Utilisé : {{ingredients}}",
     "cameOut": "Obtenu : {{qty}}",
     "confirmTitle": "Changer le rendement de la formule ?",
-    "confirmMessage": "Rendement d’un lot, inscrit dans l’historique : {{from}} → {{to}}"
+    "confirmMessage": "Rendement d’un lot : {{from}} → {{to}}. La modification est inscrite dans le journal d’audit."
   }
 }

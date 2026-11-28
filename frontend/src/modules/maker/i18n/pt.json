@@ -956,6 +956,6 @@
     "wentIn": "Entrou: {{ingredients}}",
     "cameOut": "Saiu: {{qty}}",
     "confirmTitle": "Mudar o rendimento da lista de materiais?",
-    "confirmMessage": "Rendimento de um lote, registrado no histórico: {{from}} → {{to}}"
+    "confirmMessage": "Rendimento de um lote: {{from}} → {{to}}. A alteração fica registrada no registro de auditoria."
   }
 }

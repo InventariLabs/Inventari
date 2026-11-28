@@ -961,6 +961,6 @@
     "wentIn": "Entró: {{ingredients}}",
     "cameOut": "Salió: {{qty}}",
     "confirmTitle": "¿Cambiar el rendimiento de la fórmula?",
-    "confirmMessage": "Rendimiento de un lote, anotado en el historial: {{from}} → {{to}}"
+    "confirmMessage": "Rendimiento de un lote: {{from}} → {{to}}. El cambio queda anotado en el registro de auditoría."
   }
 }

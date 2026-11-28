@@ -996,6 +996,6 @@
     "wentIn": "Weszło: {{ingredients}}",
     "cameOut": "Wyszło: {{qty}}",
     "confirmTitle": "Zmienić wydajność receptury?",
-    "confirmMessage": "Wydajność jednej partii, zapisana w historii: {{from}} → {{to}}"
+    "confirmMessage": "Wydajność jednej partii: {{from}} → {{to}}. Zmiana zostanie zapisana w dzienniku audytu."
   }
 }
