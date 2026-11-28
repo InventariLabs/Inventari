@@ -26916,8 +26916,8 @@ export interface components {
          *
          *     Produced by ``purchase_orders.replenishment_service`` and exposed to
          *     the documents stock router via ``purchase_orders_api`` so callers
-         *     never import internal module code. Mirrors the alert dict that the
-         *     UI consumed before this DTO existed.
+         *     never import internal module code. Its fields are the ones the UI
+         *     reads for a replenishment alert.
          */
         ReplenishmentAlertDTO: {
             /**
@@ -31367,7 +31367,7 @@ export interface components {
          *     ``state`` is read from what has happened to the source, never typed in:
          *     nothing recorded is ``todo``, an open session or recorded quantities is
          *     ``in_progress``, a source posted or recorded in the last day is ``done``
-         *     (listed only when asked for), and a cancelled one is no longer a task.
+         *     (listed only when asked for), and a cancelled one is not a task.
          *     A custom task is ``done`` when it is ticked, which nothing else can say.
          */
         WorkItemSchema: {
