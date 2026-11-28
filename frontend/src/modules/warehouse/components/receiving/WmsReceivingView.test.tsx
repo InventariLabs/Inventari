@@ -18,6 +18,7 @@ import {
 } from "@/test/scanner";
 import WmsReceivingView from "./WmsReceivingView";
 import type { WmsReceiveSession } from "@/modules/warehouse/api/documents_receiving";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -573,9 +574,9 @@ describe("WmsReceivingView", () => {
     // would arrive as two separate keys and confirm nothing.
     scanIntoField("A", field as HTMLInputElement, "Tab");
     await waitFor(() => expect(bodies).toHaveLength(1));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 350));
-    });
+    // Past the window in which the same code again counts as a double read.
+    await settle();
+    pauseBeforeScan(350);
 
     const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
     scanIntoField("A", quantity as HTMLInputElement);

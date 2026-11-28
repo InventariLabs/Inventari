@@ -21,6 +21,7 @@ import {
 } from "@/test/scanner";
 import WmsPickingView from "./WmsPickingView";
 import type { WmsPickSession } from "@/modules/warehouse/api/documents";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
@@ -837,9 +838,7 @@ describe("WmsPickingView", () => {
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     // The wait runs inside act: the answer to the one request lands in it.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(bodies).toHaveLength(1);
   });
 

@@ -11,6 +11,7 @@ import {
   makeLocationField,
   makeStorageSummary,
 } from "@/test/factories/storage";
+import { settle } from "@/test/time";
 
 // The link to the product's shelves is offered where a module records
 // movements; the tests render outside the shell's provider.
@@ -352,9 +353,7 @@ describe("ItemDetailOverview — a product held in several records", () => {
     renderOverview({ item: rice(), storages: [shelf] });
 
     await screen.findByText("Quantity");
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(screen.queryByText("In all locations")).toBeNull();
   });
 });

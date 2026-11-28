@@ -10,6 +10,7 @@ import {
   makeLocationField,
   makeStorageSummary,
 } from "@/test/factories/storage";
+import { settle } from "@/test/time";
 
 const analyzeImport = vi.fn();
 const checkImport = vi.fn();
@@ -64,7 +65,7 @@ async function reachMappingStep() {
   // are read before a file is picked — as they are by a person who opens the
   // dialog and then browses for the sheet.
   await waitFor(() => expect(requests.length).toBeGreaterThan(0));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await settle();
   const input = document.getElementById("import-file") as HTMLInputElement;
   fireEvent.change(input, {
     target: { files: [new File(["x"], "stock.csv")] },
@@ -750,7 +751,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     await waitFor(() => expect(checkImport).toHaveBeenCalled());
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await settle();
     expect(screen.queryByText(/rows of this file/)).not.toBeInTheDocument();
   });
 

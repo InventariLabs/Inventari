@@ -18,6 +18,7 @@ import { moduleRegistry } from "@/lib/moduleRegistry";
 import { useAuthStore } from "@/store/authStore";
 import InventoryDashboard from "../pages/InventoryDashboard";
 import { onePage } from "@/test/mocks/page";
+import { settle, turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -186,12 +187,6 @@ function serve({
   );
 }
 
-async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 100));
-  });
-}
-
 describe("the inventory overview", () => {
   beforeEach(() => {
     header.actions = null;
@@ -293,7 +288,7 @@ describe("the inventory overview", () => {
     );
     render(<InventoryDashboard />, { wrapper });
 
-    await settle();
+    await turns();
     expect(screen.queryByText("All under control")).toBeNull();
 
     answer();

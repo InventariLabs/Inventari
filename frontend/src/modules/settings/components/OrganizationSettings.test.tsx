@@ -12,6 +12,7 @@ import { organizationsApi } from "@/lib/api/organizations";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import OrganizationSettings from "./OrganizationSettings";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -606,7 +607,7 @@ describe("OrganizationSettings — a refetch keeps unsaved typing", () => {
     // The header reads the record, so the refetch has answered by the time
     // the upload button is back and a further read has settled.
     await screen.findByRole("button", { name: /upload logo/i });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(name).toHaveValue("Test Org Two");
     expect(taxId).toHaveValue("5260001246");
   });
@@ -647,7 +648,7 @@ describe("OrganizationSettings — a refetch keeps unsaved typing", () => {
     release();
 
     await waitFor(() => expect(saveButton("issuer")).toBeEnabled());
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(taxId).toHaveValue("");
     expect(saveButton("issuer")).toBeEnabled();
   });

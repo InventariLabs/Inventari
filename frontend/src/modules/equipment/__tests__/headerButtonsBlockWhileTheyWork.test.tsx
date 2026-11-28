@@ -32,6 +32,7 @@ import {
 import CampaignDetailPage from "../pages/CampaignDetailPage";
 import AssetDetailPage from "../pages/AssetDetailPage";
 import { onePage } from "@/test/mocks/page";
+import { gate, turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -52,15 +53,6 @@ beforeEach(() => {
 afterEach(() => {
   signOut();
 });
-
-/** A promise the test resolves by hand, to hold a request in flight. */
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
 
 /** Mirrors ModuleShell: keeps the header data and renders its actions. */
 function HeaderHost({ children }: { children: React.ReactNode }) {
@@ -121,7 +113,7 @@ const activeCampaign = {
 
 describe("a header button blocks while its own request is in flight", () => {
   it("Send Reminders cannot put a second batch in flight", async () => {
-    const gate = deferred();
+    const held = gate();
     let posts = 0;
     server.use(
       http.get(`/api/v1/equipment/campaigns/${CAMPAIGN_ID}`, () =>
@@ -131,7 +123,7 @@ describe("a header button blocks while its own request is in flight", () => {
         `/api/v1/equipment/campaigns/${CAMPAIGN_ID}/remind`,
         async () => {
           posts += 1;
-          await gate.promise;
+          await held.promise;
           return HttpResponse.json({ reminders_sent: 1 });
         },
       ),
@@ -150,17 +142,17 @@ describe("a header button blocks while its own request is in flight", () => {
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Sending…" }));
-    await new Promise((r) => setTimeout(r, 30));
+    await turns();
     expect(posts).toBe(1);
 
-    gate.resolve();
+    held.open();
     await screen.findByRole("button", { name: "Send Reminders" });
   });
 
   const ITEM_ID = "ec6be09a-90ba-449d-a45b-6217ef627d37";
 
   it("Request Approval cannot be sent twice from a second click", async () => {
-    const gate = deferred();
+    const held = gate();
     let posts = 0;
     server.use(
       http.get(`/api/v1/items/${ITEM_ID}`, () =>
@@ -204,7 +196,7 @@ describe("a header button blocks while its own request is in flight", () => {
       ),
       http.post(`/api/v1/equipment/${ITEM_ID}/request-approval`, async () => {
         posts += 1;
-        await gate.promise;
+        await held.promise;
         return HttpResponse.json({ request_id: "req-1", status: "PENDING" });
       }),
     );
@@ -231,14 +223,12 @@ describe("a header button blocks while its own request is in flight", () => {
     // Inside act(): the dialog's own queries (the directory search behind
     // the typed name) may answer during the wait, and an answer outside
     // act() warned under a loaded run.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
+    await turns();
     expect(posts).toBe(1);
 
     // Let the request land and the dialog close inside the test: left to
     // settle after it, the updates warned outside act() under a loaded run.
-    gate.resolve();
+    held.open();
     await waitFor(() =>
       expect(
         screen.queryByRole("button", { name: "Send for approval" }),

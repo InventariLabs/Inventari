@@ -5,6 +5,7 @@ import { server } from "@/test/mocks/server";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { serveLocations } from "@/test/serveLocations";
 import { useHiddenStorageCount } from "./useHiddenStorageCount";
+import { settle } from "@/test/time";
 
 const FLOOR = [
   { id: "a", name: "Kitchen" },
@@ -66,9 +67,7 @@ describe("useHiddenStorageCount — the probe failed", () => {
       { wrapper: QueryWrapper },
     );
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(result.current).toBe(0);
   });
 });

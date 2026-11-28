@@ -10,6 +10,7 @@ import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { useStorageTypesTrackExpiry } from "./useStorages";
+import { settle } from "@/test/time";
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const client = new QueryClient({
@@ -92,9 +93,7 @@ describe("useStorageTypesTrackExpiry", () => {
       wrapper,
     });
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(result.current).toBe(false);
     expect(asked).not.toHaveBeenCalled();
   });
@@ -108,9 +107,7 @@ describe("useStorageTypesTrackExpiry", () => {
       wrapper,
     });
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(result.current).toBe(false);
   });
 

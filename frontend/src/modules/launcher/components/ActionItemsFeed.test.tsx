@@ -12,6 +12,7 @@ import { ActionItemsFeed } from "./ActionItemsFeed";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import type { ActionItem, FrontendModule } from "@/lib/moduleRegistry";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -222,7 +223,7 @@ describe("ActionItemsFeed", () => {
     await waitFor(() => {
       expect(screen.getByTestId("action-items-feed")).toBeInTheDocument();
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await settle();
     expect(screen.getByTestId("action-items-feed")).toBeInTheDocument();
     expect(queryFn).toHaveBeenCalledTimes(1);
     // An error row is not a pending thing.

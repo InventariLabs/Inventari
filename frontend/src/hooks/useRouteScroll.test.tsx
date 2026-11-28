@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRouteScroll } from "./useRouteScroll";
+import { fakeClock, passTime } from "@/test/time";
 
 function Shell() {
   useRouteScroll();
@@ -184,7 +185,9 @@ describe("useRouteScroll", () => {
   });
 
   it("does not pull a reader back once they have touched the page", async () => {
-    const user = userEvent.setup();
+    // The restore runs frame by frame; the clock gives it frames to take.
+    fakeClock();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(
       <MemoryRouter initialEntries={["/list"]}>
         <Shell />
@@ -203,7 +206,7 @@ describe("useRouteScroll", () => {
 
     window.dispatchEvent(new Event("touchstart"));
     scrollTo.mockClear();
-    await new Promise((r) => setTimeout(r, 80));
+    await passTime(80);
 
     expect(scrollTo).not.toHaveBeenCalled();
   });

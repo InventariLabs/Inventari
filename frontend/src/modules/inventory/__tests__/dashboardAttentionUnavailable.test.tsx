@@ -13,6 +13,7 @@ import InventoryDashboard from "../pages/InventoryDashboard";
 // The replenish door is the shopping lists' contribution to the dashboard;
 // registering the module puts it on the screen as the app does.
 import "@/modules/shopping_lists/module";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -30,14 +31,6 @@ const createWrapper = () => {
     </QueryClientProvider>
   );
 };
-
-async function settle() {
-  // The failed queries' retry transitions settle after the assertions;
-  // this flushes them inside act instead of after the test.
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 100));
-  });
-}
 
 /**
  * The overview exists to answer "is anything happening". A missing answer

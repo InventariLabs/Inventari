@@ -5,6 +5,7 @@ import { server } from "@/test/mocks/server";
 import { LabelFactsSlot } from "@/modules/maker/components/LabelFactsSlot";
 import type { LabelFacts } from "@/modules/maker/types/maker";
 import type { Item } from "@/types";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -198,7 +199,7 @@ describe("LabelFactsSlot", () => {
 
     // Both answers are in, and still nothing: not a slot waiting to load.
     await waitFor(() => expect(answered).toBe(2));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle();
     expect(screen.queryByTestId("maker-label-facts")).toBeNull();
   });
 });

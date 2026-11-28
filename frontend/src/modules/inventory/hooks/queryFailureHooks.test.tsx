@@ -12,6 +12,7 @@ import { signInWith } from "@/test/auth";
 import { useHiddenItemCount } from "./useItems";
 import { useInventoryActionItems } from "./useInventoryActionItems";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
+import { settle } from "@/test/time";
 
 /**
  * Three hooks that derive a number, a tile or a name from a request. When the
@@ -62,9 +63,7 @@ describe("useHiddenItemCount — the probe failed", () => {
       },
     );
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(result.current).toBe(0);
   });
 
@@ -106,9 +105,7 @@ describe("useHiddenItemCount — the probe failed", () => {
     );
 
     await waitFor(() => expect(answered).toBe(true));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
+    await settle();
     expect(result.current).toBe(0);
   });
 });

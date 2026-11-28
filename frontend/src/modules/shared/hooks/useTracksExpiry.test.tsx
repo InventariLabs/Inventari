@@ -14,6 +14,7 @@ import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { useTracksExpiry } from "./useTracksExpiry";
+import { settle } from "@/test/time";
 
 let overviewAsked = 0;
 let typesAsked = 0;
@@ -64,9 +65,7 @@ describe("useTracksExpiry", () => {
     const { result } = renderDecision();
     await waitFor(() => expect(typesAsked).toBeGreaterThan(0));
     // Let the module list and the locations' answer settle before asserting.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
     expect(result.current).toBe(false);
     expect(overviewAsked).toBe(0);
   });

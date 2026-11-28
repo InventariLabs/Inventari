@@ -15,6 +15,7 @@ import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { signInWith } from "@/test/auth";
 import { useInventoryActionItems } from "./useInventoryActionItems";
+import { settle } from "@/test/time";
 
 const MODULES_WITH_STOCK_TAKES = [
   "core",
@@ -98,7 +99,7 @@ describe("useInventoryActionItems", () => {
     // The module list has arrived and does not name stock_takes: the tile
     // has nothing to say, so the endpoint is not asked at all.
     await waitFor(() => expect(modulesAnswered).toBeGreaterThan(0));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(result.current).toEqual([]);
     expect(stockTakesRequested).toBe(0);
   });
@@ -117,9 +118,7 @@ describe("useInventoryActionItems", () => {
 
     // The module is on, but the role holds no read of it: a row saying the
     // count "could not be checked" would blame a failure that is a rule.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(stockTakesRequested).toBe(0);
     expect(result.current).toEqual([]);
   });

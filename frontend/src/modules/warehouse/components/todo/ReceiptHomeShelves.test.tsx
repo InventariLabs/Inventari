@@ -9,6 +9,7 @@ import {
   HomeShelvesAfterPosting,
   ReceiptHomeShelves,
 } from "./ReceiptHomeShelves";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -97,7 +98,7 @@ describe("HomeShelvesAfterPosting", () => {
       />,
     );
 
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await settle();
     expect(asked()).toBe(0);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

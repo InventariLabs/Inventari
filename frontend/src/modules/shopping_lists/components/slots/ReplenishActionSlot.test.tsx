@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import ReplenishActionSlot from "./ReplenishActionSlot";
+import { settle } from "@/test/time";
 
 const canWrite = vi.hoisted(() => ({ value: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -43,12 +44,6 @@ function renderDoor(onOpen = vi.fn()) {
     </QueryClientProvider>,
   );
   return onOpen;
-}
-
-async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
-  });
 }
 
 describe("the replenish door", () => {

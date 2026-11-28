@@ -14,6 +14,7 @@ import { server } from "@/test/mocks/server";
 import { apiErrorStatus, extractApiError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { api, tokenStore } from "./client";
+import { nextTurn } from "@/test/time";
 
 describe("the silent refresh speaks the app's language", () => {
   it("carries Accept-Language on the refresh call it makes after a 401", async () => {
@@ -303,7 +304,8 @@ describe("a session that ended under a request says so", () => {
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post("*/api/v1/auth/refresh", async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // Long enough for the second request to be refused and queued.
+        await nextTurn(10);
         return HttpResponse.json({ detail: "raw refusal" }, { status: 401 });
       }),
     );
@@ -428,7 +430,7 @@ describe("the sentence follows what the request was doing", () => {
         http.all("*/api/v1/things", refuse),
         http.all("*/api/v1/others", refuse),
         http.post("*/api/v1/auth/refresh", async () => {
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await nextTurn(10);
           return new HttpResponse(null, { status: 204 });
         }),
       );

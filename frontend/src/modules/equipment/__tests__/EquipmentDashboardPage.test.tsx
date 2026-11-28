@@ -13,6 +13,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { settle, turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -196,12 +197,6 @@ function serve({
   );
 }
 
-async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
-  });
-}
-
 /**
  * Only the role matters here. Staying signed out of the modules context
  * (isAuthenticated false) keeps every module enabled without a /modules mock.
@@ -363,7 +358,7 @@ describe("the equipment overview", () => {
     );
     renderPage();
 
-    await settle();
+    await turns();
     expect(screen.queryByText("Fleet under control")).toBeNull();
 
     answer();

@@ -6,6 +6,7 @@ import { act, render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import StorageWarehouseStripSlot from "./StorageWarehouseStripSlot";
+import { settle } from "@/test/time";
 
 const data = {
   storageId: "shelf-a",
@@ -136,9 +137,7 @@ describe("the warehouse strip on a location's settings", () => {
     );
     const { container } = render(<StorageWarehouseStripSlot data={data} />);
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(container).toBeEmptyDOMElement();
     expect(asked).toBe(0);
   });

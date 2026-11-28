@@ -5,6 +5,7 @@ import { render, screen } from "@/test/utils";
 import { copyTextOrExplain, manualCopyStore } from "@/lib/clipboard";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import ManualCopyHost from "./ManualCopyHost";
+import { settle } from "@/test/time";
 
 /**
  * A copy the browser refused is only recoverable if the value is on the
@@ -79,9 +80,7 @@ describe("ManualCopyHost", () => {
     await user.click(screen.getByRole("button", { name: "Copy link" }));
 
     const field = await screen.findByTestId("manual-copy-value");
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(field).toHaveFocus();
   });
 });
