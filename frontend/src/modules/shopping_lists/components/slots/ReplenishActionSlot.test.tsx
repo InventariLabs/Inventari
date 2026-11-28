@@ -4,7 +4,7 @@
  * It reads the engine's own answer — the one the modal behind it shows — and
  * is a write: the modal's only answer puts rows on a list.
  */
-import { render, screen, act } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";

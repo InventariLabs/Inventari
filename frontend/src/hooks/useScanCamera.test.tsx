@@ -844,11 +844,8 @@ describe("useScanCamera — one presence is one read", () => {
 
     // The resize is debounced, the restart's cooldown ends in a render that
     // act holds back until its scope closes, and the start follows on the
-    // reader's own delay: one scope for each, then wait for the start.
-    const settle = async (
-      start: { mock: { calls: unknown[] } },
-      wanted: number,
-    ) => {
+    // reader's own delay: one scope for each.
+    const pastRestart = async () => {
       await passTime(300);
       await passTime(200);
       await passTime(1000);
@@ -862,7 +859,7 @@ describe("useScanCamera — one presence is one read", () => {
       act(() => {
         window.dispatchEvent(new Event("resize"));
       });
-      await settle(camera.start, 2);
+      await pastRestart();
 
       expect(camera.start).toHaveBeenCalledTimes(2);
       camera.start.mockRestore();
@@ -875,7 +872,7 @@ describe("useScanCamera — one presence is one read", () => {
       act(() => {
         window.dispatchEvent(new Event("resize"));
       });
-      await settle(camera.start, 2);
+      await pastRestart();
 
       expect(camera.start).toHaveBeenCalledTimes(1);
       camera.start.mockRestore();

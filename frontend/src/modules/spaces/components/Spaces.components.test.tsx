@@ -6,6 +6,7 @@ import { StorageItemsEmpty } from "@/modules/spaces/components/StorageItems/Stor
 import { StorageItemsFilters } from "@/modules/spaces/components/StorageItems/StorageItemsFilters";
 
 import type { CategoryDTO } from "@/types";
+import { buildCategory } from "@/test/factories/category";
 
 // ── mocks ─────────────────────────────────────────────────────────────────────
 
@@ -44,22 +45,22 @@ const t = (key: string, opts?: { defaultValue?: string }) =>
   opts?.defaultValue ?? key;
 
 const mockCategories: CategoryDTO[] = [
-  {
+  buildCategory({
     id: "cat-1",
     name: "Dairy",
     code: null,
     icon: null,
     is_active: true,
     is_module_owned: false,
-  } as unknown as CategoryDTO,
-  {
+  }),
+  buildCategory({
     id: "cat-2",
     name: "Vegetables",
     code: null,
     icon: null,
     is_active: true,
     is_module_owned: false,
-  } as unknown as CategoryDTO,
+  }),
 ];
 
 // ── StorageItemsEmpty ─────────────────────────────────────────────────────────

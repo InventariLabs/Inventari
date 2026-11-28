@@ -4,7 +4,7 @@
  * the stats module is on.
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import * as React from "react";

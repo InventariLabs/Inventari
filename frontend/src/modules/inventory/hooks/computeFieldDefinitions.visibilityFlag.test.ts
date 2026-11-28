@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { computeFieldDefinitions } from "./computeFieldDefinitions";
 import type { CategoryDTO } from "@/types";
+import { buildCategory } from "@/test/factories/category";
 
-const withDefinitions = (field_definitions: unknown[]) =>
-  ({
+const withDefinitions = (
+  field_definitions: NonNullable<CategoryDTO["field_definitions"]>,
+) =>
+  buildCategory({
     id: "c-1",
     name: "Laptop",
     context_tag: null,
     field_definitions,
-  }) as unknown as CategoryDTO;
+  });
 
 const compute = (selectedCategory: CategoryDTO) =>
   computeFieldDefinitions({

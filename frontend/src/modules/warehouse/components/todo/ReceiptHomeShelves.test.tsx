@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { act, render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { signInWith, signOut } from "@/test/auth";

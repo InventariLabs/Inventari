@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -12,6 +12,7 @@ import {
   makeStorageSummary,
 } from "@/test/factories/storage";
 import { settle } from "@/test/time";
+import { buildItem } from "@/test/factories/item";
 
 // The link to the product's shelves is offered where a module records
 // movements; the tests render outside the shell's provider.
@@ -55,13 +56,13 @@ const consumed = makeStorageSummary({
 const categories: CategoryDTO[] = [];
 
 function item(fields: Record<string, unknown>): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Butter",
-    quantity: 0,
+    quantity: "0",
     location_id: "loc-virtual",
     ...fields,
-  } as unknown as Item;
+  });
 }
 
 function renderOverview(props: {

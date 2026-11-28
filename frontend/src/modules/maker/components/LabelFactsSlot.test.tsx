@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { LabelFactsSlot } from "@/modules/maker/components/LabelFactsSlot";
 import type { LabelFacts } from "@/modules/maker/types/maker";
-import type { Item } from "@/types";
 import { settle } from "@/test/time";
+import { buildItem, buildItemTemplate } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -13,10 +13,10 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanManage: () => true,
 }));
 
-const item = {
+const item = buildItem({
   template_id: "tpl-butter",
-  template: { name: "Butter" },
-} as unknown as Item;
+  template: buildItemTemplate({ name: "Butter" }),
+});
 
 const unchecked: LabelFacts = {
   product_template_id: "tpl-butter",

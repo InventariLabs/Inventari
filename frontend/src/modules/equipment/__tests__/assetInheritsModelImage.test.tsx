@@ -5,6 +5,7 @@ import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { equipmentApi } from "@/modules/equipment/api/equipment";
 import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("@/modules/equipment/api/equipment", () => ({
   equipmentApi: { listModels: vi.fn() },
@@ -34,13 +35,13 @@ const MODEL = {
 };
 
 function asset(overrides: Partial<Item>): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Laptop",
     image_url: null,
     metadata: {},
     ...overrides,
-  } as unknown as Item;
+  });
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
-import { act, render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import StorageWarehouseStripSlot from "./StorageWarehouseStripSlot";

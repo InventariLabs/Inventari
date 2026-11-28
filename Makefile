@@ -312,6 +312,8 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:theme-colors
 	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
 	docker compose exec frontend npm run check:primary-tabs
+	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
+	docker compose exec frontend npm run check:test-casts
 	@echo "$(BLUE)[INFO]$(NC) Checking E2E specs do not sleep more than they did (baseline)..."
 	docker compose exec frontend npm run check:e2e-waits
 	@echo "$(BLUE)[INFO]$(NC) Checking no E2E spec still looks for a catalog text the branch removed..."
@@ -414,6 +416,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #   check:a11y-baseline:write /
 #   check:api-types-mirror:baseline /
 #   check:e2e-waits:baseline /
+#   check:test-casts:baseline /
 #   check:raw-machine-values:baseline /
 #   check:title-case:baseline /
 #   check:vocabulary:baseline /
