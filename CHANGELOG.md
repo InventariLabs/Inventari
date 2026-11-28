@@ -121,6 +121,18 @@ says what the release does rather than what changed since them.
   currency code — so a module's own import door reads a sheet the way every
   other door does.
 
+### Changed
+
+- **Breaking** for a module's frontend: the interface runs on i18next 27 and
+  react-i18next 18. A call to the resource store names the language and the
+  namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
+  `"en.my_module"` throws), and `Trans` always decodes HTML entities, in the
+  translation as in the values, which still render as text. An empty
+  translation still renders as nothing.
+- In French, Spanish, Portuguese and Polish, a sentence whose catalog lacks
+  the plural form a count calls for — an exact million, in most — reads in
+  that language instead of in English.
+
 ### Fixed
 
 - A partner's detail sheet shows notes with their line breaks, so the contact
