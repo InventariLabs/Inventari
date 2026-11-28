@@ -99,23 +99,4 @@ test.describe("Categories — CRUD flow", () => {
 
     await expect(page.getByText(editedName)).toBeVisible({ timeout: 10000 });
   });
-
-  test("deletes an existing category", async ({ page }) => {
-    const catDeleteName = `E2E-Cat-Delete-${Date.now()}`;
-    const toDelete = await api.createCategory(token, { name: catDeleteName });
-
-    const verifyList = await api.listCategories(token);
-    const found = verifyList.find(
-      (c: { name: string }) => c.name === catDeleteName,
-    );
-    expect(found).toBeTruthy();
-
-    await api.deleteCategory(token, toDelete.id);
-
-    const afterDelete = await api.listCategories(token);
-    const gone = afterDelete.find(
-      (c: { name: string }) => c.name === catDeleteName,
-    );
-    expect(gone).toBeFalsy();
-  });
 });

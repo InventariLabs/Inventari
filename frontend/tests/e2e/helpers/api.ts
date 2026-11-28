@@ -1941,32 +1941,6 @@ export class ApiHelper {
       );
   }
 
-  /**
-   * Reverse BoM edge: recipes consuming a template as an ingredient
-   * (GET /api/v1/maker/bom/where-used).
-   */
-  async whereUsed(
-    token: string,
-    templateId: string,
-  ): Promise<{
-    items: Array<{
-      recipe_id: string;
-      recipe_name: string;
-      output_template_id: string;
-      output_template_name: string | null;
-      qty_per_batch: string;
-      unit: string;
-    }>;
-  }> {
-    const response = await this.request.get(
-      `/api/v1/maker/bom/where-used?template_id=${templateId}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (!response.ok())
-      throw new Error(`Failed to get where-used: ${await response.text()}`);
-    return await response.json();
-  }
-
   async createProductionOrder(
     token: string,
     data: {
