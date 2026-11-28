@@ -3,9 +3,9 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { render } from "@/test/utils";
-import type { CategoryDTO } from "@/types";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import BulkEditModal from "./BulkEditModal";
+import { buildCategory } from "@/test/factories/category";
 
 type MutateOptions = {
   onSuccess?: (data: unknown) => void;
@@ -58,17 +58,17 @@ vi.mock("@/module-sdk", async () => {
   };
 });
 
-const pantry = {
+const pantry = buildCategory({
   id: "cat-pantry",
   name: "Pantry",
   is_module_owned: false,
-} as unknown as CategoryDTO;
-const laptops = {
+});
+const laptops = buildCategory({
   id: "cat-laptops",
   name: "Laptops",
   is_module_owned: true,
   module_name: "equipment",
-} as unknown as CategoryDTO;
+});
 
 function lastPayload() {
   return mocks.mutate.mock.calls.at(-1)?.[0] as {

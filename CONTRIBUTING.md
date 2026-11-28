@@ -585,6 +585,22 @@ disagree, those files win.
 - Run with: `make test-backend`, or `docker compose exec backend uv run pytest -n 4 -q --tb=short` (see *Test workers* above)
 - Place core tests in `backend/tests/integration/` or `backend/tests/unit/`, and a module's own tests in `backend/app/modules/<name>/tests/`
 
+### Words the comments use
+
+Comments and docstrings say why a rule holds, and they reuse a few short words in a sense of their own:
+
+| Word | What it means here |
+|---|---|
+| **door** | A way in to an operation: an endpoint, a CLI command, an import, a background job. "Every door" means every path that can write that data. |
+| **stands** | Is or lies somewhere, or is still in force: "the shelf a record stands on", "the hold stands". |
+| **grain** | The fields that together name one slice of stock: a product on a shelf (the *group*), narrowed by batch and owner. A number "per grain" is kept for each such combination. |
+| **anchor** | In stock code, the row that is locked before a product's stock on one shelf changes; it holds no quantity ([`stock_anchor.py`](backend/app/models/stock_anchor.py)). In frontend code it can also be the ordinary link or scroll target. |
+| **founded** | Created for the first time along the way, such as a location an import creates because a row names it. |
+| **the reader** | The person who reads the screen, the message or the document in question, in their language and with their permissions. |
+| **the press** | One click or tap on a button, with everything it sends: "the press that posts the document". |
+
+New comments are clearer with the plain word wherever it fits as well.
+
 ---
 
 ## 🚀 Submitting a Pull Request

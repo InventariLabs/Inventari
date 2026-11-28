@@ -3,8 +3,8 @@ import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { AssignmentsTab } from "@/modules/equipment/components/AssetAssignmentsTab";
-import type { Item } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * A check-out that names a person and a place at once (the demo data has four
@@ -12,11 +12,11 @@ import { onePage } from "@/test/mocks/page";
  * visible even though a place is set.
  */
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "Dell Latitude 5540",
   metadata: { equipment: { equipment_status: "DEPLOYED" } },
-} as unknown as Item;
+});
 
 const base = {
   id: "assignment-1",

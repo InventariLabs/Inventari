@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { act, render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { signInWith, signOut } from "@/test/auth";
@@ -9,6 +9,7 @@ import {
   HomeShelvesAfterPosting,
   ReceiptHomeShelves,
 } from "./ReceiptHomeShelves";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -97,7 +98,7 @@ describe("HomeShelvesAfterPosting", () => {
       />,
     );
 
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await settle();
     expect(asked()).toBe(0);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

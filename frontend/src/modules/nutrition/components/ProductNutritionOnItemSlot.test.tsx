@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { Item } from "@/types";
 import ProductNutritionOnItemSlot from "./ProductNutritionOnItemSlot";
+import { buildItem } from "@/test/factories/item";
 
 const item = (metadata: Record<string, unknown>) =>
-  ({ metadata, template: null }) as unknown as Item;
+  buildItem({ metadata, template: null });
 
 describe("ProductNutritionOnItemSlot — where the figures come from", () => {
   it("says figures filled from Open Food Facts are community data to check", () => {

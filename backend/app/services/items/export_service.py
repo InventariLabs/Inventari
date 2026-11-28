@@ -229,8 +229,8 @@ def _cell_value(item: Item, key: str) -> object:
     if key == 'freeze_date':
         return (item.meta_data or {}).get('food', {}).get('freeze_date')
     if key == 'weight':
-        # Computed from the template's unit weight; the item no longer
-        # carries one of its own (ADR-015).
+        # Computed from the template's unit weight; the item carries none
+        # of its own (ADR-015).
         return item.total_weight
     return getattr(item, key, None)
 

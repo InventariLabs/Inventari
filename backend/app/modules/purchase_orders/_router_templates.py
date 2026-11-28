@@ -101,7 +101,7 @@ async def list_templates(
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[DocumentTemplateSchema]:
     # Without the built-ins `source_modified` and `source_outdated` are never
-    # computed, so a copy that no longer matches its layout would not say so.
+    # computed, so a copy that differs from its layout would not say so.
     templates = await core_api.templates.list_async(
         db,
         org_id,

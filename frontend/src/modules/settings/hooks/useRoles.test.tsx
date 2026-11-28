@@ -13,6 +13,7 @@ import {
   useRoles,
   useUpdateRolePermissions,
 } from "./useRoles";
+import { settle } from "@/test/time";
 
 const refreshUser = vi.fn();
 
@@ -53,7 +54,7 @@ describe("role queries", () => {
     const { result } = renderHook(() => useRoles(false), {
       wrapper: QueryWrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(seen).not.toHaveBeenCalled();
   });

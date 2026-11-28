@@ -13,8 +13,8 @@ import { equipmentApi } from "@/modules/equipment/api/equipment";
 
 import ImportEquipmentModal from "../components/ImportEquipmentModal";
 import { AssignmentsTab } from "../components/AssetAssignmentsTab";
-import type { Item } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -102,12 +102,12 @@ function chooseFile(name: string) {
   });
 }
 
-const ASSET = {
+const ASSET = buildItem({
   id: "item-1",
   name: "Dell Latitude",
-  quantity: 1,
-  meta_data: { equipment: { status: "CHECKED_OUT" } },
-} as unknown as Item;
+  quantity: "1",
+  metadata: { equipment: { status: "CHECKED_OUT" } },
+});
 
 const ASSIGNMENT = {
   id: "assignment-1",

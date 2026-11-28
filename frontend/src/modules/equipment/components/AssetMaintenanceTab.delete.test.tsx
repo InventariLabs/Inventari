@@ -4,9 +4,9 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
 import { render, screen, waitFor, within } from "@/test/utils";
-import type { Item } from "@/types";
 
 import { MaintenanceTab } from "./AssetMaintenanceTab";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => "USD",
@@ -26,12 +26,12 @@ const LOG = {
   created_at: "2026-09-01T00:00:00Z",
 };
 
-const item = {
+const item = buildItem({
   id: "asset-1",
   name: "ThinkPad T14s",
-  quantity: 1,
+  quantity: "1",
   metadata: { equipment: { equipment_status: "AVAILABLE" } },
-} as unknown as Item;
+});
 
 let reads: number;
 

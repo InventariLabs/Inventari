@@ -231,7 +231,7 @@ async def template_of_async(
     try:
         return parse_template(raw)
     except ValidationException:
-        # A template written by hand into settings that no longer parses:
+        # A template written by hand into settings that does not parse:
         # the profile's answer rather than no code at all.
         return parse_template(
             await default_template_async(db, warehouse.organization_id)
@@ -568,7 +568,7 @@ async def number_branch_async(
     walk order from the lowest free number, skipping a code an old sticker
     still carries.
 
-    Either way an old code that changes stays behind as a pool label aimed at
+    Either way a code that changes stays behind as a pool label aimed at
     its location, and the location is marked with a sticker to reprint.
     Flushes; the caller commits.
     """
@@ -757,7 +757,7 @@ async def mark_reprinted_async(
 ) -> int:
     """Forget the stickers to reprint on these locations; returns how many.
 
-    The old code keeps scanning: its pool label stays. Flushes.
+    A replaced code keeps scanning: its pool label stays. Flushes.
     """
     from app.models.audit_log import AuditAction, AuditTargetType
     from app.services.audit_service import log_action_async

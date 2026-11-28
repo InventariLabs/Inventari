@@ -25,6 +25,7 @@ import { signInWith } from "@/test/auth";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -720,7 +721,7 @@ describe("WorkflowSettingsPage", () => {
     ) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.click(submit);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(posted).not.toHaveBeenCalled();
   });
 

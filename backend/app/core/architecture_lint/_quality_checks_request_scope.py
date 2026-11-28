@@ -3,9 +3,9 @@
 ADR-008 counts ``_require_org()`` in routers as a layer of isolation. It
 was not a layer, it was a habit: nothing anywhere failed when an endpoint
 took a database session and never went near the organization. The layer
-that was supposed to back it up — ``ModuleScopedSession``, the only one
-that filters by itself — runs in three background jobs and nowhere in the
-request path.
+that was supposed to back it up — ``AsyncModuleScopedSession``, the only
+one that filters by itself — runs in three background jobs and nowhere in
+the request path.
 
 What this checks, stated narrowly enough to be true: an endpoint that
 takes a database session must *use*, in its body, something that carries

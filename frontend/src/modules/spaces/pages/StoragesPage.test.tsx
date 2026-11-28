@@ -22,6 +22,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import type { ReactNode } from "react";
 import { serveLocations } from "@/test/serveLocations";
+import { gate } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -275,10 +276,11 @@ describe("StoragesPage — one screen", () => {
     // The branches are read after the tree is drawn; a loaded machine makes
     // that gap long. Held here so the test meets it on every run, and has to
     // wait for the child rather than read it the moment the tree appears.
+    const branches = gate();
     server.use(
       http.get("/api/v1/locations", async ({ request }) => {
         if (new URL(request.url).searchParams.has("parent_id"))
-          await new Promise((resolve) => setTimeout(resolve, 300));
+          await branches.promise;
       }),
     );
     renderPage("/inventory/locations/zone");
@@ -289,6 +291,7 @@ describe("StoragesPage — one screen", () => {
     expect(
       within(treeView).getByRole("treeitem", { name: /Pantry Building/ }),
     ).toBeInTheDocument();
+    branches.open();
     expect(
       await within(treeView).findByRole("treeitem", { name: /Shelf A/ }),
     ).toBeInTheDocument();
@@ -1011,6 +1014,22 @@ describe("StoragesPage — one screen", () => {
     expect(
       await screen.findByRole("heading", { name: "Settings page" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["none exist", []],
+    [
+      "only module-owned ones exist",
+      [{ id: "rack", name: "Server rack", context_tag: "equipment" }],
+    ],
+  ])("keeps the way to the archived locations when %s", async (_why, rows) => {
+    serveLocations(rows);
+    server.use(http.get("/api/v1/locations/tree", () => HttpResponse.json([])));
+    renderPage("/inventory/locations");
+
+    expect(
+      await screen.findByRole("link", { name: "Archived locations" }),
+    ).toHaveAttribute("href", "/inventory/locations/archived");
   });
 
   it("retries the tree and the selected location together after the tree failed to load", async () => {

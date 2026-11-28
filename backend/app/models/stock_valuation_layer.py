@@ -77,11 +77,10 @@ class CostBasis:
     #: one of these is :attr:`StockValuationLayer.carries_a_cost`.
     UNKNOWN = 'unknown'
     #: An outflow, valued at what the layers it actually consumed cost.
-    #: One formula, applied consistently, as IAS 2 asks. Outgoing rows written
-    #: before this existed were valued at the average of the layers on hand,
-    #: yet they are marked ``stated``: the migration that added the column
-    #: gave every row already there that one value, inflows and outflows
-    #: alike, and could not tell them apart afterwards.
+    #: One formula, applied consistently, as IAS 2 asks. Some outgoing rows
+    #: valued at the average of the layers on hand are marked ``stated``: the
+    #: migration that added the column gave every row already there that one
+    #: value, inflows and outflows alike, so they cannot be told apart.
     FIFO = 'fifo'
 
 
@@ -193,10 +192,9 @@ class StockValuationLayer(Base):
 
     #: Where ``unit_cost`` came from — see :class:`CostBasis`.
     #:
-    #: Rows written before this column existed are marked ``stated``, because
-    #: that is what the code claimed at the time. History from then cannot
-    #: tell a receipt genuinely priced at zero from one where nobody said a
-    #: price at all; that indistinguishability is the defect this closes.
+    #: Rows that predate the column are marked ``stated``. For them a receipt
+    #: genuinely priced at zero and one where nobody said a price at all look
+    #: the same; the column exists to keep the two apart.
     cost_basis: Mapped[str] = mapped_column(
         String(10), nullable=False, default=CostBasis.STATED
     )

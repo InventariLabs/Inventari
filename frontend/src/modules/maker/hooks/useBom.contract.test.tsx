@@ -13,6 +13,7 @@ import {
   useTemplateIdsWithBom,
   useWhereUsed,
 } from "./useBom";
+import { settle } from "@/test/time";
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -79,7 +80,7 @@ describe("formula reads", () => {
     const { result } = renderHook(() => useTemplateIdsWithBom(false), {
       wrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });
@@ -95,7 +96,7 @@ describe("formula reads", () => {
     const { result } = renderHook(hook as () => { fetchStatus: string }, {
       wrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });
@@ -123,7 +124,7 @@ describe("the product list's formula badges", () => {
       { wrapper },
     );
     await waitFor(() => expect(result.current.batch.data).toBeDefined());
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
 
     expect(log).toHaveLength(1);
     expect(log[0].query).toEqual({ template_ids: "t1,t2,t3" });

@@ -22,6 +22,7 @@ import { itemsApi } from "@/lib/api/items";
 import QuickActionSheet from "./QuickActionSheet";
 import type { Item } from "@/types";
 import { formatDate } from "@/utils/formatters";
+import { buildItem, buildItemCategory } from "@/test/factories/item";
 
 // The sheet's module slots load lazily. Left to finish on their own they land
 // inside whichever test happens to be running, and the console gate fails that
@@ -209,11 +210,11 @@ describe("QuickActionSheet", () => {
       <QuickActionSheet
         item={{
           ...mockItem,
-          category: {
+          category: buildItemCategory({
             id: "c1",
             name: "Laptops",
             context_tag: "equipment",
-          } as unknown as Item["category"],
+          }),
         }}
         onClose={() => {}}
       />,
@@ -352,12 +353,10 @@ describe("QuickActionSheet", () => {
   it("explains an asset's vocabulary above its actions", () => {
     render(
       <QuickActionSheet
-        item={
-          {
-            ...mockItem,
-            category: { context_tag: "equipment" },
-          } as unknown as Item
-        }
+        item={buildItem({
+          ...mockItem,
+          category: buildItemCategory({ context_tag: "equipment" }),
+        })}
         onClose={() => {}}
       />,
     );

@@ -200,8 +200,8 @@ class RecipeRead(BaseModel):
         """Read a row whose steps are still bare sentences.
 
         ``018`` rewrites those rows, but an older process still writing steps
-        during a deploy can store one afterwards, and a formula that no longer
-        opens is worse than one whose steps have no duration. The write path
+        during a deploy can store one afterwards, and a formula that does not
+        open is worse than one whose steps have no duration. The write path
         normalises the same shape; this is the read side of that promise.
         """
         if not isinstance(value, list):

@@ -252,7 +252,7 @@ describe("the script as a process", () => {
   it("runs the suite as the config orders it when the shell changed", () => {
     const result = run(["--run"], { changed: ["frontend/src/App.tsx"] });
     expect(result.status).toBe(0);
-    expect(result.asked).toEqual(["playwright test --reporter=list"]);
+    expect(result.asked).toEqual(["playwright test"]);
   });
 
   it("is red when a signal ends the run", () => {

@@ -6,7 +6,7 @@ the register's read listed and resent a job carrying a product's label or one
 nobody had assigned. New jobs take the reads of the labels they print (the
 queue service trims the module reads none of them answers to). A job queued
 before this revision is trimmed here from the labels it froze: a job with no
-label assigned to an equipment record no longer carries ``equipment:read``.
+label assigned to an equipment record loses ``equipment:read``.
 
 Downgrade puts ``equipment:read`` back on every pool job, which is the rule
 this revision replaced.

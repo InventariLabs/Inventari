@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { toast } from "sonner";
 import { MemoryRouter } from "react-router-dom";
-import type { Item } from "@/types";
 
 type MutateOptions = {
   onSuccess?: (result: unknown) => void;
@@ -58,8 +57,9 @@ vi.mock("@/utils/helpers", async () => {
 });
 
 import { useItemsPageActions } from "./useItemsPageActions";
+import { buildItem } from "@/test/factories/item";
 
-const flour = { id: "item-1", name: "Flour", quantity: "2" } as unknown as Item;
+const flour = buildItem({ id: "item-1", name: "Flour", quantity: "2" });
 
 function renderActions(
   over: Partial<Parameters<typeof useItemsPageActions>[0]> = {},

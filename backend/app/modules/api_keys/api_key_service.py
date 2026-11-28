@@ -256,7 +256,7 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
     """Look up an API key by its raw value. Updates last_used_at with debounce.
 
     Returns the ApiKey ORM object or None if invalid/expired/revoked, or if the
-    organization no longer has the module that issues keys.
+    organization does not have the module that issues keys.
 
     That last one is the point of the check below. The gate lived on the router
     alone, so switching the module off took away the screen for managing keys

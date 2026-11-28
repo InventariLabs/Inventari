@@ -12,9 +12,10 @@ import { moduleRegistry, type FrontendModule } from "@/lib/moduleRegistry";
 import { useAuthStore } from "@/store/authStore";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
-import type { LauncherCategory, Organization } from "@/types";
+import type { LauncherCategory } from "@/types";
 import Launcher from "./Launcher";
 import { forgetFirstVisits } from "../hooks/useLauncherGreeting";
+import { buildOrganization } from "@/test/factories/organization";
 
 /**
  * A drop is the one gesture jsdom cannot make: dnd-kit measures rectangles,
@@ -41,18 +42,14 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
 }));
 
-const org: Organization = {
-  can_send_email: false,
-  timezone: "UTC",
-  currency: "PLN",
-  id: "org-1",
+const org = buildOrganization({
   name: "Test",
-  created_at: new Date().toISOString(),
+  currency: "PLN",
   created_by: null,
   settings: null,
   active_profile_id: null,
   onboarding_completed: true,
-};
+});
 
 function mod(
   name: string,

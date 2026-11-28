@@ -134,9 +134,9 @@ def _decode_measurement(raw: object) -> tuple[str, str | None, str | None]:
     signature string; it compares the way it always did and the next pass
     rewrites it in the structured shape. ``None`` reads as "never measured",
     and a record from before the reminder has no ``alerted_at``. A figure
-    the job no longer measures — the two pairs that ended with the quant
-    table — is left out of the signature, so a drift standing on the pairs
-    that remain does not read as new the first pass after they went.
+    the job does not measure — a stored signature may carry the two pairs of
+    the dropped quant table — is left out of the signature, so a drift
+    standing on the measured pairs does not read as new.
     Anything but a string under the key — only a hand-made write puts one
     there — reads as never measured too, and the pass overwrites it.
     """

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
 import { BasicInfoSection } from "../components/BasicInfoSection";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
-import type { CategoryDTO } from "@/types";
+import { buildCategory } from "@/test/factories/category";
 
 const form: EquipmentFormData = {
   name: "",
@@ -19,7 +19,7 @@ const form: EquipmentFormData = {
 };
 
 const categories = [
-  {
+  buildCategory({
     id: "cat-1",
     name: "Laptops",
     code: "LAPTOPS",
@@ -27,8 +27,8 @@ const categories = [
     is_module_owned: false,
     context_tag: "equipment",
     icon: null,
-  },
-] as unknown as CategoryDTO[];
+  }),
+];
 
 const renderSection = (props: Record<string, unknown> = {}) =>
   render(
@@ -93,6 +93,17 @@ describe("BasicInfoSection — every control reports under its own key", () => {
     expect(onSet).toHaveBeenCalledWith("category_id", "cat-1");
     expect(onSet).toHaveBeenCalledWith("location_id", "loc-1");
     expect(onSet).toHaveBeenCalledWith("barcode", "5901234123457");
+  });
+
+  it.each([
+    [false, "Scan"],
+    [true, "Close scanner"],
+  ])("says whether the scanner is open (%s)", (scanOpen, name) => {
+    renderSection({ scanOpen, onToggleScan: vi.fn() });
+    expect(screen.getByRole("button", { name })).toHaveAttribute(
+      "aria-expanded",
+      String(scanOpen),
+    );
   });
 
   it("asks the page for the quick location form", () => {

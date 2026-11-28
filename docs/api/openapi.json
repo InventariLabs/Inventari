@@ -44692,6 +44692,11 @@
             "type": "boolean",
             "title": "Usable",
             "default": false
+          },
+          "server_default": {
+            "type": "boolean",
+            "title": "Server Default",
+            "default": false
           }
         },
         "type": "object",
@@ -44703,7 +44708,7 @@
           "owner_module"
         ],
         "title": "AiPurposeDTO",
-        "description": "Read shape for AI purposes \u2014 mirrors AiPurposeSchema.\n\nTwo questions, two fields: ``bound_connection_id`` is the raw choice\nthe organization made (what the binding select renders and the\ndeletion guard protects), ``usable`` is the verdict on whether the\npurpose will actually run \u2014 the only field the promise sentences\nbranch on."
+        "description": "Read shape for AI purposes \u2014 mirrors AiPurposeSchema.\n\nTwo questions, two fields: ``bound_connection_id`` is the raw choice\nthe organization made (what the binding select renders and the\ndeletion guard protects), ``usable`` is the verdict on whether the\npurpose will actually run \u2014 the only field the promise sentences\nbranch on. ``server_default`` says whether the server's own default\nmodel would serve the purpose with nothing chosen, which is what the\nselect's empty option stands for."
       },
       "AlertItem": {
         "properties": {
@@ -86542,7 +86547,7 @@
           "suggested_reorder_quantity"
         ],
         "title": "ReplenishmentAlertDTO",
-        "description": "Stock-shortage alert for one (product, location) reorder rule.\n\nProduced by ``purchase_orders.replenishment_service`` and exposed to\nthe documents stock router via ``purchase_orders_api`` so callers\nnever import internal module code. Mirrors the alert dict that the\nUI consumed before this DTO existed."
+        "description": "Stock-shortage alert for one (product, location) reorder rule.\n\nProduced by ``purchase_orders.replenishment_service`` and exposed to\nthe documents stock router via ``purchase_orders_api`` so callers\nnever import internal module code. Its fields are the ones the UI\nreads for a replenishment alert."
       },
       "ReplenishmentDraftPosCreate": {
         "properties": {
@@ -98162,7 +98167,7 @@
           "source_id"
         ],
         "title": "WorkItemSchema",
-        "description": "A task, with the one next action and the record that action opens.\n\n``state`` is read from what has happened to the source, never typed in:\nnothing recorded is ``todo``, an open session or recorded quantities is\n``in_progress``, a source posted or recorded in the last day is ``done``\n(listed only when asked for), and a cancelled one is no longer a task.\nA custom task is ``done`` when it is ticked, which nothing else can say."
+        "description": "A task, with the one next action and the record that action opens.\n\n``state`` is read from what has happened to the source, never typed in:\nnothing recorded is ``todo``, an open session or recorded quantities is\n``in_progress``, a source posted or recorded in the last day is ``done``\n(listed only when asked for), and a cancelled one is not a task.\nA custom task is ``done`` when it is ticked, which nothing else can say."
       },
       "WorkItemsSection": {
         "properties": {

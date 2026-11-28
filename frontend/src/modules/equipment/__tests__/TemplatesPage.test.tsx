@@ -23,6 +23,7 @@ import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { withLanguage } from "@/test/mocks/i18n";
+import { settle } from "@/test/time";
 
 const origRAF = globalThis.requestAnimationFrame;
 const origCAF = globalThis.cancelAnimationFrame;
@@ -182,9 +183,7 @@ describe("TemplatesPage", () => {
   it("switches to models tab and renders model cards", async () => {
     render(<TemplatesPage />, { wrapper: createWrapper() });
 
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 200));
-    });
+    await settle();
 
     switchTab(/Equipment Models/i);
 

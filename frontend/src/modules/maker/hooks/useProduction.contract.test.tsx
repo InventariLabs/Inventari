@@ -23,6 +23,7 @@ import {
   useTickStep,
   useUpdateProductionOrder,
 } from "./useProduction";
+import { settle } from "@/test/time";
 
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -91,7 +92,7 @@ describe("production reads", () => {
     const { result } = renderHook(hook as () => { fetchStatus: string }, {
       wrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });

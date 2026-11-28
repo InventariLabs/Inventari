@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
-import { act, render, screen } from "@/test/utils";
+import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { floor } from "@/test/factories/occupancy";
 import StorageTreeOccupancySlot from "./StorageTreeOccupancySlot";
+import { settle } from "@/test/time";
 
 beforeEach(() => {
   signInWith(["warehouse:read"]);
@@ -38,9 +39,7 @@ describe("StorageTreeOccupancySlot", () => {
 
     // Let the read land (inside act, so its update is accounted for), then
     // check the slot stayed quiet.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(container).toBeEmptyDOMElement();
   });
 });

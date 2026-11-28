@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
 import { SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
 import { usePartnerPicker } from "./usePartnerPicker";
+import { gate } from "@/test/time";
 
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({ isModuleEnabled: () => true, isLoading: false }),
@@ -132,12 +133,13 @@ describe("usePartnerPicker", () => {
 
   it("keeps naming a partner picked from a search while its own read is on the way", async () => {
     serveRegister();
-    // The by-id read is slow: the window the field reads its placeholder in.
+    // The by-id read has not answered: the window the field reads its
+    // placeholder in.
+    const byId = gate();
     server.use(
       http.get("/api/v1/partners/:id", async ({ params }) => {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        const found = REGISTER.find((p) => p.id === params.id);
-        return HttpResponse.json(found);
+        await byId.promise;
+        return HttpResponse.json(REGISTER.find((p) => p.id === params.id));
       }),
     );
     const { result, rerender } = renderHook(
@@ -160,6 +162,7 @@ describe("usePartnerPicker", () => {
       expect(result.current.options.length).toBeGreaterThan(1),
     );
     expect(result.current.options[0]).toMatchObject({ name: "Supplier 250" });
+    byId.open();
   });
 
   it("says a chosen partner outside the role set is not offered", async () => {

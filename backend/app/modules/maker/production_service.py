@@ -2435,7 +2435,7 @@ async def cancel_order(
             'production_order', f'Production order {order_id} not found'
         )
     # Re-read under the row lock a completion takes, so a cancel that arrives
-    # mid-completion waits for it and sees the run is no longer a draft.
+    # mid-completion waits for it and sees the run past its draft state.
     await db.refresh(order, with_for_update=True)
     if order.status not in ('DRAFT', 'IN_PROGRESS'):
         raise ServiceRejectionError('production_cancel_not_draft', status=order.status)

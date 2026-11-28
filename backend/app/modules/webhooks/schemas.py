@@ -243,7 +243,7 @@ class WebhookEndpointResponse(BaseModel):
     #: to a core event, or to a module still enabled, stays False — it can
     #: still fire.
     events_all_module_disabled: bool = False
-    #: True when at least one subscribed name is no longer in the catalogue:
+    #: True when at least one subscribed name is missing from the catalogue:
     #: the row holds it in ``event_types``, yet ``valid_event_types()`` would
     #: refuse it today, so nothing it names can match an emission. The rows
     #: are not migrated (the stores carrying them are disposable), so the

@@ -62,8 +62,8 @@ regression test's docstring names what must hold, not how it once failed. Not
 "A group used to be locked by whoever wrote it, so two deadlocked"; instead
 "Every group is locked here, in id order, so a second operation waits."
 `make lint` and `make check-frontend` run `backend/scripts/check_history_comments.py`:
-per file, lines with `used to`, `previously`, `formerly`, `until now` or "the old
-code" may not exceed the recorded baseline, and a new file starts at 0.
+per file, lines with a history phrase (`used to`, `no longer`, "Before this" and kin)
+may not exceed the recorded baseline, and a new file starts at 0.
 
 ### Changelog
 

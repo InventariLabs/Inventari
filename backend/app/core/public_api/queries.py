@@ -271,7 +271,7 @@ class CoreQueriesAPI:
         page, or take the whole partner list and filter it. This reads
         only the ids the reader shows, deactivated partners included —
         the name a document was filed under still has to print — and an
-        id this organization does not own, or that no longer exists, is
+        id this organization does not own, or whose partner is deleted, is
         simply absent so the caller falls back to the name it froze with
         the row.
         """
@@ -293,9 +293,9 @@ class CoreQueriesAPI:
         The shelf half of the partner-name read above, and for the same
         reason: a register grouping documents by the place they moved from
         or to names that place on every group, and archived shelves are
-        included — a document filed at a shelf no longer on the lists still
+        included — a document filed at a shelf taken off the lists still
         prints where it went. An id this organization does not own, or one
-        that no longer exists, is absent so the caller keeps its fallback.
+        of a deleted place, is absent so the caller keeps its fallback.
         """
         from app.services.storage._queries import (
             display_names_by_ids_async as _display_names,

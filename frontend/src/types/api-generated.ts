@@ -12289,7 +12289,9 @@ export interface components {
          *     the organization made (what the binding select renders and the
          *     deletion guard protects), ``usable`` is the verdict on whether the
          *     purpose will actually run — the only field the promise sentences
-         *     branch on.
+         *     branch on. ``server_default`` says whether the server's own default
+         *     model would serve the purpose with nothing chosen, which is what the
+         *     select's empty option stands for.
          */
         AiPurposeDTO: {
             /** Key */
@@ -12309,6 +12311,11 @@ export interface components {
              * @default false
              */
             usable: boolean;
+            /**
+             * Server Default
+             * @default false
+             */
+            server_default: boolean;
         };
         /** AlertItem */
         AlertItem: {
@@ -27188,8 +27195,8 @@ export interface components {
          *
          *     Produced by ``purchase_orders.replenishment_service`` and exposed to
          *     the documents stock router via ``purchase_orders_api`` so callers
-         *     never import internal module code. Mirrors the alert dict that the
-         *     UI consumed before this DTO existed.
+         *     never import internal module code. Its fields are the ones the UI
+         *     reads for a replenishment alert.
          */
         ReplenishmentAlertDTO: {
             /**
@@ -31671,7 +31678,7 @@ export interface components {
          *     ``state`` is read from what has happened to the source, never typed in:
          *     nothing recorded is ``todo``, an open session or recorded quantities is
          *     ``in_progress``, a source posted or recorded in the last day is ``done``
-         *     (listed only when asked for), and a cancelled one is no longer a task.
+         *     (listed only when asked for), and a cancelled one is not a task.
          *     A custom task is ``done`` when it is ticked, which nothing else can say.
          */
         WorkItemSchema: {

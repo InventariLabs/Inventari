@@ -10,6 +10,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
+import { nextTurn, turns } from "@/test/time";
 
 /**
  * The join link is the one door into an existing organization for somebody
@@ -169,7 +170,7 @@ describe("JoinOrganizationPage", () => {
     server.use(
       http.post("/api/v1/organizations/join", async () => {
         joinAttempts += 1;
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await nextTurn(2);
         return HttpResponse.json(
           { detail: "Organization not found" },
           { status: 404 },
@@ -189,11 +190,11 @@ describe("JoinOrganizationPage", () => {
     // fired this POST in an unbounded loop behind the card — 800+ requests
     // in ~15 s measured in the browser — until the endpoint's rate limit locked
     // the reader out for an hour. The card shows, but only ever one POST.
-    // The handler delay is what makes the loop observable here: without it
-    // pending and refused states land in one React commit, no effect
-    // dependency ever changes, and the storm this test exists for does not
-    // exist in this environment — a green that proved nothing.
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    // The handler answering turns later is what makes the loop observable
+    // here: without it pending and refused states land in one React commit, no
+    // effect dependency ever changes, and the storm this test exists for does
+    // not exist in this environment — a green that proved nothing.
+    await turns(50);
     expect(joinAttempts).toBe(1);
   });
 
@@ -262,7 +263,7 @@ describe("JoinOrganizationPage", () => {
     server.use(
       http.post("/api/v1/organizations/join", async () => {
         joinAttempts += 1;
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await nextTurn(2);
         return HttpResponse.json(
           { detail: "Organization not found" },
           { status: 404 },
@@ -287,7 +288,7 @@ describe("JoinOrganizationPage", () => {
     );
 
     expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await turns(50);
     expect(joinAttempts).toBe(1);
   });
   it("says the reader is already a member when the link is for their own organization", async () => {

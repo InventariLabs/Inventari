@@ -3,7 +3,7 @@ import { render, screen, within } from "@/test/utils";
 import { DocumentValueTotals } from "./DocumentValueTotals";
 import * as organizationHooks from "@/modules/settings/hooks/useOrganization";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-import type { Organization } from "@/types";
+import { buildOrganization } from "@/test/factories/organization";
 
 // The data sources are mocked. useDocumentCurrency and
 // useOrganizationCurrency run for real, so the tests below see the whole
@@ -31,7 +31,7 @@ function setOrganizationCurrency(currency: string | null) {
     data:
       currency === null
         ? undefined
-        : ({ id: "org-1", name: "Acme", currency } as Organization),
+        : buildOrganization({ name: "Acme", currency }),
   } as unknown as ReturnType<typeof organizationHooks.useOrganization>);
 }
 

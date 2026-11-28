@@ -8,7 +8,7 @@ Data fix: requests created through the generic ``POST /approvals/requests``
 endpoint could target documents in any state — including COMPLETED or
 CANCELLED ones — because the endpoint is target-agnostic and the document
 module's status guard lives only in its own proxy router. Active requests
-on terminal documents are unactionable (the document can no longer
+on terminal documents are unactionable (the document cannot
 transition) and pollute the awaiting-my-approval queue; cancel them.
 
 Guarded with ``to_regclass`` — ``documents`` is owned by the warehouse

@@ -14,6 +14,7 @@ import { server } from "@/test/mocks/server";
 import { apiErrorStatus, extractApiError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { api, tokenStore } from "./client";
+import { nextTurn } from "@/test/time";
 
 describe("the silent refresh speaks the app's language", () => {
   it("carries Accept-Language on the refresh call it makes after a 401", async () => {
@@ -303,7 +304,8 @@ describe("a session that ended under a request says so", () => {
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post("*/api/v1/auth/refresh", async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // Long enough for the second request to be refused and queued.
+        await nextTurn(10);
         return HttpResponse.json({ detail: "raw refusal" }, { status: 401 });
       }),
     );
@@ -428,7 +430,7 @@ describe("the sentence follows what the request was doing", () => {
         http.all("*/api/v1/things", refuse),
         http.all("*/api/v1/others", refuse),
         http.post("*/api/v1/auth/refresh", async () => {
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await nextTurn(10);
           return new HttpResponse(null, { status: 204 });
         }),
       );
@@ -526,6 +528,30 @@ describe("a read that meets the end of the session while a form holds unsaved wo
 
     expect(sentence).toBe(i18next.t("common:errors.sessionEndedReadUnsaved"));
     expect(sentence).not.toBe(i18next.t("common:errors.sessionEndedRead"));
+  });
+
+  it("says it to a read answered after the sign-in took the form away", async () => {
+    server.use(
+      http.get("*/api/v1/things", refuse),
+      http.post("*/api/v1/auth/refresh", ended),
+    );
+    tokenStore.set("expired-token");
+    useFormGuardStore.getState().setDirtyForm("Goods receipt");
+    // The shell's listener signs out, and the redirect unmounts the form.
+    const signOut = () => useFormGuardStore.getState().setDirtyForm(null);
+    window.addEventListener("auth:logout", signOut, { once: true });
+    await message(api.get("/things"));
+
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+    expect(await message(api.get("/things"))).toBe(
+      i18next.t("common:errors.sessionEndedReadUnsaved"),
+    );
+
+    // The next session starts with nothing lost.
+    tokenStore.set("fresh-token");
+    expect(await message(api.get("/things"))).toBe(
+      i18next.t("common:errors.sessionEndedRead"),
+    );
   });
 
   it("keeps the plain sentence when nothing is unsaved", async () => {

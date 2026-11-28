@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { server } from "@/test/mocks/server";
 import { signInWith } from "@/test/auth";
-import type { Item } from "@/types";
 import "./module";
 import { useProductLabelRequest } from "./hooks/useProductLabelRequest";
 // What the manifest loads on demand, resolved with this file: on a busy machine
@@ -16,6 +15,7 @@ import "./pages/LabelScanPage";
 import "./components/ItemLabelAttachSlot";
 import "./components/ProductLabelPrintSlot";
 import "./components/ProductLabelSheetHost";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * What the module hands the shell. The shell loads each contribution on
@@ -68,12 +68,12 @@ describe("the printing module's contributions, loaded the way the shell loads th
     const slots = moduleRegistry.getSlotComponents("item_detail_extra", [
       "printing",
     ]);
-    const item = {
+    const item = buildItem({
       id: "i-1",
       name: "Flour",
       label_code: null,
       barcode: "2000000000015",
-    } as unknown as Item;
+    });
 
     withProviders(
       <>

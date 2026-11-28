@@ -131,9 +131,57 @@ says what the release does rather than what changed since them.
   the thousands grouping, a day-first order, and for a price (`money=True`) a
   currency code — so a module's own import door reads a sheet the way every
   other door does.
+- An instance can publish `/.well-known/security.txt` (RFC 9116). The image
+  ships none, because the address belongs to whoever runs the instance: put a
+  file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
+  `text/plain; charset=utf-8` from the next request. An instance that provides
+  none answers 404 there instead of the application start page, and `git pull`
+  leaves the operator's file alone.
+
+### Changed
+
+- **Breaking** for a module's frontend: the interface runs on i18next 27 and
+  react-i18next 18. A call to the resource store names the language and the
+  namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
+  `"en.my_module"` throws), and `Trans` always decodes HTML entities, in the
+  translation as in the values, which still render as text. An empty
+  translation still renders as nothing.
+- In French, Spanish, Portuguese and Polish, a sentence whose catalog lacks
+  the plural form a count calls for — an exact million, in most — reads in
+  that language instead of in English.
 
 ### Fixed
 
+- A request that names another stack or a backup of a file — `/wp-admin`,
+  `/config.php`, `/config.php~`, `/backup.old`, anything under `/vendor/` —
+  is answered by the Web server with a plain 404 instead of the application
+  start page with a 200, so a scanner no longer reports the instance as
+  running WordPress or PHP. A label or document code that reads like one of
+  those (`RACK-7.OLD`, `PALLET~`) still opens the scan screen at the address
+  its QR prints.
+- Buttons that mark a choice by colour (category chips, a document's type and
+  grouping, label sizes, name suggestions, who borrows and in what condition a
+  unit came back) say to a screen reader which one is chosen, the buttons that
+  open a camera or a reason field say whether it is open, and the small text
+  actions on cards are readable in the light theme.
+- An empty location list keeps the link to the archived locations. Empty
+  partner, purchase order and reorder rule lists show their create button as an
+  outline, under the one in the page header.
+- A refused module setting names it by its title, and the reorder rule and
+  supplier price refusals speak in words instead of field names.
+- A missing-staple alert has the information colour. The Export buttons are
+  disabled, with a spinner, while their file is being prepared.
+- The AI model select calls its empty option *Server default model* whenever
+  choosing it lands there, and asks for a connection to be picked only where
+  one can be. For module authors and API clients, an AI purpose carries
+  `server_default`.
+- A session that ends under unsaved work says so even when the news arrives
+  with a late background read. A name typed on the registration form is not
+  replaced by the one from the approved request, a partner's name is saved
+  without surrounding spaces, and the sign-in page waits to know whether it is
+  a demo before showing the account form.
+- The frontend module SDK hands a module `useQueuedSearchParams`, which edits
+  the address without undoing a write the screen has not rendered yet.
 - A partner's detail sheet shows notes with their line breaks, so the contact
   people a partner import writes there are a line each.
 - A code scanned while the one before it is still being looked up is no longer
@@ -144,6 +192,12 @@ says what the release does rather than what changed since them.
   sheet saying that the label is being checked. Where a scan adds a piece (the
   document and order line editors and the panel that executes a document), a
   second piece read while the first is still being looked up counts as well.
+- A scan no longer writes over what the scan before it put on screen. While the
+  quick-add panel of a document line editor is open, reading its product again
+  adds one piece to the quantity in it and keeps what was typed; another
+  product leaves the panel as it is, with a message that it was not added. The
+  phone's one-by-one entry does the same for another product read while one is
+  still on its card.
 - A printed label's QR code is read by the phone camera in every browser. The
   bundled scanner's zxing port fails to locate some valid matrices however
   clean the picture — about one label in a hundred — so a second reader now
@@ -185,7 +239,10 @@ says what the release does rather than what changed since them.
   (`POST /items/import/check`). Where a product found by its SKU or barcode has
   no record at the location a row names, **Leave alone** adds the row there and
   **Overwrite** refuses it, naming the location, instead of moving the record;
-  a Label Code names one record in both modes, wherever it stands.
+  a Label Code names one record in both modes, wherever it stands. In a file
+  with a quantity column per location, **Leave alone** adds the quantities for
+  the locations where the product has no record, and **Overwrite** writes no
+  stock.
 
 ### Fixed
 

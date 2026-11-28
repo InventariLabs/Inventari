@@ -9,11 +9,11 @@ import { useAuthStore } from "@/store/authStore";
 import { WorkspaceModeSettings } from "./WorkspaceModeSettings";
 import type {
   ModuleInfo,
-  Organization,
   ProductProfile,
   ProfileSwitchResponse,
 } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildOrganization } from "@/test/factories/organization";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -43,18 +43,14 @@ const profiles: ProductProfile[] = [
   },
 ];
 
-const org: Organization = {
-  can_send_email: false,
-  timezone: "UTC",
-  currency: "PLN",
-  id: "org-1",
+const org = buildOrganization({
   name: "Acme",
-  created_at: new Date().toISOString(),
+  currency: "PLN",
   created_by: null,
   settings: null,
   active_profile_id: "food_home",
   onboarding_completed: true,
-};
+});
 
 const moduleCatalog: ModuleInfo[] = [
   {

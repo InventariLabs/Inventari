@@ -10,13 +10,13 @@ import {
   DELETION_REASONS,
   STOCK_REASONS,
 } from "@/modules/inventory/constants/stockReasons";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
-const item = {
+const item = buildItem({
   id: "1",
   name: "Milk",
-  quantity: 4,
-} as unknown as Item;
+  quantity: "4",
+});
 
 /**
  * Two dialogs of one module asked "where did it go" with two lists of their

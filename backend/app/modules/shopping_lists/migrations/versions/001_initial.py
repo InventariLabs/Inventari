@@ -79,7 +79,7 @@ def upgrade() -> None:
         ),
     )
     # The is_active index belongs to a column 006 drops, and this baseline
-    # must re-run against a schema that no longer has it. A fresh chain
+    # must re-run against a schema without it. A fresh chain
     # creates the column here and drops both a few revisions later, so the
     # index would only ever exist to be dropped.
     create_index_if_absent('ix_shopping_lists_status', 'shopping_lists', ['status'])

@@ -61,6 +61,11 @@ def _id(number: int) -> str:
     return f'INV-{number}'
 
 
+def _record(slug: str) -> str:
+    """The dated name of a private decision record, assembled at run time."""
+    return f'{slug}-2026-08-22'
+
+
 def _write(tmp_path: Path, name: str, body: str) -> Path:
     path = tmp_path / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -84,6 +89,12 @@ class TestWhatItCatches:
             '# QA' + ' S47 — an invited user keeps their role',
             '# Opcja' + ' K: the conditional bridge',
             '# See plans/' + 'ROLLOUT_PLAN.md',
+            # a private decision record, by the word before its dated name,
+            # by its directory, or by a name opening with a task-like prefix
+            '# decision ' + _record('trd12-partner-tax-id') + ').',
+            '# (see Decision `' + _record('labels-always-on') + '`)',
+            '# See decisions/' + _record('stock-takes') + '.md',
+            '# settled in ' + _record('trd12-partner-tax-id'),
         ],
     )
     def test_an_identifier_is_reported(self, tmp_path: Path, line: str) -> None:
@@ -311,6 +322,9 @@ class TestWhatItLeavesAlone:
             "barcode = 'EQ-90210'",
             '# Phase 2 of the import writes the rows.',
             '# the generated asset code EQ-20260918-A0A94455',
+            "filename = 'audit-log-2026-09-11.csv'",
+            '# rotated into journal-2026-11-21.log.gz.age',
+            '# The decision of 2026-09-14 is in ADR-022.',
         ],
     )
     def test_a_citation_is_not_an_identifier(self, tmp_path: Path, line: str) -> None:

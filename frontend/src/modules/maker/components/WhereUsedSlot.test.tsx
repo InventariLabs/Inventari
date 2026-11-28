@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { WhereUsedSlot } from "./WhereUsedSlot";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 const mocks = vi.hoisted(() => ({
   useWhereUsed: vi.fn(),
@@ -13,7 +14,7 @@ vi.mock("@/modules/maker/hooks/useBom", () => ({
   useWhereUsed: mocks.useWhereUsed,
 }));
 
-const item = { template_id: "tpl-flour" } as unknown as Item;
+const item = buildItem({ template_id: "tpl-flour" });
 
 function renderSlot(data?: {
   item?: Item;

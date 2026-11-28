@@ -51,8 +51,8 @@ def item_matches_text(
     products). *organization_id*, when the caller has it, scopes both
     branches: the product code's finds the records of the matched products
     by the organization's own index instead of reading every record, and the
-    own-fields branch no longer reads the matches of every other
-    organization before the outer scope drops them.
+    own-fields branch does not read the matches of every other
+    organization only for the outer scope to drop them.
 
     One or two letters match the start of each field, as in the product
     picker: a fragment that short has no trigram to look up anywhere else,
