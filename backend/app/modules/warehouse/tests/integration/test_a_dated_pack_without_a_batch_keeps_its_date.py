@@ -32,6 +32,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import DocumentLine
 from app.modules.warehouse.tests.integration._documents import (
+    AS_SCANNED,
     complete_document,
     confirm_document,
     create_document,
@@ -152,7 +153,7 @@ def _complete(built: _Floor, barcode: str | None, quantity: int) -> None:
         headers=built.headers,
     )
     assert done.status_code == status.HTTP_200_OK, done.text
-    complete_document(built.client, built.headers, built.doc_id)
+    complete_document(built.client, built.headers, built.doc_id, AS_SCANNED)
 
 
 def _lines(built: _Floor) -> list[DocumentLine]:

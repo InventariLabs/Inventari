@@ -28,6 +28,7 @@ from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine, WmsPickLine, WmsPickLineLot
 from app.modules.warehouse.tests.integration._documents import (
+    AS_SCANNED,
     complete_document,
     confirm_document,
     create_document,
@@ -379,7 +380,7 @@ class TestCompletionBooksThePickedBatch:
             headers=built.headers,
         )
         assert done.status_code == status.HTTP_200_OK, done.text
-        complete_document(built.client, built.headers, built.doc_id)
+        complete_document(built.client, built.headers, built.doc_id, AS_SCANNED)
 
     def _left_by_batch(
         self, db_session: Session, built: _Floor
@@ -536,7 +537,7 @@ class TestALinePickedFromSeveralBatchesIsBookedFromEach:
             headers=built.headers,
         )
         assert done.status_code == status.HTTP_200_OK, done.text
-        complete_document(built.client, built.headers, built.doc_id)
+        complete_document(built.client, built.headers, built.doc_id, AS_SCANNED)
 
     def _lines(self, db_session: Session, built: _Floor) -> list[DocumentLine]:
         db_session.expire_all()

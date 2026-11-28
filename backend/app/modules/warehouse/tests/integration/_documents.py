@@ -23,6 +23,11 @@ from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
 
 DOCUMENTS = '/api/v1/warehouse/documents'
 
+#: The completion body that answers no line itself: each line stands as the
+#: scanning session wrote it, and a line no session answered is refused
+#: instead of booked in full. The endpoint reads it as it reads no body.
+AS_SCANNED: dict[str, Any] = {}
+
 
 def create_document(
     client: TestClient, headers: dict[str, str], payload: dict[str, Any]
@@ -57,8 +62,10 @@ def ask_to_complete(
 ) -> Response:
     """Send the completion, as planned unless *body* says otherwise, unchecked.
 
-    The answer is handed back as it came, so a test can assert a refusal
-    itself instead of tripping on an assertion here.
+    As planned books every unanswered line in full; a test of what a
+    session counted passes :data:`AS_SCANNED`. The answer is handed back as
+    it came, so a test can assert a refusal itself instead of tripping on an
+    assertion here.
     """
     return client.patch(
         f'{DOCUMENTS}/{document_id}/complete',

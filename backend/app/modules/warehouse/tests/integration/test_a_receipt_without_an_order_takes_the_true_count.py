@@ -22,6 +22,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.tests.integration._documents import (
+    AS_SCANNED,
     complete_document,
     confirm_document,
     create_document,
@@ -147,7 +148,7 @@ def test_a_line_with_a_real_expectation_still_meets_the_tolerance(
 def _settled_line(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> dict[str, Any]:
-    done = complete_document(client, headers, doc_id)
+    done = complete_document(client, headers, doc_id, AS_SCANNED)
     line: dict[str, Any] = done['lines'][0]
     return line
 
