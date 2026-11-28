@@ -48,6 +48,10 @@ from app.modules.warehouse.models import (
     WmsPickSession,
     WorkItemOverlay,
 )
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.warehouse_api import warehouse_api
 from app.modules.warehouse.work_item_service import assign_work_item_async
 
@@ -57,14 +61,11 @@ from .test_two_scans_of_one_line import (
     _wait_until_parked,
 )
 
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _yesterday() -> date:
-    return _today() - timedelta(days=1)
+    return date.today() - timedelta(days=1)
 
 
 @pytest.fixture
@@ -91,7 +92,7 @@ def _work_items(
     response = client.get(
         '/api/v1/warehouse/todo',
         headers=headers,
-        params={'date_to': _today().isoformat(), 'limit': 50, **params},
+        params={'date_to': date.today().isoformat(), 'limit': 50, **params},
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     return cast(dict[str, Any], response.json()['work_items'])
@@ -144,14 +145,14 @@ def _confirmed_receipt_for(
     target: StorageLocation,
     template: ProductTemplate,
 ) -> str:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
-            'scheduled_date': _today().isoformat(),
+            'scheduled_date': date.today().isoformat(),
             'lines': [
                 {
                     'product_template_id': str(template.id),
@@ -161,12 +162,8 @@ def _confirmed_receipt_for(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    doc_id = cast(str, response.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, response['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
@@ -189,7 +186,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         )  # fmt: skip
         later = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today() + timedelta(days=3),
+            scheduled=date.today() + timedelta(days=3),
         )  # fmt: skip
         run = ProductionOrder(
             organization_id=doc_org.id,
@@ -198,7 +195,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
             planned_qty=Decimal('4'),
             output_storage_location_id=doc_target_location.id,
             status='DRAFT',
-            production_date=_today(),
+            production_date=date.today(),
         )
         due_count = CycleCountSchedule(
             organization_id=doc_org.id,
@@ -260,7 +257,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client, doc_auth_headers, order, doc_partner, doc_target_location,
@@ -316,7 +313,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client, doc_auth_headers, order, doc_partner, doc_target_location,
@@ -362,7 +359,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client, doc_auth_headers, order, doc_partner, doc_target_location,
@@ -409,7 +406,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client, doc_auth_headers, order, doc_partner, doc_target_location,
@@ -463,7 +460,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         run = ProductionOrder(
             organization_id=doc_org.id,
@@ -471,7 +468,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
             planned_qty=Decimal('1'),
             output_storage_location_id=doc_target_location.id,
             status='DRAFT',
-            production_date=_today(),
+            production_date=date.today(),
         )
         db_session.add(run)
         db_session.commit()
@@ -495,7 +492,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         key = f'purchase_order:{order.id}'
         path = f'/api/v1/warehouse/work-items/purchase_order/{order.id}/assignee'
@@ -542,7 +539,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         """
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         colleague = h.create_user(doc_org, email='colleague@example.com')
         key = f'purchase_order:{order.id}'
@@ -605,7 +602,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         stranger = h.create_user(stranger_org, email='stranger@example.com')
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
 
         response = client.put(
@@ -715,7 +712,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         name; a raw kind and an id alone answer nobody reading it later."""
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client,
@@ -990,7 +987,7 @@ class TestStateFollowsWhatHappensToTheSource:
             actual_qty=Decimal('5'),
             output_storage_location_id=doc_target_location.id,
             status='COMPLETED',
-            production_date=_today(),
+            production_date=date.today(),
             completed_at=datetime.now(UTC),
         )
         dropped = ProductionOrder(
@@ -1000,7 +997,7 @@ class TestStateFollowsWhatHappensToTheSource:
             planned_qty=Decimal('1'),
             output_storage_location_id=doc_target_location.id,
             status='CANCELLED',
-            production_date=_today(),
+            production_date=date.today(),
         )
         db_session.add_all([made, dropped])
         db_session.commit()
@@ -1028,7 +1025,7 @@ class TestStateFollowsWhatHappensToTheSource:
     ) -> None:
         order = _order(
             db_session, doc_org, doc_user, doc_partner, doc_template,
-            scheduled=_today(),
+            scheduled=date.today(),
         )  # fmt: skip
         receipt_id = _confirmed_receipt_for(
             client, doc_auth_headers, order, doc_partner, doc_target_location,
@@ -1041,7 +1038,7 @@ class TestStateFollowsWhatHappensToTheSource:
             planned_qty=Decimal('1'),
             output_storage_location_id=doc_target_location.id,
             status='DRAFT',
-            production_date=_today(),
+            production_date=date.today(),
         )
         db_session.add(other)
         document = db_session.get(Document, UUID(receipt_id))
@@ -1135,9 +1132,9 @@ class TestTheListCanBeNarrowedAndPagedOnTheServer:
             )
             for title, due in [
                 ('A chore without a day', None),
-                ('Later this week', _today() + timedelta(days=3)),
+                ('Later this week', date.today() + timedelta(days=3)),
                 ('Late', _yesterday()),
-                ('Today', _today()),
+                ('Today', date.today()),
             ]
         )
         db_session.commit()
@@ -1170,7 +1167,7 @@ class TestTheListCanBeNarrowedAndPagedOnTheServer:
         too_long = client.get(
             '/api/v1/warehouse/todo',
             headers=doc_auth_headers,
-            params={'date_to': _today().isoformat(), 'work_limit': 1001},
+            params={'date_to': date.today().isoformat(), 'work_limit': 1001},
         )
         assert too_long.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 

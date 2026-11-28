@@ -31,14 +31,11 @@ from app.modules.warehouse.models import (
     WmsPickLine,
     WmsPickSession,
 )
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
-
-
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK
 
 
 def _create_in(
@@ -49,10 +46,10 @@ def _create_in(
     template_id: uuid.UUID,
     quantity: int = 10,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -61,8 +58,7 @@ def _create_in(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _create_out(
@@ -75,10 +71,10 @@ def _create_out(
     item_id: uuid.UUID,
     quantity: int = 5,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -92,8 +88,7 @@ def _create_out(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _session(db_session: Session, session_id: str) -> WmsPickSession:
@@ -125,7 +120,7 @@ class TestTheLastLineEndsTheSession:
             doc_template.id,
             quantity=4,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -184,7 +179,7 @@ class TestTheLastLineEndsTheSession:
             template_id,
             doc_item.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -244,7 +239,7 @@ class TestTheLastLineEndsTheSession:
             template_id,
             doc_item.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -290,7 +285,7 @@ class TestCancellingLeavesNothingBehind:
             doc_template.id,
             quantity=10,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -375,7 +370,7 @@ class TestCancellingLeavesNothingBehind:
         )
         assert resp.status_code == status.HTTP_201_CREATED
         doc_id = resp.json()['id']
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -447,7 +442,7 @@ class TestReopeningAFinishedScan:
             doc_template.id,
             quantity=4,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -501,7 +496,7 @@ class TestReopeningAFinishedScan:
             doc_item.template_id or doc_template.id,
             doc_item.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -540,7 +535,7 @@ class TestReopeningAFinishedScan:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -581,7 +576,7 @@ class TestReopeningAFinishedScan:
             doc_template.id,
             quantity=4,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,

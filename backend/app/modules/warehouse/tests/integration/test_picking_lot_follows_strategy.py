@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import pytest
@@ -27,15 +27,12 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine, WmsPickLine, WmsPickLineLot
-from app.modules.warehouse.tests.integration._records import sow as _sow
-from app.modules.warehouse.tests.integration.test_wms_picking import (
-    _confirm_document,
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
 )
-
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
+from app.modules.warehouse.tests.integration._records import sow as _sow
 
 
 class _Floor:
@@ -92,13 +89,13 @@ def floor(
             organization_id=doc_org.id,
             product_template_id=template_id,
             name='LOT-FIRST',
-            expiry_date=_today() + timedelta(days=300),
+            expiry_date=datetime.now(UTC).date() + timedelta(days=300),
         )
         second = StockLot(
             organization_id=doc_org.id,
             product_template_id=template_id,
             name='LOT-SECOND',
-            expiry_date=_today() + timedelta(days=30),
+            expiry_date=datetime.now(UTC).date() + timedelta(days=30),
         )
         db_session.add_all([first, second])
         db_session.flush()
@@ -114,10 +111,10 @@ def floor(
             )
         doc_ids: list[str] = []
         for _ in range(documents):
-            created = client.post(
-                '/api/v1/warehouse/documents',
-                headers=doc_auth_headers,
-                json={
+            created = create_document(
+                client,
+                doc_auth_headers,
+                {
                     'type': 'OUT',
                     'partner_id': str(doc_partner.id),
                     'source_location_id': str(doc_source_location.id),
@@ -132,9 +129,8 @@ def floor(
                     ],
                 },
             )
-            assert created.status_code == status.HTTP_201_CREATED, created.text
-            doc_id = created.json()['id']
-            _confirm_document(client, doc_auth_headers, doc_id)
+            doc_id = created['id']
+            confirm_document(client, doc_auth_headers, doc_id)
             doc_ids.append(doc_id)
         if documents == 1:
             start = client.post(
@@ -383,11 +379,7 @@ class TestCompletionBooksThePickedBatch:
             headers=built.headers,
         )
         assert done.status_code == status.HTTP_200_OK, done.text
-        completed = built.client.patch(
-            f'/api/v1/warehouse/documents/{built.doc_id}/complete',
-            headers=built.headers,
-        )
-        assert completed.status_code == status.HTTP_200_OK, completed.text
+        complete_document(built.client, built.headers, built.doc_id)
 
     def _left_by_batch(
         self, db_session: Session, built: _Floor
@@ -544,11 +536,7 @@ class TestALinePickedFromSeveralBatchesIsBookedFromEach:
             headers=built.headers,
         )
         assert done.status_code == status.HTTP_200_OK, done.text
-        completed = built.client.patch(
-            f'/api/v1/warehouse/documents/{built.doc_id}/complete',
-            headers=built.headers,
-        )
-        assert completed.status_code == status.HTTP_200_OK, completed.text
+        complete_document(built.client, built.headers, built.doc_id)
 
     def _lines(self, db_session: Session, built: _Floor) -> list[DocumentLine]:
         db_session.expire_all()

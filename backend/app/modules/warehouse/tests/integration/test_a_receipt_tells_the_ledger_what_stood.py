@@ -16,7 +16,6 @@ report.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -33,6 +32,9 @@ from app.models.stock_move import StockMove
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    run_document,
+)
 
 
 @pytest.fixture
@@ -144,26 +146,6 @@ def _layer_quantity(db_session: Session, org_id: UUID, template_id: UUID) -> Dec
     return Decimal(total or 0)
 
 
-def _run_doc(
-    client: TestClient,
-    headers: dict[str, str],
-    payload: dict[str, object],
-) -> tuple[int, str, str]:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    return complete.status_code, doc_id, complete.text
-
-
 def _the_register_agrees(
     db_session: Session,
     org_id: UUID,
@@ -208,7 +190,7 @@ class TestAReceiptTellsTheLedgerWhatStood:
             'a cardless record is invisible to both sides of the pair'
         )
 
-        complete_status, _, body = _run_doc(
+        complete_status, _, body = run_document(
             client,
             joining_headers,
             {
@@ -264,7 +246,7 @@ class TestAReceiptTellsTheLedgerWhatStood:
             json={'name': f'Carded Twin {uuid4().hex[:6]}'},
         )
         assert card.status_code == status.HTTP_201_CREATED, card.text
-        carded_status, _, carded_body = _run_doc(
+        carded_status, _, carded_body = run_document(
             client,
             joining_headers,
             {
@@ -304,7 +286,7 @@ class TestAReceiptTellsTheLedgerWhatStood:
         assert carded_row is not None, 'the priced receipt opened a carded record'
 
         for record_id in (carded_row.id, cardless.id):
-            complete_status, _, body = _run_doc(
+            complete_status, _, body = run_document(
                 client,
                 joining_headers,
                 {

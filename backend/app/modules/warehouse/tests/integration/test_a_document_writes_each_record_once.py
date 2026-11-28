@@ -31,6 +31,11 @@ from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.item import Item
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 pytestmark = pytest.mark.integration
@@ -117,21 +122,10 @@ def _writes_of_record(
     for bind in binds:
         event.listen(bind, 'before_cursor_execute', watch.on_statement)
     try:
-        created = client.post(
-            '/api/v1/warehouse/documents', headers=headers, json=payload
-        )
-        assert created.status_code == 201, created.text
-        doc_id = created.json()['id']
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        )
-        assert confirmed.status_code == 200, confirmed.text
-        completed = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert completed.status_code == 200, completed.text
+        created = create_document(client, headers, payload)
+        doc_id = created['id']
+        confirm_document(client, headers, doc_id)
+        complete_document(client, headers, doc_id)
     finally:
         for bind in binds:
             event.remove(bind, 'before_cursor_execute', watch.on_statement)

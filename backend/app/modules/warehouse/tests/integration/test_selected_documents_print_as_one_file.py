@@ -20,6 +20,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _create_document(
@@ -31,10 +35,10 @@ def _create_document(
     *,
     confirm: bool,
 ) -> dict[str, Any]:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -43,14 +47,10 @@ def _create_document(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc: dict[str, Any] = created.json()
+    doc: dict[str, Any] = created
     if confirm:
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers
-        )
-        assert confirmed.status_code == 200, confirmed.text
-        doc = confirmed.json()
+        confirmed = confirm_document(client, headers, doc['id'])
+        doc = confirmed
     return doc
 
 

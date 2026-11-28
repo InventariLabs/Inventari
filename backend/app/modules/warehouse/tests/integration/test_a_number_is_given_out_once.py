@@ -30,6 +30,12 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _draft(
@@ -50,18 +56,14 @@ def _draft(
     }
     if scheduled_date is not None:
         body['scheduled_date'] = scheduled_date
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id']), cast(str, resp.json()['number'])
+    resp = create_document(client, headers, body)
+    return cast(str, resp['id']), cast(str, resp['number'])
 
 
 def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> str:
     """The number the document carries once it takes effect."""
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
-    return cast(str, resp.json()['number'])
+    resp = confirm_document(client, headers, doc_id)
+    return cast(str, resp['number'])
 
 
 @pytest.mark.integration

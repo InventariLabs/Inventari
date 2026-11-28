@@ -1,0 +1,146 @@
+"""The helper-copy gate finds a copied test helper, and only a copy."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+_SCRIPT = (
+    Path(__file__).resolve().parents[2] / 'scripts' / 'check_test_helper_copies.py'
+)
+_WAREHOUSE = 'backend/app/modules/warehouse/tests/integration/test_t.py'
+_ELSEWHERE = 'backend/tests/integration/test_t.py'
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location('check_test_helper_copies', _SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope='module')
+def gate() -> ModuleType:
+    return _load()
+
+
+def _rules(gate: ModuleType, text: str, path: str = _ELSEWHERE) -> list[str]:
+    return [copy.rule for copy in gate.scan(path, text)]
+
+
+@pytest.mark.parametrize(
+    'source',
+    [
+        # the helper by its usual name, whatever its body
+        'def _auth(user):\n    return auth_headers_for(user)\n',
+        'def _headers(h, user):\n    return h.get_auth_headers(user)\n',
+        # a fixture under another name that builds the header itself
+        (
+            '@pytest.fixture\n'
+            'def admin_headers(admin):\n'
+            "    token = create_access_token(data={'sub': str(admin.id)})\n"
+            "    return {'Authorization': f'Bearer {token}'}\n"
+        ),
+        # a helper nested in a test is a helper
+        (
+            'def test_x():\n'
+            '    def me(token):\n'
+            "        return {'Authorization': f'Bearer {token}'}\n"
+        ),
+    ],
+)
+def test_a_header_built_by_a_helper_is_a_copy(gate: ModuleType, source: str) -> None:
+    assert _rules(gate, source) == ['auth-header']
+
+
+def test_a_test_may_spell_out_the_header_it_is_about(gate: ModuleType) -> None:
+    source = (
+        'def test_a_garbage_token_is_refused(client):\n'
+        "    client.get('/me', headers={'Authorization': f'Bearer {garbage}'})\n"
+    )
+
+    assert _rules(gate, source) == []
+
+
+def test_a_helper_that_uses_the_shared_one_is_not_a_copy(gate: ModuleType) -> None:
+    source = (
+        '@pytest.fixture\n'
+        'def admin_headers(admin):\n'
+        '    return auth_headers_for(admin)\n'
+    )
+
+    assert _rules(gate, source) == []
+
+
+@pytest.mark.parametrize(
+    'source',
+    [
+        '@pytest.fixture\ndef h(db_session):\n    return ModuleTestHelper(db_session)\n',
+        (
+            'class TestX:\n'
+            '    @pytest.fixture\n'
+            '    def h(self, db_session):\n'
+            '        return ModuleTestHelper(db_session)\n'
+        ),
+    ],
+)
+def test_an_h_fixture_outside_the_root_conftest_is_a_copy(
+    gate: ModuleType, source: str
+) -> None:
+    assert _rules(gate, source) == ['h-fixture']
+    assert _rules(gate, source, 'backend/conftest.py') == []
+
+
+@pytest.mark.parametrize(
+    'call',
+    [
+        "client.post('/api/v1/warehouse/documents', headers=h, json=body)",
+        'client.post(DOCS, headers=h, json=body)',
+        "client.post(f'{API}/documents', headers=h, json=body)",
+        "client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=h)",
+        'client.patch(f\'{DOCS}/{doc["id"]}/complete\', headers=h, json={})',
+    ],
+)
+def test_a_warehouse_helper_sending_a_document_request_is_a_copy(
+    gate: ModuleType, call: str
+) -> None:
+    source = (
+        "API = '/api/v1/warehouse'\n"
+        "DOCS = '/api/v1/warehouse/documents'\n"
+        f'def _receipt(client, h, body, doc_id, doc):\n    return {call}\n'
+    )
+
+    assert _rules(gate, source, _WAREHOUSE) == ['document-request']
+
+
+@pytest.mark.parametrize(
+    'source, path',
+    [
+        # the endpoint under test, called by the test itself
+        (
+            'def test_confirming_twice_is_refused(client, h, doc_id):\n'
+            "    client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=h)\n",
+            _WAREHOUSE,
+        ),
+        # another endpoint of a document
+        (
+            'def _start(client, h, doc_id):\n'
+            "    return client.post(f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=h)\n",
+            _WAREHOUSE,
+        ),
+        # the shared module itself
+        (
+            'def create_document(client, headers, payload):\n'
+            "    return client.post('/api/v1/warehouse/documents', headers=headers, json=payload)\n",
+            'backend/app/modules/warehouse/tests/integration/_documents.py',
+        ),
+    ],
+)
+def test_what_is_not_a_document_helper_copy(
+    gate: ModuleType, source: str, path: str
+) -> None:
+    assert _rules(gate, source, path) == []

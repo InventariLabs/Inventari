@@ -31,6 +31,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import anchor_pending_records
 
 from .test_receipt_line_target import _make_category, _make_location
@@ -81,22 +85,18 @@ def _receipt_with_rule(
     )
     assert rule.status_code == status.HTTP_201_CREATED, rule.text
 
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id, rule_loc, item
 
 

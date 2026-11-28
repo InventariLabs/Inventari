@@ -210,6 +210,8 @@ lint: ## Check code style with ruff
 	@python3 backend/scripts/check_internal_ids.py --public-tree
 	@echo "$(BLUE)[INFO]$(NC) Checking tests for dates that the clock will overtake..."
 	@python3 backend/scripts/check_time_bombs.py
+	@echo "$(BLUE)[INFO]$(NC) Checking tests for copies of the shared test helpers..."
+	@python3 backend/scripts/check_test_helper_copies.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that refusals do not print a stored status or type (baseline)..."
 	@python3 backend/scripts/check_raw_stored_values_in_refusals.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that backend comments describe the code as it is (baseline)..."

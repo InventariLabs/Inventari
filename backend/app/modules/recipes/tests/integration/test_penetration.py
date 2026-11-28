@@ -187,7 +187,7 @@ class TestInputValidation:
     ) -> None:
         """Empty JSON body should be rejected."""
         r = client.post(RECIPE_URL, json={}, headers=auth_headers)
-        assert r.status_code in (400, 422)
+        assert r.status_code == 422
 
     def test_create_recipe_invalid_json(
         self, client: TestClient, auth_headers: dict[str, str]
@@ -1154,7 +1154,7 @@ class TestPickingFlowVulnerabilities:
             headers=auth_headers,
         )
         # Should fail (session no longer active)
-        assert undo_r.status_code in (400, 404)
+        assert undo_r.status_code == 404
 
     def test_picking_start_hands_back_an_unfinished_session(
         self,
@@ -1569,7 +1569,7 @@ class TestTagManagementSecurity:
             json={'old_tag': '', 'new_tag': ''},
             headers=auth_headers,
         )
-        assert r.status_code in (400, 404)
+        assert r.status_code == 404
 
     def test_tag_color_invalid_hex(
         self, client: TestClient, auth_headers: dict[str, str]

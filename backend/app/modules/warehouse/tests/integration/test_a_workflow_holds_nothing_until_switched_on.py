@@ -23,6 +23,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 WORKFLOWS = '/api/v1/approvals/workflows'
 
@@ -87,10 +91,10 @@ def _confirmed_receipt_status(
     unit_price: str = '2.50',
 ) -> str:
     """Create a receipt of four units, confirm it, and say where it landed."""
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -103,13 +107,9 @@ def _confirmed_receipt_status(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    return cast(str, confirmed.json()['status'])
+    doc_id = created['id']
+    confirmed = confirm_document(client, headers, doc_id)
+    return cast(str, confirmed['status'])
 
 
 def _set_profile_rule(

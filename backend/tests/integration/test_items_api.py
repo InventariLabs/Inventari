@@ -173,18 +173,39 @@ class TestItemsList:
         assert aggregates.json()['count'] == 1
 
     def test_get_items_filter_by_category(
-        self, client, auth_headers, test_item, test_category
+        self,
+        client,
+        auth_headers,
+        db_session,
+        test_item,
+        test_category,
+        test_storage_location,
     ):
-        """Tests filtering items by category."""
+        """The category filter returns that category's items and no other."""
+        from app.models.category import Category
+        from app.models.item import Item
+
+        beef = Category(name='Beef', icon='🥩', sort_order=2)
+        db_session.add(beef)
+        db_session.flush()
+        db_session.add(
+            Item(
+                organization_id=test_storage_location.organization_id,
+                storage_location_id=test_storage_location.id,
+                category_id=beef.id,
+                name='Beef Brisket',
+                quantity=1,
+            )
+        )
+        anchor_pending_records(db_session)
+        db_session.commit()
+
         response = client.get(
             f'/api/v1/items?category_id={test_category.id}', headers=auth_headers
         )
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        items = data['items']
-        assert len(items) >= 1
-        assert any(item['id'] == str(test_item.id) for item in items)
+        assert [item['id'] for item in response.json()['items']] == [str(test_item.id)]
 
     def test_get_items_filter_by_expiring(self, client, auth_headers, test_item):
         """Tests filtering expiring items."""

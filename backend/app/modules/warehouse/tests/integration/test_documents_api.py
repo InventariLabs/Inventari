@@ -35,6 +35,10 @@ from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 
@@ -1501,10 +1505,10 @@ class TestDocumentRoleGuards:
         doc_partner: Partner,
         doc_template: ProductTemplate,
     ) -> str:
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=doc_auth_headers,
-            json={
+        resp = create_document(
+            client,
+            doc_auth_headers,
+            {
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
@@ -1516,8 +1520,7 @@ class TestDocumentRoleGuards:
                 ],
             },
         )
-        assert resp.status_code == status.HTTP_201_CREATED
-        return str(resp.json()['id'])
+        return str(resp['id'])
 
     def test_cancel_user_403(
         self,
@@ -1956,25 +1959,20 @@ class TestDocumentList:
         def _create_doc(
             lines: list[dict[str, object]],
         ) -> str:
-            resp = client.post(
-                '/api/v1/warehouse/documents',
-                headers=doc_auth_headers,
-                json={
+            resp = create_document(
+                client,
+                doc_auth_headers,
+                {
                     'type': 'IN',
                     'partner_id': str(doc_partner.id),
                     'target_location_id': str(doc_target_location.id),
                     'lines': lines,
                 },
             )
-            assert resp.status_code == status.HTTP_201_CREATED, resp.text
-            return cast(str, resp.json()['id'])
+            return cast(str, resp['id'])
 
         def _confirm(doc_id: str) -> None:
-            resp = client.patch(
-                f'/api/v1/warehouse/documents/{doc_id}/confirm',
-                headers=doc_auth_headers,
-            )
-            assert resp.status_code == status.HTTP_200_OK, resp.text
+            confirm_document(client, doc_auth_headers, doc_id)
 
         # Confirmed under the workflow → PENDING_APPROVAL.
         waiting_doc_id = _create_doc(
@@ -3338,10 +3336,10 @@ class TestDocumentPdfEndpoint:
         doc_template: ProductTemplate,
     ) -> str:
         """Helper: create + confirm a document, returns doc_id."""
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=doc_auth_headers,
-            json={
+        resp = create_document(
+            client,
+            doc_auth_headers,
+            {
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
@@ -3354,14 +3352,9 @@ class TestDocumentPdfEndpoint:
                 ],
             },
         )
-        assert resp.status_code == 201
-        doc_id = resp.json()['id']
-        confirm_resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm',
-            headers=doc_auth_headers,
-        )
-        assert confirm_resp.status_code == 200
-        assert confirm_resp.json()['status'] == 'CONFIRMED'
+        doc_id = resp['id']
+        confirm_resp = confirm_document(client, doc_auth_headers, doc_id)
+        assert confirm_resp['status'] == 'CONFIRMED'
         return cast(str, doc_id)
 
     def test_download_pdf_confirmed_document_returns_pdf(

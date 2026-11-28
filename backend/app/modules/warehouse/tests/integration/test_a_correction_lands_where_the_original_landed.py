@@ -35,6 +35,10 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models.document import Document, DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
@@ -255,15 +259,8 @@ def _run_correction(
     )
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    confirm_document(client, headers, doc_id)
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, doc_id, complete.text
 
 

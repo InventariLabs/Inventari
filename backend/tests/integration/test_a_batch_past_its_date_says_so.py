@@ -33,18 +33,15 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from tests.integration._shelf import put_on_shelf
 
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _last_month() -> date:
-    return _today() - timedelta(days=30)
+    return datetime.now(UTC).date() - timedelta(days=30)
 
 
 def _next_month() -> date:
-    return _today() + timedelta(days=30)
+    return datetime.now(UTC).date() + timedelta(days=30)
 
 
 class _Dated:

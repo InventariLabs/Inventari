@@ -36,6 +36,11 @@ from app.models.stock_move import StockMove
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 @pytest.fixture
@@ -170,28 +175,19 @@ def _receive(
     line: dict[str, object],
 ) -> None:
     """One IN document, confirmed and completed — the whole door."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
 
 
 def _both_sides_read_the_same(
@@ -418,18 +414,17 @@ def _confirmed_receipt(
     line: dict[str, object],
     freight: str | None = None,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_url = f'/api/v1/warehouse/documents/{created.json()["id"]}'
+    doc_url = f'/api/v1/warehouse/documents/{created["id"]}'
     if freight is not None:
         added = client.post(
             f'{doc_url}/extra-costs',

@@ -25,6 +25,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import (
     put_on_shelf,
     run_in_async_session,
@@ -35,13 +39,9 @@ from tests.integration._shelf import (
 def _create_document(
     client: TestClient, headers: dict[str, str], body: dict[str, Any]
 ) -> str:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
+    resp = create_document(client, headers, body)
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

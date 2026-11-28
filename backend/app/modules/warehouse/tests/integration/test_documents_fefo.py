@@ -27,7 +27,6 @@ from typing import cast
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -40,6 +39,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant,
     shelf_record,
@@ -47,19 +51,18 @@ from app.modules.warehouse.tests.integration._records import (
 )
 from tests.integration._holds import hold
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 # The batches these tests order have to be batches the warehouse would still
 # release: stock past its date is held back now, and fixed calendar dates
 # quietly walked into the past — every one of these was in the future when
 # it was typed. Relative dates keep the subject FEFO ordering rather than
 # how long ago the file was written.
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
 
 
 def _in_months(months: int) -> date:
-    return _today() + timedelta(days=30 * months)
+    return datetime.now(UTC).date() + timedelta(days=30 * months)
 
 
 def _create_out(
@@ -86,10 +89,10 @@ def _create_out(
     if serial_number is not None:
         line['serial_number'] = serial_number
 
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -97,20 +100,11 @@ def _create_out(
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
+    doc_id = cast(str, resp['id'])
 
-    confirm_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm_resp.status_code == status.HTTP_200_OK, confirm_resp.text
+    confirm_document(client, headers, doc_id)
 
-    complete_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete_resp.status_code == status.HTTP_200_OK, complete_resp.text
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -125,10 +119,10 @@ def _create_int(
     quantity: int,
 ) -> str:
     """Create + confirm + complete an INT document. Returns doc id."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'INT',
             'source_location_id': str(source_location_id),
             'target_location_id': str(target_location_id),
@@ -141,20 +135,11 @@ def _create_int(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
+    doc_id = cast(str, resp['id'])
 
-    confirm_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm_resp.status_code == status.HTTP_200_OK, confirm_resp.text
+    confirm_document(client, headers, doc_id)
 
-    complete_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete_resp.status_code == status.HTTP_200_OK, complete_resp.text
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -168,10 +153,10 @@ def _create_scrap(
     quantity: int,
 ) -> str:
     """Create + confirm + complete a SCRAP document. Returns doc id."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'SCRAP',
             'reason_code': 'DAMAGED',
             'source_location_id': str(source_location_id),
@@ -184,20 +169,11 @@ def _create_scrap(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
+    doc_id = cast(str, resp['id'])
 
-    confirm_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm_resp.status_code == status.HTTP_200_OK, confirm_resp.text
+    confirm_document(client, headers, doc_id)
 
-    complete_resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete_resp.status_code == status.HTTP_200_OK, complete_resp.text
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

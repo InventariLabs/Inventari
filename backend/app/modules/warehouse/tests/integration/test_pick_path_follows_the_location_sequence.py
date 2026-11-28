@@ -34,6 +34,10 @@ from app.modules.warehouse._picking_helpers import (
     _assign_optimized_pick_order_async,
 )
 from app.modules.warehouse.models import WmsPickLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import run_in_async_session
 
 
@@ -77,22 +81,18 @@ def _start_dispatch_from(
     )
     db.add(item)
     db.commit()
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=auth_headers,
-        json={
+    draft = create_document(
+        client,
+        auth_headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(shelf.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': 1}],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=auth_headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
+    doc_id = cast(str, draft['id'])
+    confirm_document(client, auth_headers, doc_id)
     resp = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=auth_headers
     )

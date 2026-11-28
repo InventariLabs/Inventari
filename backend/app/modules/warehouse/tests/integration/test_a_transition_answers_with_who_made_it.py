@@ -9,7 +9,7 @@ row, while the stamp is still empty, and setting the stamp does not reload it.
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _draft(
@@ -27,10 +28,10 @@ def _draft(
     location: StorageLocation,
     template: ProductTemplate,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -39,8 +40,7 @@ def _draft(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(dict[str, Any], resp.json())
+    return resp
 
 
 @pytest.mark.integration

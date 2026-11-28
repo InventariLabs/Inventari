@@ -25,6 +25,9 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import confirm_document
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _warehouse(
@@ -71,10 +74,7 @@ def _receive(
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     body = cast(dict[str, Any], resp.json())
     if not post:
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{body["id"]}/confirm', headers=headers
-        )
-        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        confirm_document(client, headers, body['id'])
     return body
 
 

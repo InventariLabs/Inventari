@@ -61,10 +61,6 @@ class TestNobodyInTheOrganizationCanDecide:
     """The open stage: decidable by whoever holds the grant, and nobody does."""
 
     @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
-
-    @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
         # No managers, no admins among the ordinary members: the organization
         # configured its approval policy itself and granted the approve right
@@ -179,10 +175,6 @@ class TestANamedStageNobodyCanDecide:
     """The other dead end: the people it names cannot see approvals."""
 
     @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
-
-    @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
         return h.create_org('Named Dead End Org', ['core', 'approvals'])
 
@@ -262,10 +254,6 @@ class TestTheRequesterNamedBesideSomeoneWhoCannotDecide:
     is no authority: only the other names count, unless the organization lets
     admins decide their own requests.
     """
-
-    @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
 
     @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
@@ -362,10 +350,6 @@ class TestOnlyTheRequesterHoldsTheGrant:
     turn. Otherwise the requester confirms and hears nothing, with nobody to
     ask.
     """
-
-    @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
 
     @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:

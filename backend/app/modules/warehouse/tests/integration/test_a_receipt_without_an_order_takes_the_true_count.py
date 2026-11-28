@@ -21,6 +21,11 @@ from fastapi.testclient import TestClient
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -33,10 +38,10 @@ def _session(
     template: ProductTemplate,
     **line: Any,
 ) -> tuple[str, dict[str, Any]]:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
@@ -49,12 +54,8 @@ def _session(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc_id = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
+    doc_id = created['id']
+    confirm_document(client, headers, doc_id)
     started = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/receiving/start', headers=headers
     )
@@ -146,11 +147,8 @@ def test_a_line_with_a_real_expectation_still_meets_the_tolerance(
 def _settled_line(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> dict[str, Any]:
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete', headers=headers
-    )
-    assert done.status_code == 200, done.text
-    line: dict[str, Any] = done.json()['lines'][0]
+    done = complete_document(client, headers, doc_id)
+    line: dict[str, Any] = done['lines'][0]
     return line
 
 

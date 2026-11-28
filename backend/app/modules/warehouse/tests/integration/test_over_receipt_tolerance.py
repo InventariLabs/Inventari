@@ -30,6 +30,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _receiver_headers(
@@ -57,10 +62,10 @@ def _create_in_document(
     template_id: Any,
     quantity: str,
 ) -> dict[str, Any]:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -72,15 +77,7 @@ def _create_in_document(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    return cast(dict[str, Any], response.json())
-
-
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
+    return response
 
 
 def _document_line(db_session: Session, doc_id: str) -> DocumentLine:
@@ -131,7 +128,7 @@ class TestTheRampAcceptsASurplus:
             template_id=doc_template.id,
             quantity='3',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         session = _start_receiving(client, receiver, doc['id'])
 
         resp = client.post(
@@ -176,7 +173,7 @@ class TestTheRampAcceptsASurplus:
             template_id=doc_template.id,
             quantity='3',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         session = _start_receiving(client, receiver, doc['id'])
 
         resp = client.post(
@@ -223,7 +220,7 @@ class TestTheRampAcceptsASurplus:
             template_id=doc_template.id,
             quantity='3',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         session = _start_receiving(client, receiver, doc['id'])
         url = (
             f'/api/v1/warehouse/documents/{doc["id"]}/receiving/'
@@ -278,7 +275,7 @@ class TestTheRampAcceptsASurplus:
             template_id=doc_template.id,
             quantity='4',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         session = _start_receiving(client, receiver, doc['id'])
         url = (
             f'/api/v1/warehouse/documents/{doc["id"]}/receiving/'
@@ -329,7 +326,7 @@ class TestCompletionWeighsAnExplicitSurplus:
             template_id=doc_template.id,
             quantity='3',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         line_id = doc['lines'][0]['id']
 
         resp = client.patch(
@@ -370,7 +367,7 @@ class TestCompletionWeighsAnExplicitSurplus:
             template_id=doc_template.id,
             quantity='3',
         )
-        _confirm(client, doc_auth_headers, doc['id'])
+        confirm_document(client, doc_auth_headers, doc['id'])
         line_id = doc['lines'][0]['id']
 
         resp = client.patch(
@@ -408,13 +405,8 @@ class TestAPositiveCorrectionPassesTheSameGate:
             template_id=template_id,
             quantity=quantity,
         )
-        _confirm(client, headers, doc['id'])
-        complete = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert complete.status_code == status.HTTP_200_OK, complete.text
+        confirm_document(client, headers, doc['id'])
+        complete_document(client, headers, doc['id'])
         return doc
 
     def _ask_to_correct(
@@ -508,7 +500,7 @@ class TestAPositiveCorrectionPassesTheSameGate:
             template_id=doc_template.id,
             quantity='10',
         )
-        _confirm(client, receiver, doc['id'])
+        confirm_document(client, receiver, doc['id'])
         complete = client.patch(
             f'/api/v1/warehouse/documents/{doc["id"]}/complete',
             headers=receiver,

@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import cast
 from uuid import UUID, uuid4
 
+import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -26,7 +27,10 @@ from app.models.partner import Partner
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.tests.integration._records import sow
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 class _Shelf:
@@ -98,9 +102,8 @@ class _Shelf:
 
 
 def _run(client: TestClient, headers: dict[str, str], body: dict[str, object]) -> str:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
+    resp = create_document(client, headers, body)
+    doc_id = cast(str, resp['id'])
     for step in ('confirm', 'complete'):
         done = client.patch(
             f'/api/v1/warehouse/documents/{doc_id}/{step}',

@@ -22,13 +22,15 @@ from app.modules.shopping_lists.models import ShoppingList, ShoppingListItem
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture
-def finished_list(db_session: Session, test_user: User) -> ShoppingList:
+@pytest.fixture(params=['completed', 'archived'])
+def finished_list(
+    request: pytest.FixtureRequest, db_session: Session, test_user: User
+) -> ShoppingList:
     shopping_list = ShoppingList(
         organization_id=test_user.organization_id,
         created_by=test_user.id,
         name='A finished list',
-        status='completed',
+        status=request.param,
     )
     db_session.add(shopping_list)
     db_session.commit()
@@ -53,89 +55,29 @@ def line(
     return item
 
 
-def _assert_not_editable(response: Any) -> None:
+@pytest.mark.parametrize(
+    'method, path, body',
+    [
+        pytest.param('PUT', 'items/{line}', {'quantity': 900}, id='edit a line'),
+        pytest.param('PATCH', 'items/{line}/purchase', None, id='tick a line'),
+        pytest.param('PATCH', 'items/{line}/unpurchase', None, id='untick a line'),
+        pytest.param('DELETE', 'items/{line}', None, id='delete a line'),
+        pytest.param('DELETE', 'items/purchased', None, id='clear the ticked lines'),
+        pytest.param('POST', 'suggestions/add-all', None, id='add the suggestions'),
+    ],
+)
+def test_a_change_to_the_lines_of_a_finished_list_is_refused(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    finished_list: ShoppingList,
+    line: ShoppingListItem,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None,
+) -> None:
+    url = f'/api/v1/shopping-lists/{finished_list.id}/{path.format(line=line.id)}'
+
+    response = client.request(method, url, json=body, headers=auth_headers)
+
     assert response.status_code == status.HTTP_409_CONFLICT, response.text
     assert response.json()['detail']['code'] == 'SHOPPING_LIST_NOT_EDITABLE'
-
-
-def test_editing_a_line_of_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-    line: ShoppingListItem,
-) -> None:
-    response = client.put(
-        f'/api/v1/shopping-lists/{finished_list.id}/items/{line.id}',
-        json={'quantity': 900},
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)
-
-
-def test_ticking_a_line_of_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-    line: ShoppingListItem,
-) -> None:
-    response = client.patch(
-        f'/api/v1/shopping-lists/{finished_list.id}/items/{line.id}/purchase',
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)
-
-
-def test_unticking_a_line_of_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-    line: ShoppingListItem,
-) -> None:
-    response = client.patch(
-        f'/api/v1/shopping-lists/{finished_list.id}/items/{line.id}/unpurchase',
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)
-
-
-def test_deleting_a_line_of_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-    line: ShoppingListItem,
-) -> None:
-    response = client.delete(
-        f'/api/v1/shopping-lists/{finished_list.id}/items/{line.id}',
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)
-
-
-def test_clearing_the_purchased_lines_of_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-) -> None:
-    response = client.delete(
-        f'/api/v1/shopping-lists/{finished_list.id}/items/purchased',
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)
-
-
-def test_adding_the_suggestions_to_a_finished_list_is_refused(
-    client: TestClient,
-    auth_headers: dict[str, str],
-    finished_list: ShoppingList,
-) -> None:
-    response = client.post(
-        f'/api/v1/shopping-lists/{finished_list.id}/suggestions/add-all',
-        headers=auth_headers,
-    )
-
-    _assert_not_editable(response)

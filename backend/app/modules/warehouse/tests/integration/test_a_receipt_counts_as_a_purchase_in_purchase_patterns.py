@@ -14,6 +14,8 @@ import pytest
 from fastapi import status
 from starlette.testclient import TestClient
 
+from app.modules.warehouse.tests.integration._documents import create_document
+
 pytestmark = pytest.mark.integration
 
 
@@ -25,10 +27,10 @@ def _receive(
     template: Any,
     price: str,
 ) -> None:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
@@ -41,8 +43,7 @@ def _receive(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
+    doc_id = created['id']
     path = f'/api/v1/warehouse/documents/{doc_id}'
     assert client.patch(f'{path}/confirm', headers=headers).status_code == 200
     done = client.patch(

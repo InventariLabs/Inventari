@@ -25,6 +25,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _receipt(
@@ -36,10 +37,10 @@ def _receipt(
     quantity: int = 100,
     price: str = '10.00',
 ) -> str:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -52,8 +53,7 @@ def _receipt(
             ],
         },
     )
-    assert response.status_code == 201, response.text
-    return str(response.json()['id'])
+    return str(response['id'])
 
 
 class TestTheFreightReachesTheShelf:

@@ -25,6 +25,11 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.integration
@@ -46,28 +51,19 @@ def _deliver(
     target: StorageLocation,
     line: dict[str, Any],
 ) -> None:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
             'lines': [line],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc_id = resp.json()['id']
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == 200, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == 200, complete.text
+    doc_id = resp['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
 
 
 def _records_on(

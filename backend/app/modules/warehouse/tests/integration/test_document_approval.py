@@ -19,6 +19,10 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_confirm,
+    create_document,
+)
 
 
 @pytest.mark.integration
@@ -44,19 +48,14 @@ class TestDocumentApprovalWorkflow:
         }
         if source_location_id:
             payload['source_location_id'] = str(source_location_id)
-        resp = client.post(
-            '/api/v1/warehouse/documents', headers=auth_headers, json=payload
-        )
-        assert resp.status_code == status.HTTP_201_CREATED, resp.text
-        return cast(str, resp.json()['id'])
+        resp = create_document(client, auth_headers, payload)
+        return cast(str, resp['id'])
 
     @staticmethod
     def _confirm_doc(
         client: TestClient, auth_headers: dict[str, str], doc_id: str
     ) -> Response:
-        resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=auth_headers
-        )
+        resp = ask_to_confirm(client, auth_headers, doc_id)
         assert resp.status_code == status.HTTP_200_OK, resp.text
         return resp
 

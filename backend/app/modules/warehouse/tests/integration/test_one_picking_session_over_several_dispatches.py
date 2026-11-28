@@ -31,6 +31,10 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import DocumentLine, WmsPickSession
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
 
 _START = '/api/v1/warehouse/picking/start'
@@ -63,24 +67,17 @@ def _dispatch(
     confirm: bool = True,
 ) -> dict[str, Any]:
     """A dispatch of *quantity* off *shelf*, confirmed unless told otherwise."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    draft = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(shelf.id),
             'lines': [{'item_id': str(record.id), 'expected_quantity': quantity}],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = resp.json()['id']
-    if confirm:
-        resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        )
-        assert resp.status_code == status.HTTP_200_OK, resp.text
-    return cast(dict[str, Any], resp.json())
+    return confirm_document(client, headers, draft['id']) if confirm else draft
 
 
 def _start(client: TestClient, headers: dict[str, str], *docs: dict[str, Any]) -> Any:

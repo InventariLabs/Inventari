@@ -26,6 +26,7 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import create_document
 
 MAPPING = {'name': 'name', 'barcode': 'barcode'}
 
@@ -60,10 +61,10 @@ def _create_draft(
     target_location_id: Any,
     seed_template_id: Any,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -72,8 +73,7 @@ def _create_draft(
             ],
         },
     )
-    assert resp.status_code in (200, 201), resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _org_template_count(db_session: Session, org: Organization) -> int:
