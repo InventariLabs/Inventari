@@ -734,6 +734,18 @@ const dist = join(root, "dist");
  * under theirs (app first paint 417.1 of 420, login 422.1 of 425, launcher
  * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
  * products 682.5 of 685).
+ *
+ * Re-measured 2026-11-28 on the branch that starts a production run from the
+ * ingredients put in: with the development line's sources the tree measures
+ * issue at 649.7 and history at 674.9 KiB gz, and the branch's copy — the
+ * form's ingredient fields and estimate, the run's yield and loss, the BOM's
+ * recent yields and their words in the audit log, in six languages — adds 1.0
+ * to every screen through the language chunk each first paint loads. No import
+ * walked into the startup path: the App chunk stays at 58.4. Those two phone
+ * budgets move a step of five, to 655 and 680; the others stand under theirs
+ * (app first paint 418.1 of 420, login 423.1 of 425, launcher 438.0 of 440,
+ * start 704.4 of 705, receive 496.1 of 500, products 683.5 of 685, initial
+ * 196.3 of 245).
  */
 const BUDGETS = {
   initial: 245,
