@@ -33,6 +33,8 @@ from app.models.uom import Uom, UomCategory
 from app.models.user import User
 from tests.integration._shelf import put_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 # Best-before ahead of the clock, so the batch stays active whenever the suite runs.
 def _expiry() -> date:

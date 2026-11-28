@@ -24,6 +24,8 @@ from app.models.user import User
 from app.modules.printing.models import PrintJob
 from app.modules.printing.schemas import PROTOCOL_VERSION
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 _BASE = '/api/v1/printing'
 _TAPE = {'printer_type': 'brother-p710bt'}

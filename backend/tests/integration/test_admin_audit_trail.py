@@ -18,7 +18,7 @@ import pytest
 
 from app.core.testing import auth_headers_for
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

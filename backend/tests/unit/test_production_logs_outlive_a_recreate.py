@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures('frozen_clock')]
 
 _REPO_ROOT = Path(
     os.environ.get('INVENTARI_REPO_ROOT') or Path(__file__).resolve().parents[3]

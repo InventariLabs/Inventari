@@ -13,12 +13,13 @@ import sys
 import tempfile
 import uuid
 from collections.abc import AsyncGenerator, Generator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import create_engine, text
@@ -81,6 +82,25 @@ def _db_facade_still_forwards():
             'app.database, not the facade',
             pytrace=False,
         )
+
+
+@pytest.fixture
+def frozen_clock() -> Generator[time_machine.Traveller]:
+    """Hold the clock still at the moment the test starts, for its whole length.
+
+    The test and the code it calls read one today and one now, so a test that
+    runs across midnight asserts the same day the code wrote. It is the real
+    moment, held: rows the database stamps with its own ``now()`` stay within
+    seconds of it. ``move_to`` and ``shift`` on the returned traveller set
+    another moment. A file whose tests read today or now takes it for all of
+    them with ``pytest.mark.usefixtures('frozen_clock')``. A test whose code
+    under test orders moments it stamps itself (FIFO layers, a newest-first
+    journal) needs the clock to move between its steps: there the held
+    clock ties the stamps, so such a file either shifts the traveller between
+    steps or keeps the moving clock.
+    """
+    with time_machine.travel(datetime.now(UTC), tick=False) as traveller:
+        yield traveller
 
 
 @pytest.fixture

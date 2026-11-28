@@ -25,6 +25,7 @@ from io import BytesIO
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
 from httpx import AsyncClient
 from pypdf import PdfReader
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +47,8 @@ from app.modules.warehouse.document_pdf_service import generate_pdf_async
 from app.modules.warehouse.models import Document, DocumentLine
 from app.modules.warehouse.models.profile import DocumentProfile
 from app.services.stock_report_pdf_service import generate_stock_as_of_pdf
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 #: PostScript points, as WeasyPrint writes them into the MediaBox.
 _A4_PT = (595.3, 841.9)

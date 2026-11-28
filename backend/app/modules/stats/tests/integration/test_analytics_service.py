@@ -32,6 +32,8 @@ from app.services.analytics.forecast import _MIN_WEEKS_FOR_FORECAST
 from tests.integration._purchases import purchase_template, receipt_layer
 from tests.integration._shelf import put_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

@@ -33,7 +33,7 @@ from app.models.user import User
 from app.modules.maker.models import MakerRecipe
 from app.modules.recipes.models.recipe import Recipe, RecipeIngredient
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _make_template(db: Session, org: Organization, name: str) -> ProductTemplate:

@@ -29,6 +29,8 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.token_service import create_access_token, get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 API_KEYS_URL = '/api/v1/api-keys'
 #: ``inv_live_`` and six of the key's random characters.
 SHOWN_PREFIX_LENGTH = 15

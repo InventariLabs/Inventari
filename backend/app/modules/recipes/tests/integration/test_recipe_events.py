@@ -38,6 +38,8 @@ from app.modules.recipes.models.picking import PickingSession
 from app.modules.recipes.models.recipe import Recipe
 from tests.integration._shelf import post_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 RECIPE_URL = '/api/v1/recipes'
 PLAN_URL = '/api/v1/recipes/meal-plans'
 

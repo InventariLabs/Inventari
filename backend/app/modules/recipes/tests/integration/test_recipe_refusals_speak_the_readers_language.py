@@ -26,7 +26,7 @@ from app.models.user import User
 from app.modules.recipes import _meal_plan
 from app.modules.recipes.models import PickingSession
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 PLAN_URL = '/api/v1/recipes/meal-plans'
 

@@ -25,7 +25,7 @@ from app.models.item_import_job import ItemImportJob
 from app.models.storage_location import StorageLocation
 from app.services.items import _import_job as import_jobs
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 MAPPING = {'name': 'Name', 'quantity': 'Quantity', 'location': 'Location'}
 

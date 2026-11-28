@@ -38,7 +38,7 @@ from app.services.auth_service import AuthService
 from app.services.gdpr_service import anonymize_user_async
 from manage import app as cli
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 cli_runner = CliRunner()
 

@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import status
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 def test_household_with_equipment(db_session, test_user):

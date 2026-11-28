@@ -37,7 +37,7 @@ from app.models.user import User
 from app.services.token_service import get_password_hash
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class _Shelf:

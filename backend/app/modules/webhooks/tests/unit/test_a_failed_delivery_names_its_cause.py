@@ -21,6 +21,8 @@ from app.modules.webhooks._webhook_delivery import (
 )
 from app.modules.webhooks.models import WebhookEndpoint
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _endpoint() -> WebhookEndpoint:
     return WebhookEndpoint(

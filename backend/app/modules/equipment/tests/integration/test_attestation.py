@@ -16,6 +16,8 @@ from app.modules.equipment.models import (
     AuditResponse,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _make_deadline(days: int = 30) -> str:
     """Return ISO datetime string N days from now (UTC)."""

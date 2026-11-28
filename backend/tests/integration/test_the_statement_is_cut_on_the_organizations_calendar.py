@@ -29,7 +29,7 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 #: Warsaw stands at UTC+1 in January.
 _ZONE = 'Europe/Warsaw'

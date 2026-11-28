@@ -34,7 +34,7 @@ from app.services.analytics.overview import (
 from app.services.items._query_get import get_items, get_items_aggregates
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _product(

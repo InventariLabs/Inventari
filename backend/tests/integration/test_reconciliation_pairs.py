@@ -32,6 +32,8 @@ from app.services.reconciliation_job import (
 from app.services.token_service import create_access_token, get_password_hash
 from tests.integration._shelf import shelf_keeper
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 async def _location(db: AsyncSession, org_id, user_id) -> StorageLocation:
     from app.models.storage_type import StorageType

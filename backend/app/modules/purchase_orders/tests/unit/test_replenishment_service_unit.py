@@ -17,6 +17,8 @@ from app.modules.purchase_orders.replenishment_service import (
     get_replenishment_alerts,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _run(coro: Coroutine[Any, Any, Any]) -> Any:
     return asyncio.run(coro)

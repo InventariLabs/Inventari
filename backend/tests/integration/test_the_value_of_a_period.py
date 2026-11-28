@@ -43,7 +43,7 @@ from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
 from app.services.items import consume_item, discard_item
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _today() -> datetime:

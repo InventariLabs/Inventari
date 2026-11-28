@@ -36,7 +36,7 @@ from app.models.user import User
 from tests.integration._holds import hold
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _COLUMNS = text(
     'SELECT column_name FROM information_schema.columns '

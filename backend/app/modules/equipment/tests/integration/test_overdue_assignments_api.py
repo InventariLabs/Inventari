@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _checkout(
     client: TestClient,

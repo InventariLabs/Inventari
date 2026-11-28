@@ -16,6 +16,8 @@ from fastapi import status
 from app.core.file_storage.providers.base import FileInfo, StorageProvider
 from app.core.file_storage.service import FileStorageService
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 class InMemoryStorage(StorageProvider):
     def __init__(self) -> None:

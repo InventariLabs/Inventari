@@ -31,6 +31,8 @@ from app.core.token_blacklist import token_blacklist
 from app.services.token_service import create_access_token
 from tests.integration._fake_token_store import FakeTokenStore
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 # `uuid` is already used as a function name (`uuid.uuid4`) inside the test
 # bodies below; importing the stdlib module under that name shadows the
 # function. Use the module alias for clarity.

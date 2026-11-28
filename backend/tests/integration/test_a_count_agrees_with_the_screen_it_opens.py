@@ -34,7 +34,7 @@ from app.models.user import User
 from app.services.items.low_stock import claimed_tags_for, low_stock_template_ids
 from tests.integration._demo_world import ids, pooled_sandboxes
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

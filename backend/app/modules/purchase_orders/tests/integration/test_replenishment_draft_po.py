@@ -27,6 +27,8 @@ from app.modules.purchase_orders.models import (
 )
 from tests.integration._shelf import post_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 URL = '/api/v1/purchase-orders/replenishment/draft-pos'
 
 

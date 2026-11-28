@@ -25,6 +25,8 @@ from app.core.public_api import core_api
 
 from ._core_api_helpers import make_user_context
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 # ── Labels ─────────────────────────────────────────────────────────────
 
 

@@ -30,7 +30,7 @@ from app.services.audit_service import log_purge_async
 
 from ._core_api_helpers import make_other_org
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.mark.asyncio

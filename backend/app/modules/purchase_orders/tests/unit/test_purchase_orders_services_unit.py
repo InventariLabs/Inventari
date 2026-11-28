@@ -11,6 +11,8 @@ import pytest
 from app.core.money import LineAmounts, line_amounts
 from app.modules.purchase_orders._service_crud import update_purchase_order
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.unit
 class TestUpdatePurchaseOrder:

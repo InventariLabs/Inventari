@@ -20,7 +20,7 @@ from app.modules.warehouse.document_query_service import list_documents
 from app.modules.warehouse.document_todo_service import completed_documents_async
 from app.modules.warehouse.models import Document, DocumentStatus
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

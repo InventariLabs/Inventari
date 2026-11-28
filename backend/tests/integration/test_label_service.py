@@ -17,6 +17,8 @@ from app.models.label_pool import LabelPool
 from app.models.storage_location import StorageLocation
 from app.services.label_service import LabelService, generate_short_code_async
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _short(p: str) -> str:
     return f'{p}-{uuid.uuid4().hex[:4].upper()}'

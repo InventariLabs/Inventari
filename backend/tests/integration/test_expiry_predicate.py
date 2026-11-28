@@ -21,7 +21,7 @@ from app.core.public_api import core_api
 from app.models.item import Item
 from app.services.items._query_get import get_items
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _make_item(

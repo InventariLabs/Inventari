@@ -26,6 +26,8 @@ from app.models.role import Role, UserRole
 from app.models.user import User
 from app.services.auth_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 DELETE_PERMS = [
     SystemPermission.ITEMS_READ.value,
     SystemPermission.ITEMS_WRITE.value,

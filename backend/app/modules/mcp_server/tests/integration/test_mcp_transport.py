@@ -22,6 +22,8 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.modules.api_keys.models import ApiKey
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _PATH = '/api/v1/mcp-server/mcp'
 _PROTOCOL = '2026-07-28'
 _META = {

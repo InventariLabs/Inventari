@@ -37,7 +37,7 @@ from app.services import table_retention
 from app.services.items import _export_job as export_jobs
 from app.services.items import export_service
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 EXPORT = '/api/v1/items/export/xlsx'
 

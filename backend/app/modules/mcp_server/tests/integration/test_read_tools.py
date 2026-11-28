@@ -19,6 +19,8 @@ from app.models.user import User
 from app.modules.mcp_server.tests.conftest import issue_key
 from tests.integration._shelf import anchor_pending_records
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _tool(client: TestClient, key: str, name: str, arguments: dict):
     response = client.post(

@@ -29,6 +29,8 @@ from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
 from tests.integration.test_outflow_leaves_a_price_behind import _layers
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 def fifo_org(db_session: Session) -> Organization:

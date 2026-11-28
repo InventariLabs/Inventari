@@ -29,6 +29,8 @@ from app.modules.equipment.my_assets_service import (
 )
 from app.services.auth_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 async def eq_org(real_async_db_session: AsyncSession) -> Organization:

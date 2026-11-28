@@ -29,6 +29,8 @@ from app.models.stock_anchor import StockAnchor
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.storage_type import StorageType
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _unique_short_code(prefix: str = 'STM') -> str:
     """Generate a unique short code per test to avoid UNIQUE collisions."""

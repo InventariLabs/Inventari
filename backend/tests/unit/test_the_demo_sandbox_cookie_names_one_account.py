@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 
 from app.config import settings
 from app.services.token_service import (
@@ -16,6 +17,8 @@ from app.services.token_service import (
     create_demo_sandbox_token,
     read_demo_sandbox_subject,
 )
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def test_it_reads_back_the_account_it_was_made_for() -> None:

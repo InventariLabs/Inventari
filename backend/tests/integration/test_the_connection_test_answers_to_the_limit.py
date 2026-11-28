@@ -27,6 +27,8 @@ from app.core.llm.base import LlmResponse
 from app.models import Organization
 from app.models.ai_usage_log import AIUsageLog
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _URL = '/api/v1/ai-connections/test'
 
 _GOOD_ANSWER = (

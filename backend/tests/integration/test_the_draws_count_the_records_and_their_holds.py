@@ -40,7 +40,7 @@ from app.services._stock_reservation import (
 from tests.integration._holds import hold_async
 from tests.integration._shelf import put_on_shelf, shelf_keeper
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures('frozen_clock')]
 
 
 class _Shelf:

@@ -23,6 +23,8 @@ from app.modules.warehouse._document_scan_provider import DocumentScanProvider
 from app.modules.warehouse.models import Document, DocumentStatus
 from app.services.auth_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _ctx(user: User) -> UserContextDTO:
     """The scan chain receives a context DTO, not the ORM user."""

@@ -34,7 +34,7 @@ from tests.integration._shelf import anchor_pending_records
 
 RECIPE_URL = '/api/v1/recipes'
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _grams(db: Session) -> uuid.UUID:

@@ -24,6 +24,8 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.auth_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 async def bm_org(real_async_db_session: AsyncSession) -> Organization:

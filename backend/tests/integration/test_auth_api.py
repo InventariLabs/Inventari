@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.core.testing import bearer
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestAuthRegister:

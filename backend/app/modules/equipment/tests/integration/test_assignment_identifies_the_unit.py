@@ -18,6 +18,8 @@ from starlette.testclient import TestClient
 
 from app.models.item import Item
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _checkout(client: TestClient, headers: dict[str, str], item_id: str) -> str:
     resp = client.post(

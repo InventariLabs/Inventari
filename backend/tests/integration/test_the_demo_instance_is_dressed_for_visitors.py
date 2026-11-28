@@ -36,7 +36,7 @@ from seed_demo_data import DEMO_RECIPES, SEED_PREFIX
 from seed_demo_showcase import DEMO_ORGANIZATION_NAME, dress_for_visitors
 from tests.integration._demo_world import ids, seeded_organization
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

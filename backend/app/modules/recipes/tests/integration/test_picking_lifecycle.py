@@ -34,6 +34,8 @@ from app.models.uom import Uom
 from app.models.user import User
 from tests.integration._shelf import anchor_pending_records, post_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 RECIPE_URL = '/api/v1/recipes'
 PLAN_URL = '/api/v1/recipes/meal-plans'
 

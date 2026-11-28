@@ -19,6 +19,8 @@ from starlette.testclient import TestClient
 
 from app.modules.recipes.models import PickingSession
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 RECIPE_URL = '/api/v1/recipes'
 
 
