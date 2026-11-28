@@ -11,6 +11,7 @@ import { RootRedirect, LauncherRoute } from "./RootRedirect";
 import type { ProductProfile } from "@/types";
 import type { ReactNode } from "react";
 import { onePage } from "@/test/mocks/page";
+import { gate, turns } from "@/test/time";
 
 vi.mock("@/modules/launcher/components/Launcher", () => ({
   default: () => <div data-testid="launcher">Launcher</div>,
@@ -111,9 +112,10 @@ beforeEach(() => {
 
 describe("RootRedirect", () => {
   it("waits for the focus answer instead of starting on the launcher", async () => {
+    const focus = gate();
     server.use(
       http.get("*/api/v1/modules/focus", async () => {
-        await new Promise((r) => setTimeout(r, 150));
+        await focus.promise;
         return HttpResponse.json({
           applied: true,
           focus_module: "equipment",
@@ -124,7 +126,9 @@ describe("RootRedirect", () => {
     );
     setModules(["core", "items", "locations", "equipment"]);
     renderRoot();
+    await turns();
     expect(screen.queryByTestId("launcher")).not.toBeInTheDocument();
+    focus.open();
     expect(await screen.findByText("EQUIPMENT PAGE")).toBeInTheDocument();
     expect(screen.queryByTestId("launcher")).not.toBeInTheDocument();
   });

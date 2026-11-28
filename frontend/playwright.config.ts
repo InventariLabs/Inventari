@@ -46,8 +46,14 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: "html",
+  /* Reporter to use. See https://playwright.dev/docs/test-reporters. No run
+   * passes `--reporter`: that would drop the last one, which says which tests
+   * passed only on a retry. `html` keeps the failed attempts' traces. */
+  reporter: [
+    [process.env.CI ? "github" : "list"],
+    ["html", { open: "never" }],
+    ["./scripts/retried-tests-reporter.mjs"],
+  ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */

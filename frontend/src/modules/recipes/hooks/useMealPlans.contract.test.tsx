@@ -21,6 +21,7 @@ import {
   useUpdateMealPlan,
   useUpdateMealPlanEntry,
 } from "./useMealPlans";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -75,7 +76,7 @@ describe("meal plan reads", () => {
   it("does not ask for a plan nobody named", async () => {
     const log = recordRequests();
     const { result } = renderHook(() => useMealPlan(undefined), { wrapper });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });

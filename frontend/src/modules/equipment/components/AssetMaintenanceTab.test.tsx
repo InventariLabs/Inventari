@@ -20,14 +20,15 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
 import { render, screen } from "@/test/utils";
 import { MaintenanceTab } from "./AssetMaintenanceTab";
 import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 function makeItem(status: string | null): Item {
-  return {
+  return buildItem({
     id: "asset-1",
     name: "ThinkPad T14s",
-    quantity: 1,
+    quantity: "1",
     metadata: { equipment: { equipment_status: status } },
-  } as unknown as Item;
+  });
 }
 
 describe("MaintenanceTab — the way out of service", () => {

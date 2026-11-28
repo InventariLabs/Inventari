@@ -8,6 +8,7 @@ import ProductNutritionOnItemSlot from "@/modules/nutrition/components/ProductNu
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { Item } from "@/types";
+import { buildItem, buildItemTemplate } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -37,13 +38,17 @@ describe("a nutrition value typed in by hand", () => {
     });
   });
 
-  const blank = {
+  const blank = buildItem({
     id: "item-cucumber",
     name: "Cucumber",
     template_id: "tpl-cucumber",
     metadata: {},
-    template: { id: "tpl-cucumber", name: "Cucumber", meta_data: {} },
-  } as unknown as Item;
+    template: buildItemTemplate({
+      id: "tpl-cucumber",
+      name: "Cucumber",
+      meta_data: {},
+    }),
+  });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider
@@ -125,10 +130,10 @@ describe("a nutrition value typed in by hand", () => {
   });
 
   it("reads a record's own enrichment when the product carries no figures", () => {
-    const enriched = {
+    const enriched = buildItem({
       ...blank,
       metadata: { nutrition: { energy_kcal: 12, salt: 0.1 } },
-    } as unknown as Item;
+    });
     render(<ProductNutritionOnItemSlot data={{ item: enriched }} />);
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("0.1")).toBeInTheDocument();
@@ -137,15 +142,15 @@ describe("a nutrition value typed in by hand", () => {
   it("opens the form on the figure that was stored, not its float noise", () => {
     // Seeded figures went through a 32-bit float: 0.7 came back as
     // 0.699999988079071 in the field a person was about to correct.
-    const stored = {
+    const stored = buildItem({
       ...blank,
-      template: {
+      template: buildItemTemplate({
         ...blank.template,
         meta_data: {
           nutrition: { calories_kcal: 16, protein_g: 0.699999988079071 },
         },
-      },
-    } as unknown as Item;
+      }),
+    });
     render(
       <FoodAndHealthExtra
         data={{ item: stored, storageType: { type_code: "FRIDGE" } }}

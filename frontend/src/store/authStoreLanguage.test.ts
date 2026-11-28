@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { nextTurn } from "@/test/time";
 
 type I18nModule = typeof import("@/i18n/config");
 type AuthStoreModule = typeof import("./authStore");
@@ -46,7 +47,7 @@ vi.mock("@/lib/api/auth", () => ({
   },
 }));
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => nextTurn();
 
 describe("signing in waits for the language it switches to", () => {
   afterEach(() => {

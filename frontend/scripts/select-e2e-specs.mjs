@@ -194,8 +194,7 @@ function playwright(args, options) {
 function run(files, full) {
   // The suite whole is the config's own business: its order and its projects.
   // A run a signal ended has no status, and is not a green one.
-  if (full)
-    return playwright(["--reporter=list"], { stdio: "inherit" }).status ?? 1;
+  if (full) return playwright([], { stdio: "inherit" }).status ?? 1;
   const listing = playwright(
     ["--list", "--no-deps", "--pass-with-no-tests", ...files],
     { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
@@ -216,7 +215,6 @@ function run(files, full) {
         ...projects.map((project) => `--project=${project}`),
         "--no-deps",
         "--pass-with-no-tests",
-        "--reporter=list",
         // One directory per phase: a run empties its own before it starts.
         `--output=test-results/${projects[0]}`,
         ...files,

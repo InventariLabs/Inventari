@@ -8,8 +8,8 @@ import { http, HttpResponse } from "msw";
 import { AssignmentsTab } from "@/modules/equipment/components/AssetAssignmentsTab";
 import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
 import { useAuthStore } from "@/store/authStore";
-import type { Item } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * The button that opens the return on the asset page is worded for the
@@ -28,11 +28,11 @@ const assignment = {
   checked_in_at: null,
 };
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "ThinkPad T14",
   metadata: { equipment: { equipment_status: "DEPLOYED" } },
-} as unknown as Item;
+});
 
 const before = useAuthStore.getState().user;
 

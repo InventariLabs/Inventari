@@ -312,6 +312,8 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:theme-colors
 	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
 	docker compose exec frontend npm run check:primary-tabs
+	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
+	docker compose exec frontend npm run check:test-casts
 	@echo "$(BLUE)[INFO]$(NC) Checking E2E specs do not sleep more than they did (baseline)..."
 	docker compose exec frontend npm run check:e2e-waits
 	@echo "$(BLUE)[INFO]$(NC) Checking no E2E spec still looks for a catalog text the branch removed..."
@@ -414,6 +416,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #   check:a11y-baseline:write /
 #   check:api-types-mirror:baseline /
 #   check:e2e-waits:baseline /
+#   check:test-casts:baseline /
 #   check:raw-machine-values:baseline /
 #   check:title-case:baseline /
 #   check:vocabulary:baseline /
@@ -584,7 +587,7 @@ test-frontend: ## Run only frontend tests
 	docker compose exec -T frontend npx vitest run --coverage
 
 # What test-e2e runs in frontend/ once the stack is ready for the browser.
-E2E_COMMAND = npx playwright test --reporter=list
+E2E_COMMAND = npx playwright test
 # The ref test-e2e-affected compares the tree with.
 BASE ?= origin/dev
 
@@ -650,7 +653,7 @@ e2e-example-module: ## Install the guide's example module, walk it in the browse
 	$(DOCKER_COMPOSE) restart backend >/dev/null; \
 	bcid=$$($(DOCKER_COMPOSE) ps -q backend); \
 	n=0; until [ "$$(docker inspect -f '{{.State.Health.Status}}' $$bcid 2>/dev/null)" = "healthy" ] || [ $$n -ge 90 ]; do n=$$((n+1)); sleep 1; done; \
-	cd frontend && E2E_EXAMPLE_MODULE=1 npx playwright test --project=example-module --retries=0 --reporter=list
+	cd frontend && E2E_EXAMPLE_MODULE=1 npx playwright test --project=example-module --retries=0
 
 test-e2e-ui: ## Run Playwright E2E tests with UI
 	cd frontend && npx playwright test --ui

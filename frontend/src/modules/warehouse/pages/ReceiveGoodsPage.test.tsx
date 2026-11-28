@@ -31,6 +31,7 @@ import { ReadableError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { serveLocations } from "@/test/serveLocations";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
+import { settle } from "@/test/time";
 
 const state = vi.hoisted(() => ({
   postNew: vi.fn(),
@@ -441,7 +442,7 @@ describe("ReceiveGoodsPage", () => {
     await waitFor(() =>
       expect(state.locationRequests.length).toBeGreaterThan(0),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     for (const asked of state.locationRequests) {
       expect(Number(asked.get("limit"))).toBeLessThanOrEqual(30);
       expect(asked.get("offset") ?? "0").toBe("0");

@@ -15,6 +15,7 @@ import { recipesApi } from "@/modules/recipes/api/recipes";
 
 import { toast } from "sonner";
 import { formatNumberLocale } from "@/utils/formatters";
+import { settle } from "@/test/time";
 
 const axiosRefusal = Object.assign(
   new Error("Request failed with status code 413"),
@@ -287,7 +288,7 @@ describe("RecipeDetailPage", () => {
 
       await screen.findByText("Tomato pasta");
       await waitFor(() => expect(served).toBe(true));
-      await new Promise((r) => setTimeout(r, 50));
+      await settle();
       await waitFor(() => {
         expect(
           screen.queryAllByText(formatNumberLocale(46375, 0)).length > 0,

@@ -1,18 +1,17 @@
 import { render, screen } from "@/test/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
-import type { Item } from "@/types";
 import { ItemDetailActions } from "./ItemDetailActions";
+import { buildItem } from "@/test/factories/item";
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "Olive oil",
-  quantity: 3,
+  quantity: "3",
   location_id: "loc-1",
-  organization_id: "org-1",
   created_at: "2026-08-01T00:00:00Z",
   updated_at: "2026-08-01T00:00:00Z",
-} as unknown as Item;
+});
 
 function renderActions() {
   return render(

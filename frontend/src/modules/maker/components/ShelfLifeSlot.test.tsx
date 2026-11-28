@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { ShelfLifeSlot } from "@/modules/maker/components/ShelfLifeSlot";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -11,7 +11,7 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanManage: () => true,
 }));
 
-const item = { template_id: "tpl-jam" } as unknown as Item;
+const item = buildItem({ template_id: "tpl-jam" });
 
 function summary(defaultRecipeId: string | null) {
   server.use(

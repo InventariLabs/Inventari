@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n/config";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { server } from "@/test/mocks/server";
-import type { Item } from "@/types";
 import "@/modules/printing/module";
 import { useProductLabelRequest } from "@/modules/printing/hooks/useProductLabelRequest";
 import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet";
 import ProductLabelPrintSlot from "./ProductLabelPrintSlot";
 import ProductLabelSheetHost from "./ProductLabelSheetHost";
 import { onePage } from "@/test/mocks/page";
+import { buildItem, buildItemTemplate } from "@/test/factories/item";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -241,7 +241,7 @@ describe("product label doors", () => {
   it("offers the product page's button only for a product with a code", () => {
     const { rerender } = renderWithClient(
       <ProductLabelPrintSlot
-        data={{ item: { id: "i-1", barcode: null } as unknown as Item }}
+        data={{ item: buildItem({ id: "i-1", barcode: null }) }}
       />,
     );
     expect(
@@ -252,7 +252,7 @@ describe("product label doors", () => {
       <QueryClientProvider client={queryClient}>
         <ProductLabelPrintSlot
           data={{
-            item: { id: "i-1", barcode: "2000000000015" } as unknown as Item,
+            item: buildItem({ id: "i-1", barcode: "2000000000015" }),
           }}
         />
       </QueryClientProvider>,
@@ -269,7 +269,11 @@ describe("product label doors", () => {
     renderWithClient(
       <ProductLabelPrintSlot
         data={{
-          item: { id: "i-1", barcode: null, template } as unknown as Item,
+          item: buildItem({
+            id: "i-1",
+            barcode: null,
+            template: buildItemTemplate(template),
+          }),
         }}
       />,
     );
@@ -299,7 +303,7 @@ describe("product label doors", () => {
     renderWithClient(
       <ProductLabelPrintSlot
         data={{
-          item: { id: "i-1", barcode: "2000000000015" } as unknown as Item,
+          item: buildItem({ id: "i-1", barcode: "2000000000015" }),
         }}
       />,
     );

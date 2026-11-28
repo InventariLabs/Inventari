@@ -18,6 +18,7 @@ import {
   useUpdateShoppingList,
 } from "./useShoppingLists";
 import type { ShoppingList } from "@/modules/shopping_lists/types/shopping";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -213,7 +214,7 @@ describe("useShoppingListStats", () => {
     const { result } = renderHook(() => useShoppingListStats(lists), {
       wrapper,
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current).toEqual({});
     expect(log).toHaveLength(0);
   });

@@ -54,6 +54,8 @@ own vocabulary, not a schema in different words. They carry no schema name, so
 neither check sees them. When one *does* collide with a schema's name, rename
 it; do not put a frontend shape under a wire name to keep the gate quiet.
 
+**Tests:** mock data and waiting follow [`TESTING.md`](TESTING.md).
+
 **Quantities and money follow `docs/TECHNICAL_DECISIONS.md` §18.** A stock
 quantity or an amount of money crosses the API as a string, never a JSON
 number; §18 lists what deliberately stays a float.

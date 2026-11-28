@@ -5,8 +5,8 @@ import { AssetTimeline } from "./AssetTimeline";
 import { useAssetTimeline } from "@/modules/equipment/hooks/useEquipment";
 import { render } from "@/test/utils";
 import { server } from "@/test/mocks/server";
-import type { Item } from "@/types";
 import type { AssetTimelineEvent } from "@/modules/equipment/api/equipment_timeline";
+import { buildItem } from "@/test/factories/item";
 
 vi.mock("@/modules/equipment/hooks/useEquipment", () => ({
   useAssetTimeline: vi.fn(),
@@ -14,13 +14,13 @@ vi.mock("@/modules/equipment/hooks/useEquipment", () => ({
 
 const useAssetTimelineMock = vi.mocked(useAssetTimeline);
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "Laptop",
   created_at: "2026-08-01T10:00:00Z",
   brand: "Dell",
   metadata: {},
-} as unknown as Item;
+});
 
 let seq = 0;
 

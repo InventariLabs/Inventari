@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import ItemEditModal from "./ItemEditModal";
+import { turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
@@ -245,9 +246,7 @@ describe("ItemEditModal — leaving, refusals and the photo", () => {
       await waitFor(() => expect(puts).toHaveBeenCalledTimes(1));
       // The update is answered; the photo is still on its way.
       await waitFor(() => expect(posts).toHaveBeenCalledTimes(1));
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      });
+      await turns();
       expect(save).toBeDisabled();
       fireEvent.click(save);
       expect(puts).toHaveBeenCalledTimes(1);

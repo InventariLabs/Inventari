@@ -10,6 +10,7 @@ import {
   useUnitConversions,
   useUpdateUnitConversion,
 } from "./useUnitConversions";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -58,7 +59,7 @@ describe("unit conversion hooks", () => {
     modules.enabled = false;
     const log = recordRequests();
     const { result } = renderHook(() => useUnitConversions(), { wrapper });
-    await new Promise((r) => setTimeout(r, 20));
+    await settle();
     expect(result.current.fetchStatus).toBe("idle");
     expect(log).toHaveLength(0);
   });

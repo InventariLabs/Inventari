@@ -45,6 +45,23 @@ cd frontend && VITE_API_URL=http://127.0.0.1:5273 npx playwright test --ui
 
 All API requests are intercepted by Mock Service Worker. Handler definitions are located in `src/test/mocks/handlers.ts`. If you add a new endpoint, remember to add it to the handlers.
 
+## Mock data
+
+Build a response from the factories in `src/test/factories/` (a record, a
+category, an organization, a location, a warehouse document). They are typed on
+the generated API schema, so a field the server does not send, or a quantity
+written as a number, is a type error. `npm run check:test-casts` (part of
+`make check-frontend`) counts `as unknown as`, `as any` and `as never` in test
+code per file and refuses an increase.
+
+## Waiting
+
+A test does not sleep. `src/test/time.ts` names what to wait for instead:
+`findBy…` / `waitFor` for something appearing, `settle()` for "nothing happened
+once the app went quiet", `turns()` while the test holds a request open,
+`fakeClock()` with `passTime(ms)` for the app's own delay, and `gate()` for a
+response the test releases itself.
+
 ## Best Practices
 
 1. **Test behavior, not implementation**: Focus on what the user sees (use `screen.getByRole`, `screen.getByText`).
