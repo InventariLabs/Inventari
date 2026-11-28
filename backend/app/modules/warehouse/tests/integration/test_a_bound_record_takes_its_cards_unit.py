@@ -28,7 +28,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -53,13 +57,8 @@ def _receive(
         },
     )
     doc_id = cast(str, resp['id'])
-    for step in ('confirm', 'complete'):
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/{step}',
-            headers=headers,
-            json={'complete_as_planned': True} if step == 'complete' else None,
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
 
 
 @pytest.fixture

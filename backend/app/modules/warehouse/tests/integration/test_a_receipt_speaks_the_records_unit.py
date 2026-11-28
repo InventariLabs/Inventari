@@ -432,8 +432,7 @@ def _confirmed_receipt(
             json={'kind': 'freight', 'amount': freight},
         )
         assert added.status_code == status.HTTP_201_CREATED, added.text
-    confirmed = client.patch(f'{doc_url}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    confirm_document(client, headers, created['id'])
     return doc_url
 
 

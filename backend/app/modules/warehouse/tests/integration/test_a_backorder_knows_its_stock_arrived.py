@@ -35,7 +35,11 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.stock_takes.models import StockTake, StockTakeItem, StockTakeStatus
 from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import (
     post_on_shelf,
     put_on_shelf,
@@ -225,13 +229,8 @@ def _document(
             for line in document['lines']
         ]
     }
-    for step, body in (('confirm', None), ('complete', done)):
-        response = client.patch(
-            f'/api/v1/warehouse/documents/{document["id"]}/{step}',
-            headers=headers,
-            json=body,
-        )
-        assert response.status_code == status.HTTP_200_OK, response.text
+    confirm_document(client, headers, document['id'])
+    complete_document(client, headers, document['id'], done)
 
 
 def _receive(

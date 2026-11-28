@@ -51,6 +51,10 @@ def _rules(gate: ModuleType, text: str, path: str = _ELSEWHERE) -> list[str]:
             '    def me(token):\n'
             "        return {'Authorization': f'Bearer {token}'}\n"
         ),
+        # the header spelled without an f-string
+        "def me(token):\n    return {'Authorization': 'Bearer ' + token}\n",
+        "def me(token):\n    return {'Authorization': 'Bearer {}'.format(token)}\n",
+        "def me(token):\n    return {'Authorization': 'Bearer %s' % token}\n",
     ],
 )
 def test_a_header_built_by_a_helper_is_a_copy(gate: ModuleType, source: str) -> None:
@@ -103,6 +107,26 @@ def test_an_h_fixture_outside_the_root_conftest_is_a_copy(
         "client.post(f'{API}/documents', headers=h, json=body)",
         "client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=h)",
         'client.patch(f\'{DOCS}/{doc["id"]}/complete\', headers=h, json={})',
+        # the URL spelled by concatenation
+        "client.patch(DOCS + f'/{doc_id}/confirm', headers=h)",
+        "client.post(API + '/documents', headers=h, json=body)",
+        # the URL kept in a local variable first
+        (
+            "path = f'/api/v1/warehouse/documents/{doc_id}'\n"
+            "    client.patch(f'{path}/confirm', headers=h)"
+        ),
+        "doc_url = f'{DOCS}/{doc_id}'\n    client.patch(doc_url + '/complete', headers=h)",
+        # the step taken from a loop over the transitions
+        (
+            "for step in ('confirm', 'complete'):\n"
+            "        client.patch(f'{DOCS}/{doc_id}/{step}', headers=h)"
+        ),
+        (
+            "for step, sent in (('confirm', None), ('complete', body)):\n"
+            "        client.patch(f'{DOCS}/{doc_id}/{step}', headers=h, json=sent)"
+        ),
+        # one of the URLs a condition picks
+        "client.post(DOCS + '/post' if body else DOCS, headers=h, json=body)",
     ],
 )
 def test_a_warehouse_helper_sending_a_document_request_is_a_copy(
@@ -111,7 +135,7 @@ def test_a_warehouse_helper_sending_a_document_request_is_a_copy(
     source = (
         "API = '/api/v1/warehouse'\n"
         "DOCS = '/api/v1/warehouse/documents'\n"
-        f'def _receipt(client, h, body, doc_id, doc):\n    return {call}\n'
+        f'def _receipt(client, h, body, doc_id, doc):\n    {call}\n'
     )
 
     assert _rules(gate, source, _WAREHOUSE) == ['document-request']
@@ -130,6 +154,13 @@ def test_a_warehouse_helper_sending_a_document_request_is_a_copy(
         (
             'def _start(client, h, doc_id):\n'
             "    return client.post(f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=h)\n",
+            _WAREHOUSE,
+        ),
+        # another endpoint of a document, its URL kept in a local variable
+        (
+            'def _cancel(client, h, doc_id):\n'
+            "    path = f'/api/v1/warehouse/documents/{doc_id}'\n"
+            "    return client.patch(f'{path}/cancel', headers=h)\n",
             _WAREHOUSE,
         ),
         # the shared module itself

@@ -378,11 +378,8 @@ def _dispatch_two_dated_packs(
         },
     )
     doc_id = created['id']
-    for step, body in (('confirm', None), ('complete', {'complete_as_planned': True})):
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/{step}', headers=headers, json=body
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     db.expire_all()
     return doc_id, sooner, later
 

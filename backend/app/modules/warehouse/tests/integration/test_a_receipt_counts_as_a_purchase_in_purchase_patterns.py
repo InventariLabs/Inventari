@@ -14,7 +14,11 @@ import pytest
 from fastapi import status
 from starlette.testclient import TestClient
 
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -43,13 +47,8 @@ def _receive(
             ],
         },
     )
-    doc_id = created['id']
-    path = f'/api/v1/warehouse/documents/{doc_id}'
-    assert client.patch(f'{path}/confirm', headers=headers).status_code == 200
-    done = client.patch(
-        f'{path}/complete', headers=headers, json={'complete_as_planned': True}
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
+    confirm_document(client, headers, created['id'])
+    complete_document(client, headers, created['id'])
 
 
 def test_two_receipts_of_a_product_are_two_purchases(

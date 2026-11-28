@@ -23,19 +23,18 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _post(client: TestClient, headers: dict[str, str], body: dict[str, object]) -> str:
     resp = create_document(client, headers, body)
     doc_id = cast(str, resp['id'])
-    for step in ('confirm', 'complete'):
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/{step}',
-            headers=headers,
-            json={'complete_as_planned': True} if step == 'complete' else None,
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
