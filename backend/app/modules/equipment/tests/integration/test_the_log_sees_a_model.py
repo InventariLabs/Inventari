@@ -116,9 +116,13 @@ class TestTheLogSeesAModel:
             f'{MODELS_URL}/{model_id}/clone', headers=eq_auth_headers
         )
         assert response.status_code == 200, response.text
+        copy = response.json()
+        assert copy['id'] != model_id
+        assert copy['name'] == 'PowerEdge R650 (copy)'
 
         db_session.expire_all()
         _created, cloned = _entries(db_session, eq_org.id)
+        assert cloned.target_id == UUID(copy['id'])
         assert cloned.action == 'CREATE'
         assert cloned.snapshot is not None
         assert cloned.snapshot['name'] == 'PowerEdge R650 (copy)'

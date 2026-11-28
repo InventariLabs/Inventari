@@ -327,7 +327,7 @@ class TestPricingEndpoint:
         )
         assert response.status_code == 200, response.text
         body = response.json()
-        assert Decimal(body['target_margin_pct']) == pricing.DEFAULT_MARGIN_PCT
+        assert Decimal(body['target_margin_pct']) == Decimal('30')
         assert body['is_default'] is True
 
     def test_set_and_get_margin_persists(
@@ -345,6 +345,9 @@ class TestPricingEndpoint:
             json={'target_margin_pct': '42'},
         )
         assert put_response.status_code == 200, put_response.text
+        saved = put_response.json()
+        assert Decimal(saved['target_margin_pct']) == Decimal('42')
+        assert saved['is_default'] is False
 
         get_response = client.get(
             self.URL_MARGIN.format(template_id=parent.id),

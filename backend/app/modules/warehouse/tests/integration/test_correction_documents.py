@@ -427,6 +427,40 @@ class TestCorrectionDocumentCreation:
         )
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
+    def test_correction_under_other_with_a_note_is_taken(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """Under OTHER a note that says something is the reason, and enough."""
+        original = _create_and_complete_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_template.id,
+            doc_partner.id,
+        )
+        line_number = original['lines'][0]['line_number']
+
+        response = client.post(
+            '/api/v1/warehouse/corrections',
+            headers=doc_auth_headers,
+            json={
+                'corrects_document_id': original['id'],
+                'reason_code': 'OTHER',
+                'notes': 'Counted twice at the dock',
+                'lines': [{'original_line_number': line_number, 'quantity_delta': -1}],
+            },
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        data = response.json()
+        assert data['reason_code'] == 'OTHER'
+        assert data['notes'] == 'Counted twice at the dock'
+
     def test_correction_reason_code_is_recorded(
         self,
         client: TestClient,
