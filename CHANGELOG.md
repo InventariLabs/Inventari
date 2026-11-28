@@ -129,6 +129,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The receive screen takes a price, a VAT rate and a count typed with a
+  decimal comma in a language that writes one, where the receipt used to be
+  refused. A value of a line the server still refuses is now said under its
+  own field, which takes the focus, not only beside the buttons.
 - A request that names another stack or a backup of a file — `/wp-admin`,
   `/config.php`, `/config.php~`, `/backup.old`, anything under `/vendor/` —
   is answered by the Web server with a plain 404 instead of the application
