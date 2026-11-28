@@ -18,6 +18,7 @@ from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.testing import bearer
 
 
 @pytest.mark.integration
@@ -589,9 +590,7 @@ class TestAuthRefresh:
         token = login_response.json()['access_token']
 
         # Refresh token
-        response = client.post(
-            '/api/v1/auth/refresh', headers={'Authorization': f'Bearer {token}'}
-        )
+        response = client.post('/api/v1/auth/refresh', headers=bearer(token))
 
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
@@ -680,7 +679,7 @@ class TestUploadsAuthMiddleware:
 
         response = client.get(
             '/uploads/nonexistent.txt',
-            headers={'Authorization': f'Bearer {access_token}'},
+            headers=bearer(access_token),
         )
 
         assert response.status_code != status.HTTP_401_UNAUTHORIZED
@@ -755,7 +754,7 @@ class TestAuthMe:
         assert login.status_code == status.HTTP_200_OK
         token = login.json()['access_token']
 
-        me = client.get('/api/v1/auth/me', headers={'Authorization': f'Bearer {token}'})
+        me = client.get('/api/v1/auth/me', headers=bearer(token))
         assert me.status_code == status.HTTP_200_OK
         assert me.json()['email'] == 'qa@inventari.local'
 
@@ -838,7 +837,7 @@ class TestGetMeNoSideEffect:
 
         before = db_session.execute(select(func.count()).select_from(User)).scalar_one()
         token = create_access_token(data={'sub': str(orphan.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         response = client.get('/api/v1/auth/me', headers=headers)
 
@@ -878,9 +877,7 @@ class TestAuthFlow:
         token = login_response.json()['access_token']
 
         # 3. Get profile
-        me_response = client.get(
-            '/api/v1/auth/me', headers={'Authorization': f'Bearer {token}'}
-        )
+        me_response = client.get('/api/v1/auth/me', headers=bearer(token))
         assert me_response.status_code == status.HTTP_200_OK
         data = me_response.json()
         assert data['email'] == 'flowtest@example.com'

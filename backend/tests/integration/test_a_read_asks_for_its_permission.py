@@ -28,11 +28,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.contracts import API_KEY_HEADER, SystemPermission
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.role import Role, UserRole
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
@@ -40,12 +40,6 @@ ITEMS = SystemPermission.ITEMS_READ.value
 LOCATIONS = SystemPermission.STORAGES_READ.value
 CATEGORIES = SystemPermission.CATEGORIES_READ.value
 ORG = SystemPermission.ORG_READ.value
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _member(db: Session, org: Organization, role: str) -> User:
@@ -72,7 +66,7 @@ def _key(client: TestClient, admin: User, permissions: list[str]) -> dict:
     response = client.post(
         '/api/v1/api-keys',
         json={'name': f'probe-{uuid.uuid4().hex[:6]}', 'permissions': permissions},
-        headers=_auth(admin),
+        headers=auth_headers_for(admin),
     )
     assert response.status_code == 201, response.text
     return {API_KEY_HEADER: response.json()['raw_key']}
@@ -133,7 +127,7 @@ class TestACustomRoleReadsWhatItGrants:
             db_session, test_household, ['stock_takes:read', 'stock_takes:write']
         )
 
-        answers = _answers(client, _auth(operator))
+        answers = _answers(client, auth_headers_for(operator))
 
         assert set(answers.values()) == {403}, answers
 
@@ -142,6 +136,6 @@ class TestACustomRoleReadsWhatItGrants:
     ) -> None:
         reader = self._with_role(db_session, test_household, list(_LISTS))
 
-        answers = _answers(client, _auth(reader))
+        answers = _answers(client, auth_headers_for(reader))
 
         assert set(answers.values()) == {200}, answers

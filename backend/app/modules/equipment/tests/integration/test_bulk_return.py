@@ -14,6 +14,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -22,13 +23,6 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.equipment.models import EquipmentAssignment
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -135,7 +129,7 @@ async def eq_items(
 async def _checkout(client: AsyncClient, user: User, item: Item) -> None:
     response = await client.post(
         '/api/v1/equipment/assignments',
-        headers=_auth(user),
+        headers=auth_headers_for(user),
         json={'item_id': str(item.id), 'assigned_to_name': 'Anna Kowalska'},
     )
     assert response.status_code == status.HTTP_201_CREATED
@@ -156,7 +150,7 @@ class TestBulkReturn:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-return',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json={
                 'item_ids': [str(i.id) for i in eq_items],
                 'checkin_condition': 'GOOD',
@@ -191,7 +185,7 @@ class TestBulkReturn:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-return',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json={
                 'item_ids': [str(eq_items[0].id)],
                 'checkin_condition': 'DAMAGED',
@@ -214,7 +208,7 @@ class TestBulkReturn:
     ) -> None:
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-return',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json={
                 'item_ids': [str(eq_items[0].id)],
                 'checkin_condition': 'GOOD',
@@ -236,7 +230,7 @@ class TestBulkReturn:
     ) -> None:
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-return',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json={
                 'item_ids': [str(eq_items[0].id)],
                 'checkin_condition': 'NOT_A_CONDITION',

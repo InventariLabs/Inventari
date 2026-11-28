@@ -12,11 +12,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.contracts import SystemPermission
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.role import Role, UserRole
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 
 def _make_user(db: Session, org: Organization, role: str = 'user') -> User:
@@ -45,14 +45,8 @@ def _grant(db: Session, user: User, perms: list[str], org_id) -> None:
     db.flush()
 
 
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
-
 def _me(client: TestClient, user: User) -> list[str]:
-    resp = client.get('/api/v1/auth/me', headers=_auth(user))
+    resp = client.get('/api/v1/auth/me', headers=auth_headers_for(user))
     assert resp.status_code == 200, resp.text
     return resp.json()['permissions']
 

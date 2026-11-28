@@ -26,7 +26,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
@@ -34,14 +34,7 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.uom import Uom, UomCategory
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf, reserve_for_an_order
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Shelves:
@@ -162,7 +155,7 @@ async def _drain_sugar_from_aisle_one(db: AsyncSession, shelves: _Shelves) -> No
 
 async def _ask(client: AsyncClient, shelves: _Shelves, **params: object):
     response = await client.get(
-        '/api/v1/stock-quants', params=params, headers=_auth(shelves.user)
+        '/api/v1/stock-quants', params=params, headers=auth_headers_for(shelves.user)
     )
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
@@ -422,7 +415,7 @@ class TestTheShelfBelongsToOneOrganization:
         await db.commit()
 
         response = await real_async_client.get(
-            '/api/v1/stock-quants', headers=_auth(stranger)
+            '/api/v1/stock-quants', headers=auth_headers_for(stranger)
         )
 
         assert response.json()['total'] == 0

@@ -25,13 +25,13 @@ from sqlalchemy.orm import Session
 
 from app.core.module_scope import get_claimed_context_tags
 from app.core.open_package import OPENED_KEY
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.services.items.low_stock import claimed_tags_for, low_stock_template_ids
-from app.services.token_service import create_access_token
 from tests.integration._demo_world import ids, pooled_sandboxes
 
 pytestmark = pytest.mark.integration
@@ -51,9 +51,7 @@ def headers(sandbox, db_session: Session) -> dict[str, str]:
     assert admin is not None
     admin.is_active = True
     db_session.commit()
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
+    return auth_headers_for(user_id)
 
 
 @pytest.fixture

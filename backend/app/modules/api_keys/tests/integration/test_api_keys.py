@@ -22,6 +22,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for, bearer
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
@@ -88,8 +89,7 @@ async def viewer_user(
 
 @pytest.fixture
 async def admin_headers(admin_user: User) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(admin_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(admin_user)
 
 
 @pytest.fixture
@@ -115,8 +115,7 @@ async def ak_storage_location(
 
 @pytest.fixture
 async def viewer_headers(viewer_user: User) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(viewer_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(viewer_user)
 
 
 async def _create_key(
@@ -402,7 +401,7 @@ class TestTenantIsolation:
         await real_async_db_session.commit()
 
         other_token = create_access_token(data={'sub': str(other_user.id)})
-        other_headers = {'Authorization': f'Bearer {other_token}'}
+        other_headers = bearer(other_token)
 
         resp = await real_async_client.get(API_KEYS_URL, headers=other_headers)
         assert resp.status_code == status.HTTP_200_OK
@@ -432,7 +431,7 @@ class TestTenantIsolation:
         await real_async_db_session.commit()
 
         other_token = create_access_token(data={'sub': str(other_user.id)})
-        other_headers = {'Authorization': f'Bearer {other_token}'}
+        other_headers = bearer(other_token)
 
         resp = await real_async_client.delete(
             f'{API_KEYS_URL}/{key_id}', headers=other_headers
@@ -457,9 +456,7 @@ class TestApiKeyAuthentication:
         create_resp = await _create_key(real_async_client, admin_headers)
         raw_key = create_resp.json()['raw_key']
 
-        resp = await real_async_client.get(
-            API_KEYS_URL, headers={'Authorization': f'Bearer {raw_key}'}
-        )
+        resp = await real_async_client.get(API_KEYS_URL, headers=bearer(raw_key))
         assert resp.status_code == status.HTTP_403_FORBIDDEN
 
     async def test_api_key_has_read_access_to_items(
@@ -831,9 +828,7 @@ class TestApiKeyPermissions:
         await real_async_db_session.flush()
         real_async_db_session.add(UserRole(user_id=manager.id, role_id=role.id))
         await real_async_db_session.commit()
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(manager.id)})}'
-        }
+        headers = auth_headers_for(manager)
 
         held = await _create_key(real_async_client, headers, permissions=['items:read'])
         not_held = await _create_key(

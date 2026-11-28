@@ -17,18 +17,12 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -200,7 +194,7 @@ class TestBehaviorModeDefaults:
 
         response = await real_async_client.post(
             '/api/v1/items',
-            headers=_auth(bm_user),
+            headers=auth_headers_for(bm_user),
             json={
                 'name': 'Butter',
                 'location_id': str(loc.id),
@@ -236,7 +230,7 @@ class TestBehaviorModeDefaults:
 
         response = await real_async_client.post(
             '/api/v1/items',
-            headers=_auth(bm_user),
+            headers=auth_headers_for(bm_user),
             json={
                 'name': 'Chicken Fillet',
                 'location_id': str(loc.id),
@@ -272,7 +266,7 @@ class TestBehaviorModeDefaults:
 
         response = await real_async_client.post(
             '/api/v1/items',
-            headers=_auth(bm_user),
+            headers=auth_headers_for(bm_user),
             json={
                 'name': 'Screw M6',
                 'location_id': str(loc.id),
@@ -298,7 +292,7 @@ class TestBehaviorModeDefaults:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/location-types', headers=_auth(bm_user)
+            '/api/v1/location-types', headers=auth_headers_for(bm_user)
         )
 
         assert response.status_code == 200

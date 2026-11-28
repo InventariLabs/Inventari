@@ -16,6 +16,7 @@ from fastapi import status
 
 from app.api.auth._tokens import REFRESH_REUSE_GRACE_SECONDS
 from app.config import settings
+from app.core.testing import bearer
 from app.core.token_blacklist import token_blacklist
 from tests.integration._fake_token_store import FakeTokenStore
 
@@ -42,9 +43,7 @@ def _login(client, user) -> tuple[str, str]:
 
 
 def _me(client, access_token: str):
-    return client.get(
-        '/api/v1/auth/me', headers={'Authorization': f'Bearer {access_token}'}
-    )
+    return client.get('/api/v1/auth/me', headers=bearer(access_token))
 
 
 def _family_of(access_token: str) -> tuple[str, str]:

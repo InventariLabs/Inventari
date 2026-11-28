@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.limiter import limiter
+from app.core.testing import bearer
 from app.i18n import SUPPORTED_LANGUAGES
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
@@ -381,7 +382,7 @@ class TestAuthenticationAuthorization:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         # Try to access org A recipe from org B
         r = client.get(f'{RECIPE_URL}/{recipe_id}', headers=headers_b)
@@ -432,7 +433,7 @@ class TestAuthenticationAuthorization:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         r = client.post(
             f'{RECIPE_URL}/{recipe_id}/picking/start',
@@ -943,7 +944,7 @@ class TestErrorHandling:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         # Create recipe in org B
         create_b = client.post(

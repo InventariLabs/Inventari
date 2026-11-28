@@ -26,6 +26,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
+from app.core.testing import bearer
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -2102,7 +2103,7 @@ class TestDocumentList:
         db_session.refresh(other_user)
 
         other_token = create_access_token(data={'sub': str(other_user.id)})
-        other_headers = {'Authorization': f'Bearer {other_token}'}
+        other_headers = bearer(other_token)
 
         resp = client.get('/api/v1/warehouse/documents', headers=other_headers)
 

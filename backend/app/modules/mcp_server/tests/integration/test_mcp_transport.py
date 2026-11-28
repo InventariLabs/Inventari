@@ -17,6 +17,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.audit_actor import current_actor
+from app.core.testing import bearer
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.api_keys.models import ApiKey
@@ -50,7 +51,7 @@ def rpc(
         if own_header:
             headers['X-API-Key'] = key
         else:
-            headers['Authorization'] = f'Bearer {key}'
+            headers.update(bearer(key))
     if name is not None:
         headers['Mcp-Name'] = name
     if host is not None:
@@ -272,7 +273,7 @@ class TestTheWire:
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mcp_key}',
+                **bearer(mcp_key),
                 'Mcp-Protocol-Version': _PROTOCOL,
                 'Mcp-Method': 'tools/call',
             },

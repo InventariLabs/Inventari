@@ -24,10 +24,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.modules.api_keys.models import ApiKey
-from app.services.token_service import create_access_token
 from tests.integration._demo_world import DEMO_ADDRESS
 
 pytestmark = pytest.mark.integration
@@ -44,12 +44,6 @@ _META = {
 }
 
 
-def _as(user_id: uuid.UUID) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
-
-
 def _issue(
     client: TestClient, admin_id: uuid.UUID, permissions: list[str]
 ) -> dict[str, Any]:
@@ -57,7 +51,7 @@ def _issue(
     response = client.post(
         '/api/v1/api-keys',
         json={'name': 'My agent', 'permissions': permissions},
-        headers=_as(admin_id),
+        headers=auth_headers_for(admin_id),
     )
     assert response.status_code == 201, response.text
     return response.json()

@@ -18,14 +18,14 @@ import pytest
 from fastapi import status
 from sqlalchemy.orm import Session
 
-from app.core.testing import seed_org_storage_types
+from app.core.testing import auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
 from tests.integration.test_outflow_leaves_a_price_behind import _layers
 
@@ -63,9 +63,7 @@ def fifo_user(db_session: Session, fifo_org: Organization) -> User:
 
 @pytest.fixture
 def fifo_headers(fifo_user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(fifo_user.id)})}'
-    }
+    return auth_headers_for(fifo_user)
 
 
 @pytest.fixture

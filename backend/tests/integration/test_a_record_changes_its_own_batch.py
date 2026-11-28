@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.contracts._stock_dtos import LotStatus
-from app.core.testing import ShelfRow, seed_org_storage_types
+from app.core.testing import ShelfRow, auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -34,7 +34,7 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import anchor_pending_records
 
 pytestmark = pytest.mark.integration
@@ -59,9 +59,7 @@ class _Shelf:
         )
         db.add(user)
         db.flush()
-        self.headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-        }
+        self.headers = auth_headers_for(user)
         self.aisle, self.dock = (
             StorageLocation(organization_id=self.org.id, created_by=user.id, name=name)
             for name in ('Aisle 1', 'Dock')

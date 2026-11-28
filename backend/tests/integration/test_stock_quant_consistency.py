@@ -22,7 +22,7 @@ from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.testing import ShelfRow, seed_org_storage_types
+from app.core.testing import ShelfRow, auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -30,14 +30,8 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _on_shelf(db: Session, org_id, template_id, location_id) -> Decimal:
@@ -124,7 +118,7 @@ def sq_user(db_session: Session, sq_org: Organization) -> User:
 
 @pytest.fixture
 def sq_headers(sq_user: User) -> dict:
-    return _auth(sq_user)
+    return auth_headers_for(sq_user)
 
 
 @pytest.fixture

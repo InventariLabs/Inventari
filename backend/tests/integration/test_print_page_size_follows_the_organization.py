@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockAsOfReportDTO, StockAsOfRowDTO
 from app.core.print_page_size import apply_page_size, page_size_of
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -46,7 +46,6 @@ from app.modules.warehouse.document_pdf_service import generate_pdf_async
 from app.modules.warehouse.models import Document, DocumentLine
 from app.modules.warehouse.models.profile import DocumentProfile
 from app.services.stock_report_pdf_service import generate_stock_as_of_pdf
-from app.services.token_service import create_access_token
 
 #: PostScript points, as WeasyPrint writes them into the MediaBox.
 _A4_PT = (595.3, 841.9)
@@ -74,12 +73,6 @@ def _assert_paper(pdf: bytes, expected: tuple[float, float], surface: str) -> No
     assert all(abs(a - b) <= 0.6 for a, b in zip(box, expected, strict=True)), (
         f'{surface}: expected {expected} pt, the PDF says {box} pt'
     )
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _an_org(
@@ -323,7 +316,7 @@ class TestTheOverrideIsSettable:
         response = await real_async_client.put(
             '/api/v1/organizations',
             json={'print_page_size': 'letter'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert response.status_code == 200, response.text
         assert response.json()['print_page_size'] == 'letter'
@@ -331,7 +324,7 @@ class TestTheOverrideIsSettable:
         refused = await real_async_client.put(
             '/api/v1/organizations',
             json={'print_page_size': 'tabloid'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert refused.status_code == 422
 

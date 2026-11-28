@@ -13,18 +13,12 @@ import pytest
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 BASE = 'https://inventari12.warehouse-north.example-co.example.org'
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -63,7 +57,7 @@ class TestAPrintedAddressScans:
         generated = await client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 1, 'prefix': 'STM'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert generated.status_code == status.HTTP_201_CREATED
         return str(generated.json()[0]['short_code'])
@@ -85,7 +79,7 @@ class TestAPrintedAddressScans:
 
         scanned = await real_async_client.get(
             f'/api/v1/labels/scan/{quote(address(code), safe="")}',
-            headers=_auth(scan_user),
+            headers=auth_headers_for(scan_user),
         )
 
         assert scanned.status_code == status.HTTP_200_OK, scanned.text

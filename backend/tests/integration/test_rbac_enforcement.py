@@ -16,11 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.core.contracts import SystemPermission, UserContextDTO
 from app.core.deps import require_permission
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.role import Role, UserRole
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -61,14 +61,6 @@ def _make_role(db: Session, org: Organization, perms: list[str]) -> Role:
 def _assign(db: Session, user: User, role: Role) -> None:
     db.add(UserRole(user_id=user.id, role_id=role.id))
     db.flush()
-
-
-def _make_token(user: User) -> str:
-    return create_access_token(data={'sub': str(user.id)})
-
-
-def _auth(user: User) -> dict:
-    return {'Authorization': f'Bearer {_make_token(user)}'}
 
 
 # ── require_permission unit tests (pure dependency, no HTTP) ───────────────
@@ -154,7 +146,7 @@ class TestItemDeletePermissionEnforcement:
         db_session.commit()
 
         resp = client.delete(
-            f'/api/v1/items/{test_item.id}', headers=_auth(restricted_user)
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(restricted_user)
         )
         assert resp.status_code == 403
 
@@ -176,7 +168,9 @@ class TestItemDeletePermissionEnforcement:
         _assign(db_session, power_user, delete_role)
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(power_user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(power_user)
+        )
         assert resp.status_code in (200, 204)
 
     def test_admin_can_always_delete(
@@ -188,7 +182,9 @@ class TestItemDeletePermissionEnforcement:
         # No DB roles assigned — relies on legacy fallback (admin gets all perms).
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(admin_user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(admin_user)
+        )
         assert resp.status_code in (200, 204)
 
 
@@ -221,11 +217,13 @@ class TestItemPurgePermissionEnforcement:
         _assign(db_session, power_user, delete_role)
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(power_user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(power_user)
+        )
         assert resp.status_code in (200, 204)
 
         resp = client.delete(
-            f'/api/v1/items/{test_item.id}/purge', headers=_auth(power_user)
+            f'/api/v1/items/{test_item.id}/purge', headers=auth_headers_for(power_user)
         )
         assert resp.status_code == 403
 
@@ -248,11 +246,13 @@ class TestItemPurgePermissionEnforcement:
         _assign(db_session, purge_user, purge_role)
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(purge_user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(purge_user)
+        )
         assert resp.status_code in (200, 204)
 
         resp = client.delete(
-            f'/api/v1/items/{test_item.id}/purge', headers=_auth(purge_user)
+            f'/api/v1/items/{test_item.id}/purge', headers=auth_headers_for(purge_user)
         )
         assert resp.status_code in (200, 204)
 
@@ -264,11 +264,13 @@ class TestItemPurgePermissionEnforcement:
         admin_user = _make_user(db_session, org, role='admin')
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(admin_user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(admin_user)
+        )
         assert resp.status_code in (200, 204)
 
         resp = client.delete(
-            f'/api/v1/items/{test_item.id}/purge', headers=_auth(admin_user)
+            f'/api/v1/items/{test_item.id}/purge', headers=auth_headers_for(admin_user)
         )
         assert resp.status_code in (200, 204)
 
@@ -301,7 +303,7 @@ class TestItemMutatePermissionEnforcement:
         resp = client.patch(
             f'/api/v1/items/{test_item.id}/move',
             json={'to_location_id': str(test_storage_location.id)},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 403
 
@@ -312,7 +314,7 @@ class TestItemMutatePermissionEnforcement:
         resp = client.patch(
             f'/api/v1/items/{test_item.id}/discard',
             json={'quantity': 1, 'reason': 'expired'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 403
 
@@ -323,7 +325,7 @@ class TestItemMutatePermissionEnforcement:
         resp = client.patch(
             '/api/v1/items/bulk',
             json={'item_ids': [str(test_item.id)], 'update_data': {'name': 'X'}},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 403
 
@@ -361,7 +363,9 @@ class TestItemCurrencyValidation:
             'location_id': str(test_storage_location.id),
             'currency': 'EUR',  # ← mismatch with org PLN
         }
-        resp = client.post('/api/v1/items', json=payload, headers=_auth(admin))
+        resp = client.post(
+            '/api/v1/items', json=payload, headers=auth_headers_for(admin)
+        )
         assert resp.status_code in (400, 422, 500), (
             f'Expected error for currency mismatch, got {resp.status_code}: {resp.text}'
         )
@@ -391,7 +395,9 @@ class TestItemCurrencyValidation:
             'location_id': str(test_storage_location.id),
             'currency': 'PLN',  # ← matches org currency
         }
-        resp = client.post('/api/v1/items', json=payload, headers=_auth(admin))
+        resp = client.post(
+            '/api/v1/items', json=payload, headers=auth_headers_for(admin)
+        )
         assert resp.status_code in (200, 201), (
             f'Expected success for matching currency, got {resp.status_code}: {resp.text}'
         )
@@ -419,7 +425,7 @@ class TestItemCurrencyValidation:
         resp = client.put(
             f'/api/v1/items/{test_item.id}',
             json={'currency': 'USD'},  # ← mismatch
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert resp.status_code in (400, 422, 500), (
             f'Expected error for currency mismatch, got {resp.status_code}: {resp.text}'

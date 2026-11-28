@@ -9,15 +9,9 @@ import pytest
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.storage_type import StorageType
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -96,7 +90,7 @@ class TestStorageTypesCreate:
 
         response = await real_async_client.post(
             '/api/v1/location-types',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Another Freezer', 'type_code': 'FREEZER'},
         )
 
@@ -137,7 +131,7 @@ class TestStorageTypesValidation:
             real_async_db_session.commit()
         )  # commit async_test_user so API can authenticate
         response = await real_async_client.get(
-            '/api/v1/location-types', headers=_auth(async_test_user)
+            '/api/v1/location-types', headers=auth_headers_for(async_test_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -173,7 +167,7 @@ class TestStorageTypesSecurity:
         response = await real_async_client.get(
             '/api/v1/location-types',
             params={'organization_id': str(other_org.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -208,7 +202,7 @@ class TestStorageTypesSecurity:
 
         response = await real_async_client.get(
             f'/api/v1/location-types/{foreign_st.id}',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND

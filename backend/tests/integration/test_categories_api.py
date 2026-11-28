@@ -13,8 +13,8 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 
 @pytest.mark.integration
@@ -987,9 +987,7 @@ class TestCategoryDelete:
         db.add(category)
         await db.commit()
 
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(async_test_user.id)})}'
-        }
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.delete(
             f'/api/v1/categories/{category.id}', headers=headers
         )

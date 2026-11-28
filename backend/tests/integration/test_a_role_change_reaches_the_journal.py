@@ -12,19 +12,15 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.token_service import create_access_token
+from app.core.testing import auth_headers_for
 
 pytestmark = pytest.mark.integration
 
 
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
-
 async def _entries(client, user, **params) -> list[dict]:
-    response = await client.get('/api/v1/audit-log', headers=_auth(user), params=params)
+    response = await client.get(
+        '/api/v1/audit-log', headers=auth_headers_for(user), params=params
+    )
     assert response.status_code == 200
     return response.json()['items']
 
@@ -40,7 +36,7 @@ async def _create_role(client, admin, *, name: str, permissions: list[str]) -> d
     response = await client.post(
         '/api/v1/roles',
         json={'name': name, 'permissions': permissions},
-        headers=_auth(admin),
+        headers=auth_headers_for(admin),
     )
     assert response.status_code == 201, response.text
     return response.json()
@@ -75,7 +71,7 @@ class TestTheRoleCatalogueIsJournalled:
         changed = await real_async_client.put(
             f'/api/v1/roles/{role["id"]}/permissions',
             json={'permissions': ['items:read', 'admin:access']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert changed.status_code == 200, changed.text
 
@@ -96,7 +92,7 @@ class TestTheRoleCatalogueIsJournalled:
         renamed = await real_async_client.patch(
             f'/api/v1/roles/{role["id"]}',
             json={'name': 'New name'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert renamed.status_code == 200, renamed.text
 
@@ -113,7 +109,7 @@ class TestTheRoleCatalogueIsJournalled:
         )
 
         deleted = await real_async_client.delete(
-            f'/api/v1/roles/{role["id"]}', headers=_auth(admin)
+            f'/api/v1/roles/{role["id"]}', headers=auth_headers_for(admin)
         )
         assert deleted.status_code == 204, deleted.text
 
@@ -159,7 +155,7 @@ class TestTheSideTheMemberLandedOnIsNamed:
         assigned = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role_id': role['id']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert assigned.status_code == 200, assigned.text
 
@@ -207,14 +203,14 @@ class TestTakingACustomRoleAwayIsJournalled:
         assigned = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role_id': role['id']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert assigned.status_code == 200, assigned.text
 
         removed = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role': 'user'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert removed.status_code == 200, removed.text
 
@@ -255,14 +251,14 @@ class TestTakingACustomRoleAwayIsJournalled:
         assigned = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role_id': held['id']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert assigned.status_code == 200, assigned.text
 
         swapped = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role_id': replacement['id']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert swapped.status_code == 200, swapped.text
 
@@ -291,7 +287,7 @@ class TestTakingACustomRoleAwayIsJournalled:
         changed = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role': 'manager'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert changed.status_code == 200, changed.text
 

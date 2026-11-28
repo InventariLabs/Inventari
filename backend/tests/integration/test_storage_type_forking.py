@@ -3,16 +3,10 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -39,7 +33,7 @@ class TestStorageTypeForking:
         await db.commit()
         global_id = global_type.id
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.put(
             f'/api/v1/location-types/{global_id}',
             headers=headers,
@@ -90,7 +84,7 @@ class TestStorageTypeForking:
         location_id = location.id
         global_id = global_type.id
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.put(
             f'/api/v1/location-types/{global_id}',
             headers=headers,
@@ -123,7 +117,7 @@ class TestStorageTypeForking:
         await db.commit()
         type_id = h_type.id
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.put(
             f'/api/v1/location-types/{type_id}',
             headers=headers,
@@ -159,7 +153,7 @@ class TestStorageTypeForking:
         await db.commit()
         type_id = seeded.id
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.put(
             f'/api/v1/location-types/{type_id}',
             headers=headers,
@@ -218,7 +212,7 @@ class TestStorageTypeForking:
         loc2_id = loc2.id
         global_id = global_type.id
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         await real_async_client.put(
             f'/api/v1/location-types/{global_id}',
             headers=headers,
@@ -260,7 +254,7 @@ class TestStorageTypeForking:
         )
         await db.commit()
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.get(
             '/api/v1/location-types', headers=headers
         )
@@ -302,7 +296,7 @@ class TestStorageTypeForking:
         )
         await db.commit()
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.get(
             '/api/v1/location-types', headers=headers
         )
@@ -334,7 +328,7 @@ class TestStorageTypeForking:
         db.add(other_type)
         await db.commit()
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.get(
             '/api/v1/location-types', headers=headers
         )

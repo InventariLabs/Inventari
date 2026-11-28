@@ -20,18 +20,13 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for
 from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _admin(db, organization: Organization, *, superuser: bool) -> User:
@@ -99,7 +94,7 @@ async def test_whoever_is_told_can_open_the_requests_and_nobody_else(
     answers = {}
     for name, user in two_organizations.items():
         response = await real_async_client.get(
-            '/api/v1/auth/registration-requests', headers=_auth(user)
+            '/api/v1/auth/registration-requests', headers=auth_headers_for(user)
         )
         answers[name] = response.status_code
 
@@ -126,13 +121,13 @@ async def test_a_decision_is_told_to_the_others_who_could_have_made_it(
     )
     superuser = two_organizations['superuser']
     listed = await real_async_client.get(
-        '/api/v1/auth/registration-requests', headers=_auth(superuser)
+        '/api/v1/auth/registration-requests', headers=auth_headers_for(superuser)
     )
     request_id = next(r['id'] for r in listed.json()['items'] if r['email'] == email)
 
     refused = await real_async_client.post(
         f'/api/v1/auth/registration-requests/{request_id}/reject',
-        headers=_auth(superuser),
+        headers=auth_headers_for(superuser),
     )
 
     assert refused.status_code == status.HTTP_200_OK, refused.text

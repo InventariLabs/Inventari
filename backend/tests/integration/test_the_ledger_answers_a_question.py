@@ -22,7 +22,7 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
@@ -30,15 +30,8 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 _NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Ledger:
@@ -193,7 +186,7 @@ async def _ask(
     client: AsyncClient, ledger: _Ledger, **params: object
 ) -> tuple[list[dict], int]:
     response = await client.get(
-        '/api/v1/stock-moves', params=params, headers=_auth(ledger.user)
+        '/api/v1/stock-moves', params=params, headers=auth_headers_for(ledger.user)
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     body = response.json()

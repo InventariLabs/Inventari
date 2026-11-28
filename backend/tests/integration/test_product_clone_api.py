@@ -10,15 +10,9 @@ Tests verify:
 import pytest
 from fastapi import status
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -47,7 +41,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Piwo Tyskie Gronie', 'barcode': '5902222222222'},
         )
         assert response.status_code == status.HTTP_201_CREATED
@@ -78,7 +72,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Clone'},
         )
         assert response.status_code == status.HTTP_201_CREATED
@@ -105,7 +99,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Product B'},
         )
         assert response.status_code == status.HTTP_201_CREATED
@@ -132,7 +126,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'barcode': '5902222222222'},
         )
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -161,7 +155,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'x' * 256},
         )
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -195,7 +189,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{original.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Plum Butter Copy', 'barcode': '2000000009018'},
         )
 
@@ -214,7 +208,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{uuid.uuid4()}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Clone'},
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -242,7 +236,7 @@ class TestProductClone:
 
         response = await real_async_client.post(
             f'/api/v1/items/product-templates/{other_tpl.id}/clone',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'name': 'Clone of Other'},
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND

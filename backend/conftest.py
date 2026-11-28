@@ -163,6 +163,7 @@ from app.core._event_bus import event_bus
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import QuotaProvider, contribution_registry
 from app.core.limiter import limiter
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.database import Base, dispatch_committed_events, get_async_db, get_db
 from app.main import app
 from app.models.ai_usage_log import (
@@ -179,7 +180,7 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.items._date_meta import merge_legacy_date_into_meta
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests import _db_hygiene as hygiene
 
 # ``create_all`` builds the tables and nothing else. The other objects the
@@ -1013,17 +1014,21 @@ def test_stock_take(
 
 
 @pytest.fixture
+def h(db_session: Session) -> ModuleTestHelper:
+    """The organization, user and storage builder the module tests share."""
+    return ModuleTestHelper(db_session)
+
+
+@pytest.fixture
 def auth_headers(test_user: User) -> dict:
     """Returns authorization headers with JWT token."""
-    access_token = create_access_token(data={'sub': str(test_user.id)})
-    return {'Authorization': f'Bearer {access_token}'}
+    return auth_headers_for(test_user)
 
 
 @pytest.fixture
 def auth_headers_user2(test_user2: User) -> dict:
     """Returns authorization headers for second user."""
-    access_token = create_access_token(data={'sub': str(test_user2.id)})
-    return {'Authorization': f'Bearer {access_token}'}
+    return auth_headers_for(test_user2)
 
 
 @pytest.fixture

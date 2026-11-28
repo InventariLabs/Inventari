@@ -25,13 +25,13 @@ import pytest
 from sqlalchemy import JSON, String, Text, cast, func, select
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.database import Base
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.user import User
 from app.modules.warehouse.models import WmsPickLine, WmsPickSession
-from app.services.token_service import create_access_token
 from seed_demo_data import DEMO_RECIPES, SEED_PREFIX
 from seed_demo_showcase import DEMO_ORGANIZATION_NAME, dress_for_visitors
 from tests.integration._demo_world import ids, seeded_organization
@@ -44,12 +44,6 @@ def dressed(demo_world) -> tuple[uuid.UUID, uuid.UUID]:
     """A demo organization seeded and dressed, as the demo reset leaves it."""
     payload = demo_world('org-60-dressed', seeded_organization(items=60, dress=True))
     return ids(payload)
-
-
-def _as(admin_id: uuid.UUID) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(admin_id)})}'
-    }
 
 
 def _rows(body: Any) -> list[dict]:
@@ -121,7 +115,7 @@ class TestNoModuleOpensOnItsEmptyState:
         response = client.get(
             '/api/v1/approvals/requests',
             params={'status': 'PENDING,IN_PROGRESS'},
-            headers=_as(admin_id),
+            headers=auth_headers_for(admin_id),
         )
         assert response.status_code == 200, response.text
         waiting = [row for row in _rows(response.json()) if row['viewer_can_decide']]
@@ -132,7 +126,7 @@ class TestNoModuleOpensOnItsEmptyState:
     ) -> None:
         """The visitor is the only person who can sign in, and the one asking."""
         org_id, admin_id = dressed
-        headers = _as(admin_id)
+        headers = auth_headers_for(admin_id)
         supplier = db_session.scalar(
             select(Partner).where(
                 Partner.organization_id == org_id, Partner.type == 'SUPPLIER'
@@ -165,14 +159,16 @@ class TestNoModuleOpensOnItsEmptyState:
         self, client, dressed
     ) -> None:
         _org_id, admin_id = dressed
-        response = client.get('/api/v1/equipment/campaigns', headers=_as(admin_id))
+        response = client.get(
+            '/api/v1/equipment/campaigns', headers=auth_headers_for(admin_id)
+        )
         assert response.status_code == 200, response.text
         active = [row for row in _rows(response.json()) if row['status'] == 'ACTIVE']
         assert active, 'no attestation campaign is running'
 
     def test_labels_are_printed_and_some_are_on_assets(self, client, dressed) -> None:
         _org_id, admin_id = dressed
-        response = client.get('/api/v1/labels/pool', headers=_as(admin_id))
+        response = client.get('/api/v1/labels/pool', headers=auth_headers_for(admin_id))
         assert response.status_code == 200, response.text
         labels = _rows(response.json())
         assert labels, 'the label pool is empty'
@@ -184,7 +180,7 @@ class TestNoModuleOpensOnItsEmptyState:
     ) -> None:
         """Six labels on six "APC Smart-UPS 3000VA" read as one row copied."""
         _org_id, admin_id = dressed
-        response = client.get('/api/v1/labels/pool', headers=_as(admin_id))
+        response = client.get('/api/v1/labels/pool', headers=auth_headers_for(admin_id))
         assert response.status_code == 200, response.text
         named = [
             label['assigned_item_name']
@@ -198,7 +194,9 @@ class TestNoModuleOpensOnItsEmptyState:
 
     def test_receipts_have_putaway_rules_to_follow(self, client, dressed) -> None:
         _org_id, admin_id = dressed
-        response = client.get('/api/v1/warehouse/putaway-rules', headers=_as(admin_id))
+        response = client.get(
+            '/api/v1/warehouse/putaway-rules', headers=auth_headers_for(admin_id)
+        )
         assert response.status_code == 200, response.text
         rules = _rows(response.json())
         assert rules, 'no putaway rule'
@@ -209,12 +207,13 @@ class TestNoModuleOpensOnItsEmptyState:
         to suggest — the half of it worth showing."""
         _org_id, admin_id = dressed
         response = client.get(
-            '/api/v1/purchase-orders/reorder-rules', headers=_as(admin_id)
+            '/api/v1/purchase-orders/reorder-rules', headers=auth_headers_for(admin_id)
         )
         assert response.status_code == 200, response.text
         assert _rows(response.json()), 'no reorder rule'
         alerts = client.get(
-            '/api/v1/purchase-orders/replenishment/alerts', headers=_as(admin_id)
+            '/api/v1/purchase-orders/replenishment/alerts',
+            headers=auth_headers_for(admin_id),
         )
         assert alerts.status_code == 200, alerts.text
         assert _rows(alerts.json()), 'no product is below its reorder point'
@@ -234,14 +233,16 @@ class TestNoModuleOpensOnItsEmptyState:
         for partner_id in suppliers:
             response = client.get(
                 f'/api/v1/purchase-orders/pricelist/by-partner/{partner_id}',
-                headers=_as(admin_id),
+                headers=auth_headers_for(admin_id),
             )
             assert response.status_code == 200, response.text
             assert _rows(response.json()), f'supplier {partner_id} has no prices'
 
     def test_the_administrator_has_assets_of_their_own(self, client, dressed) -> None:
         _org_id, admin_id = dressed
-        response = client.get('/api/v1/equipment/my-assets', headers=_as(admin_id))
+        response = client.get(
+            '/api/v1/equipment/my-assets', headers=auth_headers_for(admin_id)
+        )
         assert response.status_code == 200, response.text
         assert _rows(response.json()), '"My assets" is empty for the administrator'
 
@@ -259,7 +260,8 @@ class TestNoModuleOpensOnItsEmptyState:
         backwards = []
         for item_id in assets:
             response = client.get(
-                f'/api/v1/equipment/assets/{item_id}/timeline', headers=_as(admin_id)
+                f'/api/v1/equipment/assets/{item_id}/timeline',
+                headers=auth_headers_for(admin_id),
             )
             assert response.status_code == 200, response.text
             events = response.json()['events']
@@ -325,11 +327,13 @@ class TestTheMealPlanCountsWhatItServes:
         seed's protein and carbs sat under keys nothing reads, so every row
         was dashes."""
         _org_id, admin_id = dressed
-        plans = client.get('/api/v1/recipes/meal-plans', headers=_as(admin_id))
+        plans = client.get(
+            '/api/v1/recipes/meal-plans', headers=auth_headers_for(admin_id)
+        )
         assert plans.status_code == 200, plans.text
         plan_id = _rows(plans.json())[0]['id']
         plan = client.get(
-            f'/api/v1/recipes/meal-plans/{plan_id}', headers=_as(admin_id)
+            f'/api/v1/recipes/meal-plans/{plan_id}', headers=auth_headers_for(admin_id)
         )
         assert plan.status_code == 200, plan.text
         body = plan.json()
@@ -350,7 +354,7 @@ class TestTheKitchenHasPictures:
         """The grey "Add photo" band was the largest thing on a recipe."""
         _org_id, admin_id = dressed
         response = client.get(
-            '/api/v1/recipes', params={'limit': 100}, headers=_as(admin_id)
+            '/api/v1/recipes', params={'limit': 100}, headers=auth_headers_for(admin_id)
         )
         assert response.status_code == 200, response.text
         recipes = _rows(response.json())
@@ -364,12 +368,14 @@ class TestTheKitchenHasPictures:
         _org_id, admin_id = dressed
         recipes = _rows(
             client.get(
-                '/api/v1/recipes', params={'limit': 100}, headers=_as(admin_id)
+                '/api/v1/recipes',
+                params={'limit': 100},
+                headers=auth_headers_for(admin_id),
             ).json()
         )
         url = recipes[0]['image_url']
         assert not url.startswith('http'), f'a photo hotlinked from {url}'
-        image = client.get(url, headers=_as(admin_id))
+        image = client.get(url, headers=auth_headers_for(admin_id))
         assert image.status_code == 200, url
         assert image.headers['content-type'].startswith('image/')
 
@@ -393,12 +399,16 @@ class TestTheRecipesShowTheirAllergens:
         """The allergens each recipe's own page shows, by recipe name."""
         listed = _rows(
             client.get(
-                '/api/v1/recipes', params={'limit': 100}, headers=_as(admin_id)
+                '/api/v1/recipes',
+                params={'limit': 100},
+                headers=auth_headers_for(admin_id),
             ).json()
         )
         shown = {}
         for row in listed:
-            page = client.get(f'/api/v1/recipes/{row["id"]}', headers=_as(admin_id))
+            page = client.get(
+                f'/api/v1/recipes/{row["id"]}', headers=auth_headers_for(admin_id)
+            )
             assert page.status_code == 200, page.text
             shown[row['name']] = set(page.json()['allergens'])
         return shown
@@ -440,7 +450,7 @@ class TestTheRecipesScaleWithServings:
         response = client.get(
             f'/api/v1/recipes/{recipe_id}/availability',
             params={'servings': servings},
-            headers=_as(admin_id),
+            headers=auth_headers_for(admin_id),
         )
         assert response.status_code == 200, response.text
         return {line['name']: line for line in response.json()['ingredients']}
@@ -449,7 +459,9 @@ class TestTheRecipesScaleWithServings:
     def _recipes(client, admin_id):
         rows = _rows(
             client.get(
-                '/api/v1/recipes', params={'limit': 100}, headers=_as(admin_id)
+                '/api/v1/recipes',
+                params={'limit': 100},
+                headers=auth_headers_for(admin_id),
             ).json()
         )
         return {row['name']: row['id'] for row in rows}
@@ -544,10 +556,11 @@ class TestTheRecipesScaleWithServings:
         off = {}
         for name, *_rest in DEMO_RECIPES:
             nutrition = client.get(
-                f'/api/v1/recipes/{ids[name]}/nutrition', headers=_as(admin_id)
+                f'/api/v1/recipes/{ids[name]}/nutrition',
+                headers=auth_headers_for(admin_id),
             ).json()
             cost = client.get(
-                f'/api/v1/recipes/{ids[name]}/cost', headers=_as(admin_id)
+                f'/api/v1/recipes/{ids[name]}/cost', headers=auth_headers_for(admin_id)
             ).json()
             kcal = nutrition['per_serving']['calories_kcal']
             # The price is read from stock, and this fixture stocks a random

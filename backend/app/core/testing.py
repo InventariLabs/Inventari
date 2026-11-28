@@ -44,6 +44,21 @@ def seed_org_storage_types(db: Session, organization_id: Any) -> None:
     db.flush()
 
 
+def bearer(token: str) -> dict[str, str]:
+    """The ``Authorization`` header that carries *token*."""
+    return {'Authorization': f'Bearer {token}'}
+
+
+def auth_headers_for(user: User | uuid.UUID) -> dict[str, str]:
+    """Headers that sign a request in as *user*, given as a row or as its id.
+
+    The id form is for a row another check has expired: reading ``user.id``
+    from it would load it again.
+    """
+    user_id = user if isinstance(user, uuid.UUID) else user.id
+    return bearer(create_access_token(data={'sub': str(user_id)}))
+
+
 class ModuleTestHelper:
     def __init__(self, db: Session):
         self.db = db
@@ -146,8 +161,7 @@ class ModuleTestHelper:
         self.db.commit()
 
     def get_auth_headers(self, user: User) -> dict[str, str]:
-        access_token = create_access_token(data={'sub': str(user.id)})
-        return {'Authorization': f'Bearer {access_token}'}
+        return auth_headers_for(user)
 
     def create_storage_type(
         self,

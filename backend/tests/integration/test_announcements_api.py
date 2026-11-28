@@ -5,17 +5,11 @@ import pytest
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.announcement import Announcement
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -116,7 +110,7 @@ class TestAnnouncementsAPI:
         """The installation owner can create an announcement via JSON body."""
         response = await real_async_client.post(
             '/api/v1/announcements',
-            headers=_auth(ann_superuser),
+            headers=auth_headers_for(ann_superuser),
             json={
                 'title': 'Maintenance',
                 'content': 'System update tonight',
@@ -133,7 +127,7 @@ class TestAnnouncementsAPI:
         """Regular user cannot create announcement."""
         response = await real_async_client.post(
             '/api/v1/announcements',
-            headers=_auth(ann_user),
+            headers=auth_headers_for(ann_user),
             json={'title': 'Hack', 'content': 'Hack content'},
         )
 
@@ -157,7 +151,7 @@ class TestAnnouncementsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/announcements/active', headers=_auth(ann_user)
+            '/api/v1/announcements/active', headers=auth_headers_for(ann_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -176,7 +170,7 @@ class TestAnnouncementsAPI:
         """
         response = await real_async_client.post(
             '/api/v1/announcements',
-            headers=_auth(ann_admin),
+            headers=auth_headers_for(ann_admin),
             json={
                 'title': 'Cross-tenant leak',
                 'content': 'Visible to strangers',
@@ -186,7 +180,7 @@ class TestAnnouncementsAPI:
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
         response = await real_async_client.get(
-            '/api/v1/announcements/active', headers=_auth(other_org_user)
+            '/api/v1/announcements/active', headers=auth_headers_for(other_org_user)
         )
         assert response.status_code == status.HTTP_200_OK
         assert not any(
@@ -208,12 +202,13 @@ class TestAnnouncementsAPI:
         await real_async_db_session.refresh(announcement)
 
         response = await real_async_client.get(
-            '/api/v1/announcements', headers=_auth(ann_admin)
+            '/api/v1/announcements', headers=auth_headers_for(ann_admin)
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
         response = await real_async_client.delete(
-            f'/api/v1/announcements/{announcement.id}', headers=_auth(ann_admin)
+            f'/api/v1/announcements/{announcement.id}',
+            headers=auth_headers_for(ann_admin),
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -225,7 +220,7 @@ class TestAnnouncementsAPI:
         """
         response = await real_async_client.post(
             '/api/v1/announcements',
-            headers=_auth(ann_superuser),
+            headers=auth_headers_for(ann_superuser),
             json={
                 'title': 'Scheduled downtime',
                 'content': 'Saturday 02:00 UTC',
@@ -235,7 +230,7 @@ class TestAnnouncementsAPI:
         assert response.status_code == status.HTTP_201_CREATED
 
         response = await real_async_client.get(
-            '/api/v1/announcements/active', headers=_auth(other_org_user)
+            '/api/v1/announcements/active', headers=auth_headers_for(other_org_user)
         )
         assert response.status_code == status.HTTP_200_OK
         assert any(a['title'] == 'Scheduled downtime' for a in response.json()['items'])

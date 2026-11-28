@@ -16,18 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.scan_registry import scan_registry
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.warehouse._document_scan_provider import DocumentScanProvider
 from app.modules.warehouse.models import Document, DocumentStatus
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _ctx(user: User) -> UserContextDTO:
@@ -378,7 +372,7 @@ class TestDocumentScanThroughRegistry:
         user = await _make_user(db, org)
 
         response = await real_async_client.get(
-            '/api/v1/labels/scan/ZZZ-NOT-LABEL', headers=_auth(user)
+            '/api/v1/labels/scan/ZZZ-NOT-LABEL', headers=auth_headers_for(user)
         )
 
         assert response.status_code == 404
@@ -400,7 +394,7 @@ class TestDocumentScanThroughRegistry:
         user = await _make_user(db, org)
 
         response = await real_async_client.get(
-            '/api/v1/labels/scan/STM-NOTFOUND', headers=_auth(user)
+            '/api/v1/labels/scan/STM-NOTFOUND', headers=auth_headers_for(user)
         )
 
         assert response.status_code == 404

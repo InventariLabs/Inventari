@@ -14,10 +14,10 @@ from fastapi import status
 from sqlalchemy import select
 
 from app.core import cache as cache_module
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 from tests.integration._fake_redis import FakeRedis
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -63,9 +63,7 @@ async def test_toggle_clears_the_caches_after_the_commit(
 
     response = await real_async_client.post(
         '/api/v1/modules/toggle',
-        headers={
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-        },
+        headers=auth_headers_for(user),
         json={'module_name': 'vision', 'enabled': True},
     )
 

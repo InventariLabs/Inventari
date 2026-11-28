@@ -30,7 +30,6 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.label_pool import LabelPool
@@ -43,11 +42,6 @@ pytestmark = pytest.mark.integration
 _MODULES = ['core', 'items', 'locations', 'categories', 'equipment', 'warehouse']
 
 _PNG_MAGIC = b'\x89PNG'
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

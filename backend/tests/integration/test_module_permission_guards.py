@@ -14,7 +14,6 @@ twice and the contract not at all.
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -33,11 +32,6 @@ GUARDED = {
     'shopping_lists': ('/api/v1/shopping-lists', '/api/v1/shopping-lists', {}),
     'stock_takes': ('/api/v1/stock-takes', '/api/v1/stock-takes', {}),
 }
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 def _org(h: ModuleTestHelper, module: str) -> Organization:

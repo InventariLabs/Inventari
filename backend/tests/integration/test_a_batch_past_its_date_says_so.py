@@ -24,14 +24,13 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
 
@@ -46,12 +45,6 @@ def _last_month() -> date:
 
 def _next_month() -> date:
     return _today() + timedelta(days=30)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Dated:
@@ -137,7 +130,7 @@ class TestTheDateIsRead:
         self, real_async_client: AsyncClient, dated: _Dated
     ) -> None:
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{dated.stale.id}', headers=_auth(dated.user)
+            f'/api/v1/stock-lots/{dated.stale.id}', headers=auth_headers_for(dated.user)
         )
 
         assert detail.status_code == status.HTTP_200_OK
@@ -147,7 +140,7 @@ class TestTheDateIsRead:
         self, real_async_client: AsyncClient, dated: _Dated
     ) -> None:
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{dated.fresh.id}', headers=_auth(dated.user)
+            f'/api/v1/stock-lots/{dated.fresh.id}', headers=auth_headers_for(dated.user)
         )
 
         assert detail.json()['status'] == LotStatus.ACTIVE
@@ -157,7 +150,7 @@ class TestTheDateIsRead:
     ) -> None:
         detail = await real_async_client.get(
             f'/api/v1/stock-lots/{dated.recalled_and_stale.id}',
-            headers=_auth(dated.user),
+            headers=auth_headers_for(dated.user),
         )
 
         # "Recalled" answers a question "expired" does not, and somebody
@@ -170,7 +163,7 @@ class TestTheDateIsRead:
         listing = await real_async_client.get(
             '/api/v1/stock-lots',
             params={'status': LotStatus.EXPIRED},
-            headers=_auth(dated.user),
+            headers=auth_headers_for(dated.user),
         )
 
         body = listing.json()
@@ -183,7 +176,7 @@ class TestTheDateIsRead:
         listing = await real_async_client.get(
             '/api/v1/stock-lots',
             params={'status': LotStatus.ACTIVE},
-            headers=_auth(dated.user),
+            headers=auth_headers_for(dated.user),
         )
 
         assert [row['name'] for row in listing.json()['items']] == ['L-FRESH']
@@ -197,7 +190,7 @@ class TestTheShelfAgrees:
             await real_async_client.get(
                 '/api/v1/stock-quants',
                 params={'lot_id': str(dated.stale.id)},
-                headers=_auth(dated.user),
+                headers=auth_headers_for(dated.user),
             )
         ).json()['items']
 
@@ -212,7 +205,7 @@ class TestTheShelfAgrees:
             await real_async_client.get(
                 '/api/v1/stock-quants',
                 params={'lot_id': str(dated.fresh.id)},
-                headers=_auth(dated.user),
+                headers=auth_headers_for(dated.user),
             )
         ).json()['items']
 

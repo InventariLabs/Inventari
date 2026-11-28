@@ -15,18 +15,12 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookEndpoint
-from app.services.token_service import create_access_token
 
 URL = '/api/v1/modules/{name}/enable-preview'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _org_with_endpoints(
@@ -70,7 +64,7 @@ class TestWhatASwitchOnWouldResume:
         _, admin = await _org_with_endpoints(real_async_db_session, active=2, paused=1)
 
         response = await real_async_client.get(
-            URL.format(name='webhooks'), headers=_auth(admin)
+            URL.format(name='webhooks'), headers=auth_headers_for(admin)
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -82,7 +76,7 @@ class TestWhatASwitchOnWouldResume:
         _, admin = await _org_with_endpoints(real_async_db_session, active=2, paused=0)
 
         response = await real_async_client.get(
-            URL.format(name='warehouse'), headers=_auth(admin)
+            URL.format(name='warehouse'), headers=auth_headers_for(admin)
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -94,7 +88,7 @@ class TestWhatASwitchOnWouldResume:
         _, admin = await _org_with_endpoints(real_async_db_session, active=0, paused=0)
 
         response = await real_async_client.get(
-            URL.format(name='no_such_module'), headers=_auth(admin)
+            URL.format(name='no_such_module'), headers=auth_headers_for(admin)
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -115,7 +109,7 @@ class TestWhatASwitchOnWouldResume:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            URL.format(name='webhooks'), headers=_auth(member)
+            URL.format(name='webhooks'), headers=auth_headers_for(member)
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN

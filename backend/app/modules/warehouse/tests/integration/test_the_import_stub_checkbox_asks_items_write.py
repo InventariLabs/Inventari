@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -51,10 +51,6 @@ def items_writer_user(h: ModuleTestHelper, doc_org: Organization) -> User:
         user, ['warehouse:read', 'warehouse:write', 'items:read', 'items:write']
     )
     return user
-
-
-def _headers(h: ModuleTestHelper, user: User) -> dict[str, str]:
-    return h.get_auth_headers(user)
 
 
 def _create_draft(
@@ -105,7 +101,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
     ) -> None:
         doc_id = _create_draft(
             client,
-            _headers(h, docstubs_user),
+            auth_headers_for(docstubs_user),
             doc_partner.id,
             doc_target_location.id,
             seed_template.id,
@@ -120,7 +116,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
                 'mapping_json': json.dumps(MAPPING),
                 'create_stubs_for_unmatched': 'true',
             },
-            headers=_headers(h, docstubs_user),
+            headers=auth_headers_for(docstubs_user),
         )
 
         assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
@@ -143,7 +139,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
     ) -> None:
         doc_id = _create_draft(
             client,
-            _headers(h, docstubs_user),
+            auth_headers_for(docstubs_user),
             doc_partner.id,
             doc_target_location.id,
             seed_template.id,
@@ -157,7 +153,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
                 'mapping_json': MAPPING,
                 'create_stubs_for_unmatched': True,
             },
-            headers=_headers(h, docstubs_user),
+            headers=auth_headers_for(docstubs_user),
         )
 
         assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
@@ -181,7 +177,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
         """The default path keeps working: the line imports as unmatched."""
         doc_id = _create_draft(
             client,
-            _headers(h, docstubs_user),
+            auth_headers_for(docstubs_user),
             doc_partner.id,
             doc_target_location.id,
             seed_template.id,
@@ -194,7 +190,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
                 'text': f'name\tbarcode\nNiedopasowany {uuid4().hex[:6]}\t333333333',
                 'mapping_json': MAPPING,
             },
-            headers=_headers(h, docstubs_user),
+            headers=auth_headers_for(docstubs_user),
         )
 
         assert resp.status_code == status.HTTP_200_OK, resp.text
@@ -220,7 +216,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
     ) -> None:
         doc_id = _create_draft(
             client,
-            _headers(h, items_writer_user),
+            auth_headers_for(items_writer_user),
             doc_partner.id,
             doc_target_location.id,
             seed_template.id,
@@ -234,7 +230,7 @@ class TestTheImportStubCheckboxAsksItemsWrite:
                 'mapping_json': MAPPING,
                 'create_stubs_for_unmatched': True,
             },
-            headers=_headers(h, items_writer_user),
+            headers=auth_headers_for(items_writer_user),
         )
 
         assert resp.status_code == status.HTTP_200_OK, resp.text

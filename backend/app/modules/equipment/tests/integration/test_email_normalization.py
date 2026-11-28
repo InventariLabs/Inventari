@@ -14,6 +14,7 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -27,13 +28,6 @@ from app.modules.equipment.my_assets_service import (
     get_my_assignment_history,
 )
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -164,7 +158,7 @@ class TestEmailNormalization:
     ) -> None:
         response = await real_async_client.post(
             '/api/v1/equipment/assignments',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json={
                 'item_id': str(eq_item.id),
                 'assigned_to_name': 'Anna Kowalska',
@@ -289,8 +283,12 @@ class TestEmailNormalization:
         mine = await get_my_active_assets(
             real_async_db_session, eq_org.id, eq_user.email
         )
-        asked_by_holder = await real_async_client.get(url, headers=_auth(eq_user))
-        asked_by_other = await real_async_client.get(url, headers=_auth(other))
+        asked_by_holder = await real_async_client.get(
+            url, headers=auth_headers_for(eq_user)
+        )
+        asked_by_other = await real_async_client.get(
+            url, headers=auth_headers_for(other)
+        )
 
         assert [a['item_id'] for a in mine] == [eq_item.id]
         assert asked_by_holder.json()['items'][0]['held_by_viewer'] is True
