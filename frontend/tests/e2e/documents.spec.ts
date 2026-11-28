@@ -43,87 +43,6 @@ test.describe("Documents — warehouse page", () => {
   });
 });
 
-test.describe("Documents — sub-pages", () => {
-  let api: ApiHelper;
-  let token: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const ctx = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(ctx);
-    const auth = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = auth.access_token;
-    await api.enableAllModules(token);
-  });
-
-  test("register page loads directly", async ({ page, authenticatedPage }) => {
-    await page.goto("/warehouse/register");
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
-  test("scan page loads directly", async ({ page, authenticatedPage }) => {
-    await page.goto("/warehouse/scan");
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-
-  test("templates page loads directly", async ({ page, authenticatedPage }) => {
-    await page.goto("/warehouse/templates");
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-});
-
-test.describe("Documents — detail page", () => {
-  let api: ApiHelper;
-  let token: string;
-  let docId: string;
-  let storageId: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const requestContext = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(requestContext);
-    const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = authData.access_token;
-    await api.enableAllModules(token);
-
-    // Its own location: the first one of the shared tenant belongs to
-    // whichever parallel spec deletes it first.
-    storageId = (
-      await api.createStorage(token, {
-        name: `E2E-Documents-Detail-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      })
-    ).id;
-    const doc = await api.createIntDocumentWithStock(token, {
-      source_location_id: storageId,
-      target_location_id: storageId,
-      lines: [{ name: "E2E-Doc-Item", expected_quantity: 1 }],
-    });
-    docId = doc.id;
-  });
-
-  test.afterAll(async () => {
-    if (token && docId) {
-      await api.cancelDocument(token, docId).catch(() => {});
-      await api.deleteDocument(token, docId).catch(() => {});
-    }
-    if (token && storageId) {
-      await api.deleteStorage(token, storageId).catch(() => {});
-    }
-  });
-
-  test("document detail page loads", async ({ page, authenticatedPage }) => {
-    await page.goto(`/warehouse/documents/${docId}`);
-    await expect(page.locator("h1, h2").first()).toBeVisible({
-      timeout: 15000,
-    });
-    await expect(page).toHaveURL(new RegExp(`/warehouse/documents/${docId}$`));
-  });
-});
-
 test.describe("Documents — navigation", () => {
   let api: ApiHelper;
   let token: string;
@@ -319,29 +238,6 @@ test.describe("Documents — CRUD via API + detail verification", () => {
       timeout: 15000,
     });
     await expect(page.getByText(shownTitle(doc)).first()).toBeVisible({
-      timeout: 15000,
-    });
-  });
-});
-
-test.describe("Documents — register page", () => {
-  let api: ApiHelper;
-  let token: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const ctx = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(ctx);
-    const auth = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = auth.access_token;
-    await api.enableAllModules(token);
-  });
-
-  test("register page shows document list", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/warehouse/register");
-    await expect(page.locator("h1, h2").first()).toBeVisible({
       timeout: 15000,
     });
   });

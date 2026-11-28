@@ -193,6 +193,11 @@ test.describe("Purchase Orders — detail & linked receipts", () => {
     await page.goto(`/purchase-orders/${poId}/linked-receipts`);
     await loaded;
 
-    await expect(page.locator("h1").first()).toBeVisible({ timeout: 15000 });
+    // The order read back: its number, its one line, and no receipt yet.
+    await expect(
+      page.getByRole("heading", { name: `Linked receipts — ${poNumber}` }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("No receipts created yet")).toBeVisible();
+    await expect(page.getByText("E2E Detail Item").first()).toBeVisible();
   });
 });

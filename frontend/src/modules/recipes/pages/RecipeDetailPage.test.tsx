@@ -628,6 +628,21 @@ describe("RecipeDetailPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Recipe not found")).not.toBeInTheDocument();
   });
+
+  it("answers an address that is no recipe id with not found, asking nothing", async () => {
+    // /recipes/<word> would reach the API's collection routes under that word.
+    const asked = vi.fn();
+    server.use(
+      http.get("*/api/v1/recipes/:id", ({ params }) => {
+        asked(params.id);
+        return HttpResponse.json({ detail: "Not found" }, { status: 404 });
+      }),
+    );
+    render(<RecipeDetailPage />, { wrapper: createWrapper("not-a-uuid") });
+
+    expect(await screen.findByText("Recipe not found")).toBeInTheDocument();
+    expect(asked).not.toHaveBeenCalled();
+  });
 });
 
 /**

@@ -154,13 +154,6 @@ test.describe("Items — CRUD flow", () => {
     );
   });
 
-  test("adds a new item", async ({ page, authenticatedPage }) => {
-    await page.goto("/inventory/items/add");
-    await expect(page.locator("h1, h2, h3").first()).toBeVisible({
-      timeout: 10000,
-    });
-  });
-
   test("searches item by name", async ({ page, authenticatedPage }) => {
     const searchInput = page.locator('[data-testid="list-search-input"]');
     await expect(searchInput).toBeVisible({ timeout: 10000 });

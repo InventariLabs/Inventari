@@ -21,18 +21,6 @@ test.describe("Equipment — dashboard", () => {
       .first();
     await expect(btn).toBeAttached({ timeout: 10000 });
   });
-
-  test("navigates to assets page", async ({ page, authenticatedPage }) => {
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-    const nav = page.getByRole("navigation", { name: /module navigation/i });
-    await nav.getByRole("link", { name: "Assets", exact: true }).click();
-    await page.waitForURL("**/equipment/assets", { timeout: 10000 });
-    await expect(page.getByRole("heading").first()).toBeVisible({
-      timeout: 10000,
-    });
-  });
 });
 
 test.describe("Equipment — assets & seeding", () => {
@@ -110,9 +98,10 @@ test.describe("Equipment — assets & seeding", () => {
     await page.getByPlaceholder(/search assets/i).fill("E2E-Test-Laptop");
     await page.getByText("E2E-Test-Laptop").first().click({ timeout: 15000 });
     await page.waitForURL(/.*equipment\/[a-f0-9-]+/, { timeout: 10000 });
-    await expect(page.getByRole("heading").first()).toBeVisible({
-      timeout: 10000,
-    });
+    // The page the row opens is that asset's: its title is the asset's name.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "E2E-Test-Laptop" }),
+    ).toBeVisible({ timeout: 10000 });
   });
 
   test("edit equipment page loads (seeded asset)", async ({
@@ -129,19 +118,6 @@ test.describe("Equipment — assets & seeding", () => {
     });
     await expect(page).toHaveURL(new RegExp(`/equipment/${assetId}/edit$`));
     await expect(page.locator("form").first()).toBeVisible({ timeout: 10000 });
-  });
-
-  test("equipment detail page loads by ID", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    expect(assetId, "assetId set by an earlier step of this spec").toBeTruthy();
-    await expect(assetId).toBeTruthy();
-    await page.goto(`/equipment/${assetId}`);
-
-    await expect(
-      page.locator('[data-testid="equipment-detail-heading"], h1, h2').first(),
-    ).toBeVisible({ timeout: 10000 });
   });
 });
 

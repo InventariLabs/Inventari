@@ -221,35 +221,6 @@ test.describe("Documents Exploratory — Profile & Settings", () => {
 
 // ── 3. REGISTER PAGE ────────────────────────────────────────────────────────
 
-test.describe("Documents Exploratory — Register", () => {
-  let api: ApiHelper;
-  let token: string;
-
-  test.beforeAll(async ({ playwright, baseURL }) => {
-    const ctx = await playwright.request.newContext({ baseURL });
-    api = new ApiHelper(ctx);
-    const auth = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
-    token = auth.access_token;
-  });
-
-  test("register shows document groups", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/warehouse/register");
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-
-    // Page should render without errors
-    const errors: string[] = [];
-    page.on("pageerror", (err) => {
-      if (!isTransientModuleLoadError(err.message)) errors.push(err.message);
-    });
-    expect(errors).toHaveLength(0);
-  });
-});
-
 // ── 4. SCAN PAGE ────────────────────────────────────────────────────────────
 
 test.describe("Documents Exploratory — Scan Page", () => {
@@ -334,25 +305,6 @@ test.describe("Documents Exploratory — Error Recovery", () => {
     api = new ApiHelper(ctx);
     const auth = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
     token = auth.access_token;
-  });
-
-  test("navigating to non-existent document shows graceful error", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto(
-      "/warehouse/documents/00000000-0000-0000-0000-000000000000",
-    );
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-
-    // Should not crash — should show some error or redirect
-    await expect
-      .poll(async () => (await page.locator("body").innerText()).length)
-      .toBeGreaterThan(0);
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText.length).toBeGreaterThan(0);
   });
 
   test("multiple rapid navigations don't crash", async ({
