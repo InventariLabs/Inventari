@@ -378,7 +378,7 @@ async def generate_shopping_list_async(  # noqa: C901, PLR0915 - existing comple
                 Decimal(str(ing.quantity)) * multiplier, ing_uom
             )
             # Aggregate on the product the ingredient resolves to, so two
-            # recipes wording the same goods differently buy it once — but
+            # recipes wording the same goods differently share one line — but
             # only within one measure. "500 g" and "2 pcs" of a product are
             # two lines on the list; added together they would be a number in no
             # unit at all, which is what a shopper cannot act on.

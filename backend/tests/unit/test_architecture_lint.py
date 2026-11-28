@@ -707,10 +707,9 @@ def test_sync_async_module_level_pair_is_flagged(tmp_path):
 def test_sync_async_methods_in_separate_classes_not_flagged(tmp_path):
     """Parallel sync/async wrapper classes mirroring method names are allowed.
 
-    Regression guard for the scoped_session pattern: ``ModuleScopedSession``
-    (sync) and ``AsyncModuleScopedSession`` (async) intentionally expose the
-    same method names. The old ``ast.walk``-based check flattened every class
-    and falsely flagged this legitimate mirrored API.
+    A sync wrapper class and its async twin intentionally expose the same
+    method names, so the check compares methods within one class; flattening
+    every class would flag this legitimate mirrored API.
     """
     (tmp_path / 'scoped.py').write_text(
         'class ModuleScopedSession:\n'

@@ -1,4 +1,4 @@
-"""the pick line drops the quant it no longer has: wms_pick_lines.quant_id goes
+"""the pick line drops its dead quant column: wms_pick_lines.quant_id goes
 
 Revision ID: doc_pick_quant_gone01
 Revises: doc_pick_group01
@@ -7,9 +7,9 @@ Create Date: 2026-09-29
 The quant table is gone (core ``quantdrop01``, the one-number stock model
 in ADR-022). A picking line has named its group and its batch since
 ``doc_pick_group01`` — ``anchor_id`` and ``lot_id`` — and the scan matches on
-those or on a barcode; the quant row ``quant_id`` pointed at no longer
-exists, and the core migration's ``DROP TABLE ... CASCADE`` has already taken
-the foreign key off the column. What is left is a column nothing writes or
+those or on a barcode; no quant row is left for ``quant_id`` to point at, and
+the core migration's ``DROP TABLE ... CASCADE`` has already taken the foreign
+key off the column. What is left is a column nothing writes or
 reads, and it goes.
 
 Downgrade puts the column back, empty and without its foreign key: there is

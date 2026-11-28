@@ -621,7 +621,7 @@ async def _post_the_stock_of(
     )
 
     # The event rides the SAME transaction as the completion — a crash
-    # between commit and publish can no longer lose DOCUMENT_COMPLETED.
+    # between commit and publish cannot lose DOCUMENT_COMPLETED.
     await emit_transactional_safe(
         db,
         DocumentEvent.COMPLETED,

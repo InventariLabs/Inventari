@@ -146,7 +146,7 @@ async def execute_scan_async(
         )
     )
 
-    # Reject scan if the line's document is no longer CONFIRMED
+    # Reject scan if the line's document is not CONFIRMED
     # (completed/cancelled). The line's own document, not the session's
     # first: a session over several dispatches goes on after one of them
     # was completed, and its others are still to be picked.

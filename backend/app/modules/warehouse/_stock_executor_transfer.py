@@ -133,7 +133,7 @@ async def _split_record_for_partial_line(
 async def _refuse_a_record_that_left(
     db: AsyncSession, doc: Document, line: DocumentLine, item: Any
 ) -> None:
-    """Refuse a transfer whose record no longer stands on the shelf it leaves.
+    """Refuse a transfer whose record has left the shelf it takes from.
 
     The movement takes the goods off the shelf the line takes from — its pin
     when a zone named the document's source, else the document's source. When

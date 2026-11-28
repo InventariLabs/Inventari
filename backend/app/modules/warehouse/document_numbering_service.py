@@ -329,9 +329,10 @@ def is_temporary_number(number: str) -> bool:
     configured format at all.
 
     The only drafts carrying a number of the register are the ones
-    numbered before this rule existed, or written straight into the table
-    by a fixture: confirmation draws a number only for a document that
-    does not have one, so a document keeps the number it was given.
+    numbered outside confirmation: carried over in the data, or written
+    straight into the table by a fixture. Confirmation draws a number only
+    for a document that does not have one, so a document keeps the number it
+    was given.
     """
     return _TEMPORARY_NUMBER.fullmatch(number) is not None
 

@@ -864,7 +864,7 @@ async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
                 line.uom_id,
             )
         except ServiceRejectionError as refusal:
-            # A unit that no longer converts is this line's to correct, not a
+            # A unit that does not convert is this line's to correct, not a
             # reason the whole document cannot be read: the line carries the
             # sentence and has no plan.
             if refusal.key != 'uom_conversion_unavailable':

@@ -110,7 +110,7 @@ async def dispatch_event(
         # One scope per durability boundary. This one commits the PENDING
         # rows BEFORE any HTTP attempt: a crash/restart mid-delivery then
         # leaves a durable row the retry worker requeues — the first attempt
-        # is no longer fire-and-forget.
+        # is not fire-and-forget.
         async with session.begin():
             # Switched off means the outside world stops hearing — not that
             # the panel disappears while the sending carries on. The single

@@ -43,7 +43,7 @@ down_revision: str | None = 'doc_opening_stock01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-#: old code -> new code
+#: stored code -> neutral code
 FORWARD = {'PW': 'INTERNAL_IN', 'RW': 'INTERNAL_OUT'}
 BACKWARD = {new: old for old, new in FORWARD.items()}
 
