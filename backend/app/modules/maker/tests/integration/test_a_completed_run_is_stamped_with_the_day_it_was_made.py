@@ -191,9 +191,7 @@ def test_a_run_finished_in_portions_keeps_the_day_it_was_planned_for(
 
     # Fails without the change: finishing overwrote the planned day and left
     # no trace of it, so the run read as if it had been planned for today.
-    assert abs(date.fromisoformat(done['production_date']) - date.today()) <= (
-        timedelta(days=1)
-    )
+    assert done['production_date'] == date.today().isoformat()
     assert done['planned_for'] == planned.isoformat()
 
 
