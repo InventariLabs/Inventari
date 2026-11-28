@@ -30,6 +30,11 @@ scripts/dev2 make create-admin email="admin@example.com" password="Admin123" nam
 VITE_API_URL=http://127.0.0.1:5273 scripts/dev2 make test-e2e
 ```
 
+A failed test is retried, so every run ends with `Passed only on a retry: N`
+and the tests by name (`scripts/retried-tests-reporter.mjs`; on CI, in the job
+summary too). Do not pass `--reporter`: it replaces the config's reporters, that
+one included.
+
 `globalSetup.ts` then handles the rest per run: onboarding-if-needed, enabling
 all optional modules, English UI language, leftover-data cleanup, and baseline
 seed data (`E2E-Kitchen` storage, `E2E-Dairy` category, three items).
