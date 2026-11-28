@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import i18n from "@/i18n/config";
 import {
   draftProblem,
   draftTotals,
@@ -483,5 +484,50 @@ describe("receiveDraft", () => {
     expect(
       draftProblem([line({ quantity: "5", heldQuantity: "5" })], "loc-1"),
     ).toBeNull();
+  });
+});
+
+describe("numbers typed on the sheet", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  const sent = (draft: ReceiveDraftLine) =>
+    toDocumentCreate({
+      docType: "IN",
+      partnerId: null,
+      targetLocationId: "loc-1",
+      externalReference: "",
+      lines: [draft],
+      includePrices: true,
+    }).lines[0];
+
+  it("counts a decimal comma everywhere in a comma language", async () => {
+    await i18n.changeLanguage("pl");
+    const typed = line({
+      sourcePoLineId: "pol-1",
+      quantity: "40,5",
+      heldQuantity: "0,5",
+    });
+
+    expect(draftProblem([typed], "loc-1")).toBeNull();
+    expect(isHeld(typed)).toBe(true);
+    expect(draftTotals([typed]).quantity).toBe("40.5");
+    expect(shortDelivery([typed], [orderLine]).count).toBe(0);
+    expect(sent(typed)).toEqual(
+      expect.objectContaining({
+        expected_quantity: "40.5",
+        held_quantity: "0.5",
+      }),
+    );
+  });
+
+  it("leaves the comma that separates thousands alone", () => {
+    // In English "1,250" is a thousand and more: read as 1.25 it would post a
+    // wrong price without a word, so it goes as typed and the server refuses.
+    expect(sent(line({ unitPrice: "1,250" })).unit_price).toBe("1,250");
+    expect(draftProblem([line({ quantity: "1,250" })], "loc-1")).toEqual(
+      expect.objectContaining({ problem: "noQuantity" }),
+    );
   });
 });
