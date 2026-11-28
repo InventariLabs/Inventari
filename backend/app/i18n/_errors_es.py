@@ -1001,6 +1001,7 @@ ERRORS_ES: ErrorMessages = {
     'validation_decimal_whole_digits': 'Debe tener como máximo {whole_digits} dígitos antes de la coma decimal',
     'validation_decimal_max_digits': 'Debe tener como máximo {max_digits} dígitos en total',
     'validation_decimal_max_places': 'Debe tener como máximo {decimal_places} decimales',
+    'validation_decimal_max_places_one': 'Debe tener como máximo {decimal_places} decimal',
     'validation_boolean': 'Debe ser verdadero o falso',
     'validation_identifier': 'Debe ser un identificador válido',
     'validation_date': 'Debe ser una fecha válida',
