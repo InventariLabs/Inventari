@@ -311,7 +311,7 @@ class TestLabelsAPI:
         bound = await real_async_client.post(
             f'{url}/assign-item',
             params={'item_id': str(lbl_item.id)},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert bound.status_code == status.HTTP_200_OK, bound.text
         assert bound.json()['is_assigned'] is True
@@ -320,15 +320,17 @@ class TestLabelsAPI:
         again = await real_async_client.post(
             f'{url}/assign-item',
             params={'item_id': str(lbl_item.id)},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert again.status_code == status.HTTP_400_BAD_REQUEST, again.text
         assert again.json()['detail']['code'] == 'LABEL_ALREADY_ASSIGNED'
 
-        freed = await real_async_client.post(f'{url}/unassign', headers=_auth(lbl_user))
+        freed = await real_async_client.post(
+            f'{url}/unassign', headers=auth_headers_for(lbl_user)
+        )
         assert freed.status_code == status.HTTP_200_OK, freed.text
         scanned = await real_async_client.get(
-            '/api/v1/labels/scan/STM-BIND1', headers=_auth(lbl_user)
+            '/api/v1/labels/scan/STM-BIND1', headers=auth_headers_for(lbl_user)
         )
         assert scanned.json()['status'] == 'unassigned'
 
@@ -342,7 +344,7 @@ class TestLabelsAPI:
             response = await real_async_client.post(
                 f'/api/v1/labels/pool/STM-NOBODY/{path}',
                 params=params,
-                headers=_auth(lbl_user),
+                headers=auth_headers_for(lbl_user),
             )
             assert response.status_code == status.HTTP_404_NOT_FOUND, path
 
