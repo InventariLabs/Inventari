@@ -1789,7 +1789,10 @@ batch yields. The first BOM of a product becomes its **Default**.
   that has a BOM of its own it says how much is on the shelf; tick **Always make
   fresh** on it to make it every time instead of using that stock (see 12.2).
   **Process steps** describe the work, and each can say how many minutes it
-  takes (see *Labour from the steps* below).
+  takes (see *Labour from the steps* below). **Different quantities when a
+  run closes** decides what happens when a run of this BOM is closed with
+  other ingredient quantities than the BOM's: **Allowed**, **Allowed after a
+  warning** (the default) or **Refused — always the BOM's quantities**.
 - **Price of an ingredient with no stock and no quote** — an ingredient made an
   hour ago has no cost yet, so the formula would read as free. On its line,
   **Set price** takes a price per unit. The price belongs to the product, so
@@ -1827,8 +1830,8 @@ by** to **What goes in**. The lines start at one batch of the BOM; change each
 to what you used, in any unit that converts to the line's, and enter 0 for one
 you left out. The output is estimated as you type, **By weight** or **By the
 limiting ingredient** (the one there is least of), and the BOM remembers which.
-What you entered is what leaves stock, and coming out above the estimate is
-never refused. A closed run of this kind shows its yield beside the BOM's, with
+What you entered is what leaves stock, unless you correct it when the run
+closes, and coming out above the estimate is never refused. A closed run of this kind shows its yield beside the BOM's, with
 the loss in percent and in money. The BOM's page lists what recent such runs
 gave, and **Use the average** makes that average the BOM's own yield.
 
@@ -1853,12 +1856,21 @@ run says how much would be left of an ingredient after the runs planned before
 it. 12.5 describes the screen that shows all planned runs together.
 
 **Complete run** takes the materials off the shelves and puts the product into
-stock at the target location. You may enter the quantity actually produced; the
-materials used are the full planned amount (for a run sized by what goes in,
-what you entered). Unless the run was sized that way, a quantity above the plan
-is refused when **Allow overproduction** is off in the Production settings.
-The run's cost is what those exact materials cost when they came in (FIFO), plus the fixed costs, and the
-product enters stock at that cost per unit.
+stock at the target location. You may enter the quantity actually produced.
+Unless the run was sized by what goes in, a quantity above the plan is refused
+when **Allow overproduction** is off in the Production settings. Under
+**Ingredients used** every ingredient is filled in with what the run takes (for
+a run sized by what goes in, what you entered); change a line to what really
+went in — 6 kg of tomatoes where the BOM says 5 — and that is what leaves
+stock, and what the batches chosen below add up to. A changed line says by how
+much. When the BOM warns, the dialog lists every changed line with its amounts
+before the run closes and asks you to tick **Close the run with these
+quantities**; when it refuses, the quantities are shown without a field. The
+run's cost is what those exact materials cost when they came in (FIFO), plus
+the fixed costs, and the product enters stock at that cost per unit. On the
+finished run each ingredient's line shows what it used beside what the BOM
+would have taken for what came out, so the difference reads as a quantity
+effect. **Save as made** asks the same of a run you record afterwards.
 
 An ingredient that has a BOM of its own — the dough in the bread, a sauce in a
 dish — is taken from its own stock first, and only what the stock does not
@@ -1873,12 +1885,20 @@ progress**; the run shows in To do until it is finished. Under **Output so far**
 **Add portion** puts part of the output on the shelf with its own day and batch
 (bottling part of a vat), and the **Steps** of the BOM are ticked with the day
 each was done. **Finish run** takes the quantity the whole run made, portions
-included, and the day it closed; the run's cost is what the start took plus the
-fixed costs, divided by everything that came out; the cost the portions did not carry lands on what is put on the shelf at the finish, or on the portions already on the shelf when they hold the whole output. Portions made of ingredients that were never priced read as not yet valued until the finish, which puts the run's cost on them; they are not valued at what older bottles of the same product cost. A part of the cost whose bottles were sold before the run closed has nowhere to go; the run says under its cost how much of it is no longer in stock, and closes anyway. What a run in progress took is
+included, the day it closed, and under **Ingredients used** what each
+ingredient really went in at, starting at what the start took: more is taken
+from stock at the finish, less goes back to the batch it came from. The run's
+cost is what the materials it kept cost plus the fixed costs, divided by
+everything that came out; the cost the portions did not carry lands on what is put on the shelf at the finish, or on the portions already on the shelf when they hold the whole output. Portions made of ingredients that were never priced read as not yet valued until the finish, which puts the run's cost on them; they are not valued at what older bottles of the same product cost. A part of the cost whose bottles were sold before the run closed has nowhere to go; the run says under its cost how much of it is no longer in stock, and closes anyway. What a run in progress took is
 still counted in the stock value, so the warehouse does not look poorer while
 the batch matures. **Cancel run** on a run in progress gives the materials back
 to the batches they came from — unless it has already put portions on the
-shelf, in which case finish it instead.
+shelf, in which case finish it instead. **Undo run** on a finished run gives
+back what it really took.
+
+**Notes** on a run can be written while it runs and after it closes — the
+reading on day two, the jars that did not seal — with **Add a note** or **Edit
+notes** on its page. Each change is kept in the audit log and moves no stock.
 
 ![A production run in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
@@ -2028,6 +2048,30 @@ ingredients went to the shopping list and how many are to be made; an
 ingredient with neither a supplier nor a list is counted as left over. A product
 you make that falls below its reorder minimum is proposed as a production run
 in To do and in the reorder alerts, not as a purchase.
+
+### 12.6 One batch packed into jars of several sizes
+
+A pot of jam goes into 250 g jars and 500 g jars. Make it in two steps, so the
+stock, the batch and the cost of each size are right:
+
+1. **The bulk product.** Give the jam itself a product counted by the
+   kilogram — *Plum jam (bulk)* — and a BOM for it: the fruit, the sugar, and
+   a yield of what one pot gives, say 10 kg. Its run puts the kilograms that
+   came out on a shelf, under a batch of their own.
+2. **A packing BOM per size.** *Plum jam 250 g* takes 0.25 kg of the bulk
+   product, one 250 ml jar and one lid, and yields one jar; *Plum jam 500 g*
+   takes 0.5 kg, a 500 ml jar and a lid. Each size has its own price, label
+   and stock.
+
+Then pack: a run of *Plum jam 250 g* for twenty jars takes 5 kg of the bulk
+jam from its shelf — the packing run lists the bulk jam, not the fruit it was
+made of — and twenty jars and lids. If only 4.8 kg went into the jars, write
+4.8 under **Ingredients used**: 4.8 kg leaves the bulk stock and the jars cost
+what really went into them. A packing BOM often allows such differences
+(**Allowed** under *Different quantities when a run closes*), since the last
+spoonfuls never divide evenly. What is left of the bulk jam stays on its shelf
+for the next packing run, with the batch and best-before of the pot it came
+from.
 
 ---
 

@@ -479,11 +479,13 @@ class ValuationService:
         layer_id: UUID,
         amount: Decimal,
     ) -> tuple[Decimal, UUID | None]:
-        """Raise the cost of what is left of a receipt layer by its share of *amount*.
+        """Change the cost of what is left of a receipt layer by its share of *amount*.
 
         *amount* is for the whole receipt. The units already drained left at
         the cost they had; the units still there carry their share, spread on
-        the layer's per-unit cost. Answers what was placed (cents), zero when
+        the layer's per-unit cost. A negative *amount* is a cost found lower:
+        the units still there give up their share, never more than they carry.
+        Answers what was placed (cents, negative when taken off), zero when
         the layer is empty, was already revalued, or is not found in this
         organization, with the product the layer belongs to.
 
@@ -508,13 +510,17 @@ class ValuationService:
             or layer.revalued_at is not None
         ):
             return Decimal('0'), None
-        placed = quantise(amount * layer.remaining_qty / layer.quantity)
-        if placed <= 0:
-            return Decimal('0'), None
-        new_unit_cost = quantise(
-            layer.unit_cost + placed / layer.remaining_qty, COST_PLACES
+        placed = max(
+            quantise(amount * layer.remaining_qty / layer.quantity),
+            -quantise(layer.unit_cost * layer.remaining_qty),
         )
-        new_total_value = layer.total_value + placed
+        if placed == 0:
+            return Decimal('0'), None
+        new_unit_cost = max(
+            Decimal('0'),
+            quantise(layer.unit_cost + placed / layer.remaining_qty, COST_PLACES),
+        )
+        new_total_value = max(Decimal('0'), layer.total_value + placed)
         if abs(new_unit_cost) > UNIT_COST_MAX or abs(new_total_value) > TOTAL_VALUE_MAX:
             template = await _template_for_organization(
                 db, organization_id, layer.product_template_id

@@ -612,6 +612,41 @@ async def compute_shortage_list(
     )
 
 
+async def shortages_in_stock_units(
+    db: AsyncSession,
+    organization_id: UUID,
+    needs: dict[UUID, Decimal],
+    *,
+    location_id: UUID | None = None,
+) -> list[ShortageItem]:
+    """The shortages of *needs* already stated in each ingredient's stock unit.
+
+    What a person says a run really used is no formula line to explode: it is
+    a quantity of the product as its stock counts it, judged by the same
+    verdict as completion's own list.
+    """
+    if not needs:
+        return []
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, list(needs)
+    )
+    stocks = await _get_available_stock_batch(
+        db, organization_id, list(needs), location_id=location_id
+    )
+    return await _shortages_from_needs(
+        db,
+        organization_id,
+        needs=needs,
+        line_uom_ids={
+            child_id: templates[child_id].uom_id if child_id in templates else None
+            for child_id in needs
+        },
+        legacy_units=dict.fromkeys(needs),
+        stocks=stocks,
+        templates=templates,
+    )
+
+
 def _aggregate_needs(
     flat: list[tuple[UUID, Decimal, str, UUID | None]],
 ) -> tuple[dict[UUID, Decimal], dict[UUID, UUID | None], dict[UUID, str | None]]:

@@ -16,6 +16,10 @@ from ._schemas_bom import BoMLineRead
 ReferenceDirection = Literal['SAVINGS', 'MARGIN']
 AvailabilityCheckScope = Literal['GLOBAL', 'PER_LOCATION']
 CreateOnShortageStrategy = Literal['ALLOW', 'WARN', 'BLOCK']
+#: What closing a run with another quantity of an ingredient than the formula's
+#: does: taken as it stands, taken once the differences named are confirmed, or
+#: refused.
+ConsumptionRule = Literal['ALLOW', 'WARN', 'BLOCK']
 #: The fixed costs of a batch the recipe screen offers, names and badges. The
 #: set is closed: a kind the screen cannot name came back to it as a raw code.
 CostLineKind = Literal['LABOR', 'PACKAGING', 'OVERHEAD', 'OTHER']
@@ -60,6 +64,7 @@ class RecipeCreate(BaseModel):
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     is_default: bool = False
     source_recipe_id: UUID | None = None
+    consumption_rule: ConsumptionRule = 'WARN'
 
 
 class RecipeUpdate(BaseModel):
@@ -74,6 +79,7 @@ class RecipeUpdate(BaseModel):
     process_steps: list[ProcessStep | str] | None = None
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     is_default: bool | None = None
+    consumption_rule: ConsumptionRule | None = None
 
 
 class RecipeFromCulinaryCreate(BaseModel):
@@ -193,6 +199,7 @@ class RecipeRead(BaseModel):
     batch_yield_uom_id: UUID | None
     process_steps: list[ProcessStep] | None
     reference_price: Decimal | None
+    consumption_rule: ConsumptionRule = 'WARN'
 
     @field_validator('process_steps', mode='before')
     @classmethod
