@@ -101,11 +101,12 @@ The mark above (`meta_data.opened.at`, read through `app/core/open_package.py`) 
 what picking calls an opened pack, and the only thing: the FEFO order, the
 candidates' `opened` flag and the open-pack suggestion all read it. A record without
 the mark is sealed, whatever it weighs — a sealed bag lighter than the card's full
-pack is a smaller bag, not an open one. Recipe picking orders stock by date first and, on the same date,
-puts an open pack before a sealed one and only then the larger quantity. When a
-sealed pack expires EARLIER than the open one, the scan does not pick for the
-cook: the candidates list carries `opened` and `opened_at` beside their dates, the
-earlier date is the recommended one, and the cook chooses. Taking part of one unit
+pack is a smaller bag, not an open one. Recipe picking puts goods past their
+date last, and among the rest an open pack first, then the earliest date, then
+the oldest record and the larger quantity — the order Core's draw takes stock
+in. When a sealed pack expires EARLIER than the open one, the scan does not pick
+for the cook: the candidates list carries `opened` and `opened_at` beside their
+dates, the open pack is the recommended one, and the cook chooses. Taking part of one unit
 from a sealed record (`core_api.items.open_to_take_part_async`) opens it the same
 way Use partially does before the amount leaves, so the opening time is recorded
 and the sealed packs beside it stay sealed; a pick of only whole units opens
@@ -123,8 +124,15 @@ the **effective expiry**, the earlier of the two: `Item.effective_expiry_date`
 expiring-soon predicates (`services/items/expiry.py`), the overview and
 dashboard counts, the smart alerts, the shopping suggestions, the storage and
 FEFO listings, the scan sheet and cooking's FEFO order all read it. A record
-with no use-by is judged by its batch date alone, as before. The item response
+with no use-by is judged by its batch date alone. The item response
 carries `use_by_date` and `effective_expiry_date`.
+
+A pack opened now with no `use_by` in the request at all — cooking opening the
+pack it takes from, or a client that says nothing of a date — takes the
+organization's today plus the card's `opened_shelf_life_days`
+(`app/core/shelf_life.py`). `use_by: null` still means none, and a pack that
+was already open keeps what it has. Use partially on screen opens with that
+date filled in.
 
 ## Precision
 

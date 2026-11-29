@@ -181,6 +181,37 @@ async def test_fifo_takes_the_oldest_record_then_the_id(
     )
 
 
+@pytest.mark.parametrize('strategy', ['FEFO', 'FIFO'])
+async def test_an_open_pack_goes_first_then_the_strategys_order(
+    real_async_db_session: AsyncSession, dairy: _Dairy, strategy: str
+) -> None:
+    db, r = real_async_db_session, dairy.records
+    # The latest batch, and not the oldest record either: only its being
+    # open can put it first.
+    await db.execute(
+        update(Item)
+        .where(Item.id == r['late'].id)
+        .values(
+            meta_data={'opened': {'at': '2026-01-01T00:00:00+00:00'}},
+            created_at=max(record.created_at for record in r.values()),
+        )
+    )
+    await db.commit()
+
+    plan = await plan_draw_async(
+        db, dairy.org.id, dairy.milk.id, dairy.shelf_a.id, None, strategy=strategy
+    )
+
+    # The rest keep their order: the earliest date, else the oldest record —
+    # which on this shelf are the same records in the same order.
+    assert [draw.record_id for draw in plan.draws] == [
+        r['late'].id,
+        r['early_1'].id,
+        r['early_2'].id,
+        r['undated'].id,
+    ]
+
+
 async def test_a_hold_leaves_its_batch_short_and_the_draw_moves_on(
     real_async_db_session: AsyncSession, dairy: _Dairy
 ) -> None:

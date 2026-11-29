@@ -22,6 +22,7 @@ import {
   usePartialPackage,
   usePartlyUsable,
 } from "@/modules/shared/hooks/usePartialPackage";
+import { keepsUntil } from "@/module-sdk";
 import PartlyUsedSheet, { type LeftAmount } from "./PartlyUsedSheet";
 import {
   partialPackageSentence,
@@ -68,6 +69,8 @@ interface StockItemRowProps {
     productName: string;
     measure: PieceMeasure | null;
     packCounted: boolean;
+    /** The use-by the card's days after opening propose, or "". */
+    proposedUseBy: string;
     submit: (amount: LeftAmount) => Promise<void>;
   } | null;
   onConsume: (itemId?: string) => void;
@@ -166,6 +169,7 @@ function StockItemRow({
             itemName={partlyUse.productName}
             measure={partlyUse.measure}
             packCounted={partlyUse.packCounted}
+            proposedUseBy={partlyUse.proposedUseBy}
             onSubmit={partlyUse.submit}
             onClose={() => setAsking(false)}
           />
@@ -241,6 +245,7 @@ export default function StockActionSheet({
           productName: template?.name ?? "",
           measure: partlyUsable.measure,
           packCounted: partlyUsable.packCounted,
+          proposedUseBy: keepsUntil(template?.opened_shelf_life_days),
           submit: (amount: LeftAmount) => onUsePartially(itemId, amount),
         }
       : null;

@@ -310,7 +310,7 @@ function FromRecipe({ facts }: { facts: LabelFacts }) {
  * ingredients that bring it.
  *
  * The facts are the maker module's own record, saved as they change — the
- * card's Save writes the product's Core fields only, as the shelf life does.
+ * card's Save writes the product's Core fields only.
  * Shown for a product that is made, goes into a formula or already has
  * facts; a product no formula touches has no list to be in.
  */

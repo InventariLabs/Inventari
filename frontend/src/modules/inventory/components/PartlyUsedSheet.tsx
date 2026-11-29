@@ -20,8 +20,9 @@ import type { PieceMeasure } from "@/utils/partialPackage";
 export interface LeftAmount {
   left?: number;
   leftUomId?: string;
-  /** A day (YYYY-MM-DD) after which the opened package should not be used. */
-  useBy?: string;
+  /** A day (YYYY-MM-DD) after which the opened package should not be used;
+   * `null` says the person cleared the one the card proposed. */
+  useBy?: string | null;
 }
 
 interface Props {
@@ -29,6 +30,8 @@ interface Props {
   /** What one piece measures; null when the card cannot say what is left. */
   measure: PieceMeasure | null;
   packCounted?: boolean;
+  /** The use-by the card's days after opening propose; "" proposes none. */
+  proposedUseBy?: string;
   onSubmit: (amount: LeftAmount) => Promise<void>;
   onClose: () => void;
 }
@@ -46,18 +49,26 @@ export default function PartlyUsedSheet({
   itemName,
   measure,
   packCounted = false,
+  proposedUseBy = "",
   onSubmit,
   onClose,
 }: Props) {
   const { t } = useTranslation(["labels", "common"]);
   const [typed, setTyped] = useState("");
-  const [useBy, setUseBy] = useState("");
+  const [useBy, setUseBy] = useState(proposedUseBy);
   const [busy, setBusy] = useState(false);
+
+  // A date stays as the person left it: one they cleared is sent as none,
+  // so the server does not propose the card's date again.
+  const withUseBy = (amount: LeftAmount): LeftAmount => {
+    if (useBy) return { ...amount, useBy };
+    return proposedUseBy ? { ...amount, useBy: null } : amount;
+  };
 
   const send = async (amount: LeftAmount) => {
     setBusy(true);
     try {
-      await onSubmit(useBy ? { ...amount, useBy } : amount);
+      await onSubmit(withUseBy(amount));
       onClose();
     } catch (error) {
       // The sheet stays open with the choice still on it, and the refusal
@@ -149,6 +160,11 @@ export default function PartlyUsedSheet({
             onChange={setUseBy}
             presets={["plus1Week", "plus1Month"]}
           />
+          {proposedUseBy && (
+            <p className="mt-1 text-xs text-on-muted">
+              {t("stockActions.useByProposed")}
+            </p>
+          )}
         </div>
       </SheetBody>
       <SheetFooter>

@@ -63,6 +63,11 @@ ERRORS_ES: ErrorMessages = {
         'peso de una pieza es del catálogo y no se puede cambiar para '
         'una sola organización.'
     ),
+    'shelf_life_of_shared_product': (
+        'Este producto procede del catálogo compartido, así que lo que '
+        'dura es del catálogo y no se puede cambiar para una sola '
+        'organización.'
+    ),
     'piece_unit_missing_from_catalogue': (
         'El catálogo de unidades de esta instalación no tiene unidad de '
         'pieza, así que «una cantidad de qué» se queda sin respuesta. Indica '

@@ -154,6 +154,7 @@
     "empty": "Empty",
     "amountLabel": "Left ({{unit}})",
     "useByLabel": "Use by after opening (optional)",
+    "useByProposed": "Proposed from how long the product keeps once opened.",
     "save": "Save",
     "markOpened": "Mark as opened",
     "finished": "Finished",

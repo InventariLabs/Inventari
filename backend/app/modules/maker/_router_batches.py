@@ -1,4 +1,4 @@
-"""A run's batches: shelf life, ingredient batches, the output's hold, record, files."""
+"""A run's batches: ingredient batches, the output's hold, record, files."""
 
 from __future__ import annotations
 
@@ -16,8 +16,6 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
-    AuditAction,
-    AuditTargetType,
     StockLotDTO,
     SystemPermission,
     UserContextDTO,
@@ -35,7 +33,6 @@ from app.core.module_sdk import (
     FileTypeNotAllowedError,
     PaginatedResponse,
 )
-from app.core.public_api import core_api
 
 from . import (
     batch_record,
@@ -51,67 +48,10 @@ from ._schemas_batches import (
     OutputBatchHold,
     OutputBatchRead,
     ProductionAttachmentRead,
-    ShelfLifeRead,
-    ShelfLifeUpdate,
 )
 from .availability_service import resolve_check_location
 
 router = APIRouter(prefix='/production', tags=['maker'])
-
-
-@router.get('/shelf-lives/{template_id}', response_model=ShelfLifeRead)
-async def get_shelf_life(
-    template_id: UUID,
-    current_user: UserContextDTO = Depends(get_current_user_context),
-    db: AsyncSession = Depends(get_async_db, scope='function'),
-    org_id: UUID = Depends(require_org),
-) -> ShelfLifeRead:
-    """How many days the product keeps once made (None: nobody said)."""
-    return ShelfLifeRead(
-        product_template_id=template_id,
-        shelf_life_days=await output_batch.get_shelf_life_async(
-            db, org_id, template_id
-        ),
-    )
-
-
-@router.put(
-    '/shelf-lives/{template_id}',
-    response_model=ShelfLifeRead,
-    dependencies=[require_permission('maker:manage')],
-)
-@map_service_errors
-async def set_shelf_life(
-    template_id: UUID,
-    data: ShelfLifeUpdate,
-    current_user: UserContextDTO = Depends(get_current_user_context),
-    db: AsyncSession = Depends(get_async_db, scope='function'),
-    org_id: UUID = Depends(require_org),
-) -> ShelfLifeRead:
-    """Set the product's shelf life in days, or clear it with ``null``.
-
-    A fact about the product, so it lands in the organization journal with
-    both sides, as a typed price does.
-    """
-    before = await output_batch.get_shelf_life_async(db, org_id, template_id)
-    days = await output_batch.set_shelf_life_async(
-        db, org_id, template_id, data.shelf_life_days
-    )
-    template = await core_api.product_templates.get_async(db, org_id, template_id)
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=org_id,
-        user_id=current_user.id,
-        action=AuditAction.UPDATE,
-        target_type=AuditTargetType.PRODUCT_TEMPLATE,
-        target_id=template_id,
-        snapshot={
-            'name': template.name if template else None,
-            'shelf_life_days_before': before,
-            'shelf_life_days_after': days,
-        },
-    )
-    return ShelfLifeRead(product_template_id=template_id, shelf_life_days=days)
 
 
 @router.get('/ingredient-batches', response_model=IngredientBatchPlanResponse)

@@ -28,6 +28,14 @@ from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
 from app.services.items.nutrition import extract_nutrition_info_from_off_metadata
 
+#: How long the product keeps — sealed, opened, frozen — in days: the card's
+#: numbers, written through the item payload like the threshold.
+SHELF_LIFE_FIELDS = (
+    'shelf_life_days',
+    'opened_shelf_life_days',
+    'frozen_shelf_life_days',
+)
+
 
 async def resolve_template_by_id_async(
     db: AsyncSession,
@@ -67,6 +75,11 @@ def _write_card_product_fields(
     (:func:`refuse_a_shared_strategy_change`, :func:`refuse_a_shared_weight_
     change`).
     """
+    named_shelf_life = {
+        field: item_data[field]
+        for field in SHELF_LIFE_FIELDS
+        if item_data.get(field) is not None
+    }
     if template.organization_id != org_id:
         if 'removal_strategy' in item_data:
             refuse_a_shared_strategy_change(
@@ -76,6 +89,7 @@ def _write_card_product_fields(
             refuse_a_shared_weight_change(
                 template, item_data['weight_value'], item_data.get('weight_uom_id')
             )
+        refuse_a_shared_shelf_life_change(template, named_shelf_life)
         return
     # A scan's figures belong to the product too: a recipe reads the product,
     # not the record. Only a product with none of its own takes them, so a
@@ -97,6 +111,9 @@ def _write_card_product_fields(
         db.add(template)
     if item_data.get('removal_strategy') is not None:
         template.removal_strategy = item_data['removal_strategy']
+        db.add(template)
+    for field, days in named_shelf_life.items():
+        setattr(template, field, days)
         db.add(template)
 
 
@@ -153,6 +170,20 @@ def refuse_a_shared_strategy_change(current: str | None, requested: str | None) 
     """
     if (requested or 'FIFO') != (current or 'FIFO'):
         raise ServiceRejectionError('removal_strategy_of_shared_product')
+
+
+def refuse_a_shared_shelf_life_change(
+    card: ProductTemplate, requested: dict[str, Any]
+) -> None:
+    """Refuse a shelf life a shared product does not already keep.
+
+    How long the goods keep is the product's, and a shared product is every
+    organization's, so one of them cannot change it for all. A number the
+    card already carries is no change: the form posts its whole state.
+    """
+    for field, days in requested.items():
+        if days != getattr(card, field):
+            raise ServiceRejectionError('shelf_life_of_shared_product')
 
 
 def refuse_a_shared_weight_change(
@@ -327,6 +358,7 @@ async def resolve_template_default_async(
             min_quantity=item_data.get('min_quantity', 0.0),
             removal_strategy=item_data.get('removal_strategy')
             or await _category_default_strategy_async(db, item_data.get('category_id')),
+            **{field: item_data.get(field) for field in SHELF_LIFE_FIELDS},
         )
         named_sku = item_data.get('sku')
         if named_sku and org_id is not None:

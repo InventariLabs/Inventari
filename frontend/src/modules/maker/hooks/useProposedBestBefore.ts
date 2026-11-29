@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
+import { keepsUntil } from "@/module-sdk";
 
 /**
  * A best-before that follows the day the goods are made until the person
@@ -12,7 +12,7 @@ export function useProposedBestBefore(
 ) {
   const [typed, setTyped] = useState<string | null>(null);
   return {
-    value: typed ?? defaultBestBefore(madeOn, shelfLifeDays),
+    value: typed ?? keepsUntil(shelfLifeDays, madeOn),
     set: setTyped,
     reset: () => setTyped(null),
   };

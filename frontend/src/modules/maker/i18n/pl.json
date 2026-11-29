@@ -785,15 +785,6 @@
     "confirmDeleteTitle": "Usunąć ten plik?",
     "confirmDeleteMessage": "Plik {{name}} zostanie odpięty od produkcji i usunięty."
   },
-  "shelfLife": {
-    "label": "Okres przydatności",
-    "hint": "Jak długo produkt zachowuje przydatność po wyprodukowaniu. Partia z produkcji dostaje datę „najlepiej przed” równą dniowi produkcji plus ten okres.",
-    "hintHome": "Ile dni się przechowuje po zrobieniu. Z tego słoiki dostają datę „najlepiej przed”.",
-    "days": "dni",
-    "saved": "Okres przydatności zapisany",
-    "saveFailed": "Nie udało się zapisać okresu przydatności.",
-    "invalid": "Wpisz pełną liczbę dni, co najmniej 1."
-  },
   "labelling": {
     "contains": "Zawiera",
     "mayContain": "Może zawierać",

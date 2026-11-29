@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MoveItemModal } from "./MoveItemModal";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
-import { buildItem } from "@/test/factories/item";
+import { buildItem, buildItemTemplate } from "@/test/factories/item";
+import { keepsUntil } from "@/module-sdk";
 
 // The two lists a move can be offered: the form's picker asks without the
 // module-owned locations, the raw list carries them too.
@@ -225,5 +226,108 @@ describe("MoveItemModal — one question, one answer", () => {
 
     expect(screen.queryByText(/Module: food/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/food/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("MoveItemModal — into a freezer", () => {
+  const freezer = {
+    id: "loc-freezer",
+    name: "Chest Freezer",
+    parent_id: null,
+    is_leaf: true,
+    usage: "internal",
+    location_type: { icon: "Snowflake", behavior_mode: "FREEZING" },
+  };
+  const shelf = {
+    id: "loc-shelf",
+    name: "Larder",
+    parent_id: null,
+    is_leaf: true,
+    usage: "internal",
+    location_type: { icon: "Package", behavior_mode: "NONE" },
+  };
+  const mince = (frozenDays: number | null) =>
+    buildItem({
+      id: "item-2",
+      name: "Mince",
+      quantity: "1",
+      location_id: "loc-shelf",
+      template: buildItemTemplate({
+        id: "t-mince",
+        name: "Mince",
+        frozen_shelf_life_days: frozenDays,
+      }),
+    });
+
+  let sent: Record<string, unknown> | null;
+  beforeEach(() => {
+    sent = null;
+    server.use(
+      http.get("/api/v1/locations", ({ request }) => {
+        const rows = [freezer, shelf];
+        const ids = new URL(request.url).searchParams.getAll("ids");
+        const items = ids.length
+          ? rows.filter((row) => ids.includes(row.id))
+          : rows;
+        return HttpResponse.json({
+          items,
+          total: items.length,
+          limit: 50,
+          offset: 0,
+          has_more: false,
+        });
+      }),
+      http.patch("/api/v1/items/:id/move", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(mince(90));
+      }),
+    );
+  });
+
+  const moveInto = async (record: ReturnType<typeof mince>) => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <MoveItemModal item={record} onClose={vi.fn()} onSuccess={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const trigger = (await screen.findByText("Larder")).closest(
+      "button",
+    ) as HTMLButtonElement;
+    await user.click(trigger);
+    await user.click(await screen.findByText("Chest Freezer"));
+    return user;
+  };
+
+  it("proposes the frozen date from the card and sends it with the move", async () => {
+    const user = await moveInto(mince(90));
+
+    expect(
+      await screen.findByText(/how long the product keeps frozen: 90 days/i),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^move$/i }));
+
+    await vi.waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({
+      to_location_id: "loc-freezer",
+      expiry_date: keepsUntil(90),
+    });
+  });
+
+  it("proposes nothing for a card without frozen days", async () => {
+    const user = await moveInto(mince(null));
+
+    await screen.findAllByText("Chest Freezer");
+    expect(screen.queryByText(/keeps frozen/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^move$/i }));
+
+    await vi.waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toEqual({ to_location_id: "loc-freezer" });
   });
 });

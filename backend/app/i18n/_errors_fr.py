@@ -63,6 +63,11 @@ ERRORS_FR: ErrorMessages = {
         'appartient au catalogue et ne peut pas être modifié pour une '
         'seule organisation.'
     ),
+    'shelf_life_of_shared_product': (
+        'Ce produit vient du catalogue partagé : sa durée de conservation '
+        'appartient au catalogue et ne peut pas être modifiée pour une '
+        'seule organisation.'
+    ),
     'piece_unit_missing_from_catalogue': (
         "Le catalogue d'unités de cette installation n'a pas d'unité de "
         'pièce, donc « une quantité de quoi » reste sans réponse. Indiquez '

@@ -89,9 +89,6 @@ export type OutputBatch = components["schemas"]["OutputBatchRead"];
 /** One batch a run's output was filed under, as it stands now. */
 export type RunBatch = components["schemas"]["RunBatchRead"];
 
-/** A product's shelf life in days, as the maker keeps it. */
-export type ShelfLife = components["schemas"]["ShelfLifeRead"];
-
 /** What a product's card says for its label, and what its recipe adds. */
 export type LabelFacts = components["schemas"]["LabelFactsRead"];
 export type LabelFactsUpdate = components["schemas"]["LabelFactsUpdate"];

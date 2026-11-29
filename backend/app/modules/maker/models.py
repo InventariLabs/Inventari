@@ -566,48 +566,6 @@ class MakerIngredientPrice(Base):
     )
 
 
-class MakerShelfLife(Base):
-    """How many days a product keeps once made, in one organization.
-
-    A run dates its output batch from it: best before is the run's day plus
-    these days, which the person closing the run may change. One row per
-    product and organization, for the reason the typed prices are kept here:
-    a product can be a catalogue row shared by every organization.
-    """
-
-    __tablename__ = 'maker_shelf_lives'
-    __table_args__ = (
-        UniqueConstraint(
-            'organization_id',
-            'product_template_id',
-            name='uq_maker_shelf_life_org_template',
-        ),
-        CheckConstraint('shelf_life_days > 0', name='ck_maker_shelf_life_positive'),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('organizations.id', ondelete='CASCADE'),
-        nullable=False,
-    )
-    product_template_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('product_templates.id', ondelete='CASCADE'),
-        nullable=False,
-    )
-    shelf_life_days: Mapped[int] = mapped_column(Integer, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-        onupdate=utc_now,
-    )
-
-
 class MakerLabelFacts(Base):
     """What a product's label says of it, in one organization.
 
