@@ -282,6 +282,7 @@
     "addedToShoppingList": "Added to shopping list!",
     "addToShoppingListFailed": "Failed to add to the shopping list",
     "updateSuccess": "Updated successfully",
+    "changedMeanwhile": "Someone else saved this product while you were editing it. Refresh to load what they saved; your changes stay in the fields you edited.",
     "updateFailed": "Failed to update the product",
     "deleteSuccess": "Deleted successfully",
     "fileAttached": "File attached",

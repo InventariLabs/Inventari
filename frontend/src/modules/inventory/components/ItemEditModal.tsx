@@ -9,6 +9,11 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import {
+  StaleEditNotice,
+  useEditConflict,
+  type EditConflict,
+} from "@/module-sdk";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -48,6 +53,12 @@ function withoutOpenedPicture(submission: Record<string, unknown>) {
   return data;
 }
 
+/** The copy a save names is the record the form shows: the form follows a
+ * refetch, keeping what the reader typed, so the newest version is its own. */
+function versionOf(item: { version?: number } | undefined) {
+  return item?.version;
+}
+
 function useProductTemplate(templateId: string | null | undefined) {
   const [template, setTemplate] = useState<ProductTemplate | null>(null);
   const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
@@ -69,11 +80,28 @@ function useProductTemplate(templateId: string | null | undefined) {
 /** Why the save was refused. Save sits under the scrolling body and the
  * sentence at the top of it, so each refusal brings it into view: *errors* is
  * a new object on every one, even when the sentence repeats. */
-function SubmitError({ errors }: { errors: Record<string, string> }) {
+function SubmitError({
+  errors,
+  conflict,
+}: {
+  errors: Record<string, string>;
+  conflict: EditConflict;
+}) {
+  const { t } = useTranslation("items");
   const banner = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (banner.current) centerInScrollBody(banner.current);
-  }, [errors]);
+  }, [errors, conflict.stale]);
+  if (conflict.stale) {
+    return (
+      <div ref={banner}>
+        <StaleEditNotice
+          conflict={conflict}
+          message={t("messages.changedMeanwhile")}
+        />
+      </div>
+    );
+  }
   if (!errors.submit) return null;
   return (
     <div
@@ -231,7 +259,9 @@ export default function ItemEditModal({
     data: item,
     isLoading: isLoadingItem,
     isError: isItemError,
+    refetch: refetchItem,
   } = useItem(itemId);
+  const conflict = useEditConflict(versionOf(item), refetchItem);
 
   const {
     preview: imagePreview,
@@ -267,7 +297,7 @@ export default function ItemEditModal({
   const updateMutation = {
     mutate: (submission: Record<string, unknown>) =>
       updateItemMutation.mutate(
-        { id: itemId, data: withoutOpenedPicture(submission) },
+        conflict.named({ id: itemId, data: withoutOpenedPicture(submission) }),
         {
           onSuccess: async () => {
             await storePickedImage(
@@ -279,10 +309,10 @@ export default function ItemEditModal({
               },
             );
           },
-          onError: (error: unknown) => {
+          onError: conflict.onError((error: unknown) => {
             const fallback = t("messages.updateFailed");
             setErrors({ submit: extractApiError(error, fallback, fieldNames) });
-          },
+          }),
         },
       ),
     isPending: isBusy(updateItemMutation.isPending),
@@ -440,7 +470,7 @@ export default function ItemEditModal({
           <form id="edit-item-form" onSubmit={submit} className="p-6 space-y-8">
             <ReadOnlyNotice module="items" />
 
-            <SubmitError errors={errors} />
+            <SubmitError errors={errors} conflict={conflict} />
 
             {/* One fieldset rather than a `disabled` on every control: the
                 next field added is read-only by having been added. */}

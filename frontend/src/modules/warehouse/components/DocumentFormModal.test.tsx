@@ -3,6 +3,7 @@ import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { act, createElement } from "react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import DocumentFormModal from "./DocumentFormModal";
@@ -1384,6 +1385,71 @@ describe("DocumentFormModal", () => {
 
     expect(onCreated).toHaveBeenCalledWith(created);
     expect(onClose).not.toHaveBeenCalled();
+  });
+  it("names the copy it saves, and refreshes into the newer one when refused", async () => {
+    const onClose = vi.fn();
+    const existing = {
+      id: "doc-1",
+      organization_id: "org-1",
+      type: "IN",
+      number: "IN/2026/001",
+      status: "DRAFT",
+      partner_id: "partner-1",
+      source_location_id: null,
+      target_location_id: "loc-1",
+      scheduled_date: null,
+      notes: "Dock 2",
+      external_reference: null,
+      currency: null,
+      version: 7,
+      lines: [
+        {
+          id: "line-1",
+          product_template_id: "tpl-1",
+          name: "Widget",
+          quantity: "10",
+        },
+      ],
+    } as unknown as React.ComponentProps<typeof DocumentFormModal>["document"];
+    const savedOver = new AxiosError(
+      "Conflict",
+      "ERR_BAD_REQUEST",
+      undefined,
+      null,
+      {
+        status: 409,
+        statusText: "Conflict",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          detail: { code: "EDIT_CONFLICT", message: "Saved meanwhile." },
+        },
+      },
+    );
+    updateMutate.mockImplementation(
+      (_vars: unknown, options: { onError: (error: Error) => void }) =>
+        options.onError(savedOver),
+    );
+    await act(async () => {
+      render(<DocumentFormModal document={existing} onClose={onClose} />);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateMutate.mock.calls[0][0]).toMatchObject({
+      id: "doc-1",
+      version: 7,
+    });
+    expect(
+      await screen.findByText(/saved this document while you were editing it/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 
