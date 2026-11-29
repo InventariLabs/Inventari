@@ -17,6 +17,7 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _confirmed_order(
@@ -64,21 +65,22 @@ def _receipt(
     quantity: int,
     post: bool,
 ) -> str:
+    payload = {
+        'type': 'IN',
+        'partner_id': str(partner_id),
+        'target_location_id': str(location_id),
+        'lines': [
+            {
+                'product_template_id': str(template_id),
+                'expected_quantity': quantity,
+                'source_po_line_id': order_line_id,
+            }
+        ],
+    }
+    if not post:
+        return cast(str, create_document(client, headers, payload)['id'])
     response = client.post(
-        '/api/v1/warehouse/documents/post' if post else '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
-            'type': 'IN',
-            'partner_id': str(partner_id),
-            'target_location_id': str(location_id),
-            'lines': [
-                {
-                    'product_template_id': str(template_id),
-                    'expected_quantity': quantity,
-                    'source_po_line_id': order_line_id,
-                }
-            ],
-        },
+        '/api/v1/warehouse/documents/post', headers=headers, json=payload
     )
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return cast(str, response.json()['id'])

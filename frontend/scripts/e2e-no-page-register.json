@@ -1,0 +1,35 @@
+{
+  "limit": 6,
+  "entries": [
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › a path that is as long as its baseline passes",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    },
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › a path that is shorter than its baseline passes",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    },
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › one extra click fails and names the metric",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    },
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › one extra typed field or one extra screen fails the same way",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    },
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › a task with no baseline fails instead of passing unmeasured",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    },
+    {
+      "file": "tests/e2e/core-task-steps-gate.spec.ts",
+      "title": "Step-count gate › the baseline holds all ten tasks on both viewports",
+      "reason": "Tests the step-count gate itself beside the walks that use it: no screen and no HTTP, milliseconds."
+    }
+  ]
+}
