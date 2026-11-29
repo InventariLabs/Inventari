@@ -4,6 +4,11 @@ Playwright specs live here. The suite **must** run against the isolated E2E
 stack (`make test-e2e-isolated`, via `scripts/dev2`, ports +100) — it pollutes
 whatever database it hits.
 
+A test here opens a page: an HTTP rule belongs in the backend suite, which
+checks it in milliseconds. `make check-frontend` refuses a test that never uses
+a browser (`scripts/check-e2e-opens-page.mjs`); the ones kept on purpose stand
+in `scripts/e2e-no-page-register.json`, with a reason each.
+
 ## The recipe for a clean run on a fresh stack
 
 Every step matters; skipping onboarding is the classic trap:
