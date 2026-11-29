@@ -74456,6 +74456,17 @@
             "type": "string",
             "title": "Quantity"
           },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
           "value": {
             "anyOf": [
               {

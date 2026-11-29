@@ -23120,6 +23120,8 @@ export interface components {
             product_name?: string | null;
             /** Quantity */
             quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Value */
             value?: string | null;
         };

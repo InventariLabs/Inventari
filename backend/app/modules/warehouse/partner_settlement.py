@@ -11,12 +11,13 @@ the same door as the one-screen dispatch (``post_new_document``); what is
 left stays where it is.
 
 What sold at a partner over a period is read back from the same dispatches:
-completed, to the partner, from one of the partner's places.
+completed, to the partner, from one of the partner's places, each in the
+period of the date the register files it under.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Self
 from uuid import UUID
@@ -33,6 +34,7 @@ from app.i18n.service import stated_quantity
 from . import document_types as dt
 from ._document_workflow_crud import document_of_press
 from ._document_workflow_transitions import post_new_document
+from .document_register_service import document_date_column
 from .models import Document, DocumentLine, DocumentStatus
 from .schemas import DocumentCreate, DocumentLineCreate
 
@@ -69,6 +71,8 @@ class PartnerSoldLine(BaseModel):
     product_template_id: UUID | None = None
     product_name: str | None = None
     quantity: Decimal
+    #: The product's unit, the one its stock and so ``quantity`` are kept in.
+    uom_symbol: str | None = None
     #: The net value of the dispatches; None when none of them was priced.
     value: Decimal | None = None
 
@@ -230,15 +234,16 @@ async def sold_at_partner_async(
 ) -> PartnerSold:
     """What the completed dispatches to the partner from their places took, per product.
 
-    The period counts whole days, both ends included, by the moment each
-    dispatch was completed.
+    The period counts whole days, both ends included, by the date the
+    register and the document list file each dispatch under
+    (``document_date_column``), so a period asked here and of the register
+    names the same dispatches.
     """
     sold = PartnerSold(date_from=date_from, date_to=date_to)
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)
     if not places:
         return sold
-    start = datetime.combine(date_from, time.min, tzinfo=UTC)
-    end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=UTC)
+    filed_on = document_date_column()
     rows = (
         await db.execute(
             select(
@@ -255,14 +260,17 @@ async def sold_at_partner_async(
                 Document.status == DocumentStatus.COMPLETED.value,
                 Document.partner_id == partner_id,
                 Document.source_location_id.in_(places),
-                Document.completed_at >= start,
-                Document.completed_at < end,
+                filed_on >= date_from,
+                filed_on <= date_to,
                 DocumentLine.done_quantity > 0,
             )
             .group_by(DocumentLine.product_template_id)
             .order_by(func.max(DocumentLine.name))
         )
     ).all()
+    units = await _unit_symbols_async(
+        db, org_id, [row[0] for row in rows if row[0] is not None]
+    )
     currencies: set[str | None] = set()
     for template_id, name, quantity, value, row_currencies in rows:
         currencies.update(row_currencies)
@@ -271,9 +279,29 @@ async def sold_at_partner_async(
                 product_template_id=template_id,
                 product_name=name,
                 quantity=quantity,
+                uom_symbol=units.get(template_id),
                 value=value,
             )
         )
     if len(currencies) == 1:
         sold.currency = next(iter(currencies))
     return sold
+
+
+async def _unit_symbols_async(
+    db: AsyncSession, org_id: UUID, template_ids: list[UUID]
+) -> dict[UUID | None, str]:
+    """Each product's unit symbol, for the products that name one."""
+    if not template_ids:
+        return {}
+    templates = await core_api.product_templates.get_many_async(
+        db, org_id, template_ids
+    )
+    symbols = {
+        uom.id: uom.symbol for uom in await core_api.uoms.list_for_org_async(db, org_id)
+    }
+    return {
+        template_id: symbols[template.uom_id]
+        for template_id, template in templates.items()
+        if template.uom_id in symbols
+    }

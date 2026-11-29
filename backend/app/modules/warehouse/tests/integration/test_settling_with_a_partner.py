@@ -13,14 +13,15 @@ are held for that partner.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
@@ -31,6 +32,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.models import Document
 from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.integration
@@ -62,7 +64,7 @@ def cafe(
         doc_org, doc_storage_type, doc_user, name='Café Lipowa'
     )
     c.place.partner_id = c.partner.id
-    c.jam = h.create_template(doc_org, name='Plum jam')
+    c.jam = h.create_template(doc_org, name='Plum jam', uom_id=h.get_uom('pcs').id)
     c.honey = h.create_template(doc_org, name='Linden honey')
     db_session.commit()
     post_on_shelf(client, doc_auth_headers, c.jam, c.place.id, 10)
@@ -255,10 +257,56 @@ def test_the_partners_page_reads_what_sold_over_a_period(
 
     assert this_week.status_code == status.HTTP_200_OK, this_week.text
     assert [
-        (line['product_name'], Decimal(line['quantity']), Decimal(line['value']))
+        (
+            line['product_name'],
+            Decimal(line['quantity']),
+            line['uom_symbol'],
+            Decimal(line['value']),
+        )
         for line in this_week.json()['lines']
-    ] == [('Plum jam', Decimal('6'), Decimal('72.00'))]
+    ] == [('Plum jam', Decimal('6'), 'pcs', Decimal('72.00'))]
     assert before.json()['lines'] == []
+
+
+@pytest.mark.usefixtures('frozen_clock')
+def test_a_sale_counts_in_the_period_of_the_date_its_dispatch_is_filed_under(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    cafe: _Cafe,
+) -> None:
+    """The date the register files the dispatch under decides, not the day it was booked."""
+    settled = _settle(
+        client,
+        doc_auth_headers,
+        cafe,
+        {'product_template_id': str(cafe.jam.id), 'sold_quantity': '6'},
+    )
+    assert settled.status_code == status.HTTP_201_CREATED, settled.text
+    today = datetime.now(UTC).date()
+    dated = today - timedelta(days=40)
+    db_session.execute(
+        update(Document)
+        .where(Document.id == UUID(settled.json()['id']))
+        .values(scheduled_date=dated)
+    )
+    db_session.commit()
+
+    def sold(date_from: date, date_to: date) -> list[str]:
+        response = client.get(
+            f'{_SETTLE}/sold',
+            headers=doc_auth_headers,
+            params={
+                'partner_id': str(cafe.partner.id),
+                'date_from': str(date_from),
+                'date_to': str(date_to),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+        return [line['product_name'] for line in response.json()['lines']]
+
+    assert sold(dated, dated) == ['Plum jam']
+    assert sold(today - timedelta(days=7), today) == []
 
 
 def test_a_dispatch_from_a_partners_place_to_someone_else_is_refused(
