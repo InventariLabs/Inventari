@@ -60,6 +60,10 @@ class StockContext:
     uoms_by_id: dict[UUID, UomDTO]
     #: The organization's day, which decides what is past its date.
     today: date
+    #: The places that stand at a partner. Their goods are the
+    #: organization's, but a cook's draw passes them over, so they are not
+    #: in the pantry: ``items_by_template`` leaves them out already.
+    at_partner: frozenset[UUID] = frozenset()
 
 
 async def build_stock_context(
@@ -69,8 +73,10 @@ async def build_stock_context(
 ) -> StockContext:
     """Resolve every ingredient to catalogue candidates and load their stock.
 
-    Five queries regardless of how many ingredients arrive: candidates,
-    units, the organization's day, items, templates. The templates come
+    Six queries regardless of how many ingredients arrive: candidates,
+    units, the organization's day, the places at a partner, items,
+    templates. The goods at a partner's place are left out of the items: a
+    cook's draw passes that place over. The templates come
     along for their pack size — without it a requirement in grams cannot be
     weighed against stock counted in pieces. The units come along even when
     the catalogue matched nothing, because the requirement is stated in
@@ -105,9 +111,15 @@ async def build_stock_context(
         return StockContext({}, candidates_by_key, {}, uoms_by_id, today)
 
     ids = list(template_ids)
-    items_by_template = await core_api.items.list_with_template_async(
-        db, organization_id, ids
+    at_partner = frozenset(
+        await core_api.locations.partner_by_place_async(db, organization_id)
     )
+    items_by_template = {
+        template_id: [item for item in items if item.location_id not in at_partner]
+        for template_id, items in (
+            await core_api.items.list_with_template_async(db, organization_id, ids)
+        ).items()
+    }
     templates_by_id = await core_api.product_templates.get_many_async(
         db, organization_id, ids
     )
@@ -117,6 +129,7 @@ async def build_stock_context(
         templates_by_id=templates_by_id,
         uoms_by_id=uoms_by_id,
         today=today,
+        at_partner=at_partner,
     )
 
 

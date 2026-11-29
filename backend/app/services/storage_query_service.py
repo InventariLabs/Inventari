@@ -17,6 +17,7 @@ from app.core.db_utils import in_ids
 from app.core.location_path import join_location_path
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
 from app.models.item import Item
+from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.schemas.storage_location import (
     ArchivedStorageLocation,
@@ -312,6 +313,48 @@ def _matching_rows(
     return selected
 
 
+async def _at_partner_names_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    page_ids: Sequence[UUID],
+    tree_by_id: dict[UUID, Any],
+) -> dict[UUID, str]:
+    """Place -> the partner it stands at, for the places of a page that stand at one.
+
+    Its own partner, else that of the nearest place above that names one —
+    the rule ``services/storage/_partners.py`` keeps — walked over the tree
+    the listing has already read, with the names asked in one read.
+    """
+    partner_of: dict[UUID, UUID] = {}
+    for location_id in page_ids:
+        node, seen = tree_by_id.get(location_id), set()
+        while node is not None and node.id not in seen:
+            seen.add(node.id)
+            if node.partner_id is not None:
+                partner_of[location_id] = node.partner_id
+                break
+            node = tree_by_id.get(node.parent_id) if node.parent_id else None
+    if not partner_of:
+        return {}
+    names: dict[UUID, str] = dict(
+        (
+            await db.execute(
+                select(Partner.id, Partner.name).where(
+                    Partner.organization_id == organization_id,
+                    Partner.id.in_(set(partner_of.values())),
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    return {
+        location_id: names[partner_id]
+        for location_id, partner_id in partner_of.items()
+        if partner_id in names
+    }
+
+
 def _children_index(parents: dict[UUID, UUID | None]) -> dict[UUID, list[UUID]]:
     children_of: dict[UUID, list[UUID]] = {}
     for child_id, parent in parents.items():
@@ -458,6 +501,7 @@ async def list_storages_with_counts_async(
                 StorageLocation.sequence,
                 StorageLocation.context_schema,
                 StorageLocation.field_definitions,
+                StorageLocation.partner_id,
                 and_(
                     *_listing_conditions(
                         organization_id,
@@ -544,6 +588,9 @@ async def list_storages_with_counts_async(
         if with_counts
         else _PageCounts()
     )
+    at_partner = await _at_partner_names_async(
+        db, organization_id, page_ids, tree_by_id
+    )
 
     return [
         StorageLocationSummary(
@@ -560,6 +607,8 @@ async def list_storages_with_counts_async(
             **_inherited_fields(s.id, tree_by_id),
             context_tag=s.context_tag,
             usage=s.usage,
+            partner_id=s.partner_id,
+            at_partner_name=at_partner.get(s.id),
             items_count=counts.direct.get(s.id, 0),
             subtree_items_count=counts.subtree.get(s.id, 0),
             total_items_count=counts.total_direct.get(s.id, 0),

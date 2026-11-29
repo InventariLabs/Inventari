@@ -7,6 +7,7 @@ import type { Partner } from "@/types";
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartner: () => ({ data: undefined }),
+  usePartnerStock: () => ({ data: undefined, isError: false }),
 }));
 
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => {

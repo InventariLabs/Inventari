@@ -334,6 +334,7 @@ apart.
 | `DOCUMENT_SCRAP_LINES_REFERENCE_ITEMS` | Scrap document lines must reference existing items |
 | `DOCUMENT_SCRAP_REASON_REQUIRED` | A scrap document says why the goods are written off: choose a reason, and with Other write it in the notes |
 | `DOCUMENT_SHIPMENT_DISPATCH_ONLY` | Only a dispatch records a shipment: a carrier takes goods that leave the warehouse. |
+| `DOCUMENT_SOURCE_AT_ANOTHER_PARTNER` | "{place}" stands at {partner}: its goods go out to {partner} only. Take them back home with a transfer first, or dispatch them to {partner} |
 | `DOCUMENT_TEMPLATE_WRONG_MODULE` | A document template belongs to the warehouse module |
 | `DOCUMENT_TRACKING_TEMPLATE_INVALID` | The tracking link for "{carrier}" must be a web address starting with https:// or http:// and containing {{tracking_number}} where the number goes. |
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
@@ -516,6 +517,10 @@ apart.
 | `PARTNER_HAS_NO_EMAIL` | The partner has no email address. |
 | `PARTNER_NAME_EXISTS` | Partner with name "{name}" and type "{partner_type}" already exists. |
 | `PARTNER_NOT_FOUND` | Partner not found |
+| `PARTNER_SETTLEMENT_MORE_LEFT_THAN_THERE` | {left} of {product} left is more than the {there} the records say are there |
+| `PARTNER_SETTLEMENT_NOTHING_SOLD` | Nothing sold: every product is still all there, so there is nothing to settle |
+| `PARTNER_SETTLEMENT_PLACE_NOT_AT_PARTNER` | "{place}" does not stand at {partner} |
+| `PARTNER_SETTLEMENT_SOLD_OR_LEFT` | Give either what sold or what is left for each product, not both |
 | `PASSWORD_NEEDS_DIGIT` | Password must contain at least one digit |
 | `PASSWORD_NEEDS_LOWERCASE` | Password must contain at least one lowercase letter |
 | `PASSWORD_NEEDS_UPPERCASE` | Password must contain at least one uppercase letter |
@@ -751,6 +756,7 @@ apart.
 | `STORAGE_NOT_FOUND` | Storage location not found |
 | `STORAGE_NO_SHORT_CODE` | Storage has no short code. Generate one first. |
 | `STORAGE_OWN_PARENT` | A location cannot be its own parent. |
+| `STORAGE_PARTNER_INTERNAL_ONLY` | Only a place of your own can stand at a partner; this one is set by the system. |
 | `STORAGE_RESTORE_PARENT_ARCHIVED` | Cannot restore into an archived parent location. Restore the parent first. |
 | `STORAGE_TYPE_EXISTS` | A storage location type with this code already exists |
 | `STORAGE_TYPE_IN_USE` | Storage location type is in use by {count} locations |

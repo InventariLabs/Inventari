@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.testing import bearer
 from app.models.item import Item
 from app.models.organization import Organization
+from app.models.partner import Partner
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
@@ -211,6 +212,33 @@ class TestStockAndLots:
         rows = _structured(result)['rows']
         assert len(rows) == 1
         assert Decimal(str(rows[0]['available_quantity'])) == Decimal('5')
+
+    def test_get_stock_levels_offers_nothing_at_a_partners_place(
+        self,
+        client: TestClient,
+        mcp_key: str,
+        db_session: Session,
+        mcp_org: Organization,
+        shelf: StorageLocation,
+        item: Item,
+    ) -> None:
+        """Counted in the quantity, as the stock list counts it; available to nobody."""
+        cafe = Partner(organization_id=mcp_org.id, name='Lipowa', type='CUSTOMER')
+        db_session.add(cafe)
+        db_session.flush()
+        shelf.partner_id = cafe.id
+        db_session.commit()
+
+        result = _tool(
+            client,
+            mcp_key,
+            'get_stock_levels',
+            {'product_template_id': str(item.template_id)},
+        )
+
+        (row,) = _structured(result)['rows']
+        assert Decimal(str(row['quantity'])) == Decimal('5')
+        assert Decimal(str(row['available_quantity'])) == Decimal('0')
 
     def test_list_lots_answers_the_batches(
         self, client: TestClient, mcp_key: str, lot: StockLot

@@ -31,6 +31,27 @@ describe("useStorageLocationLabels", () => {
     expect(requests[0].getAll("ids").sort()).toEqual(["shelf-3", "shelf-599"]);
   });
 
+  it("says beside the path that a place stands at a partner", async () => {
+    serveLocations([
+      { id: "out", name: "Outlets", parent_id: null },
+      {
+        id: "cafe",
+        name: "Café Lipowa",
+        parent_id: "out",
+        at_partner_name: "Lipowa",
+      },
+    ]);
+    const { result } = renderHook(() => useStorageLocationLabels(["cafe"]), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() =>
+      expect(result.current("cafe", "Café Lipowa")).toBe(
+        "Outlets › Café Lipowa · at Lipowa",
+      ),
+    );
+  });
+
   it("keeps the name the row came with until the place is known", () => {
     serveLocations(FLOOR);
     const { result } = renderHook(() => useStorageLocationLabels(["shelf-1"]), {
