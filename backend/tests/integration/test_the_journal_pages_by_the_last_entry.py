@@ -30,19 +30,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
 _NOON = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _write(
@@ -71,7 +65,9 @@ async def _write(
 
 
 async def _get(client, user, **params: object) -> dict:
-    response = await client.get('/api/v1/audit-log', params=params, headers=_auth(user))
+    response = await client.get(
+        '/api/v1/audit-log', params=params, headers=auth_headers_for(user)
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -242,7 +238,7 @@ class TestACursorIsOnlyAPosition:
             response = await real_async_client.get(
                 '/api/v1/audit-log',
                 params={'cursor': bad},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
             assert response.status_code == 400, bad
 
@@ -338,7 +334,7 @@ class TestTheTypesTheLogHolds:
         )
 
         response = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(async_test_user)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(async_test_user)
         )
 
         assert response.status_code == 200
@@ -361,7 +357,7 @@ class TestTheTypesTheLogHolds:
         await _write(real_async_db_session, other.id, _NOON, target_type='secret_kind')
 
         response = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(async_test_user)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(async_test_user)
         )
 
         assert 'secret_kind' not in response.json()
@@ -380,7 +376,7 @@ class TestTheTypesTheLogHolds:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(user)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(user)
         )
 
         assert response.status_code == 200

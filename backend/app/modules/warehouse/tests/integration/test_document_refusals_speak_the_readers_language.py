@@ -31,6 +31,10 @@ from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
 from app.modules.warehouse.document_profile_service import PRESETS
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -55,10 +59,10 @@ def _draft_in(
     target: StorageLocation,
     template: ProductTemplate,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
@@ -67,8 +71,7 @@ def _draft_in(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    return str(resp.json()['id'])
+    return str(resp['id'])
 
 
 class TestReturns:
@@ -348,16 +351,8 @@ class TestProductSearch:
 def _create_document(
     client: TestClient, headers: dict[str, str], payload: dict[str, Any]
 ) -> str:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == 201, resp.text
-    return str(resp.json()['id'])
-
-
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == 200, resp.text
+    resp = create_document(client, headers, payload)
+    return str(resp['id'])
 
 
 def _out_document(
@@ -433,7 +428,7 @@ class TestWarehouseSessionRefusals:
             doc_template,
             doc_stock_item,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -458,7 +453,7 @@ class TestWarehouseSessionRefusals:
         doc_id = _in_document(
             client, doc_auth_headers, doc_target_location, doc_partner, doc_template
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -491,7 +486,7 @@ class TestWarehouseSessionRefusals:
             doc_template,
             doc_stock_item,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -523,7 +518,7 @@ class TestWarehouseSessionRefusals:
             doc_template,
             doc_stock_item,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -568,7 +563,7 @@ class TestExecutionRefusals:
             doc_template,
             doc_stock_item,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.patch(
             f'/api/v1/warehouse/documents/{doc_id}/complete',
@@ -600,7 +595,7 @@ class TestStockExecutorRefusals:
             None,
             doc_item,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         # The delivery's confirmation reserved what the shelf held; another
         # movement then took most of it before this document was completed.
         doc_item.quantity = Decimal('1')
@@ -629,7 +624,7 @@ class TestStockExecutorRefusals:
         doc_id = _in_document(
             client, doc_auth_headers, doc_target_location, doc_partner, doc_template
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         doc = db_session.get(Document, uuid.UUID(doc_id))
         assert doc is not None
         doc.target_location_id = None
@@ -669,7 +664,7 @@ class TestStockExecutorRefusals:
                 ],
             },
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         doc = db_session.get(Document, uuid.UUID(doc_id))
         assert doc is not None
         doc.target_location_id = None
@@ -695,7 +690,7 @@ class TestStockExecutorRefusals:
         original_id = _in_document(
             client, doc_auth_headers, doc_target_location, doc_partner, doc_template, 2
         )
-        _confirm(client, doc_auth_headers, original_id)
+        confirm_document(client, doc_auth_headers, original_id)
         received = client.patch(
             f'/api/v1/warehouse/documents/{original_id}/complete',
             headers=doc_auth_headers,
@@ -714,7 +709,7 @@ class TestStockExecutorRefusals:
         )
         assert correction.status_code == 201, correction.text
         correction_id = correction.json()['id']
-        _confirm(client, doc_auth_headers, correction_id)
+        confirm_document(client, doc_auth_headers, correction_id)
 
         record = db_session.scalars(
             select(Item).where(
@@ -760,7 +755,7 @@ class TestReworkRefusals:
                 'lines': [{'item_id': str(doc_item.id), 'expected_quantity': 5}],
             },
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         approval = client.get(
             f'/api/v1/approvals/documents/{doc_id}/approval', headers=doc_auth_headers
         )

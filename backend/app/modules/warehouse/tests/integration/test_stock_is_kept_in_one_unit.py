@@ -39,6 +39,12 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    ask_to_confirm,
+    confirm_document,
+    create_document,
+)
 
 
 def _receive(
@@ -60,24 +66,19 @@ def _receive(
         line['uom_id'] = str(uom_id)
     if unit_price is not None:
         line['unit_price'] = unit_price
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers)
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    done = ask_to_complete(client, headers, doc_id)
     return done.status_code, done.text
 
 
@@ -248,28 +249,21 @@ def _dispatch(
     }
     if uom_id is not None:
         line['uom_id'] = str(uom_id)
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    doc_id = cast(str, resp['id'])
+    confirm = ask_to_confirm(client, headers, doc_id)
     if confirm.status_code != status.HTTP_200_OK:
         return confirm.status_code, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, complete.text
 
 
@@ -372,16 +366,10 @@ class TestAReservationCountsTheProductsUnit:
 def _complete(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> tuple[int, str]:
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    confirm = ask_to_confirm(client, headers, doc_id)
     if confirm.status_code != status.HTTP_200_OK:
         return confirm.status_code, confirm.text
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    done = ask_to_complete(client, headers, doc_id)
     return done.status_code, done.text
 
 

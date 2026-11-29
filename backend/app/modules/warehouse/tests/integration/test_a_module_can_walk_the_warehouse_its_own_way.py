@@ -36,6 +36,10 @@ from app.modules.warehouse._picking_helpers import (
 )
 from app.modules.warehouse.document_profile_service import get_or_create_profile
 from app.modules.warehouse.models import WmsPickLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
@@ -159,10 +163,10 @@ def _walk_zone(
         for shelf in shelves
     ][0]
 
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(source.id),
@@ -175,12 +179,8 @@ def _walk_zone(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, headers, doc_id)
     started = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=headers
     )

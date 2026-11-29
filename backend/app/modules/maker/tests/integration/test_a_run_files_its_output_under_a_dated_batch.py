@@ -29,7 +29,7 @@ from app.models.storage_location import StorageLocation
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 ORDERS = '/api/v1/maker/production/orders'
 SHELF_LIVES = '/api/v1/maker/production/shelf-lives'

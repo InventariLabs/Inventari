@@ -32,6 +32,13 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    ask_to_confirm,
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _receive(
@@ -50,30 +57,19 @@ def _receive(
     }
     if expiry_date is not None:
         line['expiry_date'] = expiry_date
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    assert (
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        ).status_code
-        == status.HTTP_200_OK
-    )
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
 
 
 def _dispatch(
@@ -86,10 +82,10 @@ def _dispatch(
     template_id: UUID,
     quantity: int,
 ) -> tuple[int, str]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -102,18 +98,11 @@ def _dispatch(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    doc_id = cast(str, resp['id'])
+    confirm = ask_to_confirm(client, headers, doc_id)
     if confirm.status_code != status.HTTP_200_OK:
         return confirm.status_code, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, complete.text
 
 

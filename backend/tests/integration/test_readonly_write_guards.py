@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -28,7 +29,6 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 
 def _member(db: Session, org: Organization, role: str) -> User:
@@ -43,12 +43,6 @@ def _member(db: Session, org: Organization, role: str) -> User:
     db.add(user)
     db.commit()
     return user
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -87,7 +81,9 @@ class TestCategoryWriteGuard:
         self, client: TestClient, viewer: User
     ) -> None:
         resp = client.post(
-            '/api/v1/categories', json={'name': 'Spare parts'}, headers=_auth(viewer)
+            '/api/v1/categories',
+            json={'name': 'Spare parts'},
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -97,7 +93,7 @@ class TestCategoryWriteGuard:
         resp = client.put(
             f'/api/v1/categories/{test_category.id}',
             json={'name': 'Renamed'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -105,7 +101,7 @@ class TestCategoryWriteGuard:
         self, client: TestClient, viewer: User, test_category: Category
     ) -> None:
         resp = client.delete(
-            f'/api/v1/categories/{test_category.id}', headers=_auth(viewer)
+            f'/api/v1/categories/{test_category.id}', headers=auth_headers_for(viewer)
         )
         assert resp.status_code == 403
 
@@ -114,7 +110,9 @@ class TestCategoryWriteGuard:
     ) -> None:
         """Filing things under a name is ordinary work, not administration."""
         resp = client.post(
-            '/api/v1/categories', json={'name': 'Spare parts'}, headers=_auth(ordinary)
+            '/api/v1/categories',
+            json={'name': 'Spare parts'},
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 201, resp.text
 
@@ -127,7 +125,7 @@ class TestStorageWriteGuard:
         resp = client.post(
             '/api/v1/locations',
             json={'name': 'Bay 12', 'location_type_id': str(test_storage_type.id)},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -140,7 +138,7 @@ class TestStorageWriteGuard:
         resp = client.put(
             f'/api/v1/locations/{test_storage_location.id}',
             json={'name': 'Renamed by a reader'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -153,7 +151,7 @@ class TestStorageWriteGuard:
         resp = client.post(
             f'/api/v1/locations/{test_storage_location.id}/archive',
             json={},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -163,7 +161,7 @@ class TestStorageWriteGuard:
         resp = client.post(
             '/api/v1/locations',
             json={'name': 'Bay 12', 'location_type_id': str(test_storage_type.id)},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 201, resp.text
 
@@ -176,7 +174,7 @@ class TestLabelPoolWriteGuard:
         resp = client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 3, 'prefix': 'QA'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -186,12 +184,14 @@ class TestLabelPoolWriteGuard:
         created = client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 1, 'prefix': 'QA'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert created.status_code == 201, created.text
         label_id = created.json()[0]['id']
 
-        resp = client.delete(f'/api/v1/labels/pool/{label_id}', headers=_auth(viewer))
+        resp = client.delete(
+            f'/api/v1/labels/pool/{label_id}', headers=auth_headers_for(viewer)
+        )
         assert resp.status_code == 403
 
     def test_viewer_cannot_unassign_a_label(
@@ -200,12 +200,13 @@ class TestLabelPoolWriteGuard:
         created = client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 1, 'prefix': 'QA'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         short_code = created.json()[0]['short_code']
 
         resp = client.post(
-            f'/api/v1/labels/pool/{short_code}/unassign', headers=_auth(viewer)
+            f'/api/v1/labels/pool/{short_code}/unassign',
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -213,7 +214,7 @@ class TestLabelPoolWriteGuard:
         self, client: TestClient, viewer: User
     ) -> None:
         """The guard is on the writes — a reader still reads."""
-        resp = client.get('/api/v1/labels/pool', headers=_auth(viewer))
+        resp = client.get('/api/v1/labels/pool', headers=auth_headers_for(viewer))
         assert resp.status_code == 200
 
 
@@ -246,7 +247,7 @@ class TestImportSideDoorGuard:
                 'mapping_json': '{"name": "nazwa", "category": "kategoria"}',
                 'create_missing_locations': 'false',
             },
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 403
         assert 'categories:write' in resp.text
@@ -269,7 +270,7 @@ class TestImportSideDoorGuard:
                 'mapping_json': '{"name": "nazwa", "location": "miejsce"}',
                 'create_missing_categories': 'false',
             },
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 403
         assert 'locations:write' in resp.text
@@ -286,7 +287,7 @@ class TestImportSideDoorGuard:
             '/api/v1/items/import',
             files={'file': ('sheet.csv', b'nazwa\nBolt\n', 'text/csv')},
             data={'mapping_json': '{"name": "nazwa"}'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code != 403, resp.text
 
@@ -300,7 +301,7 @@ class TestImportSideDoorGuard:
             '/api/v1/items/import',
             files={'file': ('sheet.csv', b'nazwa\nBolt\n', 'text/csv')},
             data={'mapping_json': '{not json'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 400, resp.text
         assert 'categories:write' not in resp.text
@@ -321,7 +322,7 @@ class TestImportSideDoorGuard:
             data={
                 'mapping_json': '{"name": "nazwa", "category": "kategoria", "location": "miejsce"}'
             },
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         one = client.post(
             '/api/v1/items/import',
@@ -329,7 +330,7 @@ class TestImportSideDoorGuard:
                 'file': ('sheet.csv', b'nazwa,kategoria\nBolt,Washers\n', 'text/csv')
             },
             data={'mapping_json': '{"name": "nazwa", "category": "kategoria"}'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert both.status_code == one.status_code == 403
         assert 'categories:write, locations:write' in both.text
@@ -363,7 +364,7 @@ class TestImportSideDoorGuard:
                     '{"name": "nazwa", "category": "kategoria", "quantity": "ilosc"}'
                 )
             },
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 200, resp.text
         assert 'Washers' in resp.json()['created_categories']
@@ -387,7 +388,7 @@ class TestAiConnectionWriteGuard:
         resp = client.post(
             '/api/v1/ai-connections',
             json={'name': 'Probe key', 'provider': 'google'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -397,7 +398,7 @@ class TestAiConnectionWriteGuard:
         resp = client.put(
             '/api/v1/ai-connections/bindings',
             json={'purpose_key': 'labels.text', 'connection_id': str(uuid.uuid4())},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -407,7 +408,7 @@ class TestAiConnectionWriteGuard:
         resp = client.post(
             '/api/v1/ai-connections/test',
             json={'provider': 'google', 'api_key': 'probe'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -417,12 +418,14 @@ class TestAiConnectionWriteGuard:
         created = client.post(
             '/api/v1/ai-connections',
             json={'name': 'Probe key', 'provider': 'google'},
-            headers=_auth(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert created.status_code == 200, created.text
         conn_id = created.json()['id']
 
-        resp = client.delete(f'/api/v1/ai-connections/{conn_id}', headers=_auth(viewer))
+        resp = client.delete(
+            f'/api/v1/ai-connections/{conn_id}', headers=auth_headers_for(viewer)
+        )
         assert resp.status_code == 403
 
     def test_viewer_cannot_rename_a_connection(
@@ -431,14 +434,14 @@ class TestAiConnectionWriteGuard:
         created = client.post(
             '/api/v1/ai-connections',
             json={'name': 'Probe key', 'provider': 'google'},
-            headers=_auth(test_user),
+            headers=auth_headers_for(test_user),
         )
         conn_id = created.json()['id']
 
         resp = client.put(
             f'/api/v1/ai-connections/{conn_id}',
             json={'name': 'Renamed by a reader'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -450,7 +453,7 @@ class TestAiConnectionWriteGuard:
         resp = client.post(
             '/api/v1/ai-connections',
             json={'name': 'Probe key', 'provider': 'google'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 403
 
@@ -463,7 +466,7 @@ class TestAiConnectionWriteGuard:
         resp = client.post(
             '/api/v1/ai-connections',
             json={'name': 'Probe key', 'provider': 'google'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert resp.status_code == 200, resp.text
 
@@ -472,7 +475,7 @@ def _partner_of(client: TestClient, user: User, name: str) -> str:
     created = client.post(
         '/api/v1/partners',
         json={'name': name, 'type': 'SUPPLIER'},
-        headers=_auth(user),
+        headers=auth_headers_for(user),
     )
     assert created.status_code == 201, created.text
     return str(created.json()['id'])
@@ -493,7 +496,7 @@ class TestPartnerWriteGuard:
         resp = client.post(
             '/api/v1/partners',
             json={'name': 'Acme Supplies', 'type': 'SUPPLIER'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -504,7 +507,7 @@ class TestPartnerWriteGuard:
         resp = client.put(
             f'/api/v1/partners/{partner_id}',
             json={'name': 'Renamed by a reader'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -513,7 +516,8 @@ class TestPartnerWriteGuard:
     ) -> None:
         partner_id = _partner_of(client, ordinary, 'Deactivate Me')
         resp = client.patch(
-            f'/api/v1/partners/{partner_id}/deactivate', headers=_auth(viewer)
+            f'/api/v1/partners/{partner_id}/deactivate',
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -522,7 +526,7 @@ class TestPartnerWriteGuard:
     ) -> None:
         partner_id = _partner_of(client, ordinary, 'Activate Me')
         resp = client.patch(
-            f'/api/v1/partners/{partner_id}/activate', headers=_auth(viewer)
+            f'/api/v1/partners/{partner_id}/activate', headers=auth_headers_for(viewer)
         )
         assert resp.status_code == 403
 
@@ -530,13 +534,15 @@ class TestPartnerWriteGuard:
         self, client: TestClient, viewer: User, ordinary: User
     ) -> None:
         partner_id = _partner_of(client, ordinary, 'Delete Me')
-        resp = client.delete(f'/api/v1/partners/{partner_id}', headers=_auth(viewer))
+        resp = client.delete(
+            f'/api/v1/partners/{partner_id}', headers=auth_headers_for(viewer)
+        )
         assert resp.status_code == 403
 
     def test_viewer_can_still_read_the_register(
         self, client: TestClient, viewer: User
     ) -> None:
-        resp = client.get('/api/v1/partners', headers=_auth(viewer))
+        resp = client.get('/api/v1/partners', headers=auth_headers_for(viewer))
         assert resp.status_code == 200
 
     def test_ordinary_member_can_still_keep_the_register(
@@ -548,7 +554,7 @@ class TestPartnerWriteGuard:
         renamed = client.put(
             f'/api/v1/partners/{partner_id}',
             json={'name': 'Acme Supplies Ltd'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert renamed.status_code == 200, renamed.text
 
@@ -557,7 +563,7 @@ def _template_of(client: TestClient, user: User, name: str) -> str:
     created = client.post(
         '/api/v1/items/product-templates',
         json={'name': name},
-        headers=_auth(user),
+        headers=auth_headers_for(user),
     )
     assert created.status_code == 201, created.text
     return str(created.json()['id'])
@@ -578,7 +584,7 @@ class TestStorageTypeWriteGuard:
         resp = client.post(
             '/api/v1/location-types',
             json={'name': 'Cage', 'type_code': 'CAGE'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -588,7 +594,7 @@ class TestStorageTypeWriteGuard:
         resp = client.put(
             f'/api/v1/location-types/{test_storage_type.id}',
             json={'name': 'Renamed by a reader'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -596,14 +602,15 @@ class TestStorageTypeWriteGuard:
         self, client: TestClient, viewer: User, test_storage_type: StorageType
     ) -> None:
         resp = client.delete(
-            f'/api/v1/location-types/{test_storage_type.id}', headers=_auth(viewer)
+            f'/api/v1/location-types/{test_storage_type.id}',
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
     def test_viewer_can_still_read_the_types(
         self, client: TestClient, viewer: User
     ) -> None:
-        resp = client.get('/api/v1/location-types', headers=_auth(viewer))
+        resp = client.get('/api/v1/location-types', headers=auth_headers_for(viewer))
         assert resp.status_code == 200
 
     def test_ordinary_member_can_still_add_a_type(
@@ -613,7 +620,7 @@ class TestStorageTypeWriteGuard:
         resp = client.post(
             '/api/v1/location-types',
             json={'name': 'Cage', 'type_code': 'CAGE'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 201, resp.text
 
@@ -633,7 +640,7 @@ class TestProductTemplateWriteGuard:
         resp = client.post(
             '/api/v1/items/product-templates',
             json={'name': 'Bolt M8'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -644,7 +651,7 @@ class TestProductTemplateWriteGuard:
         resp = client.post(
             f'/api/v1/items/product-templates/{template_id}/clone',
             json={'name': 'Bolt M8 copy'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -655,7 +662,7 @@ class TestProductTemplateWriteGuard:
         resp = client.patch(
             f'/api/v1/items/product-templates/{template_id}/nutrition',
             json={'nutrition_info': {'energy_kcal': 370}},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -665,7 +672,7 @@ class TestProductTemplateWriteGuard:
         resp = client.put(
             '/api/v1/items/product-templates/sku-schema',
             json={'prefix': 'QA'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -681,7 +688,7 @@ class TestProductTemplateWriteGuard:
         resp = client.put(
             '/api/v1/items/product-templates/sku-schema',
             json={'prefix': 'QA'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 403
 
@@ -691,7 +698,7 @@ class TestProductTemplateWriteGuard:
         resp = client.get(
             '/api/v1/items/product-templates',
             params={'search': 'Bo'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 200
 
@@ -702,7 +709,7 @@ class TestProductTemplateWriteGuard:
         cloned = client.post(
             f'/api/v1/items/product-templates/{template_id}/clone',
             json={'name': 'Bolt M8 copy'},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert cloned.status_code == 201, cloned.text
 
@@ -725,7 +732,7 @@ class TestBulkDoorWriteGuard:
         resp = client.post(
             '/api/v1/items/import/analyze',
             files={'file': ('sheet.csv', b'nazwa,ilosc\n', 'text/csv')},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -734,7 +741,7 @@ class TestBulkDoorWriteGuard:
             '/api/v1/items/import',
             files={'file': ('sheet.csv', b'nazwa\n', 'text/csv')},
             data={'mapping_json': '{"name": "nazwa"}'},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -746,7 +753,7 @@ class TestBulkDoorWriteGuard:
         resp = client.post(
             '/api/v1/items/import/analyze',
             files={'file': ('sheet.csv', b'nazwa,ilosc\n', 'text/csv')},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 200
 
@@ -756,7 +763,7 @@ class TestBulkDoorWriteGuard:
         resp = client.post(
             f'/api/v1/items/{test_item.id}/attachments',
             files={'file': ('note.txt', b'hello', 'text/plain')},
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -766,13 +773,13 @@ class TestBulkDoorWriteGuard:
         upload = client.post(
             f'/api/v1/items/{test_item.id}/attachments',
             files={'file': ('note.txt', b'hello', 'text/plain')},
-            headers=_auth(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert upload.status_code == 201, upload.text
         attachment_id = upload.json()['id']
         resp = client.delete(
             f'/api/v1/attachments/{attachment_id}',
-            headers=_auth(viewer),
+            headers=auth_headers_for(viewer),
         )
         assert resp.status_code == 403
 
@@ -782,6 +789,6 @@ class TestBulkDoorWriteGuard:
         resp = client.post(
             f'/api/v1/items/{test_item.id}/attachments',
             files={'file': ('note.txt', b'hello', 'text/plain')},
-            headers=_auth(ordinary),
+            headers=auth_headers_for(ordinary),
         )
         assert resp.status_code == 201, resp.text

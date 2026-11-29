@@ -16,6 +16,8 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.services.token_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _uid(prefix: str) -> str:
     return f'{prefix}-{uuid.uuid4().hex[:6].upper()}'

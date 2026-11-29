@@ -11,6 +11,8 @@ from types import ModuleType
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _SCRIPT = Path(__file__).resolve().parents[2] / 'scripts' / 'check_time_bombs.py'
 # The gate's own fixtures are dated around a "today" of 2000, so that they are
 # already in the past for the real gate scanning this very file.

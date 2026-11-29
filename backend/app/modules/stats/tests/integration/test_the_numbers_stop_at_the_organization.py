@@ -45,6 +45,8 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from tests.integration._shelf import anchor_pending_records
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _MODULES = ['core', 'items', 'locations', 'stats']
 _THEIR_ITEM_NAME = 'Stranger Pallet'
 _THEIR_CATEGORY_NAME = 'Stranger Goods'

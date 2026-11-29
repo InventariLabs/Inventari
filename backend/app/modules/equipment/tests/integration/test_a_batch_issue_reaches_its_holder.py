@@ -18,6 +18,7 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -26,13 +27,6 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.equipment.my_assets_service import get_my_active_assets
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -134,7 +128,7 @@ async def _bulk_assign(
 ) -> dict[str, Any]:
     response = await client.patch(
         '/api/v1/equipment/assets/bulk',
-        headers=_auth(user),
+        headers=auth_headers_for(user),
         json={'item_ids': [str(item.id)], 'action': 'assign_to', 'data': data},
     )
     assert response.status_code == status.HTTP_200_OK, response.text

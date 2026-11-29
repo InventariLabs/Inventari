@@ -34,6 +34,8 @@ from app.modules.shopping_lists.shopping_suggestions_service import (
 from tests.integration._far_clock import zone_where_today_differs
 from tests.integration._shelf import anchor_pending_records
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 async def uom_kg(real_async_db_session: AsyncSession) -> Uom:

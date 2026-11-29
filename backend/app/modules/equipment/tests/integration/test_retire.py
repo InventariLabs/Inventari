@@ -15,6 +15,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -22,13 +23,6 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -158,7 +152,7 @@ class TestRetireEquipment:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
@@ -177,7 +171,7 @@ class TestRetireEquipment:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{uuid4()}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -191,12 +185,12 @@ class TestRetireEquipment:
     ) -> None:
         await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         # RETIRED -> RETIRED is not a valid transition.
@@ -207,10 +201,12 @@ class TestRetireEquipment:
     ) -> None:
         await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
-        response = await real_async_client.get('/api/v1/items', headers=_auth(eq_user))
+        response = await real_async_client.get(
+            '/api/v1/items', headers=auth_headers_for(eq_user)
+        )
         data = response.json()
         assert any(i['id'] == str(eq_item.id) for i in data['items'])
 
@@ -219,11 +215,11 @@ class TestRetireEquipment:
     ) -> None:
         await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         response = await real_async_client.get(
-            '/api/v1/items/archived', headers=_auth(eq_user)
+            '/api/v1/items/archived', headers=auth_headers_for(eq_user)
         )
         assert response.status_code == status.HTTP_200_OK
         data = response.json()['items']
@@ -256,7 +252,7 @@ class TestBulkRetire:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item.id), str(item2.id)],
         )
 
@@ -283,7 +279,7 @@ class TestBulkRetire:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item.id), str(fake_id)],
         )
 
@@ -318,7 +314,7 @@ class TestBulkPurge:
 
         await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item_id}/archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         item2 = Item(
@@ -337,7 +333,7 @@ class TestBulkPurge:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-purge',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item_id), str(item2_id)],
         )
 
@@ -360,7 +356,7 @@ class TestBulkPurge:
     ) -> None:
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-purge',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item.id)],
         )
 
@@ -384,7 +380,7 @@ class TestArchiveEquipment:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
@@ -400,7 +396,7 @@ class TestArchiveEquipment:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{uuid4()}/archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -410,11 +406,11 @@ class TestArchiveEquipment:
     ) -> None:
         await real_async_client.post(
             f'/api/v1/equipment/items/{eq_item.id}/archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         response = await real_async_client.get(
-            '/api/v1/items/archived', headers=_auth(eq_user)
+            '/api/v1/items/archived', headers=auth_headers_for(eq_user)
         )
         assert response.status_code == status.HTTP_200_OK
         data = response.json()['items']
@@ -444,7 +440,7 @@ class TestArchiveEquipment:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item.id), str(item2.id)],
         )
 
@@ -467,7 +463,7 @@ class TestArchiveEquipment:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(eq_item.id), str(fake_id)],
         )
 
@@ -525,7 +521,7 @@ class TestAssignedAssetCannotLeaveTheRegisterSilently:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{assigned_item.id}/archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -554,7 +550,7 @@ class TestAssignedAssetCannotLeaveTheRegisterSilently:
 
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-archive',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(assigned_item.id), str(free_item.id)],
         )
 
@@ -574,7 +570,7 @@ class TestAssignedAssetCannotLeaveTheRegisterSilently:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{assigned_item.id}/retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -593,7 +589,7 @@ class TestAssignedAssetCannotLeaveTheRegisterSilently:
     ) -> None:
         response = await real_async_client.post(
             '/api/v1/equipment/items/bulk-retire',
-            headers=_auth(eq_user),
+            headers=auth_headers_for(eq_user),
             json=[str(assigned_item.id)],
         )
 

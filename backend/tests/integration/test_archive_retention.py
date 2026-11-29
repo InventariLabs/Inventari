@@ -17,7 +17,7 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.modules.stock_takes.models import StockTake, StockTakeItem
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.mark.asyncio

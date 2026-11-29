@@ -26,17 +26,11 @@ from app.core.label_codes import (
     LABEL_CODE_PATTERN,
     LABEL_PREFIX_MAX_LENGTH,
 )
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.schemas.label_pool import LabelPoolCreate
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -121,14 +115,14 @@ class TestADigitInThePrefixScans:
         generated = await real_async_client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 2, 'prefix': 'B12'},
-            headers=_auth(code_user),
+            headers=auth_headers_for(code_user),
         )
         assert generated.status_code == status.HTTP_201_CREATED
         codes = [row['short_code'] for row in generated.json()]
         assert codes and all(code.startswith('B12-') for code in codes)
 
         scanned = await real_async_client.get(
-            f'/api/v1/labels/scan/{codes[0]}', headers=_auth(code_user)
+            f'/api/v1/labels/scan/{codes[0]}', headers=auth_headers_for(code_user)
         )
 
         assert scanned.status_code == status.HTTP_200_OK, scanned.text
@@ -143,13 +137,13 @@ class TestADigitInThePrefixScans:
         generated = await real_async_client.post(
             '/api/v1/labels/pool/generate',
             json={'count': 1, 'prefix': 'STM'},
-            headers=_auth(code_user),
+            headers=auth_headers_for(code_user),
         )
         assert generated.status_code == status.HTTP_201_CREATED
         code = generated.json()[0]['short_code']
 
         scanned = await real_async_client.get(
-            f'/api/v1/labels/scan/{code}', headers=_auth(code_user)
+            f'/api/v1/labels/scan/{code}', headers=auth_headers_for(code_user)
         )
 
         assert scanned.status_code == status.HTTP_200_OK

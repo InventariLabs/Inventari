@@ -15,6 +15,8 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from tests.integration._purchases import purchase_template, receipt_layer
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestRotationAnalysis:

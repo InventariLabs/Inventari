@@ -4,17 +4,11 @@ import pytest
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -108,7 +102,7 @@ class TestLabelsAPI:
         """Tests successful label pool generation."""
         response = await real_async_client.post(
             '/api/v1/labels/pool/generate',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={'count': 5},
         )
 
@@ -122,7 +116,7 @@ class TestLabelsAPI:
         """Tests successful label pool generation with custom prefix."""
         response = await real_async_client.post(
             '/api/v1/labels/pool/generate',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={'count': 3, 'prefix': 'XYZ'},
         )
 
@@ -135,7 +129,7 @@ class TestLabelsAPI:
         """Create labels from explicit short_codes (e.g. equipment serials)."""
         response = await real_async_client.post(
             '/api/v1/labels/pool/from-codes',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'codes': [
                     {'short_code': 'ASD-1', 'description': 'Laptop A'},
@@ -156,10 +150,14 @@ class TestLabelsAPI:
         """The 409 stays, the code names the reason: the codes are taken."""
         body = {'codes': [{'short_code': 'ASD-9'}], 'label_type': 'EQUIPMENT'}
         url = '/api/v1/labels/pool/from-codes'
-        created = await real_async_client.post(url, headers=_auth(lbl_user), json=body)
+        created = await real_async_client.post(
+            url, headers=auth_headers_for(lbl_user), json=body
+        )
         assert created.status_code == status.HTTP_201_CREATED, created.text
 
-        refused = await real_async_client.post(url, headers=_auth(lbl_user), json=body)
+        refused = await real_async_client.post(
+            url, headers=auth_headers_for(lbl_user), json=body
+        )
 
         assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
         assert refused.json()['detail']['code'] == 'SHORT_CODES_TAKEN'
@@ -178,7 +176,7 @@ class TestLabelsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/labels/pool', headers=_auth(lbl_user)
+            '/api/v1/labels/pool', headers=auth_headers_for(lbl_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -210,7 +208,7 @@ class TestLabelsAPI:
         response = await real_async_client.get(
             '/api/v1/labels/pool',
             params={'limit': 1, 'offset': 0},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
@@ -221,7 +219,7 @@ class TestLabelsAPI:
         free_response = await real_async_client.get(
             '/api/v1/labels/pool',
             params={'status': 'FREE'},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert free_response.status_code == status.HTTP_200_OK
         free_data = free_response.json()
@@ -232,7 +230,7 @@ class TestLabelsAPI:
         printed_response = await real_async_client.get(
             '/api/v1/labels/pool',
             params={'status': 'PRINTED'},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         printed_data = printed_response.json()
         assert all(lbl['printed_at'] for lbl in printed_data['items'])
@@ -263,7 +261,7 @@ class TestLabelsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/labels/pool/stats', headers=_auth(lbl_user)
+            '/api/v1/labels/pool/stats', headers=auth_headers_for(lbl_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -286,7 +284,7 @@ class TestLabelsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/labels/scan/STM-SCAN1', headers=_auth(lbl_user)
+            '/api/v1/labels/scan/STM-SCAN1', headers=auth_headers_for(lbl_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -313,7 +311,7 @@ class TestLabelsAPI:
         bound = await real_async_client.post(
             f'{url}/assign-item',
             params={'item_id': str(lbl_item.id)},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert bound.status_code == status.HTTP_200_OK, bound.text
         assert bound.json()['is_assigned'] is True
@@ -322,15 +320,17 @@ class TestLabelsAPI:
         again = await real_async_client.post(
             f'{url}/assign-item',
             params={'item_id': str(lbl_item.id)},
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
         )
         assert again.status_code == status.HTTP_400_BAD_REQUEST, again.text
         assert again.json()['detail']['code'] == 'LABEL_ALREADY_ASSIGNED'
 
-        freed = await real_async_client.post(f'{url}/unassign', headers=_auth(lbl_user))
+        freed = await real_async_client.post(
+            f'{url}/unassign', headers=auth_headers_for(lbl_user)
+        )
         assert freed.status_code == status.HTTP_200_OK, freed.text
         scanned = await real_async_client.get(
-            '/api/v1/labels/scan/STM-BIND1', headers=_auth(lbl_user)
+            '/api/v1/labels/scan/STM-BIND1', headers=auth_headers_for(lbl_user)
         )
         assert scanned.json()['status'] == 'unassigned'
 
@@ -344,7 +344,7 @@ class TestLabelsAPI:
             response = await real_async_client.post(
                 f'/api/v1/labels/pool/STM-NOBODY/{path}',
                 params=params,
-                headers=_auth(lbl_user),
+                headers=auth_headers_for(lbl_user),
             )
             assert response.status_code == status.HTTP_404_NOT_FOUND, path
 
@@ -363,7 +363,7 @@ class TestLabelsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/labels/scan/STM-SCAN2', headers=_auth(lbl_user)
+            '/api/v1/labels/scan/STM-SCAN2', headers=auth_headers_for(lbl_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -396,7 +396,7 @@ class TestLabelsAPI:
 
         for expected in (1, 2):
             response = await real_async_client.get(
-                '/api/v1/labels/scan/STM-COUNT1', headers=_auth(lbl_user)
+                '/api/v1/labels/scan/STM-COUNT1', headers=auth_headers_for(lbl_user)
             )
             assert response.status_code == status.HTTP_200_OK
 
@@ -439,7 +439,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-ASGN1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Scanned Product',
                 'location_id': str(lbl_storage_location.id),
@@ -481,7 +481,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-CODE1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Bench vice',
                 'location_id': str(lbl_storage_location.id),
@@ -492,7 +492,7 @@ class TestLabelsAPI:
         assert response.status_code == status.HTTP_200_OK, response.text
 
         rescan = await real_async_client.get(
-            '/api/v1/labels/scan/2000000000213', headers=_auth(lbl_user)
+            '/api/v1/labels/scan/2000000000213', headers=auth_headers_for(lbl_user)
         )
         assert rescan.status_code == status.HTTP_200_OK, rescan.text
         assert rescan.json()['status'] == 'product_stock'
@@ -534,7 +534,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-UOM1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Uom Item',
                 'location_id': str(lbl_storage_location.id),
@@ -587,7 +587,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-FRAC1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Half A Box',
                 'location_id': str(lbl_storage_location.id),
@@ -628,7 +628,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-OWNR1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Scanned ThinkPad',
                 'location_id': str(lbl_storage_location.id),
@@ -669,7 +669,7 @@ class TestLabelsAPI:
 
         response = await real_async_client.post(
             '/api/v1/labels/scan/STM-CURR1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Scanned With A Price',
                 'location_id': str(lbl_storage_location.id),
@@ -734,7 +734,7 @@ class TestLabelsAPI:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/labels/pool', headers=_auth(lbl_user)
+            '/api/v1/labels/pool', headers=auth_headers_for(lbl_user)
         )
         assert response.status_code == status.HTTP_200_OK
         row = next(
@@ -780,7 +780,7 @@ class TestTheScanAnswersForWhatItCreates:
             payload['expiry_date'] = expiry_date
         return await real_async_client.post(
             '/api/v1/labels/scan/STM-GATE1/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json=payload,
         )
 
@@ -893,7 +893,7 @@ class TestTheScanAnswersForWhatItCreates:
         # the product's own barcode, the route that must not hit the uniqueness index.
         second = await real_async_client.post(
             '/api/v1/labels/scan/5901234123457/assign',
-            headers=_auth(lbl_user),
+            headers=auth_headers_for(lbl_user),
             json={
                 'name': 'Scan Gate Yogurt',
                 'location_id': str(lbl_storage_location.id),

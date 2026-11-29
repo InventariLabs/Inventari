@@ -13,11 +13,6 @@ from app.models.user import User
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def eq_org(h: ModuleTestHelper) -> Organization:
     return h.create_org(
         'Equipment Test Org',

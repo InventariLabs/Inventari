@@ -38,12 +38,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.stock_move import StockMove
-from app.models.user import User
 from app.schemas.item import ItemBulkUpdate, ItemUpdate
 from app.services.items import bulk_update_items, update_item
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
 from ._core_api_helpers import make_template, make_user_context
@@ -51,12 +50,6 @@ from ._core_api_helpers import make_template, make_user_context
 
 def _async_test_url() -> str:
     return settings.DATABASE_URL.replace('postgresql://', 'postgresql+asyncpg://', 1)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -84,7 +77,7 @@ class TestConcurrentQuantityEdits:
             response = await real_async_client.put(
                 f'/api/v1/items/{item_id}',
                 json={'quantity': new_quantity},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
             assert response.status_code == 200, response.text
 
@@ -151,7 +144,7 @@ class TestConcurrentQuantityEdits:
             response = await real_async_client.put(
                 f'/api/v1/items/{item_id}',
                 json={'quantity': new_quantity},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
             assert response.status_code == 200, response.text
 

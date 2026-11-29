@@ -86,7 +86,12 @@ from app.modules.warehouse.schemas import (
 )
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio, pytest.mark.slow]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.slow,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 _WORKERS = 50
 _CHAOS_OPS = 12

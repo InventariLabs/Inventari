@@ -31,7 +31,11 @@ from app.models.storage_type import StorageType
 from app.services.analytics.cost import get_cost_summary_async
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _organization(

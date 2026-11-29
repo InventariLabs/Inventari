@@ -33,7 +33,11 @@ from app.schemas.user import UserCreate
 from app.services._org_membership import join_organization
 from app.services.auth_service import AuthService
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 def _async_test_url() -> str:

@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 import app.modules.example_widgets.models  # noqa: F401
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 
@@ -60,10 +61,8 @@ def widget_user(db_session: Session, widget_org: Organization) -> User:
 
 @pytest.fixture
 def widget_auth(widget_user: User) -> dict[str, str]:
-    from app.services.token_service import create_access_token
 
-    token = create_access_token(data={'sub': str(widget_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(widget_user)
 
 
 @pytest.fixture
@@ -107,7 +106,5 @@ def widget_user_b(db_session: Session, widget_org_b: Organization) -> User:
 
 @pytest.fixture
 def widget_auth_b(widget_user_b: User) -> dict[str, str]:
-    from app.services.token_service import create_access_token
 
-    token = create_access_token(data={'sub': str(widget_user_b.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(widget_user_b)

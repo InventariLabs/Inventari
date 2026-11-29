@@ -6,6 +6,7 @@ import pytest
 from fastapi import status
 
 from app.core.exceptions import ConflictException
+from app.core.testing import auth_headers_for
 
 
 @pytest.mark.integration
@@ -878,7 +879,7 @@ class TestMemberCustomRole:
         import uuid as _uuid
 
         from app.models.user import User
-        from app.services.token_service import create_access_token, get_password_hash
+        from app.services.token_service import get_password_hash
 
         role = self._create_role(client, auth_headers)  # grants items:read only
         second_admin = User(
@@ -890,9 +891,7 @@ class TestMemberCustomRole:
         )
         db_session.add(second_admin)
         db_session.commit()
-        admin_headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(second_admin.id)})}'
-        }
+        admin_headers = auth_headers_for(second_admin)
 
         before = client.get(
             '/api/v1/organizations/my/invitations', headers=admin_headers
@@ -960,7 +959,7 @@ class TestInvitationCustomRole:
         self, client, auth_headers, db_session
     ):
         from app.models.user import User
-        from app.services.token_service import create_access_token, get_password_hash
+        from app.services.token_service import get_password_hash
 
         role_response = client.post(
             '/api/v1/roles',
@@ -987,9 +986,7 @@ class TestInvitationCustomRole:
         )
         db_session.add(newcomer)
         db_session.commit()
-        newcomer_headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(newcomer.id)})}'
-        }
+        newcomer_headers = auth_headers_for(newcomer)
 
         join = client.post(
             '/api/v1/organizations/join',

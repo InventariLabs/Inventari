@@ -18,7 +18,7 @@ from app.services.reconciliation_job import (
     _record_pass_and_alert_admins_async,
 )
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures('frozen_clock')]
 
 _CLEAN = {
     'quant_move_drift_count': 0,

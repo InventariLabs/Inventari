@@ -13,6 +13,8 @@ from starlette.testclient import TestClient
 from app.models.user import User
 from app.modules.recipes.models import PickingSession
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 PLAN_URL = '/api/v1/recipes/meal-plans'
 RECIPE_URL = '/api/v1/recipes'
 

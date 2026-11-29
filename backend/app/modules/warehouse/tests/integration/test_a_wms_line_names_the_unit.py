@@ -27,6 +27,10 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 @pytest.fixture
@@ -60,18 +64,8 @@ def _create_document(
     auth_headers: dict[str, str],
     payload: dict[str, object],
 ) -> str:
-    response = client.post(
-        '/api/v1/warehouse/documents', headers=auth_headers, json=payload
-    )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    return cast(str, response.json()['id'])
-
-
-def _confirm(client: TestClient, auth_headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=auth_headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
+    response = create_document(client, auth_headers, payload)
+    return cast(str, response['id'])
 
 
 @pytest.mark.integration
@@ -126,7 +120,7 @@ class TestTheLineKeepsTheUnitOfWhatItNames:
                 ],
             },
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -155,7 +149,7 @@ class TestTheLineKeepsTheUnitOfWhatItNames:
                 ],
             },
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -198,7 +192,7 @@ class TestTheLineKeepsTheUnitOfWhatItNames:
         stored.uom_id = None
         db_session.commit()
 
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -258,7 +252,7 @@ class TestTheLineKeepsTheUnitOfWhatItNames:
         stored.uom_id = None
         db_session.commit()
 
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -303,7 +297,7 @@ class TestTheLineKeepsTheUnitOfWhatItNames:
                 'lines': [{'item_id': str(item.id), 'expected_quantity': 1}],
             },
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',

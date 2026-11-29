@@ -31,11 +31,6 @@ from tests.integration._shelf import (
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def doc_org(h: ModuleTestHelper) -> Organization:
     org = h.create_org(
         'Documents Test Org',

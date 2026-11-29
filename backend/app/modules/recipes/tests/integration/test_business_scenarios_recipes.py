@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from app.core.testing import ShelfRow, seed_org_storage_types
+from app.core.testing import ShelfRow, auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -28,14 +28,10 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.uom import Uom
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import put_on_shelf, run_in_async_session
 
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 @pytest.fixture
@@ -81,7 +77,7 @@ def rec_user(db_session: Session, rec_org: Organization) -> User:
 
 @pytest.fixture
 def rec_headers(rec_user: User) -> dict[str, str]:
-    return _auth(rec_user)
+    return auth_headers_for(rec_user)
 
 
 @pytest.fixture

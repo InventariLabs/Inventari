@@ -13,19 +13,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -61,7 +55,7 @@ class TestModuleSettingsLeaveAJournalEntry:
         resp = client.put(
             '/api/v1/modules/approvals/settings',
             json={'allow_admin_self_approve': True},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert resp.status_code == 200, resp.text
 
@@ -79,7 +73,7 @@ class TestModuleSettingsLeaveAJournalEntry:
         resp = client.put(
             '/api/v1/modules/approvals/settings',
             json={'allow_admin_self_approve': False},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert resp.status_code == 200, resp.text
 

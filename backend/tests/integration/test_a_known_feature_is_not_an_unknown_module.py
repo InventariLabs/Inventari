@@ -17,18 +17,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -52,7 +46,9 @@ class TestAKnownFeatureWithoutSettingsIsNotUnknown:
     def test_a_known_feature_answers_with_an_empty_schema(
         self, client: TestClient, admin: User, feature: str
     ) -> None:
-        resp = client.get(f'/api/v1/modules/{feature}/settings', headers=_auth(admin))
+        resp = client.get(
+            f'/api/v1/modules/{feature}/settings', headers=auth_headers_for(admin)
+        )
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert body['settings'] == {}
@@ -62,6 +58,6 @@ class TestAKnownFeatureWithoutSettingsIsNotUnknown:
         self, client: TestClient, admin: User
     ) -> None:
         resp = client.get(
-            '/api/v1/modules/no-such-feature/settings', headers=_auth(admin)
+            '/api/v1/modules/no-such-feature/settings', headers=auth_headers_for(admin)
         )
         assert resp.status_code == 404, resp.text

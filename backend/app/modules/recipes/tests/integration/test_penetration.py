@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.limiter import limiter
+from app.core.testing import bearer
 from app.i18n import SUPPORTED_LANGUAGES
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
@@ -208,7 +209,7 @@ class TestInputValidation:
     ) -> None:
         """Empty JSON body should be rejected."""
         r = client.post(RECIPE_URL, json={}, headers=auth_headers)
-        assert r.status_code in (400, 422)
+        assert r.status_code == 422
 
     def test_create_recipe_invalid_json(
         self, client: TestClient, auth_headers: dict[str, str]
@@ -403,7 +404,7 @@ class TestAuthenticationAuthorization:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         # Try to access org A recipe from org B
         r = client.get(f'{RECIPE_URL}/{recipe_id}', headers=headers_b)
@@ -454,7 +455,7 @@ class TestAuthenticationAuthorization:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         r = client.post(
             f'{RECIPE_URL}/{recipe_id}/picking/start',
@@ -965,7 +966,7 @@ class TestErrorHandling:
         db_session.commit()
 
         token_b = create_access_token(data={'sub': str(user_b.id)})
-        headers_b = {'Authorization': f'Bearer {token_b}'}
+        headers_b = bearer(token_b)
 
         # Create recipe in org B
         create_b = client.post(
@@ -1175,7 +1176,7 @@ class TestPickingFlowVulnerabilities:
             headers=auth_headers,
         )
         # Should fail (session no longer active)
-        assert undo_r.status_code in (400, 404)
+        assert undo_r.status_code == 404
 
     def test_picking_start_hands_back_an_unfinished_session(
         self,
@@ -1590,7 +1591,7 @@ class TestTagManagementSecurity:
             json={'old_tag': '', 'new_tag': ''},
             headers=auth_headers,
         )
-        assert r.status_code in (400, 404)
+        assert r.status_code == 404
 
     def test_tag_color_invalid_hex(
         self, client: TestClient, auth_headers: dict[str, str]

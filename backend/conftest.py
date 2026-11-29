@@ -13,12 +13,13 @@ import sys
 import tempfile
 import uuid
 from collections.abc import AsyncGenerator, Generator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import create_engine, text
@@ -81,6 +82,25 @@ def _db_facade_still_forwards():
             'app.database, not the facade',
             pytrace=False,
         )
+
+
+@pytest.fixture
+def frozen_clock() -> Generator[time_machine.Traveller]:
+    """Hold the clock still at the moment the test starts, for its whole length.
+
+    The test and the code it calls read one today and one now, so a test that
+    runs across midnight asserts the same day the code wrote. It is the real
+    moment, held: rows the database stamps with its own ``now()`` stay within
+    seconds of it. ``move_to`` and ``shift`` on the returned traveller set
+    another moment. A file whose tests read today or now takes it for all of
+    them with ``pytest.mark.usefixtures('frozen_clock')``. A test whose code
+    under test orders moments it stamps itself (FIFO layers, a newest-first
+    journal) needs the clock to move between its steps: there the held
+    clock ties the stamps, so such a file either shifts the traveller between
+    steps or keeps the moving clock.
+    """
+    with time_machine.travel(datetime.now(UTC), tick=False) as traveller:
+        yield traveller
 
 
 @pytest.fixture
@@ -163,6 +183,7 @@ from app.core._event_bus import event_bus
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import QuotaProvider, contribution_registry
 from app.core.limiter import limiter
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.database import Base, dispatch_committed_events, get_async_db, get_db
 from app.main import app
 from app.models.ai_usage_log import (
@@ -179,7 +200,7 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.items._date_meta import merge_legacy_date_into_meta
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests import _db_hygiene as hygiene
 
 # ``create_all`` builds the tables and nothing else. The other objects the
@@ -1013,17 +1034,21 @@ def test_stock_take(
 
 
 @pytest.fixture
+def h(db_session: Session) -> ModuleTestHelper:
+    """The organization, user and storage builder the module tests share."""
+    return ModuleTestHelper(db_session)
+
+
+@pytest.fixture
 def auth_headers(test_user: User) -> dict:
     """Returns authorization headers with JWT token."""
-    access_token = create_access_token(data={'sub': str(test_user.id)})
-    return {'Authorization': f'Bearer {access_token}'}
+    return auth_headers_for(test_user)
 
 
 @pytest.fixture
 def auth_headers_user2(test_user2: User) -> dict:
     """Returns authorization headers for second user."""
-    access_token = create_access_token(data={'sub': str(test_user2.id)})
-    return {'Authorization': f'Bearer {access_token}'}
+    return auth_headers_for(test_user2)
 
 
 @pytest.fixture

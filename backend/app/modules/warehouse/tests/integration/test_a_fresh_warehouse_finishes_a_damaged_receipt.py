@@ -31,6 +31,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.services.onboarding_service import apply_onboarding_profile_async
 from tests.integration._shelf import run_in_async_session
 
@@ -112,10 +116,10 @@ def _receive_with_a_damaged_unit(
     template: ProductTemplate,
 ) -> str:
     """Ten ordered, nine received, one of the nine damaged — through a session."""
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
@@ -124,12 +128,8 @@ def _receive_with_a_damaged_unit(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc_id: str = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
 
     start = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/receiving/start', headers=headers

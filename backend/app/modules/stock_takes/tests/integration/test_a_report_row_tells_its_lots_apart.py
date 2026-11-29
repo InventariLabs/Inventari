@@ -19,7 +19,7 @@ from app.models.item import Item
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def test_a_row_on_a_sub_location_carries_its_expiry_and_when_it_was_added(

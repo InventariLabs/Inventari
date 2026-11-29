@@ -23,7 +23,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
@@ -31,19 +31,14 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.uom import Uom, UomCategory
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 # Best-before ahead of the clock, so the batch stays active whenever the suite runs.
 def _expiry() -> date:
     return date.today() + timedelta(days=400)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Batch:
@@ -160,7 +155,7 @@ class TestTheBatchNamesItself:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -174,7 +169,7 @@ class TestTheBatchNamesItself:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         body = response.json()
@@ -193,7 +188,7 @@ class TestTheBatchNamesItself:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         assert response.json()['status'] == LotStatus.RECALLED
@@ -204,7 +199,7 @@ class TestTheBatchSaysWhereItIs:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         body = response.json()
@@ -218,7 +213,8 @@ class TestTheBatchSaysWhereItIs:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.other_lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.other_lot.id}',
+            headers=auth_headers_for(batch.user),
         )
 
         # Same product, same shelf, different batch — the whole point.
@@ -239,7 +235,7 @@ class TestTheBatchSaysWhereItIs:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{empty.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{empty.id}', headers=auth_headers_for(batch.user)
         )
 
         # A recall asks about batches that are gone more often than about
@@ -289,7 +285,7 @@ class TestTheBatchSaysWhereItIs:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -308,12 +304,12 @@ class TestTheTrailAddsUp:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
         ledger = await real_async_client.get(
             '/api/v1/stock-moves',
             params={'lot_id': str(batch.lot.id), 'limit': 100},
-            headers=_auth(batch.user),
+            headers=auth_headers_for(batch.user),
         )
 
         rows = ledger.json()['items']
@@ -334,7 +330,7 @@ class TestTheTrailAddsUp:
         ledger = await real_async_client.get(
             '/api/v1/stock-moves',
             params={'lot_id': str(batch.lot.id), 'limit': 100},
-            headers=_auth(batch.user),
+            headers=auth_headers_for(batch.user),
         )
 
         # Its own two arrivals, one per shelf, and its ten issues.
@@ -360,7 +356,7 @@ class TestTheBatchBelongsToOneOrganization:
         await db.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(stranger)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(stranger)
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -369,7 +365,7 @@ class TestTheBatchBelongsToOneOrganization:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{uuid4()}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{uuid4()}', headers=auth_headers_for(batch.user)
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -409,7 +405,7 @@ class TestTheBatchTellsItsDecisions:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -425,7 +421,7 @@ class TestTheBatchTellsItsDecisions:
         self, real_async_client: AsyncClient, batch: _Batch
     ) -> None:
         response = await real_async_client.get(
-            f'/api/v1/stock-lots/{batch.lot.id}', headers=_auth(batch.user)
+            f'/api/v1/stock-lots/{batch.lot.id}', headers=auth_headers_for(batch.user)
         )
 
         assert response.json()['status_history'] == []

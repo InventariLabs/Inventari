@@ -6,17 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.modules import BaseModule, CategoryDeclaration, ModuleMetadata
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -62,7 +56,7 @@ class TestModularAPI:
     async def test_available_modules_endpoint(self, real_async_client, mod_user):
         """Tests that the available modules endpoint returns registered modules."""
         response = await real_async_client.get(
-            '/api/v1/modules/available', headers=_auth(mod_user)
+            '/api/v1/modules/available', headers=auth_headers_for(mod_user)
         )
         assert response.status_code == status.HTTP_200_OK
         data = response.json()['items']
@@ -83,7 +77,7 @@ class TestModularAPI:
         """Ensure frontend-only always-on modules are returned even when the org
         has an explicit enabled_modules list that pre-dates them being added."""
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         assert response.status_code == status.HTTP_200_OK
         modules = response.json()
@@ -107,20 +101,20 @@ class TestModularAPI:
         a 404 — labelling is not an optional capability, it is part of the box.
         """
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         assert response.status_code == status.HTTP_200_OK
         assert 'printing' in response.json()
 
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
-            headers=_auth(mod_user),
+            headers=auth_headers_for(mod_user),
             json={'module_name': 'printing', 'enabled': False},
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         assert 'printing' in response.json()
 
@@ -133,27 +127,27 @@ class TestModularAPI:
         while notifications piled up unread.
         """
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         assert response.status_code == status.HTTP_200_OK
         assert 'announcements' in response.json()
 
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
-            headers=_auth(mod_user),
+            headers=auth_headers_for(mod_user),
             json={'module_name': 'announcements', 'enabled': False},
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         assert 'announcements' in response.json()
 
     async def test_module_toggle_persists(self, real_async_client, mod_user):
         """Tests enabling/disabling a module for a organization."""
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         initial_modules = response.json()
 
@@ -162,13 +156,13 @@ class TestModularAPI:
 
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
-            headers=_auth(mod_user),
+            headers=auth_headers_for(mod_user),
             json={'module_name': test_module, 'enabled': not is_enabled},
         )
         assert response.status_code == status.HTTP_200_OK
 
         response = await real_async_client.get(
-            '/api/v1/modules/my', headers=_auth(mod_user)
+            '/api/v1/modules/my', headers=auth_headers_for(mod_user)
         )
         updated_modules = response.json()
         if not is_enabled:
@@ -231,7 +225,6 @@ class TestModularAPI:
         """Disabling a module that other enabled modules depend on must 403."""
         from app.models.user import User
         from app.services.auth_service import get_password_hash
-        from app.services.token_service import create_access_token
 
         # Enable both documents and purchase_orders (which requires documents)
         mod_org.enabled_modules = [
@@ -258,9 +251,7 @@ class TestModularAPI:
         await real_async_db_session.commit()
         await real_async_db_session.refresh(user)
 
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-        }
+        headers = auth_headers_for(user)
 
         # Attempt to disable documents while purchase_orders is still enabled
         response = await real_async_client.post(
@@ -282,7 +273,7 @@ class TestModularAPI:
         the administrator just pressed names the module "Warehouse"."""
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
-            headers=_auth(mod_user),
+            headers=auth_headers_for(mod_user),
             json={'module_name': 'purchase_orders', 'enabled': True},
         )
 

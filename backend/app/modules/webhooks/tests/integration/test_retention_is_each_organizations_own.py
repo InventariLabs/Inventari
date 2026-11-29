@@ -29,6 +29,8 @@ from app.modules.webhooks._webhook_workers import (
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from app.modules.webhooks.module import WebhooksModule
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 KEEPS_A_YEAR = 365
 KEEPS_A_WEEK = 7
 

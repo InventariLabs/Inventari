@@ -26,7 +26,7 @@ from app.models.storage_location import StorageLocation
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 ORDERS = '/api/v1/maker/production/orders'
 
@@ -119,7 +119,7 @@ def test_a_run_planned_for_a_later_day_is_stamped_with_the_day_it_is_completed(
     # Fails without the change: the run, its batch and the batch's name carry
     # the planned day, three days that have not come.
     day = date.fromisoformat(done['production_date'])
-    assert abs(day - date.today()) <= timedelta(days=1)
+    assert day == date.today()
     db_session.expire_all()
     lot = db_session.get(StockLot, UUID(done['output_lot_id']))
     assert lot is not None and lot.production_date == day
@@ -191,9 +191,7 @@ def test_a_run_finished_in_portions_keeps_the_day_it_was_planned_for(
 
     # Fails without the change: finishing overwrote the planned day and left
     # no trace of it, so the run read as if it had been planned for today.
-    assert abs(date.fromisoformat(done['production_date']) - date.today()) <= (
-        timedelta(days=1)
-    )
+    assert done['production_date'] == date.today().isoformat()
     assert done['planned_for'] == planned.isoformat()
 
 

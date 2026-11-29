@@ -27,6 +27,7 @@ from app.models.role import Role, UserRole
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import DocumentStatus
+from app.modules.warehouse.tests.integration._documents import confirm_document
 from app.modules.warehouse.tests.integration.test_one_definition_of_approval_required import (
     _create_in,
 )
@@ -67,11 +68,8 @@ def _granted_role(db: Session, user: User) -> uuid.UUID:
 
 
 def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> str:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
-    return cast(str, resp.json()['status'])
+    resp = confirm_document(client, headers, doc_id)
+    return cast(str, resp['status'])
 
 
 def _requirement(

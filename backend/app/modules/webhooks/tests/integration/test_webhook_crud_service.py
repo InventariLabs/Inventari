@@ -28,6 +28,8 @@ from app.modules.webhooks.webhook_crud_service import (
     update_endpoint_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestOrgUuid:

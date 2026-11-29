@@ -32,6 +32,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 from .test_receipt_line_target import _make_category, _make_location
 
@@ -64,28 +69,19 @@ def _archived_in(
     item: Item,
     quantity: int = 3,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target_location.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc = resp.json()
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc["id"]}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc = resp
+    confirm_document(client, headers, doc['id'])
+    complete_document(client, headers, doc['id'])
     return cast(str, doc['id'])
 
 

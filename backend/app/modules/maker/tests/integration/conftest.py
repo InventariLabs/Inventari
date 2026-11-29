@@ -19,11 +19,6 @@ from app.modules.maker.models import MakerRecipe
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def mk_org(h: ModuleTestHelper) -> Organization:
     return h.create_org(
         'Maker Test Org',

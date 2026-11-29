@@ -5,6 +5,7 @@ from jinja2 import TemplateSyntaxError
 from jinja2.sandbox import SecurityError
 
 from app.core.exceptions import NotFoundException
+from app.core.testing import bearer
 from app.services.template_engine import TemplateEngine, sanitize_html
 
 
@@ -582,7 +583,7 @@ class TestDocumentsTemplateEndpoints:
         await real_async_db_session.refresh(user)
 
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
         return org, user, headers
 
     async def test_crud_cycle(self, real_async_client, doc_fixtures):
@@ -719,7 +720,7 @@ class TestPOTemplateEndpoints:
         await real_async_db_session.refresh(user)
 
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
         return org, user, headers
 
     async def test_crud_cycle(self, real_async_client, po_fixtures):

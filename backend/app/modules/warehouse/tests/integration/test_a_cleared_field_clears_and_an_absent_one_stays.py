@@ -22,6 +22,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _draft(
@@ -34,10 +35,10 @@ def _draft(
     notes: str,
     scheduled_date: str = '2026-04-01',
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
@@ -48,8 +49,7 @@ def _draft(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(dict[str, Any], resp.json())
+    return resp
 
 
 def _put(

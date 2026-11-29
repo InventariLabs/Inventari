@@ -28,6 +28,10 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.document_pdf_service import build_pick_list_context
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
 
 _API = '/api/v1/warehouse'
@@ -63,18 +67,17 @@ def _dispatch(
     source: StorageLocation,
     lines: list[dict[str, str | int]],
 ) -> str:
-    resp = client.post(
-        f'{_API}/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(source.id),
             'lines': lines,
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _confirmed(
@@ -85,8 +88,7 @@ def _confirmed(
     lines: list[dict[str, str | int]],
 ) -> uuid.UUID:
     doc_id = _dispatch(client, headers, partner, source, lines)
-    resp = client.patch(f'{_API}/documents/{doc_id}/confirm', headers=headers)
-    assert resp.status_code == status.HTTP_200_OK, resp.text
+    confirm_document(client, headers, doc_id)
     return uuid.UUID(doc_id)
 
 

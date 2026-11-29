@@ -21,6 +21,7 @@ import httpx
 import pytest
 
 from app.core.llm.openai_client import OpenAiCompatibleClient
+from app.core.testing import auth_headers_for
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('stub_dns')]
 
@@ -89,7 +90,7 @@ def provider_calls():
 def other_org_headers(db_session, test_household) -> dict:
     from app.models.organization import Organization
     from app.models.user import User
-    from app.services.token_service import create_access_token, get_password_hash
+    from app.services.token_service import get_password_hash
 
     other = Organization(
         name='Other Org', enabled_modules=list(test_household.enabled_modules or [])
@@ -106,8 +107,7 @@ def other_org_headers(db_session, test_household) -> dict:
     )
     db_session.add(admin)
     db_session.commit()
-    token = create_access_token(data={'sub': str(admin.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(admin)
 
 
 def _first_request_of_the_next_test(client, headers, calls: list[dict]) -> dict:

@@ -12,22 +12,16 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog, AuditTargetType
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.focus_mode_service import FocusModeApplyError
-from app.services.token_service import create_access_token
 
 SETUP_URL = '/api/v1/onboarding/setup'
 FOCUS_URL = '/api/v1/modules/focus'
 MY_MODULES_URL = '/api/v1/modules/my'
 MY_ORG_URL = '/api/v1/organizations/my'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _fresh_admin(session) -> User:
@@ -60,12 +54,12 @@ class TestOnboardingWithAFocusModule:
         setup = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'focus_module': 'recipes'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert setup.status_code == status.HTTP_200_OK, setup.text
         assert setup.json()['onboarding_completed'] is True
 
-        focus = await real_async_client.get(FOCUS_URL, headers=_auth(user))
+        focus = await real_async_client.get(FOCUS_URL, headers=auth_headers_for(user))
         assert focus.json()['applied'] is True
         assert focus.json()['focus_module'] == 'recipes'
 
@@ -76,16 +70,18 @@ class TestOnboardingWithAFocusModule:
         await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'focus_module': 'recipes'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
 
-        left = await real_async_client.delete(FOCUS_URL, headers=_auth(user))
+        left = await real_async_client.delete(FOCUS_URL, headers=auth_headers_for(user))
         assert left.status_code == status.HTTP_200_OK, left.text
         assert left.json()['focus_module'] is None
         assert 'recipes' in left.json()['enabled_modules']
         assert 'stock_takes' in left.json()['enabled_modules']
 
-        mine = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        mine = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert 'recipes' in mine.json()
 
     async def test_leaving_journals_each_module_it_switches(
@@ -95,7 +91,7 @@ class TestOnboardingWithAFocusModule:
         await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'focus_module': 'recipes'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
 
         async def switches() -> list[dict]:
@@ -116,7 +112,7 @@ class TestOnboardingWithAFocusModule:
             ]
 
         on_entry = await switches()
-        await real_async_client.delete(FOCUS_URL, headers=_auth(user))
+        await real_async_client.delete(FOCUS_URL, headers=auth_headers_for(user))
         on_leaving = (await switches())[len(on_entry) :]
 
         # Entering journals each module it switches off and each it switches on.
@@ -136,7 +132,7 @@ class TestOnboardingWithAFocusModule:
         setup = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'focus_module': 'no_such_module'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert setup.status_code == status.HTTP_409_CONFLICT, setup.text
         # The same body the focus route answers, context and language included.
@@ -145,7 +141,7 @@ class TestOnboardingWithAFocusModule:
         assert detail['module'] == 'no_such_module'
         assert detail['lang'] == 'en'
 
-        focus = await real_async_client.get(FOCUS_URL, headers=_auth(user))
+        focus = await real_async_client.get(FOCUS_URL, headers=auth_headers_for(user))
         assert focus.json()['applied'] is False
 
     async def test_a_failure_entering_the_mode_leaves_onboarding_open(
@@ -167,20 +163,24 @@ class TestOnboardingWithAFocusModule:
         user = await _fresh_admin(real_async_db_session)
         body = {'profile_id': 'clean_core', 'focus_module': 'recipes'}
 
-        first = await real_async_client.post(SETUP_URL, json=body, headers=_auth(user))
+        first = await real_async_client.post(
+            SETUP_URL, json=body, headers=auth_headers_for(user)
+        )
         assert first.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
         # What the app reads on the next visit to decide whether to show onboarding.
-        mine = await real_async_client.get(MY_ORG_URL, headers=_auth(user))
+        mine = await real_async_client.get(MY_ORG_URL, headers=auth_headers_for(user))
         assert not mine.json()['onboarding_completed']
         assert 'active_profile_id' in mine.json()
         assert not mine.json()['active_profile_id']
-        focus = await real_async_client.get(FOCUS_URL, headers=_auth(user))
+        focus = await real_async_client.get(FOCUS_URL, headers=auth_headers_for(user))
         assert focus.json()['applied'] is False
 
-        retry = await real_async_client.post(SETUP_URL, json=body, headers=_auth(user))
+        retry = await real_async_client.post(
+            SETUP_URL, json=body, headers=auth_headers_for(user)
+        )
         assert retry.status_code == status.HTTP_200_OK, retry.text
-        focus = await real_async_client.get(FOCUS_URL, headers=_auth(user))
+        focus = await real_async_client.get(FOCUS_URL, headers=auth_headers_for(user))
         assert focus.json()['applied'] is True
         assert focus.json()['focus_module'] == 'recipes'
 
@@ -190,10 +190,14 @@ class TestOnboardingWithAFocusModule:
         user = await _fresh_admin(real_async_db_session)
         body = {'profile_id': 'clean_core', 'focus_module': 'recipes'}
         assert (
-            await real_async_client.post(SETUP_URL, json=body, headers=_auth(user))
+            await real_async_client.post(
+                SETUP_URL, json=body, headers=auth_headers_for(user)
+            )
         ).status_code == status.HTTP_200_OK
 
-        again = await real_async_client.post(SETUP_URL, json=body, headers=_auth(user))
+        again = await real_async_client.post(
+            SETUP_URL, json=body, headers=auth_headers_for(user)
+        )
         assert again.status_code == status.HTTP_409_CONFLICT
         assert again.json()['detail']['code'] == 'ONBOARDING_ALREADY_COMPLETED'
 
@@ -202,13 +206,13 @@ class TestOnboardingWithAFocusModule:
     ):
         user = await _fresh_admin(real_async_db_session)
         done = await real_async_client.post(
-            SETUP_URL, json={'profile_id': 'clean_core'}, headers=_auth(user)
+            SETUP_URL, json={'profile_id': 'clean_core'}, headers=auth_headers_for(user)
         )
         assert done.status_code == status.HTTP_200_OK
 
         late = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'food_home', 'focus_module': 'recipes'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert late.status_code == status.HTTP_409_CONFLICT

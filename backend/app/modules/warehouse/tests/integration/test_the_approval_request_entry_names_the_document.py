@@ -23,6 +23,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _confirmed_document(
@@ -50,10 +54,10 @@ def _confirmed_document(
     )
     assert put.status_code == status.HTTP_200_OK, put.text
 
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(doc_partner.id),
             'target_location_id': str(doc_target_location.id),
@@ -66,18 +70,14 @@ def _confirmed_document(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    document: dict[str, Any] = created.json()
+    document: dict[str, Any] = created
 
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{document["id"]}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    assert confirm.json()['status'] == 'PENDING_APPROVAL'
+    confirm = confirm_document(client, headers, document['id'])
+    assert confirm['status'] == 'PENDING_APPROVAL'
     # The number is given out at confirmation, before the request is
     # raised on top of it — which is the number the request's entry
     # carries.
-    return {'id': str(document['id']), 'number': str(confirm.json()['number'])}
+    return {'id': str(document['id']), 'number': str(confirm['number'])}
 
 
 @pytest.mark.integration

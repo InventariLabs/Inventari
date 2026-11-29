@@ -14,6 +14,8 @@ from app.models.product_template import ProductTemplate
 from app.models.uom import Uom
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 PLAN_URL = '/api/v1/recipes/meal-plans'
 
 

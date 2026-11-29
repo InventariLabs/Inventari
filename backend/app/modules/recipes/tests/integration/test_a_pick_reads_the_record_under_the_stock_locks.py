@@ -54,7 +54,11 @@ from tests.integration.test_a_group_of_stock_is_locked_through_its_anchor import
     _waiting_on,
 )
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 _Door = Callable[[AsyncSession], Awaitable[object]]
 

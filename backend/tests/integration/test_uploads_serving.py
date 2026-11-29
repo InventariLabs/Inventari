@@ -10,15 +10,7 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 
-
-def _auth(client, user) -> dict:
-    """Build an auth header carrying a real JWT for ``user``."""
-    from app.services.token_service import create_access_token
-
-    token = create_access_token(
-        {'sub': str(user.id), 'org_id': str(user.organization_id), 'role': user.role}
-    )
-    return {'Authorization': f'Bearer {token}'}
+from app.core.testing import auth_headers_for
 
 
 def _png_bytes() -> bytes:
@@ -36,7 +28,7 @@ class TestItemCoverServing:
 
     def test_uploaded_item_cover_is_served(self, client, test_item, test_user):
         """Regression: a freshly uploaded cover image must be served (was 404)."""
-        headers = _auth(client, test_user)
+        headers = auth_headers_for(test_user)
         upload = client.post(
             f'/api/v1/items/{test_item.id}/image',
             headers=headers,
@@ -59,7 +51,7 @@ class TestItemCoverServing:
         through the live-only lookup answered 404 there — a broken image on
         exactly the card a restore decision is made on.
         """
-        headers = _auth(client, test_user)
+        headers = auth_headers_for(test_user)
         upload = client.post(
             f'/api/v1/items/{test_item.id}/image',
             headers=headers,
@@ -88,7 +80,7 @@ class TestItemCoverServing:
 
         from app.core.uploads.resolvers import ItemCoverResolver
 
-        owner_headers = _auth(client, test_user)
+        owner_headers = auth_headers_for(test_user)
         upload = client.post(
             f'/api/v1/items/{test_item.id}/image',
             headers=owner_headers,
@@ -106,7 +98,7 @@ class TestItemCoverServing:
         assert meta is None, 'resolver must not resolve for a foreign organization'
 
     def test_nonexistent_file_404(self, client, test_user):
-        headers = _auth(client, test_user)
+        headers = auth_headers_for(test_user)
         resp = client.get(
             f'/uploads/{test_user.organization_id}/items/{uuid4()}/cover.webp',
             headers=headers,
@@ -127,7 +119,7 @@ class TestAttachmentServingUnchanged:
 
     def test_attachment_without_row_404(self, client, test_user):
         """A path that no resolver owns returns 404, not 500."""
-        headers = _auth(client, test_user)
+        headers = auth_headers_for(test_user)
         resp = client.get(
             f'/uploads/attachments/{uuid4()}/{uuid4().hex}.pdf',
             headers=headers,
@@ -149,7 +141,7 @@ class TestMediaCookieAuth:
         from app.services.token_service import create_refresh_token
 
         # Upload a cover first (using the bearer path).
-        headers = _auth(client, test_user)
+        headers = auth_headers_for(test_user)
         upload = client.post(
             f'/api/v1/items/{test_item.id}/image',
             headers=headers,

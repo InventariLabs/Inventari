@@ -15,7 +15,6 @@ from typing import Any
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -72,10 +71,6 @@ def _row(
 
 @pytest.mark.integration
 class TestTheWorkflowListNamesTheDeadEnd:
-    @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
-
     @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
         return h.create_org('Workflow List Org', ['core', 'approvals'])

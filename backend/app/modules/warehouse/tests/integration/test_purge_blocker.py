@@ -26,7 +26,7 @@ from app.modules.warehouse.models import (
     InventoryPeriod,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _document_with_item_line(

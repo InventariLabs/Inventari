@@ -19,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.models.email_job import EmailJob
 from app.services.email_jobs import enqueue_email_job, process_email_jobs_batch
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 SessionFactory = async_sessionmaker[AsyncSession]
 
 

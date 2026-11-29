@@ -28,7 +28,7 @@ from app.modules.maker.models import BoMLine, MakerRecipe
 from app.modules.warehouse.models import InventoryPeriod
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _one_ingredient_run(

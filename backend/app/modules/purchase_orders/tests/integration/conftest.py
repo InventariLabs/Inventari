@@ -4,7 +4,6 @@ from collections.abc import Iterator
 from typing import cast
 
 import pytest
-from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
@@ -63,11 +62,6 @@ def _po_event_subscription() -> Iterator[None]:
             for cb, pri, org in listeners
             if cb not in (_wrapper_cancel, _wrapper_complete)
         ]
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

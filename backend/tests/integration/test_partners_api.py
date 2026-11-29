@@ -10,9 +10,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 # ---------------------------------------------------------------------------
 # Helpers / shared payload factories
@@ -78,8 +79,7 @@ def other_org_user(db_session: Session, other_org: Organization) -> User:
 @pytest.fixture
 def other_org_auth_headers(other_org_user: User) -> dict:
     """Returns auth headers for the other-org user."""
-    token = create_access_token(data={'sub': str(other_org_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(other_org_user)
 
 
 # ---------------------------------------------------------------------------

@@ -32,12 +32,7 @@ from app.modules.printing.schemas import PROTOCOL_VERSION
 
 _BASE = '/api/v1/printing'
 
-pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

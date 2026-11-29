@@ -24,6 +24,8 @@ from app.core.contracts import AuditAction
 from app.models.audit_log import AuditLog
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 RECIPE_URL = '/api/v1/recipes'
 PLAN_URL = '/api/v1/recipes/meal-plans'
 

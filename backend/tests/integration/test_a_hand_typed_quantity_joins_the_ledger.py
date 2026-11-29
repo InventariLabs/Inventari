@@ -35,7 +35,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper, ShelfRow
+from app.core.testing import ModuleTestHelper, ShelfRow, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.stock_move import StockMove, StockMoveReferenceType
@@ -43,7 +43,6 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 #: Modules with one that reads the register: ``documents`` declares that it
 #: consumes StockQuant.
@@ -53,12 +52,6 @@ _LEDGER_MODULES = ['core', 'items', 'locations', 'categories', 'warehouse', 'sta
 #: ``Item.quantity`` is not the stock truth: it keeps the
 #: register, like every other.
 _HOME_MODULES = ['core', 'items', 'locations', 'categories']
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Room:
@@ -96,7 +89,7 @@ async def _organization_async(
         db, org, email=f'ledger_{uuid4().hex[:8]}@test.com'
     )
     await db.commit()
-    return org_id, _auth(user)
+    return org_id, auth_headers_for(user)
 
 
 async def _shelf_async(db: AsyncSession, org_id: UUID, user_id: UUID) -> UUID:

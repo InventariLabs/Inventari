@@ -29,13 +29,11 @@ from app.modules.warehouse.document_correction_service import (
     get_corrections_for_document,
 )
 from app.modules.warehouse.models import (
-    Document,
     DocumentLine,
     DocumentRelation,
     DocumentStatus,
 )
-
-LineSpec = dict[str, Decimal | str]
+from app.modules.warehouse.tests.integration._documents import add_completed_document
 
 
 @pytest.fixture
@@ -56,41 +54,6 @@ async def corr_user(
         email='correction-ops@example.com',
         role='admin',
     )
-
-
-async def _create_completed_document(
-    db: AsyncSession,
-    org: Organization,
-    user: User,
-    *,
-    doc_type: str,
-    line_specs: list[LineSpec],
-    status: str = DocumentStatus.COMPLETED.value,
-    source_location_id: uuid.UUID | None = None,
-    target_location_id: uuid.UUID | None = None,
-) -> Document:
-    """Create a document with the given completed lines in the async session."""
-    doc = Document(
-        organization_id=org.id,
-        type=doc_type,
-        number=f'{doc_type}-{uuid.uuid4().hex[:8]}',
-        status=status,
-        source_location_id=source_location_id,
-        target_location_id=target_location_id,
-        created_by=user.id,
-    )
-    for i, spec in enumerate(line_specs, start=1):
-        doc.lines.append(
-            DocumentLine(
-                quantity=Decimal(str(spec['quantity'])),
-                expected_quantity=Decimal(str(spec['quantity'])),
-                done_quantity=Decimal(str(spec['done_quantity'])),
-                line_number=i,
-            )
-        )
-    db.add(doc)
-    await db.flush()
-    return doc
 
 
 async def _get_lines(db: AsyncSession, doc_id: uuid.UUID) -> list[DocumentLine]:
@@ -117,7 +80,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -174,7 +137,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -220,7 +183,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -245,7 +208,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -269,7 +232,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -293,7 +256,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -317,7 +280,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -343,7 +306,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -370,7 +333,7 @@ class TestCreateCorrection:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -412,7 +375,7 @@ class TestGetCorrectionsForDocument:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,
@@ -434,7 +397,7 @@ class TestGetCorrectionsForDocument:
         corr_org: Organization,
         corr_user: User,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             corr_org,
             corr_user,

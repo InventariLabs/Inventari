@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.barcode import validate_checksum
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, bearer
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
@@ -106,6 +106,6 @@ class TestGenerateProductCode:
         db_session.commit()
         token = create_access_token(data={'sub': str(viewer.id)})
 
-        resp = client.post(_URL, headers={'Authorization': f'Bearer {token}'})
+        resp = client.post(_URL, headers=bearer(token))
 
         assert resp.status_code == 403

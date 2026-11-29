@@ -14,10 +14,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 # The Food & Home profile's defaults — focusing on a module that needs none of
 # these is what switches them off.
@@ -33,12 +34,6 @@ FOOD_HOME_DEFAULTS = [
     'vision',
     'stats',
 ]
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -67,7 +62,7 @@ def admin_headers(db_session: Session, food_home_org: Organization) -> dict[str,
     db_session.add(user)
     db_session.commit()
     db_session.refresh(user)
-    return _auth(user)
+    return auth_headers_for(user)
 
 
 @pytest.mark.integration

@@ -30,6 +30,7 @@ from app.core.testing import ShelfRow
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _create(
@@ -37,9 +38,8 @@ def _create(
     headers: dict[str, str],
     payload: dict[str, object],
 ) -> str:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    resp = create_document(client, headers, payload)
+    return cast(str, resp['id'])
 
 
 def _shelf_at(

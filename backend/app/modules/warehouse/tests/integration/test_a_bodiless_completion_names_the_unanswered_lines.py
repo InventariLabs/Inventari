@@ -25,6 +25,10 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 # A receipt takes only products on the list into stock: both goods are
 # products, named by their codes.
@@ -44,10 +48,10 @@ def _confirmed_receipt(
     partner: Partner,
     shelf: StorageLocation,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
@@ -57,12 +61,8 @@ def _confirmed_receipt(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
