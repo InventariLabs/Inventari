@@ -455,6 +455,7 @@
         "encryption": "Encryption",
         "ends_at": "Ends",
         "equipment_status": "Status",
+        "estimate_method": "Estimate the output",
         "event_types": "Subscribed events",
         "expected_return_at": "Expected return",
         "expires_at": "Expiry date",
@@ -840,7 +841,9 @@
         "QUALITY_HOLD": "Quality hold",
         "approval_requested": "Requested",
         "approval_approved": "Approved",
-        "approval_rejected": "Rejected"
+        "approval_rejected": "Rejected",
+        "estimate_method_LIMITING": "By the limiting ingredient",
+        "estimate_method_WEIGHT": "By weight"
       },
       "reactivatedAfterBreaker": "Reactivated after the circuit breaker cut it off",
       "removedCollections": "Sub-collections removed: {{names}}",
