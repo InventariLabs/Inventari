@@ -74,6 +74,16 @@ export class RegistryQueries {
     slotName: string,
     enabledModules: string[],
   ): Array<ComponentType<unknown>> {
+    return this.getSlotContributions(slotName, enabledModules).map(
+      (c) => c.component as ComponentType<unknown>,
+    );
+  }
+
+  /** The enabled modules' contributions to one slot, in priority order. */
+  getSlotContributions(
+    slotName: string,
+    enabledModules: string[],
+  ): SlotContribution[] {
     const contributions: SlotContribution[] = [];
     this.modules.forEach((module) => {
       if (enabledModules.includes(module.name) && module.slots) {
@@ -84,9 +94,9 @@ export class RegistryQueries {
         });
       }
     });
-    return contributions
-      .sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100))
-      .map((c) => c.component as ComponentType<unknown>);
+    return contributions.sort(
+      (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
+    );
   }
 
   getBulkActions(enabledModules: string[]): BulkAction[] {

@@ -347,5 +347,11 @@
   "grossSuffix": "gross",
   "confirmOrderUnpriced": "Some lines have no price yet, so the total is not known and the order goes to approval. At {{threshold}} or less it needs none: add the prices first.",
   "confirmOrderDeadEndWaits": "Confirming sends this order to the stage “{{stage}}”, where it waits until the request is withdrawn or someone can decide it.",
-  "requestApprovalDeadEndWaits": "Requesting sends order {{number}} to the stage “{{stage}}”, where it waits until the request is withdrawn or someone can decide it."
+  "requestApprovalDeadEndWaits": "Requesting sends order {{number}} to the stage “{{stage}}”, where it waits until the request is withdrawn or someone can decide it.",
+  "partnerTab": {
+    "label": "Purchases",
+    "emptyTitle": "No purchase orders with this partner yet",
+    "emptyDescription": "Orders placed with this partner appear here.",
+    "showAll": "All purchase orders"
+  }
 }

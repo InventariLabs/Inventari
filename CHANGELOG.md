@@ -212,6 +212,20 @@ says what the release does rather than what changed since them.
   `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
   slot `partner_goods_extra`.
 
+- A partner has a page of its own, `/partners/<id>`, opened from the quick
+  look in the partners list. Its header names the partner with **Edit** and the
+  actions modules add; its first tab, **Details**, holds the partner's fields,
+  and each enabled module that keeps the partner's records adds a tab after it:
+  **Purchases** lists the purchase orders placed with the partner and
+  **Documents** its warehouse documents, each tab with the count the partners
+  list shows, the latest ten and the way to the whole filtered list. The quick
+  look's links to the documents
+  and the purchase orders now lead to those tabs, with the same counts, and a
+  tab's address opens it directly. For a module author, two slots fill the page:
+  `partner_tab`, whose contribution names its tab with the new `tab` field of
+  `SlotContribution` (a key, a label, an icon, a count read from the partner,
+  and the read the tab needs), and `partner_header_actions`. `GET
+  /partners/{id}` answers with the counts the list carries.
 ### Changed
 
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and

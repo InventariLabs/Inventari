@@ -19445,7 +19445,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PartnerSchema"
+                  "$ref": "#/components/schemas/PartnerListItem"
                 }
               }
             }

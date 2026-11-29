@@ -42788,7 +42788,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartnerSchema"];
+                    "application/json": components["schemas"]["PartnerListItem"];
                 };
             };
             /** @description Validation Error */

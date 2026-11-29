@@ -363,5 +363,11 @@
   "grossSuffix": "brutto",
   "confirmOrderUnpriced": "Część pozycji nie ma ceny, więc wartość jest nieznana i zamówienie trafia do akceptacji. Do {{threshold}} nie jest ona potrzebna: najpierw uzupełnij ceny.",
   "confirmOrderDeadEndWaits": "Na etapie „{{stage}}” poczeka na wycofanie wniosku albo na osobę, która może go rozstrzygnąć.",
-  "requestApprovalDeadEndWaits": "Zamówienie {{number}} poczeka na etapie „{{stage}}” na wycofanie wniosku albo na osobę, która może go rozstrzygnąć."
+  "requestApprovalDeadEndWaits": "Zamówienie {{number}} poczeka na etapie „{{stage}}” na wycofanie wniosku albo na osobę, która może go rozstrzygnąć.",
+  "partnerTab": {
+    "label": "Zakupy",
+    "emptyTitle": "Brak zamówień zakupu u tego partnera",
+    "emptyDescription": "Tu pojawią się zamówienia złożone u tego partnera.",
+    "showAll": "Wszystkie zamówienia zakupu"
+  }
 }
