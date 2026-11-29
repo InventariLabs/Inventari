@@ -11,6 +11,7 @@ where `make lint` lives.
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -337,6 +338,16 @@ class TheCommands(unittest.TestCase):
 
 
 class TheChangedFiles(unittest.TestCase):
+    def setUp(self):
+        # The repository below is the test's own: a caller's `GIT_DIR` would
+        # point these commands at another one, and the machine's configuration
+        # could sign its commits, run hooks or ignore its files.
+        own = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        own.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        environment = mock.patch.dict(os.environ, own, clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
+
     def test_are_the_branchs_and_the_working_trees(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -349,12 +360,12 @@ class TheChangedFiles(unittest.TestCase):
                     capture_output=True,
                 )
 
-            git('init', '-b', 'base')
+            git('init', '-b', 'work')
             for name in ('kept', 'edited', 'removed'):
                 (root / name).write_text(name)
             git('add', '.')
             git('commit', '-m', 'one')
-            git('switch', '-c', 'work')
+            git('branch', 'base')
             (root / 'committed').write_text('c')
             git('add', 'committed')
             git('commit', '-m', 'two')
