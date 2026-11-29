@@ -1435,6 +1435,13 @@ async def _take_for_run(
         chosen=chosen,
     )
     _write_order_lines(db, order, flat, consumption, line_estimates)
+    await ingredient_run.restate(
+        db,
+        organization_id,
+        order,
+        await _recipe_for_order(db, organization_id, order),
+        {each.template_id: (each.taken, each.used) for each in found},
+    )
     return _Taken(flat, consumption, estimated_material_cost)
 
 
@@ -1899,6 +1906,13 @@ async def _take_what_was_used(
         order.material_cost = quantise(
             (order.material_cost or Decimal('0')) + change.value, 2
         )
+    await ingredient_run.restate(
+        db,
+        organization_id,
+        order,
+        await _recipe_for_order(db, organization_id, order),
+        {each.template_id: (each.taken, each.used) for each in found},
+    )
     await db.flush()
 
 

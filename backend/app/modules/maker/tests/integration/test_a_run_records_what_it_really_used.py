@@ -398,6 +398,16 @@ class TestCompletingTakesWhatWasUsed:
         )
 
         assert kitchen.on_hand(kitchen.tomatoes) == Decimal('25.5')
+        # The yield is read against what really went in: 4.5 kg of a 5 kg
+        # batch is 0.9 of a batch by the limiting ingredient.
+        run = kitchen.detail(draft['id'])['from_ingredients']
+        assert _dec(run['batches']) == Decimal('0.9')
+        tomatoes = next(
+            row
+            for row in run['ingredients']
+            if row['template_id'] == str(kitchen.tomatoes.id)
+        )
+        assert _dec(tomatoes['qty']) == Decimal('4.5')
 
 
 class TestARunRecordedAsMade:
