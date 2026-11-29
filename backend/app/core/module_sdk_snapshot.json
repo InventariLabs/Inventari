@@ -2372,6 +2372,27 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "column",
               "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "money",
+              "required": false
+            }
+          ]
+        },
+        "restate": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "raw",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "column",
+              "required": true
             }
           ]
         }
@@ -3083,6 +3104,16 @@
         }
       ]
     },
+    "etag_of": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "version",
+          "required": true
+        }
+      ]
+    },
     "format_date_for": {
       "kind": "function",
       "params": [
@@ -3258,6 +3289,21 @@
           "kind": "VAR_POSITIONAL",
           "name": "names",
           "required": false
+        }
+      ]
+    },
+    "if_match_holds": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "if_match",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "version",
+          "required": true
         }
       ]
     },
@@ -4133,6 +4179,26 @@
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "reference",
+          "required": true
+        }
+      ]
+    },
+    "stale_edit_refusal": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "version",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "updated_at",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "changed_by",
           "required": true
         }
       ]

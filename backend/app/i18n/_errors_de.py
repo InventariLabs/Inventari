@@ -207,6 +207,7 @@ ERRORS_DE: ErrorMessages = {
     'field_select_shape': 'Das Feld „{field}“ muss genau eine Option enthalten',
     'item_limit_reached': 'Diese Organisation hat das Artikellimit erreicht. Wechseln Sie zu Inventari Cloud.',
     'item_archived': 'Der Artikel ist archiviert und kann aus dem Archiv wiederhergestellt werden',
+    'edit_conflict': 'Jemand anderes hat dies geändert, nachdem es geöffnet wurde. Neu laden, um den aktuellen Stand zu sehen.',
     'announcement_type_invalid': 'Ungültiger Ankündigungstyp. Erlaubt: {allowed}',
     'ai_provider_invalid': 'Ungültiger Anbieter. Erlaubt: {allowed}',
     'field_options_required': 'Ein Feld vom Typ {type} braucht eine nicht leere Liste von Optionen',

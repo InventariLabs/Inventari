@@ -415,8 +415,14 @@ async def lock_record_stock_async(
         # change it while it is held: what the record says is still true.
         return
     if read_again and sa_inspect(item).persistent:
+        # The version comes with whatever else is read again: the write
+        # after the lock is checked against it (``Item.version``), and a
+        # version read before the lock would refuse the write of a door
+        # that waited here for another writer to finish.
         await db.refresh(
-            item, attribute_names=read_again, with_for_update={'key_share': True}
+            item,
+            attribute_names=[*read_again, 'version'],
+            with_for_update={'key_share': True},
         )
         held.add((item.organization_id, item.id))
 

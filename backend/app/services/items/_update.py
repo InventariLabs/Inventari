@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import ModuleContext, build_module_context
 from app.core.contracts import UserContextDTO
+from app.core.edit_version import if_match_holds, stale_edit_refusal
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
@@ -63,12 +64,21 @@ async def update_item(
     user: UserContextDTO,
     *,
     bulk: bool = False,
+    if_match: str | None = None,
 ) -> Item:
     """Update item dynamically.
 
     ``bulk`` says the edit is one of a batch: its journal entry carries
     ``meta_data.bulk``, the way every other batch edit's does.
+
+    ``if_match`` is the ETag of the copy the edit was made on
+    (``app.core.edit_version``): an edit naming a version the record has
+    moved past is refused before anything is written. The caller reads the
+    record under its row lock when it passes one, so nobody moves it between
+    this comparison and the write.
     """
+    if not if_match_holds(if_match, item.version):
+        raise await _stale_edit_refusal_async(db, item)
     update_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
 
     await _validate_uniqueness(db, item, update_data, user)
@@ -177,6 +187,18 @@ async def update_item(
         db, item, update_data, old_values, template_changes, user, context, bulk=bulk
     )
     return item
+
+
+async def _stale_edit_refusal_async(db: AsyncSession, item: Item) -> Exception:
+    """The 409 for an edit made on an old copy, naming the record's last writer."""
+    from app.services.item_history_service import list_for_item_async
+
+    last = await list_for_item_async(db, item.id, item.organization_id, limit=1)
+    return stale_edit_refusal(
+        version=item.version,
+        updated_at=item.updated_at,
+        changed_by=last[0].user_id if last else None,
+    )
 
 
 async def _validate_uniqueness(

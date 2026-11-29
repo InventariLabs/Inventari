@@ -13,6 +13,7 @@ from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.logging import get_logger
+from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
 from app.i18n.service import stated_quantity
 
@@ -954,11 +955,35 @@ async def update_document(
     doc_id: UUID,
     data: DocumentUpdate,
     user_id: UUID,
+    *,
+    if_match: str | None = None,
 ) -> Document:
+    """Edit a draft's header and lines.
+
+    ``if_match`` is the ETag of the copy the edit was made on
+    (``app.core.edit_version``): naming a version the document has moved
+    past is refused before anything else is judged. The document's UPDATE
+    carries the version read here in its WHERE clause, so a save landing
+    between this read and that write is refused by the write itself.
+    """
     doc = await get_or_raise(db, org_id, doc_id)
+    if not if_match_holds(if_match, doc.version):
+        last = await core_api.audit_log.list_for_target_async(
+            db, org_id, AuditTargetType.DOCUMENT, doc.id, limit=1
+        )
+        raise stale_edit_refusal(
+            version=doc.version,
+            updated_at=doc.updated_at,
+            changed_by=last[0].user_id if last else None,
+        )
     await _check_document_period_open(db, org_id, doc)
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_update_status')
+    # An edit changes the document whatever part of it it touched: lines
+    # live in their own rows, so an edit of the lines alone would otherwise
+    # leave the header — and its version, the one a second open form names —
+    # where it was.
+    doc.updated_at = datetime.now(UTC)
 
     # Presence decides, not truthiness (AGENTS.md §2b): a key the payload
     # carried is the client's instruction — a null clearing the column — and

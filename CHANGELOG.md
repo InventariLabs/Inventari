@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Two people editing the same product or warehouse document cannot save
+  over each other's changes unawares. When somebody else saves first, the
+  second save is refused and the edit form says the record changed in the
+  meantime, with a button that loads its current state; on a product your own
+  changes stay in the fields you edited. For API clients, a product and a
+  document are answered with an `ETag` (also as `version` in the body), and
+  `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
+  it back as `If-Match`: an edit naming a copy the record has moved past gets
+  409 `EDIT_CONFLICT` with the current version, when it was last changed and by
+  whom. A request without `If-Match` is applied as before.
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a

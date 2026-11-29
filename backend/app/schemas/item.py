@@ -503,6 +503,9 @@ class Item(ItemBase):
     image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: The number of the record's last write, the one its ETag carries: an
+    #: edit that sends it back as ``If-Match`` is refused when it moved.
+    version: int
     category: Category | None = None
     template: ProductTemplate | None = None
     min_quantity: float | None = None  # from ProductTemplate via property

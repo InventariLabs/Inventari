@@ -9718,7 +9718,7 @@
           "Items"
         ],
         "summary": "Get Item",
-        "description": "Product details.",
+        "description": "Product details, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_item_api_v1_items__item_id__get",
         "security": [
           {
@@ -9780,7 +9780,7 @@
           "Items"
         ],
         "summary": "Update Item",
-        "description": "Update product.",
+        "description": "Update product; the answer's ETag is the version the next edit names.",
         "operationId": "update_item_api_v1_items__item_id__put",
         "security": [
           {
@@ -9800,6 +9800,24 @@
               "format": "uuid",
               "title": "Item Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -34871,6 +34889,7 @@
           "Warehouse"
         ],
         "summary": "Get Document",
+        "description": "One document, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_document_api_v1_warehouse_documents__doc_id__get",
         "security": [
           {
@@ -34920,6 +34939,7 @@
           "Warehouse"
         ],
         "summary": "Update Document",
+        "description": "Edit a draft; the answer's ETag is the version the next edit names.",
         "operationId": "update_document_api_v1_warehouse_documents__doc_id__put",
         "security": [
           {
@@ -34939,6 +34959,24 @@
               "format": "uuid",
               "title": "Doc Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -57313,6 +57351,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -57487,6 +57529,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",
@@ -58441,6 +58484,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -58625,7 +58672,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "EquipmentAssetItem",
         "description": "Core Item payload extended with the equipment list columns.\n\n``location_name`` and the open assignment's holder are filled by\nthe module list endpoint \u2014 they stay out of the core Item schema, which\nmust remain vertical-agnostic. The holder travels as a name plus its\nkind (``person`` / ``location``): a deployment names the place, and the\nreader words the two differently."
@@ -62522,6 +62570,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -62669,7 +62721,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "Item"
       },
@@ -80983,6 +81036,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -81167,6 +81224,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",

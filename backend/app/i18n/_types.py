@@ -192,6 +192,7 @@ class ErrorMessages(TypedDict):
     field_select_shape: str
     item_limit_reached: str
     item_archived: str
+    edit_conflict: str
     announcement_type_invalid: str
     ai_provider_invalid: str
     field_options_required: str

@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     cast,
@@ -297,6 +298,18 @@ class Item(Base):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    #: How many times the row was written: the ORM raises it with every
+    #: UPDATE and puts the number it read into that UPDATE's WHERE clause
+    #: (``version_id_col`` below), so a write over a row somebody changed
+    #: since it was read matches nothing and is refused rather than quietly
+    #: replacing their change. The API sends it as the record's ETag; an
+    #: edit that names it in ``If-Match`` is refused when it moved. A
+    #: statement-level ``update(Item)`` leaves it where it is.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text('1')
+    )
+
+    __mapper_args__ = {'version_id_col': version}
 
     # Relationships
     organization: Mapped['Organization'] = relationship(back_populates='items')
