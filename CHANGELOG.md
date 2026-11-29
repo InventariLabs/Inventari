@@ -170,6 +170,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Clearing the notes or the planned date of a draft production order now
+  removes them. A recipe ingredient with an amount of ten million or more is
+  refused with a message naming the largest amount instead of an internal
+  error. The shopping list note from a meal plan states a fraction in stock as
+  it is, where 0.75 was written as 0, and a database error while registering
+  the document of a finished picking leaves the picking finished.
 - The spreadsheet export of products is written when a record carries more
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job

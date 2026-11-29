@@ -15,13 +15,14 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.recipes._picking_document import register_picking_as_document_async
-from app.modules.recipes.models import Recipe, RecipeIngredient
+from app.modules.recipes.models import PickingSession, Recipe, RecipeIngredient
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 
@@ -339,6 +340,69 @@ class TestRegisterPickingAsDocument:
             )
 
         assert result is None
+
+    @pytest.mark.parametrize('failing_write', ['the document', 'the session link'])
+    async def test_a_failed_document_write_leaves_the_completion_committable(
+        self,
+        real_async_db_session: AsyncSession,
+        pick_doc_org: Organization,
+        pick_doc_user: User,
+        failing_write: str,
+    ) -> None:
+        """A database error while registering undoes the registration alone."""
+        db = real_async_db_session
+        recipe, ingredient = await _recipe_and_ingredient(
+            db, pick_doc_org, pick_doc_user
+        )
+        completion = PickingSession(
+            organization_id=pick_doc_org.id,
+            recipe_id=recipe.id,
+            user_id=pick_doc_user.id,
+            status='active',
+        )
+        db.add(completion)
+        await db.flush()
+        completion.status = 'completed'
+        await db.flush()
+        completion_id = completion.id
+        _, picked = _session_with_picked(recipe, ingredient)
+        await db.refresh(completion, ['items', 'recipe'])
+        mock_core = _core_mock(feature_on=True, docs_enabled=True)
+        first_item = MagicMock()
+        first_item.location_id = uuid.uuid4()
+        mock_core.items.get_async = AsyncMock(return_value=first_item)
+
+        async def _write(*_args: Any, **_kwargs: Any) -> MagicMock:
+            doc = MagicMock()
+            if failing_write == 'the document':
+                await db.execute(text('SELECT 1 / 0'))
+            # Postgres refuses a NUL in text, so the flush of the link fails.
+            doc.id = 'refused\x00'
+            return doc
+
+        with (
+            patch('app.modules.recipes._picking_document.core_api', mock_core),
+            patch.object(
+                warehouse_api, 'create_document_draft_async', side_effect=_write
+            ),
+            patch.object(
+                PickingSession,
+                'items',
+                new_callable=lambda: property(lambda _self: [picked]),
+            ),
+        ):
+            result = await register_picking_as_document_async(
+                db, completion, pick_doc_org.id, pick_doc_user.id
+            )
+
+        assert result is None
+        await db.commit()
+        stored = await db.execute(
+            select(PickingSession.status, PickingSession.notes).where(
+                PickingSession.id == completion_id
+            )
+        )
+        assert stored.one() == ('completed', None)
 
     async def test_item_id_becoming_none_returns_none(
         self,

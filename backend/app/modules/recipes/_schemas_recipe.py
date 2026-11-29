@@ -2,9 +2,16 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+
+from app.core.exceptions import ServiceRejectionError
+from app.i18n.service import stated_quantity
 
 from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
+
+#: The largest amount ``recipe_ingredients.quantity`` and ``original_quantity``
+#: hold: both are numeric(10, 3).
+INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
 
 # === RecipeIngredient ===
 
@@ -55,6 +62,21 @@ class RecipeIngredientCreate(RecipeIngredientBase):
     An update carrying ids updates those rows in place instead of replacing
     the whole ingredient list — which is what keeps picking sessions attached
     to what they actually consumed. Omit it and the ingredient is created."""
+
+    # On the write schema only: a response fills the same fields from a stored
+    # row, which is answered as it is.
+    @field_validator('quantity', 'original_quantity')
+    @classmethod
+    def _fits_the_column(
+        cls, value: Decimal | None, info: ValidationInfo
+    ) -> Decimal | None:
+        if value is not None and value > INGREDIENT_QUANTITY_MAX:
+            raise ServiceRejectionError(
+                'recipe_ingredient_quantity_above_ceiling',
+                ingredient=info.data.get('name', ''),
+                ceiling=stated_quantity(INGREDIENT_QUANTITY_MAX),
+            )
+        return value
 
 
 class RecipeIngredient(RecipeIngredientBase):

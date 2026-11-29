@@ -2017,6 +2017,52 @@ class TestUpdateOrder:
         assert updated.notes is None
 
     @pytest.mark.asyncio
+    async def test_a_sent_null_clears_and_an_unsent_field_stays(
+        self,
+        real_async_db_session: AsyncSession,
+        prod_org: Organization,
+        prod_user: User,
+        prod_ctx: UserContextDTO,
+        prod_storage_type: StorageType,
+    ) -> None:
+        output = await _template(real_async_db_session, prod_org, name='Clear Out')
+        location = await _location(
+            real_async_db_session,
+            prod_org,
+            prod_user,
+            prod_storage_type,
+            name='Clear Loc',
+        )
+        await _recipe(real_async_db_session, prod_org, output_template_id=output.id)
+        order = await _draft_order(
+            real_async_db_session,
+            prod_org,
+            prod_ctx,
+            output_template=output,
+            output_location=location,
+        )
+
+        async def _patch(body: dict[str, object]) -> ProductionOrder:
+            return await production_service.update_order(
+                real_async_db_session,
+                prod_org.id,
+                order.id,
+                ProductionOrderUpdate.model_validate(body),
+                prod_ctx,
+            )
+
+        await _patch({'production_date': '2026-08-01', 'notes': 'to be removed'})
+        kept = await _patch({'planned_qty': '3'})
+        assert kept.production_date == date(2026, 8, 1)
+        assert kept.notes == 'to be removed'
+
+        cleared = await _patch({'production_date': None, 'notes': None})
+        await real_async_db_session.refresh(cleared)
+        assert cleared.production_date is None
+        assert cleared.notes is None
+        assert cleared.planned_qty == Decimal('3')
+
+    @pytest.mark.asyncio
     async def test_update_not_found(
         self,
         real_async_db_session: AsyncSession,

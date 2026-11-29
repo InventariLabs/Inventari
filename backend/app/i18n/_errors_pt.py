@@ -891,6 +891,7 @@ ERRORS_PT: ErrorMessages = {
     'recipe_import_data_required': 'data é obrigatório para importação json',
     'recipe_import_unit_unknown': "O ingrediente '{ingredient}' usa a unidade '{unit}', que esta instância não conhece",
     'recipe_ingredient_unit_missing': "O ingrediente '{ingredient}' tem quantidade mas não tem unidade",
+    'recipe_ingredient_quantity_above_ceiling': "A quantidade do ingrediente '{ingredient}' ultrapassa o que uma receita comporta — no máximo {ceiling}",
     'recipe_import_url_required': 'url é obrigatório para importação por url',
     'recipe_scrape_fetch_failed': 'Falha ao buscar no Jina Reader para {url}: {error}',
     'recipe_scrape_encoding_unsupported': 'O Jina Reader retornou conteúdo comprimido que não pode ser lido com segurança. Tente outro método de importação.',

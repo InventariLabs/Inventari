@@ -626,6 +626,7 @@ apart.
 | `RECIPE_IMPORT_NAME_REQUIRED` | name is required in import data |
 | `RECIPE_IMPORT_UNIT_UNKNOWN` | Ingredient '{ingredient}' uses the unit '{unit}', which this instance does not know |
 | `RECIPE_IMPORT_URL_REQUIRED` | url required for url import |
+| `RECIPE_INGREDIENT_QUANTITY_ABOVE_CEILING` | The quantity of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_UNIT_MISSING` | Ingredient '{ingredient}' has an amount but no unit |
 | `RECIPE_NOT_FOUND` | Recipe not found |
 | `RECIPE_SCRAPE_EMPTY` | Jina Reader returned empty content for {url} |
