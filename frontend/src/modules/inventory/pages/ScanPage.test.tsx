@@ -57,7 +57,7 @@ vi.mock("../lib/api", () => ({
   },
   itemsApi: {
     consume: vi.fn(),
-    updateQuantity: vi.fn(),
+    addQuantity: vi.fn(),
   },
 }));
 
@@ -559,11 +559,11 @@ describe("ScanPage", () => {
     vi.mocked(labelsApi.scan)
       .mockResolvedValueOnce(sheet(5, 1))
       .mockResolvedValue(sheet(6, 2));
-    vi.spyOn(itemsApi, "updateQuantity").mockResolvedValue({
+    vi.spyOn(itemsApi, "addQuantity").mockResolvedValue({
       id: "item-held",
       quantity: "6",
       is_deleted: false,
-    } as Awaited<ReturnType<typeof itemsApi.updateQuantity>>);
+    } as Awaited<ReturnType<typeof itemsApi.addQuantity>>);
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -577,6 +577,8 @@ describe("ScanPage", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
 
     expect(await screen.findByText("4 reserved, 2 available")).toBeTruthy();
+    // The step, not the figure the sheet showed plus one.
+    expect(itemsApi.addQuantity).toHaveBeenCalledWith("item-held", 1);
   });
 });
 

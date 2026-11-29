@@ -14,7 +14,7 @@ import type { Item } from "@/types";
 import {
   useConsumeItem,
   useDeleteItem,
-  useUpdateItemQuantity,
+  useAddItemQuantity,
 } from "@/modules/inventory/hooks/useItemMutations";
 
 export interface ItemQuickAction {
@@ -80,7 +80,7 @@ export function useItemQuickActions(
   const consumeItemMutation = useConsumeItem();
   const stockExit = useStockExit();
   const deleteItemMutation = useDeleteItem();
-  const updateQuantityMutation = useUpdateItemQuantity();
+  const addQuantityMutation = useAddItemQuantity();
 
   // One unit per press, whatever the unit measures. The action is labelled
   // "Remove 1 unit" (the sheet and the product page share this hook), and the
@@ -153,8 +153,8 @@ export function useItemQuickActions(
   };
 
   const addOne = () =>
-    updateQuantityMutation.mutate(
-      { itemId: item.id, quantity: (Number(item.quantity) || 0) + 1 },
+    addQuantityMutation.mutate(
+      { itemId: item.id, quantity: 1 },
       {
         onSuccess: (updatedItem) => {
           toast.success(
@@ -217,7 +217,7 @@ export function useItemQuickActions(
             color: "text-primary-600",
             accentBorder: "border-l-primary-500",
             onClick: addOne,
-            isLoading: updateQuantityMutation.isPending,
+            isLoading: addQuantityMutation.isPending,
           },
           {
             id: "move",

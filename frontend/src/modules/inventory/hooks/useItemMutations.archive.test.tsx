@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { queryKeys } from "@/hooks/queries/keys";
 import {
-  useUpdateItemQuantity,
+  useAddItemQuantity,
   useBulkUpdateItems,
   useRestoreItem,
   usePurgeItem,
@@ -40,21 +40,21 @@ const item = { id: "item-1", name: "Flour", quantity: 3 };
 describe("useItemMutations — the quantity, bulk and archive doors", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("sets the quantity on the item's own endpoint and refreshes its detail", async () => {
+  it("adds the step on the item's own endpoint and refreshes its detail", async () => {
     let body: unknown;
     server.use(
-      http.patch("/api/v1/items/item-1/quantity", async ({ request }) => {
+      http.patch("/api/v1/items/item-1/add", async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ ...item, quantity: 7 });
       }),
     );
     const { wrapper, invalidatedKeys } = setup();
-    const { result } = renderHook(() => useUpdateItemQuantity(), { wrapper });
+    const { result } = renderHook(() => useAddItemQuantity(), { wrapper });
 
-    act(() => result.current.mutate({ itemId: "item-1", quantity: 7 }));
+    act(() => result.current.mutate({ itemId: "item-1", quantity: 1 }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(body).toEqual({ quantity: 7 });
+    expect(body).toEqual({ quantity: 1 });
     expect(invalidatedKeys()).toContain(
       JSON.stringify(queryKeys.items.detail("item-1")),
     );
