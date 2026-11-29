@@ -2725,7 +2725,10 @@ async def update_order(
     # An edit arriving while another is saved waits the same way, and
     # journals what it changes from what that one left.
     await db.refresh(order, with_for_update=True)
-    moves_the_plan = data.planned_qty is not None or data.production_date is not None
+    # A date sent as null clears it, so naming the field is what moves the plan.
+    moves_the_plan = (
+        data.planned_qty is not None or 'production_date' in data.model_fields_set
+    )
     if order.status != 'DRAFT' and moves_the_plan:
         raise ServiceRejectionError('production_update_not_draft', status=order.status)
     before = _plan_shape(order)

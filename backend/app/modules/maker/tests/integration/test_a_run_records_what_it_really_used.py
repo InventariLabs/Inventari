@@ -753,6 +753,24 @@ class TestNotesWhileItRunsAndAfter:
 
         assert refused['detail']['code'] == 'PRODUCTION_UPDATE_NOT_DRAFT'
 
+    def test_the_day_a_closed_run_was_made_is_not_cleared_with_its_notes(
+        self, kitchen: Kitchen
+    ) -> None:
+        order_id = kitchen.plan()
+        kitchen.post(f'{ORDERS}/{order_id}/start')
+        kitchen.post(f'{ORDERS}/{order_id}/finish')
+        made_on = kitchen.detail(order_id)['production_date']
+        assert made_on is not None
+
+        refused = kitchen.patch(
+            f'{ORDERS}/{order_id}',
+            {'notes': 'jars sealed', 'production_date': None},
+            expect=400,
+        )
+
+        assert refused['detail']['code'] == 'PRODUCTION_UPDATE_NOT_DRAFT'
+        assert kitchen.detail(order_id)['production_date'] == made_on
+
 
 class TestPackingOneBatchIntoJars:
     """Jam made by the kilogram, then packed through a recipe per jar size."""
