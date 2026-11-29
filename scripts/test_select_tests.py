@@ -349,8 +349,8 @@ class TheChangedFiles(unittest.TestCase):
                     capture_output=True,
                 )
 
-            # The branch is made without `switch`: a wrapper some setups put on
-            # PATH refuses switching branches in a directory outside its own.
+            # `base` is only a name for the first commit, so the work branch is
+            # the initial one and nothing has to be switched.
             git('init', '-b', 'work')
             for name in ('kept', 'edited', 'removed'):
                 (root / name).write_text(name)
