@@ -582,8 +582,9 @@ updates to the newest release with:
 curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
 ```
 
-It works in `/opt/inventari`; for another directory, write
-`INVENTARI_DIR=<directory>` before the `sh`. In order, it checks out the
+Run it as the account that installed it: it stops under another one, `sudo`
+in front of `sh` included. It works in `/opt/inventari`; for another
+directory, write `INVENTARI_DIR=<directory>` before the `sh`. In order, it checks out the
 release's tag, stops if the new compose files require a value `.env` does not
 give (and lists the other names the example has and `.env` lacks), writes the
 release into `INVENTARI_VERSION`, downloads the images, takes a backup with the

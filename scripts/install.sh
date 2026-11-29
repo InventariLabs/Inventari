@@ -587,16 +587,16 @@ wait_for_https() {
 }
 
 # ── Updating ───────────────────────────────────────────────────────────────
-# .inventari-update in the installation's directory is there while an update is
-# unfinished: the release it left (from), the one it moves to (to) and, once the
-# backup is set aside, where (backup). The services are recreated only after
-# the backup is recorded.
+# .inventari-update in the installation's directory is there from the moment an
+# update writes into .env until it finishes: the release it left (from), the one
+# it moves to (to) and, once the backup is set aside, where (backup). The
+# services are recreated only after the backup is recorded.
 
 update_value() { sed -n "s/^$1=//p" "$dir/.inventari-update" 2>/dev/null | tail -n 1; }
 
 record_update() {
     printf 'from=%s\nto=%s\nbackup=%s\n' "$from" "$version" "$backup" >"$dir/.inventari-update" \
-        || fail "$dir/.inventari-update could not be written." "Run the command as the account that installed it."
+        || fail "$dir/.inventari-update could not be written (the reason is above)."
 }
 
 # Sets from and backup. A backup an unfinished run recorded stands for this run
@@ -627,7 +627,7 @@ checkout_release() {
     step "Fetching the files of $version into $dir"
     git -C "$dir" fetch --quiet --tags origin \
         || fail "Release $version could not be fetched (git's message is above)." \
-            "Check this machine's connection to github.com, and run the command as the account that installed it."
+            "Check this machine's connection to github.com."
     git -C "$dir" -c advice.detachedHead=false checkout --quiet "v$version" \
         || fail "The files of $version could not be checked out (git's message is above)." \
             "A file of the release changed by hand can stop this: git -C $dir status shows it; move your change aside."
@@ -692,6 +692,11 @@ update() {
     [ -f "$dir/.env" ] && [ -d "$dir/.git" ] \
         || refuse "$dir holds no installation to update." \
             "Install with the vps or home line, or name the installation's directory in INVENTARI_DIR."
+    # Under sudo git still checks out for another account's installation, and
+    # leaves it files that account cannot replace.
+    [ "$(stat -c %u "$dir/.git")" = "$(id -u)" ] \
+        || refuse "$dir belongs to another account than the one running this." \
+            "Run the line as the account that installed it: without sudo in front of sh, unless it was installed that way."
     case "$(env_value COMPOSE_FILE)" in
         *docker-compose.images.yml*) ;;
         *) refuse "The installation in $dir builds from source, which update does not do." \
@@ -700,7 +705,11 @@ update() {
     installed=$(env_value INVENTARI_VERSION)
     unfinished=""
     [ ! -f "$dir/.inventari-update" ] || unfinished=1
-    if [ -z "$unfinished" ] && [ "$installed" = "$version" ]; then
+    # Unfinished at this release, unless the release is the one the unfinished
+    # update left: then the installation went back to it by hand.
+    if [ "$installed" = "$version" ] \
+        && { [ -z "$unfinished" ] || [ "$(update_value from)" = "$version" ]; }; then
+        rm -f "$dir/.inventari-update"
         say "$dir already runs Inventari $installed. Nothing was changed."
         return 0
     fi
@@ -722,10 +731,11 @@ update() {
     step "Updating Inventari $from to $version"
     say "Every release on the way has its section in $changelog;"
     say "a change marked Breaking says there what it asks of you."
-    record_update
     [ -z "$backup" ] || way_back=$(way_back_text)
     checkout_release
     check_env
+    # From here .env no longer says what is running, so the record does.
+    record_update
     set_release
     pull_images
     if [ -z "$backup" ]; then

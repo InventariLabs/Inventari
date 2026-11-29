@@ -601,6 +601,27 @@ class TestAnUpdateThatStops:
         assert f'updated from {_version()}' in resumed.stdout
         assert _backups_taken(installed) == 1
 
+    def test_at_a_file_changed_by_hand_leaving_nothing_behind(
+        self, installed: Path, release: Path
+    ) -> None:
+        """A run that could not touch the files must not look half done."""
+        directory = installed.parent / 'opt-inventari'
+        example = directory / '.env.production.example'
+        released = example.read_text()
+        example.write_text(released + 'MINE=1\n')
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        assert 'could not be checked out' in stopped.stderr
+        assert not (directory / '.inventari-update').exists()
+        assert _changed_services(installed) == []
+
+        example.write_text(released)
+        resumed = _update(installed, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+
     def test_at_a_backup_that_fails_with_no_service_changed(
         self, installed: Path, release: Path
     ) -> None:
@@ -677,6 +698,25 @@ class TestAnUpdateThatStops:
 
         assert again.returncode == 0, again.stderr
         assert _backups_taken(installed) == 2
+
+    def test_after_going_back_the_old_releases_installer_changes_nothing(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        env_file = installed.parent / 'opt-inventari/.env'
+        env_file.write_text(
+            env_file.read_text().replace(
+                f'INVENTARI_VERSION={_NEXT}', f'INVENTARI_VERSION={_version()}'
+            )
+        )
+        (installed / 'calls').write_text('', encoding='utf-8')
+
+        again = _update(installed, release, _version())
+
+        assert again.returncode == 0, again.stderr
+        assert 'Nothing was changed' in again.stdout
+        assert _calls(installed) == []
 
     def test_finished_by_hand_the_next_release_takes_a_new_backup(
         self, installed: Path, release: Path
