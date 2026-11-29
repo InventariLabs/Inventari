@@ -71,7 +71,7 @@ describe("useProductSearch", () => {
         at_partner_name: "Lipowa",
         is_stub: false,
       },
-    ] as never);
+    ]);
     const { result } = renderHook(() =>
       useProductSearch({ locationId: "zone", partnerId: "p1" }),
     );

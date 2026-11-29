@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -617,17 +618,15 @@ describe("ItemTable — the storage cell is one click target", () => {
     render(
       <ItemTable
         {...baseProps}
-        storages={
-          [
-            { id: "site", name: "Magazyn", parent_id: null },
-            {
-              id: "stall",
-              name: "Stoisko",
-              parent_id: "site",
-              at_partner_name: "Lipowa",
-            },
-          ] as never
-        }
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: "Lipowa",
+          }),
+        ]}
         items={[makeItem("1", { location_id: "stall" })]}
       />,
     );
