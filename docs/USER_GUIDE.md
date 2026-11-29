@@ -1868,9 +1868,10 @@ before the run closes and asks you to tick **Close the run with these
 quantities**; when it refuses, the quantities are shown without a field. The
 run's cost is what those exact materials cost when they came in (FIFO), plus
 the fixed costs, and the product enters stock at that cost per unit. On the
-finished run each ingredient's line shows what it used beside what the BOM
-would have taken for what came out, so the difference reads as a quantity
-effect. **Save as made** asks the same of a run you record afterwards.
+finished run each ingredient's line shows what it used and what that cost,
+beside the estimate for what the BOM would have taken for what came out, so the
+difference reads as a quantity effect. **Save as made** asks the same of a run
+you record afterwards.
 
 An ingredient that has a BOM of its own — the dough in the bread, a sauce in a
 dish — is taken from its own stock first, and only what the stock does not
@@ -2183,11 +2184,11 @@ a link to the source code; the rest is for administrators.
 - **Approvals** and **Statistics** — the settings of those modules.
 
 The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
-workspace over the Model Context Protocol. Its tile on the launcher shows the
-address the agent connects to. The agent sends an API key that has **Use the
-MCP endpoint**; what it may read and change follows the key's other
-permissions. An administrator lists the hosts the address answers on in **MCP
-Server settings**.
+workspace over the Model Context Protocol. Its page, opened from the **MCP
+Server** tile on the launcher, shows the address the agent connects to. The
+agent sends an API key that has **Use the MCP endpoint**; what it may read and
+change follows the key's other permissions. An administrator lists the hosts
+the address answers on in **MCP Server settings**.
 
 ![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
 

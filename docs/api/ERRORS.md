@@ -1,10 +1,12 @@
 # Error responses
 
-Every error the API answers is JSON, apart from the MCP transport's refusal of
-a `Host` or `Origin` (see [the envelope](#the-envelope)). This page is the
-contract a client programs against: the shapes a body can take, the machine
-codes to branch on, and where the per-endpoint additions are. The prose is
-written by hand and changes with the code; the table of refusal codes below is
+The API answers its errors as JSON. Two kinds of refusal are plain text: a CORS
+preflight for an origin, method or request header the installation does not
+allow (400), and the MCP transport's refusal of a `Content-Type`, `Host` or
+`Origin` (see [the envelope](#the-envelope)). This page is the contract a client
+programs against: the shapes a body can take, the machine codes to branch on,
+and where the per-endpoint additions are. The prose is written by hand and
+changes with the code; the table of refusal codes below is
 generated from the message catalogue (see [Refusal codes](#refusal-codes)). The
 [OpenAPI artifact](openapi.json) lists the routes and their request/response
 bodies, and the list shape of a 422, but not the coded error bodies, so this page
@@ -18,25 +20,28 @@ and may change in a minor release. Error bodies may gain fields; a documented
 
 ## The envelope
 
-An error body always has one top-level key, `detail`. Its value is one of
-three shapes:
+A JSON error body has one top-level key, `detail` — the MCP endpoint's protocol
+errors, described below, are the exception. Its value is one of three shapes:
 
 | Shape | When | Example |
 |---|---|---|
 | **Coded object** | Every refusal the application raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
 | **List of field errors** | A 422 from request validation (a malformed body, query or path) | `{"detail": [{"loc": ["body", "name"], "msg": "Field required", "type": "missing"}]}` |
-| **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`) and a method the route does not take (405, `Method Not Allowed`, with `Allow`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
+| **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`), a method the route does not take (405, `Method Not Allowed`, with `Allow`) and a body it cannot decode, such as a broken multipart upload (400, `Missing boundary in multipart.`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
 
 A client should read the object when `detail` is an object, the list when it
 is an array, and fall back to the string when it is a string — that order is
 the stable contract.
 
 The MCP endpoint (`/api/v1/mcp-server/mcp`) answers part of its refusals in its
-own protocol. A refused key gets the coded object; a refused tool call is an MCP
+own protocol. A refused key gets the coded object. A refused tool call is an MCP
 result marked `isError` whose text is `CODE: sentence`
-([the module's README](../../backend/app/modules/mcp_server/README.md)); and a
-`Host` (421) or `Origin` (403) the organization has not allowed is refused with
-a plain-text body.
+([the module's README](../../backend/app/modules/mcp_server/README.md)). A
+message the transport cannot take — an `Accept` header without
+`application/json`, a body that is not a JSON-RPC message — gets a JSON-RPC
+`error` object in place of `detail`. A POST whose `Content-Type` is not
+`application/json` (400), and a `Host` (421) or `Origin` (403) the organization
+has not allowed, are refused with a plain-text body.
 
 The production-order refusals of the Maker module keep a lower-case `code`
 and repeat it as `error`. Creating or duplicating an order, starting or
