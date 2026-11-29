@@ -28,6 +28,7 @@ from app.core.exceptions import (
     keyed_refusal,
     refusal_code_of,
 )
+from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
 from app.core.upload_validation import MAX_IMPORT_ROWS
 from app.i18n._validation import translate_validation_error
@@ -368,10 +369,11 @@ def explained_row(
     The sentence is for the reader, never a Python repr. Whatever the
     importer did not foresee is logged with its traceback and reported as just
     that; the repr of an exception is not a reason. What the importer *does*
-    foresee is reported as itself: a validation, an application exception —
-    and the quota gate's refusal, which a reader can act on and which the form
-    and the scan already answer with this very sentence. ``code`` is left out
-    for a sentence the catalogue has no key for.
+    foresee is reported as itself: a validation, an application exception, a
+    module's interceptor refusing the write — and the quota gate's refusal,
+    which a reader can act on and which the form and the scan already answer
+    with this very sentence. ``code`` is left out for a sentence raised
+    without one.
     """
     code: str | None = None
     if isinstance(exc, ValidationError):
@@ -387,7 +389,7 @@ def explained_row(
         )
         keyed = keyed_refusal(exc)
         code = keyed.code if keyed else None
-    elif isinstance(exc, ValueError | QuotaExceededError):
+    elif isinstance(exc, ValueError | QuotaExceededError | InterceptorError):
         # The quota is an expected refusal, not a fault: the organization
         # stands at its limit. It never reaches the traceback logger below, so
         # a sheet of five hundred rows cannot bury five hundred stacks of a
