@@ -77,6 +77,9 @@ dev = [
     # receive, issue, move, count, undo and reservations, with a fixed
     # example budget so the suite stays bounded.
     "hypothesis>=6.150.0",
+    # One frozen clock for the tests that read today or now (the `frozen_clock`
+    # fixture): it patches the C-level clock, so the code under test sees it too.
+    "time-machine>=3.6.0",
 ]
 
 # On demand only: the stock posting mutation run (`make mutate-stock`).

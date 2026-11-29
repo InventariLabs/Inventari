@@ -13,19 +13,15 @@ from uuid import uuid4
 
 import pytest
 
-from app.services.token_service import create_access_token
+from app.core.testing import auth_headers_for
 
 pytestmark = pytest.mark.integration
 
 
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
-
 async def _entries(client, user, **params) -> list[dict]:
-    response = await client.get('/api/v1/audit-log', headers=_auth(user), params=params)
+    response = await client.get(
+        '/api/v1/audit-log', headers=auth_headers_for(user), params=params
+    )
     assert response.status_code == 200
     return response.json()['items']
 
@@ -77,7 +73,7 @@ async def created_item(
             'location_id': str(async_test_storage_location.id),
             'quantity': 4,
         },
-        headers=_auth(admin),
+        headers=auth_headers_for(admin),
     )
     assert response.status_code == 201
     return response.json()
@@ -91,7 +87,7 @@ class TestItemMovementsAreRecorded:
         changed = await real_async_client.patch(
             f'/api/v1/items/{created_item["id"]}/quantity',
             json={'quantity': 2},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert changed.status_code == 200
 
@@ -112,7 +108,7 @@ class TestItemMovementsAreRecorded:
         edited = await real_async_client.put(
             f'/api/v1/items/{created_item["id"]}',
             json={'name': 'Journal Butter'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert edited.status_code == 200
 
@@ -131,7 +127,7 @@ class TestItemMovementsAreRecorded:
         moved = await real_async_client.patch(
             f'/api/v1/items/{created_item["id"]}/move',
             json={'to_location_id': str(second_location.id)},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert moved.status_code == 200
 
@@ -146,7 +142,7 @@ class TestItemMovementsAreRecorded:
         used = await real_async_client.patch(
             f'/api/v1/items/{created_item["id"]}/consume',
             json={'quantity': 1, 'reason': 'drunk', 'notes': 'breakfast'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert used.status_code == 200
 
@@ -163,7 +159,7 @@ class TestItemMovementsAreRecorded:
         disposed = await real_async_client.patch(
             f'/api/v1/items/{created_item["id"]}/discard',
             json={'quantity': 1, 'reason': 'expired'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert disposed.status_code == 200
 
@@ -179,12 +175,12 @@ class TestItemMovementsAreRecorded:
             'DELETE',
             f'/api/v1/items/{created_item["id"]}',
             json={'reason': 'OTHER'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert deleted.status_code == 204
         restored = await real_async_client.post(
             f'/api/v1/items/{created_item["id"]}/restore',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert restored.status_code == 200
 
@@ -214,7 +210,7 @@ class TestStorageAndCategoryActsAreRecorded:
         response = await real_async_client.post(
             '/api/v1/locations',
             json={'name': f'Journal Shelf {uuid4().hex[:6]}'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 201
 
@@ -228,7 +224,7 @@ class TestStorageAndCategoryActsAreRecorded:
         renamed = await real_async_client.put(
             f'/api/v1/locations/{committed_location.id}',
             json={'name': 'Kitchen Freezer Renamed'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert renamed.status_code == 200
 
@@ -251,7 +247,7 @@ class TestStorageAndCategoryActsAreRecorded:
         refused = await real_async_client.put(
             f'/api/v1/locations/{committed_location.id}',
             json={'usage': 'customer'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert refused.status_code == 400
 
@@ -264,7 +260,7 @@ class TestStorageAndCategoryActsAreRecorded:
         response = await real_async_client.post(
             f'/api/v1/locations/{committed_location.id}/archive',
             json={},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -277,7 +273,7 @@ class TestStorageAndCategoryActsAreRecorded:
     ):
         response = await real_async_client.delete(
             f'/api/v1/locations/{second_location.id}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code in (200, 204)
 
@@ -304,14 +300,14 @@ class TestStorageAndCategoryActsAreRecorded:
                     {'key': 'heat', 'label': 'Heat', 'type': 'number'}
                 ],
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert created.status_code == 201
         category = created.json()
 
         deleted = await real_async_client.delete(
             f'/api/v1/categories/{category["id"]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert deleted.status_code == 204
 
@@ -335,7 +331,7 @@ class TestStorageAndCategoryActsAreRecorded:
         created = await real_async_client.post(
             '/api/v1/categories',
             json={'name': f'Journal Cats {uuid4().hex[:6]}'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert created.status_code == 201
         category = created.json()
@@ -343,13 +339,13 @@ class TestStorageAndCategoryActsAreRecorded:
         renamed = await real_async_client.put(
             f'/api/v1/categories/{category["id"]}',
             json={'name': f'Journal Cats {uuid4().hex[:6]}'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert renamed.status_code == 200
 
         deleted = await real_async_client.delete(
             f'/api/v1/categories/{category["id"]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert deleted.status_code == 204
 
@@ -377,7 +373,7 @@ class TestAReorganizationLeavesATrail:
         if parent_id is not None:
             payload['parent_id'] = parent_id
         response = await client.post(
-            '/api/v1/locations', json=payload, headers=_auth(admin)
+            '/api/v1/locations', json=payload, headers=auth_headers_for(admin)
         )
         assert response.status_code == 201, response.text
         return response.json()
@@ -386,7 +382,7 @@ class TestAReorganizationLeavesATrail:
         return await client.post(
             '/api/v1/locations/reorg',
             json={'operations': operations},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
     async def test_moving_and_deleting_locations_writes_entries(

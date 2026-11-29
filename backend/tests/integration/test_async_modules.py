@@ -2,21 +2,15 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import put_on_shelf, shelf_keeper
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
 
 # ── Shared async fixtures ─────────────────────────────────────────────────────
 
@@ -60,7 +54,7 @@ async def mod_user(real_async_db_session: AsyncSession, mod_org: Organization) -
 
 @pytest.fixture
 async def mod_headers(mod_user: User) -> dict:
-    return _auth(mod_user)
+    return auth_headers_for(mod_user)
 
 
 @pytest.fixture

@@ -14,6 +14,13 @@ from sqlalchemy.orm import Session
 from app.models.item import Item
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 @pytest.mark.integration
@@ -42,11 +49,8 @@ class TestInventoryPeriodClosure:
         }
         if scheduled_date:
             payload['scheduled_date'] = scheduled_date
-        resp = client.post(
-            '/api/v1/warehouse/documents', headers=auth_headers, json=payload
-        )
-        assert resp.status_code == status.HTTP_201_CREATED, resp.text
-        data = resp.json()
+        resp = create_document(client, auth_headers, payload)
+        data = resp
         assert isinstance(data, dict)
         doc_id = data['id']
         assert isinstance(doc_id, str)
@@ -58,15 +62,8 @@ class TestInventoryPeriodClosure:
         auth_headers: dict[str, str],
         doc_id: str,
     ) -> None:
-        resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=auth_headers
-        )
-        assert resp.status_code == status.HTTP_200_OK, resp.text
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=auth_headers,
-            json={'complete_as_planned': True},
-        )
+        confirm_document(client, auth_headers, doc_id)
+        complete_document(client, auth_headers, doc_id)
 
     # ------------------------------------------------------------------
     # Period CRUD

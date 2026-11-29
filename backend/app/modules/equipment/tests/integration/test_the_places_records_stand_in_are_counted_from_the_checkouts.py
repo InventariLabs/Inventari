@@ -35,7 +35,7 @@ from app.modules.equipment.models import EquipmentAssignment
 from app.services.auth_service import get_password_hash
 from app.services.storage._queries import item_counts_naming_locations_async
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _seed(db: AsyncSession) -> tuple[UUID, UUID, UUID]:

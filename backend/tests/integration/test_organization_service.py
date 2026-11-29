@@ -40,6 +40,8 @@ from app.services._org_reads import (
 from app.services._org_writes import create_organization, update_organization_audited
 from app.services.token_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

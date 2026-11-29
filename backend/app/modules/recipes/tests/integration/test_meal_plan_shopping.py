@@ -22,6 +22,8 @@ from tests.integration._shelf import (
     run_in_async_session,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 PLAN_URL = '/api/v1/recipes/meal-plans'
 RECIPE_URL = '/api/v1/recipes'
 

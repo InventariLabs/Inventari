@@ -26,7 +26,7 @@ from starlette.testclient import TestClient
 
 from app.models.item import Item
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _buy(

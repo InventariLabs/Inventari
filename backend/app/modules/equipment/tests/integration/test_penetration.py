@@ -24,6 +24,8 @@ from starlette.testclient import TestClient
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 EQUIPMENT_URL = '/api/v1/equipment'
 
 
@@ -66,8 +68,8 @@ class TestAuthentication:
                 r = client.put(url, json={})
             elif method == 'DELETE':
                 r = client.delete(url)
-            assert r.status_code in (401, 405), (
-                f'{method} {url} should return 401 or 405, got {r.status_code}'
+            assert r.status_code == 401, (
+                f'{method} {url} should return 401, got {r.status_code}'
             )
 
     def test_invalid_token(self, client: TestClient) -> None:
@@ -160,7 +162,7 @@ class TestCrossOrgIsolation:
                 'performed_at': date.today().isoformat(),
             },
         )
-        assert r.status_code in (404, 403)
+        assert r.status_code == 404
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -999,7 +1001,7 @@ class TestCampaignEdgeCases:
             f'{EQUIPMENT_URL}/campaigns/{uuid.uuid4()}/launch',
             headers=eq_auth_headers,
         )
-        assert r.status_code in (404, 400)
+        assert r.status_code == 400
 
     def test_get_nonexistent_campaign(
         self, client: TestClient, eq_auth_headers: dict[str, str]

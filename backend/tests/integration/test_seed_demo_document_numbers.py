@@ -23,7 +23,7 @@ from app.modules.warehouse.models import Document
 from app.services.token_service import get_password_hash
 from seed_demo_data import highest_document_seq
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _year() -> int:

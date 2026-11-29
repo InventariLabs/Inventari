@@ -40,11 +40,19 @@ from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+    run_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant,
     shelf_record,
     sow,
 )
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 # The batches these tests order have to be batches the warehouse would still
@@ -52,13 +60,10 @@ from app.modules.warehouse.tests.integration._records import (
 # quietly walked into the past — every one of these was in the future when
 # it was typed. Relative dates keep the subject FEFO ordering rather than
 # how long ago the file was written.
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
 
 
 def _in_months(months: int) -> date:
-    return _today() + timedelta(days=30 * months)
+    return datetime.now(UTC).date() + timedelta(days=30 * months)
 
 
 def _create_in(
@@ -78,28 +83,19 @@ def _create_in(
     if batch_number is not None:
         line['batch_number'] = batch_number
 
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -123,10 +119,10 @@ def _create_out(
     if batch_number is not None:
         line['batch_number'] = batch_number
 
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -134,18 +130,9 @@ def _create_out(
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -159,10 +146,10 @@ def _create_int(
     template_id: UUID,
     quantity: int,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'INT',
             'source_location_id': str(source_location_id),
             'target_location_id': str(target_location_id),
@@ -175,18 +162,9 @@ def _create_int(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -296,32 +274,6 @@ def _rows_at(
             .order_by(Item.created_at.asc())
         ).all()
     )
-
-
-def _run_doc(
-    client: TestClient,
-    headers: dict[str, str],
-    payload: dict[str, object],
-) -> tuple[int, str, str]:
-    """Create a document from *payload*, confirm and complete it.
-
-    Returns the completion status, the document id and the completion body,
-    so a test can assert on a refusal itself instead of tripping a helper's
-    own assertion on the way there.
-    """
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    return complete.status_code, doc_id, complete.text
 
 
 @pytest.mark.integration
@@ -630,28 +582,19 @@ def _create_in_free_text(
     line: dict[str, str | int] = {'name': name, 'expected_quantity': quantity}
     if batch_number is not None:
         line['batch_number'] = batch_number
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -711,7 +654,7 @@ class TestOutboundOfACardlessRecord:
             'source_location_id': str(doc_source_location.id),
             'target_location_id': str(doc_target_location.id),
         }
-        carded_status, carded_id, _ = _run_doc(
+        carded_status, carded_id, _ = run_document(
             client,
             doc_auth_headers,
             {
@@ -726,7 +669,7 @@ class TestOutboundOfACardlessRecord:
             },
         )
         assert carded_status == status.HTTP_200_OK
-        legacy_status, legacy_id, legacy_body = _run_doc(
+        legacy_status, legacy_id, legacy_body = run_document(
             client,
             doc_auth_headers,
             {**common, 'lines': [{'item_id': str(legacy.id), 'expected_quantity': 2}]},
@@ -811,7 +754,7 @@ class TestOutboundOfACardlessRecord:
             'reason_code': 'DAMAGED',
             'source_location_id': str(doc_source_location.id),
         }
-        carded_status, carded_id, _ = _run_doc(
+        carded_status, carded_id, _ = run_document(
             client,
             doc_auth_headers,
             {
@@ -826,7 +769,7 @@ class TestOutboundOfACardlessRecord:
             },
         )
         assert carded_status == status.HTTP_200_OK
-        legacy_status, legacy_id, legacy_body = _run_doc(
+        legacy_status, legacy_id, legacy_body = run_document(
             client,
             doc_auth_headers,
             {**common, 'lines': [{'item_id': str(legacy.id), 'expected_quantity': 2}]},
@@ -894,7 +837,7 @@ class TestOutboundOfACardlessRecord:
             'source_location_id': str(doc_source_location.id),
             'target_location_id': str(doc_target_location.id),
         }
-        carded_status, carded_id, _ = _run_doc(
+        carded_status, carded_id, _ = run_document(
             client,
             doc_auth_headers,
             {
@@ -909,7 +852,7 @@ class TestOutboundOfACardlessRecord:
             },
         )
         assert carded_status == status.HTTP_200_OK
-        legacy_status, legacy_id, legacy_body = _run_doc(
+        legacy_status, legacy_id, legacy_body = run_document(
             client,
             doc_auth_headers,
             {**common, 'lines': [{'item_id': str(legacy.id), 'expected_quantity': 5}]},
@@ -987,7 +930,7 @@ class TestOutboundOfACardlessRecord:
         db_session.add(legacy)
         db_session.commit()
 
-        complete_status, doc_id, body = _run_doc(
+        complete_status, doc_id, body = run_document(
             client,
             doc_auth_headers,
             {

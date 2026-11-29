@@ -29,11 +29,6 @@ _BASE = '/api/v1/printing'
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def org(h: ModuleTestHelper) -> Organization:
     return h.create_org('Workshop', ['core', 'items', 'locations', 'printing'])
 

@@ -14,6 +14,7 @@ import asyncio
 import time
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +22,8 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.services._stock_lot_ops import get_or_create_lot_async
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 async def _backend_pid(session: AsyncSession) -> int:

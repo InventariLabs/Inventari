@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.events import TenantEventPayload
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.user import User
@@ -37,7 +38,6 @@ from app.modules.equipment.events import EquipmentEvent
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from app.modules.webhooks.webhook_service import dispatch_event
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 
 def _run_dispatch(event: EquipmentEvent, payload: TenantEventPayload) -> None:
@@ -120,8 +120,7 @@ def ew_user(db_session: Session, eq_org_with_webhooks: Organization) -> User:
 
 @pytest.fixture
 def ew_headers(ew_user: User) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(ew_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(ew_user)
 
 
 @pytest.fixture

@@ -31,23 +31,23 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import DocumentLine
-from app.modules.warehouse.tests.integration._records import sow as _sow
-from app.modules.warehouse.tests.integration.test_wms_picking import (
-    _confirm_document,
+from app.modules.warehouse.tests.integration._documents import (
+    AS_SCANNED,
+    complete_document,
+    confirm_document,
+    create_document,
 )
+from app.modules.warehouse.tests.integration._records import sow as _sow
 
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _soon() -> date:
-    return _today() + timedelta(days=10)
+    return datetime.now(UTC).date() + timedelta(days=10)
 
 
 def _later() -> date:
-    return _today() + timedelta(days=30)
+    return datetime.now(UTC).date() + timedelta(days=30)
 
 
 class _Floor:
@@ -104,10 +104,10 @@ def floor(
                 lot_id=lot_id,
                 expiry_date=None if in_a_batch else day,
             )
-        created = client.post(
-            '/api/v1/warehouse/documents',
-            headers=doc_auth_headers,
-            json={
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
                 'type': 'OUT',
                 'partner_id': str(doc_partner.id),
                 'source_location_id': str(doc_source_location.id),
@@ -121,9 +121,8 @@ def floor(
                 ],
             },
         )
-        assert created.status_code == status.HTTP_201_CREATED, created.text
-        doc_id = created.json()['id']
-        _confirm_document(client, doc_auth_headers, doc_id)
+        doc_id = created['id']
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -154,10 +153,7 @@ def _complete(built: _Floor, barcode: str | None, quantity: int) -> None:
         headers=built.headers,
     )
     assert done.status_code == status.HTTP_200_OK, done.text
-    completed = built.client.patch(
-        f'/api/v1/warehouse/documents/{built.doc_id}/complete', headers=built.headers
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
+    complete_document(built.client, built.headers, built.doc_id, AS_SCANNED)
 
 
 def _lines(built: _Floor) -> list[DocumentLine]:
@@ -370,10 +366,10 @@ def _dispatch_two_dated_packs(
     }
     if uom_id is not None:
         line['uom_id'] = str(uom_id)
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(source.id),
@@ -381,13 +377,9 @@ def _dispatch_two_dated_packs(
             'lines': [line],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    for step, body in (('confirm', None), ('complete', {'complete_as_planned': True})):
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/{step}', headers=headers, json=body
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+    doc_id = created['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     db.expire_all()
     return doc_id, sooner, later
 

@@ -28,6 +28,8 @@ from app.models.user import User
 from app.services.valuation_service import ValuationService
 from tests.integration._shelf import anchor_pending_records
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 async def _seed_template(
     db: AsyncSession,

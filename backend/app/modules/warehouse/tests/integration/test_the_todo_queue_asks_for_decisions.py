@@ -33,12 +33,14 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import put_on_shelf, run_in_async_session, shelf_keeper
 
-
-def _today() -> str:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today().isoformat()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 @pytest.fixture
@@ -57,7 +59,7 @@ def _todo(client: TestClient, headers: dict[str, str]) -> dict[str, Any]:
     response = client.get(
         '/api/v1/warehouse/todo',
         headers=headers,
-        params={'date_to': _today(), 'limit': 50},
+        params={'date_to': date.today().isoformat(), 'limit': 50},
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     return cast(dict[str, Any], response.json())
@@ -131,19 +133,18 @@ def _create_document(
         line['item_id'] = item_id
     if unit_price is not None:
         line['unit_price'] = unit_price
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': doc_type,
             'partner_id': partner_id,
             'target_location_id': target_location_id,
-            'scheduled_date': _today(),
+            'scheduled_date': date.today().isoformat(),
             'lines': [line],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    return cast(dict[str, Any], response.json())
+    return response
 
 
 def _complete_short(
@@ -151,14 +152,12 @@ def _complete_short(
 ) -> None:
     doc_id = document['id']
     line = document['lines'][0]
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    completed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={
+    confirm_document(client, headers, doc_id)
+    complete_document(
+        client,
+        headers,
+        doc_id,
+        {
             'lines': [
                 {
                     'line_id': line['id'],
@@ -169,7 +168,6 @@ def _complete_short(
             ]
         },
     )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
 
 
 def _backorder_for(

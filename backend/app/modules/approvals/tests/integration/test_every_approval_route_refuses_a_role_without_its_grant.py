@@ -12,7 +12,6 @@ from typing import Any
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -33,11 +32,6 @@ def _workflow(name: str = 'Above a thousand') -> dict[str, Any]:
         'name': name,
         'stages': [{'order': 1, 'role': 'manager', 'label': 'Manager'}],
     }
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

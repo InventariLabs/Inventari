@@ -36,7 +36,7 @@ from app.models.storage_location import StorageLocation
 from app.modules.maker.models import BoMLine, MakerRecipe
 from app.modules.maker.models import ProductionOrder as OrderModel
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _default_recipe_with_line(

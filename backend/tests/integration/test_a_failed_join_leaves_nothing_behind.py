@@ -34,7 +34,11 @@ from app.services import permissions_service
 from app.services._org_membership import join_organization
 from app.services.auth_service import AuthService
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 class _RoleStepError(RuntimeError):

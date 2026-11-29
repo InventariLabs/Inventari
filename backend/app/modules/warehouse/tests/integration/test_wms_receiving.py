@@ -30,6 +30,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 
@@ -41,10 +45,10 @@ def _create_in_document(
     template_id: uuid.UUID,
     quantity: int = 10,
 ) -> str:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=auth_headers,
-        json={
+    response = create_document(
+        client,
+        auth_headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -56,18 +60,7 @@ def _create_in_document(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED
-    return cast(str, response.json()['id'])
-
-
-def _confirm_document(
-    client: TestClient, auth_headers: dict[str, str], doc_id: str
-) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm',
-        headers=auth_headers,
-    )
-    assert resp.status_code == status.HTTP_200_OK
+    return cast(str, response['id'])
 
 
 def _add_document_workflow(client: TestClient, auth_headers: dict[str, str]) -> None:
@@ -116,7 +109,7 @@ class TestWmsReceiveStart:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -193,7 +186,7 @@ class TestWmsReceiveStart:
         )
         assert response.status_code == status.HTTP_201_CREATED
         doc_id = response.json()['id']
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -216,7 +209,7 @@ class TestWmsReceiveStart:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp1 = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -258,7 +251,7 @@ class TestWmsReceiveStart:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp1 = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -319,7 +312,7 @@ class TestWmsReceiveStart:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         _add_document_workflow(client, doc_auth_headers)
 
         request_resp = client.post(
@@ -360,7 +353,7 @@ class TestWmsReceiveScan:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -396,7 +389,7 @@ class TestWmsReceiveScan:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -440,7 +433,7 @@ class TestWmsReceiveScan:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -494,7 +487,7 @@ class TestWmsReceiveScan:
         )
         assert response.status_code == status.HTTP_201_CREATED
         doc_id = response.json()['id']
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -534,7 +527,7 @@ class TestWmsReceiveScan:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -580,7 +573,7 @@ class TestWmsReceiveScan:
             doc_template.id,
             quantity=3,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -611,7 +604,7 @@ class TestWmsReceiveScan:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -643,7 +636,7 @@ class TestWmsReceiveScan:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -692,7 +685,7 @@ class TestWmsReceiveShort:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -739,7 +732,7 @@ class TestWmsReceiveShort:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -789,7 +782,7 @@ class TestWmsReceiveShort:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -826,7 +819,7 @@ class TestWmsReceiveShort:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -869,7 +862,7 @@ class TestWmsReceiveShort:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -907,7 +900,7 @@ class TestWmsReceiveUndo:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -950,7 +943,7 @@ class TestWmsReceiveSkip:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -987,7 +980,7 @@ class TestWmsReceiveComplete:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1024,7 +1017,7 @@ class TestWmsReceiveComplete:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1071,7 +1064,7 @@ class TestTheRefusalWhileAReceivingSessionIsOpen:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1112,7 +1105,7 @@ class TestWmsReceiveCancel:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1150,7 +1143,7 @@ class TestWmsReceiveListAndGet:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1181,7 +1174,7 @@ class TestWmsReceiveListAndGet:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1216,7 +1209,7 @@ class TestWmsReceiveShortStatus:
             doc_template.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1283,7 +1276,7 @@ class TestTheReceivingSessionSpeaksOneVocabulary:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -1327,7 +1320,7 @@ class TestTheReceivingSessionSpeaksOneVocabulary:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
             headers=doc_auth_headers,
@@ -1377,7 +1370,7 @@ class TestWmsReceiveSessionIsOwnedByItsOpener:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -1462,8 +1455,8 @@ class TestWmsReceiveSessionUnderTheWrongDocument:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_a)
-        _confirm_document(client, doc_auth_headers, doc_b)
+        confirm_document(client, doc_auth_headers, doc_a)
+        confirm_document(client, doc_auth_headers, doc_b)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_a}/receiving/start',
@@ -1533,8 +1526,8 @@ class TestWmsReceiveSessionUnderTheWrongDocument:
             doc_template.id,
             quantity=5,
         )
-        _confirm_document(client, doc_auth_headers, doc_a)
-        _confirm_document(client, doc_auth_headers, doc_b)
+        confirm_document(client, doc_auth_headers, doc_a)
+        confirm_document(client, doc_auth_headers, doc_b)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_a}/receiving/start',

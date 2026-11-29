@@ -38,7 +38,11 @@ from app.models.event_delivery import EventDelivery
 from app.models.notification import Notification
 from app.models.organization import Organization
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 _INSTANCE_EVENT = 'test.instance_wide'
 

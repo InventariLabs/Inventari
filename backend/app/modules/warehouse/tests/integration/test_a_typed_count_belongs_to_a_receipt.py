@@ -11,7 +11,7 @@ picking session stops at the expected quantity whatever the line carries.
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -26,6 +26,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 pytestmark = pytest.mark.integration
@@ -40,17 +44,16 @@ def _create(
     body: dict[str, Any],
     line: dict[str, Any],
 ) -> dict[str, Any]:
-    created = client.post(
-        _DOCS,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': doc_type,
             'lines': [{'expected_quantity': 4, 'expected_is_count': True, **line}],
             **body,
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(dict[str, Any], created.json())
+    return created
 
 
 def test_a_receipt_line_keeps_the_flag(
@@ -145,8 +148,7 @@ def flagged_pick(
         .values(expected_is_count=True)
     )
     db_session.commit()
-    confirmed = client.patch(f'{_DOCS}/{doc["id"]}/confirm', headers=doc_auth_headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    confirm_document(client, doc_auth_headers, doc['id'])
     session = client.post(
         f'{_DOCS}/{doc["id"]}/picking/start', headers=doc_auth_headers
     )

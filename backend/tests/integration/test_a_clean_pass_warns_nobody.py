@@ -29,7 +29,7 @@ from app.services.reconciliation_job import (
     reconcile_organization_async,
 )
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures('frozen_clock')]
 
 _CLEAN = {
     'quant_move_drift_count': 0,

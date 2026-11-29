@@ -14,20 +14,14 @@ import uuid
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.label_pool import LabelPool
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
 _LIMIT_MESSAGE = 'Item limit reached for this organization. Upgrade to Inventari Cloud.'
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -87,7 +81,7 @@ class TestTheItemLimitAnswersBothDoors:
         met as a 500."""
         response = await real_async_client.post(
             '/api/v1/items',
-            headers=_auth(quota_user),
+            headers=auth_headers_for(quota_user),
             json={
                 'name': 'One Too Many',
                 'location_id': str(quota_shelf.id),
@@ -105,7 +99,7 @@ class TestTheItemLimitAnswersBothDoors:
     ):
         response = await real_async_client.post(
             f'/api/v1/labels/scan/{quota_label.short_code}/assign',
-            headers=_auth(quota_user),
+            headers=auth_headers_for(quota_user),
             json={
                 'name': 'One Too Many',
                 'location_id': str(quota_shelf.id),
@@ -123,7 +117,7 @@ class TestTheItemLimitAnswersBothDoors:
     ):
         response = await real_async_client.post(
             '/api/v1/items',
-            headers={**_auth(quota_user), 'Accept-Language': 'pl'},
+            headers={**auth_headers_for(quota_user), 'Accept-Language': 'pl'},
             json={
                 'name': 'One Too Many',
                 'location_id': str(quota_shelf.id),
@@ -141,7 +135,7 @@ class TestTheItemLimitAnswersBothDoors:
     ):
         form = await real_async_client.post(
             '/api/v1/items',
-            headers=_auth(quota_user),
+            headers=auth_headers_for(quota_user),
             json={
                 'name': 'Below The Limit',
                 'location_id': str(quota_shelf.id),
@@ -152,7 +146,7 @@ class TestTheItemLimitAnswersBothDoors:
 
         scan = await real_async_client.post(
             f'/api/v1/labels/scan/{quota_label.short_code}/assign',
-            headers=_auth(quota_user),
+            headers=auth_headers_for(quota_user),
             json={
                 'name': 'Below The Limit By Scan',
                 'location_id': str(quota_shelf.id),

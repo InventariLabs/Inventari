@@ -28,6 +28,8 @@ from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalRequest, ApprovalWorkflow
 from app.modules.warehouse.models import Document, DocumentStatus
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _dispatch_payload(
     *,

@@ -25,21 +25,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.contracts import API_KEY_PERMISSIONS, SystemPermission, UserContextDTO
+from app.core.testing import auth_headers_for, bearer
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('stub_dns')]
 
 ADMIN_PERMISSION = SystemPermission.ORG_SETTINGS_WRITE
 _GUARD_NAME = f'require_{ADMIN_PERMISSION.value.replace(":", "_")}'
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -65,7 +59,7 @@ def modules_on(db_session: Session, test_household: Organization) -> None:
 @pytest.fixture
 def key(client: TestClient, admin: User, modules_on) -> str:
     response = client.post(
-        '/api/v1/api-keys', json={'name': 'probe'}, headers=_auth(admin)
+        '/api/v1/api-keys', json={'name': 'probe'}, headers=auth_headers_for(admin)
     )
     assert response.status_code == 201, response.text
     return response.json()['raw_key']
@@ -149,7 +143,7 @@ class TestTheFiveAiConnectionWrites:
                 'api_key': 'sk-probe',
                 'api_base_url': 'https://api.openai.com/v1',
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200, response.text
         return response.json()['id']
@@ -158,7 +152,7 @@ class TestTheFiveAiConnectionWrites:
         self, client: TestClient, admin: User, key: str, modules_on
     ) -> None:
         conn_id = self._connection_id(client, admin)
-        machine = {'Authorization': f'Bearer {key}'}
+        machine = bearer(key)
         base = '/api/v1/ai-connections'
 
         answers = {

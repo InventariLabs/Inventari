@@ -15,17 +15,11 @@ from __future__ import annotations
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
-from app.services.token_service import create_access_token
 
 from ._core_api_helpers import make_other_org, make_user
-
-
-def _token_headers(user_id) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
 
 
 def _seed_other_org_item(
@@ -72,7 +66,7 @@ class TestInventoryTenantIsolation:
         # not only via storage_ids (which is skipped when empty).
         _, _, _, other_item = _seed_other_org_item(db_session, test_storage_type)
         resp = client.get(
-            '/api/v1/items/cursor-page', headers=_token_headers(test_user.id)
+            '/api/v1/items/cursor-page', headers=auth_headers_for(test_user)
         )
         assert resp.status_code == 200
         ids = [i['id'] for i in resp.json()['items']]
@@ -90,7 +84,7 @@ class TestInventoryTenantIsolation:
         test_storage_type,
     ):
         _, _, _, other_item = _seed_other_org_item(db_session, test_storage_type)
-        resp = client.get('/api/v1/items', headers=_token_headers(test_user.id))
+        resp = client.get('/api/v1/items', headers=auth_headers_for(test_user))
         assert resp.status_code == 200
         ids = [i['id'] for i in resp.json()['items']]
         assert str(other_item.id) not in ids
@@ -101,7 +95,7 @@ class TestInventoryTenantIsolation:
         _, _, _, other_item = _seed_other_org_item(db_session, test_storage_type)
         resp = client.get(
             f'/api/v1/items/{other_item.id}',
-            headers=_token_headers(test_user.id),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 404
 
@@ -115,7 +109,7 @@ class TestInventoryTenantIsolation:
         test_storage_type,
     ):
         _, _, _, other_item = _seed_other_org_item(db_session, test_storage_type)
-        resp = client.get('/api/v1/items/history', headers=_token_headers(test_user.id))
+        resp = client.get('/api/v1/items/history', headers=auth_headers_for(test_user))
         assert resp.status_code == 200
         item_ids = [e['item_id'] for e in resp.json()['items']]
         assert str(other_item.id) not in item_ids
@@ -127,6 +121,6 @@ class TestInventoryTenantIsolation:
         resp = client.patch(
             f'/api/v1/items/{other_item.id}/quantity',
             json={'quantity': 99},
-            headers=_token_headers(test_user.id),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 404

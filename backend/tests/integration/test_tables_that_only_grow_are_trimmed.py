@@ -32,7 +32,7 @@ from app.services.table_retention import (
     run_table_retention_once,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _days_ago(days: int) -> datetime:

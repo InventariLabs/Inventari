@@ -16,6 +16,7 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _receipt(
@@ -25,10 +26,10 @@ def _receipt(
     target_location_id: uuid.UUID,
     template_id: uuid.UUID,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'target_location_id': str(target_location_id),
             'lines': [
@@ -36,8 +37,7 @@ def _receipt(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc_id: str = resp.json()['id']
+    doc_id: str = resp['id']
     return doc_id
 
 

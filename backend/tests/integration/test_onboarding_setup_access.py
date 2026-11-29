@@ -10,15 +10,9 @@ re-seeding blind.
 import pytest
 from fastapi import status
 
-from app.services.token_service import create_access_token
+from app.core.testing import auth_headers_for
 
 SETUP_URL = '/api/v1/onboarding/setup'
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -33,7 +27,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user2),
+            headers=auth_headers_for(async_test_user2),
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
@@ -51,7 +45,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -73,7 +67,7 @@ class TestOnboardingSetupAccess:
                 'profile_id': 'clean_core',
                 'organization_name': '  Kowalski Bakery ',
             },
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -98,7 +92,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'organization_name': 'Dom Marty'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
 
@@ -138,7 +132,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
 
@@ -169,7 +163,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -189,7 +183,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'currency': 'PLN'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -208,7 +202,7 @@ class TestOnboardingSetupAccess:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'currency': 'poland'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -237,7 +231,7 @@ class TestOnboardingSetupCountry:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'country': 'de'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -256,7 +250,7 @@ class TestOnboardingSetupCountry:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -275,7 +269,7 @@ class TestOnboardingSetupCountry:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'country': 'ZZ'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code in (
@@ -300,7 +294,7 @@ class TestOnboardingCountryPreset:
 
         response = await real_async_client.get(
             '/api/v1/onboarding/country-preset?country=de',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -319,7 +313,7 @@ class TestOnboardingCountryPreset:
 
         response = await real_async_client.get(
             f'/api/v1/onboarding/country-preset{query}',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -342,7 +336,7 @@ class TestOnboardingCountryPreset:
                 'country': 'DE',
                 'use_country_preset': True,
             },
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -379,7 +373,7 @@ class TestOnboardingSetupTimeZone:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'timezone': 'Europe/Warsaw'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -405,7 +399,7 @@ class TestOnboardingSetupTimeZone:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core', 'timezone': 'Mars/Olympus_Mons'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -438,7 +432,7 @@ class TestOnboardingSetupSelection:
                 'profile_id': 'clean_core',
                 'modules': ['stock_takes', 'api_keys'],
             },
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -461,7 +455,7 @@ class TestOnboardingSetupSelection:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'food_home', 'modules': ['warehouse']},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
@@ -503,7 +497,7 @@ class TestOnboardingSetupSelection:
         response = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'clean_core'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text

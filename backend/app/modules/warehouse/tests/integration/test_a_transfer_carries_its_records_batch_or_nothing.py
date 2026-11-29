@@ -40,7 +40,11 @@ from app.modules.warehouse.document_profile_service import get_or_create_profile
 from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _by_batch(

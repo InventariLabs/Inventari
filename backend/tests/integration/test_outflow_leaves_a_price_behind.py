@@ -20,7 +20,7 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.testing import seed_org_storage_types
+from app.core.testing import auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -28,7 +28,7 @@ from app.models.stock_valuation_layer import CostBasis, StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
 
 
@@ -67,9 +67,7 @@ def of_user(db_session: Session, of_org: Organization) -> User:
 
 @pytest.fixture
 def of_headers(of_user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(of_user.id)})}'
-    }
+    return auth_headers_for(of_user)
 
 
 @pytest.fixture

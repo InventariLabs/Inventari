@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import lot_trace
 from app.core.contracts import LotTraceReferenceDTO
 from app.core.lot_trace import LotTraceSource, register_lot_trace_source
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
@@ -37,16 +37,9 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 _PAPER = 'trace_test_paper'
 _RUN = 'trace_test_run'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Paper(LotTraceSource):
@@ -228,7 +221,7 @@ async def recall(
 
 async def _trace(client: AsyncClient, fx: _Recall) -> dict:
     response = await client.get(
-        f'/api/v1/stock-lots/{fx.flour.id}/trace', headers=_auth(fx.user)
+        f'/api/v1/stock-lots/{fx.flour.id}/trace', headers=auth_headers_for(fx.user)
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     return response.json()
@@ -321,7 +314,8 @@ class TestTheTraceIsTheOrganizations:
 
         for path in ('trace', 'trace/export/xlsx'):
             response = await real_async_client.get(
-                f'/api/v1/stock-lots/{recall.flour.id}/{path}', headers=_auth(stranger)
+                f'/api/v1/stock-lots/{recall.flour.id}/{path}',
+                headers=auth_headers_for(stranger),
             )
             assert response.status_code == status.HTTP_404_NOT_FOUND
 
@@ -360,7 +354,8 @@ class TestThePartnersArePartnersReadData:
 
         for path in ('trace', 'trace/export/xlsx'):
             response = await real_async_client.get(
-                f'/api/v1/stock-lots/{recall.flour.id}/{path}', headers=_auth(reader)
+                f'/api/v1/stock-lots/{recall.flour.id}/{path}',
+                headers=auth_headers_for(reader),
             )
             assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
 
@@ -372,7 +367,7 @@ class TestTheTraceExports:
         response = await real_async_client.get(
             f'/api/v1/stock-lots/{recall.flour.id}/trace/export/xlsx',
             params={'tz': 'UTC'},
-            headers=_auth(recall.user),
+            headers=auth_headers_for(recall.user),
         )
 
         assert response.status_code == status.HTTP_200_OK

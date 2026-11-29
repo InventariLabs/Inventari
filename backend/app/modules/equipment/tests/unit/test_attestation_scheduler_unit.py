@@ -17,6 +17,8 @@ from app.modules.equipment._attestation_scheduler import (
     run_scheduled_reminder_check_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _campaign(
     *,

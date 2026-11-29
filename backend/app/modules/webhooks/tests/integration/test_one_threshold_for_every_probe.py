@@ -23,7 +23,7 @@ import app.database
 from app.models.organization import Organization
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _REFUSED_URL = 'http://127.0.0.1:9/hook'  # closed port: the probe fails fast
 

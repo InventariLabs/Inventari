@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -35,14 +35,7 @@ from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Batches:
@@ -122,7 +115,7 @@ class TestTheBatchesAreListed:
         self, real_async_client: AsyncClient, batches: _Batches
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-lots', headers=_auth(batches.user)
+            '/api/v1/stock-lots', headers=auth_headers_for(batches.user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -134,7 +127,7 @@ class TestTheBatchesAreListed:
         self, real_async_client: AsyncClient, batches: _Batches
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-lots', headers=_auth(batches.user)
+            '/api/v1/stock-lots', headers=auth_headers_for(batches.user)
         )
 
         rows = {row['name']: row for row in response.json()['items']}
@@ -147,7 +140,7 @@ class TestTheBatchesAreListed:
         response = await real_async_client.get(
             '/api/v1/stock-lots',
             params={'status': LotStatus.RECALLED},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         # The question on a recall day is "what is held back", not "what
@@ -163,7 +156,7 @@ class TestTheStatusCanBeChanged:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.QUARANTINED, 'reason': 'Supplier notice 41/26'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -178,7 +171,7 @@ class TestTheStatusCanBeChanged:
                 'status': LotStatus.ACTIVE,
                 'reason': 'Supplier withdrew notice 41/26',
             },
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.json()['status'] == LotStatus.ACTIVE
@@ -189,7 +182,7 @@ class TestTheStatusCanBeChanged:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': 'probably-fine'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -214,7 +207,7 @@ class TestTheStatusCanBeChanged:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.recalled.id}',
             json={'status': LotStatus.ACTIVE, 'reason': 'Not mine to release'},
-            headers=_auth(stranger),
+            headers=auth_headers_for(stranger),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -242,7 +235,7 @@ class TestNoStatusChangeWithoutAReason:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.QUARANTINED},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -253,7 +246,7 @@ class TestNoStatusChangeWithoutAReason:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.recalled.id}',
             json={'status': LotStatus.ACTIVE},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -264,7 +257,7 @@ class TestNoStatusChangeWithoutAReason:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.HELD, 'reason': '   '},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -277,11 +270,12 @@ class TestNoStatusChangeWithoutAReason:
         await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.QUARANTINED},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         after = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
         assert after.json()['status'] == LotStatus.ACTIVE
 
@@ -293,11 +287,12 @@ class TestTheReasonIsReadableAfterwards:
         await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.QUARANTINED, 'reason': 'Supplier notice 41/26'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
 
         # Beside the status, not buried in a blob the screen would have to
@@ -312,11 +307,11 @@ class TestTheReasonIsReadableAfterwards:
         await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.HELD, 'reason': 'Waiting on the lab'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         listing = await real_async_client.get(
-            '/api/v1/stock-lots', headers=_auth(batches.user)
+            '/api/v1/stock-lots', headers=auth_headers_for(batches.user)
         )
 
         rows = {row['id']: row for row in listing.json()['items']}
@@ -332,11 +327,12 @@ class TestTheReasonIsReadableAfterwards:
         await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.RECALLED, 'reason': 'Glass in jar 12'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
 
         entry = detail.json()['meta_data']['status_history'][-1]
@@ -358,7 +354,11 @@ class TestTheReasonIsReadableAfterwards:
         """
         from app.services._stock_lot_ops import release_lot_async
 
-        lot_id, org_id, auth = batches.good.id, batches.org.id, _auth(batches.user)
+        lot_id, org_id, auth = (
+            batches.good.id,
+            batches.org.id,
+            auth_headers_for(batches.user),
+        )
         await real_async_client.patch(
             f'/api/v1/stock-lots/{lot_id}',
             json={'status': LotStatus.QUARANTINED, 'reason': 'Supplier notice 41/26'},
@@ -402,7 +402,7 @@ class TestEveryReasonIsKept:
         response = await client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': lot_status, 'reason': reason},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
 
@@ -417,7 +417,8 @@ class TestEveryReasonIsKept:
         )
 
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
 
         history = detail.json()['meta_data']['status_history']
@@ -437,7 +438,8 @@ class TestEveryReasonIsKept:
         )
 
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
 
         # Without the second entry this read `None`: the guard that hides a
@@ -455,7 +457,8 @@ class TestEveryReasonIsKept:
         )
 
         detail = await real_async_client.get(
-            f'/api/v1/stock-lots/{batches.good.id}', headers=_auth(batches.user)
+            f'/api/v1/stock-lots/{batches.good.id}',
+            headers=auth_headers_for(batches.user),
         )
 
         assert detail.json()['status_reason'] == 'Second, worse one'
@@ -475,11 +478,11 @@ class TestTheOrganizationJournalHearsAboutIt:
         await real_async_client.patch(
             f'/api/v1/stock-lots/{batches.good.id}',
             json={'status': LotStatus.HELD, 'reason': 'Supplier notice 41/26'},
-            headers=_auth(batches.user),
+            headers=auth_headers_for(batches.user),
         )
 
         journal = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(batches.user)
+            '/api/v1/audit-log', headers=auth_headers_for(batches.user)
         )
 
         assert journal.status_code == status.HTTP_200_OK

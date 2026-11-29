@@ -15,19 +15,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+from app.services.token_service import get_password_hash
 
 
 @pytest.fixture
@@ -60,7 +55,7 @@ def bs_eq_user(db_session: Session, bs_eq_org: Organization) -> User:
 
 @pytest.fixture
 def eq_headers(bs_eq_user: User) -> dict[str, str]:
-    return _auth(bs_eq_user)
+    return auth_headers_for(bs_eq_user)
 
 
 @pytest.fixture

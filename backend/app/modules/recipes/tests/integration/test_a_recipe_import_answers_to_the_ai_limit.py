@@ -33,6 +33,8 @@ from app.modules.recipes.ingredient_parser_basic import ParsedIngredient
 from app.modules.recipes.ingredient_parser_llm import IngredientParseOutcome
 from app.modules.recipes.scrapers.base import ScrapedRecipe
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _IMPORT_DOORS = (
     '/api/v1/recipes/import/preview',
     '/api/v1/recipes/import',

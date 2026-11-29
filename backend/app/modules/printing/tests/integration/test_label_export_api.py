@@ -19,19 +19,12 @@ from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 _PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _make_org(db: AsyncSession, name: str) -> Organization:
@@ -95,7 +88,7 @@ class TestLabelExportPng:
 
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -116,7 +109,7 @@ class TestLabelExportPng:
 
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
             params={'short_codes': [labels[0].short_code]},
         )
 
@@ -139,7 +132,7 @@ class TestLabelExportPng:
 
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
         )
         assert response.status_code == status.HTTP_200_OK
 
@@ -173,7 +166,7 @@ class TestLabelExportPng:
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
             params={'mark_printed': 'false'},
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.headers['content-type'] == 'image/png'
@@ -209,7 +202,7 @@ class TestLabelExportPng:
         org_id = print_org.id
 
         response = await real_async_client.get(
-            '/api/v1/labels/pool/export/png', headers=_auth(viewer)
+            '/api/v1/labels/pool/export/png', headers=auth_headers_for(viewer)
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.content.startswith(_PNG_MAGIC)
@@ -251,7 +244,7 @@ class TestLabelExportPng:
                 'show_code': 'true',
                 'mark_printed': 'false',
             },
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -273,7 +266,7 @@ class TestLabelExportPng:
             await real_async_client.get(
                 '/api/v1/labels/pool/export/png',
                 params={'mark_printed': 'false', **extra},
-                headers=_auth(print_user),
+                headers=auth_headers_for(print_user),
             )
             for extra in ({}, {'media': 'brother_tape'})
         ]
@@ -291,12 +284,12 @@ class TestLabelExportPng:
         await _make_labels(real_async_db_session, print_org, print_user, 1, 'ONCE')
 
         first = await real_async_client.get(
-            '/api/v1/labels/pool/export/png', headers=_auth(print_user)
+            '/api/v1/labels/pool/export/png', headers=auth_headers_for(print_user)
         )
         assert first.status_code == status.HTTP_200_OK
 
         second = await real_async_client.get(
-            '/api/v1/labels/pool/export/png', headers=_auth(print_user)
+            '/api/v1/labels/pool/export/png', headers=auth_headers_for(print_user)
         )
         assert second.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -307,7 +300,7 @@ class TestLabelExportPng:
     ) -> None:
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -334,7 +327,7 @@ class TestLabelExportPng:
 
         response = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
-            headers=_auth(print_user),
+            headers=auth_headers_for(print_user),
             params={'label_ids': [str(label.id) for label in foreign]},
         )
 
@@ -368,7 +361,7 @@ class TestLabelExportPng:
         try:
             response = await real_async_client.get(
                 '/api/v1/labels/pool/export/png',
-                headers=_auth(print_user),
+                headers=auth_headers_for(print_user),
             )
         finally:
             if saved[0] is not None and saved[1] is not None:

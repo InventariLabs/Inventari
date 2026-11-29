@@ -18,6 +18,8 @@ from app.schemas.item import (
 )
 from app.schemas.user import Token, TokenData, UserCreate, UserUpdate
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.unit
 class TestUserSchemas:

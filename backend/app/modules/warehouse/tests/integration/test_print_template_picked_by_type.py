@@ -16,6 +16,10 @@ from fastapi.testclient import TestClient
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -55,10 +59,10 @@ class TestThePrintAnswersToTheDocumentType:
     ) -> str:
         """Create + confirm a receipt, returns doc_id (same flow as the
         PDF endpoint tests beside this file)."""
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=doc_auth_headers,
-            json={
+        resp = create_document(
+            client,
+            doc_auth_headers,
+            {
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
@@ -71,13 +75,8 @@ class TestThePrintAnswersToTheDocumentType:
                 ],
             },
         )
-        assert resp.status_code == 201
-        doc_id = resp.json()['id']
-        confirm_resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm',
-            headers=doc_auth_headers,
-        )
-        assert confirm_resp.status_code == 200
+        doc_id = resp['id']
+        confirm_document(client, doc_auth_headers, doc_id)
         return str(doc_id)
 
     def _capture_pdf_template(self, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:

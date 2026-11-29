@@ -26,6 +26,8 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from tests.integration._shelf import put_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

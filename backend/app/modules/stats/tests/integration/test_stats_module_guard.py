@@ -13,6 +13,7 @@ from fastapi import status
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import bearer
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.token_service import create_access_token, get_password_hash
@@ -52,7 +53,7 @@ class TestStatsModuleGuard:
 
         token_data: dict[str, str] = {'sub': str(user.id)}
         token = create_access_token(data=token_data)
-        headers: dict[str, str] = {'Authorization': f'Bearer {token}'}
+        headers: dict[str, str] = bearer(token)
 
         response = client.get('/api/v1/stats/overview', headers=headers)
 
@@ -86,7 +87,7 @@ class TestStatsModuleGuard:
 
         token_data: dict[str, str] = {'sub': str(user.id)}
         token = create_access_token(data=token_data)
-        headers: dict[str, str] = {'Authorization': f'Bearer {token}'}
+        headers: dict[str, str] = bearer(token)
 
         response = client.get('/api/v1/stats/by-location', headers=headers)
 
@@ -115,7 +116,7 @@ class TestStatsModuleGuard:
 
         token_data: dict[str, str] = {'sub': str(user.id)}
         token = create_access_token(data=token_data)
-        headers: dict[str, str] = {'Authorization': f'Bearer {token}'}
+        headers: dict[str, str] = bearer(token)
 
         response = client.get('/api/v1/stats/overview', headers=headers)
 

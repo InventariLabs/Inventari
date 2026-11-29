@@ -32,15 +32,13 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import WmsPickLine, WmsPickSession
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
 
-
-def _today() -> str:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today().isoformat()
-
-
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class _Picking:
@@ -141,15 +139,15 @@ def picking(
         '20',
     )
     template_id = doc_item.template_id or doc_template.id
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=doc_auth_headers,
-        json={
+    created = create_document(
+        client,
+        doc_auth_headers,
+        {
             'type': 'OUT',
             'partner_id': str(doc_partner.id),
             'source_location_id': str(doc_source_location.id),
             'target_location_id': str(doc_target_location.id),
-            'scheduled_date': _today(),
+            'scheduled_date': date.today().isoformat(),
             'lines': [
                 {
                     'item_id': str(doc_item.id),
@@ -160,12 +158,8 @@ def picking(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, doc_auth_headers, doc_id)
     return _Picking(client, doc_auth_headers, db_session, doc_template, doc_id)
 
 
@@ -174,7 +168,7 @@ def _task(picking: _Picking) -> dict[str, Any]:
     response = picking.client.get(
         '/api/v1/warehouse/todo',
         headers=picking.headers,
-        params={'date_to': _today()},
+        params={'date_to': date.today().isoformat()},
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     for item in response.json()['work_items']['items']:

@@ -28,7 +28,7 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _BASE = '/api/v1/equipment'
 

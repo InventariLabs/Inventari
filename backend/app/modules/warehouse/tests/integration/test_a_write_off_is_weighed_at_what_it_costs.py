@@ -25,6 +25,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalRequest, ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 API = '/api/v1/warehouse'
 
@@ -64,25 +69,19 @@ def _receive_ten(
     }
     if price is not None:
         line['unit_price'] = price
-    created = client.post(
-        f'{API}/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
             'lines': [line],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id: str = created.json()['id']
-    client.patch(f'{API}/documents/{doc_id}/confirm', headers=headers)
-    done = client.patch(
-        f'{API}/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -93,18 +92,17 @@ def _write_off_draft(
     item: Item,
     quantity: int,
 ) -> str:
-    created = client.post(
-        f'{API}/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'SCRAP',
             'reason_code': 'DAMAGED',
             'source_location_id': str(shelf.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id: str = created.json()['id']
+    doc_id: str = created['id']
     return doc_id
 
 

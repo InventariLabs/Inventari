@@ -30,7 +30,7 @@ from app.schemas.label_pool import LabelAssignRequest
 from app.services.items.scan_service import assign_label_or_barcode
 from app.services.token_service import create_access_token
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _barcode() -> str:

@@ -40,31 +40,27 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant,
     sow,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _run(
     client: TestClient, headers: dict[str, str], payload: dict[str, Any]
 ) -> dict[str, Any]:
-    created = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    completed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
-    return dict(completed.json())
+    created = create_document(client, headers, payload)
+    doc_id = created['id']
+    confirm_document(client, headers, doc_id)
+    completed = complete_document(client, headers, doc_id)
+    return dict(completed)
 
 
 class _Stock:

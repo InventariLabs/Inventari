@@ -16,6 +16,8 @@ from app.modules.warehouse.document_numbering_service import (
 )
 from app.modules.warehouse.models.profile import DEFAULT_NUMBER_PADDING
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.unit
 class TestGetTypeLabel:

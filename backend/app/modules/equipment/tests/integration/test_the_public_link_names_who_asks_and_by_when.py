@@ -22,6 +22,8 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.modules.equipment.models import AuditResponse
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestThePublicLinkNamesWhoAsksAndByWhen:

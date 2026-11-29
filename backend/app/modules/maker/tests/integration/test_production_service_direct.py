@@ -58,6 +58,8 @@ from app.modules.maker.models import (
 )
 from tests.integration._shelf import anchor_pending_records, put_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 async def prod_org(real_async_db_session: AsyncSession) -> Organization:

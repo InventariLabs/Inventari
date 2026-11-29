@@ -16,15 +16,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.token_service import create_access_token
+from app.core.testing import auth_headers_for
 
-pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture
@@ -35,7 +29,9 @@ async def admin(real_async_db_session, async_test_household, async_test_user):
 
 
 async def _entries(client, user, **params) -> list[dict]:
-    response = await client.get('/api/v1/audit-log', headers=_auth(user), params=params)
+    response = await client.get(
+        '/api/v1/audit-log', headers=auth_headers_for(user), params=params
+    )
     assert response.status_code == 200
     return response.json()['items']
 
@@ -54,7 +50,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.put(
             '/api/v1/organizations',
             json={'settings': {'allow_permanent_delete': True}},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -80,7 +76,7 @@ class TestAdministrativeActionsAreRecorded:
                 'country': 'PL',
                 'address': {'street': 'Main 1', 'city': 'Warsaw'},
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -99,7 +95,7 @@ class TestAdministrativeActionsAreRecorded:
                 'country': 'PL',
                 'address': {'street': 'Main 1', 'city': 'Warsaw'},
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert again.status_code == 200
         assert (
@@ -118,7 +114,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.put(
             '/api/v1/organizations',
             json={'name': async_test_household.name},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -145,7 +141,7 @@ class TestAdministrativeActionsAreRecorded:
                     }
                 }
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -162,7 +158,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         code = response.json()['code']
@@ -198,7 +194,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{member.id}/role',
             json={'role': 'manager'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -228,7 +224,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
             json={'module_name': 'recipes', 'enabled': True},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -249,7 +245,7 @@ class TestAdministrativeActionsAreRecorded:
         response = await real_async_client.post(
             '/api/v1/modules/toggle',
             json={'module_name': 'recipes', 'enabled': True},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
 
@@ -268,7 +264,7 @@ class TestAuditLogFilters:
         # modules this profile does not install, while the things that really
         # changed were not on it at all.
         empty = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(admin)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(admin)
         )
         assert empty.status_code == 200
         assert empty.json() == []
@@ -276,11 +272,11 @@ class TestAuditLogFilters:
         await real_async_client.put(
             '/api/v1/organizations',
             json={'settings': {'allow_permanent_delete': True}},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         after = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(admin)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(admin)
         )
         assert after.json() == ['organization']
 

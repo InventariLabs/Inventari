@@ -6,6 +6,8 @@ from pydantic import ValidationError
 from app.models.announcement import AnnouncementType
 from app.schemas.announcement import AnnouncementCreate
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def test_announcement_create_valid():
     """Test valid announcement creation schema."""

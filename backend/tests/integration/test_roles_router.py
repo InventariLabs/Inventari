@@ -18,19 +18,12 @@ import pytest
 from app.core._registry_class import module_registry
 from app.core.contracts import SystemPermission
 from app.core.module_manifest_schema import PermissionDef
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.role import Role, UserRole
 from app.services import permissions_service
 from app.services.builtin_roles import builtin_role_permissions
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _make_admin(db, user_id, org_id):
@@ -76,7 +69,7 @@ class TestRolesRouter:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -107,12 +100,13 @@ class TestRolesRouter:
         )
         try:
             default = await real_async_client.get(
-                '/api/v1/roles/permission-catalog', headers=_auth(async_test_user)
+                '/api/v1/roles/permission-catalog',
+                headers=auth_headers_for(async_test_user),
             )
             whole = await real_async_client.get(
                 '/api/v1/roles/permission-catalog',
                 params={'all_modules': 'true'},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
         finally:
             module_registry._custom_permissions.clear()
@@ -162,12 +156,12 @@ class TestRolesRouter:
         allowed = await real_async_client.get(
             '/api/v1/roles/permission-catalog',
             params={'all_modules': 'true'},
-            headers=_auth(reader),
+            headers=auth_headers_for(reader),
         )
         refused = await real_async_client.get(
             '/api/v1/roles/permission-catalog',
             params={'all_modules': 'true'},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
 
         assert allowed.status_code == 200, allowed.text
@@ -194,7 +188,7 @@ class TestRolesRouter:
                     SystemPermission.STORAGES_READ.value,
                 ],
             },
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 201
         body = response.json()
@@ -232,7 +226,7 @@ class TestRolesRouter:
                     SystemPermission.ORG_READ.value,
                 ],
             },
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()
@@ -284,7 +278,7 @@ class TestRolesRouter:
 
         response = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{target_user_id}/role',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={'role_id': str(role.id)},
         )
         assert response.status_code == 200
@@ -336,7 +330,7 @@ class TestRoleLifecycle:
         response = await real_async_client.patch(
             f'/api/v1/roles/{role.id}',
             json={'name': 'Stock keeper'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == 200, response.text
@@ -360,7 +354,7 @@ class TestRoleLifecycle:
         response = await real_async_client.patch(
             f'/api/v1/roles/{role.id}',
             json={'name': 'taken'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == 400, response.text
@@ -387,7 +381,7 @@ class TestRoleLifecycle:
                 'name': 'stock keeper',
                 'permissions': [SystemPermission.ITEMS_READ.value],
             },
-            headers={**_auth(async_test_user), 'Accept-Language': 'pl'},
+            headers={**auth_headers_for(async_test_user), 'Accept-Language': 'pl'},
         )
 
         assert response.status_code == 400, response.text
@@ -407,12 +401,12 @@ class TestRoleLifecycle:
         role = await self._role(real_async_db_session, async_test_household)
 
         response = await real_async_client.delete(
-            f'/api/v1/roles/{role.id}', headers=_auth(async_test_user)
+            f'/api/v1/roles/{role.id}', headers=auth_headers_for(async_test_user)
         )
         assert response.status_code == 204, response.text
 
         listing = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         assert all(r['id'] != str(role.id) for r in listing.json()['items'])
 
@@ -435,7 +429,7 @@ class TestRoleLifecycle:
         await real_async_db_session.commit()
 
         response = await real_async_client.delete(
-            f'/api/v1/roles/{role.id}', headers=_auth(async_test_user)
+            f'/api/v1/roles/{role.id}', headers=auth_headers_for(async_test_user)
         )
 
         assert response.status_code == 409, response.text
@@ -445,7 +439,7 @@ class TestRoleLifecycle:
         # And it is still there — a refusal that deleted anyway would be worse
         # than no refusal at all.
         listing = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         assert any(r['id'] == str(role.id) for r in listing.json()['items'])
 
@@ -470,7 +464,7 @@ class TestRoleLifecycle:
         await real_async_db_session.commit()
 
         body = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         counts = {r['id']: r['member_count'] for r in body.json()['items']}
         assert counts[str(held.id)] == 1
@@ -495,7 +489,8 @@ class TestRoleLifecycle:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/roles/{role.id}/members', headers=_auth(async_test_user)
+            f'/api/v1/roles/{role.id}/members',
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == 200, response.text
@@ -527,12 +522,12 @@ class TestRoleLifecycle:
             await real_async_client.patch(
                 f'/api/v1/roles/{theirs.id}',
                 json={'name': 'Nope'},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
         ).status_code == 400
         assert (
             await real_async_client.delete(
-                f'/api/v1/roles/{theirs.id}', headers=_auth(async_test_user)
+                f'/api/v1/roles/{theirs.id}', headers=auth_headers_for(async_test_user)
             )
         ).status_code == 400
 
@@ -563,7 +558,7 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
 
         assert response.status_code == 200
@@ -594,7 +589,7 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         viewer = next(
             r
@@ -622,7 +617,7 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         admin = next(
             r
@@ -647,10 +642,10 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         first = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         second = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
 
         ids = {r['name']: r['id'] for r in first.json()['items'] if r['is_system']}
@@ -672,7 +667,7 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         listing = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         viewer_id = next(
             r['id']
@@ -683,7 +678,7 @@ class TestBuiltInRolesAreListed:
         response = await real_async_client.put(
             f'/api/v1/roles/{viewer_id}/permissions',
             json={'permissions': [SystemPermission.ITEMS_WRITE.value]},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
 
         # 400, not 404: the router maps "role not found" to a bad request for
@@ -705,7 +700,7 @@ class TestBuiltInRolesAreListed:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/roles', headers=_auth(async_test_user)
+            '/api/v1/roles', headers=auth_headers_for(async_test_user)
         )
         admin = next(
             r

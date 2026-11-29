@@ -18,6 +18,8 @@ import pytest
 
 from app.services.user_service import UserService
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

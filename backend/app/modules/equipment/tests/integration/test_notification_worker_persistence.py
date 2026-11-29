@@ -27,6 +27,8 @@ from app.modules.equipment.notification_worker import (
 )
 from app.services.auth_service import get_password_hash
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 TABLES = 'notifications, items, storage_locations, categories, users, organizations'
 
 SessionFactory = async_sessionmaker[AsyncSession]

@@ -36,7 +36,7 @@ from app.models.storage_location import StorageLocation
 
 from ._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _a_month_ago() -> datetime:
@@ -403,13 +403,16 @@ def test_a_layout_correction_moves_the_past_with_it(
 
 
 def test_undoing_a_physical_move_reverses_its_document(
-    client, auth_headers, db_session, warehouses
+    client, auth_headers, db_session, warehouses, frozen_clock
 ):
     _reorg(
         client,
         auth_headers,
         [_move(warehouses['cold'], warehouses['pantry'], 'physical')],
     )
+    # The relocations are read in the order they were made, so the held clock
+    # moves a second before the undo: the order is a fact, not a tie.
+    frozen_clock.shift(timedelta(seconds=1))
     undo = _reorg(
         client,
         auth_headers,

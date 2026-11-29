@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from httpx2 import Response
@@ -21,11 +22,13 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _posted_receipt(
@@ -35,10 +38,10 @@ def _posted_receipt(
     partner: Partner,
     template: ProductTemplate,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -51,15 +54,9 @@ def _posted_receipt(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc_id = str(created.json()['id'])
-    client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers)
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == 200, done.text
+    doc_id = str(created['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -81,7 +78,9 @@ def _variance(
 
 def _stock_figures(client: TestClient, headers: dict[str, str]) -> dict[str, Any]:
     on_a_date = client.get(
-        '/api/v1/stock-as-of', params={'as_of': _today().isoformat()}, headers=headers
+        '/api/v1/stock-as-of',
+        params={'as_of': date.today().isoformat()},
+        headers=headers,
     )
     assert on_a_date.status_code == 200, on_a_date.text
     return {'as_of': on_a_date.json()}
@@ -99,7 +98,7 @@ class TestRecordingAVariance:
         doc_id = _posted_receipt(
             client, doc_auth_headers, doc_target_location, doc_partner, doc_template
         )
-        on = (_today() - timedelta(days=2)).isoformat()
+        on = (date.today() - timedelta(days=2)).isoformat()
 
         response = _variance(
             client, doc_auth_headers, doc_id, currency=None, occurred_on=on
@@ -143,7 +142,7 @@ class TestRecordingAVariance:
             client, doc_auth_headers, doc_target_location, doc_partner, doc_template
         )
         body = _variance(client, doc_auth_headers, doc_id).json()
-        assert body['variances'][0]['occurred_on'] == _today().isoformat()
+        assert body['variances'][0]['occurred_on'] == date.today().isoformat()
 
     def test_a_reason_is_required(
         self,
@@ -250,7 +249,7 @@ class TestWhereItIsListed:
             doc_id,
             amount='50.50',
             kind='duty',
-            occurred_on=(_today() - timedelta(days=30)).isoformat(),
+            occurred_on=(date.today() - timedelta(days=30)).isoformat(),
         )
 
         everything = client.get(
@@ -265,7 +264,7 @@ class TestWhereItIsListed:
 
         lately = client.get(
             '/api/v1/warehouse/cost-variances',
-            params={'date_from': (_today() - timedelta(days=7)).isoformat()},
+            params={'date_from': (date.today() - timedelta(days=7)).isoformat()},
             headers=doc_auth_headers,
         ).json()
         assert [Decimal(item['amount']) for item in lately['items']] == [

@@ -23,22 +23,15 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 _NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Sheet:
@@ -137,7 +130,7 @@ class TestTheLedgerBecomesASheet:
         self, real_async_client: AsyncClient, sheet: _Sheet
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -148,7 +141,7 @@ class TestTheLedgerBecomesASheet:
         self, real_async_client: AsyncClient, sheet: _Sheet
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
 
         frame = _read(response)
@@ -158,7 +151,7 @@ class TestTheLedgerBecomesASheet:
         self, real_async_client: AsyncClient, sheet: _Sheet
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
 
         frame = _read(response)
@@ -172,7 +165,7 @@ class TestTheLedgerBecomesASheet:
         self, real_async_client: AsyncClient, sheet: _Sheet
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
 
         frame = _read(response)
@@ -187,7 +180,7 @@ class TestTheSheetAnswersTheSameQuestion:
         response = await real_async_client.get(
             '/api/v1/stock-moves/export/xlsx',
             params={'location_id': str(sheet.yard.id)},
-            headers=_auth(sheet.user),
+            headers=auth_headers_for(sheet.user),
         )
 
         frame = _read(response)
@@ -200,7 +193,7 @@ class TestTheSheetAnswersTheSameQuestion:
         response = await real_async_client.get(
             '/api/v1/stock-moves/export/xlsx',
             params={'direction': 'out'},
-            headers=_auth(sheet.user),
+            headers=auth_headers_for(sheet.user),
         )
 
         frame = _read(response)
@@ -212,7 +205,7 @@ class TestTheSheetAnswersTheSameQuestion:
         response = await real_async_client.get(
             '/api/v1/stock-moves/export/xlsx',
             params={'reference_type': 'nothing-writes-this'},
-            headers=_auth(sheet.user),
+            headers=auth_headers_for(sheet.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -232,7 +225,7 @@ class TestTheSheetSaysNoRatherThanLie:
         monkeypatch.setattr(stock_moves_api, 'EXPORT_ROW_LIMIT', 2)
 
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
 
         # Silently exporting the first two of three rows is the one thing an
@@ -249,12 +242,12 @@ class TestTheSheetKeepsTheReadersClock:
         self, real_async_client: AsyncClient, sheet: _Sheet
     ) -> None:
         utc = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(sheet.user)
+            '/api/v1/stock-moves/export/xlsx', headers=auth_headers_for(sheet.user)
         )
         warsaw = await real_async_client.get(
             '/api/v1/stock-moves/export/xlsx',
             params={'tz': 'Europe/Warsaw'},
-            headers=_auth(sheet.user),
+            headers=auth_headers_for(sheet.user),
         )
 
         # Same rows, two clocks: a sheet built in UTC disagrees with every
@@ -268,7 +261,7 @@ class TestTheSheetKeepsTheReadersClock:
         response = await real_async_client.get(
             '/api/v1/stock-moves/export/xlsx',
             params={'tz': 'Mars/Olympus_Mons'},
-            headers=_auth(sheet.user),
+            headers=auth_headers_for(sheet.user),
         )
 
         # Falling back to the organization's clock beats refusing to export.

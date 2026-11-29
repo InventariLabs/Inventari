@@ -27,6 +27,8 @@ from app.schemas.organization import Organization as OrganizationSchema
 from app.schemas.storage_location import StorageLocation as StorageLocationSchema
 from app.schemas.user import User as UserSchema
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 # ---------------------------------------------------------------------------
 # ItemSchema contract
 # ---------------------------------------------------------------------------

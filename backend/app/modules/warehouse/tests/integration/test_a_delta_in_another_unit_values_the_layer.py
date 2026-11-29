@@ -11,7 +11,7 @@ cheap, and a positive adjustment did the same the other way round.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -25,6 +25,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -50,10 +55,10 @@ def _receive(
     price: str,
 ) -> dict[str, Any]:
     """One receipt in grams, confirmed and completed."""
-    created = client.post(
-        DOCUMENTS_URL,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
@@ -67,17 +72,10 @@ def _receive(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    confirmed = client.patch(f'{DOCUMENTS_URL}/{doc_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    completed = client.patch(
-        f'{DOCUMENTS_URL}/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
-    return cast(dict[str, Any], completed.json())
+    doc_id = created['id']
+    confirm_document(client, headers, doc_id)
+    completed = complete_document(client, headers, doc_id)
+    return completed
 
 
 def _layer_of(db_session: Session, line_id: str) -> StockValuationLayer:

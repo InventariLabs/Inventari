@@ -13,7 +13,6 @@ from typing import Any
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -25,11 +24,6 @@ BASE = '/api/v1/approvals'
 # every confirmed document.
 SHOWN = {'holds': 'all'}
 STALE = {'holds': 'nothing'}
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

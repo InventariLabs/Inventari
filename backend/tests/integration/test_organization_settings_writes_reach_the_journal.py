@@ -13,16 +13,10 @@ import pytest
 from sqlalchemy import select
 
 from app.core.public_api import core_api
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
-from app.services.token_service import create_access_token
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('stub_dns')]
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _entries(db, org, **where):
@@ -66,7 +60,7 @@ class TestSettingsWritesReachTheJournal:
         response = await real_async_client.put(
             '/api/v1/items/product-templates/sku-schema',
             json=schema,
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
 
@@ -83,7 +77,7 @@ class TestSettingsWritesReachTheJournal:
         again = await real_async_client.put(
             '/api/v1/items/product-templates/sku-schema',
             json=schema,
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert again.status_code == 200
         assert (
@@ -126,7 +120,7 @@ class TestSettingsWritesReachTheJournal:
         created = await real_async_client.post(
             '/api/v1/ai-connections',
             json=_connection_body(),
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert created.status_code == 200
         conn_id = created.json()['id']
@@ -134,7 +128,7 @@ class TestSettingsWritesReachTheJournal:
         bound = await real_async_client.put(
             '/api/v1/ai-connections/bindings',
             json={'purpose_key': 'vision.extract', 'connection_id': conn_id},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert bound.status_code == 200
 
@@ -162,7 +156,7 @@ class TestSettingsWritesReachTheJournal:
         async_test_user,
     ):
         await real_async_db_session.commit()
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         created = await real_async_client.post(
             '/api/v1/ai-connections', json=_connection_body(), headers=headers
         )

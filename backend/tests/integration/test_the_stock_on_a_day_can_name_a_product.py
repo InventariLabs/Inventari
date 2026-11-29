@@ -25,7 +25,7 @@ from app.models.storage_location import StorageLocation
 
 from ._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _a_month_ago() -> datetime:

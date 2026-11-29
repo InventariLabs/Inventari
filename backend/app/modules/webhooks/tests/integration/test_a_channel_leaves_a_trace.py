@@ -20,11 +20,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookEndpoint
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 ENDPOINTS = '/api/v1/webhooks/endpoints'
 
@@ -56,9 +57,7 @@ def trace_admin(db_session: Session, trace_org: Organization) -> User:
 
 @pytest.fixture
 def trace_headers(trace_admin: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(trace_admin.id)})}'
-    }
+    return auth_headers_for(trace_admin)
 
 
 def _webhook_entries(

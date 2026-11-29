@@ -26,7 +26,7 @@ from app.schemas.item import ItemCreate
 from app.services.items._create import create_item_async
 from app.services.items.export_service import _scan_records, export_items_to_xlsx
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 #: The columns every sheet has, whatever its records carry.
 ALWAYS = [

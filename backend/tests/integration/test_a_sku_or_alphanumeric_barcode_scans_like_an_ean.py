@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 from app.core.scan_providers import BarcodeScanProvider
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
@@ -28,16 +29,9 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 from tests.integration._shelf import anchor_pending_records
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -113,7 +107,7 @@ async def _stock(db: AsyncSession, org_id, user_id, template, quantity: str) -> 
 
 async def _scan(client, user: User, code: str):
     return await client.get(
-        f'/api/v1/labels/scan/{quote(code, safe="")}', headers=_auth(user)
+        f'/api/v1/labels/scan/{quote(code, safe="")}', headers=auth_headers_for(user)
     )
 
 

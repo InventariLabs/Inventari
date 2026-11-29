@@ -19,10 +19,11 @@ from fastapi import status
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for, bearer
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 
 def _org(db_session: Session, *modules: str) -> Organization:
@@ -62,9 +63,7 @@ class TestApiKeyStopsAuthenticating:
     ) -> None:
         org = _org(db_session, 'core', 'items', 'api_keys')
         admin = _admin(db_session, org)
-        admin_headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(admin.id)})}'
-        }
+        admin_headers = auth_headers_for(admin)
 
         created = client.post(
             '/api/v1/api-keys',
@@ -73,7 +72,7 @@ class TestApiKeyStopsAuthenticating:
         )
         assert created.status_code == status.HTTP_201_CREATED
         raw_key = created.json()['raw_key']
-        key_headers = {'Authorization': f'Bearer {raw_key}'}
+        key_headers = bearer(raw_key)
 
         # The key works while the module is on — otherwise the assertion below
         # would pass for the wrong reason.
@@ -95,9 +94,7 @@ class TestApiKeyStopsAuthenticating:
         """
         org = _org(db_session, 'core', 'items', 'api_keys')
         admin = _admin(db_session, org)
-        admin_headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(admin.id)})}'
-        }
+        admin_headers = auth_headers_for(admin)
         raw_key = client.post(
             '/api/v1/api-keys', json={'name': 'Writer'}, headers=admin_headers
         ).json()['raw_key']
@@ -107,7 +104,7 @@ class TestApiKeyStopsAuthenticating:
         refused = client.post(
             '/api/v1/items',
             json={'name': 'Smuggled in', 'quantity': 1},
-            headers={'Authorization': f'Bearer {raw_key}'},
+            headers=bearer(raw_key),
         )
         assert refused.status_code == status.HTTP_401_UNAUTHORIZED
 

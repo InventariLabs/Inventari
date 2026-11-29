@@ -5,14 +5,8 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for
 from app.models.user import RegistrationRequest
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -41,7 +35,7 @@ async def test_registration_request_flow(
     assert response.json()['message'] == 'Request submitted successfully'
 
     # 2. List requests (as admin)
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
     response = await real_async_client.get(
         '/api/v1/auth/registration-requests', headers=headers
     )
@@ -145,7 +139,7 @@ async def test_a_rejected_person_who_asks_again_reaches_the_queue(
     screen can reopen the case.
     """
     await real_async_db_session.commit()
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
     email = f'again-{uuid4()}@example.com'
 
     await real_async_client.post(
@@ -191,7 +185,7 @@ async def test_org_admin_cannot_reach_registration_requests(
     await real_async_db_session.commit()
     assert async_test_user.role == 'admin'
     assert not async_test_user.is_superuser
-    headers = _auth(async_test_user)
+    headers = auth_headers_for(async_test_user)
 
     listing = await real_async_client.get(
         '/api/v1/auth/registration-requests', headers=headers
@@ -217,7 +211,7 @@ async def test_register_complete_activates_approved_user(
     the is_active expression, so the user stayed inactive despite approval."""
     db = real_async_db_session
     await db.commit()  # commit async_test_user so API can authenticate
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
 
     # 1. Request + approve (approval mints the registration token)
     email = f's12-{uuid4()}@example.com'
@@ -262,7 +256,7 @@ async def test_register_complete_inherits_request_language(
     instead of silently defaulting to 'en'."""
     db = real_async_db_session
     await db.commit()
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
 
     email = f'gp22-{uuid4()}@example.com'
     await real_async_client.post(
@@ -337,7 +331,7 @@ async def test_approved_registration_mail_names_the_approving_organization(
         monkeypatch.setattr(f'app.services.email_service.settings.{name}', value)
     db = real_async_db_session
     await db.commit()
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
 
     email = f'tenant-{uuid4()}@example.com'
     await real_async_client.post(
@@ -369,7 +363,7 @@ async def test_asking_again_after_approval_or_rejection_answers_201_and_the_link
     real_async_client, real_async_db_session, async_test_user, registration_superuser
 ):
     await real_async_db_session.commit()
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
 
     def body(e):
         return {'email': e, 'full_name': 'X', 'preferred_language': 'en'}
@@ -430,7 +424,7 @@ async def test_approval_link_shows_whose_account_it_finishes(
         '/api/v1/auth/registration-request',
         json={'email': email, 'full_name': 'Jan Link'},
     )
-    headers = _auth(registration_superuser)
+    headers = auth_headers_for(registration_superuser)
     listed = await real_async_client.get(
         '/api/v1/auth/registration-requests', headers=headers
     )

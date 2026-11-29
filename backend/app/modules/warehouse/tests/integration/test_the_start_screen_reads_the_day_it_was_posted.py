@@ -26,6 +26,8 @@ from app.modules.warehouse.models import Document
 
 from .test_the_register_reads_the_document_date import _completed_receipt
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _listed(
     client: TestClient, headers: dict[str, str], **params: Any

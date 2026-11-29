@@ -22,6 +22,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _receipt(
@@ -32,10 +33,10 @@ def _receipt(
     template_id: uuid.UUID,
     partner_id: uuid.UUID,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -47,8 +48,7 @@ def _receipt(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc_id: str = resp.json()['id']
+    doc_id: str = resp['id']
     return doc_id
 
 

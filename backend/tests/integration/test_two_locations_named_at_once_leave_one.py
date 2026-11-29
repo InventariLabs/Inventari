@@ -24,18 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
+from app.core.testing import auth_headers_for
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.services.storage import _writes
-from app.services.token_service import create_access_token
 
 LOCATIONS = '/api/v1/locations'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _rows_named(name: str, organization_id) -> int:
@@ -81,7 +75,9 @@ class TestSimultaneousNames:
 
         async def create() -> Response:
             return await real_async_client.post(
-                LOCATIONS, json={'name': 'Cellar'}, headers=_auth(async_test_user)
+                LOCATIONS,
+                json={'name': 'Cellar'},
+                headers=auth_headers_for(async_test_user),
             )
 
         responses = await asyncio.gather(create(), create())
@@ -105,7 +101,7 @@ class TestSimultaneousNames:
             return await real_async_client.post(
                 LOCATIONS,
                 json={'name': 'Shelf', 'parent_id': parent},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
 
         responses = await asyncio.gather(create(), create())
@@ -127,14 +123,16 @@ class TestSimultaneousNames:
 
         async def create() -> Response:
             return await real_async_client.post(
-                LOCATIONS, json={'name': 'Dock'}, headers=_auth(async_test_user)
+                LOCATIONS,
+                json={'name': 'Dock'},
+                headers=auth_headers_for(async_test_user),
             )
 
         async def rename() -> Response:
             return await real_async_client.put(
                 f'{LOCATIONS}/{other}',
                 json={'name': 'Dock'},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
 
         created, renamed = await asyncio.gather(create(), rename())
@@ -162,7 +160,7 @@ class TestSimultaneousNames:
             return await real_async_client.put(
                 f'{LOCATIONS}/{location_id}',
                 json={'name': 'Gate'},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
 
         responses = await asyncio.gather(rename(first), rename(second))
@@ -185,6 +183,8 @@ def _hold_until_both_pass(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def _create(client: AsyncClient, user: User, name: str) -> str:
     """Create one location before the race starts and return its id."""
-    response = await client.post(LOCATIONS, json={'name': name}, headers=_auth(user))
+    response = await client.post(
+        LOCATIONS, json={'name': name}, headers=auth_headers_for(user)
+    )
     assert response.status_code == 201, response.text
     return response.json()['id']
