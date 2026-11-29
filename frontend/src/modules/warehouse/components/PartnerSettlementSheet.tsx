@@ -146,7 +146,7 @@ export function PartnerSettlementSheet({
       aria-label={title}
     >
       <SheetHeader title={title} onClose={onClose} />
-      <SheetBody>
+      <SheetBody className="p-5">
         <div className="space-y-4">
           {places.length > 1 && (
             <NativeSelect
