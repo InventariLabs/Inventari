@@ -2911,6 +2911,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/{item_id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Add To Item Quantity
+         * @description Add to a product's quantity: the step, as consume takes one off.
+         *
+         *     "+1 unit" sends the one it adds, and the number it is added to is read
+         *     under the record's lock, so two devices adding one each leave the record
+         *     two higher.
+         */
+        patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
+        trace?: never;
+    };
     "/api/v1/items/{item_id}/attachments": {
         parameters: {
             query?: never;
@@ -18960,6 +18984,18 @@ export interface components {
             to_location_id: string;
             /** Notes */
             notes?: string | null;
+        };
+        /**
+         * ItemQuantityAdd
+         * @description A step added to a record's quantity, not the figure it ends at.
+         *
+         *     The door adds it to the number read under the record's lock, so two
+         *     hands adding one each to the same record leave it two higher — the
+         *     counterpart of ``ItemConsumeRequest``, which takes a step off.
+         */
+        ItemQuantityAdd: {
+            /** Quantity */
+            quantity: number | string;
         };
         /** ItemQuantityUpdate */
         ItemQuantityUpdate: {
@@ -37584,6 +37620,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_item_quantity_api_v1_items__item_id__add_patch: {
+        parameters: {
+            query?: {
+                source_document_id?: string | null;
+            };
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemQuantityAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
             };
             /** @description Validation Error */
             422: {
