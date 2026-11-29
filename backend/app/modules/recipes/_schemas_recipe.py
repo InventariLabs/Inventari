@@ -10,8 +10,23 @@ from app.i18n.service import stated_quantity
 from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
 
 #: The largest amount ``recipe_ingredients.quantity`` and ``original_quantity``
-#: hold: both are numeric(10, 3).
+#: hold, and a picking session's ``required_quantity``: all numeric(10, 3).
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
+
+#: The largest size each numeric ingredient column holds: ``price`` is
+#: numeric(10, 2), the calories numeric(8, 2).
+_COLUMN_CEILINGS = {
+    'quantity': INGREDIENT_QUANTITY_MAX,
+    'original_quantity': INGREDIENT_QUANTITY_MAX,
+    'price': Decimal('99999999.99'),
+    'calories_kcal_per_100g': Decimal('999999.99'),
+}
+_CEILING_REFUSALS = {
+    'quantity': 'recipe_ingredient_quantity_above_ceiling',
+    'original_quantity': 'recipe_ingredient_quantity_above_ceiling',
+    'price': 'recipe_ingredient_price_above_ceiling',
+    'calories_kcal_per_100g': 'recipe_ingredient_calories_above_ceiling',
+}
 
 # === RecipeIngredient ===
 
@@ -65,16 +80,18 @@ class RecipeIngredientCreate(RecipeIngredientBase):
 
     # On the write schema only: a response fills the same fields from a stored
     # row, which is answered as it is.
-    @field_validator('quantity', 'original_quantity')
+    @field_validator(*_COLUMN_CEILINGS)
     @classmethod
     def _fits_the_column(
         cls, value: Decimal | None, info: ValidationInfo
     ) -> Decimal | None:
-        if value is not None and value > INGREDIENT_QUANTITY_MAX:
+        field = str(info.field_name)
+        ceiling = _COLUMN_CEILINGS[field]
+        if value is not None and abs(value) > ceiling:
             raise ServiceRejectionError(
-                'recipe_ingredient_quantity_above_ceiling',
+                _CEILING_REFUSALS[field],
                 ingredient=info.data.get('name', ''),
-                ceiling=stated_quantity(INGREDIENT_QUANTITY_MAX),
+                ceiling=stated_quantity(ceiling),
             )
         return value
 
