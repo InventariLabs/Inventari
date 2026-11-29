@@ -180,7 +180,7 @@
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
       "actualQtyLabel": "Tatsächliche Produktionsmenge (optional)",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Verbrauchte Zutaten trägst du unten ein."
+      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Verbrauchte Zutaten tragen Sie unten ein."
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -903,7 +903,7 @@
     }
   },
   "overproduction": {
-    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn du die Zutaten unten nicht änderst, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
+    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
     "confirm": "Ja, der Lauf hat so viel ergeben"
   },
   "fromIngredients": {
@@ -934,7 +934,7 @@
     "badUnit": "Die für {{names}} gewählte Einheit lässt sich nicht in die Einheit der Formel umrechnen.",
     "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
     "nothing": "Noch ist nichts eingesetzt.",
-    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis, außer du änderst es unten.",
+    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis, außer Sie ändern es unten.",
     "finishHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die Schätzung zu übernehmen.",
     "quantityFixed": "Die Menge wird aus den Zutaten geschätzt. Planen Sie einen neuen Lauf, um die Zutaten zu ändern.",
     "plannedHint": "Was dieser Lauf laut Eingabe verbraucht. Noch ist nichts abgebucht.",
@@ -960,14 +960,14 @@
   },
   "used": {
     "heading": "Verbrauchte Zutaten",
-    "hint": "Jede steht zunächst auf dem, was der Lauf verbraucht. Ändere sie auf das, was wirklich hineinging: so viel geht ab.",
+    "hint": "Jede steht zunächst auf dem, was der Lauf verbraucht. Ändern Sie sie auf das, was wirklich hineinging: so viel geht ab.",
     "hintFinish": "Jede steht zunächst auf dem, was der Start nahm. Mehr wird jetzt genommen, weniger geht zurück.",
     "blocked": "Diese Formel verbraucht ihre Zutaten wie angegeben. Ihre Regel steht auf dem Reiter Zusammensetzung.",
     "difference": "{{change}} gegenüber dem Lauf",
     "warning": "Diese Zutaten weichen von dem ab, was der Lauf verbraucht:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
     "confirm": "Lauf mit diesen Mengen abschließen",
-    "invalid": "Gib eine Menge von 0 oder mehr ein."
+    "invalid": "Geben Sie eine Menge von 0 oder mehr ein."
   },
   "consumptionRule": {
     "label": "Andere Mengen beim Abschluss eines Laufs",
