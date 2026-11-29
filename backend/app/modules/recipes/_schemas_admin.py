@@ -4,14 +4,17 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
     field_validator,
 )
 
 from app.core.exceptions import ServiceRejectionError
+from app.i18n.service import stated_quantity
 
 from ._name_matching import normalize_name, shows_a_character
 
@@ -72,6 +75,9 @@ class TagDeleteResponse(BaseModel):
 
 # === Ingredient Nutrition Defaults ===
 
+#: The largest size a nutrition value of the dictionary holds: numeric(8, 2).
+_NUTRIENT_MAX = Decimal('999999.99')
+
 
 class IngredientDefaultBase(BaseModel):
     name: str
@@ -117,6 +123,27 @@ class IngredientDefaultCreate(IngredientDefaultBase):
             raise ServiceRejectionError('ingredient_default_name_has_no_key')
         return v
 
+    @field_validator(
+        'calories_kcal',
+        'protein_g',
+        'fat_g',
+        'carbs_g',
+        'fiber_g',
+        'sugar_g',
+        'salt_g',
+    )
+    @classmethod
+    def _fits_the_column(
+        cls, value: Decimal | None, info: ValidationInfo
+    ) -> Decimal | None:
+        if value is not None and abs(value) > _NUTRIENT_MAX:
+            raise ServiceRejectionError(
+                'ingredient_default_value_above_ceiling',
+                ingredient=info.data.get('name', ''),
+                ceiling=stated_quantity(_NUTRIENT_MAX),
+            )
+        return value
+
 
 class IngredientDefaultSchema(IngredientDefaultBase):
     model_config = ConfigDict(from_attributes=True)
@@ -159,6 +186,22 @@ class ImportDefaultsResult(BaseModel):
 
 # === Unit Conversions ===
 
+#: The largest size ``unit_conversions.metric_quantity`` holds: numeric(10, 3).
+_METRIC_QUANTITY_MAX = Decimal('9999999.999')
+
+
+def _metric_quantity_fits(value: Decimal) -> Decimal:
+    if abs(value) > _METRIC_QUANTITY_MAX:
+        raise ServiceRejectionError(
+            'unit_conversion_quantity_above_ceiling',
+            ceiling=stated_quantity(_METRIC_QUANTITY_MAX),
+        )
+    return value
+
+
+#: On the write schemas only: a response answers a stored row as it is.
+_MetricQuantity = Annotated[Decimal, AfterValidator(_metric_quantity_fits)]
+
 
 class UnitConversionBase(BaseModel):
     ingredient_key: str = Field(min_length=1)
@@ -171,14 +214,14 @@ class UnitConversionBase(BaseModel):
 
 
 class UnitConversionCreate(UnitConversionBase):
-    pass
+    metric_quantity: _MetricQuantity = Field(gt=0)
 
 
 class UnitConversionUpdate(BaseModel):
     ingredient_key: str | None = None
     ingredient_name: str | None = None
     source_unit: str | None = None
-    metric_quantity: Decimal | None = None
+    metric_quantity: _MetricQuantity | None = None
     metric_unit: str | None = None
     category: str | None = None
 

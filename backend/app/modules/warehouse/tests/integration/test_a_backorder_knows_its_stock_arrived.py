@@ -428,6 +428,29 @@ class TestABackorderKnowsItsStockArrived:
 
         assert _cover(client, headers, draft) == 'none'
 
+    def test_stock_at_a_partners_place_does_not_make_a_draft_ready(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        storage_type: StorageType,
+        user: User,
+        template: ProductTemplate,
+        warehouse: StorageLocation,
+        shelf: StorageLocation,
+    ) -> None:
+        """The goods a café holds under the warehouse are held for the café."""
+        cafe = _place(h, db_session, org, storage_type, user, 'Café', warehouse)
+        cafe.partner_id = h.create_partner(org, user, name='Lipowa').id
+        db_session.commit()
+        draft = _draft(db_session, org, user, template, warehouse)
+
+        post_on_shelf(client, headers, template, cafe.id, 8)
+
+        assert _cover(client, headers, draft) == 'none'
+
     def test_receiving_area_stock_does_not_make_a_draft_ready(
         self,
         client: TestClient,

@@ -95,40 +95,47 @@ async def _emit_po_completed(
     )
 
     try:
-        admin_notifications = await core_api.notifications.notify_org_admins_async(
-            session,
-            organization_id=org_id,
-            title=core_api.notifications.localize(
-                _labels.PO_COMPLETED_TITLE, po=po.number
-            ),
-            content=core_api.notifications.localize(
-                _labels.PO_COMPLETED_CONTENT, po=po.number
-            ),
-            notification_type='success',
-            link=f'/purchase-orders/{po.id}',
-        )
-        creator_notification = None
-        # An administrator who raised the order already has the notice for the
-        # administrators; a second one for the same completion reads as two
-        # events.
-        told_already = {n.user_id for n in admin_notifications}
-        if po.created_by and po.created_by not in told_already:
-            creator_notification = await core_api.notifications.create_async(
+        # A savepoint, so that a database error undoes the notices alone and
+        # leaves the caller's transaction usable.
+        async with session.begin_nested():
+            admin_notifications = await core_api.notifications.notify_org_admins_async(
                 session,
-                user_id=po.created_by,
+                organization_id=org_id,
                 title=core_api.notifications.localize(
-                    _labels.PO_COMPLETED_OWN_TITLE, po=po.number
+                    _labels.PO_COMPLETED_TITLE, po=po.number
                 ),
                 content=core_api.notifications.localize(
-                    _labels.PO_COMPLETED_OWN_CONTENT, po=po.number
+                    _labels.PO_COMPLETED_CONTENT, po=po.number
                 ),
                 notification_type='success',
                 link=f'/purchase-orders/{po.id}',
             )
-        await core_api.notifications.publish_async(
-            session,
-            [n for n in [*admin_notifications, creator_notification] if n is not None],
-        )
+            creator_notification = None
+            # An administrator who raised the order already has the notice for
+            # the administrators; a second one for the same completion reads as
+            # two events.
+            told_already = {n.user_id for n in admin_notifications}
+            if po.created_by and po.created_by not in told_already:
+                creator_notification = await core_api.notifications.create_async(
+                    session,
+                    user_id=po.created_by,
+                    title=core_api.notifications.localize(
+                        _labels.PO_COMPLETED_OWN_TITLE, po=po.number
+                    ),
+                    content=core_api.notifications.localize(
+                        _labels.PO_COMPLETED_OWN_CONTENT, po=po.number
+                    ),
+                    notification_type='success',
+                    link=f'/purchase-orders/{po.id}',
+                )
+            await core_api.notifications.publish_async(
+                session,
+                [
+                    n
+                    for n in [*admin_notifications, creator_notification]
+                    if n is not None
+                ],
+            )
     except Exception:  # noqa: BLE001 — notices are best-effort; the completion stands
         from app.core.logging import get_logger
 

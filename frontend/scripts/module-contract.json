@@ -1299,6 +1299,9 @@
                       "literal": "items_page_header_extra"
                     },
                     {
+                      "literal": "partner_goods_extra"
+                    },
+                    {
                       "literal": "quick_action_extra"
                     },
                     {
@@ -1711,6 +1714,9 @@
             },
             {
               "literal": "items_page_header_extra"
+            },
+            {
+              "literal": "partner_goods_extra"
             },
             {
               "literal": "quick_action_extra"
@@ -3295,6 +3301,44 @@
           "never"
         ],
         "ext": "Record"
+      },
+      "partner_goods_extra": {
+        "obj": {
+          "partnerId": {
+            "optional": false,
+            "type": "string"
+          },
+          "partnerName": {
+            "optional": false,
+            "type": "string"
+          },
+          "places": {
+            "optional": false,
+            "type": {
+              "array": {
+                "obj": {
+                  "fullPath": {
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    }
+                  },
+                  "id": {
+                    "optional": false,
+                    "type": "string"
+                  },
+                  "name": {
+                    "optional": false,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "quick_action_extra": {
         "obj": {

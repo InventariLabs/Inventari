@@ -46,6 +46,11 @@ export function StockQuantCards({ rows }: StockQuantCardsProps) {
               {[
                 placeName(row.location_id, row.location_name),
                 row.lot_name,
+                row.at_partner_name
+                  ? t("inventory:stock.atPartner", {
+                      partner: row.at_partner_name,
+                    })
+                  : null,
                 Number(row.reserved_quantity) > 0
                   ? t("inventory:stock.reservedShort", {
                       quantity: quantity(row.reserved_quantity, row.uom_symbol),

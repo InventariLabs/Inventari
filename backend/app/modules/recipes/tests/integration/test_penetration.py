@@ -207,6 +207,7 @@ class TestInputValidation:
     @pytest.mark.parametrize(
         ('field', 'value', 'code', 'ceiling'),
         [
+            ('original_quantity', '-100000000', 'QUANTITY', '9999999.999'),
             ('price', '100000000', 'PRICE', '99999999.99'),
             ('price', '99999999.995', 'PRICE', '99999999.99'),
             ('price', '-1000000000', 'PRICE', '99999999.99'),

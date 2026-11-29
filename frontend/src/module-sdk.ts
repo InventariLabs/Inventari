@@ -120,7 +120,11 @@ export {
 
 // The partner role sets, so a supplier field and the server's validation name
 // the same partners.
-export { SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+export { PARTNER_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+// The partner field of a form: a page of partners looked up as the reader types.
+export { usePartnerPicker } from "@/hooks/usePartnerPicker";
+// A quantity with its unit, in the reader's language.
+export { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.
@@ -182,7 +186,11 @@ export {
 } from "@/hooks/queries/useLocations";
 export { locationScopeParams } from "@/hooks/queries/useLocations";
 export type { LocationScope } from "@/hooks/queries/useLocations";
-export { locationOption, useLocationPicker } from "@/hooks/useLocationPicker";
+export {
+  locationOption,
+  useAtPartnerName,
+  useLocationPicker,
+} from "@/hooks/useLocationPicker";
 export { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 export type { LocationOption } from "@/hooks/useLocationPicker";
 export { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";

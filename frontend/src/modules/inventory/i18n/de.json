@@ -182,7 +182,8 @@
     "seeForProduct": "An allen Lagerorten",
     "seeForLocation": "Bestände dieses Lagerorts",
     "rows_one": "Datensatz",
-    "rows_other": "Datensätze"
+    "rows_other": "Datensätze",
+    "atPartner": "bei {{partner}}"
   },
   "lots": {
     "title": "Chargen",

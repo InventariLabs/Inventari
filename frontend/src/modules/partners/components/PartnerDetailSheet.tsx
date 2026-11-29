@@ -22,6 +22,7 @@ import { useModules } from "@/contexts/ModulesContext";
 import { countryLabel } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
+import { PartnerGoodsSection } from "@/modules/partners/components/PartnerGoodsSection";
 import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
 import { usePartner } from "@/modules/partners/hooks/usePartners";
 import type { Partner, PartnerType } from "@/types";
@@ -237,6 +238,8 @@ export function PartnerDetailSheet({
             </span>
           </span>
         </div>
+
+        <PartnerGoodsSection partnerId={p.id} partnerName={name} />
 
         <PartnerRelatedLinks partner={partner} />
       </div>
