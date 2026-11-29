@@ -75,29 +75,26 @@ _ZERO = Decimal('0')
 class DocumentChangeRefusedError(ServiceRejectionError):
     """A module's change or cancellation of a document, refused; nothing changed.
 
-    The message is the sentence for the module's own screen. ``reason`` is
-    what it branches on: ``not_found``, ``not_yours`` (a person or another
-    module created the document), ``status``, ``approval`` (waiting for a
-    decision), ``picking`` (a scanning session is open on it), ``packing``,
-    ``picked`` (the line has goods picked), ``unknown_line``, ``quantity``,
-    ``short`` (the extra could not be held) or ``invalid`` (a rule every
-    document keeps, such as a line naming a product the organization does
-    not have). ``line_id`` names the document line the refusal is about, when
-    it is about one.
+    Raised as ``DocumentChangeRefusedError('<key>', reason=..., line_id=...,
+    **values)``. The message is the sentence for the module's own screen.
+    ``reason`` is what it branches on: ``not_found``, ``not_yours`` (a person
+    or another module created the document), ``status``, ``approval``
+    (waiting for a decision), ``picking`` (a scanning session is open on it),
+    ``packing``, ``picked`` (the line has goods picked), ``unknown_line``,
+    ``quantity``, ``short`` (the extra could not be held) or ``invalid`` (a
+    rule every document keeps, such as a line naming a product the
+    organization does not have). ``line_id`` names the document line the
+    refusal is about, when it is about one.
     """
 
-    def __init__(
-        self,
-        key: str,
-        /,
-        *,
-        reason: str,
-        line_id: UUID | None = None,
-        **kwargs: Any,
-    ) -> None:
-        self.reason = reason
-        self.line_id = line_id
-        super().__init__(key, **kwargs)
+    @property
+    def reason(self) -> str:
+        return str(self.kwargs.get('reason', 'invalid'))
+
+    @property
+    def line_id(self) -> UUID | None:
+        line_id = self.kwargs.get('line_id')
+        return line_id if isinstance(line_id, UUID) else None
 
 
 async def change_document_lines_async(
