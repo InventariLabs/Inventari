@@ -736,6 +736,12 @@ docker compose exec backend uv run python manage.py module install \
   https://github.com/yourname/inventari-module-warranty-tracker.git --rev v0.1.0
 ```
 
+That is the command on a development stack. On a production stack it runs as
+`docker compose -f docker-compose.prod.yml exec backend python manage.py module install`
+with the same arguments, and it needs the build from source: on the published
+images `module install` and `module upgrade` refuse
+([DEPLOYMENT.md](DEPLOYMENT.md#community-modules), *Community modules*).
+
 Your key has to be in their `MODULE_SIGNING_PUBLIC_KEYS` for that to verify,
 listed under the same key id you gave `module sign --key-id` (`my-releases`
 above). The id is written into `module.sig`; an installation that lists the key
@@ -796,10 +802,11 @@ needs two things from you and nothing else.
 the package as in [Path B](#1-scaffold-the-package) and start the agent inside
 `modules-workspace/warranty_tracker/`. The scaffold wrote `AGENTS.md` there, and
 `CLAUDE.md`, which only points at it, so an agent that reads either file gets
-the same rules: what a module may import, that every string belongs in the
-catalogs of the six maintained languages (en, pl, de, fr, es, pt), that the
-package owns its migrations, that it needs a purpose card, how its tests run
-and which command checks it before install. The paragraph is yours: whose job
+the same rules: what a module may import, that every string goes through the
+catalogs (English is the one language a package must ship, of the six
+maintained ones: en, pl, de, fr, es, pt), that the package owns its
+migrations, that it needs a purpose card, how its tests run and which command
+checks it before install. The paragraph is yours: whose job
 the module serves, what it keeps, what it must never do. Say what it must *not*
 do too — the agent has no way to guess a boundary. For a module inside the
 Inventari source tree (Path A) start the agent at the repository root instead:
@@ -810,11 +817,11 @@ each of these refuses the work instead of trusting it:
 
 | Gate | What a refusal means |
 |---|---|
-| `module validate`, and the same scan at `module install` | The package imports something a module may not (`app.models`, another module's internals), declares a capability its code does not use, or lacks its English catalog. Move the code behind `core_api` or `module_sdk`; do not widen the manifest. |
+| `module validate`, and the same scan at `module install` | The package imports something a module may not (`app.models`, another module's internals), uses a capability its manifest does not declare, or lacks its English catalog. Move the code behind `core_api` or `module_sdk`; do not widen the manifest. |
 | The same command's import check | The package does not import at all. The fix is in the traceback, not in the validator. |
 | The package's own tests (`backend/tests/`) | A rule the agent was told is not kept. Read the failure, not only the red mark. |
 | Signature check at `module install` | The package changed after it was signed. Sign it again; `--allow-unsigned` does not apply to a package that carries a `module.sig`. |
-| `make lint` and the commit hook (Path A) | A missing purpose card, dead code, an endpoint no screen calls, a string not in a catalog. |
+| `make lint`, `make check-frontend` and the commit hook (Path A) | A missing purpose card, dead code, an endpoint no screen calls, a string not in a catalog. |
 
 **How a person checks the result before installing it.** Read it as you would
 someone else's pull request, because an install is a trust decision: module code

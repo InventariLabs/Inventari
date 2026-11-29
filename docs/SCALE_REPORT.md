@@ -32,8 +32,9 @@ from a workstation under load.
 Three reads took 2.6–4.7 times as long on the plan the database chose by
 itself as on a forced custom plan: the barcode search (336 ms against 72 ms),
 the list of products expiring in 30 days (387 against 144 ms) and one shelf's
-journal (286 against 111 ms). The measurement ran both ways, as shipped and with
-`plan_cache_mode` forced to custom plans, and both are below.
+journal (286 against 111 ms). The measurement ran both ways, as v0.13.0 shipped
+and with `plan_cache_mode` forced to custom plans, and both are below.
+`docker-compose.prod.yml` forces custom plans; v0.13.0's did not.
 
 ## What was measured
 
@@ -72,15 +73,15 @@ The seeder also wrote a million products once, on the same server: 3 001 490
 records, 9 486 577 movements and 9 126 246 cost layers in 10 124 s (2 h 49 min),
 with the database still capped at 2 GB at the time. That organization had one
 shelf for every 20 products, 56 503 locations, which is not a business anyone
-runs, so it was not measured further; two findings from it are in *What is
-over budget*. The reconciliation the seeder runs at its end could not finish
-on it: it then read every group of stock into Python and needed more than 4 GB.
-The same two checks written in SQL found that organization consistent too, in
-43 s. The reconciliation compares in the database now (`eece129d7`) and its
-memory no longer depends on the size of the organization; it has not been run
-on a million products again. The 500 000 and 1 000 000 product tiers are not measured in this
-report: what fails at 100 000 has to be fixed before larger sizes say
-anything new.
+runs, so it was not measured further; two findings from it are in
+*October 2026: what was over budget, and why*. The reconciliation the seeder
+runs at its end could not finish on it: it then read every group of stock into
+Python and needed more than 4 GB. The same two checks written in SQL found that
+organization consistent too, in 43 s. The reconciliation compares in the
+database, so its memory does not depend on the size of the organization; this
+report holds no run of it in that form on a million products. The
+500 000 and 1 000 000 product tiers are not measured in this report: what fails
+at 100 000 has to be fixed before larger sizes say anything new.
 
 ### The machine and the configuration
 
@@ -96,7 +97,7 @@ organizations of the demo while it ran:
 | Disk | 72 GB SSD |
 | Stack | `docker-compose.prod.yml` as deployed: Caddy, gunicorn with four workers, `DEBUG` off, PgBouncer in transaction mode, PostgreSQL 17 with production's tuning |
 
-Production's compose file caps the backend at 1.5 GB and the database at 2 GB
+Production's compose file caps the backend and the database at 2 GB each
 (`BACKEND_MEM_LIMIT` and `DB_MEM_LIMIT` change them; see *Sizing the services
 to the host* in `DEPLOYMENT.md`).
 On this host that leaves half the memory idle, so the October measurement ran
@@ -114,10 +115,11 @@ export, and again after the limit was raised to 3.5 GB (the export once
 more, then during the screens), while the host still had 3 GB free. An idle
 backend sat at 2.8 GB after the screens had run. (The compose file has
 since gained a worker that replaces itself once it has grown past a limit,
-`BACKEND_WORKER_MAX_GROWTH_MB`; it was not in place for this run.) The phone screens marked with
-a 502 below lost a request to such a kill; the screens that had lost one at
-2.5 GB were measured again at 3.5 GB, and the numbers below are the second
-run's.
+`BACKEND_WORKER_MAX_GROWTH_MB`; it was not in place for the October run.) In
+that run the screens that had lost a request to such a kill at 2.5 GB were
+measured again at 3.5 GB, and
+[`100k.json`](../load_tests/scale/results/100k.json) holds the second run's
+numbers.
 
 The rate limiter stayed on, as it is on any server reachable from the
 internet, and the measurement kept under it by spacing its requests 0.35 s
@@ -287,6 +289,10 @@ The full export takes 244 s (the day before) and 238 s, and the import 18
 rows a second on both runs: each 10 000 rows of the import took 9 min 16 s
 until its background job was done.
 
+Since these runs an export of more than 5 000 records is prepared in the
+background, by a process of its own, and loads each record once; the export
+figure here is v0.13.0's single request.
+
 ### Screens on the phone (usable, median) and what they download
 
 | Screen | Budget ms | 2 279 locations usable ms · API KiB · slowest request p95 ms | 1 019 locations usable ms · API KiB · slowest request p95 ms |
@@ -327,13 +333,13 @@ as never usable although their heading came at 5–6 s and the network went
 quiet at 14–15 s when opened by hand. The first load of each screen carries
 one `history.replaceState` to the address it is already at, which the router
 makes as it starts: it is the library's, it loads no second document, and the
-script's heading wait now looks for a visible heading rather than the first
+script's heading wait looks for a visible heading rather than the first
 in the document. The zone's requests on 2026-11-22 show the application's own
 start-up requests twice, 4.4 s apart, which is a second document load; the
 application reloads once when a script chunk cannot be fetched
 (`frontend/src/lib/staleChunk.ts`); whether a chunk failed that day was not
 recorded. The 2026-11-23 run loaded each document once. The script
-now records the document loads and the files that failed beside each screen,
+records the document loads and the files that failed beside each screen,
 and for a screen that never settles, which of the heading, a request in
 flight or a loader was missing, so the next occurrence names its cause.
 
@@ -359,10 +365,12 @@ forced:
 The plan the database chooses explains most of the first rows. Forcing the
 plan of the deep page of products to a generic one on this data took 9.5 s (a
 nested loop over 1 016 locations and a bitmap scan each) against 19 ms on a
-custom one, and the same page took 21 s the day before on 2 279 locations. The
-generic plan is still not fixed on v0.13.0: it did not dominate this run, on a
-server that held 8 organizations of the demo, not the 17 of the day before. The stock as
-of a date, the valuation and the reconciliation do not depend on it: they sum
+custom one, and the same page took 21 s the day before on 2 279 locations.
+v0.13.0 does not prevent the generic plan: it did not dominate this run, on a
+server that held 8 organizations of the demo, not the 17 of the day before.
+`docker-compose.prod.yml` sets `plan_cache_mode=force_custom_plan`, the setting
+of the third column of *Reads*; this report holds no run of the stack as it
+ships with it. The stock as of a date, the valuation and the reconciliation do not depend on it: they sum
 the whole journal and take 2.3–2.8 s either way.
 
 ## October 2026: what was over budget, and why
@@ -371,10 +379,10 @@ Every path over budget in the October runs had its cause read from its query
 plan (auto_explain with `ANALYZE` and `BUFFERS`, collected on the same server
 after the timed runs). The figures are those runs' (2026-10-25 for the writes
 and the phone screens, 2026-10-30 for the reads, on 2 279 locations); the
-changes since (`c301e08ab`, `eece129d7`) removed several of these causes, as
-the tables above show (the three failing reports answer, the statistics are
-under 2 s, the product list under 100 ms). The code behind some of the others
-has changed too, which is said where it applies. Grouped by cause:
+changes made after them removed several of these causes, as the tables above
+show (the three failing reports answer, the statistics are under 2 s but for
+the reconciliation, the product list under 100 ms). The code behind some of the
+others has changed too, which is said where it applies. Grouped by cause:
 
 **The product list reads every record on every page** (0.8–3.2 s a page,
 16.6 s for a deep page, 5.1 s for the sums under it). Each page counts every
@@ -393,8 +401,9 @@ add the whole tree: 4.6–6.9 MB before a shelf, a zone, the receive screen or
 a document is usable, 57–90 s on the phone. Each page of locations also takes
 1.4–2.9 s on the server, counting records for every location. (The hook has
 since been changed to read the places a screen shows rather than the
-organization's set, `dfc9a66ff` and `c2578f653`; the phone screens have not
-been measured again.)
+organization's set; *Results* has the phone screens with that change: 70 KiB of
+API answers on the receive screen and about 0.5–1.2 MB on the location
+screens.)
 
 **Three reports fail.** Occupancy, stock as of a date and the valuation answer
 500: each passes one parameter per product to a single statement, 100 000 to
@@ -411,37 +420,43 @@ movement and every record in SQL and then compares 900 000 movement sums with
 340 000 record sums in Python —
 at a million products that comparison needed more than 4 GB and was killed.
 It also ran by itself at every backend start; now it measures an organization
-only when its last stored pass is older than its six-hour interval.
+only when its last stored pass is older than its six-hour interval, and the
+comparison runs in the database.
 
 **Lists sort or count everything before the page**: stock (478 ms), batches
 (1.4 s, a join that discards 2.8 million rows), To do (616 ms, a scan of every
 document line; 3.1 s for the "done" view), the journal's last 30 days
 (334 ms, a count of 180 000 movements), a zone's occupancy (4.7 s, 5.4 MB).
+(*Results* has these reads at 37–146 ms and a zone's occupancy at 1.3 s.)
 
 **Document lists carry every line** of every document: 1 MB for a page of 50,
 450 KB for a page of purchase orders; searching a document by number scans
-all 950 000 lines twice (1.7 s).
+all 950 000 lines twice (1.7 s). (A row of either list sums its document's or
+order's lines instead of carrying them all; *Results* has the search by number
+at 76 ms.)
 
 **Posting is a statement per step per line.** Posting a 200-line receipt sent
 12 832 statements to the database and undoing it 18 559; they took 2.9 s and
 2.4 s inside PostgreSQL, the requests 11.7 s and 21.2 s. The rest is the round
 trips and the ORM around them. Creating the same order and receipt takes
 1.3–1.4 s. (Posting has since been changed to read reference data once and to
-write its rows as sets; by that commit's own count a 200-line receipt sends
-764 statements and its undo 1 445 instead of 10 100 and 12 400 (`5639c292f`).
-They have not been timed again here.)
+write its rows as sets; counted when that change was made, a 200-line receipt sends
+764 statements and its undo 1 445 instead of 10 100 and 12 400. *Results* has
+them timed: 4.5 s to post, 3.1 s to undo.)
 
 **Bulk work does not fit.** The full spreadsheet export builds the workbook in
 the worker's memory and was killed at 2.5 GB and again at 3.5 GB; an xlsx
 sheet also ends at 1 048 576 rows. An import runs at 62–73 ms a row, a
 10 000-row file in one request of 10–12 minutes, each file slower than the
 last as its shelf fills; the run was stopped after 40 000 of its 100 000 rows.
+(An import runs as a background job and a large export is prepared in the
+background; *Results* has both as v0.13.0 ran them.)
 
 **A stock take refused** any location past the first 2 000 of the
 organization: the stock-take module read the location list with a cap of
 2 000 and looked the counted location up in it. An organization of that size
 has 2 279 locations, more than the roughly 1 000 the measured building has. (Fixed since: a stock take reads the counted location's
-subtree and ancestors and never the whole list, `5639c292f`.)
+subtree and ancestors and never the whole list.)
 
 **The backend's memory**, described above with the machine.
 
@@ -450,11 +465,11 @@ subtree and ancestors and never the whole list, `5639c292f`.)
 Asked of the plans:
 
 - **Turning JIT off** (`jit = off`; PostgreSQL's default is on, and no compose
-  file changed it when this run was made; `docker-compose.prod.yml` sets it now)
+  file changed it when this run was made; `docker-compose.prod.yml` sets it)
   takes 0.2–1 s off each statement behind the product list,
   its sums, the attention counts and the location tree — a quarter to a third of
-  their time. It is the one setting that pays, and the product-list fix
-  includes it.
+  their time. Of the settings asked about, it was the one that paid, and the
+  product-list fix includes it.
 - **More memory for the database does not help.** Every slow plan reads its
   pages from shared buffers, almost none from disk: the 1.5 GB database is
   already in memory. The time goes into reading 300 000 records where 50 are
@@ -486,6 +501,10 @@ make seed-scale PRODUCTS=100000
 make measure-scale TIER=100k
 python3 load_tests/scale/measure.py --report load_tests/scale/results/*.json
 ```
+
+`docker-compose.scale.yml` sets `plan_cache_mode=force_custom_plan` as the
+production compose file does, so a run made this way compares with the
+forced-custom-plan column of *Reads*.
 
 On a production host, the way this report was measured, see *On a production
 server* in [`load_tests/README.md`](../load_tests/README.md#on-a-production-server).

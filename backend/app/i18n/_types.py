@@ -666,6 +666,14 @@ class ErrorMessages(TypedDict):
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str
+    document_change_not_created_by_module: str
+    document_change_not_confirmed: str
+    document_change_awaiting_approval: str
+    document_change_in_session: str
+    document_change_packed: str
+    document_change_line_picked: str
+    document_change_unknown_line: str
+    document_change_cannot_hold: str
     document_fields_closed: str
     approval_workflow_not_found: str
     po_pdf_invalid_status: str

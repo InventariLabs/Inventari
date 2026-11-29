@@ -732,6 +732,7 @@
         "document_execution": "Exécution du document",
         "document_completed": "Document clôturé",
         "document_cancelled": "Document annulé",
+        "document_lines_changed": "Lignes modifiées par un module",
         "recipe_picking": "Cuisine — ingrédients prélevés",
         "recipe_picking_undo": "Cuisine — ingrédient remis",
         "recipe_picking_cancelled": "Cuisine annulée — stock remis",
