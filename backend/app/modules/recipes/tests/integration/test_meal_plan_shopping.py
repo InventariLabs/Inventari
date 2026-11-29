@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
@@ -714,6 +715,45 @@ class TestStockPastItsDateIsNotInThePantry:
 
         assert result['available_count'] == 1
         assert result['to_buy_count'] == 0
+
+
+@pytest.mark.integration
+class TestGoodsAtAPartnerAreNotInThePantry:
+    """Cans at a café's place are still the organization's, but nobody cooks with them."""
+
+    def test_stock_at_a_partners_place_lands_on_the_list(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """Seven cans at the café against 800 g wanted: buy it all."""
+        cafe = Partner(
+            organization_id=test_user.organization_id, name='Lipowa', type='CUSTOMER'
+        )
+        db_session.add(cafe)
+        db_session.flush()
+        test_storage_location.partner_id = cafe.id
+        db_session.commit()
+        _shelve(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            name='Ciecierzyca w puszce',
+        )
+        plan_id = _plan_with(
+            client, auth_headers, db_session, ingredient_names=['Ciecierzyca z puszki']
+        )
+
+        result = _generate(client, auth_headers, plan_id)
+
+        assert result['available_count'] == 0
+        assert result['to_buy_count'] == 1
+        assert Decimal(str(result['items'][0]['quantity'])) == 800
 
 
 @pytest.mark.integration

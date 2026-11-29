@@ -84,7 +84,11 @@ class _Layout:
 
 
 async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
-    """Read the whole location tree once, with the reserve shelves in it."""
+    """Read the whole location tree once, with the reserve shelves in it.
+
+    A place that stands at a partner is no reserve, whatever its role: its
+    goods are held for that partner, not for refilling a pick face.
+    """
     locations: dict[UUID, Any] = {}
     offset = 0
     while True:
@@ -115,7 +119,8 @@ async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
         roots=roots,
         reserve_ids={
             storage_id for storage_id, row in locations.items() if _is_reserve(row)
-        },
+        }
+        - (await core_api.locations.partner_by_place_async(db, org_id)).keys(),
     )
 
 
