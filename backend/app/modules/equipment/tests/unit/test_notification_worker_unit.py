@@ -19,6 +19,8 @@ from app.modules.equipment.notification_worker import (
     run_equipment_notification_check_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _org_clock(mock_core: Any) -> None:
     """Answer the worker's "what day is it here?" the way Core would.

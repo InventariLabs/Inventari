@@ -34,6 +34,7 @@ from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models import Item, ProductTemplate
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
@@ -41,14 +42,7 @@ from app.models.uom import Uom
 from app.models.user import User
 from app.modules.shopping_lists.models import ShoppingList
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 from tests.integration._shelf import anchor_pending_records
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -136,7 +130,7 @@ class TestThePreviewLeavesNoTrace:
         before = await _list_count(real_async_db_session, buy_org.id)
 
         response = await real_async_client.get(
-            '/api/v1/shopping-lists/suggestions', headers=_auth(buy_user)
+            '/api/v1/shopping-lists/suggestions', headers=auth_headers_for(buy_user)
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -163,7 +157,7 @@ class TestThePreviewLeavesNoTrace:
                 'include_expiring': False,
                 'include_frequent': False,
             },
-            headers=_auth(buy_user),
+            headers=auth_headers_for(buy_user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -178,7 +172,7 @@ class TestThePreviewLeavesNoTrace:
         # `GET /{list_id}` stands on the same prefix; declared after it,
         # this path would be parsed as a malformed UUID and answered 422.
         response = await real_async_client.get(
-            '/api/v1/shopping-lists/suggestions', headers=_auth(buy_user)
+            '/api/v1/shopping-lists/suggestions', headers=auth_headers_for(buy_user)
         )
 
         assert response.status_code != 422, response.text
@@ -204,7 +198,7 @@ class TestAProposalNamesItsUnitForTheListRow:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/shopping-lists/suggestions', headers=_auth(buy_user)
+            '/api/v1/shopping-lists/suggestions', headers=auth_headers_for(buy_user)
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text

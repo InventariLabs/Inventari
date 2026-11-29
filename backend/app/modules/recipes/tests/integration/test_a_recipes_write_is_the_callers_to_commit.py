@@ -32,6 +32,8 @@ from app.modules.recipes.schemas import MealPlanCreate, RecipeCollectionCreate
 from app.modules.recipes.tag_service import upsert_tag_color
 from app.modules.recipes.unit_conversion_service import create_conversion
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _Write = Callable[[AsyncSession, Organization, User], Awaitable[object]]
 
 

@@ -27,6 +27,8 @@ from app.models.organization import Organization
 from app.models.role import Role, UserRole
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _EQUIP_MODULES = ['core', 'items', 'locations', 'categories', 'equipment']
 
 

@@ -12,17 +12,11 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditAction
 from app.services.audit_service import log_action_async
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _write(db, org, user, target_type, snapshot):
@@ -69,7 +63,7 @@ async def test_the_asset_filter_lists_every_entry_the_column_calls_an_asset(
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_type': kind},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert response.status_code == 200, response.text
         return {entry['target_id'] for entry in response.json()['items']}
@@ -95,7 +89,7 @@ async def test_the_filter_offers_asset_when_only_product_entries_are_assets(
 
     async def offered() -> list[str]:
         response = await real_async_client.get(
-            '/api/v1/audit-log/target-types', headers=_auth(user)
+            '/api/v1/audit-log/target-types', headers=auth_headers_for(user)
         )
         assert response.status_code == 200, response.text
         return response.json()

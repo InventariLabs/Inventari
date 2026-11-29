@@ -33,7 +33,11 @@ from app.services.analytics import consumption
 from app.services.analytics.consumption import get_consumption_stats_async
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _organization(db: AsyncSession) -> tuple[Organization, StorageLocation]:

@@ -20,11 +20,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.contracts import SystemPermission
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.role import Role, UserRole
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 DELETE_PERMS = [
     SystemPermission.ITEMS_READ.value,
@@ -71,12 +73,6 @@ def _assign(db: Session, user: User, role: Role) -> None:
     db.flush()
 
 
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
-
 @pytest.mark.integration
 class TestRoleOrganizationScope:
     def test_role_from_another_organization_grants_nothing(
@@ -89,7 +85,9 @@ class TestRoleOrganizationScope:
         _assign(db_session, user, _make_role(db_session, DELETE_PERMS, other_org.id))
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(user)
+        )
 
         assert resp.status_code == 403
 
@@ -102,7 +100,9 @@ class TestRoleOrganizationScope:
         _assign(db_session, user, _make_role(db_session, DELETE_PERMS, home_org.id))
         db_session.commit()
 
-        resp = client.delete(f'/api/v1/items/{test_item.id}', headers=_auth(user))
+        resp = client.delete(
+            f'/api/v1/items/{test_item.id}', headers=auth_headers_for(user)
+        )
 
         assert resp.status_code in (200, 204)
 

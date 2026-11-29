@@ -18,7 +18,6 @@ import pytest
 from fastapi import status
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.db_isolation import isolated_db_url as _isolated_db_url
@@ -28,11 +27,6 @@ from app.models.organization import Organization
 from app.models.user import User
 
 BASE = '/api/v1/approvals'
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

@@ -28,7 +28,7 @@ from app.models.user import User
 from app.modules.equipment import dashboard_service, depreciation_service
 from tests.integration._far_clock import zone_where_today_differs
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

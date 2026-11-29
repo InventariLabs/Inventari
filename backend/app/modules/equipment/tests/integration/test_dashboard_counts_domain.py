@@ -25,7 +25,7 @@ from app.models.user import User
 from app.modules.equipment import dashboard_service
 from app.modules.equipment.models import EquipmentAssignment
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

@@ -5,13 +5,7 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+from app.core.testing import auth_headers_for
 
 
 @pytest.mark.integration
@@ -319,7 +313,7 @@ class TestRestoreItem:
     ):
         db = real_async_db_session
         await db.commit()  # commit async_test_user + async_test_item
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
 
         await real_async_client.delete(
             f'/api/v1/items/{async_test_item.id}', headers=headers
@@ -345,7 +339,7 @@ class TestPurgeItem:
     ):
         db = real_async_db_session
         await db.commit()  # commit async_test_user + async_test_item
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         item_id = async_test_item.id
 
         await real_async_client.delete(f'/api/v1/items/{item_id}', headers=headers)

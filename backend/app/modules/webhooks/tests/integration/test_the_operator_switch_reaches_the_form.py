@@ -12,9 +12,10 @@ from fastapi import status
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 LOCAL_TARGET = 'http://192.168.1.50:8123/api/webhook/inventari'
 
@@ -36,8 +37,7 @@ def admin_headers(db_session: Session) -> dict[str, str]:
     )
     db_session.add(user)
     db_session.commit()
-    token = create_access_token(data={'sub': str(user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(user)
 
 
 def _create(client: TestClient, headers: dict[str, str]) -> int:

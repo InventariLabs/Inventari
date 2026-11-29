@@ -36,9 +36,13 @@ from app.modules.warehouse.models import (
     DocumentShipment,
     DocumentStatus,
 )
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.webhooks.schemas import valid_event_types
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _DOCS = '/api/v1/warehouse/documents'
 _MODULE = '/api/v1/warehouse'
@@ -54,10 +58,10 @@ def _confirmed_dispatch(
     template: ProductTemplate,
     quantity: int = 5,
 ) -> str:
-    created = client.post(
-        _DOCS,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(shelf.id),
@@ -70,10 +74,8 @@ def _confirmed_dispatch(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id: str = created.json()['id']
-    confirmed = client.patch(f'{_DOCS}/{doc_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

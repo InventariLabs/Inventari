@@ -24,6 +24,8 @@ from app.modules.warehouse.document_workflow_service import (
 from app.modules.warehouse.models import DocumentLine, DocumentStatus
 from app.modules.warehouse.schemas import DocumentComplete, DocumentLineExecution
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _make_doc(
     *,

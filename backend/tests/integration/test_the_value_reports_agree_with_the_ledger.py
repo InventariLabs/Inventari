@@ -27,7 +27,7 @@ from starlette.testclient import TestClient
 
 from app.models.stock_valuation_layer import StockValuationLayer
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _buy(

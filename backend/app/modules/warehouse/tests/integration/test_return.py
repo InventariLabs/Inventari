@@ -17,6 +17,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 @pytest.fixture
@@ -71,10 +76,10 @@ class TestReturnDocument:
         # the application really creates names a unit.
         if uom_id is not None:
             line['uom_id'] = str(uom_id)
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        resp = create_document(
+            client,
+            headers,
+            {
                 'type': 'OUT',
                 'partner_id': str(partner_id),
                 'source_location_id': str(source_loc_id),
@@ -82,22 +87,14 @@ class TestReturnDocument:
                 'lines': [line],
             },
         )
-        assert resp.status_code == status.HTTP_201_CREATED
-        doc = resp.json()
+        doc = resp
         doc_id = doc['id']
 
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        )
-        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
+        confirmed = confirm_document(client, headers, doc_id)
+        complete_document(client, headers, doc_id)
         # The number is given out at confirmation: the create response was
         # the draft's identifier, and callers name the document by number.
-        return cast(dict[str, Any], {**doc, 'number': confirmed.json()['number']})
+        return cast(dict[str, Any], {**doc, 'number': confirmed['number']})
 
     def _create_and_complete_int(
         self,
@@ -109,31 +106,23 @@ class TestReturnDocument:
         qty: int = 5,
     ) -> dict[str, Any]:
         """Helper: create, confirm, and complete an INT document."""
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        resp = create_document(
+            client,
+            headers,
+            {
                 'type': 'INT',
                 'source_location_id': str(source_loc_id),
                 'target_location_id': str(target_loc_id),
                 'lines': [{'item_id': str(item_id), 'expected_quantity': qty}],
             },
         )
-        assert resp.status_code == status.HTTP_201_CREATED
-        doc = resp.json()
+        doc = resp
         doc_id = doc['id']
 
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        )
-        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
+        confirmed = confirm_document(client, headers, doc_id)
+        complete_document(client, headers, doc_id)
         # See _create_and_complete_out: the number arrives at confirmation.
-        return cast(dict[str, Any], {**doc, 'number': confirmed.json()['number']})
+        return cast(dict[str, Any], {**doc, 'number': confirmed['number']})
 
     def test_return_out_creates_in(
         self,
@@ -685,24 +674,19 @@ class TestReturnReasonIsCountable:
         partner_id: uuid.UUID,
         item_id: uuid.UUID,
     ) -> str:
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        resp = create_document(
+            client,
+            headers,
+            {
                 'type': 'IN',
                 'partner_id': str(partner_id),
                 'target_location_id': str(target_loc_id),
                 'lines': [{'item_id': str(item_id), 'expected_quantity': 5}],
             },
         )
-        assert resp.status_code == status.HTTP_201_CREATED
-        doc_id = str(resp.json()['id'])
-        client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers)
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
+        doc_id = str(resp['id'])
+        confirm_document(client, headers, doc_id)
+        complete_document(client, headers, doc_id)
         return doc_id
 
     def test_return_records_its_reason_code(

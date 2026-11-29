@@ -11,19 +11,13 @@ import uuid
 import pytest
 from fastapi import status
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 TOGGLE_URL = '/api/v1/modules/toggle'
 SETUP_URL = '/api/v1/onboarding/setup'
 MY_MODULES_URL = '/api/v1/modules/my'
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -59,17 +53,19 @@ class TestTheToggleBeforeOnboardingSurvivesIt:
         toggled = await real_async_client.post(
             TOGGLE_URL,
             json={'module_name': 'warehouse', 'enabled': True},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert toggled.status_code == status.HTTP_200_OK, toggled.text
 
         setup = await real_async_client.post(
             SETUP_URL,
             json={'profile_id': 'food_home'},
-            headers=_auth(user),
+            headers=auth_headers_for(user),
         )
         assert setup.status_code == status.HTTP_200_OK, setup.text
 
-        served = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        served = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert served.status_code == status.HTTP_200_OK, served.text
         assert 'warehouse' in served.json()

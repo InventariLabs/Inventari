@@ -12,9 +12,9 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.core.product_profiles import apply_profile_seed
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.organization import Organization
-from app.services.token_service import create_access_token
 
 from ._core_api_helpers import make_other_org, make_user
 
@@ -32,12 +32,6 @@ def _drop_installation_wide_categories(db_session: Session) -> None:
         synchronize_session=False
     )
     db_session.commit()
-
-
-def _token_headers(user_id) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -75,9 +69,7 @@ class TestCategorySeedTenantScope:
 
         apply_profile_seed('food_home', db_session, organization_id=food_org.id)
 
-        response = client.get(
-            '/api/v1/categories', headers=_token_headers(food_user.id)
-        )
+        response = client.get('/api/v1/categories', headers=auth_headers_for(food_user))
 
         assert response.status_code == 200
         codes = {c['code'] for c in response.json()['items']}

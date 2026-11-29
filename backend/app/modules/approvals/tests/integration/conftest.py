@@ -3,16 +3,10 @@ from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.user import User
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture(autouse=True)

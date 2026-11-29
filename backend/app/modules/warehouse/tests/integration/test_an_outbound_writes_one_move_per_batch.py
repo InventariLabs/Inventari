@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import cast
 from uuid import UUID, uuid4
 
-from fastapi import status
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -26,7 +26,14 @@ from app.models.partner import Partner
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 class _Shelf:
@@ -98,16 +105,10 @@ class _Shelf:
 
 
 def _run(client: TestClient, headers: dict[str, str], body: dict[str, object]) -> str:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    for step in ('confirm', 'complete'):
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/{step}',
-            headers=headers,
-            json={'complete_as_planned': True} if step == 'complete' else None,
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+    resp = create_document(client, headers, body)
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

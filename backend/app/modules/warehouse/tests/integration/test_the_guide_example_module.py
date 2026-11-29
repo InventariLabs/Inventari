@@ -54,6 +54,7 @@ from app.modules.warehouse import (
     pre_post_checks,
 )
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import create_document
 from manage import app as cli
 from tests.integration._shelf import run_in_async_session
 
@@ -208,18 +209,17 @@ def _receipt(
         line['batch_number'] = lot
     if number is not None:
         line['meta_data'] = {MODULE: {'number': number}}
-    created = client.post(
-        _URL,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
             'lines': [line],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(str, created.json()['id'])
+    return cast(str, created['id'])
 
 
 def _status(db_session: Session, doc_id: str) -> str:

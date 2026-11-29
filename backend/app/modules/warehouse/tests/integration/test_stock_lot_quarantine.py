@@ -21,6 +21,13 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 # Far enough ahead that the lot is never expired whenever the suite runs.
@@ -40,10 +47,10 @@ def _receive_via_document(
     expiry_date: str = _best_before(),
 ) -> str:
     """Create + confirm + complete an IN document. Returns the doc id."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -57,14 +64,9 @@ def _receive_via_document(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = resp.json()['id']
-    client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers)
-    client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    doc_id = resp['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return str(doc_id)
 
 

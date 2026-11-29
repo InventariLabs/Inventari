@@ -12,16 +12,11 @@ Tests verify:
 import pytest
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for, bearer
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.user import User
 from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -136,7 +131,7 @@ class TestSkuUniqueness:
         await db.commit()
 
         token2 = create_access_token(data={'sub': str(user2.id)})
-        headers2 = {'Authorization': f'Bearer {token2}'}
+        headers2 = bearer(token2)
 
         from app.models.storage_location import StorageLocation
         from app.models.storage_type import StorageType
@@ -221,7 +216,7 @@ class TestSkuSchema:
         db.add(storage)
         await db.commit()
 
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
         await real_async_client.put(
             '/api/v1/items/product-templates/sku-schema',
             headers=headers,
@@ -314,7 +309,7 @@ class TestSkuLookup:
 
         response = await real_async_client.get(
             '/api/v1/items/product-templates/lookup?sku=LOOKUP-001',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         data = response.json()
@@ -339,7 +334,7 @@ class TestSkuLookup:
 
         response = await real_async_client.get(
             '/api/v1/items/product-templates/lookup?sku=lower-case',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         data = response.json()
@@ -364,7 +359,7 @@ class TestSkuLookup:
 
         response = await real_async_client.get(
             '/api/v1/items/product-templates/lookup?barcode=9876543210123',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         data = response.json()
@@ -429,7 +424,7 @@ class TestCreateProductTemplateEndpoint:
         await real_async_db_session.commit()
 
         token = create_access_token(data={'sub': str(async_test_user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         response = await real_async_client.post(
             '/api/v1/items/product-templates',
@@ -449,7 +444,7 @@ class TestCreateProductTemplateEndpoint:
         await real_async_db_session.commit()
 
         token = create_access_token(data={'sub': str(async_test_user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         response = await real_async_client.post(
             '/api/v1/items/product-templates',

@@ -36,6 +36,11 @@ from app.models.stock_valuation_layer import CostBasis, StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models.document import Document, DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+    run_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
@@ -259,26 +264,6 @@ def _the_register_agrees(
         )
 
 
-def _run_doc(
-    client: TestClient,
-    headers: dict[str, str],
-    payload: dict[str, object],
-) -> tuple[int, str, str]:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    return complete.status_code, doc_id, complete.text
-
-
 def _run_correction(
     client: TestClient,
     headers: dict[str, str],
@@ -297,15 +282,8 @@ def _run_correction(
     )
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    confirm_document(client, headers, doc_id)
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, doc_id, complete.text
 
 
@@ -344,7 +322,7 @@ class TestTheCorrectionDoorsAdoptTheCard:
         )
         db_session.commit()
 
-        complete_status, doc_id, body = _run_doc(
+        complete_status, doc_id, body = run_document(
             client,
             ledger_headers,
             {
@@ -390,7 +368,7 @@ class TestTheCorrectionDoorsAdoptTheCard:
         )
         db_session.commit()
 
-        first_status, _, first_body = _run_doc(
+        first_status, _, first_body = run_document(
             client,
             ledger_headers,
             {
@@ -400,7 +378,7 @@ class TestTheCorrectionDoorsAdoptTheCard:
             },
         )
         assert first_status == status.HTTP_200_OK, first_body
-        second_status, _, second_body = _run_doc(
+        second_status, _, second_body = run_document(
             client,
             ledger_headers,
             {

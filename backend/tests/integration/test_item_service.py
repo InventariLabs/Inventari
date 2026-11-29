@@ -23,6 +23,8 @@ from app.schemas.item import ItemCreate
 from app.services.items import create_item, get_items
 from tests.integration._shelf import anchor_pending_records
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

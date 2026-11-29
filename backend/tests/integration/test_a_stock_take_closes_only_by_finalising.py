@@ -23,13 +23,11 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
-from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
 
@@ -37,12 +35,6 @@ class _Counting:
     def __init__(self) -> None:
         self.headers: dict[str, str]
         self.stock_take_id: str
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -65,7 +57,7 @@ async def counting(
         db, org, email=f'count_{uuid4().hex[:8]}@test.com', role='admin'
     )
     await db.commit()
-    fixture.headers = _auth(user)
+    fixture.headers = auth_headers_for(user)
 
     storage_type = StorageType(
         name='Shelf', type_code=f'SHELF_{uuid4().hex[:6]}', behavior_mode='NONE'

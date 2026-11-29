@@ -23,20 +23,13 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _org_without_documents(db: AsyncSession, name: str) -> Organization:
@@ -126,7 +119,7 @@ class TestTheStockLedgerBelongsToTheCore:
         await _movement(db, ledger_org, template, location, '7.000')
 
         response = await real_async_client.get(
-            '/api/v1/stock-moves', headers=_auth(ledger_user)
+            '/api/v1/stock-moves', headers=auth_headers_for(ledger_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -142,7 +135,7 @@ class TestTheStockLedgerBelongsToTheCore:
     ) -> None:
         """Nothing recorded yet is an answer, not an error."""
         response = await real_async_client.get(
-            '/api/v1/stock-moves', headers=_auth(ledger_user)
+            '/api/v1/stock-moves', headers=auth_headers_for(ledger_user)
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -166,7 +159,7 @@ class TestTheStockLedgerBelongsToTheCore:
         await _movement(db, stranger, template, location, '3.000')
 
         response = await real_async_client.get(
-            '/api/v1/stock-moves', headers=_auth(ledger_user)
+            '/api/v1/stock-moves', headers=auth_headers_for(ledger_user)
         )
 
         assert response.status_code == status.HTTP_200_OK

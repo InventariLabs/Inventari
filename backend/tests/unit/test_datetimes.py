@@ -12,6 +12,8 @@ from app.core.datetimes import (
     set_request_country,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.unit
 class TestParseIsoDate:

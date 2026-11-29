@@ -24,6 +24,7 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 _MODULE = 'customs_codes'
@@ -69,18 +70,17 @@ def _receipt(
         line['meta_data'] = line_meta
     if batch is not None:
         line['batch_number'] = batch
-    created = client.post(
-        _URL,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
             'lines': [line],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return str(created.json()['id'])
+    return str(created['id'])
 
 
 @pytest.fixture

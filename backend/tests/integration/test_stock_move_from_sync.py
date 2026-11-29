@@ -29,6 +29,8 @@ from tests.integration._shelf import anchor_pending_records
 
 from ._core_api_helpers import make_template
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _make_item(
     db_session,

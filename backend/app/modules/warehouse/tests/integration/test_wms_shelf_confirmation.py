@@ -26,6 +26,10 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant as _shelf_quant,
 )
@@ -33,7 +37,6 @@ from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
 from app.modules.warehouse.tests.integration.test_wms_picking import (
-    _confirm_document,
     _create_out_document,
 )
 from app.modules.warehouse.tests.integration.test_wms_receiving import (
@@ -115,7 +118,7 @@ class TestPickingConfirmsTheShelf:
             item.template_id or template.id,
             item.id,
         )
-        _confirm_document(client, headers, doc_id)
+        confirm_document(client, headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=headers
         )
@@ -598,10 +601,10 @@ class TestTransferConfirmsItsDestination:
         item: Item,
         template: ProductTemplate,
     ) -> tuple[str, str]:
-        created = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        created = create_document(
+            client,
+            headers,
+            {
                 'type': 'INT',
                 'source_location_id': str(source.id),
                 'target_location_id': str(target.id),
@@ -614,9 +617,8 @@ class TestTransferConfirmsItsDestination:
                 ],
             },
         )
-        assert created.status_code == status.HTTP_201_CREATED, created.text
-        doc_id = cast(str, created.json()['id'])
-        _confirm_document(client, headers, doc_id)
+        doc_id = cast(str, created['id'])
+        confirm_document(client, headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=headers
         )
@@ -867,7 +869,7 @@ class TestReceivingConfirmsTheShelf:
         doc_id = _create_in_document(
             client, headers, shelf.id, partner.id, template.id, quantity=10
         )
-        _confirm_document(client, headers, doc_id)
+        confirm_document(client, headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start', headers=headers
         )

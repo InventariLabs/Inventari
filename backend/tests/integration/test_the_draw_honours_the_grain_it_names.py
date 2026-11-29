@@ -42,7 +42,7 @@ from app.services._stock_quant_ops import take_from_the_records_async
 from app.services._stock_reservation import reserve_for_document_async
 from tests.integration._shelf import put_on_shelf, shelf_keeper
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @dataclass

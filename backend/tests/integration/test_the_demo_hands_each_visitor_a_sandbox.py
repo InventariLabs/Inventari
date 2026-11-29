@@ -20,6 +20,7 @@ import app.api.demo as demo_api
 from app.cli.commands_demo import open_sandbox_account
 from app.config import settings
 from app.core.limiter import limiter
+from app.core.testing import bearer
 from app.models.user import User
 from app.services.demo_sandbox_service import add_to_pool_async, pool_state_async
 from app.services.token_service import create_demo_sandbox_token
@@ -46,9 +47,7 @@ async def _offer(db: Session, adb: AsyncSession, count: int = 1) -> list[uuid.UU
 
 
 async def _me(client: AsyncClient, access_token: str) -> dict:
-    response = await client.get(
-        '/api/v1/auth/me', headers={'Authorization': f'Bearer {access_token}'}
-    )
+    response = await client.get('/api/v1/auth/me', headers=bearer(access_token))
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -95,7 +94,7 @@ async def test_the_sandbox_log_opens_with_the_visitor_taking_it(
     response = await real_async_client.get(
         '/api/v1/audit-log',
         params={'target_type': 'organization'},
-        headers={'Authorization': f'Bearer {token}'},
+        headers=bearer(token),
     )
 
     assert response.status_code == 200, response.text
@@ -203,9 +202,7 @@ async def test_the_way_back_is_not_an_access_token(
     response = await real_async_client.post(SANDBOX, json={})
     way_back = response.cookies[demo_api.SANDBOX_COOKIE]
 
-    me = await real_async_client.get(
-        '/api/v1/auth/me', headers={'Authorization': f'Bearer {way_back}'}
-    )
+    me = await real_async_client.get('/api/v1/auth/me', headers=bearer(way_back))
     assert me.status_code == 401, me.text
 
 

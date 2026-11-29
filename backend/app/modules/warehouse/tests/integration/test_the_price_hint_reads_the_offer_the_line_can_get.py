@@ -23,6 +23,8 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.modules.purchase_orders.models import PartnerPricelist
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 def doc_org(h: ModuleTestHelper) -> Organization:

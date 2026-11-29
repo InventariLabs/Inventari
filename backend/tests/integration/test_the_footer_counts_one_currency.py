@@ -31,11 +31,6 @@ _MODULES = ['core', 'items', 'locations', 'categories']
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def plain_org(db_session: Session) -> Organization:
     """A fresh organization: no cost ledger, purchase prices on the cards."""
     return ModuleTestHelper(db_session).create_org('Card Priced Org', _MODULES)

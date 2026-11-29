@@ -31,7 +31,7 @@ from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import put_on_shelf, run_in_async_session
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _fefo_run(

@@ -21,6 +21,8 @@ from app.services.auth_service import (
     authenticate_user_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestCheckAccountLockout:

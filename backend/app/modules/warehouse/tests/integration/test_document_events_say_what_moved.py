@@ -26,6 +26,10 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
 
 pytestmark = pytest.mark.integration
@@ -41,10 +45,10 @@ def _receipt(
     shelf: StorageLocation,
     template: ProductTemplate,
 ) -> str:
-    created = client.post(
-        _DOCS,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
@@ -58,10 +62,8 @@ def _receipt(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id: str = created.json()['id']
-    confirmed = client.patch(f'{_DOCS}/{doc_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

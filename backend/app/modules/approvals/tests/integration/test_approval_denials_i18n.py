@@ -18,7 +18,6 @@ from typing import Any
 import pytest
 from fastapi import status
 from httpx2 import Response
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -35,11 +34,6 @@ APPROVER_GRANTS = [
     'approvals:approve',
     'approvals:configure',
 ]
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

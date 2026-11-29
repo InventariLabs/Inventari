@@ -167,7 +167,7 @@ test.
 
 The root `backend/conftest.py` defines more fixtures than this table lists (for
 example `test_user2`, `test_item`, `test_storage_location` and `auth_headers_user2`).
-These six are available in every backend test:
+These eight are available in every backend test:
 
 | Fixture | Description |
 |---------|-------------|
@@ -177,6 +177,15 @@ These six are available in every backend test:
 | `test_household` | Test organization |
 | `test_user` | Admin user in test organization |
 | `auth_headers` | JWT auth headers for `test_user` |
+| `h` | `ModuleTestHelper` over `db_session`: organizations, users, permissions, storage, partners and templates for a module test |
+| `frozen_clock` | Holds today and now still at the moment the test starts; `move_to` and `shift` on the traveller it returns set another moment |
+
+A test that reads today or now takes `frozen_clock`, so a run across midnight
+asserts the day the code wrote; a file whose tests all do takes it once with
+`pytestmark = pytest.mark.usefixtures('frozen_clock')`. Code that orders
+moments it stamps itself (a newest-first journal, FIFO layers) needs the clock
+to move between its steps: shift the traveller there, or leave the file on the
+moving clock.
 
 ### Module-Specific Fixtures
 
@@ -230,11 +239,16 @@ def my_user(db_session: Session, my_org):
 @pytest.fixture
 def my_auth(my_user):
     """Auth headers for my user."""
-    from app.services.token_service import create_access_token
+    from app.core.testing import auth_headers_for
 
-    token = create_access_token(data={'sub': str(my_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(my_user)
 ```
+
+Sign requests in with `auth_headers_for(user)` (a user row or its id) or
+`bearer(token)` from `app.core.testing`, never with a header built by hand:
+`make lint` refuses a test helper or fixture that spells `Bearer` itself
+(`backend/scripts/check_test_helper_copies.py`), and a fixture named `h`
+outside the root `conftest.py`, which already provides one.
 
 > **Important:** Always import your model at the top of `conftest.py` to ensure
 > it's registered in the metadata `setup_test_db` builds its tables from before it

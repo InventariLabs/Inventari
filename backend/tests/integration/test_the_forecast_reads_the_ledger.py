@@ -24,7 +24,11 @@ from app.models.item import Item
 from app.services.analytics.forecast import get_expense_forecast_async
 from tests.integration._purchases import purchase_template, receipt_layer
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 _WEEKS = 8
 

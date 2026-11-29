@@ -36,6 +36,10 @@ from app.modules.warehouse.models import (
     WmsPickLine,
     WmsPickSession,
 )
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant as _shelf_quant,
 )
@@ -60,10 +64,10 @@ def _create_out_document(
     item_id: uuid.UUID,
     quantity: int = 5,
 ) -> str:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=auth_headers,
-        json={
+    response = create_document(
+        client,
+        auth_headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -77,18 +81,7 @@ def _create_out_document(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED
-    return cast(str, response.json()['id'])
-
-
-def _confirm_document(
-    client: TestClient, auth_headers: dict[str, str], doc_id: str
-) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm',
-        headers=auth_headers,
-    )
-    assert resp.status_code == status.HTTP_200_OK
+    return cast(str, response['id'])
 
 
 def _add_document_workflow(client: TestClient, auth_headers: dict[str, str]) -> None:
@@ -156,7 +149,7 @@ class TestWmsPickStart:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -241,7 +234,7 @@ class TestWmsPickStart:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         _add_document_workflow(client, doc_auth_headers)
 
         request_resp = client.post(
@@ -295,7 +288,7 @@ class TestWmsPickStart:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp1 = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -351,7 +344,7 @@ class TestWmsPickStart:
             doc_template.id,
             item_id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp1 = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -421,7 +414,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -472,7 +465,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -534,7 +527,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -602,7 +595,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -651,7 +644,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -706,7 +699,7 @@ class TestWmsPickScan:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -758,7 +751,7 @@ class TestWmsPickShort:
             doc_item.id,
             quantity=10,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -841,7 +834,7 @@ class TestWmsPickUndo:
         )
         assert create.status_code == status.HTTP_201_CREATED
         doc_id = create.json()['id']
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -906,7 +899,7 @@ class TestWmsPickSkip:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -965,7 +958,7 @@ class TestWmsPickComplete:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1021,7 +1014,7 @@ class TestWmsPickCancel:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1072,7 +1065,7 @@ class TestWmsPickCancel:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -1134,7 +1127,7 @@ class TestWmsPickCancel:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -1191,7 +1184,7 @@ class TestWmsFullFlow:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1254,7 +1247,7 @@ class TestWmsFullFlow:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1299,7 +1292,7 @@ class TestWmsGuards:
             template_id,
             item.id,
         )
-        _confirm_document(client, auth_headers, doc_id)
+        confirm_document(client, auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start', headers=auth_headers
         )
@@ -1492,10 +1485,10 @@ class TestWmsPickLineCoverage:
         partner_id: uuid.UUID,
         item_id: uuid.UUID,
     ) -> str:
-        response = client.post(
-            '/api/v1/warehouse/documents',
-            headers=auth_headers,
-            json={
+        response = create_document(
+            client,
+            auth_headers,
+            {
                 'type': 'OUT',
                 'partner_id': str(partner_id),
                 'source_location_id': str(source_location_id),
@@ -1503,8 +1496,7 @@ class TestWmsPickLineCoverage:
                 'lines': [{'item_id': str(item_id), 'expected_quantity': 2}],
             },
         )
-        assert response.status_code == status.HTTP_201_CREATED
-        return cast(str, response.json()['id'])
+        return cast(str, response['id'])
 
     def test_start_pick_builds_line_from_item_without_template(
         self,
@@ -1528,7 +1520,7 @@ class TestWmsPickLineCoverage:
             doc_partner.id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1570,7 +1562,7 @@ class TestWmsPickLineCoverage:
             doc_partner.id,
             record.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         resp = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1617,7 +1609,7 @@ class TestWmsPickLineCoverage:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -1698,7 +1690,7 @@ class TestPickLineCarriesTheGroup:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -1772,7 +1764,7 @@ class TestPickLineCarriesTheGroup:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
             headers=doc_auth_headers,
@@ -1829,7 +1821,7 @@ class TestWmsPickSessionIsOwnedByItsOpener:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/picking/start',
@@ -1934,8 +1926,8 @@ class TestWmsPickSessionUnderTheWrongDocument:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_a)
-        _confirm_document(client, doc_auth_headers, doc_b)
+        confirm_document(client, doc_auth_headers, doc_a)
+        confirm_document(client, doc_auth_headers, doc_b)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_a}/picking/start',
@@ -2025,8 +2017,8 @@ class TestWmsPickSessionUnderTheWrongDocument:
             template_id,
             doc_item.id,
         )
-        _confirm_document(client, doc_auth_headers, doc_a)
-        _confirm_document(client, doc_auth_headers, doc_b)
+        confirm_document(client, doc_auth_headers, doc_a)
+        confirm_document(client, doc_auth_headers, doc_b)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_a}/picking/start',

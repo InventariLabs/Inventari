@@ -32,21 +32,16 @@ from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 _NOON = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Warehouse:
@@ -88,7 +83,7 @@ class _Warehouse:
         self.org_id: UUID = org.id
         self.location_id: UUID = location.id
         self.product_id: UUID = product.id
-        self.headers = _auth(user)
+        self.headers = auth_headers_for(user)
         self._db = db
 
     def move(

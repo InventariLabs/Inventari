@@ -26,6 +26,13 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    ask_to_confirm,
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _receive(
@@ -44,30 +51,19 @@ def _receive(
     }
     if unit_price is not None:
         line['unit_price'] = unit_price
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    assert (
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        ).status_code
-        == status.HTTP_200_OK
-    )
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -121,16 +117,10 @@ def _ask_to_return(
 def _execute(client: TestClient, headers: dict[str, str], resp: Any) -> tuple[int, str]:
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    confirm = ask_to_confirm(client, headers, doc_id)
     if confirm.status_code != status.HTTP_200_OK:
         return confirm.status_code, confirm.text
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    done = ask_to_complete(client, headers, doc_id)
     return done.status_code, done.text
 
 

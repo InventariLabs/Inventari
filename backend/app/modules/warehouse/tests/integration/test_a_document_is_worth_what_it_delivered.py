@@ -16,12 +16,16 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.models.item import Item
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -36,10 +40,10 @@ def _priced_document(
     quantity: str = '10',
     unit_price: str = '5.00',
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -52,19 +56,19 @@ def _priced_document(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    created: dict[str, Any] = resp.json()
+    created: dict[str, Any] = resp
     return created
 
 
 def _complete_partially(
     client: TestClient, headers: dict[str, str], doc: dict[str, Any], done: str
 ) -> dict[str, Any]:
-    client.patch(f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers)
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc["id"]}/complete',
-        headers=headers,
-        json={
+    confirm_document(client, headers, doc['id'])
+    resp = complete_document(
+        client,
+        headers,
+        doc['id'],
+        {
             'lines': [
                 {
                     'line_id': doc['lines'][0]['id'],
@@ -75,8 +79,7 @@ def _complete_partially(
             ]
         },
     )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
-    completed: dict[str, Any] = resp.json()
+    completed: dict[str, Any] = resp
     return completed
 
 

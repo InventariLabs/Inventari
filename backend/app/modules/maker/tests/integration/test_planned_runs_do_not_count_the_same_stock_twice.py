@@ -23,7 +23,7 @@ from app.modules.maker.tests.integration.test_a_run_opens_the_card_at_its_cost i
 )
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _day() -> date:

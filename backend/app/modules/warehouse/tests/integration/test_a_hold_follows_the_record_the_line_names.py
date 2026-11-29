@@ -24,6 +24,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant as _shelf_quant,
 )
@@ -33,9 +34,8 @@ from app.modules.warehouse.tests.integration._records import (
 
 
 def _draft(client: TestClient, headers: dict[str, str], body: dict[str, object]) -> str:
-    created = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(str, created.json()['id'])
+    created = create_document(client, headers, body)
+    return cast(str, created['id'])
 
 
 @pytest.mark.integration

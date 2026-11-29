@@ -34,6 +34,8 @@ from app.modules.warehouse.inventory_period_service import close_period
 from app.services.items import import_items
 from app.services.items._stock_quant import apply_quantity_change_async
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _make_user_ctx(user: User) -> UserContextDTO:
     """Minimal user context matching what ``import_items`` reads."""

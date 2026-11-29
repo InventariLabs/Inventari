@@ -46,7 +46,7 @@ from app.modules.equipment.depreciation_service import get_fleet_valuation_async
 from app.modules.equipment.models import EquipmentAssignment
 from tests.integration._fake_redis import FakeRedis
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _ASSET_COUNT = 12
 

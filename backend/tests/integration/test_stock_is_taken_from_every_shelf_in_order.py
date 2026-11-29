@@ -31,7 +31,7 @@ from app.models.storage_type import StorageType
 from app.services._stock_quant_ops import take_from_the_records_async
 from tests.integration._shelf import put_on_shelf, reserve_for_an_order, shelf_keeper
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _shelf(

@@ -19,7 +19,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
@@ -27,10 +27,9 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 #: Warsaw stands at UTC+1 in January.
 _ZONE = 'Europe/Warsaw'
@@ -92,9 +91,7 @@ async def _books(db: AsyncSession, *, earlier: bool) -> tuple[User, dict[str, st
     await put_on_shelf(db, user, sugar, location.id, 5, purchase_price='4.00')
     await _dated(db, mark, _LOCAL_HALF_PAST_MIDNIGHT)
     await db.commit()
-    headers = {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+    headers = auth_headers_for(user)
     return user, headers
 
 

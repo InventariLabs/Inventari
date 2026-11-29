@@ -24,6 +24,8 @@ from app.models.item import Item
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 #: The largest quantity the items column stores — its numeric(12, 3) bound.
 HUGE = Decimal('999999999.999')
 

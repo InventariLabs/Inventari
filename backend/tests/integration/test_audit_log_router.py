@@ -1,7 +1,7 @@
 """HTTP endpoint tests for ``GET /api/v1/audit-log``.
 
 Uses async fixtures consistent with the rest of the async integration
-suite (real_async_client + real_async_db_session + explicit _auth
+suite (real_async_client + real_async_db_session + auth_headers_for
 helper). All write paths funnel through ``log_action_async`` so the
 Phase B instrumentation can be tested by reading existing entries.
 """
@@ -13,17 +13,11 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditAction
 from app.services.audit_service import log_action_async
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.asyncio
@@ -49,7 +43,7 @@ class TestAuditLogRouter:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(async_test_user)
+            '/api/v1/audit-log', headers=auth_headers_for(async_test_user)
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -79,7 +73,7 @@ class TestAuditLogRouter:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(async_test_user)
+            '/api/v1/audit-log', headers=auth_headers_for(async_test_user)
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -118,7 +112,7 @@ class TestAuditLogRouter:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_type': 'item'},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -155,7 +149,7 @@ class TestAuditLogRouter:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(target_a)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -183,7 +177,7 @@ class TestAuditLogRouter:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'limit': 2},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()
@@ -213,14 +207,14 @@ class TestAuditLogRouter:
             await real_async_client.get(
                 '/api/v1/audit-log',
                 params={'limit': 2, 'offset': 0},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
         ).json()
         page2 = (
             await real_async_client.get(
                 '/api/v1/audit-log',
                 params={'limit': 2, 'offset': 2},
-                headers=_auth(async_test_user),
+                headers=auth_headers_for(async_test_user),
             )
         ).json()
 
@@ -278,7 +272,7 @@ class TestAuditLogRouter:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(async_test_user)
+            '/api/v1/audit-log', headers=auth_headers_for(async_test_user)
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -318,7 +312,7 @@ class TestAuditLogRouter:
         await real_async_db_session.refresh(member)
 
         response = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(member)
+            '/api/v1/audit-log', headers=auth_headers_for(member)
         )
         assert response.status_code == 403
 
@@ -360,10 +354,10 @@ class TestACustomAdministratorReadsTheJournal:
         await real_async_db_session.commit()
 
         journal = await real_async_client.get(
-            '/api/v1/audit-log', headers=_auth(administrator)
+            '/api/v1/audit-log', headers=auth_headers_for(administrator)
         )
         members = await real_async_client.get(
-            '/api/v1/audit-log/members', headers=_auth(administrator)
+            '/api/v1/audit-log/members', headers=auth_headers_for(administrator)
         )
 
         assert journal.status_code == 200, journal.text
@@ -406,7 +400,7 @@ class TestItemAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(item.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -434,7 +428,7 @@ class TestItemAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(async_test_item.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -481,7 +475,7 @@ class TestItemAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(async_test_item.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -521,7 +515,7 @@ class TestItemAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(async_test_item.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         entries = [
             e
@@ -556,7 +550,7 @@ class TestItemAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(async_test_item.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']
@@ -610,7 +604,7 @@ class TestPurchaseOrderAuditInstrumentation:
         response = await real_async_client.get(
             '/api/v1/audit-log',
             params={'target_id': str(po.id)},
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == 200
         body = response.json()['items']

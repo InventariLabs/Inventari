@@ -37,11 +37,10 @@ from app.modules.warehouse.models import (
     WmsPickLine,
     WmsPickSession,
 )
-
-
-def _today() -> str:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today().isoformat()
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _create_document(
@@ -67,18 +66,14 @@ def _create_document(
         'type': doc_type,
         'partner_id': str(partner.id),
         'target_location_id': str(target.id),
-        'scheduled_date': _today(),
+        'scheduled_date': date.today().isoformat(),
         'lines': [line],
     }
     if source is not None:
         payload['source_location_id'] = str(source.id)
-    response = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    doc_id = cast(str, response.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    response = create_document(client, headers, payload)
+    doc_id = cast(str, response['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
@@ -182,7 +177,7 @@ def _todo(
         '/api/v1/warehouse/todo',
         headers=headers,
         params={
-            'date_to': _today(),
+            'date_to': date.today().isoformat(),
             'limit': limit,
             'inbound_offset': inbound_offset,
             'outbound_offset': outbound_offset,
@@ -610,7 +605,7 @@ class TestTheTodoQueueShowsTheWorkStage:
         response = client.get(
             '/api/v1/warehouse/todo',
             headers=doc_auth_headers,
-            params={'date_to': _today(), 'limit': 2},
+            params={'date_to': date.today().isoformat(), 'limit': 2},
         )
         assert response.status_code == status.HTTP_200_OK, response.text
         data = response.json()
@@ -623,7 +618,7 @@ class TestTheTodoQueueShowsTheWorkStage:
             params={
                 'type': 'IN,INTERNAL_IN',
                 'status': 'CONFIRMED',
-                'date_to': _today(),
+                'date_to': date.today().isoformat(),
                 'limit': 1,
             },
         )

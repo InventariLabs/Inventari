@@ -10,7 +10,6 @@ the handler, so the route table says what each one asks.
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -20,11 +19,6 @@ from app.models.organization import Organization
 BASE = '/api/v1/approvals'
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
 
 
 @pytest.fixture

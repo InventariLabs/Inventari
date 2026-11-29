@@ -13,17 +13,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _make_user(email: str, organization_id, role: str = 'user', **kwargs) -> User:
@@ -46,7 +41,9 @@ async def admin(real_async_db_session, async_test_household, async_test_user):
 
 
 async def _entries(client, user, **params) -> list[dict]:
-    response = await client.get('/api/v1/audit-log', headers=_auth(user), params=params)
+    response = await client.get(
+        '/api/v1/audit-log', headers=auth_headers_for(user), params=params
+    )
     assert response.status_code == 200
     return response.json()['items']
 
@@ -85,7 +82,7 @@ class TestTheAccessWritesAreRecorded:
         response = await real_async_client.post(
             '/api/v1/organizations',
             json={'name': 'Fundacja', 'currency': 'PLN'},
-            headers=_auth(founder),
+            headers=auth_headers_for(founder),
         )
         assert response.status_code == 201
 
@@ -105,7 +102,7 @@ class TestTheAccessWritesAreRecorded:
     ):
         response = await real_async_client.post(
             '/api/v1/organizations/current/defaults',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         created = response.json()
@@ -135,14 +132,14 @@ class TestTheAccessWritesAreRecorded:
         invitation = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'email': joiner.email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert invitation.status_code == 200
 
         response = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': invitation.json()['code']},
-            headers=_auth(joiner),
+            headers=auth_headers_for(joiner),
         )
         assert response.status_code == 200
 
@@ -183,7 +180,7 @@ class TestTheAccessWritesAreRecorded:
         response = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': 'SWITCHME'},
-            headers=_auth(switcher),
+            headers=auth_headers_for(switcher),
         )
         assert response.status_code == 200
 
@@ -212,7 +209,7 @@ class TestTheAccessWritesAreRecorded:
 
         response = await real_async_client.post(
             '/api/v1/organizations/my/leave',
-            headers=_auth(member),
+            headers=auth_headers_for(member),
         )
         assert response.status_code == 200
 
@@ -238,11 +235,11 @@ class TestTheAccessWritesAreRecorded:
         created = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert created.status_code == 200
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         invitation_id = listed.json()['items'][0]['id']
 
@@ -263,21 +260,21 @@ class TestTheAccessWritesAreRecorded:
         created = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert created.status_code == 200
         code = created.json()['code']
 
         listed = await real_async_client.get(
             '/api/v1/organizations/my/invitations',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert listed.status_code == 200
         invitation_id = listed.json()['items'][0]['id']
 
         response = await real_async_client.post(
             f'/api/v1/organizations/my/invitations/{invitation_id}/resend',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['email_sent'] is True
@@ -321,14 +318,14 @@ class TestSuperuserAccessChangesAreRecorded:
         blocked = await real_async_client.post(
             f'/api/v1/users/{member.id}/block',
             json={'reason': 'spam'},
-            headers=_auth(superuser),
+            headers=auth_headers_for(superuser),
         )
         assert blocked.status_code == 200
         assert blocked.json()['is_blocked'] is True
 
         unblocked = await real_async_client.post(
             f'/api/v1/users/{member.id}/unblock',
-            headers=_auth(superuser),
+            headers=auth_headers_for(superuser),
         )
         assert unblocked.status_code == 200
         assert unblocked.json()['is_blocked'] is False
@@ -336,13 +333,13 @@ class TestSuperuserAccessChangesAreRecorded:
         # A second unblock changes nothing and must not write a second entry.
         again = await real_async_client.post(
             f'/api/v1/users/{member.id}/unblock',
-            headers=_auth(superuser),
+            headers=auth_headers_for(superuser),
         )
         assert again.status_code == 200
 
         deactivated = await real_async_client.post(
             f'/api/v1/users/{member.id}/activate',
-            headers=_auth(superuser),
+            headers=auth_headers_for(superuser),
         )
         assert deactivated.status_code == 200
         assert deactivated.json()['is_active'] is False

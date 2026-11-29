@@ -32,6 +32,8 @@ from app.services.storage._queries import (
     expiring_counts_by_location_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _zone_whose_local_day_differs_from_utc(now_utc_hour: int) -> str:
     if now_utc_hour >= 10:

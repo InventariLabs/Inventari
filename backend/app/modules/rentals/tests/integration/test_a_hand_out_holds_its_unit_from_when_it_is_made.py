@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 

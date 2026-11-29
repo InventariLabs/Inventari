@@ -23,6 +23,10 @@ from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_confirm,
+    create_document,
+)
 
 
 def _threshold_of_500(client: TestClient, headers: dict[str, str]) -> None:
@@ -53,10 +57,10 @@ def _request_with_tax(
     item: Item,
 ) -> dict[str, Any]:
     """A receipt of 750 net, 922.50 gross, sent to the approval queue."""
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
@@ -70,11 +74,8 @@ def _request_with_tax(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    doc_id = created['id']
+    confirmed = ask_to_confirm(client, headers, doc_id)
     assert confirmed.json()['status'] == 'PENDING_APPROVAL', confirmed.text
     document: dict[str, Any] = confirmed.json()
     assert document['total_gross'] == '922.50'

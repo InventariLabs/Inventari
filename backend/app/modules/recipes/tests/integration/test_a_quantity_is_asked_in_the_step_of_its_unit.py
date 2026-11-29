@@ -20,6 +20,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 PLAN_URL = '/api/v1/recipes/meal-plans'
 RECIPE_URL = '/api/v1/recipes'
 

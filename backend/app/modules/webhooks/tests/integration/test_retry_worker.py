@@ -28,6 +28,8 @@ from app.modules.webhooks._webhook_constants import (
 from app.modules.webhooks._webhook_workers import retry_failed_deliveries
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 TABLES = 'webhook_delivery_logs, webhook_endpoints, organizations'
 
 SessionFactory = async_sessionmaker[AsyncSession]

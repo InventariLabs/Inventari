@@ -41,6 +41,10 @@ from app.modules.warehouse._picking_scan_ops import scan_pick_async
 from app.modules.warehouse._picking_session_ops import undo_pick_async
 from app.modules.warehouse._receiving_scan_ops import scan_receive_async
 from app.modules.warehouse.models import DocumentLine, WmsPickLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 _PARK_TIMEOUT = 15.0  # seconds a racer gets to reach the lock it parks on
@@ -101,13 +105,6 @@ async def _let_racers_finish(*tasks: asyncio.Task[Any]) -> None:
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK
-
-
 def _create_out(
     client: TestClient,
     headers: dict[str, str],
@@ -118,10 +115,10 @@ def _create_out(
     item_id: uuid.UUID,
     quantity: int,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -135,8 +132,7 @@ def _create_out(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _create_in(
@@ -147,10 +143,10 @@ def _create_in(
     template_id: uuid.UUID,
     quantity: int,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -159,8 +155,7 @@ def _create_in(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _start_picking(client: TestClient, headers: dict[str, str], doc_id: str) -> str:
@@ -334,7 +329,7 @@ class TestTwoPickingScansOfOneLine:
             doc_item.id,
             quantity=12,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = _start_picking(client, doc_auth_headers, doc_id)
         barcode = doc_template.barcode
         assert barcode is not None
@@ -398,7 +393,7 @@ class TestTwoReceivingScansOfOneLine:
             doc_template.id,
             quantity=12,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = _start_receiving(client, doc_auth_headers, doc_id)
         barcode = doc_template.barcode
         assert barcode is not None
@@ -476,7 +471,7 @@ class TestTheOverQuantityGuardReadsTheLockedRow:
             doc_item.id,
             quantity=7,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = _start_picking(client, doc_auth_headers, doc_id)
         barcode = doc_template.barcode
         assert barcode is not None
@@ -540,7 +535,7 @@ class TestAScanParallelWithAnUndo:
             doc_item.id,
             quantity=12,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = _start_picking(client, doc_auth_headers, doc_id)
         barcode = doc_template.barcode
         assert barcode is not None

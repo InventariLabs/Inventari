@@ -26,6 +26,8 @@ from app.modules.recipes.picking_service import (
     select_best_item,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 if TYPE_CHECKING:
     from app.models.item import Item
 

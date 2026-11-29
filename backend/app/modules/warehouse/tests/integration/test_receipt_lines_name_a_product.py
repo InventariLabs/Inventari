@@ -13,7 +13,7 @@ before the rule still opens with the lines it has.
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -26,6 +26,7 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import create_document
 
 pytestmark = pytest.mark.integration
 
@@ -35,9 +36,8 @@ def _create(
     headers: dict[str, str],
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = create_document(client, headers, payload)
+    return resp
 
 
 def _receipt(

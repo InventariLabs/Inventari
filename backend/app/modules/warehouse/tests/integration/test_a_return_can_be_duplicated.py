@@ -21,6 +21,11 @@ from app.models.item import Item
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 API = '/api/v1/warehouse'
 
@@ -32,26 +37,19 @@ def _completed_receipt(
     partner: Partner,
     line: dict[str, Any],
 ) -> str:
-    received = client.post(
-        f'{API}/documents',
-        headers=headers,
-        json={
+    received = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
             'lines': [line],
         },
     )
-    assert received.status_code == status.HTTP_201_CREATED, received.text
-    receipt_id = cast(str, received.json()['id'])
-    confirmed = client.patch(f'{API}/documents/{receipt_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    completed = client.patch(
-        f'{API}/documents/{receipt_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
+    receipt_id = cast(str, received['id'])
+    confirm_document(client, headers, receipt_id)
+    complete_document(client, headers, receipt_id)
     return receipt_id
 
 

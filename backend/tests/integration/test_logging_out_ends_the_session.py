@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from fastapi import status
 
+from app.core.testing import bearer
 from app.core.token_blacklist import token_blacklist
 from tests.integration._fake_token_store import FakeTokenStore
 
@@ -40,7 +41,7 @@ def _login(client, user) -> str:
 
 
 def _me(client, access: str):
-    return client.get('/api/v1/auth/me', headers={'Authorization': f'Bearer {access}'})
+    return client.get('/api/v1/auth/me', headers=bearer(access))
 
 
 @pytest.mark.integration
@@ -62,9 +63,7 @@ class TestLogoutEndsTheWholeSession:
         assert second != first
         assert _me(client, first).status_code == status.HTTP_200_OK
 
-        client.post(
-            '/api/v1/auth/logout', headers={'Authorization': f'Bearer {second}'}
-        )
+        client.post('/api/v1/auth/logout', headers=bearer(second))
 
         assert _me(client, first).status_code == status.HTTP_401_UNAUTHORIZED
         assert _me(client, second).status_code == status.HTTP_401_UNAUTHORIZED
@@ -75,9 +74,7 @@ class TestLogoutEndsTheWholeSession:
         access = _login(client, test_user)
         cookie = client.cookies['refresh_token']
 
-        client.post(
-            '/api/v1/auth/logout', headers={'Authorization': f'Bearer {access}'}
-        )
+        client.post('/api/v1/auth/logout', headers=bearer(access))
 
         # Logout clears the cookie in the browser; whoever copied it before
         # that still holds the string, so the server has to refuse it.
@@ -94,18 +91,14 @@ class TestLogoutEndsTheWholeSession:
         client.cookies.clear()
         second_device = _login(client, test_user)
 
-        client.post(
-            '/api/v1/auth/logout', headers={'Authorization': f'Bearer {first_device}'}
-        )
+        client.post('/api/v1/auth/logout', headers=bearer(first_device))
 
         assert _me(client, first_device).status_code == status.HTTP_401_UNAUTHORIZED
         assert _me(client, second_device).status_code == status.HTTP_200_OK
 
     def test_logging_in_again_works(self, client, blacklist_on, test_user):
         access = _login(client, test_user)
-        client.post(
-            '/api/v1/auth/logout', headers={'Authorization': f'Bearer {access}'}
-        )
+        client.post('/api/v1/auth/logout', headers=bearer(access))
         client.cookies.clear()
         time.sleep(1.1)  # a fresh login must mint a different token string
 
