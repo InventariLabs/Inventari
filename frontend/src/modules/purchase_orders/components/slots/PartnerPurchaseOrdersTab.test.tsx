@@ -10,7 +10,7 @@ import PartnerPurchaseOrdersTab from "./PartnerPurchaseOrdersTab";
 
 const partner = { id: "p1", name: "Hurtownia ABC" } as Partner;
 
-const order = {
+const order: PurchaseOrder = {
   id: "po-1",
   organization_id: "org-1",
   number: "PO/2026/007",
@@ -21,10 +21,14 @@ const order = {
   notes: null,
   currency: "PLN",
   created_by: "u1",
+  confirmed_by: "u1",
+  confirmed_at: "2026-11-01T10:00:00Z",
+  cancelled_by: null,
+  cancelled_at: null,
   created_at: "2026-11-01T10:00:00Z",
   updated_at: "2026-11-01T10:00:00Z",
   lines: [],
-} as unknown as PurchaseOrder;
+};
 
 let asked: URLSearchParams | null = null;
 
