@@ -143,6 +143,11 @@ name (`production_used_not_in_run`).
   is the usual 422 list; a run recorded as made records the rest as its
   shortfall), drawn, costed, and is what the chosen batches must add up to.
   An intermediate stated that way is drawn from its own stock, not made.
+  A run from ingredients moves each stated line by the difference, in its own
+  unit, and estimates its batches again by its method
+  (`ingredient_run.restate`), so its yield and loss — and the recent yields
+  its BOM averages — are read against what really went in; `planned_qty`
+  stays the estimate it was planned with.
 - **Finish** — the start took what the run takes. An ingredient used beyond
   that is drawn now from the scope the start drew on; one used less is put
   back on the records the run took it from, the latest draw first, at the
