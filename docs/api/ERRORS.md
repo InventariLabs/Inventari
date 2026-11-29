@@ -1,16 +1,19 @@
 # Error responses
 
-Every error the API answers is JSON. This page is the contract a client
-programs against: the shapes a body can take, the machine codes to branch on,
-and where the per-endpoint additions are. The prose is written by hand and
-changes with the code; the table of refusal codes below is generated from the
-message catalogue (see [Refusal codes](#refusal-codes)). The [OpenAPI artifact](openapi.json) lists the routes and their
-request/response bodies, and the list shape of a 422, but not the coded error
-bodies, so this page is the reference for those.
+Every error the API answers is JSON, apart from the MCP transport's refusal of
+a `Host` or `Origin` (see [the envelope](#the-envelope)). This page is the
+contract a client programs against: the shapes a body can take, the machine
+codes to branch on, and where the per-endpoint additions are. The prose is
+written by hand and changes with the code; the table of refusal codes below is
+generated from the message catalogue (see [Refusal codes](#refusal-codes)). The
+[OpenAPI artifact](openapi.json) lists the routes and their request/response
+bodies, and the list shape of a 422, but not the coded error bodies, so this page
+is the reference for those.
 
-The error shape and the refusal codes are stable from 0.11.0 — see the
-[compatibility policy](../subsystems/CONTRACTS_STABILITY.md); the rest of the
-REST API is experimental in 0.11. Error bodies may gain fields; a documented
+The error shape and the refusal codes are stable from 0.11.0. The
+[compatibility policy](../subsystems/CONTRACTS_STABILITY.md) names the other
+stable parts of the REST API; what it does not name as stable is experimental
+and may change in a minor release. Error bodies may gain fields; a documented
 `code` keeps its meaning, and a client should ignore fields it does not know.
 
 ## The envelope
@@ -20,7 +23,7 @@ three shapes:
 
 | Shape | When | Example |
 |---|---|---|
-| **Coded object** | Every refusal the current code raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
+| **Coded object** | Every refusal the application raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
 | **List of field errors** | A 422 from request validation (a malformed body, query or path) | `{"detail": [{"loc": ["body", "name"], "msg": "Field required", "type": "missing"}]}` |
 | **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`) and a method the route does not take (405, `Method Not Allowed`, with `Allow`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
 
@@ -28,12 +31,19 @@ A client should read the object when `detail` is an object, the list when it
 is an array, and fall back to the string when it is a string — that order is
 the stable contract.
 
+The MCP endpoint (`/api/v1/mcp-server/mcp`) answers part of its refusals in its
+own protocol. A refused key gets the coded object; a refused tool call is an MCP
+result marked `isError` whose text is `CODE: sentence`
+([the module's README](../../backend/app/modules/mcp_server/README.md)); and a
+`Host` (421) or `Origin` (403) the organization has not allowed is refused with
+a plain-text body.
+
 The production-order refusals of the Maker module keep a lower-case `code`
-and repeat it as `error`. Creating an order, completing one and recording a run
-already made answer a 422 with `shortage_blocked`, `shortage_warning`,
-`insufficient_stock` or `empty_bom`, and with the shortage list (`shortages`,
-plus `short_at_create` for `insufficient_stock`) or the recipe (`recipe_id`,
-`recipe_name`) next to it.
+and repeat it as `error`. Creating or duplicating an order, starting or
+completing one and recording a run already made can answer a 422 with
+`shortage_blocked`, `shortage_warning`, `insufficient_stock` or `empty_bom`,
+and with the shortage list (`shortages`, plus `short_at_create` for
+`insufficient_stock`) or the recipe (`recipe_id`, `recipe_name`) next to it.
 
 ## The coded object
 
@@ -71,10 +81,10 @@ sentence:
 | Code | Extra fields |
 |---|---|
 | `AI_USAGE_LIMIT_EXCEEDED` | `limit_key`, `used`, `limit`, `period_start`, `period_end` (a 429; the organization spent its AI budget). The code is the same for both ceilings; `limit_key` says which. The `AI_USAGE_LIMIT_EXCEEDED_REQUESTS` and `_SCANS` rows of the table below are the keys of the two sentences behind it, not separate codes on this response |
-| `PERIOD_CLOSED` | none today; the sentence names the period |
-| `STOCK_STATE_IMPOSSIBLE` | none today; the message says which stock guard refused the write |
+| `PERIOD_CLOSED` | none; the sentence names the period |
+| `STOCK_STATE_IMPOSSIBLE` | none; the message says which stock guard refused the write |
 | `RATE_LIMIT_EXCEEDED` | `limit` — the ceiling that was hit, e.g. `10 per 1 minute` (see below) |
-| `LLM_PROVIDER_*` | none today; the message names the connection and model when both are known. A 503, except from the connection test (`POST /ai-connections/test`), which answers the same code as a 400 |
+| `LLM_PROVIDER_*` | none; the message names the connection and model when both are known. A 503, except from the connection test (`POST /ai-connections/test`), which answers the same code as a 400 |
 
 The list is not exhaustive: other refusals attach the rows they are about, for
 example the stock take completion refusals (`moved_items`,
@@ -91,7 +101,7 @@ The status says what class of thing went wrong; the code says which one.
 |---|---|
 | 400 | The refusal's own code — `STORAGE_NOT_FOUND`, `ITEM_ALREADY_DELETED`, … (see [Refusal codes](#refusal-codes)). `VALIDATION_ERROR` only where a refusal names no catalogue key. `TEXT_HAS_A_NULL_CHARACTER` for text that holds U+0000 (`%00` in an address), in any field of any request: the database stores no such character |
 | 401 | `INVALID_CREDENTIALS` (login), `TOKEN_REVOKED` and `TOKEN_ABSOLUTE_EXPIRY` (token refresh), `TOKEN_INVALID`, `INVALID_API_KEY`, `API_KEY_OWNER_INACTIVE`, and `NOT_AUTHENTICATED` — a request that carries no credential at all to an authenticated route, and a media file under `/uploads` asked for with neither a bearer token nor the sign-in cookie. The last four carry `WWW-Authenticate: Bearer`; the first three do not |
-| 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED`, `API_KEY_CANNOT_CREATE` and its siblings |
+| 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED` |
 | 404 | `NOT_FOUND`, and one code per resource: `ITEM_NOT_FOUND`, `STORAGE_NOT_FOUND`, `STOCK_TAKE_NOT_FOUND`, `STOCK_LOT_NOT_FOUND`, `RECIPE_NOT_FOUND`, `MEAL_PLAN_NOT_FOUND`, `USER_NOT_FOUND`, `AI_CONNECTION_NOT_FOUND`, … |
 | 409 | `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
 | 413 | `FILE_TOO_LARGE`, `DEMO_UPLOAD_FILE_LIMIT`, `DEMO_UPLOAD_TOTAL_LIMIT`, and `REQUEST_BODY_TOO_LARGE` — any request whose body is over the server's ceiling, answered before a route is reached |
@@ -116,27 +126,32 @@ missing from this table — the table names the families, not every member.
 
 ## Per-row refusals in a batch
 
-A batch endpoint — a bulk edit, retire, archive, return or purge of assets, an
-asset import, an import of order lines — answers 200 when the batch ran, and
-lists the rows it refused under `errors`. Each entry says which row (`item_id`,
-`row` or `index`, as the endpoint numbers them), the sentence in `error`, and
-the refusal's `code` from the table below:
+A batch endpoint — a bulk add, edit, retire, archive, return or purge of
+assets, or a sheet import of products, partners, assets, document lines, opening
+stock or purchase order lines — answers 200 when the batch ran (201 for the bulk
+add; a long product import answers 202 with a job that carries the result), and
+lists the rows it refused under `errors`. Each entry says which row
+(`item_id`, `row` or `index`, as the endpoint numbers them) and the sentence in
+`error`. The asset operations and the imports of assets, document lines, opening
+stock and purchase order lines add the refusal's `code` from the table below:
 
 ```json
 {
   "updated": 1,
   "errors": [
-    {"item_id": "…", "error": "The asset is still checked out to someone. Check it in first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
+    {"item_id": "…", "error": "The asset is still checked out to someone. Return it first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
   ]
 }
 ```
 
-`code` is absent or `null` only for a sentence raised without a catalogue key. Branch on
-it, as on the envelope's.
+`code` can be absent or `null` — the product and partner imports send none —
+and a client that finds it branches on it, as on the envelope's.
 
-The two imports (assets and order lines) list at most the first 20 refused
-rows in `errors`; the full count is `failed` for assets and `total_errors` for
-order lines.
+An import lists only the first refused rows in `errors`: 20 for assets and
+purchase order lines, 10 for products, partners, document lines and opening
+stock. The full count is `total_errors` for purchase order lines and `failed`
+for the others, and `refused_file` (`filename`, `content_base64`) holds every
+refused row of the sheet with its reason, in the uploaded format.
 
 ## Refusal codes
 
@@ -850,7 +865,7 @@ Rate limits answer with the same coded object as everything else:
 The response carries the `limit` that was hit in the body. The `message` is in
 the request's language whichever limit refused it — a route's own or the
 default one, which refuses before the route is reached. The limiter does
-not add `X-RateLimit-*` or `Retry-After` headers today; wait before retrying,
+not add `X-RateLimit-*` or `Retry-After` headers; wait before retrying,
 because a request retried inside the same window is refused again.
 
 `AI_USAGE_LIMIT_EXCEEDED` is a different 429: the request is not rate-limited,
@@ -880,7 +895,8 @@ FastAPI's validation envelope is a list, one entry per bad field:
 list), `msg` is the translated sentence where the catalogue carries one, and
 `lang` and `code` are added to an entry whose refusal came from a validator
 (`ServiceRejectionError`). The frontend's `extractApiError` reads the `msg` of
-the first entry, prefixed with the last segment of its `loc`.
+the first entry, and prefixes it with the field's name where the caller gives
+one for the last segment of its `loc`.
 
 ## Where the code is written
 
