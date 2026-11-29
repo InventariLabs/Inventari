@@ -910,5 +910,57 @@
   "overproduction": {
     "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Les ingrédients restent ceux du plan, donc le coût unitaire sera bien plus bas que celui d’un vrai lot.",
     "confirm": "Oui, la production a donné cette quantité"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Dimensionner l’ordre par",
+      "output": "La sortie",
+      "ingredients": "Ce qui entre"
+    },
+    "wentIn": "Ce qui entre",
+    "wentInHint": "Part d’un lot de la formule. Indiquez ce que vous avez utilisé ; 0 pour ce que vous avez omis.",
+    "unitOf": "Unité de {{name}}",
+    "method": {
+      "label": "Estimer la sortie",
+      "weight": "Au poids",
+      "weightHint": "Poids total utilisé, multiplié par le rendement au poids d’un lot. Pour les conserves, soupes et sauces.",
+      "limiting": "D’après l’ingrédient limitant",
+      "limitingHint": "L’ingrédient le plus juste fixe le nombre de lots. Pour la pâtisserie et les pièces comptées."
+    },
+    "estimating": "Estimation…",
+    "incomplete": "Saisissez une quantité pour chaque ingrédient ; 0 pour un ingrédient omis.",
+    "requirement": "Indiquez ce qui entre pour estimer la sortie.",
+    "estimate": "Sortie estimée : {{qty}}",
+    "byWeight": "{{putIn}} utilisés ÷ {{batch}} par lot = {{batches}} × lot de {{yield}}",
+    "byLimiting": "{{name}} limite : {{batches}} × lot de {{yield}}",
+    "skipped": "Omis, donc non comptés : {{names}}",
+    "noWeight": "Rien n’indique le poids de {{names}} : impossible d’estimer au poids. Donnez au produit un poids par unité ou estimez d’après l’ingrédient limitant.",
+    "useLimiting": "Estimer d’après l’ingrédient limitant",
+    "badUnit": "L’unité saisie pour {{names}} ne peut pas être convertie dans celle de la formule.",
+    "fraction": "La quantité de {{names}} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort en pièces entières.",
+    "nothing": "Rien n’entre encore.",
+    "completeHint": "Laissez vide pour reprendre l’estimation. Ce que vous avez indiqué comme utilisé sort du stock, quel que soit le résultat.",
+    "finishHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre l’estimation.",
+    "quantityFixed": "La quantité est estimée à partir des ingrédients. Pour changer ce qui entre, planifiez un nouvel ordre.",
+    "plannedHint": "Ce que cet ordre prendra, tel que saisi. Rien n’est encore sorti du stock.",
+    "estimateSummary": "Estimé : {{qty}}",
+    "estimateSuffix": "estimé : {{qty}}",
+    "batchYield": "Rendement de cet ordre",
+    "perBatch": "{{qty}} par lot",
+    "recipeYield": "Formule : {{qty}} par lot",
+    "loss": "Perte",
+    "aboveYield": "Au-dessus du rendement de la formule",
+    "percent": "{{value}} %",
+    "lostMoney": "{{amount}} du coût de l’ordre est parti dans ce qui manque",
+    "gainedMoney": "Vaut {{amount}} au coût de l’ordre"
+  },
+  "yields": {
+    "title": "Ce qu’ont donné les derniers ordres",
+    "average": "En moyenne {{qty}} par lot · formule : {{current}}",
+    "adopt": "Reprendre la moyenne",
+    "wentIn": "Utilisé : {{ingredients}}",
+    "cameOut": "Obtenu : {{qty}}",
+    "confirmTitle": "Changer le rendement de la formule ?",
+    "confirmMessage": "Le rendement d’un lot passe de {{from}} à {{to}}, et la modification est inscrite dans le journal d’audit."
   }
 }

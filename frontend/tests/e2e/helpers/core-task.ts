@@ -56,12 +56,12 @@ const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
 };
 
 /**
- * Opens a location field with `name` on its list. The picker opens on the
- * first page of locations by name, which holds every location a person on a
- * clean database has; the shared test database holds more, so the name is
+ * Opens a picker field (a location, a partner) with `name` on its list. The
+ * picker opens on the first page by name, which holds every record a person on
+ * a clean database has; the shared test database holds more, so the name is
  * typed without counting it — the database's doing, not a step of the task.
  */
-export async function openLocationField(
+export async function openPickerField(
   field: Locator,
   name: string,
   steps: StepCounter,

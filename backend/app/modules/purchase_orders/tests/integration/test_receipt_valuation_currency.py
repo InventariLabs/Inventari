@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.models.organization import Organization
 from app.models.stock_valuation_layer import StockValuationLayer
+from app.modules.warehouse.tests.integration._documents import complete_document
 
 
 def _receive(
@@ -67,12 +68,7 @@ def _receive(
     assert receipt.status_code == status.HTTP_201_CREATED, receipt.text
     doc_id = cast(str, receipt.json()['id'])
 
-    completed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

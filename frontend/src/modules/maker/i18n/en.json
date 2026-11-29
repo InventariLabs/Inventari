@@ -905,5 +905,57 @@
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. The ingredients stay as planned, so the cost per unit will come out much lower than a real batch.",
     "confirm": "Yes, this run made that much"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Size the run by",
+      "output": "The output",
+      "ingredients": "What goes in"
+    },
+    "wentIn": "What goes in",
+    "wentInHint": "Starts at one batch of the BOM. Change what you used; enter 0 for what you left out.",
+    "unitOf": "Unit of {{name}}",
+    "method": {
+      "label": "Estimate the output",
+      "weight": "By weight",
+      "weightHint": "Total weight put in, times what a batch gives by weight. Suits preserves, soups and sauces.",
+      "limiting": "By the limiting ingredient",
+      "limitingHint": "The ingredient there is least of sets the number of batches. Suits baking and counted pieces."
+    },
+    "estimating": "Estimating…",
+    "incomplete": "Enter a quantity for every ingredient; 0 for one you left out.",
+    "requirement": "Say what goes in, so the output can be estimated.",
+    "estimate": "Estimated output: {{qty}}",
+    "byWeight": "{{putIn}} put in ÷ {{batch}} per batch = {{batches}} × the batch of {{yield}}",
+    "byLimiting": "{{name}} limits it: {{batches}} × the batch of {{yield}}",
+    "skipped": "Left out, so not counted: {{names}}",
+    "noWeight": "Nothing says what {{names}} weighs, so the output cannot be estimated by weight. Give the product a weight per unit, or estimate by the limiting ingredient.",
+    "useLimiting": "Estimate by the limiting ingredient",
+    "badUnit": "The unit entered for {{names}} cannot be converted to the unit of the BOM.",
+    "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
+    "nothing": "Nothing is put in yet.",
+    "completeHint": "Leave empty to use the estimate. What you entered as put in is taken from stock, whatever came out.",
+    "finishHint": "Portions already added count. Leave empty to use the estimate.",
+    "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new run.",
+    "plannedHint": "What this run will take, as entered. Nothing has left stock yet.",
+    "estimateSummary": "Estimated: {{qty}}",
+    "estimateSuffix": "estimated: {{qty}}",
+    "batchYield": "Yield of this run",
+    "perBatch": "{{qty}} per batch",
+    "recipeYield": "BOM: {{qty}} per batch",
+    "loss": "Loss",
+    "aboveYield": "Above the BOM yield",
+    "percent": "{{value}}%",
+    "lostMoney": "{{amount}} of the run’s cost went into what is missing",
+    "gainedMoney": "Worth {{amount}} at the run’s cost"
+  },
+  "yields": {
+    "title": "What recent runs gave",
+    "average": "On average {{qty}} per batch · BOM: {{current}}",
+    "adopt": "Use the average",
+    "wentIn": "Went in: {{ingredients}}",
+    "cameOut": "Came out: {{qty}}",
+    "confirmTitle": "Change the yield of the BOM?",
+    "confirmMessage": "The yield of one batch changes from {{from}} to {{to}}, and the change is recorded in the audit log."
   }
 }

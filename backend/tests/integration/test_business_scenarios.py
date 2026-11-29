@@ -25,6 +25,11 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
 
@@ -190,30 +195,19 @@ def _create_partner(client, headers, name='Supplier Co', ptype='SUPPLIER'):
 def _create_and_complete_receipt(client, headers, loc_id, lines, partner_id=None):
     if partner_id is None:
         partner_id = _create_partner(client, headers)
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    doc = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': partner_id,
             'target_location_id': str(loc_id),
             'lines': lines,
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    doc_id = resp.json()['id']
-
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK
-
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert resp.status_code == status.HTTP_200_OK
+    doc_id = doc['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

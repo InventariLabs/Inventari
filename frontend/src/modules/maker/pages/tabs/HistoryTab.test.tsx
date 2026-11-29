@@ -99,6 +99,28 @@ describe("HistoryTab", () => {
     );
   });
 
+  it("calls the figure beside a run from ingredients its estimate", () => {
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "5",
+        planned_is_estimate: true,
+        actual_qty: "4",
+        output_uom_symbol: "kg",
+        unit_cost_snapshot: "2",
+        result_per_unit: null,
+        total_cost: "10",
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    expect(screen.getByText(/estimated: 5/)).toBeInTheDocument();
+    expect(screen.queryByText(/planned: 5/)).not.toBeInTheDocument();
+  });
+
   it("dates a run by the day the Runs list gives it, in the table and the cards", () => {
     // Recorded on 5 Jan as made on 2 Jan:
     // the day the run was made, not the day it was recorded.

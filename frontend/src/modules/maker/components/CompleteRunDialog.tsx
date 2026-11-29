@@ -82,10 +82,12 @@ export function CompleteRunDialog({
             data-testid="maker-complete-actual-qty-input"
           />
           <p className="text-xs text-on-muted">
-            {t("detail.completeConfirm.actualQtyHint", {
-              defaultValue:
-                "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients are consumed as planned regardless of the actual quantity.",
-            })}
+            {order.from_ingredients
+              ? t("fromIngredients.completeHint")
+              : t("detail.completeConfirm.actualQtyHint", {
+                  defaultValue:
+                    "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients are consumed as planned regardless of the actual quantity.",
+                })}
           </p>
           {overproduction.notice}
         </div>

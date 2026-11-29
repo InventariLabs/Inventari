@@ -285,6 +285,7 @@ class TestE2DamagedReturnTriggersMaintenance:
     can be added and are reflected in dashboard.
     """
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_damaged_checkin_sets_maintenance(
         self,
         client: TestClient,
@@ -454,6 +455,7 @@ class TestE4WarrantyAlertsAndDashboard:
     warranty alerts correctly filter items expiring within the specified window.
     """
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_warranty_alerts_and_dashboard(
         self,
         client: TestClient,
@@ -643,6 +645,7 @@ class TestE6AttestationCampaignLaunchConfirmComplete:
     with token-based public access and idempotent confirm.
     """
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_campaign_lifecycle(
         self,
         client: TestClient,
@@ -752,6 +755,7 @@ class TestE7AttestationCampaignDisputePath:
     a dispute_type and reason, and that stats correctly reflect disputed status.
     """
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_campaign_dispute_path(
         self,
         client: TestClient,

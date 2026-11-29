@@ -207,6 +207,7 @@ class TestItemsList:
         assert response.status_code == status.HTTP_200_OK
         assert [item['id'] for item in response.json()['items']] == [str(test_item.id)]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_items_filter_by_expiring(self, client, auth_headers, test_item):
         """Tests filtering expiring items."""
         # Create item expiring within 7 days
@@ -408,6 +409,7 @@ class TestItemsList:
 class TestItemsCreate:
     """Tests for item creation endpoint."""
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_create_item_success(
         self, client, auth_headers, test_storage_location, test_category
     ):
@@ -833,6 +835,7 @@ class TestItemUpdate:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_update_item_with_decimal_and_date(self, client, auth_headers, test_item):
         """Tests updating item with Decimal and Date fields (JSON bug reproduction)."""
         response = client.put(
@@ -1279,6 +1282,7 @@ class TestItemsArchived:
         assert data['items'] == []
         assert data['total'] == 0
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_with_data(
         self,
         client,
@@ -1315,6 +1319,7 @@ class TestItemsArchived:
         assert len(items) >= 1
         assert any(item_data['name'] == 'Archived product' for item_data in items)
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_finds_item_beyond_first_page(
         self,
         client,
@@ -1366,6 +1371,7 @@ class TestItemsArchived:
         assert data['total'] == 1
         assert [i['name'] for i in data['items']] == ['Projector Tripod']
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_matches_barcode(
         self,
         client,
@@ -1403,6 +1409,7 @@ class TestItemsArchived:
         assert data['total'] == 1
         assert data['items'][0]['name'] == 'Projector Tripod'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_scoped_to_organization(
         self,
         client,
@@ -1451,6 +1458,7 @@ class TestItemsArchived:
         assert data['total'] == 0
         assert data['items'] == []
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_without_search_keeps_full_listing(
         self,
         client,

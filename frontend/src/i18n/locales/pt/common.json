@@ -455,6 +455,7 @@
         "encryption": "Criptografia",
         "ends_at": "Fim",
         "equipment_status": "Status",
+        "estimate_method": "Estimar a produção",
         "event_types": "Eventos assinados",
         "expected_return_at": "Devolução prevista",
         "expires_at": "Data de validade",
@@ -839,6 +840,8 @@
         "approval_requested": "Solicitada",
         "approval_approved": "Aprovada",
         "approval_rejected": "Rejeitada",
+        "estimate_method_LIMITING": "Pelo ingrediente limitante",
+        "estimate_method_WEIGHT": "Por peso",
         "DISPUTED": "Relatou um problema",
         "FIRST_ACCOUNT": "Primeira conta da instalação"
       },

@@ -16,12 +16,12 @@ helper that calls them. Three rules keep the copies out:
   the subject.
 * ``h-fixture`` -- a fixture named ``h`` anywhere but ``backend/conftest.py``,
   which hands every suite the same ``ModuleTestHelper``.
-* ``document-request`` -- a helper or fixture in the warehouse tests that
-  creates, confirms or completes a document by calling the endpoint itself.
-  Use ``create_document``, ``confirm_document``, ``complete_document``,
-  ``ask_to_confirm``, ``ask_to_complete`` or ``run_document`` from the suite's
-  ``_documents`` module. A test that is
-  about one of those endpoints sends its own request.
+* ``document-request`` -- a helper or fixture in any backend test that
+  creates, confirms or completes a warehouse document by calling the endpoint
+  itself. Use ``create_document``, ``confirm_document``,
+  ``complete_document``, ``ask_to_confirm``, ``ask_to_complete`` or
+  ``run_document`` from the warehouse suite's ``_documents`` module. A test
+  that is about one of those endpoints sends its own request.
 
 A helper is any function whose name does not start with ``test``; a helper
 nested inside a test counts as a helper. Tracked files only.
@@ -47,7 +47,6 @@ _BACKEND_TEST = re.compile(
     r'^backend/(?:tests/.+|app/(?:.+/)?tests/.+|app/(?:.+/)?test_[^/]+|conftest)\.py$'
 )
 _ROOT_CONFTEST = 'backend/conftest.py'
-_WAREHOUSE_TESTS = 'backend/app/modules/warehouse/tests/'
 _DOCUMENTS_HELPER = 'backend/app/modules/warehouse/tests/integration/_documents.py'
 _COLLECTION = '/api/v1/warehouse/documents'
 _AUTH_NAMES = frozenset({'_auth', '_headers', '_auth_headers'})
@@ -196,7 +195,7 @@ def scan(path: str, text: str) -> list[Copy]:
         if isinstance(node, _FUNCS) and node.name in _AUTH_NAMES:
             copies.append(Copy(path, node.lineno, 'auth-header', node.name))
     module_names = _assignments(tree.body)
-    in_warehouse = path.startswith(_WAREHOUSE_TESTS) and path != _DOCUMENTS_HELPER
+    sends_documents = path != _DOCUMENTS_HELPER
     for func in ast.walk(tree):
         if not isinstance(func, _FUNCS) or not _is_helper(func):
             continue
@@ -206,7 +205,7 @@ def scan(path: str, text: str) -> list[Copy]:
         if func.name not in _AUTH_NAMES and any(_builds_bearer(n) for n in own):
             copies.append(Copy(path, func.lineno, 'auth-header', func.name))
         names = {**module_names, **_assignments(own)}
-        if in_warehouse and any(_document_request(n, names) for n in own):
+        if sends_documents and any(_document_request(n, names) for n in own):
             copies.append(Copy(path, func.lineno, 'document-request', func.name))
     return sorted(copies)
 
@@ -217,11 +216,12 @@ _ADVICE = {
     'h-fixture': 'the root conftest already provides h',
     'document-request': 'send it through create_document, confirm_document, '
     'complete_document, ask_to_confirm, ask_to_complete or run_document from '
-    "the suite's _documents module",
+    "the warehouse suite's _documents module",
 }
 
 
-def _tracked_tests() -> dict[str, str]:
+def tracked_tests() -> dict[str, str]:
+    """Every tracked backend test file, conftest files included, by path."""
     listed = subprocess.run(
         ['git', 'ls-files', '-z', 'backend'],
         cwd=_ROOT,
@@ -238,7 +238,7 @@ def _tracked_tests() -> dict[str, str]:
 
 def main() -> int:
     copies = [
-        copy for path, text in _tracked_tests().items() for copy in scan(path, text)
+        copy for path, text in tracked_tests().items() for copy in scan(path, text)
     ]
     for copy in copies:
         print(

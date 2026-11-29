@@ -171,6 +171,7 @@ class TestInvitationRole:
         assert first.json()['invited_email'] == 'anna@example.com'
         assert second.json()['invited_email'] == 'tomasz@example.com'
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_an_invitation_lives_a_week(
         self, real_async_client, async_test_household, admin
     ):
@@ -477,6 +478,7 @@ class TestInvitationResend:
             sent_box.clear()
         return listed.json()['items'][0]
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_resending_extends_the_deadline_and_keeps_the_code(
         self,
         real_async_client,
@@ -725,6 +727,7 @@ class TestInvitationRevoke:
         )
         assert after.json()['items'] == []
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_another_organizations_invitation_is_not_found(
         self, real_async_client, real_async_db_session, async_test_household, admin
     ):
@@ -847,6 +850,7 @@ class TestInvitationList:
         assert after.json()['items'][0]['used_by_user_id'] == str(outsider.id)
         assert after.json()['items'][0]['used_at'] is not None
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_long_dead_invitations_stop_piling_up(
         self, real_async_client, real_async_db_session, async_test_household, admin
     ):

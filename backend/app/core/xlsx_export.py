@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import math
+import re
 import tempfile
 from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime
@@ -32,6 +33,23 @@ MAX_ROWS_PER_SHEET = 1_000_000
 
 #: How much of the finished workbook one read of the response takes.
 _STREAM_CHUNK = 64 * 1024
+
+#: What a workbook's XML has no place for: the control characters other than
+#: tab, line feed and carriage return, and U+FFFE and U+FFFF. openpyxl raises
+#: on the former and writes the latter into a file nothing can open.
+_UNWRITABLE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+
+
+def _writable(value: Any) -> Any:
+    """*value* without the characters of its text that no cell can hold."""
+    return _UNWRITABLE.sub('', value) if isinstance(value, str) else value
+
+
+def _writable_table(table: pd.DataFrame) -> pd.DataFrame:
+    """*table* with :func:`_writable` applied to its cells and its header."""
+    # A regex replacement touches only text and leaves each column its type.
+    cells = table.replace(_UNWRITABLE, '', regex=True)
+    return cells.rename(columns=_writable)
 
 
 def _as_written(number: float) -> str:
@@ -76,13 +94,15 @@ def to_xlsx_response(
     """
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name=sheet_name)
+        _writable_table(df).to_excel(writer, index=False, sheet_name=sheet_name)
         # Every text column here came from a user at some point; openpyxl
         # would type a leading '=' as a formula.
         defuse_worksheet(writer.sheets[sheet_name])
         _write_numbers_as_written(writer.sheets[sheet_name])
         if readme is not None:
-            readme.to_excel(writer, index=False, sheet_name=readme_sheet)
+            _writable_table(readme).to_excel(
+                writer, index=False, sheet_name=readme_sheet
+            )
             defuse_worksheet(writer.sheets[readme_sheet])
 
     output.seek(0)
@@ -97,9 +117,10 @@ def to_xlsx_response(
 def _defused(sheet: Any, value: Any) -> Any:
     """The cell for *value*, typed as text when a spreadsheet would run it.
 
-    A float is written as :func:`_as_written` spells it, as the table
-    export writes it.
+    Text loses what no cell can hold (:func:`_writable`), and a float is
+    written as :func:`_as_written` spells it, as the table export writes both.
     """
+    value = _writable(value)
     if isinstance(value, float) and math.isfinite(value):
         number = WriteOnlyCell(sheet, value=_as_written(value))
         number.data_type = 'n'
@@ -177,7 +198,7 @@ def write_rows_xlsx(
     :data:`MAX_ROWS_PER_SHEET` continues on the next, named
     ``<sheet_name> 2``, ``<sheet_name> 3`` and so on, each with the header.
 
-    Cells are defused the way :func:`to_xlsx_response` defuses them.
+    Cells are cleaned and defused the way :func:`to_xlsx_response` does it.
     """
     workbook = Workbook(write_only=True)
     sheets = 0

@@ -905,5 +905,57 @@
       "planned_other": "{{count}} produções planejadas",
       "failed": "Não foi possível planejar as produções."
     }
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Dimensionar a ordem por",
+      "output": "A produção",
+      "ingredients": "O que entra"
+    },
+    "wentIn": "O que entra",
+    "wentInHint": "Começa com um lote da lista de materiais. Altere para o que foi usado; digite 0 no que ficou de fora.",
+    "unitOf": "Unidade de {{name}}",
+    "method": {
+      "label": "Estimar a produção",
+      "weight": "Por peso",
+      "weightHint": "Peso total usado vezes o rendimento em peso de um lote. Para conservas, sopas e molhos.",
+      "limiting": "Pelo ingrediente limitante",
+      "limitingHint": "O ingrediente mais escasso define o número de lotes. Para confeitaria e peças contadas."
+    },
+    "estimating": "Estimando…",
+    "incomplete": "Informe uma quantidade para cada ingrediente; 0 no que ficou de fora.",
+    "requirement": "Informe o que entra para estimar a produção.",
+    "estimate": "Produção estimada: {{qty}}",
+    "byWeight": "{{putIn}} usados ÷ {{batch}} por lote = {{batches}} × lote de {{yield}}",
+    "byLimiting": "{{name}} limita: {{batches}} × lote de {{yield}}",
+    "skipped": "Ficaram de fora e não contam: {{names}}",
+    "noWeight": "Nada indica quanto pesa {{names}}, então não é possível estimar por peso. Dê ao produto um peso por unidade ou estime pelo ingrediente limitante.",
+    "useLimiting": "Estimar pelo ingrediente limitante",
+    "badUnit": "A unidade informada para {{names}} não pode ser convertida na da lista de materiais.",
+    "fraction": "A quantidade de {{names}} é mais fina do que a unidade de estoque permite: o que é contado em peças inteiras sai em peças inteiras.",
+    "nothing": "Nada entra ainda.",
+    "completeHint": "Deixe vazio para usar a estimativa. Sai do estoque o que foi informado como usado, seja qual for o resultado.",
+    "finishHint": "As partes já adicionadas contam. Deixe vazio para usar a estimativa.",
+    "quantityFixed": "A quantidade é estimada a partir dos ingredientes. Para mudar o que entra, planeje uma nova ordem.",
+    "plannedHint": "O que esta ordem vai consumir, conforme informado. Nada saiu do estoque ainda.",
+    "estimateSummary": "Estimado: {{qty}}",
+    "estimateSuffix": "estimado: {{qty}}",
+    "batchYield": "Rendimento desta ordem",
+    "perBatch": "{{qty}} por lote",
+    "recipeYield": "Lista: {{qty}} por lote",
+    "loss": "Perda",
+    "aboveYield": "Acima do rendimento da lista",
+    "percent": "{{value}}%",
+    "lostMoney": "{{amount}} do custo da ordem foi para o que falta",
+    "gainedMoney": "Vale {{amount}} ao custo da ordem"
+  },
+  "yields": {
+    "title": "O que as últimas ordens renderam",
+    "average": "Em média {{qty}} por lote · lista de materiais: {{current}}",
+    "adopt": "Usar a média",
+    "wentIn": "Entrou: {{ingredients}}",
+    "cameOut": "Saiu: {{qty}}",
+    "confirmTitle": "Mudar o rendimento da lista de materiais?",
+    "confirmMessage": "O rendimento de um lote passa de {{from}} para {{to}}, e a alteração fica registrada no registro de auditoria."
   }
 }

@@ -150,6 +150,7 @@ class TestTheAccessWritesAreRecorded:
         assert entries[0]['snapshot']['name'] == joiner.email
         assert entries[0]['user_email'] == joiner.email
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_switching_organizations_journals_both_memberships(
         self,
         real_async_client,

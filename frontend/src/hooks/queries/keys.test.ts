@@ -692,12 +692,13 @@ describe("queryKeys factory", () => {
       );
     });
 
-    it("a breakdown is keyed by template, quantity and recipe, with no recipe written as null", () => {
+    it("a breakdown is keyed by template, quantity, recipe and draft, with an absent one written as null", () => {
       expect(queryKeys.maker.breakdown("t1", "2")).toEqual([
         "maker",
         "breakdown",
         "t1",
         "2",
+        null,
         null,
       ]);
       expect(queryKeys.maker.breakdown("t1", "2", null)).toEqual(
@@ -709,7 +710,12 @@ describe("queryKeys factory", () => {
         "t1",
         "2",
         "r1",
+        null,
       ]);
+      // A run from ingredients takes its own, whatever its size and recipe.
+      expect(queryKeys.maker.breakdown("t1", "2", "r1", "o1")).not.toEqual(
+        queryKeys.maker.breakdown("t1", "2", "r1"),
+      );
       expect(queryKeys.maker.breakdown("t1", "3")).not.toEqual(
         queryKeys.maker.breakdown("t1", "2"),
       );

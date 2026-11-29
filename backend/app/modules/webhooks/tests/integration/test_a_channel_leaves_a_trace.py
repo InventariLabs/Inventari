@@ -317,6 +317,7 @@ class TestTheChannelLeavesATrace:
             ).all()
             assert len(entries) == 1
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_passing_test_ping_keeps_the_count_that_tripped_the_breaker(
         self,
         async_engine_fixture: Any,
@@ -362,6 +363,7 @@ class TestTheChannelLeavesATrace:
             assert endpoint.auto_disabled_at is not None
             assert endpoint.last_status_code == 200
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_restoring_a_cut_off_channel_names_the_person(
         self,
         client: TestClient,

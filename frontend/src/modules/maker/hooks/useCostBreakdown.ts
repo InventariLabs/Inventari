@@ -13,13 +13,14 @@ export function useCostBreakdown(
   templateId: string | undefined,
   qty: string,
   recipeId?: string | null,
+  orderId?: string,
 ) {
   return useQuery({
     queryKey: templateId
-      ? queryKeys.maker.breakdown(templateId, qty, recipeId)
+      ? queryKeys.maker.breakdown(templateId, qty, recipeId, orderId)
       : queryKeys.maker.breakdownNoop,
     queryFn: () =>
-      breakdownApi.forTemplate(templateId as string, qty, recipeId),
+      breakdownApi.forTemplate(templateId as string, qty, recipeId, orderId),
     enabled: !!templateId && Number(qty) > 0,
   });
 }

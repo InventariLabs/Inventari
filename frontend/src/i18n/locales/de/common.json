@@ -455,6 +455,7 @@
         "encryption": "Verschlüsselung",
         "ends_at": "Ende",
         "equipment_status": "Status",
+        "estimate_method": "Ausbringung schätzen",
         "event_types": "Abonnierte Ereignisse",
         "expected_return_at": "Erwartete Rückgabe",
         "expires_at": "Ablaufdatum",
@@ -840,7 +841,9 @@
         "QUALITY_HOLD": "Qualitätssperre",
         "approval_requested": "Angefordert",
         "approval_approved": "Genehmigt",
-        "approval_rejected": "Abgelehnt"
+        "approval_rejected": "Abgelehnt",
+        "estimate_method_LIMITING": "Nach der knappsten Zutat",
+        "estimate_method_WEIGHT": "Nach Gewicht"
       },
       "reactivatedAfterBreaker": "Nach der Abschaltung durch den Schutzschalter wieder aktiviert",
       "removedCollections": "Entfernte Unterkollektionen: {{names}}",

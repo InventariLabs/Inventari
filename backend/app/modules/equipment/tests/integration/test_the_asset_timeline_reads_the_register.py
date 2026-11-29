@@ -256,6 +256,7 @@ class TestAssetTimeline:
         assert out['holder_kind'] == 'location'
         assert out['holder_email'] is None
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_repair_keeps_its_cost_on_the_timeline(
         self,
         real_async_client: AsyncClient,
@@ -603,6 +604,7 @@ class TestTheRegisterNeverWritesTheSentinel:
         assert changes, 'retirement wrote no STATUS_CHANGED row'
         assert changes[-1] == {'old_status': None, 'new_status': 'RETIRED'}
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_maintenance_log_leaves_missing_status_unchanged(
         self,
         real_async_client: AsyncClient,

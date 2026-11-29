@@ -1,11 +1,21 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+
+/**
+ * The list shows one page by name, and the stack may hold any number of
+ * partners that sort before this file's: a partner is looked up by its name.
+ */
+async function searchFor(page: Page, name: string) {
+  await page.getByPlaceholder(/^Search by name/).fill(name);
+}
 
 test.describe("Partners — CRUD flow", () => {
   let api: ApiHelper;
   let token: string;
   let seedPartnerId: string;
+  const seedName = `E2E-Partner-Seed-${crypto.randomUUID()}`;
 
   test.beforeAll(async ({ playwright, baseURL }) => {
     const requestContext = await playwright.request.newContext({ baseURL });
@@ -19,7 +29,7 @@ test.describe("Partners — CRUD flow", () => {
     // two workers at once, that would take the other worker's seed out from under
     // its list, and the suppliers other specs had just made.
     const partner = await api.createPartner(token, {
-      name: `E2E-Partner-Seed-${crypto.randomUUID()}`,
+      name: seedName,
       type: "supplier",
       email: "e2e-seed@example.com",
     });
@@ -52,7 +62,8 @@ test.describe("Partners — CRUD flow", () => {
     page,
     authenticatedPage,
   }) => {
-    await expect(page.getByText(/E2E-Partner-Seed/i).first()).toBeVisible({
+    await searchFor(page, seedName);
+    await expect(page.getByText(seedName).first()).toBeVisible({
       timeout: 15000,
     });
   });
@@ -63,8 +74,10 @@ test.describe("Partners — CRUD flow", () => {
     await page
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
-    const partnerEntries = page.getByText(/E2E-Partner-Seed/i).first();
-    await expect(partnerEntries).toBeVisible({ timeout: 15000 });
+    await searchFor(page, seedName);
+    await expect(page.getByText(seedName).first()).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test("deactivates a partner", async ({ page, authenticatedPage }) => {
@@ -81,6 +94,7 @@ test.describe("Partners — CRUD flow", () => {
       .catch(() => {});
 
     try {
+      await searchFor(page, delName);
       await expect(page.getByText(delName).first()).toBeVisible({
         timeout: 10000,
       });
