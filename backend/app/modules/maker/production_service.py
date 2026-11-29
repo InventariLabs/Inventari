@@ -2317,9 +2317,10 @@ async def update_order(
     )
     if data.planned_qty is not None:
         order.planned_qty = data.planned_qty
-    if data.production_date is not None:
+    # A field left out stays as it is; one sent as null is cleared.
+    if 'production_date' in data.model_fields_set:
         order.production_date = data.production_date
-    if data.notes is not None:
+    if 'notes' in data.model_fields_set:
         order.notes = data.notes
     # The flag answers "was this run ever satisfiable?" — a changed planned
     # quantity changes the answer, so it is recomputed with the new one.

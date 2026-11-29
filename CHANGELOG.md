@@ -141,6 +141,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Clearing the notes or the planned date of a draft production order now
+  removes them. A recipe ingredient with an amount of ten million or more is
+  refused with a message naming the largest amount instead of an internal
+  error. The shopping list note from a meal plan states a fraction in stock as
+  it is, where 0.75 was written as 0, and a database error while registering
+  the document of a finished picking leaves the picking finished.
 - The receive screen takes a price, a VAT rate and a count typed with a
   decimal comma in a language that writes one, where the receipt used to be
   refused. A value of a line the server still refuses is now said under its

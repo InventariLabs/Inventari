@@ -45,19 +45,22 @@ def _shelve(
     location: StorageLocation,
     *,
     name: str,
-    cans: int = 7,
+    cans: int | Decimal = 7,
     weight_value: Decimal | None = Decimal('400'),
     reserved: int = 0,
     expiry_date: date | None = None,
+    unit: str = 'pcs',
 ) -> ProductTemplate:
-    pcs = db.execute(text("SELECT id FROM uoms WHERE symbol = 'pcs'")).fetchone()
+    kept_in = db.execute(
+        text('SELECT id FROM uoms WHERE symbol = :unit'), {'unit': unit}
+    ).fetchone()
     grams = db.execute(text("SELECT id FROM uoms WHERE symbol = 'g'")).fetchone()
-    assert pcs is not None and grams is not None
+    assert kept_in is not None and grams is not None
     template = ProductTemplate(
         id=uuid.uuid4(),
         organization_id=user.organization_id,
         name=name,
-        uom_id=pcs[0],
+        uom_id=kept_in[0],
         weight_value=weight_value,
         weight_uom_id=grams[0] if weight_value is not None else None,
     )
@@ -499,6 +502,39 @@ class TestShoppingListDeductsWhatIsOnTheShelf:
         }
         assert stored['check_stock']['required_uom_id'] is not None
         assert stored['matched_by_name'] == 'Ciecierzyca w puszce'
+
+    def test_the_structured_note_keeps_the_fraction_on_hand(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        _shelve(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            name='Ciecierzyca w puszce',
+            cans=Decimal('0.75'),
+            # A volume, which no weight in the recipe can be set against.
+            unit='l',
+            weight_value=None,
+        )
+        plan_id = _plan_with(
+            client, auth_headers, db_session, ingredient_names=['Ciecierzyca z puszki']
+        )
+
+        result = _generate(client, auth_headers, plan_id)
+
+        list_r = client.get(
+            f'/api/v1/shopping-lists/{result["shopping_list_id"]}',
+            headers=auth_headers,
+        )
+        stored = list_r.json()['items'][0]['note_data']
+        assert stored['check_stock']['available_qty'] == 0.75
 
     def test_two_wordings_of_the_same_goods_buy_it_once(
         self,
