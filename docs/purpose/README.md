@@ -19,10 +19,11 @@ a module's screens or flows. Written by whoever owns the module.
 | A module | `docs/purpose/<module>.md` | `backend/app/modules/<module>/` |
 | A Core area | `docs/purpose/core-<area>.md` | `frontend/src/modules/<area>/` |
 
-Every backend module (15 under `backend/app/modules/`) has a card. The Core areas that have one
-are announcements, inventory, launcher, onboarding, partners, settings and spaces. The one
-directory under `frontend/src/modules/` without a card is `shared`: it holds shared components and
-hooks, not a screen or a workflow of its own (see `docs/FOCUS_MODE.md`).
+Every backend module under `backend/app/modules/` has a card, and `make lint` fails on one
+without. The Core areas that have a card are announcements, inventory, launcher, onboarding,
+partners, settings and spaces. The one directory under `frontend/src/modules/` without a card is
+`shared`: it holds shared components and hooks, not a screen or a workflow of its own (see
+`docs/FOCUS_MODE.md`).
 
 ## The shape
 

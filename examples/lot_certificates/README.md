@@ -39,7 +39,7 @@ and a pick through the browser and uninstalls the module again. Select a
 disposable test stack before running it, for example:
 
 ```bash
-./scripts/dev2 docker compose up -d --build
+./scripts/dev2 docker compose up -d --build --wait --wait-timeout 300
 ./scripts/dev2 make db-seed
 ./scripts/dev2 make create-admin email=admin@example.com password=Admin123 name=Administrator ALLOW_WEAK_PASSWORD=--allow-weak-password
 VITE_API_URL=http://127.0.0.1:5273 ./scripts/dev2 make e2e-example-module
