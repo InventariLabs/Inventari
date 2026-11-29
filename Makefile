@@ -836,9 +836,9 @@ db-shell: ## Run interactive PostgreSQL shell
 print-dev-admin: ## Print the development admin credentials (email then password)
 	@echo "$(DEV_ADMIN_EMAIL) $(DEV_ADMIN_PASSWORD)"
 
-create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [ALLOW_WEAK_PASSWORD=--allow-weak-password])
+create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [name="Full Name"] [ALLOW_WEAK_PASSWORD=--allow-weak-password])
 	@echo "$(BLUE)[INFO]$(NC) Creating admin user..."
-	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" --name "$(name)" $(ALLOW_WEAK_PASSWORD)
+	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" $(if $(name),--name "$(name)") $(ALLOW_WEAK_PASSWORD)
 
 # A one-off container of its own, not `exec` into the running backend: the
 # import holds about 1 GB for the whole run, and in the backend's container an
