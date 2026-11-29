@@ -83,7 +83,11 @@ class TestAnUnknownCategoryRefusesTheRow:
         assert result['imported'] == 0
         assert result['failed'] == 1
         assert result['errors'] == [
-            {'row': 1, 'error': 'Column "Category": category "Spices" not found'}
+            {
+                'row': 1,
+                'error': 'Column "Category": category "Spices" not found',
+                'code': 'IMPORT_COLUMN_CATEGORY_NOT_FOUND',
+            }
         ]
         # Nothing was written: the refusal must not leave behind the product
         # it was refusing to give a category.
@@ -161,7 +165,11 @@ class TestAnUnreadableDateRefusesTheRow:
         assert result['imported'] == 0
         assert result['failed'] == 1
         assert result['errors'] == [
-            {'row': 1, 'error': 'Column "Expiry": "31.02.2027" is not a date'}
+            {
+                'row': 1,
+                'error': 'Column "Expiry": "31.02.2027" is not a date',
+                'code': 'IMPORT_DATE_INVALID',
+            }
         ]
         await _assert_not_saved(real_async_db_session, 'Oliwa')
 
@@ -214,6 +222,10 @@ class TestTheFreezeDateTravelsWithTheSheet:
         )
 
         assert result['errors'] == [
-            {'row': 1, 'error': 'Column "Freeze": "31.02.2026" is not a date'}
+            {
+                'row': 1,
+                'error': 'Column "Freeze": "31.02.2026" is not a date',
+                'code': 'IMPORT_DATE_INVALID',
+            }
         ]
         await _assert_not_saved(real_async_db_session, 'Soup')

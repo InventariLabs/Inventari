@@ -19,6 +19,7 @@ import pandas as pd
 import pytest
 
 from app.core.contracts import UserContextDTO
+from app.core.exceptions import catalogue_refusal
 from app.modules.equipment.import_service import execute_equipment_import
 
 
@@ -81,6 +82,17 @@ class TestImportRefusesWhatTheFormRefuses:
         assert result['failed'] == 1
         assert 'INSERT' not in result['errors'][0]['error']
         assert result['errors'][0]['error'] == 'An internal error occurred'
+
+    async def test_a_refusal_in_the_forms_envelope_keeps_its_code(
+        self, _stubs: Any
+    ) -> None:
+        _stubs.return_value = pd.DataFrame({'name': ['Laptop']})
+        with patch(
+            'app.core.public_api.core_api.items.create_async',
+            AsyncMock(side_effect=catalogue_refusal('import_line_name_missing')),
+        ):
+            result = await _run(_stubs.return_value, {'name': 'name'})
+        assert result['errors'][0]['code'] == 'IMPORT_LINE_NAME_MISSING'
 
     async def test_a_malformed_location_id_does_not_echo_the_parser(
         self, _stubs: Any
