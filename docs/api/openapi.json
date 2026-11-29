@@ -78089,6 +78089,28 @@
             ],
             "title": "Weight Value"
           },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
+          },
           "source": {
             "type": "string",
             "enum": [
