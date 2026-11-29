@@ -106,16 +106,25 @@ def _rows_over_tolerance(
 _RECORDS_PER_READ = 5000
 
 
-async def _records_on(
-    db: AsyncSession, organization_id: UUID, location_id: UUID
+async def records_on(
+    db: AsyncSession,
+    organization_id: UUID,
+    location_id: UUID,
+    *,
+    category_id: UUID | None = None,
 ) -> list[ItemDTO]:
-    """Every record standing on one place, however many: a page at a time."""
+    """Every record standing on one place, however many: a page at a time.
+
+    A count a schedule generates over one category asks for that
+    category's records alone.
+    """
     records: list[ItemDTO] = []
     while True:
         page = await core_api.items.list_async(
             db,
             organization_id,
             storage_location_id=location_id,
+            category_id=category_id,
             limit=_RECORDS_PER_READ,
             offset=len(records),
         )
@@ -146,7 +155,7 @@ async def _the_shelf_today(
     )
     standing: dict[UUID, ItemDTO] = {}
     for location_id in tree_ids:
-        for item in await _records_on(db, organization_id, location_id):
+        for item in await records_on(db, organization_id, location_id):
             standing[item.id] = item
     return standing
 
@@ -513,7 +522,7 @@ async def create_stock_take_from_storage(
 
     snapshot_entries: list[tuple[Any, str]] = []
     for location_id in tree_ids:
-        for item in await _records_on(db, org_id, location_id):
+        for item in await records_on(db, org_id, location_id):
             snapshot_entries.append((item, location_paths[location_id]))
 
     stock_take = StockTake(
