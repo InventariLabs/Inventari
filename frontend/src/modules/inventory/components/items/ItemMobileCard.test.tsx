@@ -423,6 +423,19 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
     expect(getByRole("button", { name: /undo/i })).toBeInTheDocument();
   });
 
+  it("keeps the Undo label on one line beside a long sentence", () => {
+    // jsdom lays nothing out, so the test reads the rule that does: the
+    // sentence may wrap, the button may neither shrink nor break its label.
+    const props = baseProps();
+    render(<ItemMobileCard item={makeItem()} {...props} />);
+
+    swipeAndAnswer("Thrown away");
+
+    const { getByRole } = renderToastBody();
+    const undo = getByRole("button", { name: /undo/i });
+    expect(undo).toHaveClass("shrink-0", "whitespace-nowrap");
+  });
+
   it("books nothing when Undo is pressed", () => {
     // Fake timers from the start: the Undo click has to land inside the same
     // window the booking is waiting on. (fireEvent, not userEvent — the

@@ -42,7 +42,10 @@ function scheduleUndoableExit(
   const toastId = toast.success(
     () => (
       <div className="flex items-center justify-between gap-4 w-full">
-        <span className="font-medium text-sm">{message}</span>
+        {/* The sentence wraps and the Undo label keeps its one line: at a
+            phone's width the longer message would otherwise squeeze the
+            button until "Undo" broke mid-word. */}
+        <span className="font-medium text-sm min-w-0">{message}</span>
         <Button
           onClick={() => {
             undone = true;
@@ -50,7 +53,7 @@ function scheduleUndoableExit(
           }}
           variant="ghost"
           size="sm"
-          className="font-semibold text-sm text-white bg-surface-card/10 hover:bg-surface-card/20"
+          className="shrink-0 whitespace-nowrap font-semibold text-sm text-white bg-surface-card/10 hover:bg-surface-card/20"
         >
           <Undo2 size={14} />
           {undoLabel}

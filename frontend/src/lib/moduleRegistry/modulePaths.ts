@@ -118,6 +118,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     paths: [
       "/inventory/stats",
       "/inventory/stats/analytics",
+      "/inventory/stats/waste",
       "/inventory/stats/reconciliation",
       "/settings/modules/stats",
     ],
