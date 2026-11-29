@@ -9,7 +9,7 @@ import {
 import { extractApiError } from "@/lib/errors";
 import {
   useDeleteItem,
-  useUpdateItemQuantity,
+  useAddItemQuantity,
 } from "@/modules/inventory/hooks/useItemMutations";
 import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
@@ -133,15 +133,14 @@ export function useItemsPageActions({
     [bulk, t, deleteItemMutation],
   );
 
-  const updateQuantityMutation = useUpdateItemQuantity();
+  const addQuantityMutation = useAddItemQuantity();
   /** The counterpart of "Remove 1 unit", offered beside it rather than one
    *  click deeper in the actions sheet. */
   const handleAddOne = useCallback(
     (id: string) => {
-      const item = items.find((i) => i.id === id);
-      if (!item) return;
-      updateQuantityMutation.mutate(
-        { itemId: id, quantity: (Number(item.quantity) || 0) + 1 },
+      if (!items.some((i) => i.id === id)) return;
+      addQuantityMutation.mutate(
+        { itemId: id, quantity: 1 },
         {
           onSuccess: (updated) =>
             toast.success(
@@ -157,7 +156,7 @@ export function useItemsPageActions({
         },
       );
     },
-    [items, updateQuantityMutation, t],
+    [items, addQuantityMutation, t],
   );
 
   // The params object is rebuilt every render; the page mounts this handler

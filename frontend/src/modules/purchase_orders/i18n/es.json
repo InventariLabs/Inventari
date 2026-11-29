@@ -347,5 +347,11 @@
   "grossSuffix": "bruto",
   "confirmOrderUnpriced": "Algunas líneas aún no tienen precio, así que el total no se conoce y el pedido pasa a aprobación. Hasta {{threshold}} no hace falta: añade primero los precios.",
   "confirmOrderDeadEndWaits": "Confirmar envía este pedido a la etapa «{{stage}}», donde espera hasta que se retire la solicitud o alguien pueda resolverla.",
-  "requestApprovalDeadEndWaits": "La solicitud envía el pedido {{number}} a la etapa «{{stage}}», donde espera hasta que se retire la solicitud o alguien pueda resolverla."
+  "requestApprovalDeadEndWaits": "La solicitud envía el pedido {{number}} a la etapa «{{stage}}», donde espera hasta que se retire la solicitud o alguien pueda resolverla.",
+  "partnerTab": {
+    "label": "Compras",
+    "emptyTitle": "Aún no hay pedidos de compra a este socio",
+    "emptyDescription": "Aquí aparecen los pedidos hechos a este socio.",
+    "showAll": "Todos los pedidos de compra"
+  }
 }

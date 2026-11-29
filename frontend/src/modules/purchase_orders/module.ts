@@ -1,6 +1,13 @@
 import { lazy } from "react";
-import { Receipt, FileText, Settings, Coins, RefreshCw } from "lucide-react";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import {
+  Receipt,
+  FileText,
+  Settings,
+  Coins,
+  RefreshCw,
+  ShoppingCart,
+} from "lucide-react";
+import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 
 const PurchaseOrdersPage = lazy(() => import("./pages/PurchaseOrdersPage"));
 const PurchaseOrderDetailPage = lazy(
@@ -13,6 +20,9 @@ const PurchaseOrdersTemplatesPage = lazy(
 const POSettingsPage = lazy(() => import("./pages/POSettingsPage"));
 const PricelistPage = lazy(() => import("./pages/PricelistPage"));
 const ReorderRulesPage = lazy(() => import("./pages/ReorderRulesPage"));
+const PartnerPurchaseOrdersTab = lazy(
+  () => import("./components/slots/PartnerPurchaseOrdersTab"),
+);
 
 moduleRegistry.register({
   name: "purchase_orders",
@@ -103,6 +113,21 @@ moduleRegistry.register({
     {
       path: "/purchase-orders/:id/linked-receipts",
       component: LinkedReceiptsPage,
+    },
+  ],
+  slots: [
+    {
+      slot: "partner_tab",
+      component: slotComponent(PartnerPurchaseOrdersTab),
+      priority: 20,
+      tab: {
+        key: "purchases",
+        label: "purchase_orders:partnerTab.label",
+        icon: ShoppingCart,
+        // Every status, drafts included, as the purchase-order list shows.
+        count: (partner) => partner.purchase_order_count,
+        permission: "purchase_orders:read",
+      },
     },
   ],
 });

@@ -107,7 +107,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/maker/bom",
     ],
   },
-  partners: { basePath: "/partners", paths: ["/partners"] },
+  partners: { basePath: "/partners", paths: ["/partners", "/partners/:id"] },
   // Modules whose only screen is a settings section: the section's address
   // is the path they own, so a switched-off module answers there with "this
   // module is off" and the way to the store, not with a plain 404.

@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 
 const PartnersPage = lazy(() => import("./pages/PartnersPage"));
+const PartnerPage = lazy(() => import("./pages/PartnerPage"));
 
 moduleRegistry.register({
   name: "partners",
@@ -14,7 +15,10 @@ moduleRegistry.register({
     category: "business",
     order: 80,
   },
-  routes: [{ path: "/partners", component: PartnersPage }],
+  routes: [
+    { path: "/partners", component: PartnersPage },
+    { path: "/partners/:id", component: PartnerPage },
+  ],
   moduleNav: {
     basePath: "/partners",
     items: [

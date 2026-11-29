@@ -5,7 +5,7 @@ Follows the approvals_api pattern: module owns its API, other modules import dir
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -22,16 +22,18 @@ from app.core.contracts import (
 )
 from app.core.logging import get_logger
 
+from ._module_documents import DocumentChangeRefusedError
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
 
 if TYPE_CHECKING:
     from .document_filters import DocumentFilterProvider
     from .document_numbering_service import HighestInUse
+    from .line_remainder_owners import LineClaim
     from .models import Document
     from .pick_order_strategies import PickOrderStrategy
     from .pre_post_checks import PrePostCheck, WithdrawalListener
     from .putaway_criteria import PutawayCriterion
-    from .schemas import DocumentCreate
+    from .schemas import DocumentCreate, DocumentLineCreate
     from .work_item_providers import WorkItemProvider
 
 logger = get_logger(__name__)
@@ -194,18 +196,116 @@ class WarehouseAPI:
         user_id: UUID,
         *,
         currency: str | None = None,
+        module: str | None = None,
     ) -> Document:
         """Create and confirm a document from an async caller.
 
         Pass ``currency`` when the document is derived from something already
         priced — the amounts travel unconverted, so the sign in front of them
         has to travel too.
+
+        Pass ``module`` — your module's name — to own the document: it is
+        recorded on the document, and only your module may later change its
+        lines (``change_document_lines_async``) or cancel it
+        (``cancel_document_async``). A document created without it is a
+        person's to change, through the screens.
         """
         from .document_workflow_service import confirm_document, create_document
 
-        doc = await create_document(db, org_id, data, user_id, currency=currency)
+        doc = await create_document(
+            db, org_id, data, user_id, currency=currency, created_by_module=module
+        )
         doc = await confirm_document(db, org_id, doc.id, user_id)
         return cast('Document', doc)
+
+    async def change_document_lines_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        user_id: UUID,
+        *,
+        quantities: Mapping[UUID, Decimal] | None = None,
+        remove: Iterable[UUID] = (),
+        add: Sequence[DocumentLineCreate] = (),
+    ) -> Document:
+        """Change the lines of a confirmed document your module created.
+
+        ``quantities`` sets lines' quantities (``{line_id: quantity}``, in each
+        line's own unit, above zero), ``remove`` takes lines off and ``add``
+        appends lines. Lowering a line releases the difference of what it
+        holds; raising it holds the extra on the shelf the line takes from;
+        an added line is held as confirmation holds one. A quantity already
+        picked never changes: a line with goods picked can be neither changed
+        nor removed.
+
+        Refused, with nothing changed, as ``DocumentChangeRefusedError``: a
+        document a person or another module created, one that is not
+        confirmed (a draft, waiting for approval, completed, cancelled), one
+        with a scanning session open on it or with packages, a picked line,
+        and an extra the shelf cannot cover, which names the record. The
+        error's message is a sentence for your screen in the reader's
+        language, its ``reason`` the word to branch on, and its ``line_id``
+        the document line it is about. The call runs in a savepoint of your
+        transaction, so you may catch the refusal and go on.
+
+        The pre-post checks are not asked again: they see the document as it
+        then stands when it is posted. The document's journal records the
+        change with your module and ``user_id``. Flushes; the caller commits.
+        """
+        from ._module_documents import change_document_lines_async
+
+        return await change_document_lines_async(
+            db,
+            org_id,
+            document_id,
+            module,
+            user_id,
+            quantities=quantities or {},
+            remove=remove,
+            add=add,
+        )
+
+    async def cancel_document_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        user_id: UUID,
+    ) -> Document:
+        """Cancel a document your module created that is not completed.
+
+        What it holds is released and ``document.cancelled`` is announced, as
+        for a document a person cancels. Refused, with nothing changed, as
+        ``DocumentChangeRefusedError`` for a document a person or another
+        module created, one completed or cancelled already, one with a
+        scanning session open on it or with packages, and one with goods
+        picked. The document's journal records the cancellation with your
+        module and ``user_id``. Runs in a savepoint; the caller commits.
+        """
+        from ._module_documents import cancel_document_async
+
+        return await cancel_document_async(db, org_id, document_id, module, user_id)
+
+    @staticmethod
+    def register_line_remainder_owner(module: str, claims: LineClaim) -> None:
+        """Keep the unshipped rest of your lines on your order, not on a backorder.
+
+        Called at your module's import time, like a pre-post check. When a
+        document completes short, a line ``claims`` answers True for —
+        ``claims`` takes the line as ``DocumentLineToPostDTO`` — leaves its
+        rest to your module, which still owes it on its own order: the
+        warehouse makes no backorder for it. Every other short line goes to
+        the backorder as before. The claim holds whether or not your module
+        is switched on for the organization; it reads the line it is shown
+        and must not touch the database. The purchase orders module claims
+        the lines that name an order line (``source_po_line_id``).
+        """
+        from .line_remainder_owners import register_line_remainder_owner
+
+        register_line_remainder_owner(module, claims)
 
     async def create_document_draft_async(
         self,
@@ -334,7 +434,7 @@ class WarehouseAPI:
         )
 
         return await self.create_and_confirm_document_async(
-            db, org_id, doc_data, user_id, currency=currency
+            db, org_id, doc_data, user_id, currency=currency, module='purchase_orders'
         )
 
     async def list_by_source_po_line_ids_async(
@@ -1168,4 +1268,9 @@ class WarehouseAPI:
 
 warehouse_api = WarehouseAPI()
 
-__all__ = ['OverReceiptRefusedError', 'WarehouseAPI', 'warehouse_api']
+__all__ = [
+    'DocumentChangeRefusedError',
+    'OverReceiptRefusedError',
+    'WarehouseAPI',
+    'warehouse_api',
+]

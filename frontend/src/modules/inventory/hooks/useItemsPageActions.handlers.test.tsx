@@ -38,7 +38,7 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: undefined,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     mutateAsync: vi.fn(),
     isPending: false,
@@ -183,7 +183,7 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     expect(options?.action?.label).toBe("Open record");
   });
 
-  it("adds one unit on top of the row's quantity", () => {
+  it("adds one unit to the row's record, as a step", () => {
     const { result } = renderActions();
 
     result.current.handleAddOne("item-1");
@@ -191,7 +191,7 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
 
     expect(mocks.quantityMutate).toHaveBeenCalledTimes(1);
     expect(mocks.quantityMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", quantity: 3 },
+      { itemId: "item-1", quantity: 1 },
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });

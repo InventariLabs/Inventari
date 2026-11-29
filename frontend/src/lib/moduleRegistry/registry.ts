@@ -170,6 +170,10 @@ class ModuleRegistry {
     return this.queries.getSlotComponents(slotName, enabledModules);
   }
 
+  getSlotContributions(slotName: string, enabledModules: string[]) {
+    return this.queries.getSlotContributions(slotName, enabledModules);
+  }
+
   getBulkActions(enabledModules: string[]) {
     return this.queries.getBulkActions(enabledModules);
   }

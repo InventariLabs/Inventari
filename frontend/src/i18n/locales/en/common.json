@@ -732,6 +732,7 @@
         "document_execution": "Document execution",
         "document_completed": "Document completed",
         "document_cancelled": "Document cancelled",
+        "document_lines_changed": "Lines changed by a module",
         "recipe_picking": "Cooking — ingredients taken",
         "recipe_picking_undo": "Cooking — ingredient put back",
         "recipe_picking_cancelled": "Cooking called off — stock put back",
