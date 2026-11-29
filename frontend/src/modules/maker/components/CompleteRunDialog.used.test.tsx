@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
+import { productionOrder } from "@/test/factories/maker";
 import type {
   ConsumptionRule,
   ProductionOrder,
@@ -59,13 +60,11 @@ vi.mock("sonner", () => ({
 }));
 
 function orderWith(rule: ConsumptionRule): ProductionOrder {
-  return {
-    id: "ord-1",
-    status: "DRAFT",
+  return productionOrder({
     planned_qty: "8",
     output_uom_symbol: "pcs",
     consumption_rule: rule,
-  } as unknown as ProductionOrder;
+  });
 }
 
 function Harness({ order }: { order: ProductionOrder }) {

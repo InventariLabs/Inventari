@@ -8,29 +8,25 @@ import {
   usedInvalid,
   usedPayload,
 } from "@/modules/maker/lib/usedIngredients";
-import type {
-  IngredientBatchPlan,
-  ProductionOrder,
-} from "@/modules/maker/types/maker";
+import {
+  ingredientBatchPlan,
+  productionOrderLine,
+} from "@/test/factories/maker";
 
 const plans = [
-  {
+  ingredientBatchPlan({
     template_id: "tomatoes",
     template_name: "Tomatoes",
-    uom_symbol: "kg",
     needed: "5.0000",
     plan: [{ lot_id: "t-1", lot_name: "T-1", quantity: "5" }],
     batches: [{ lot_id: "t-1", lot_name: "T-1", available: "10" }],
-  },
-  {
+  }),
+  ingredientBatchPlan({
     template_id: "salt",
     template_name: "Salt",
-    uom_symbol: "kg",
     needed: "0.1000",
-    plan: [],
-    batches: [],
-  },
-] as unknown as IngredientBatchPlan[];
+  }),
+];
 
 describe("what each ingredient really used", () => {
   const rows = rowsFromPlans(plans);
@@ -65,19 +61,17 @@ describe("what each ingredient really used", () => {
 
   it("adds a started run's lines up per ingredient", () => {
     const lines = [
-      {
+      productionOrderLine({
         child_template_id: "flour",
         child_template_name: "Flour",
-        unit: "kg",
         consumed_qty: "2",
-      },
-      {
+      }),
+      productionOrderLine({
         child_template_id: "flour",
         child_template_name: "Flour",
-        unit: "kg",
         consumed_qty: "0.5",
-      },
-    ] as unknown as ProductionOrder["lines"];
+      }),
+    ];
 
     expect(rowsFromLines(lines)).toEqual([
       { templateId: "flour", name: "Flour", unit: "kg", taken: 2.5 },

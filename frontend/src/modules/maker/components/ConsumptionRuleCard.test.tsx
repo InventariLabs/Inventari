@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ConsumptionRuleCard } from "./ConsumptionRuleCard";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import { makerRecipe } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({ update: vi.fn() }));
 
@@ -16,10 +16,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-const recipe = {
-  id: "rec-1",
-  consumption_rule: "WARN",
-} as unknown as MakerRecipe;
+const recipe = makerRecipe({ id: "rec-1", consumption_rule: "WARN" });
 
 beforeEach(() => {
   vi.clearAllMocks();

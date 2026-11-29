@@ -13,6 +13,7 @@ import { FinishRunAction } from "./FinishRunAction";
 import { StartRunAction } from "./StartRunAction";
 import { todayIso } from "@/utils/formatters";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -275,18 +276,20 @@ describe("FinishRunAction", () => {
   });
 
   it("says what each ingredient really used, starting at what the start took", async () => {
-    const started = {
-      ...order,
+    const started = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "10",
+      output_uom_symbol: "L",
       consumption_rule: "WARN",
       lines: [
-        {
+        productionOrderLine({
           child_template_id: "tomatoes",
           child_template_name: "Tomatoes",
           unit: "kg",
           consumed_qty: "5.0000",
-        },
+        }),
       ],
-    } as unknown as ProductionOrder;
+    });
     render(<FinishRunAction order={started} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     const field = screen.getByTestId("maker-used-tomatoes") as HTMLInputElement;

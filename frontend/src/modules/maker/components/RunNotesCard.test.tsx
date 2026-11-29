@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RunNotesCard } from "./RunNotesCard";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({ update: vi.fn() }));
 
@@ -10,7 +11,7 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
 }));
 
 function run(status: string, notes: string | null): ProductionOrder {
-  return { id: "ord-1", status, notes } as unknown as ProductionOrder;
+  return productionOrder({ status, notes });
 }
 
 beforeEach(() => {
