@@ -204,6 +204,58 @@ class TestInputValidation:
         )
         assert r.status_code == 201, r.text
 
+    @pytest.mark.parametrize(
+        ('field', 'value', 'code', 'ceiling'),
+        [
+            ('price', '100000000', 'PRICE', '99999999.99'),
+            ('price', '99999999.995', 'PRICE', '99999999.99'),
+            ('price', '-1000000000', 'PRICE', '99999999.99'),
+            ('calories_kcal_per_100g', '1000000', 'CALORIES', '999999.99'),
+            ('calories_kcal_per_100g', '-10000000', 'CALORIES', '999999.99'),
+        ],
+    )
+    def test_create_recipe_overflow_price_or_calories_is_refused(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        field: str,
+        value: str,
+        code: str,
+        ceiling: str,
+    ) -> None:
+        """A price or calories value past its column is a 422 naming the bound."""
+        line = {'name': 'Mega ingredient', 'quantity': '1'}
+        r = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(ingredients=[line | {field: value}]),
+            headers=auth_headers,
+        )
+        assert r.status_code == 422, r.text
+        (error,) = r.json()['detail']
+        assert error['code'] == f'RECIPE_INGREDIENT_{code}_ABOVE_CEILING'
+        assert error['loc'][-1] == field
+        assert 'Mega ingredient' in error['msg']
+        assert ceiling in error['msg']
+
+    def test_create_recipe_takes_the_largest_price_and_calories(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        r = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(
+                ingredients=[
+                    {
+                        'name': 'Saffron',
+                        'quantity': '1',
+                        'price': '99999999.99',
+                        'calories_kcal_per_100g': '999999.99',
+                    }
+                ]
+            ),
+            headers=auth_headers,
+        )
+        assert r.status_code == 201, r.text
+
     def test_create_recipe_missing_required_body(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:
@@ -1135,6 +1187,42 @@ class TestPickingFlowVulnerabilities:
         )
         assert c2.status_code == 200
         assert c2.json()['status'] == 'completed'
+
+    @pytest.mark.parametrize('asked', [{'servings': 2}, {'scale': '1.5'}])
+    def test_start_picking_past_the_column_is_refused(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        asked: dict[str, Any],
+    ) -> None:
+        """A scaled requirement past the column is refused and leaves no session."""
+        grams = db_session.execute(
+            text("SELECT id FROM uoms WHERE symbol = 'g'")
+        ).scalar_one()
+        created = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(
+                servings=1,
+                ingredients=[
+                    {'name': 'Salt', 'quantity': '9999999', 'uom_id': str(grams)}
+                ],
+            ),
+            headers=auth_headers,
+        )
+        url = f'{RECIPE_URL}/{created.json()["id"]}/picking/start'
+
+        refused = client.post(url, json=asked, headers=auth_headers)
+
+        assert refused.status_code == 400, refused.text
+        error = refused.json()['detail']
+        assert error['code'] == 'PICKING_QUANTITY_ABOVE_CEILING'
+        assert 'Salt' in error['message']
+        assert '9999999.999' in error['message']
+
+        started = client.post(url, json={'servings': 1}, headers=auth_headers)
+        assert started.status_code == 201, started.text
+        assert not started.json().get('resumed')
 
     def test_undo_already_completed_session(
         self,

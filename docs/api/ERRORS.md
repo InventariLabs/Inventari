@@ -527,6 +527,7 @@ apart.
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
+| `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |
 | `PIECE_UNIT_MISSING_FROM_CATALOGUE` | This installation's unit catalogue has no piece unit, so 'a quantity of what' has no answer. Name a unit explicitly, or restore the standard unit catalogue. |
 | `PO_ALREADY_CANCELLED` | This purchase order is already cancelled |
@@ -626,6 +627,8 @@ apart.
 | `RECIPE_IMPORT_NAME_REQUIRED` | name is required in import data |
 | `RECIPE_IMPORT_UNIT_UNKNOWN` | Ingredient '{ingredient}' uses the unit '{unit}', which this instance does not know |
 | `RECIPE_IMPORT_URL_REQUIRED` | url required for url import |
+| `RECIPE_INGREDIENT_CALORIES_ABOVE_CEILING` | The calories of ingredient '{ingredient}' are past what a recipe holds — the largest is {ceiling} |
+| `RECIPE_INGREDIENT_PRICE_ABOVE_CEILING` | The price of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_QUANTITY_ABOVE_CEILING` | The quantity of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_UNIT_MISSING` | Ingredient '{ingredient}' has an amount but no unit |
 | `RECIPE_NOT_FOUND` | Recipe not found |

@@ -942,6 +942,9 @@ class ErrorMessages(TypedDict):
     recipe_import_unit_unknown: str
     recipe_ingredient_unit_missing: str
     recipe_ingredient_quantity_above_ceiling: str
+    recipe_ingredient_price_above_ceiling: str
+    recipe_ingredient_calories_above_ceiling: str
+    picking_quantity_above_ceiling: str
     recipe_import_url_required: str
     recipe_scrape_fetch_failed: str
     recipe_scrape_encoding_unsupported: str
