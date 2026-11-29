@@ -2355,6 +2355,12 @@
     "stockTake": "Inventur",
     "recipeProduction": "Rezeptproduktion"
   },
+  "partnerTab": {
+    "label": "Dokumente",
+    "emptyTitle": "Noch keine Dokumente mit diesem Partner",
+    "emptyDescription": "Hier erscheinen Eingänge und Lieferungen, die diesen Partner nennen.",
+    "showAll": "Alle Dokumente"
+  },
   "partnerSettlement": {
     "soldTitle": "Bei diesem Partner verkauft",
     "settle": "Abrechnen",

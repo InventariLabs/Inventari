@@ -1,0 +1,547 @@
+"""A module changes and cancels a document it created, and keeps its lines' rest.
+
+A module with orders of its own (a customer order holding its goods through a
+dispatch) creates the dispatch through ``warehouse_api`` and follows the
+order afterwards. The document records which module created it; only that
+module may change its lines or cancel it, and only while the warehouse has
+not started on it. Lowering releases, raising holds more or refuses naming
+the record, and a refusal leaves everything as it was. A module may also
+claim the unshipped rest of its lines, so completing short leaves no
+backorder for them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from decimal import Decimal
+from typing import Any, cast
+from uuid import UUID
+
+import pytest
+from fastapi import status
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.orm import Session
+
+from app.core.contracts import DocumentLineToPostDTO
+from app.models.audit_log import AuditLog
+from app.models.item import Item
+from app.models.organization import Organization
+from app.models.partner import Partner
+from app.models.stock_reservation import StockReservation
+from app.models.storage_location import StorageLocation
+from app.models.user import User
+from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
+from app.modules.warehouse.tests.integration._documents import (
+    DOCUMENTS,
+    confirm_document,
+    create_document,
+)
+from app.modules.warehouse.warehouse_api import (
+    DocumentChangeRefusedError,
+    warehouse_api,
+)
+from tests.integration._shelf import run_in_async_session
+
+_MODULE = 'customer_orders'
+
+
+class _Scene:
+    """The organization's people and stock, and the module's dispatches."""
+
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        db: Session,
+        org: Organization,
+        user: User,
+        partner: Partner,
+        shelf: StorageLocation,
+        item: Item,
+    ) -> None:
+        self.engine = engine
+        self.db = db
+        self.org = org
+        self.user = user
+        self.partner = partner
+        self.shelf = shelf
+        self.item = item
+
+    def line(self, quantity: int, **fields: Any) -> DocumentLineCreate:
+        return DocumentLineCreate(
+            item_id=self.item.id,
+            product_template_id=self.item.template_id,
+            expected_quantity=Decimal(quantity),
+            unit_price=Decimal('10.00'),
+            **fields,
+        )
+
+    def dispatch(
+        self,
+        *quantities: int,
+        module: str | None = _MODULE,
+        line_meta: dict[str, Any] | None = None,
+    ) -> Document:
+        """A confirmed dispatch of the stock record, created by *module*."""
+        data = DocumentCreate(
+            type='OUT',
+            partner_id=self.partner.id,
+            source_location_id=self.shelf.id,
+            lines=[self.line(q, meta_data=line_meta) for q in quantities],
+        )
+
+        async def _create(db: AsyncSession) -> UUID:
+            doc = await warehouse_api.create_and_confirm_document_async(
+                db, self.org.id, data, self.user.id, module=module
+            )
+            return doc.id
+
+        self.db.commit()
+        return self.document(run_in_async_session(self.engine, _create))
+
+    def document(self, doc_id: UUID) -> Document:
+        self.db.expire_all()
+        doc = self.db.get(Document, doc_id)
+        assert doc is not None
+        return doc
+
+    def change(self, doc_id: UUID, module: str = _MODULE, **change: Any) -> Document:
+        async def _change(db: AsyncSession) -> UUID:
+            doc = await warehouse_api.change_document_lines_async(
+                db, self.org.id, doc_id, module, self.user.id, **change
+            )
+            return doc.id
+
+        self.db.commit()
+        return self.document(run_in_async_session(self.engine, _change))
+
+    def refusal(
+        self, doc_id: UUID, module: str = _MODULE, **change: Any
+    ) -> DocumentChangeRefusedError:
+        """The refusal *change* meets, caught inside the caller's transaction.
+
+        The caller goes on and commits after catching it, as a module showing
+        the refusal on its own line does: whatever the change began must not
+        reach the database with that commit.
+        """
+
+        async def _change(db: AsyncSession) -> DocumentChangeRefusedError:
+            try:
+                await warehouse_api.change_document_lines_async(
+                    db, self.org.id, doc_id, module, self.user.id, **change
+                )
+            except DocumentChangeRefusedError as exc:
+                return exc
+            raise AssertionError('the change was not refused')
+
+        self.db.commit()
+        refused = run_in_async_session(self.engine, _change)
+        self.db.expire_all()
+        return refused
+
+    def cancel(self, doc_id: UUID, module: str = _MODULE) -> Document:
+        async def _cancel(db: AsyncSession) -> UUID:
+            doc = await warehouse_api.cancel_document_async(
+                db, self.org.id, doc_id, module, self.user.id
+            )
+            return doc.id
+
+        self.db.commit()
+        return self.document(run_in_async_session(self.engine, _cancel))
+
+    def held(self, line_id: UUID) -> Decimal:
+        """What the reservations of one document line hold."""
+        self.db.expire_all()
+        return cast(
+            Decimal,
+            self.db.scalar(
+                select(func.coalesce(func.sum(StockReservation.quantity), 0)).where(
+                    StockReservation.document_line_id == line_id
+                )
+            ),
+        )
+
+    def held_by_document(self, doc_id: UUID) -> Decimal:
+        self.db.expire_all()
+        return cast(
+            Decimal,
+            self.db.scalar(
+                select(func.coalesce(func.sum(StockReservation.quantity), 0)).where(
+                    StockReservation.document_id == doc_id
+                )
+            ),
+        )
+
+    def journal(self, doc_id: UUID, reason: str) -> list[AuditLog]:
+        self.db.expire_all()
+        return list(
+            self.db.scalars(
+                select(AuditLog).where(
+                    AuditLog.target_id == doc_id, AuditLog.reason == reason
+                )
+            ).all()
+        )
+
+
+@pytest.fixture
+def scene(
+    async_engine_fixture: AsyncEngine,
+    db_session: Session,
+    doc_org: Organization,
+    doc_user: User,
+    doc_partner: Partner,
+    doc_source_location: StorageLocation,
+    doc_stock_item: Item,
+) -> _Scene:
+    return _Scene(
+        async_engine_fixture,
+        db_session,
+        doc_org,
+        doc_user,
+        doc_partner,
+        doc_source_location,
+        doc_stock_item,
+    )
+
+
+def _lines(doc: Document) -> list[DocumentLine]:
+    return sorted(doc.lines, key=lambda line: line.line_number)
+
+
+@pytest.mark.integration
+class TestAModuleChangesADocumentItCreated:
+    def test_the_document_records_the_module_that_created_it(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        made = scene.dispatch(5)
+        by_hand = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'OUT',
+                'partner_id': str(scene.partner.id),
+                'source_location_id': str(scene.shelf.id),
+                'lines': [{'item_id': str(scene.item.id), 'expected_quantity': 1}],
+            },
+        )
+
+        assert made.created_by_module == _MODULE
+        assert scene.document(UUID(by_hand['id'])).created_by_module is None
+        (created,) = scene.db.scalars(
+            select(AuditLog).where(
+                AuditLog.target_id == made.id, AuditLog.action == 'CREATE'
+            )
+        ).all()
+        assert created.snapshot is not None
+        assert created.snapshot['module'] == _MODULE
+
+    def test_lowering_a_line_releases_the_difference_and_is_journaled(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5, 3)
+        first, second = _lines(doc)
+
+        changed = scene.change(doc.id, quantities={first.id: Decimal('2')})
+
+        lowered, untouched = _lines(changed)
+        assert lowered.expected_quantity == Decimal('2')
+        assert lowered.quantity == Decimal('2')
+        assert scene.held(first.id) == Decimal('2')
+        assert untouched.expected_quantity == Decimal('3')
+        assert scene.held(second.id) == Decimal('3')
+        assert changed.total_net == Decimal('50.00')
+        (entry,) = scene.journal(doc.id, 'document_lines_changed')
+        assert entry.user_id == scene.user.id
+        assert entry.snapshot is not None
+        assert entry.snapshot['module'] == _MODULE
+        assert entry.snapshot['lines'] == [{'name': first.name, 'quantity': '2'}]
+
+    def test_raising_a_line_holds_more(self, scene: _Scene) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+
+        changed = scene.change(doc.id, quantities={line.id: Decimal('8')})
+
+        assert _lines(changed)[0].expected_quantity == Decimal('8')
+        assert scene.held(line.id) == Decimal('8')
+
+    def test_raising_past_the_shelf_refuses_naming_the_record_and_changes_nothing(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5, 3)
+        first, second = _lines(doc)
+
+        refused = scene.refusal(
+            doc.id,
+            quantities={first.id: Decimal('2'), second.id: Decimal('500')},
+        )
+
+        assert refused.reason == 'short'
+        assert refused.line_id == second.id
+        assert scene.item.name in str(refused)
+        assert doc.number in str(refused)
+        # The lowering before the refusal went with it, though the caller
+        # committed its transaction after catching the refusal.
+        after = scene.document(doc.id)
+        assert [line.expected_quantity for line in _lines(after)] == [
+            Decimal('5'),
+            Decimal('3'),
+        ]
+        assert scene.held(first.id) == Decimal('5')
+        assert scene.held(second.id) == Decimal('3')
+        assert scene.journal(doc.id, 'document_lines_changed') == []
+
+    def test_a_line_is_removed_and_another_added_with_their_holds(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5, 3)
+        first, second = _lines(doc)
+        removed_id, removed_name, kept_id = first.id, first.name, second.id
+
+        changed = scene.change(doc.id, remove=[removed_id], add=[scene.line(4)])
+
+        kept, added = _lines(changed)
+        assert kept.id == kept_id
+        assert [kept.line_number, added.line_number] == [1, 2]
+        assert added.expected_quantity == Decimal('4')
+        assert scene.held(removed_id) == Decimal('0')
+        assert scene.held(added.id) == Decimal('4')
+        assert scene.held_by_document(doc.id) == Decimal('7')
+        (entry,) = scene.journal(doc.id, 'document_lines_changed')
+        assert entry.snapshot is not None
+        assert entry.snapshot['lines'] == [
+            {'name': removed_name, 'quantity': '0'},
+            {'name': added.name, 'quantity': '4'},
+        ]
+
+    def test_a_document_a_person_created_is_refused(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        draft = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'OUT',
+                'partner_id': str(scene.partner.id),
+                'source_location_id': str(scene.shelf.id),
+                'lines': [{'item_id': str(scene.item.id), 'expected_quantity': 5}],
+            },
+        )
+        confirmed = confirm_document(client, doc_auth_headers, draft['id'])
+        line_id = UUID(confirmed['lines'][0]['id'])
+
+        refused = scene.refusal(
+            UUID(confirmed['id']), quantities={line_id: Decimal('1')}
+        )
+
+        assert refused.reason == 'not_yours'
+        assert _MODULE in str(refused)
+        assert scene.held(line_id) == Decimal('5')
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(UUID(confirmed['id']))
+        assert cancel.value.reason == 'not_yours'
+        assert (
+            scene.document(UUID(confirmed['id'])).status
+            == DocumentStatus.CONFIRMED.value
+        )
+
+    def test_another_modules_document_is_refused(self, scene: _Scene) -> None:
+        doc = scene.dispatch(5, module='rentals_desk')
+        (line,) = _lines(doc)
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('1')})
+
+        assert refused.reason == 'not_yours'
+        assert scene.held(line.id) == Decimal('5')
+
+    def test_cancelling_releases_the_hold_and_journals_the_module(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5, 3)
+
+        cancelled = scene.cancel(doc.id)
+
+        assert cancelled.status == DocumentStatus.CANCELLED.value
+        assert cancelled.cancelled_by == scene.user.id
+        assert scene.held_by_document(doc.id) == Decimal('0')
+        (entry,) = scene.journal(doc.id, 'document_cancelled')
+        assert entry.user_id == scene.user.id
+        assert entry.snapshot is not None
+        assert entry.snapshot['module'] == _MODULE
+
+    def test_a_change_the_document_cannot_take_is_refused_with_its_reason(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        stranger = UUID(int=7)
+
+        unknown = scene.refusal(doc.id, remove=[stranger])
+        zero = scene.refusal(doc.id, quantities={line.id: Decimal('0')})
+        invalid = scene.refusal(
+            doc.id,
+            add=[DocumentLineCreate(product_template_id=stranger, expected_quantity=1)],
+        )
+        missing = scene.refusal(stranger, quantities={line.id: Decimal('1')})
+
+        assert (unknown.reason, unknown.line_id) == ('unknown_line', stranger)
+        assert (zero.reason, zero.line_id) == ('quantity', line.id)
+        assert invalid.reason == 'invalid'
+        assert missing.reason == 'not_found'
+        assert scene.held_by_document(doc.id) == Decimal('5')
+        assert len(scene.document(doc.id).lines) == 1
+
+    def test_a_completed_document_is_neither_changed_nor_cancelled(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        completed = client.patch(
+            f'{DOCUMENTS}/{doc.id}/complete',
+            headers=doc_auth_headers,
+            json={'lines': [{'line_id': str(line.id), 'done_quantity': 5}]},
+        )
+        assert completed.status_code == status.HTTP_200_OK, completed.text
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('1')})
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+
+        assert refused.reason == 'status'
+        assert cancel.value.reason == 'status'
+        assert scene.document(doc.id).lines[0].done_quantity == Decimal('5')
+
+
+@pytest.mark.integration
+class TestTheWarehouseHasItInHand:
+    def test_a_document_being_picked_refuses_and_nothing_changes(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        started = client.post(
+            f'{DOCUMENTS}/{doc.id}/picking/start', headers=doc_auth_headers
+        )
+        assert started.status_code == status.HTTP_201_CREATED, started.text
+
+        refused = scene.refusal(doc.id, quantities={line.id: Decimal('2')})
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+
+        assert refused.reason == 'picking'
+        assert doc.number in str(refused)
+        assert cancel.value.reason == 'picking'
+        after = scene.document(doc.id)
+        assert after.status == DocumentStatus.CONFIRMED.value
+        assert after.lines[0].expected_quantity == Decimal('5')
+        assert scene.held(line.id) == Decimal('5')
+
+    def test_a_document_being_packed_refuses_and_nothing_changes(
+        self,
+        scene: _Scene,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        packed = client.post(
+            f'{DOCUMENTS}/{doc.id}/packages', headers=doc_auth_headers, json={}
+        )
+        assert packed.status_code == status.HTTP_201_CREATED, packed.text
+
+        refused = scene.refusal(doc.id, add=[scene.line(1)])
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+
+        assert refused.reason == 'packing'
+        assert cancel.value.reason == 'packing'
+        assert len(scene.document(doc.id).lines) == 1
+        assert scene.held_by_document(doc.id) == Decimal('5')
+
+    def test_a_picked_line_keeps_its_quantity(self, scene: _Scene) -> None:
+        doc = scene.dispatch(5, 3)
+        first, second = _lines(doc)
+        first.done_quantity = Decimal('5')
+        scene.db.commit()
+
+        refused = scene.refusal(doc.id, remove=[first.id])
+        changed = scene.change(doc.id, quantities={second.id: Decimal('1')})
+
+        assert refused.reason == 'picked'
+        assert refused.line_id == first.id
+        assert [line.expected_quantity for line in _lines(changed)] == [
+            Decimal('5'),
+            Decimal('1'),
+        ]
+        with pytest.raises(DocumentChangeRefusedError) as cancel:
+            scene.cancel(doc.id)
+        assert cancel.value.reason == 'picked'
+
+
+def _claims_its_order_lines(line: DocumentLineToPostDTO) -> bool:
+    return _MODULE in line.meta_data
+
+
+@pytest.fixture
+def claimed_lines() -> Iterator[None]:
+    warehouse_api.register_line_remainder_owner(_MODULE, _claims_its_order_lines)
+    yield
+
+    # The registry is process-wide; leave the module claiming nothing.
+    def _claims_nothing(line: DocumentLineToPostDTO) -> bool:
+        return False
+
+    warehouse_api.register_line_remainder_owner(_MODULE, _claims_nothing)
+
+
+@pytest.mark.integration
+class TestAModuleKeepsTheRestOfItsLines:
+    def test_completing_short_leaves_no_backorder_for_the_modules_lines(
+        self,
+        scene: _Scene,
+        claimed_lines: None,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+    ) -> None:
+        ordered = scene.dispatch(5, line_meta={_MODULE: {'order_line': 'A-1'}})
+        loose = scene.dispatch(5)
+
+        for doc in (ordered, loose):
+            (line,) = _lines(doc)
+            completed = client.patch(
+                f'{DOCUMENTS}/{doc.id}/complete',
+                headers=doc_auth_headers,
+                json={
+                    'lines': [
+                        {
+                            'line_id': str(line.id),
+                            'done_quantity': 2,
+                            'discrepancy_code': 'SHORTAGE',
+                        }
+                    ]
+                },
+            )
+            assert completed.status_code == status.HTTP_200_OK, completed.text
+
+        scene.db.expire_all()
+        backorders = {
+            backorder.backorder_id
+            for backorder in scene.db.scalars(
+                select(Document).where(Document.backorder_id.is_not(None))
+            )
+        }
+        assert backorders == {loose.id}

@@ -732,6 +732,7 @@
         "document_execution": "Ejecución del documento",
         "document_completed": "Documento cerrado",
         "document_cancelled": "Documento cancelado",
+        "document_lines_changed": "Líneas modificadas por un módulo",
         "recipe_picking": "Cocina — ingredientes retirados",
         "recipe_picking_undo": "Cocina — ingrediente devuelto",
         "recipe_picking_cancelled": "Cocina cancelada — existencias devueltas",

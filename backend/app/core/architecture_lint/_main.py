@@ -108,6 +108,10 @@ from ._quality_checks_services_facade import (
     _check_services_facade_imports,
     collect_facade_imports,
 )
+from ._quality_checks_status_lock import (
+    _check_status_decided_without_lock,
+    collect_status_decisions_without_lock,
+)
 from ._quality_checks_tenancy import (
     _check_escape_hatch_org_filter,
     _check_escape_hatch_query_scoping,
@@ -286,6 +290,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     return parser
 
+
+#: Where a row's status is decided: the modules' services and the core's.
+_STATUS_LOCK_ROOTS = (MODULES_ROOT, SERVICES_ROOT)
 
 #: One entry per category a check can baseline: ``key -> (label, baseline
 #: file)``. ``--quiet`` prints the count of each exactly once, in the closing
@@ -495,7 +502,8 @@ def _stale_baseline_errors() -> list[str]:
         (
             'toctou_risk_baseline.txt',
             _load_toctou_risk_baseline()[0],
-            set(collect_toctou_risks(MODULES_ROOT)),
+            set(collect_toctou_risks(MODULES_ROOT))
+            | set(collect_status_decisions_without_lock(_STATUS_LOCK_ROOTS)),
         ),
         (
             'bare_emit_baseline.txt',
@@ -1161,10 +1169,12 @@ def _run_checks() -> int:
     # 13a. Guardrail: a public CoreAPI coroutine says so in its name.
     async_naming_errors = _emit(_check_coreapi_async_naming(PUBLIC_API_ROOT))
 
-    # 14. Guardrail: TOCTOU risk (select + mutation without lock)
+    # 14. Guardrail: TOCTOU risk (select + mutation without lock, and a
+    # row's status decided without the row's lock)
     toctou_baseline, toctou_baseline_errors = _load_toctou_risk_baseline()
     toctou_errors, baselined['toctou'] = _emit_baselined(
-        _check_toctou_risk(MODULES_ROOT, toctou_baseline),
+        _check_toctou_risk(MODULES_ROOT, toctou_baseline)
+        + _check_status_decided_without_lock(_STATUS_LOCK_ROOTS, toctou_baseline),
         quiet=args.quiet,
     )
     toctou_errors += _emit(toctou_baseline_errors + _stale_baseline_errors())

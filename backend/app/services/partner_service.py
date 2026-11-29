@@ -297,6 +297,23 @@ async def list_partners_async(
     return items, total
 
 
+async def get_with_stats_async(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    partner_id: uuid.UUID,
+) -> PartnerListItem | None:
+    """The partner with the counts its list row carries, or ``None``.
+
+    A partner opened by its address has no list row behind it; its page shows
+    the same numbers the list does, counted the same way.
+    """
+    partner = await get_async(db, org_id, partner_id)
+    if partner is None:
+        return None
+    (item,) = await _attach_document_stats_async(db, org_id, [partner])
+    return item
+
+
 async def _attach_document_stats_async(
     db: AsyncSession,
     org_id: uuid.UUID,

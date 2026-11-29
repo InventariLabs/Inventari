@@ -734,6 +734,7 @@
         "document_execution": "Wykonanie dokumentu",
         "document_completed": "Zamknięcie dokumentu",
         "document_cancelled": "Anulowanie dokumentu",
+        "document_lines_changed": "Pozycje zmienione przez moduł",
         "recipe_picking": "Gotowanie — pobranie składników",
         "recipe_picking_undo": "Gotowanie — zwrot składnika",
         "recipe_picking_cancelled": "Gotowanie przerwane — zwrot stanu",

@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
   enabledModules: [] as string[],
   addToShoppingList: vi.fn(),
   consume: vi.fn(),
-  updateQuantity: vi.fn(),
+  addQuantity: vi.fn(),
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -76,7 +76,7 @@ vi.mock("@/module-sdk", async (importOriginal) => {
 vi.mock("@/modules/inventory/hooks/useScanActions", () => ({
   useScanConsume: () => ({ mutateAsync: mocks.consume }),
   useScanUsePartially: () => vi.fn(),
-  useScanUpdateQuantity: () => ({ mutateAsync: mocks.updateQuantity }),
+  useScanAddQuantity: () => ({ mutateAsync: mocks.addQuantity }),
   useScanAddToShoppingList: () => ({
     mutateAsync: mocks.addToShoppingList,
   }),
@@ -424,7 +424,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     );
 
     await user.click(screen.getByRole("button", { name: "add one missing" }));
-    expect(mocks.updateQuantity).not.toHaveBeenCalled();
+    expect(mocks.addQuantity).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "close stock" }));
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);
