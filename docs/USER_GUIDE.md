@@ -1978,10 +1978,12 @@ A partner who holds your goods at one of their locations (chapter 2, *A
 location at a partner*) shows them on their sheet under **Goods at this
 partner**: each product with its quantity and its value at your own cost. With
 the **Warehouse** module on, **Sold at this partner** lists what sold there
-over the dates you choose, and **Settle** books what the partner reports: pick
+over the dates you choose, each delivery on the date the document register
+files it under, and **Settle** books what the partner reports: pick
 the location, say whether you enter **What is left** or **What sold**, and give
 each product its quantity and, if you like, a unit price. What is left is
-taken from what the records say is there, and the difference leaves the
+taken from what the records say is there, and the sheet shows beside each
+product what that leaves sold before you book it; the difference leaves the
 location as one delivery to that partner, posted in one press; the rest stays.
 Inventari refuses more left than there is, or a settlement where nothing sold.
 
