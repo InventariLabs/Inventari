@@ -2,7 +2,8 @@ import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import type { MealPlan } from "@/modules/recipes/types/mealplans";
-import { dateFnsLocale, formatNumberLocale } from "@/utils/formatters";
+import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
+import { formatNumberLocale } from "@/utils/formatters";
 
 interface Props {
   days: MealPlan["daily_nutrition_summary"];
