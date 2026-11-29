@@ -514,9 +514,9 @@ function RecipeFormContent({
               sort_order: rest.sort_order ?? idx,
               calories_kcal_per_100g:
                 calories_kcal_per_100g !== ""
-                  ? Number(calories_kcal_per_100g) || null
+                  ? Number(calories_kcal_per_100g)
                   : null,
-              price: price !== "" ? Number(price) || null : null,
+              price: price !== "" ? Number(price) : null,
             }),
           ),
       },
