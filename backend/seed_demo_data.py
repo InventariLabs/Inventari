@@ -49,7 +49,6 @@ from app.modules.maker.models import (
     BoMLine,
     MakerLabelFacts,
     MakerRecipe,
-    MakerShelfLife,
     ProductionOrder,
 )
 from app.modules.purchase_orders.models import PurchaseOrder, PurchaseOrderLine
@@ -3670,18 +3669,9 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
         db.add(line)
         bom_count += 1
 
-    if not (
-        db.query(MakerShelfLife)
-        .filter_by(organization_id=org_id, product_template_id=parent_id)
-        .first()
-    ):
-        db.add(
-            MakerShelfLife(
-                organization_id=org_id,
-                product_template_id=parent_id,
-                shelf_life_days=MAKER_SHELF_LIFE_DAYS,
-            )
-        )
+    parent = db.get(ProductTemplate, parent_id)
+    if parent is not None and parent.shelf_life_days is None:
+        parent.shelf_life_days = MAKER_SHELF_LIFE_DAYS
 
     # The product's label name and what its kitchen may carry, and, for each
     # ingredient, that someone checked its card for allergens and found none.

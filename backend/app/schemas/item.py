@@ -358,7 +358,7 @@ LeftBehindKind = Literal[
     'unit_conversions',
     'units_as_pieces',
     'prices_below_a_cent',
-    'default_best_before_days',
+    'days_after_thawing',
     'pictures',
     'parent_products',
     'own_field_values',
