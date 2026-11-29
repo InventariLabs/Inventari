@@ -711,7 +711,14 @@ async def cancel_document(
     org_id: UUID,
     doc_id: UUID,
     user_id: UUID,
+    *,
+    module: str | None = None,
 ) -> Document:
+    """Cancel a document, giving back what it holds.
+
+    ``module`` names the module cancelling it through ``warehouse_api``; the
+    journal entry carries it beside the user.
+    """
     # Under the row's lock, like confirm and completion: cancelling
     # decides on the status it read after the wait, so a cancel cannot
     # close a document another door has just moved, and the anchors it
@@ -763,6 +770,7 @@ async def cancel_document(
             'new_status': doc.status,
             'released_reservation': released,
             'lines': len(doc.lines),
+            **({'module': module} if module else {}),
         },
         reason='document_cancelled',
     )

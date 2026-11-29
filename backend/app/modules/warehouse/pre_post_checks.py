@@ -34,7 +34,7 @@ from app.i18n.service import get_current_lang, get_error_message
 from .models import DocumentStatus
 
 if TYPE_CHECKING:
-    from .models import Document
+    from .models import Document, DocumentLine
 
 #: ``None`` lets the posting go on; ``'hold'`` parks the document for the
 #: module that answered it (asked at confirmation; see ``run_pre_post_checks_async``).
@@ -104,26 +104,28 @@ def _document_to_post(
         meta_data=doc.meta_data or {},
         confirmed_by=confirmed_by,
         may_exceed_over_receipt=may_exceed_over_receipt,
-        lines=[
-            DocumentLineToPostDTO(
-                id=line.id,
-                line_number=line.line_number,
-                item_id=line.item_id,
-                product_template_id=line.product_template_id,
-                name=line.name,
-                expected_quantity=line.expected_quantity,
-                done_quantity=line.done_quantity,
-                uom_id=line.uom_id,
-                batch_number=line.batch_number,
-                serial_number=line.serial_number,
-                expiry_date=line.expiry_date,
-                source_location_id=line.source_location_id,
-                target_location_id=line.target_location_id,
-                source_po_line_id=line.source_po_line_id,
-                meta_data=line.meta_data or {},
-            )
-            for line in doc.lines
-        ],
+        lines=[line_to_post(line) for line in doc.lines],
+    )
+
+
+def line_to_post(line: DocumentLine) -> DocumentLineToPostDTO:
+    """A document line as a module is shown it."""
+    return DocumentLineToPostDTO(
+        id=line.id,
+        line_number=line.line_number,
+        item_id=line.item_id,
+        product_template_id=line.product_template_id,
+        name=line.name,
+        expected_quantity=line.expected_quantity,
+        done_quantity=line.done_quantity,
+        uom_id=line.uom_id,
+        batch_number=line.batch_number,
+        serial_number=line.serial_number,
+        expiry_date=line.expiry_date,
+        source_location_id=line.source_location_id,
+        target_location_id=line.target_location_id,
+        source_po_line_id=line.source_po_line_id,
+        meta_data=line.meta_data or {},
     )
 
 

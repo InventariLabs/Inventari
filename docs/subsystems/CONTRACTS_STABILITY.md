@@ -241,7 +241,10 @@ when one is missing.
 | `search_document_ids_by_number_async` | stable | find documents by their number |
 | `putaway_capacity_for_pair_async` | experimental | a shelf's limit for one product |
 | `putaway_capacity_map_async` | experimental | the same for many pairs in one read |
-| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row |
+| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row; `module=` records your module as the one that created it |
+| `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
+| `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
+| `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
 | `create_document_draft_async` | experimental | the same, left as a draft |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
@@ -260,8 +263,10 @@ it as `DocumentLineToPostDTO.source_po_line_id`, and weighs the line against
 its own ordering module (the purchase orders module's over-order check is the
 example: `DocumentToPostDTO.may_exceed_over_receipt` carries the posting
 person's `warehouse:receive_over_tolerance`). A module that orders by some
-other record of its own puts that record's id in the same column; the warehouse
-does not read what it points at.
+other record of its own keeps that record's id under its own name in the
+line's `meta_data`, and claims the line's unshipped rest with
+`register_line_remainder_owner`, as the purchase orders module claims the
+lines this column names.
 
 A stable method follows the additive-only rule of §1 for its parameters and
 for the contracts it takes and returns (new optional parameters are fine,
@@ -320,6 +325,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Scan providers | answers "what is this code?" at a chosen priority | `backend/app/core/scan_registry.py`; [SCAN.md](SCAN.md) |
 | Work-item providers | adds tasks to To do and the work board | `backend/app/modules/warehouse/work_item_providers.py` (`warehouse_api.register_work_item_provider`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 5 |
 | Pre-post checks | stops a posting, or parks the document for the module | `backend/app/modules/warehouse/pre_post_checks.py` (`warehouse_api.register_pre_post_check`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 6 |
+| Line remainder owners | keeps the unshipped rest of a module's lines on its own order when a document completes short, instead of a backorder | `backend/app/modules/warehouse/line_remainder_owners.py` (`warehouse_api.register_line_remainder_owner`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 9 |
 | Document filters | narrows the documents list (History) by the module's own line fields, on the server | `backend/app/modules/warehouse/document_filters.py` (`warehouse_api.register_document_filter`); the frontend half is `documentFilterContributors` in `docs/FRONTEND_MODULE_GUIDE.md` |
 | Document metadata | keeps a module's fields on a document or line under its own key | `backend/app/modules/warehouse/warehouse_api.py` (`set_module_meta_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
 | Document columns and actions | adds columns to the documents list or buttons to a document's action row | `documentColumnContributors` and `documentActionContributors` in `frontend/src/lib/moduleRegistry/moduleInterfaces.ts` |

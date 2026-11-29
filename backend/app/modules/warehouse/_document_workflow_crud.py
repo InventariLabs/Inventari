@@ -231,9 +231,19 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     it, because a receipt's hold is on batchless goods.
     """
     await lock_document_stock_async(db, doc)
+    await _reserve_lines_async(db, doc, list(doc.lines))
+
+
+async def _reserve_lines_async(
+    db: AsyncSession, doc: Document, lines: list[DocumentLine]
+) -> None:
+    """Hold what *lines* of *doc* still expect, as confirmation holds a line.
+
+    The caller has locked the document's stock (``lock_document_stock_async``).
+    """
     below = await _shelves_below_the_source(db, doc)
     receipt_hold_left: dict[tuple[UUID, UUID], Decimal] = {}
-    for line in list(doc.lines):
+    for line in lines:
         item = (
             await core_api.items.get_async(db, doc.organization_id, line.item_id)
             if line.item_id
@@ -571,6 +581,7 @@ async def create_document(
     currency: str | None = None,
     stock_already_applied: bool = False,
     post_key: str | None = None,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -588,6 +599,10 @@ async def create_document(
     ``stock_already_applied`` is the same kind of keyword: it marks a document
     that only records a movement another module already made, so confirming and
     completing it leave the shelves alone.
+
+    ``created_by_module`` names the module creating the document through
+    ``warehouse_api``; the document keeps it, and only that module may later
+    change its lines or cancel it through the module API.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -676,6 +691,7 @@ async def create_document(
         currency=currency,
         stock_already_applied=stock_already_applied,
         post_key=post_key,
+        created_by_module=created_by_module,
     )
     for i, line_data in enumerate(data.lines, 1):
         doc.lines.append(
@@ -712,6 +728,7 @@ async def create_document(
             # Who the goods come from, in the word the register prints: an id
             # is not an answer to that question months later.
             'partner_name': partner.name if partner else None,
+            **({'module': created_by_module} if created_by_module else {}),
         },
     )
     await db.flush()
