@@ -10,7 +10,7 @@ rather than writing into every existing row: every record already there
 starts at 1 without the table being rewritten.
 
 Revision ID: itemversion01
-Revises: itemexportjob01
+Revises: locpartner01
 Create Date: 2026-11-29
 """
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'itemversion01'
-down_revision: str | None = 'itemexportjob01'
+down_revision: str | None = 'locpartner01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
