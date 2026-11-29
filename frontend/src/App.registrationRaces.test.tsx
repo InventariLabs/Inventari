@@ -82,6 +82,8 @@ describe("the module set changing before its chunks land", () => {
       http.get("*/api/v1/about", () =>
         HttpResponse.json({ version: "1.0.0", source_code_url: null }),
       ),
+      // The overview the route opens asks for its journal, and may do so
+      // before the test ends.
       http.get("*/api/v1/stock-moves", () =>
         HttpResponse.json({ items: [], next_cursor: null }),
       ),

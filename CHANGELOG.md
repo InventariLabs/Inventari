@@ -340,6 +340,8 @@ says what the release does rather than what changed since them.
   `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
   sourced `.env`, which runs the second word of an unquoted value such as
   `OPERATOR_NAME=Jane Doe` as a command, as root.
+- The label code shown on a labelled record in the products list is readable
+  in both themes: its green text was too light on its tint.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
