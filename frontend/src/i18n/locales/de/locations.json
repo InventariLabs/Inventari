@@ -425,5 +425,5 @@
     "parentPlaceholder": "Oberste Ebene",
     "created": "Lagerort angelegt"
   },
-  "atPartnerLabel": "{{place}} · bei {{partner}}"
+  "atPartnerLabel": "{{location}} · bei {{partner}}"
 }

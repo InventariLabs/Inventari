@@ -431,5 +431,5 @@
     "parentPlaceholder": "Top level",
     "created": "Location created"
   },
-  "atPartnerLabel": "{{place}} · at {{partner}}"
+  "atPartnerLabel": "{{location}} · at {{partner}}"
 }

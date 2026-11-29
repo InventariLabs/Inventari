@@ -373,7 +373,7 @@ moduleRegistry.register({
 | `storage_detail_extra` | Location page → Settings tab — below the warehouse strip | `storageId`, `storageTypeCode` (may be undefined) | Render site only (extension point) |
 | `storage_tree_row_extra` | Location tree — beside each location's name | `storageId` | Active |
 | `storage_warehouse_strip` | Location page → Settings tab — below the location's settings | `storageId`, `storageName`, `fullPath`, `sequence` | Active |
-| `partner_goods_extra` | Partner sheet — under the goods that stand at the partner's locations, when they hold any | `partnerId`, `partnerName`, `places` (`id`, `name`, `fullPath`) | Active |
+| `partner_goods_extra` | Partner sheet — under the goods that stand at the partner's locations, when they hold any | `partnerId`, `partnerName`, `places` (each with its id, name and full path) | Active |
 | `storage_moves` | Location page → Moves tab | `storageId`, `storageTypeCode` (may be undefined) | Active |
 | `document_detail_extra` | Document detail page — below the lines and totals | `documentId`, `documentStatus`, `stockAlreadyApplied?`, `metaData?`, `saveMetaData?` | Active |
 | `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Render site only (extension point; `examples/lot_certificates` registers one) |

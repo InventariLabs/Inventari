@@ -38,7 +38,7 @@ export function useAtPartnerName(): AtPartnerName {
   const { t } = useTranslation("locations");
   return useCallback(
     (place: string, partner: string) =>
-      t("locations:atPartnerLabel", { place, partner }),
+      t("locations:atPartnerLabel", { location: place, partner }),
     [t],
   );
 }

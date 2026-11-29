@@ -709,7 +709,8 @@
         "reset_to_builtin": "Restablecida a la plantilla integrada",
         "occurred_on": "Día al que pertenece",
         "order_lines": "Líneas",
-        "purpose_label_key": "Finalidad"
+        "purpose_label_key": "Finalidad",
+        "partner_name": "Socio"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",

@@ -709,7 +709,8 @@
         "reset_to_builtin": "Reset to built-in template",
         "occurred_on": "Day it belongs to",
         "order_lines": "Lines",
-        "purpose_label_key": "Purpose"
+        "purpose_label_key": "Purpose",
+        "partner_name": "Partner"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",

@@ -469,5 +469,5 @@
     "parentPlaceholder": "Najwyższy poziom",
     "created": "Miejsce dodane"
   },
-  "atPartnerLabel": "{{place}} · u partnera {{partner}}"
+  "atPartnerLabel": "{{location}} · u partnera {{partner}}"
 }

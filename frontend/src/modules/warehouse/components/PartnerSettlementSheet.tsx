@@ -56,7 +56,9 @@ function useProductsAtPlace(placeId: string) {
   });
   const products = useMemo(() => {
     const byId = new Map<string, ProductAtPlace>();
-    for (const row of query.data?.items ?? []) {
+    // A failed or pending read lists nothing; the sheet says which it is.
+    if (query.isError || !query.data) return [];
+    for (const row of query.data.items) {
       if (row.lot_status && row.lot_status !== "active") continue;
       const known = byId.get(row.product_template_id);
       byId.set(row.product_template_id, {
@@ -67,7 +69,7 @@ function useProductsAtPlace(placeId: string) {
       });
     }
     return [...byId.values()].filter((product) => product.onHand > 0);
-  }, [query.data]);
+  }, [query.data, query.isError]);
   return { query, products };
 }
 

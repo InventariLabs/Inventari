@@ -433,5 +433,5 @@
     "parentPlaceholder": "Niveau supérieur",
     "created": "Emplacement créé"
   },
-  "atPartnerLabel": "{{place}} · chez {{partner}}"
+  "atPartnerLabel": "{{location}} · chez {{partner}}"
 }

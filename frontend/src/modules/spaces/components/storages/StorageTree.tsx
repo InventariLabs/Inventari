@@ -457,7 +457,7 @@ const TreeRow = memo(function TreeRow({
         <span className="min-w-0 flex-1 truncate">
           {node.partner_name
             ? t("locations:atPartnerLabel", {
-                place: node.name,
+                location: node.name,
                 partner: node.partner_name,
               })
             : node.name}
