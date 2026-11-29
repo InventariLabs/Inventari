@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useLocationsById } from "@/module-sdk";
+import { useAtPartnerName, useLocationsById } from "@/module-sdk";
 import { getStorageLocationPath } from "@/utils/helpers";
 
 /**
@@ -12,7 +12,8 @@ import { getStorageLocationPath } from "@/utils/helpers";
  * organization's catalogue (archived locations included: a row can stand on a
  * shelf that has since been put away); a row whose place cannot be named
  * keeps the name it came with, and so does every row until the answer has
- * arrived.
+ * arrived. A place at a partner says so beside its path: its goods are
+ * offered to nobody else, and a bare path reads as one's own shelf.
  */
 export function useStorageLocationLabels(
   ids: ReadonlyArray<string | null | undefined>,
@@ -21,14 +22,17 @@ export function useStorageLocationLabels(
   fallbackName: string | null | undefined,
 ) => string | null {
   const { byId } = useLocationsById(ids);
+  const atPartner = useAtPartnerName();
 
   return useMemo(
     () => (id, fallbackName) => {
       const location = id ? byId.get(id) : undefined;
-      return location
-        ? getStorageLocationPath(location)
-        : (fallbackName ?? null);
+      if (!location) return fallbackName ?? null;
+      const path = getStorageLocationPath(location);
+      return location.at_partner_name
+        ? atPartner(path, location.at_partner_name)
+        : path;
     },
-    [byId],
+    [byId, atPartner],
   );
 }

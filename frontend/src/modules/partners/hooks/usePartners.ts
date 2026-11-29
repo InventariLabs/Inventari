@@ -38,6 +38,17 @@ export function usePartner(
 }
 
 /**
+ * What stands at the partner's places: still the organization's stock, valued
+ * at its own cost, and offered to nobody else.
+ */
+export function usePartnerStock(id: string) {
+  return useModuleQuery("partners", {
+    queryKey: queryKeys.partners.stock(id),
+    queryFn: () => partnersApi.getStock(id),
+  });
+}
+
+/**
  * The names of the partners a screen points at, read by id.
  *
  * A screen that names a few partners (the supplier of each price, the

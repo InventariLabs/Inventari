@@ -205,6 +205,17 @@ export interface SlotDataMap {
    * only its own module's facts. A module that is off renders nothing, and the
    * page has no empty section to explain.
    */
+  /**
+   * Slot under the goods that stand at a partner's places, in the partner's
+   * sheet. Rendered only when the partner has a place. A module that sells
+   * the goods says here what sold and settles what the partner reports.
+   */
+  partner_goods_extra: {
+    partnerId: string;
+    partnerName: string;
+    /** The places at the partner, the one that names them first. */
+    places: { id: string; name: string; fullPath: string | null }[];
+  };
   storage_warehouse_strip: {
     storageId: string;
     storageName: string;

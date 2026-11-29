@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -609,6 +610,28 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(screen.getByTestId("item-location-parents").className).toContain(
       "truncate",
     );
+  });
+
+  it("names the partner a place stands at beside its leaf", () => {
+    // The goods at a café's place are counted, but offered to nobody else:
+    // a bare path would read as one's own shelf.
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: "Lipowa",
+          }),
+        ]}
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
   });
 
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {

@@ -231,9 +231,17 @@ async def plan_draw_async(
     batch that is earliest on one shelf comes before the later batch of
     another.
 
+    A draw that names no place — neither *storage_location_id* nor
+    *among_shelves* — passes over the places at a partner
+    (``services/storage/_partners.py``): their goods are the organization's
+    stock, but nobody else is offered them. A draw that names the place, or
+    a zone the caller chose, reaches what stands there.
+
     *quantity* None plans everything free. A plan that falls short is not
     refused here; the caller decides what a short draw means.
     """
+    from app.services.storage._partners import not_at_a_partner
+
     if strategy is None:
         template = await db.scalar(
             select(ProductTemplate).where(ProductTemplate.id == product_template_id)
@@ -249,6 +257,8 @@ async def plan_draw_async(
         place.append(Item.storage_location_id == storage_location_id)
     if among_shelves is not None:
         place.append(Item.storage_location_id.in_(list(among_shelves)))
+    if storage_location_id is None and among_shelves is None:
+        place.append(not_at_a_partner(organization_id, Item.storage_location_id))
 
     candidates = select(
         Item.id,

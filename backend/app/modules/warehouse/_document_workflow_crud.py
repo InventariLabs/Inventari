@@ -32,6 +32,7 @@ from ._stock_executor_helpers import (
     line_source_shelf,
     lock_document_stock_async,
 )
+from ._stock_executor_outbound import refuse_another_partners_place
 from .document_line_resolver import build_document_line
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
@@ -406,7 +407,10 @@ async def _hold_a_zone_line(
     """Split a dispatch line over the shelves under its zone, and hold each share.
 
     The plan takes the records of the product on every shelf of the zone in
-    the product's removal order, as one list. Each shelf it reaches becomes a
+    the product's removal order, as one list — every shelf but one that
+    stands at a partner other than the one served, unless the zone stands
+    there too (``core_api.locations.zone_shelves_async``); a line naming a
+    record on such a shelf is refused as a dispatch from it would be. Each shelf it reaches becomes a
     share of the line: the line itself keeps the first, each other share is a
     sibling line, pinned to its shelf, whose item is the first record the
     plan drew there. Then every share is held on its shelf like any line that
@@ -423,6 +427,11 @@ async def _hold_a_zone_line(
     subtree = [zone, *below]
     if item is not None and item.location_id not in subtree:
         raise await _record_stands_elsewhere(db, doc, item)
+    shelves = await core_api.locations.zone_shelves_async(
+        db, doc.organization_id, zone, serving_partner_id=doc.partner_id
+    )
+    if item is not None and item.location_id not in shelves:
+        await refuse_another_partners_place(db, doc, item.location_id)
     draws = await core_api.stock.plan_draw_async(
         db,
         doc.organization_id,
@@ -432,7 +441,7 @@ async def _hold_a_zone_line(
         any_owner=True,
         by_record=True,
         lot_id=await _resolve_lot(db, doc, line, create_if_missing=False),
-        among_shelves=subtree,
+        among_shelves=shelves,
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:

@@ -51,6 +51,7 @@ async def search_stock_items_async(
     location_id: UUID | None = None,
     limit: int = 10,
     merge: bool = False,
+    partner_id: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Search the stock on hand, narrowed to *location_id* when there is one.
 
@@ -88,6 +89,13 @@ async def search_stock_items_async(
     single record and gets the rows one by one, because a merged row
     promising seven would move whichever record the line named and leave
     the other behind.
+
+    A place that stands at a partner holds goods offered to that partner
+    only. *partner_id* is the one the document serves: a zone offers its
+    places at another partner to nobody (``zone_shelves_async``, the scope
+    its draw takes), a search of the whole organization for a partner
+    leaves out the places of every other one, and each row at a partner's
+    place names that partner.
     """
     from app.core.public_api import core_api
 
@@ -97,8 +105,9 @@ async def search_stock_items_async(
 
     storage_ids = None
     if location_id is not None:
-        below = await core_api.locations.descendant_ids_async(db, org_id, location_id)
-        storage_ids = [location_id, *below]
+        storage_ids = await core_api.locations.zone_shelves_async(
+            db, org_id, location_id, serving_partner_id=partner_id
+        )
 
     if merge:
         # The summing happens in SQL, before the page is cut — a Python
@@ -127,7 +136,40 @@ async def search_stock_items_async(
         )
         rows = [_item_dto_to_dict(i) for i in page.items]
     rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
-    return rows
+    return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+
+
+async def _name_the_partners_async(
+    db: AsyncSession,
+    org_id: UUID,
+    rows: list[dict[str, Any]],
+    *,
+    partner_id: UUID | None,
+) -> list[dict[str, Any]]:
+    """Name the partner of a row at a partner's place; drop one at another partner's.
+
+    A zone has left the places below it at another partner out already; what
+    is left to drop is a row of a search of the whole organization, or of a
+    place that itself stands at another partner — a dispatch from it to
+    *partner_id* would be refused. A search that serves nobody, a scrap's,
+    keeps every row, named.
+    """
+    from app.core.public_api import core_api
+
+    at = await core_api.locations.partner_by_place_async(db, org_id)
+    names: dict[UUID, str | None] = {}
+    kept: list[dict[str, Any]] = []
+    for row in rows:
+        partner = at.get(UUID(row['location_id']))
+        if partner is not None:
+            if partner_id is not None and partner != partner_id:
+                continue
+            if partner not in names:
+                found = await core_api.partners.get_async(db, org_id, partner)
+                names[partner] = found.name if found is not None else None
+            row['at_partner_name'] = names[partner]
+        kept.append(row)
+    return kept
 
 
 async def _apply_shelf_claims_async(
@@ -265,4 +307,5 @@ def _item_dto_to_dict(
         'serial_number': item.serial_number,
         'location_id': str(item.location_id),
         'location_name': item.location_name,
+        'at_partner_name': None,
     }

@@ -151,6 +151,27 @@ says what the release does rather than what changed since them.
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
   leaves the operator's file alone.
+- A location can stand at a partner: a café selling your jars, a gallery, a
+  client's site. **At a partner** in the location's settings names them, and
+  the link reaches every location inside it. The goods there stay in your stock
+  and its value, and lists and pickers show the location as "Café Lipowa · at
+  Lipowa", but a reservation, a delivery or a production run that names no
+  location passes over them, and so does a delivery, an issue or a sheet
+  import from a warehouse the location stands in, unless it goes to that
+  partner. Picking is not sent there, the stock list and the MCP stock levels
+  show them with 0 available, the item search offers them to that partner
+  only and names the partner, recipes and the meal-plan shopping list do not
+  count them as in the pantry, and a delivery from there goes to that partner
+  only. The partner's sheet lists what stands at their
+  locations, per product in quantity and value. With the Warehouse module it
+  also shows what sold there over a period, and **Settle** takes either what
+  sold or what is left per product and books the sold quantity as one delivery
+  to the partner, at the price given. For a module: `StorageDTO` carries the
+  partner, `core_api.locations` answers which partner a location stands at,
+  which locations a partner holds and which locations of a warehouse a draw
+  for a given partner may take from, `GET /partners/{id}/stock` and
+  `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
+  slot `partner_goods_extra`.
 
 ### Changed
 
@@ -176,6 +197,11 @@ says what the release does rather than what changed since them.
   amount past what a picking holds, are refused the same way, and the same
   shopping note writes its quantities with the reader's decimal separator and
   says 0 when nothing is in stock.
+- A nutrition value or a unit conversion amount too large to store is refused
+  with a message naming the largest one instead of an internal error. A
+  database error while sending the notices of a completed purchase order, or
+  while withdrawing the approval request of a cancelled one, leaves the
+  completion or the cancellation in place.
 - The spreadsheet export of products is written when a record carries more
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job

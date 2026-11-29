@@ -19735,6 +19735,58 @@
         }
       }
     },
+    "/api/v1/partners/{partner_id}/stock": {
+      "get": {
+        "tags": [
+          "Partners"
+        ],
+        "summary": "Get Partner Stock",
+        "description": "What stands at the partner's places, per product, in quantity and value.",
+        "operationId": "get_partner_stock_api_v1_partners__partner_id__stock_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerStock"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/printing/agent/jobs/{job_id}/image": {
       "get": {
         "tags": [
@@ -38883,6 +38935,148 @@
         ]
       }
     },
+    "/api/v1/warehouse/partner-settlements": {
+      "post": {
+        "tags": [
+          "Warehouse"
+        ],
+        "summary": "Settle With Partner",
+        "description": "Post what sold at a partner's place as one dispatch to that partner.\n\nEach line gives what sold or what is left on the shelf; what is left is\ntaken off what the records say is there. What sold leaves the place at\nthe price given, posted in one press; the rest stays. ``Idempotency-Key``\nnames the press, as on ``POST /documents/post``.",
+        "operationId": "settle_with_partner_api_v1_warehouse_partner_settlements_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerSettlementCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/partner-settlements/sold": {
+      "get": {
+        "tags": [
+          "Warehouse"
+        ],
+        "summary": "Sold At Partner",
+        "description": "What sold at a partner's places from ``date_from`` to ``date_to``, both included.",
+        "operationId": "sold_at_partner_api_v1_warehouse_partner_settlements_sold_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerSold"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/warehouse/periods": {
       "get": {
         "tags": [
@@ -39482,6 +39676,25 @@
               "title": "Merge"
             },
             "description": "Fold records nothing on a row can tell apart into one hit carrying the shelf total. Only for documents whose executor pulls across records \u2014 a transfer moves a single record and needs the rows one by one."
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only.",
+              "title": "Partner Id"
+            },
+            "description": "The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only."
           }
         ],
         "responses": {
@@ -46077,6 +46290,29 @@
             "type": "string",
             "title": "Usage",
             "default": "internal"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
           },
           "full_path": {
             "anyOf": [
@@ -74004,6 +74240,37 @@
         "title": "PartnerListItem",
         "description": "List item with document collaboration stats.\n\nAggregated in ``partner_service.list_partners_async`` from the\n``documents`` table; zero-valued when no documents reference the partner."
       },
+      "PartnerPlace": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "full_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PartnerPlace",
+        "description": "A place that stands at the partner: it names them, or a place above it does."
+      },
       "PartnerPricelistCreate": {
         "properties": {
           "partner_id": {
@@ -74500,6 +74767,109 @@
         "title": "PartnerSchema",
         "description": "Full response schema."
       },
+      "PartnerSettlementCreate": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerSettlementLine"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "location_id",
+          "lines"
+        ],
+        "title": "PartnerSettlementCreate",
+        "description": "A partner's report for one of their places."
+      },
+      "PartnerSettlementLine": {
+        "properties": {
+          "product_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Template Id"
+          },
+          "sold_quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Quantity"
+          },
+          "left_quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Quantity"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.99,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_template_id"
+        ],
+        "title": "PartnerSettlementLine",
+        "description": "One product of the settlement: what sold, or what is left on the shelf."
+      },
       "PartnerSnapshot": {
         "properties": {
           "name": {
@@ -74584,6 +74954,197 @@
         },
         "type": "object",
         "title": "PartnerSnapshot"
+      },
+      "PartnerSold": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerSoldLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to"
+        ],
+        "title": "PartnerSold",
+        "description": "What sold at the partner's places from ``date_from`` to ``date_to``."
+      },
+      "PartnerSoldLine": {
+        "properties": {
+          "product_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Template Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "PartnerSoldLine",
+        "description": "One product sold at the partner's places over the period."
+      },
+      "PartnerStock": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerPlace"
+            },
+            "type": "array",
+            "title": "Places",
+            "default": []
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerStockLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "total_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "title": "PartnerStock",
+        "description": "What stands at a partner's places: still the organization's stock and value."
+      },
+      "PartnerStockLine": {
+        "properties": {
+          "product_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Template Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_template_id",
+          "product_name",
+          "quantity"
+        ],
+        "title": "PartnerStockLine",
+        "description": "One product at the partner's places, summed across them."
       },
       "PartnerUpdate": {
         "properties": {
@@ -76565,6 +77126,17 @@
               }
             ],
             "title": "Location Name"
+          },
+          "at_partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Partner Name"
           },
           "name": {
             "type": "string",
@@ -89955,6 +90527,17 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "at_partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Partner Name"
           }
         },
         "type": "object",
@@ -92116,6 +92699,29 @@
             "type": "string",
             "title": "Usage",
             "default": "internal"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
           }
         },
         "type": "object",
@@ -92295,6 +92901,18 @@
               }
             ],
             "title": "Field Definitions"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
           }
         },
         "type": "object",
@@ -92374,6 +92992,17 @@
               }
             ],
             "title": "Context Tag"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
           },
           "items_count": {
             "type": "integer",
@@ -92527,6 +93156,29 @@
             "type": "string",
             "title": "Usage",
             "default": "internal"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "at_partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Partner Name"
           },
           "items_count": {
             "type": "integer",
@@ -92709,6 +93361,18 @@
               }
             ],
             "title": "Sequence"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
           },
           "usage": {
             "anyOf": [

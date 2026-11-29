@@ -109,6 +109,7 @@ class ErrorMessages(TypedDict):
     storage_type_in_use_one: NotRequired[str]
     storage_type_in_use_few: NotRequired[str]
     storage_usage_immutable: str
+    storage_partner_internal_only: str
     storage_type_system_modify: str
     storage_type_system_delete: str
     category_not_found: str
@@ -608,6 +609,11 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
+    document_source_at_another_partner: str
+    partner_settlement_sold_or_left: str
+    partner_settlement_place_not_at_partner: str
+    partner_settlement_more_left_than_there: str
+    partner_settlement_nothing_sold: str
     document_insufficient_stock_record_elsewhere: str
     stock_would_go_negative: str
     stock_reserved_over_quantity: str
@@ -950,6 +956,8 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    ingredient_default_value_above_ceiling: str
+    unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
     recipe_scrape_fetch_failed: str
     recipe_scrape_encoding_unsupported: str
