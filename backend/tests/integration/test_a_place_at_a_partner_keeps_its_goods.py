@@ -48,7 +48,7 @@ class _Maker:
 
 @pytest.fixture
 async def maker(real_async_db_session: AsyncSession) -> _Maker:
-    """Jam: 5 on the home shelf, 7 at the café's place, 3 on its counter below it."""
+    """Jam: 7 at the café's place, 3 on its counter below it, then 5 on the home shelf."""
     db = real_async_db_session
     m = _Maker()
     m.org = Organization(name=f'Maker {uuid4().hex[:6]}', enabled_modules=['core'])
@@ -78,7 +78,9 @@ async def maker(real_async_db_session: AsyncSession) -> _Maker:
     )
     db.add(m.cafe_counter)
     await db.flush()
-    for shelf, quantity in ((m.home, 5), (m.cafe, 7), (m.cafe_counter, 3)):
+    # The partner's goods are the oldest, so a draw or a picker that did not
+    # pass over them would reach them first.
+    for shelf, quantity in ((m.cafe, 7), (m.cafe_counter, 3), (m.home, 5)):
         await put_on_shelf(db, m.keeper, m.jam, shelf.id, quantity)
     return m
 

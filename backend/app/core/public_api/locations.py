@@ -274,6 +274,29 @@ class CoreStoragesAPI:
         return await descendant_ids_async(db, organization_id, storage_id)
 
     @reads
+    async def partner_of_place_async(
+        self, db: AsyncSession, organization_id: UUID, storage_id: UUID
+    ) -> UUID | None:
+        """The partner *storage_id* stands at — its own or the nearest above — or None.
+
+        Goods at a partner's place stay the organization's stock, but are not
+        offered to anyone else: a door that sends goods out from such a place
+        asks here whom they may go to.
+        """
+        from app.services.storage._partners import partner_of_place_async
+
+        return await partner_of_place_async(db, organization_id, storage_id)
+
+    @reads
+    async def places_of_partner_async(
+        self, db: AsyncSession, organization_id: UUID, partner_id: UUID
+    ) -> list[UUID]:
+        """The places at *partner_id*: those that name it and every place below."""
+        from app.services.storage._partners import places_of_partner_async
+
+        return await places_of_partner_async(db, organization_id, partner_id)
+
+    @reads
     async def subtree_epochs_async(
         self, db: AsyncSession, organization_id: UUID, storage_id: UUID
     ) -> list[tuple[datetime | None, datetime | None, list[UUID]]] | None:
