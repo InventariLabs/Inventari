@@ -158,9 +158,9 @@ says what the release does rather than what changed since them.
   posting in flight and are refused when the document has moved on, instead
   of changing a confirmed document or deleting it. Starting a pick or a
   receipt waits for a cancel in flight and opens no session on a cancelled
-  document, nor lifts a hold over one. Confirming or undoing a line of a
-  session, taking a skipped line back and cancelling the session leave a
-  document completed or cancelled in the meantime as it was. An approval
+  document, nor lifts a hold over one. Confirming, undoing or skipping a
+  line of a session, taking a skipped line back and cancelling the session
+  leave a document completed or cancelled in the meantime as it was. An approval
   given or withdrawn on a document cancelled in the meantime leaves it
   cancelled, and a refusal does not send it back to draft.
 - A stock take of a place holding more than 5 000 records counts every one

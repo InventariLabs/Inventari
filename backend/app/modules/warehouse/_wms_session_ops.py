@@ -545,6 +545,7 @@ async def skip_line_async(
     line_id: UUID,
 ) -> WmsPickLine:
     session = await _get_active_session_async(db, session_id, org_id)
+    await _refuse_unless_line_document_open_async(db, session_id, line_id)
 
     line = await db.scalar(
         select(WmsPickLine).where(

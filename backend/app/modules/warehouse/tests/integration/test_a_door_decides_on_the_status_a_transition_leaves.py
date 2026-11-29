@@ -1,8 +1,8 @@
 """A door that decides on a document's status waits for a transition in flight.
 
-Starting a pick, importing lines into a draft, confirming or undoing a line
-of a session, taking back a skipped line and cancelling a session each read
-the document's status and then write. A confirm, a completion or a cancel
+Starting a pick, importing lines into a draft, confirming, undoing or
+skipping a line of a session, taking back a skipped line and cancelling a
+session each read the document's status and then write. A confirm, a completion or a cancel
 holds the document's row while it decides; a door reading that row without
 taking it sees the status from before, and writes on a document that is
 already something else.
@@ -401,6 +401,32 @@ def test_an_undo_while_the_document_completes_keeps_the_tally(floor: _Floor) -> 
     assert isinstance(answer, ValueError), answer
     assert _done(floor, doc_id) == [_SCANNED]
     assert _pick_line(floor, line_id).picked_quantity == _SCANNED
+
+
+def test_a_skip_while_the_document_completes_keeps_the_tally(floor: _Floor) -> None:
+    doc_id = _confirmed_dispatch(floor)
+    session_id, line_id = _picking(floor, doc_id)
+    asyncio.run(
+        _committed(
+            floor.engine,
+            lambda db: scan_pick_async(
+                db, session_id, floor.org_id, barcode=floor.barcode, quantity=_SCANNED
+            ),
+        )
+    )
+
+    answer = asyncio.run(
+        _against_a_status_in_flight(
+            floor.engine,
+            doc_id,
+            DocumentStatus.COMPLETED,
+            lambda db: skip_pick_line_async(db, session_id, floor.org_id, line_id),
+        )
+    )
+
+    assert isinstance(answer, ValueError), answer
+    assert _done(floor, doc_id) == [_SCANNED]
+    assert _pick_line(floor, line_id).status == 'pending'
 
 
 def test_a_skip_taken_back_while_a_cancel_commits_reopens_nothing(
