@@ -97,7 +97,7 @@ export function useMoveItem() {
       storageLocationId: string;
       /** The record's new date, when the move changes it. */
       expiryDate?: string;
-    }) => itemsApi.move(itemId, storageLocationId, expiryDate),
+    }) => itemsApi.move(itemId, storageLocationId, undefined, expiryDate),
     (qc, _result, { itemId }) => {
       // The item screen reads the detail query under the ["items"] root,
       // not the lists —

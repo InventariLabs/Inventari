@@ -308,10 +308,12 @@ export const itemsApi = {
   move: async (
     id: string,
     to_location_id: string,
+    notes?: string,
     expiry_date?: string,
   ): Promise<Item> => {
     const response = await api.patch<Item>(`/items/${id}/move`, {
       to_location_id,
+      notes,
       ...(expiry_date ? { expiry_date } : {}),
     });
     return response.data;
