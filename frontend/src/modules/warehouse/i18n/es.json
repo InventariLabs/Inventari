@@ -2365,7 +2365,7 @@
     "modeLeft": "Lo que queda",
     "modeSold": "Lo vendido",
     "onRecord": "Según el stock: {{quantity}}",
-    "onRecordHeldBack": "Según el stock: {{quantity}}, sin {{held}} retenidos o caducados",
+    "onRecordHeldBack": "Según el stock: {{quantity}} · sin contar: {{held}} retenidos o caducados",
     "onRecordSold": "{{onRecord}} · vendido: {{quantity}}",
     "soldQuantity": "Vendido",
     "leftQuantity": "Queda",

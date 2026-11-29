@@ -141,7 +141,7 @@ describe("what sold at a partner, and settling it", () => {
 
     expect(
       await screen.findByText(
-        "On record: 5, leaving out 4 held or past its date",
+        "On record: 5 · not counted: 4 held or past its date",
       ),
     ).toBeVisible();
   });
