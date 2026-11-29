@@ -244,6 +244,7 @@ def _bought_onto_standing_records(
         changes['reason'].as_string() == 'document_execution',
         changes['document_type'].as_string() == 'CORRECTION',
         changes['corrects_document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
     )
     received = and_(
         ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,

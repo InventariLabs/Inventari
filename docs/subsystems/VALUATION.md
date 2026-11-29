@@ -197,11 +197,18 @@ and the spend per category in the cost report (`_compute_category_costs_async`,
 a quantity: the dashboard by what the record holds now, the cost report by what
 was bought (the quantity a purchased record was born with, plus what receipts,
 upward receipt corrections and rescans added to records in the period; customer
-returns and quantities edited by hand are left out). Both mark their rows
-`value_source: purchase_price` and count the records that carry none
-(`unpriced_count`). A category belongs to the record, while a layer knows only
-the product, so the layers have no figure per category to give; neither report
-is read back into the cost history.
+returns and quantities edited by hand are left out, and a downward receipt
+correction takes nothing off, as it takes nothing off the total spent). Both
+mark their rows `value_source: purchase_price` and count the records that carry
+none (`unpriced_count`). A category belongs to the record, while a layer knows
+only the product, so the layers have no figure per category to give; neither
+report is read back into the cost history. A purchase is recognised by the
+history rows of a hand entry, an import, a scan, an agent's add and a warehouse
+receipt; a module has no way yet to declare an inflow of its own a purchase.
+
+Every layer of a customer's return is `internal`, so none of it counts as
+spent: the lines that reverse an outflow, lines added to the return by hand and
+later corrections of the return alike.
 Completed production still costs its consumed FIFO layers; estimates never
 write accounting cost history.
 

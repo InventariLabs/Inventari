@@ -14,7 +14,10 @@ import pytest
 from fastapi import status
 from starlette.testclient import TestClient
 
+from app.core.testing import ModuleTestHelper
+from app.models.organization import Organization
 from app.modules.warehouse.tests.integration._documents import (
+    DOCUMENTS,
     complete_document,
     confirm_document,
     create_document,
@@ -57,6 +60,61 @@ def _receive(
     )
 
 
+def _correct(
+    client: TestClient, headers: dict[str, str], document: dict[str, Any], delta: int
+) -> None:
+    correction = client.post(
+        '/api/v1/warehouse/corrections',
+        headers=headers,
+        json={
+            'corrects_document_id': document['id'],
+            'reason_code': 'DATA_ENTRY_ERROR',
+            'lines': [{'original_line_number': 1, 'quantity_delta': delta}],
+        },
+    )
+    assert correction.status_code == status.HTTP_201_CREATED, correction.text
+    confirm_document(client, headers, correction.json()['id'])
+    complete_document(client, headers, correction.json()['id'])
+
+
+def _draft_a_return(
+    client: TestClient,
+    headers: dict[str, str],
+    partner: Any,
+    shelf: Any,
+    template: Any,
+    sold: int,
+) -> dict[str, Any]:
+    """Four received, *sold* of them dispatched, two of those on a return draft."""
+    received = _receive(client, headers, partner, shelf, template, 4)
+    issue = _run(
+        client,
+        headers,
+        {
+            'type': 'OUT',
+            'partner_id': str(partner.id),
+            'source_location_id': str(shelf.id),
+            'lines': [
+                {
+                    'item_id': received['lines'][0]['item_id'],
+                    'expected_quantity': sold,
+                }
+            ],
+        },
+    )
+    returned = client.post(
+        f'{DOCUMENTS}/{issue["id"]}/return',
+        headers=headers,
+        json={
+            'reason_code': 'DAMAGED',
+            'lines': [{'original_line_number': 1, 'return_quantity': 2}],
+        },
+    )
+    assert returned.status_code == status.HTTP_201_CREATED, returned.text
+    draft: dict[str, Any] = returned.json()
+    return draft
+
+
 def _spent(client: TestClient, headers: dict[str, str]) -> tuple[float, float]:
     """``(the categories together, the organization's total)``."""
     response = client.get('/api/v1/stats/cost-analysis', headers=headers)
@@ -86,12 +144,22 @@ def test_a_second_receipt_onto_the_same_record_counts(
     assert _spent(client, doc_auth_headers) == (300.0, 300.0)
 
 
-def test_a_receipt_corrected_upwards_counts_the_added_goods(
+@pytest.mark.parametrize(
+    ('delta', 'spent'),
+    [
+        pytest.param(2, 180.0, id='upwards counts the added goods'),
+        # The total keeps what the receipt posted, and so do the categories.
+        pytest.param(-2, 120.0, id='downwards leaves both figures'),
+    ],
+)
+def test_a_corrected_receipt_reads_the_same_in_both_figures(
     client: TestClient,
     doc_auth_headers: dict[str, str],
     doc_partner: Any,
     doc_target_location: Any,
     doc_template: Any,
+    delta: int,
+    spent: float,
 ) -> None:
     receipt = _receive(
         client,
@@ -102,20 +170,9 @@ def test_a_receipt_corrected_upwards_counts_the_added_goods(
         4,
     )
 
-    correction = client.post(
-        '/api/v1/warehouse/corrections',
-        headers=doc_auth_headers,
-        json={
-            'corrects_document_id': receipt['id'],
-            'reason_code': 'DATA_ENTRY_ERROR',
-            'lines': [{'original_line_number': 1, 'quantity_delta': 2}],
-        },
-    )
-    assert correction.status_code == status.HTTP_201_CREATED, correction.text
-    confirm_document(client, doc_auth_headers, correction.json()['id'])
-    complete_document(client, doc_auth_headers, correction.json()['id'])
+    _correct(client, doc_auth_headers, receipt, delta)
 
-    assert _spent(client, doc_auth_headers) == (180.0, 180.0)
+    assert _spent(client, doc_auth_headers) == (spent, spent)
 
 
 @pytest.mark.parametrize(
@@ -133,44 +190,86 @@ def test_a_customer_return_buys_nothing(
     doc_template: Any,
     sold: int,
 ) -> None:
-    received = _receive(
+    returned = _draft_a_return(
         client,
         doc_auth_headers,
         doc_partner,
         doc_target_location,
         doc_template,
-        4,
+        sold,
     )
-    issue = _run(
-        client,
-        doc_auth_headers,
-        {
-            'type': 'OUT',
-            'partner_id': str(doc_partner.id),
-            'source_location_id': str(doc_target_location.id),
-            'lines': [
-                {
-                    'item_id': received['lines'][0]['item_id'],
-                    'expected_quantity': sold,
-                }
-            ],
-        },
-    )
-
-    returned = client.post(
-        f'/api/v1/warehouse/documents/{issue["id"]}/return',
-        headers=doc_auth_headers,
-        json={
-            'reason_code': 'DAMAGED',
-            'lines': [{'original_line_number': 1, 'return_quantity': 2}],
-        },
-    )
-    assert returned.status_code == status.HTTP_201_CREATED, returned.text
-    confirm_document(client, doc_auth_headers, returned.json()['id'])
-    complete_document(client, doc_auth_headers, returned.json()['id'])
+    confirm_document(client, doc_auth_headers, returned['id'])
+    complete_document(client, doc_auth_headers, returned['id'])
 
     assert _spent(client, doc_auth_headers) == (120.0, 120.0)
     patterns = client.get('/api/v1/stats/purchase-patterns', headers=doc_auth_headers)
     assert patterns.status_code == status.HTTP_200_OK, patterns.text
     # One receipt is one purchase; the return beside it is not a second.
     assert patterns.json()['top_recurring_products'] == []
+
+
+def test_a_line_added_to_a_return_by_hand_buys_nothing(
+    h: ModuleTestHelper,
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Any,
+    doc_target_location: Any,
+    doc_template: Any,
+) -> None:
+    returned = _draft_a_return(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        2,
+    )
+    extra = h.create_template(doc_org, name='Gift wrap')
+    line = returned['lines'][0]
+    edited = client.put(
+        f'{DOCUMENTS}/{returned["id"]}',
+        headers=doc_auth_headers,
+        json={
+            'lines': [
+                {
+                    'item_id': line['item_id'],
+                    'product_template_id': line['product_template_id'],
+                    'expected_quantity': 2,
+                },
+                {
+                    'product_template_id': str(extra.id),
+                    'expected_quantity': 1,
+                    'unit_price': '50.00',
+                },
+            ]
+        },
+    )
+    assert edited.status_code == status.HTTP_200_OK, edited.text
+    confirm_document(client, doc_auth_headers, returned['id'])
+    complete_document(client, doc_auth_headers, returned['id'])
+
+    assert _spent(client, doc_auth_headers) == (120.0, 120.0)
+
+
+def test_a_return_corrected_upwards_buys_nothing(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Any,
+    doc_target_location: Any,
+    doc_template: Any,
+) -> None:
+    returned = _draft_a_return(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        2,
+    )
+    confirm_document(client, doc_auth_headers, returned['id'])
+    completed = complete_document(client, doc_auth_headers, returned['id'])
+
+    _correct(client, doc_auth_headers, completed, 1)
+
+    assert _spent(client, doc_auth_headers) == (120.0, 120.0)

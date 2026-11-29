@@ -497,14 +497,14 @@ async def _refuse_a_cost_the_books_cannot_keep(
     )
 
 
-def _receipt_history(doc: Document, line: DocumentLine) -> dict[str, str]:
+def _receipt_history(doc: Document, *, returned: bool) -> dict[str, str]:
     """What the history of a record says about a line received onto it.
 
     A customer's return arrives on a receipt and buys nothing, so its rows are
     marked for the reports of what was spent.
     """
     history = _base_history(doc)
-    if line.corrects_line_id is not None:
+    if returned:
         history['returned'] = 'true'
     return history
 
@@ -517,6 +517,7 @@ async def _receive_item(
     surcharge: Decimal = Decimal('0'),
     *,
     planner: ReceiptLocationPlanner,
+    returned: bool,
     unit_confirmed_over_template: bool = False,
 ) -> None:
     """Land one received line: one record, one movement, one shelf.
@@ -531,7 +532,7 @@ async def _receive_item(
     for them.
     """
     executed_quantity = _executed_quantity(line)
-    history = _receipt_history(doc, line)
+    history = _receipt_history(doc, returned=returned)
 
     named = (
         await _get_item_or_raise(db, doc.organization_id, line.item_id, lock=True)
@@ -652,7 +653,7 @@ async def _receive_item(
                 history=history,
                 unit_price=unit_price,
             )
-        held_history = _receipt_history(doc, line)
+        held_history = _receipt_history(doc, returned=returned)
         held_history['held_back'] = 'true'
         await _land_the_delivery_async(
             db,
@@ -707,6 +708,7 @@ async def _receive_item(
         executed_quantity,
         unit_price,
         extra_unit_cost,
+        returned=returned,
     )
 
 
@@ -718,6 +720,8 @@ async def _record_receipt_valuation(
     stock_quantity: Decimal,
     unit_cost: Decimal | None,
     extra_unit_cost: Decimal,
+    *,
+    returned: bool,
 ) -> None:
     """Post the receipt layer, in the unit the stock is kept in.
 
@@ -760,4 +764,7 @@ async def _record_receipt_valuation(
         # delivery names no such line and is worth what the supplier asked.
         reverses_line_id=line.corrects_line_id,
         extra_unit_cost=extra_unit_cost,
+        # Nothing on a return was spent, a line that reverses no outflow
+        # (one added by hand) included.
+        internal=returned,
     )

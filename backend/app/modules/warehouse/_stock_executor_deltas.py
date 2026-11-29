@@ -25,6 +25,7 @@ from ._stock_executor_helpers import (
     _base_history,
     _get_correction_item_or_raise,
     _get_item_or_raise,
+    _is_a_return_async,
     _locked_quantity,
     _post_opening_balance_async,
     _price_per_stock_unit,
@@ -209,6 +210,30 @@ async def require_correction_fits_records(db: AsyncSession, doc: Document) -> No
         held_by_record[line.item_id] = held + change
 
 
+async def _correction_history_async(
+    db: AsyncSession, doc: Document, original: Document
+) -> tuple[dict[str, str], bool]:
+    """The history of a correction, and whether it restates a customer's return.
+
+    Correcting such a return buys nothing, whichever way it goes: its rows and
+    its layers are a return's.
+    """
+    # The same reason every other document door writes. A correction spells its
+    # own dict with the reason in it, so its quantity row sits beside the receipt
+    # rows that carry one.
+    history = {
+        **_base_history(doc),
+        'corrects_document_number': original.number,
+        'corrects_document_type': original.type,
+    }
+    returned = dt.is_receipt(original.type) and await _is_a_return_async(
+        db, doc.organization_id, original.id
+    )
+    if returned:
+        history['returned'] = 'true'
+    return history, returned
+
+
 async def execute_correction(
     db: AsyncSession,
     doc: Document,
@@ -246,14 +271,7 @@ async def execute_correction(
     # that line landed, and a document's target is not the same thing.
     original_lines_by_id = {line.id: line for line in original.lines}
 
-    # The same reason every other document door writes. A correction spells its
-    # own dict with the reason in it, so its quantity row sits beside the receipt
-    # rows that carry one.
-    history_base = {
-        **_base_history(doc),
-        'corrects_document_number': original.number,
-        'corrects_document_type': original.type,
-    }
+    history_base, returned = await _correction_history_async(db, doc, original)
 
     await _lock_what_the_lines_change(db, doc, original, sign)
 
@@ -428,6 +446,7 @@ async def execute_correction(
                         document_line_id=line.id,
                         currency=line.currency or doc.currency,
                         reverses_line_id=line.corrects_line_id,
+                        internal=returned,
                     )
                 else:
                     await core_api.valuation.record_delivery_async(
