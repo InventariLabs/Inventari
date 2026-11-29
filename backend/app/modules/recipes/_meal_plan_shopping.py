@@ -126,7 +126,7 @@ class _StockVerdict:
     # Raw shelf reading in the product's own unit, for the structured note:
     # the interface composes the check-stock sentence itself and translates
     # the unit symbol through its own catalog.
-    available_qty: int | None = None
+    available_qty: Decimal | None = None
     available_uom_id: UUID | None = None
 
 
@@ -287,7 +287,7 @@ async def _stock_verdict(
             deficit=required_qty,
             comparable=False,
             available_text=_measured(on_hand, stock_uom),
-            available_qty=int(on_hand),
+            available_qty=on_hand,
             available_uom_id=stock_uom.id if stock_uom else None,
         )
     if available >= required_qty:

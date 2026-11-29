@@ -17,8 +17,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
@@ -161,26 +160,49 @@ class TestInputValidation:
         # salt" is a recipe line like any other.
         assert r.status_code == 201
 
-    def test_create_recipe_overflow_quantity_unhandled(
-        self, client: TestClient, auth_headers: dict[str, str]
+    @pytest.mark.parametrize('field', ['quantity', 'original_quantity'])
+    @pytest.mark.parametrize('value', ['10000000', '999999999999999', '1e400'])
+    def test_create_recipe_overflow_quantity_is_refused(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        field: str,
+        value: str,
     ) -> None:
-        """BUG: Quantity >9999999.999 causes unhandled DB overflow — no schema validation."""
-        with pytest.raises(DBAPIError):
-            client.post(
-                RECIPE_URL,
-                json=_recipe_payload(
-                    ingredients=[
-                        {
-                            'name': 'Mega ingredient',
-                            'quantity': '999999999999999',
-                            'is_optional': False,
-                        }
-                    ]
-                ),
-                headers=auth_headers,
-            )
-        # NumericValueOutOfRangeError: numeric field overflow
-        # Should be caught at schema level and return 422
+        """A quantity past the column is a 422 that names the bound."""
+        line = {'name': 'Mega ingredient', 'quantity': '1', 'is_optional': False}
+        r = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(ingredients=[line | {field: value}]),
+            headers=auth_headers,
+        )
+        assert r.status_code == 422, r.text
+        (error,) = r.json()['detail']
+        assert error['code'] == 'RECIPE_INGREDIENT_QUANTITY_ABOVE_CEILING'
+        assert error['loc'][-1] == field
+        assert 'Mega ingredient' in error['msg']
+        assert '9999999.999' in error['msg']
+
+    def test_create_recipe_takes_the_largest_quantity_the_column_holds(
+        self, client: TestClient, auth_headers: dict[str, str], db_session: Session
+    ) -> None:
+        grams = db_session.execute(
+            text("SELECT id FROM uoms WHERE symbol = 'g'")
+        ).scalar_one()
+        r = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(
+                ingredients=[
+                    {
+                        'name': 'Salt',
+                        'quantity': '9999999.999',
+                        'uom_id': str(grams),
+                    }
+                ]
+            ),
+            headers=auth_headers,
+        )
+        assert r.status_code == 201, r.text
 
     def test_create_recipe_missing_required_body(
         self, client: TestClient, auth_headers: dict[str, str]

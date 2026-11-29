@@ -170,6 +170,12 @@ says what the release does rather than what changed since them.
   item list, the record's actions and the scan page send the unit to
   `PATCH /api/v1/items/{id}/add`, which adds it to the number the server
   holds, as "Remove 1 unit" does with its own.
+- Clearing the notes or the planned date of a draft production order now
+  removes them. A recipe ingredient with an amount of ten million or more is
+  refused with a message naming the largest amount instead of an internal
+  error. The shopping list note from a meal plan states a fraction in stock as
+  it is, where 0.75 was written as 0, and a database error while registering
+  the document of a finished picking leaves the picking finished.
 - The spreadsheet export of products is written when a record carries more
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job
