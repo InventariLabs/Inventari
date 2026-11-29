@@ -771,6 +771,19 @@ const dist = join(root, "dist");
  * five, to 710; the others stand under theirs (app first paint 418.5 of 420,
  * login 423.5 of 425, launcher 438.4 of 440, receive 497.7 of 500, issue 651.1
  * of 655, history 676.5 of 680, products 684.0 of 685, initial 196.3 of 245).
+ *
+ * Re-measured 2026-11-29 on the branch that lets a product card say how long
+ * its goods keep: with the development line's sources at ee7226be82 the tree
+ * measures products at 684.9 KiB gz, and the branch takes it to 686.0. The
+ * products screen carries what the branch adds to it — the edit sheet's
+ * shelf-life section, the add form's and the freeze date's proposed expiry,
+ * the move dialog's date for a freezer and the shared date helper — with
+ * their words in six languages, which add 0.2 to every screen through the
+ * language chunk. No import walked into the startup path: the App chunk stays
+ * at 58.4. That one phone budget moves a step of five, to 690; the others
+ * stand under theirs (app first paint 419.2 of 420, login 424.2 of 425,
+ * launcher 439.1 of 440, start 704.8 of 710, receive 497.4 of 500, issue 651.3
+ * of 655, history 676.2 of 680, initial 196.3 of 245).
  */
 const BUDGETS = {
   initial: 245,
