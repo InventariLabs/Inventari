@@ -85,7 +85,7 @@ leaves it out is listed without one):
 
 ```yaml
 # module.yaml
-license: "MIT"   # any SPDX identifier, including "Proprietary"
+license: "MIT"   # an SPDX identifier, or "Proprietary"
 ```
 
 The module store in Settings shows that identifier on each module's card. Proprietary modules

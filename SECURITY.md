@@ -8,6 +8,10 @@
 | `main` | ✅ |
 | older releases | ❌ — upgrade to the latest release |
 
+A minor release goes out every two weeks, on a Monday, and from then on it is
+the supported one. A security fix does not wait for that day: it gets a patch
+release.
+
 ## Reporting a Vulnerability
 
 **Please do not report security vulnerabilities through public GitHub issues.**
@@ -47,7 +51,7 @@ We will:
   - registration and password reset (`/api/v1/auth/register`, `/registration-request`, `/registration-link/{token}`, `/register-complete`, `/password-reset/request`, `/password-reset/check`, `/password-reset/confirm`), rate-limited per endpoint (3/hour for `register`, `registration-request` and the reset request, 5/hour for the reset confirmation, 30/minute for the registration link and for the reset-link check, which says whether a reset link can still be used without using it); `/register-complete`, which needs the unguessable token of an approved registration, has no limit of its own and falls under the global per-client backstop (`RATE_LIMIT_PER_IP`, 200 per minute by default);
   - sign-in itself and its companions (`/api/v1/auth/login`, `/refresh`, `/logout`), the installation-state probe `GET /api/v1/auth/init-status`, and `POST /api/v1/demo/sandbox`, the one-click sign-in of a public demo (answers 404 unless the instance is a demo, rate-limited per address);
   - the health probes `/health` and `/health/ready`, and the two root documents `/` and `/api/`.
-- Three other credentials reach otherwise-protected surfaces: **API keys** (`X-API-Key: inv_live_…`, generated in Settings; each carries only the permissions chosen when it was issued, acts for its owner's organization and can be revoked; the older `Authorization: Bearer` form is accepted through 0.11.x), the HttpOnly **refresh cookie** accepted by `/uploads` when a browser loads media directly, and the JWT that the `/ws/notifications` WebSocket takes as a **subprotocol** (`Sec-WebSocket-Protocol: bearer, <token>` — a header, like the token of every other request, so it stays out of access logs; a token in the query string is refused)
+- Three other credentials reach otherwise-protected surfaces: **API keys** (`X-API-Key: inv_live_…`, generated in Settings; each carries only the permissions chosen when it was issued, acts for its owner's organization and can be revoked; the older `Authorization: Bearer` form is deprecated but still accepted, and every answer to it carries a `Deprecation` header), the HttpOnly **refresh cookie** accepted by `/uploads` when a browser loads media directly, and the JWT that the `/ws/notifications` WebSocket takes as a **subprotocol** (`Sec-WebSocket-Protocol: bearer, <token>` — a header, like the token of every other request, so it stays out of access logs; a token in the query string is refused)
 - Rate limiting is applied to auth endpoints (login, register, invite)
-- Vision AI calls can be routed through OpenRouter, OpenAI-compatible endpoints, Google Gemini, or a local Ollama server (which needs no credentials) — connection credentials are stored **encrypted at rest** in your self-hosted database, per organization (AES-128-CBC via Fernet, keyed from `ENCRYPTION_KEY`, or from `SECRET_KEY` when that is empty, with a per-deployment `FERNET_SALT`; `manage.py secrets reencrypt` moves stored secrets to a new key)
+- Vision AI calls can be routed through a hosted provider (OpenRouter, OpenAI, Anthropic, Google Gemini and others), a custom OpenAI-compatible endpoint, or a local runtime (Ollama, LM Studio, vLLM, which need no credentials) — connection credentials are stored **encrypted at rest** in your self-hosted database, per organization (AES-128-CBC via Fernet, keyed from `ENCRYPTION_KEY`, or from `SECRET_KEY` when that is empty, with a per-deployment `FERNET_SALT`; `manage.py secrets reencrypt` moves stored secrets to a new key)
 - Debug mode (`DEBUG=true`) exposes performance headers — **never use in production**

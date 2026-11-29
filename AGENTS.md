@@ -68,20 +68,11 @@ may not exceed the recorded baseline, and a new file starts at 0.
 ### Changelog
 
 The history in [`CHANGELOG.md`](CHANGELOG.md) starts at `v0.11.0`, the first
-public release. Until it is cut, its `v0.11.0 - unreleased` section is a
-description of what that release does — an opening paragraph, then what a
-reader finds in it, grouped by area — not a list of changes: nobody
-outside the maintainers runs an earlier version, so a fix, a rename, a removal
-or a contract change before the release has no reader to warn. A branch
-touches the section only when it adds something a reader of that note should
-know about, or makes one of its sentences untrue — then it adds or corrects
-that sentence, without *Fixed*, *Changed* or *Removed* entries and without
-**Breaking**.
-
-From the first change after `v0.11.0` on, a change that a user, an instance
-administrator or a module author will notice gets an entry in `CHANGELOG.md`
-under `## Unreleased`, in the same branch that makes the change. The author
-writes it and the reviewer checks it.
+public release; its section describes what that release does, not what changed
+since the versions before it, which were never published. A change that a user,
+an instance administrator or a module author will notice gets an entry in
+`CHANGELOG.md` under `## Unreleased`, in the same branch that makes the change.
+The author writes it and the reviewer checks it.
 
 - Group it under *Added*, *Changed*, *Fixed* or *Removed*, in prose that says
   what the reader will see differently, not which files moved.
@@ -89,12 +80,17 @@ writes it and the reviewer checks it.
   configuration variable, a stored format) is marked **Breaking** and says
   what the affected party must do.
 - Refactors, tests, baselines and CI changes get no entry.
+- A branch that ships something the README's *What's next* names removes it
+  from that paragraph in the same change.
 - When a release is cut, `## Unreleased` becomes `## v<version> - <date>` and
   `backend/pyproject.toml`, `frontend/package.json`, `backend/uv.lock`,
   `frontend/package-lock.json`, `docs/api/openapi.json` and the README's
   release section carry the same number. `make release-db-snapshot`, run on
   the release commit before the tag, adds the release's database to the upgrade test (CONTRIBUTING.md,
   *Upgrading from a released database*).
+- At a release the README and every document it links to are read against the
+  release's CHANGELOG section. The README's release section and *What's next*
+  are rewritten, not renumbered.
 
 ## Development Rules
 
