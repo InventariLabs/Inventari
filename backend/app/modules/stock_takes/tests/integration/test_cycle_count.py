@@ -8,14 +8,18 @@ Tests verify:
 - Schedule without storage_location_id rejected
 """
 
+import uuid
 from typing import Any
 
 import pytest
 from fastapi import status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
+from app.modules.stock_takes.models import StockTakeItem
 
 
 @pytest.fixture
@@ -196,6 +200,55 @@ class TestCycleCountGenerate:
         assert data['items_count'] == 5
         assert data['blind_mode'] is True
         assert 'Cycle Count: Full count' in data['name']
+
+    def test_run_counts_the_places_below_the_scheduled_one(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+        test_items_batch: list[Item],
+    ) -> None:
+        """The count claims the whole tree, so it lists the whole tree."""
+        shelf = StorageLocation(
+            organization_id=test_storage_location.organization_id,
+            created_by=test_storage_location.created_by,
+            parent_id=test_storage_location.id,
+            name='Top shelf',
+        )
+        db_session.add(shelf)
+        db_session.flush()
+        below = test_items_batch[0]
+        below.location_id = shelf.id
+        db_session.commit()
+        create = client.post(
+            '/api/v1/stock-takes/cycle-count-schedules',
+            headers=auth_headers,
+            json={
+                'name': 'Whole rack',
+                'frequency': 'monthly',
+                'scope': 'all',
+                'location_id': str(test_storage_location.id),
+            },
+        )
+
+        resp = client.post(
+            f'/api/v1/stock-takes/cycle-count-schedules/{create.json()["id"]}/run',
+            headers=auth_headers,
+        )
+
+        assert resp.status_code == status.HTTP_201_CREATED, resp.text
+        assert resp.json()['items_count'] == 5
+        rows = db_session.scalars(
+            select(StockTakeItem).where(
+                StockTakeItem.stock_take_id == uuid.UUID(resp.json()['id'])
+            )
+        ).all()
+        (row,) = [row for row in rows if row.item_id == below.id]
+        assert row.storage_location_id == shelf.id
+        assert row.location_in_storage == (
+            below.shelf_location or f'{test_storage_location.name} / Top shelf'
+        )
 
     def test_run_with_sample_size(
         self,
