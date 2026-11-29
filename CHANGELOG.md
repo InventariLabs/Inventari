@@ -14,6 +14,17 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A production run can start from the ingredients put in. The form begins at
+  one batch of the BOM; you change every line to what went into the pot, in any
+  unit that converts to the line's (pieces and kilograms where the product has a
+  weight per unit), and the estimated output follows as you type, with how it
+  was reached: by weight, or by the ingredient there is least of — your choice,
+  remembered on the BOM for the next run. What you entered is what leaves stock,
+  with the BOM's standard quantity for the actual output beside each line, and
+  coming out above the estimate is never refused. A closed run shows the batch's
+  yield beside the BOM's and the loss in percent and in money; the BOM lists the
+  yields of its recent runs and can take their average as its own. Runs planned
+  by their output behave as before.
 - A Rentals module promises equipment for a window and follows it to the
   desk and back. A booking names a borrower (a partner, a member, or somebody
   outside the system with a name and an e-mail), a pickup and a return, and

@@ -36,6 +36,7 @@ const draftOrder: ProductionOrder = {
   recipe_id: null,
   number: null,
   planned_qty: "5",
+  planned_is_estimate: false,
   actual_qty: null,
   overproduced: false,
   scrap_qty: null,

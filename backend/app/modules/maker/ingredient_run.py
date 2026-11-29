@@ -1,0 +1,675 @@
+"""A production run that starts from the ingredients put in.
+
+A cook buys, cooks and only then sees how much came out: the recipe's yield is
+a guess, what went into the pot is not. Such a run states the quantity of
+every ingredient of its recipe, and its output (``planned_qty``) is the
+estimate of what they give, worked out one of two ways:
+
+- ``WEIGHT`` — the weight put in over the weight one batch takes, times the
+  batch's yield;
+- ``LIMITING`` — the ingredient with the fewest batches' worth, times the
+  batch's yield.
+
+What went in is kept on the order (:class:`StatedIngredient`) and is what the
+run consumes. Every reader of a run's needs — the shortage check, the plan,
+the batch choice, the cost preview — reads it as a *formula* of its own
+(:func:`entered_formula`): a recipe whose lines are the stated quantities and
+whose yield is the estimate, so exploding it at the planned quantity gives
+exactly what was stated.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass, replace
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.contracts import (
+    AuditAction,
+    ProductTemplateDTO,
+    UomDTO,
+    UserContextDTO,
+)
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
+from app.core.module_sdk import UomResolverAsync
+from app.core.money import quantise
+from app.core.public_api import core_api
+
+from . import bom_service, labelling, recipe_service
+from ._schemas_ingredient_run import (
+    EstimateIngredientRead,
+    EstimateMethod,
+    EstimateRead,
+    IngredientInput,
+    IngredientRunRead,
+    RecipeYieldRun,
+    RecipeYields,
+    RunIngredientRead,
+    UnitOption,
+)
+from .models import BoMLine, MakerRecipe, ProductionOrder
+from .stock_first import StockPool
+
+#: The places a stated quantity is kept to in the recipe line's unit.
+_LINE_PLACES = 6
+#: The largest quantity an order's ``Numeric(12, 3)`` holds.
+_QTY_MAX = Decimal('999999999.999')
+#: How many closed runs a recipe's yields are read from.
+YIELD_RUNS = 10
+
+
+@dataclass(frozen=True)
+class StatedIngredient:
+    """One ingredient of a run as stated, kept on the order.
+
+    ``qty`` in ``uom_id`` is what the person wrote; ``line_qty`` is the same
+    in the recipe line's unit (``line_uom_id``, ``unit``), which is what the
+    run consumes. ``batch_qty`` is what one batch of the recipe took of it,
+    yield loss included, and ``make_fresh`` the line's own flag.
+    """
+
+    template_id: str
+    qty: str
+    uom_id: str | None
+    line_qty: str
+    line_uom_id: str | None
+    unit: str
+    batch_qty: str
+    make_fresh: bool
+
+    @property
+    def template(self) -> UUID:
+        return UUID(self.template_id)
+
+
+@dataclass(frozen=True)
+class Estimate:
+    """The answer the form shows, and what an order keeps of it."""
+
+    read: EstimateRead
+    stated: list[StatedIngredient]
+
+
+@dataclass(frozen=True)
+class _Line:
+    line: BoMLine
+    template: ProductTemplateDTO | None
+    name: str
+    uom_id: UUID | None
+    batch_qty: Decimal
+
+
+def stated_of(order: ProductionOrder) -> list[StatedIngredient]:
+    return [StatedIngredient(**row) for row in order.ingredient_inputs or []]
+
+
+def formula_of(
+    formula_id: UUID,
+    output_template_id: UUID,
+    yield_qty: Decimal,
+    stated: Iterable[StatedIngredient],
+) -> MakerRecipe:
+    """A recipe that is never saved: the stated quantities as lines.
+
+    *yield_qty* is the output those quantities are for.
+    """
+    return MakerRecipe(
+        id=formula_id,
+        output_template_id=output_template_id,
+        name='',
+        batch_yield_qty=yield_qty,
+        lines=[
+            BoMLine(
+                id=uuid.uuid4(),
+                child_template_id=each.template,
+                qty_per_batch=Decimal(each.line_qty),
+                uom_id=UUID(each.line_uom_id) if each.line_uom_id else None,
+                unit=each.unit,
+                yield_loss_pct=Decimal('0'),
+                make_fresh=each.make_fresh,
+            )
+            for each in stated
+            if Decimal(each.line_qty) > 0
+        ],
+    )
+
+
+def entered_formula(order: ProductionOrder) -> MakerRecipe | None:
+    """What a run from ingredients takes, as a formula; None for any other run.
+
+    Its yield is the run's planned quantity, so an explosion at that quantity
+    takes the stated quantities and nothing scaled from the recipe. The
+    formula carries the order's id, so a page of runs can explode many at once.
+    """
+    if not order.ingredient_inputs:
+        return None
+    return formula_of(
+        order.id, order.output_template_id, order.planned_qty, stated_of(order)
+    )
+
+
+class _Converter:
+    """A quantity of an ingredient from one unit into another."""
+
+    def __init__(self, units: labelling.Units) -> None:
+        self.units = units
+
+    def convert(
+        self,
+        qty: Decimal,
+        from_id: UUID | None,
+        to_id: UUID | None,
+        template: ProductTemplateDTO | None,
+    ) -> Decimal | None:
+        """*qty* in unit *to_id*, or None when nothing converts it.
+
+        Units of one category convert directly; others through weight, where
+        the product's card says what one stock unit weighs.
+        """
+        if from_id == to_id:
+            return qty
+        source = self.units.by_id.get(from_id) if from_id else None
+        target = self.units.by_id.get(to_id) if to_id else None
+        if source is None or target is None:
+            return None
+        converted, ok = core_api.uoms.convert_quantity(qty, source, target)
+        if ok:
+            return converted
+        grams = self.units.grams(qty, from_id, template)
+        per_unit = self.units.grams(Decimal('1'), to_id, template)
+        if grams is None or not per_unit:
+            return None
+        return grams / per_unit
+
+
+async def _recipe_lines(
+    db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
+) -> list[_Line]:
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, [line.child_template_id for line in recipe.lines]
+    )
+    resolver = UomResolverAsync(db, organization_id)
+    lines: list[_Line] = []
+    # In the order they were added, the same on every reading.
+    for line in sorted(recipe.lines, key=lambda each: (each.created_at, each.id)):
+        template = templates.get(line.child_template_id)
+        uom_id = await bom_service.line_unit_id(line.uom_id, line.unit, resolver)
+        if uom_id is None and not (line.unit or '').strip() and template is not None:
+            uom_id = template.uom_id
+        lines.append(
+            _Line(
+                line=line,
+                template=template,
+                name=template.name if template else str(line.child_template_id),
+                uom_id=uom_id,
+                batch_qty=line.qty_per_batch
+                * (Decimal('1') + line.yield_loss_pct / Decimal('100')),
+            )
+        )
+    return lines
+
+
+def _on_unit_step(qty: Decimal, uom: UomDTO | None) -> Decimal:
+    """*qty* rounded up to *uom*'s step: what one batch is taken as."""
+    return quantise(qty, 4) if uom is None else core_api.uoms.round_up(qty, uom)
+
+
+def _finer_than_stock(
+    lines: list[_Line],
+    stated: list[StatedIngredient],
+    converter: _Converter,
+) -> list[str]:
+    """The ingredients stated in a quantity their stock unit cannot take.
+
+    Half an onion cannot leave a stock counted in whole ones: the run would be
+    saved and then refused when it takes its ingredients.
+    """
+    put_in = {each.template: Decimal(each.line_qty) for each in stated}
+    finer: list[str] = []
+    for each in lines:
+        stock_id = each.template.uom_id if each.template else None
+        stock = converter.units.by_id.get(stock_id) if stock_id else None
+        if stock is None:
+            continue
+        in_stock = converter.convert(
+            put_in[each.line.child_template_id], each.uom_id, stock_id, each.template
+        )
+        if in_stock is not None and not core_api.uoms.is_on_step(
+            quantise(in_stock, _LINE_PLACES), stock
+        ):
+            finer.append(each.name)
+    return finer
+
+
+async def _stated_in_line_units(
+    db: AsyncSession,
+    organization_id: UUID,
+    lines: list[_Line],
+    inputs: list[IngredientInput] | None,
+    converter: _Converter,
+) -> tuple[list[StatedIngredient], list[str]]:
+    """Each line's stated quantity in its own unit, and the lines left unread.
+
+    Without *inputs* every line takes one batch. Inputs name every line
+    exactly once: a quantity for something the recipe does not take, or a
+    line nothing is said about, is refused rather than read as zero.
+    """
+    given = {each.template_id: each for each in inputs or []}
+    if inputs is not None:
+        known = {each.line.child_template_id for each in lines}
+        for template_id in given:
+            if template_id not in known:
+                template = await core_api.product_templates.get_async(
+                    db, organization_id, template_id
+                )
+                raise ServiceRejectionError(
+                    'production_estimate_not_in_recipe',
+                    ingredient=template.name if template else template_id,
+                )
+        for each in lines:
+            if each.line.child_template_id not in given:
+                raise ServiceRejectionError(
+                    'production_estimate_ingredient_missing', ingredient=each.name
+                )
+    stated: list[StatedIngredient] = []
+    mismatched: list[str] = []
+    for each in lines:
+        entry = given.get(each.line.child_template_id)
+        if entry is None:
+            uom_id = each.uom_id
+            qty = _on_unit_step(
+                each.batch_qty,
+                converter.units.by_id.get(uom_id) if uom_id else None,
+            )
+        else:
+            qty, uom_id = entry.qty, entry.uom_id or each.uom_id
+        in_line = converter.convert(qty, uom_id, each.uom_id, each.template)
+        if in_line is None:
+            mismatched.append(each.name)
+            continue
+        stated.append(
+            StatedIngredient(
+                template_id=str(each.line.child_template_id),
+                qty=str(qty),
+                uom_id=str(uom_id) if uom_id else None,
+                line_qty=str(quantise(in_line, _LINE_PLACES)),
+                line_uom_id=str(each.uom_id) if each.uom_id else None,
+                unit=each.line.unit,
+                batch_qty=str(quantise(each.batch_qty, _LINE_PLACES)),
+                make_fresh=each.line.make_fresh,
+            )
+        )
+    return stated, mismatched
+
+
+async def estimate(
+    db: AsyncSession,
+    organization_id: UUID,
+    recipe: MakerRecipe,
+    method: EstimateMethod,
+    inputs: list[IngredientInput] | None,
+) -> Estimate:
+    """What *inputs* give of *recipe*'s product, and how that was reached."""
+    lines = await _recipe_lines(db, organization_id, recipe)
+    units = await labelling.units_async(db, organization_id)
+    converter = _Converter(units)
+    stated, mismatched = await _stated_in_line_units(
+        db, organization_id, lines, inputs, converter
+    )
+    output = await core_api.product_templates.get_async(
+        db, organization_id, recipe.output_template_id
+    )
+    output_uom = units.by_id.get(output.uom_id) if output and output.uom_id else None
+    read = EstimateRead(
+        recipe_id=recipe.id,
+        method=method,
+        batch_yield_qty=recipe.batch_yield_qty,
+        output_uom_symbol=output_uom.symbol if output_uom else None,
+        ingredients=[
+            EstimateIngredientRead(
+                template_id=each.line.child_template_id,
+                name=each.name,
+                batch_qty=_on_unit_step(
+                    each.batch_qty,
+                    units.by_id.get(each.uom_id) if each.uom_id else None,
+                ),
+                uom_id=each.uom_id,
+                uom_symbol=(
+                    units.by_id[each.uom_id].symbol
+                    if each.uom_id in units.by_id
+                    else each.line.unit or None
+                ),
+                unit_options=[
+                    UnitOption(id=uom.id, symbol=uom.symbol)
+                    for uom in units.by_id.values()
+                    if each.uom_id is not None
+                    and converter.convert(
+                        Decimal('1'), uom.id, each.uom_id, each.template
+                    )
+                    is not None
+                ],
+            )
+            for each in lines
+        ],
+        mismatched=mismatched,
+    )
+    if mismatched:
+        read.problem = 'unit'
+        return Estimate(read, [])
+    read.fractional = _finer_than_stock(lines, stated, converter)
+    if read.fractional:
+        read.problem = 'fraction'
+        return Estimate(read, [])
+
+    batches: Decimal | None = None
+    put_in = {each.template: Decimal(each.line_qty) for each in stated}
+    if not any(qty > 0 for qty in put_in.values()):
+        read.problem = 'nothing'
+    elif method == 'WEIGHT':
+        weights = [
+            (
+                each,
+                units.grams(each.batch_qty, each.uom_id, each.template),
+                units.grams(
+                    put_in[each.line.child_template_id], each.uom_id, each.template
+                ),
+            )
+            for each in lines
+        ]
+        read.unweighed = [
+            each.name
+            for each, per_batch, given in weights
+            if per_batch is None or given is None
+        ]
+        if read.unweighed:
+            read.problem = 'weight'
+        else:
+            batch_g = sum((w or Decimal('0') for _e, w, _g in weights), Decimal('0'))
+            in_g = sum((g or Decimal('0') for _e, _w, g in weights), Decimal('0'))
+            batches = in_g / batch_g
+            read = read.model_copy(
+                update={
+                    'batch_weight_g': quantise(batch_g, 2),
+                    'weight_in_g': quantise(in_g, 2),
+                }
+            )
+    else:
+        read.skipped = [
+            each.name for each in lines if put_in[each.line.child_template_id] <= 0
+        ]
+        batches, limiting = min(
+            (
+                (put_in[each.line.child_template_id] / each.batch_qty, each)
+                for each in lines
+                if put_in[each.line.child_template_id] > 0
+            ),
+            key=lambda pair: pair[0],
+        )
+        read = read.model_copy(
+            update={
+                'limiting_template_id': limiting.line.child_template_id,
+                'limiting_name': limiting.name,
+            }
+        )
+
+    if batches is None:
+        return Estimate(read, stated)
+    # Multiplied before it is rounded: a third of a batch of 3 is 1, not 0.999.
+    exact = recipe.batch_yield_qty * batches
+    if exact > _QTY_MAX:
+        raise ServiceRejectionError('production_estimate_too_large')
+    # On the output's step, since that is what can be put on the shelf: the
+    # nearest one, and one step rather than nothing for a small batch.
+    planned = core_api.uoms.quantize(exact, output_uom) or core_api.uoms.round_up(
+        exact, output_uom
+    )
+    if planned <= 0:
+        read.problem = 'nothing'
+        return Estimate(read, stated)
+    read.planned_qty = planned
+    read.batches = quantise(batches, 6)
+    return Estimate(read, stated)
+
+
+def required(result: Estimate) -> tuple[Decimal, Decimal]:
+    """The planned quantity and batches of an estimate a run is made from.
+
+    Refuses an estimate that could not be given, naming what stands in the way.
+    """
+    read = result.read
+    if read.planned_qty is not None and read.batches is not None:
+        return read.planned_qty, read.batches
+    if read.problem == 'weight':
+        raise ServiceRejectionError(
+            'production_estimate_no_weight', ingredient=', '.join(read.unweighed)
+        )
+    if read.problem == 'unit':
+        raise ServiceRejectionError(
+            'production_estimate_unit', ingredient=', '.join(read.mismatched)
+        )
+    if read.problem == 'fraction':
+        raise ServiceRejectionError(
+            'production_estimate_fraction', ingredient=', '.join(read.fractional)
+        )
+    raise ServiceRejectionError('production_estimate_nothing')
+
+
+async def remember_method(
+    db: AsyncSession,
+    organization_id: UUID,
+    recipe: MakerRecipe,
+    method: EstimateMethod,
+    user: UserContextDTO,
+) -> None:
+    """Keep the method as the recipe's default for its next run."""
+    if recipe.estimate_method == method:
+        return
+    before = recipe.estimate_method
+    recipe.estimate_method = method
+    await recipe_service.log_recipe_change(
+        db,
+        organization_id,
+        user,
+        recipe,
+        AuditAction.UPDATE,
+        {
+            'before': {'estimate_method': before},
+            'after': {'estimate_method': method},
+        },
+    )
+
+
+async def consumption(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    output_qty: Decimal,
+    pool: StockPool,
+) -> tuple[list[tuple[UUID, Decimal, str]], list[Decimal]]:
+    """What a run from ingredients takes, and the standard beside each line.
+
+    The first list is the flat list the draw follows: the stated quantities,
+    a made ingredient taken from its stock first and the rest made through its
+    recipe, as for any run. The second is, line by line, what the recipe would
+    have taken for *output_qty* of output: each ingredient's batch quantity
+    times that output's batches, split as the stated one was. An ingredient
+    put in as 0 is a line that consumes nothing beside its standard.
+    """
+    assert order.estimate_yield_qty is not None
+    batches = output_qty / order.estimate_yield_qty
+    flat: list[tuple[UUID, Decimal, str]] = []
+    standards: list[Decimal] = []
+    stated = stated_of(order)
+    # What went in first, so the shelf an intermediate is split over is spent
+    # on it and not on a standard nothing is drawn for.
+    for each in sorted(stated, key=lambda row: Decimal(row.line_qty) <= 0):
+        put_in = Decimal(each.line_qty)
+        standard = Decimal(each.batch_qty) * batches
+        asked = put_in if put_in > 0 else standard
+        formula = formula_of(
+            order.id,
+            order.output_template_id,
+            Decimal('1'),
+            [replace(each, line_qty=str(asked))],
+        )
+        for child_id, qty, unit in await bom_service.explode_in_stock_units(
+            db,
+            organization_id,
+            order.output_template_id,
+            Decimal('1'),
+            pool=pool,
+            formula=formula,
+        ):
+            flat.append((child_id, qty if put_in > 0 else Decimal('0'), unit))
+            standards.append(qty * standard / asked)
+    return flat, standards
+
+
+def stored(stated: list[StatedIngredient]) -> list[dict[str, object]]:
+    return [asdict(each) for each in stated]
+
+
+async def _ingredient_reads(
+    db: AsyncSession,
+    organization_id: UUID,
+    orders: list[ProductionOrder],
+    *,
+    only_put_in: bool,
+) -> dict[UUID, list[RunIngredientRead]]:
+    """What went into each run, with names and units resolved in one read."""
+    rows = {order.id: stated_of(order) for order in orders}
+    templates = await core_api.product_templates.get_many_async(
+        db,
+        organization_id,
+        list({each.template for stated in rows.values() for each in stated}),
+    )
+    symbols = {
+        str(uom.id): uom.symbol
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    return {
+        order_id: [
+            RunIngredientRead(
+                template_id=each.template,
+                name=(
+                    templates[each.template].name
+                    if each.template in templates
+                    else None
+                ),
+                qty=Decimal(each.qty),
+                uom_id=UUID(each.uom_id) if each.uom_id else None,
+                uom_symbol=symbols.get(each.uom_id or '') or each.unit or None,
+            )
+            for each in stated
+            if not only_put_in or Decimal(each.qty) > 0
+        ]
+        for order_id, stated in rows.items()
+    }
+
+
+async def run_read(
+    db: AsyncSession, organization_id: UUID, order: ProductionOrder
+) -> IngredientRunRead | None:
+    """The ingredient side of one run, or None for a run planned by output."""
+    if (
+        order.batches_put_in is None
+        or order.estimate_yield_qty is None
+        or order.estimate_method is None
+    ):
+        return None
+    ingredients = await _ingredient_reads(
+        db, organization_id, [order], only_put_in=False
+    )
+    batches = order.batches_put_in
+    read = IngredientRunRead(
+        method=order.estimate_method,
+        batches=batches,
+        ingredients=ingredients[order.id],
+        recipe_yield_qty=order.estimate_yield_qty,
+    )
+    if order.actual_qty is None:
+        return read
+    # Against what these ingredients give at the recipe's yield. ``planned_qty``
+    # is that figure on the output's step, so measured against it a counted
+    # output would hide up to a piece of loss in the rounding.
+    given = batches * order.estimate_yield_qty
+    lost = (given - order.actual_qty) / given
+    return read.model_copy(
+        update={
+            'batch_yield_qty': quantise(order.actual_qty / batches, 4),
+            'loss_percent': quantise(lost * Decimal('100'), 1),
+            'loss_cost': (
+                quantise(order.total_cost * lost, 2) if order.total_cost else None
+            ),
+        }
+    )
+
+
+async def recipe_yields(
+    db: AsyncSession, organization_id: UUID, recipe_id: UUID
+) -> RecipeYields:
+    """The yields of the recipe's last closed runs from ingredients.
+
+    Only runs started from what went in are measurements: a run planned by its
+    output consumes the formula's own quantities, so its yield would hand the
+    recipe its guess back. Reversed and cancelled runs are not counted.
+    """
+    recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
+    if recipe is None:
+        raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
+    orders = list(
+        (
+            await db.scalars(
+                select(ProductionOrder)
+                .where(
+                    ProductionOrder.organization_id == organization_id,
+                    ProductionOrder.recipe_id == recipe_id,
+                    ProductionOrder.status == 'COMPLETED',
+                    ProductionOrder.batches_put_in.is_not(None),
+                )
+                .order_by(ProductionOrder.completed_at.desc(), ProductionOrder.id)
+                .limit(YIELD_RUNS)
+            )
+        ).all()
+    )
+    ingredients = await _ingredient_reads(db, organization_id, orders, only_put_in=True)
+    runs: list[RecipeYieldRun] = []
+    yields: list[Decimal] = []
+    for order in orders:
+        if not order.batches_put_in or order.actual_qty is None:
+            continue
+        measured = order.actual_qty / order.batches_put_in
+        yields.append(measured)
+        runs.append(
+            RecipeYieldRun(
+                order_id=order.id,
+                number=order.number,
+                day=order.production_date,
+                ingredients=ingredients[order.id],
+                batches=order.batches_put_in,
+                actual_qty=order.actual_qty,
+                yield_qty=quantise(measured, 4),
+            )
+        )
+    output = await core_api.product_templates.get_async(
+        db, organization_id, recipe.output_template_id
+    )
+    uom = (
+        await core_api.uoms.get_async(db, output.uom_id, organization_id)
+        if output and output.uom_id
+        else None
+    )
+    return RecipeYields(
+        recipe_id=recipe.id,
+        batch_yield_qty=recipe.batch_yield_qty,
+        output_uom_symbol=uom.symbol if uom else None,
+        average_yield_qty=(
+            quantise(sum(yields, Decimal('0')) / len(yields), 4) if yields else None
+        ),
+        runs=runs,
+    )

@@ -17,11 +17,11 @@ I have the ingredients?").
 
 | Table | Role |
 |---|---|
-| `maker_recipes` | Production recipe for a product template. Several variants per product, **at most 1 default** (partial unique index). `source_recipe_id` = bare UUID with no FK — a soft stamp from a culinary recipe. |
+| `maker_recipes` | Production recipe for a product template. Several variants per product, **at most 1 default** (partial unique index). `source_recipe_id` = bare UUID with no FK — a soft stamp from a culinary recipe. `estimate_method` = how its last run from ingredients estimated the output (`WEIGHT`/`LIMITING`), the next one's default. |
 | `maker_bom_lines` | BoM line: ingredient units per batch (`qty_per_batch`), `uom_id`, `yield_loss_pct`, `make_fresh` (an ingredient with a recipe is made through it every time instead of taken from stock first). The line's unit is its `uom_id`, or the catalogue unit its free text names (a line written before units kept its symbol): a save refuses a line whose unit cannot be converted to the ingredient's stock unit, naming both, and a run refuses a line stored before that check — the composition tab marks it as a unit mismatch until one is set. Unique `(recipe_id, child_template_id)`. `parent_template_id` denormalises `recipe.output_template_id` (the invariant is enforced on every write). |
 | `maker_recipe_cost_lines` | Fixed batch costs (labour, packaging, overhead). |
 | `maker_ingredient_prices` | A price typed once on a product, org-scoped: the last answer a cost estimate asks, after the layers and supplier quotes. One row per product, shared by every formula that uses it. |
-| `maker_production_orders` | Production order: DRAFT → COMPLETED / CANCELLED, DRAFT → IN_PROGRESS → COMPLETED / CANCELLED for a run started and finished apart, and COMPLETED → REVERSED when a finished run is taken back. Holds a snapshot of the financial result; for a started run also `started_on` / `started_at`, `material_cost` (what the start took — the run's work in progress) and `steps` (the formula's process steps copied at the start, each with `done_on`). `output_layer_id` names the cost layer the run's output opened, so undoing the run takes the goods off the books at what the run put in rather than at the product's oldest layer; NULL on a run filled in portions (each portion keeps its own layer). |
+| `maker_production_orders` | Production order: DRAFT → COMPLETED / CANCELLED, DRAFT → IN_PROGRESS → COMPLETED / CANCELLED for a run started and finished apart, and COMPLETED → REVERSED when a finished run is taken back. Holds a snapshot of the financial result; for a started run also `started_on` / `started_at`, `material_cost` (what the start took — the run's work in progress) and `steps` (the formula's process steps copied at the start, each with `done_on`). A run from ingredients keeps `estimate_method`, `batches_put_in`, `estimate_yield_qty` (the formula's batch yield when it was estimated) and `ingredient_inputs` (what went in, per formula line); all four NULL on a run planned by its output. `output_layer_id` names the cost layer the run's output opened, so undoing the run takes the goods off the books at what the run put in rather than at the product's oldest layer; NULL on a run filled in portions (each portion keeps its own layer). |
 | `maker_production_portions` | One portion of an in-progress run's output: quantity, day, batch, the record it opened and the unit cost it was booked at. The closing quantity of `finish` is a portion too. |
 | `maker_production_order_lines` | Per-ingredient consumption audit recorded on completion. |
 | `maker_module_settings` | The `*_module_settings` pattern (org_id PK, typed columns), including `labor_hourly_rate` — what an hour of the organization's own work costs. |
@@ -53,6 +53,9 @@ effective_qty(line) = batches * qty_per_batch * (1 + yield_loss_pct / 100)
   same stock twice. A line with `make_fresh` never asks it. The catalogue's
   per-batch formula cost (`cost_rollup`) still explodes whole: it prices the
   formula, not the shelf.
+- A run planned by its output (the rest of this list) is sized by
+  `planned_qty`; a run started from what went in is described under *A run
+  from its ingredients*.
 - `complete` requires `actual_qty > 0`; consumption is against **planned**,
   output against **actual**; `actual > planned` is possible only with
   `allow_overproduction=true` (sets the `overproduced` flag); `actual < planned`
@@ -65,6 +68,62 @@ effective_qty(line) = batches * qty_per_batch * (1 + yield_loss_pct / 100)
   says the same: its planned-consumption section notes the quantities are
   read from the formula when the run closes.
 - Cycles are detected by `template_id` (ValueError, 400).
+
+## A run from its ingredients
+
+A run may state what went into it instead of what should come out
+(`from_ingredients` on create, `/orders/made` and `/orders/preview`:
+`{method, ingredients: [{template_id, qty, uom_id}]}`, `planned_qty` left
+out). Every line of the formula is stated exactly once, `0` for one left out;
+a quantity may be written in any unit that converts to the line's — a unit of
+the same category, or of another one through what one stock unit of the product
+weighs (`labelling.Units`). A unit nothing converts is refused with the
+ingredient named.
+
+A quantity finer than the product's stock unit takes (half an onion counted in
+whole ones) is refused too, since the run could not take it.
+
+`planned_qty` is the **estimate** (`ingredient_run.estimate`):
+`batch_yield_qty × batches_put_in`, on the output unit's step (the nearest one,
+at least one).
+
+- `WEIGHT` — the weight put in over the weight one batch takes (every line
+  weighed with its yield loss, as the label weighs it). A line nothing weighs
+  makes the estimate impossible, and the answer names it.
+- `LIMITING` — the line with the fewest batches' worth, put in over taken per
+  batch; a line put in as `0` is left out of the count.
+
+The stated quantities are kept on the order with the formula's batch quantity
+beside each, and **they are what the run consumes** — at completion or start,
+not a fresh expansion of the formula. A made ingredient is still taken from its
+stock first and the rest made through its recipe. Every reader of a run's needs
+reads them the same way, as a formula of its own
+(`ingredient_run.entered_formula`, whose yield is the planned quantity):
+shortage checks and signals, the plan's coverage and needs, the batch plan
+(`order_id` on `GET /production/ingredient-batches`; a run not yet saved reads
+`ingredient_batches` off its preview), the cost breakdown (`order_id`) and the
+preview. Each order line keeps `estimated_qty` =
+batch quantity × the batches the actual output stands for
+(`actual / estimate_yield_qty`), so the quantity effect is the difference
+between what went in and what that output should have taken. An ingredient put
+in as `0` is a line that consumes nothing beside its standard; the batch record
+and the unpriced counts leave it out.
+
+The estimate is not a target: completion and finish ignore
+`allow_overproduction`, a run never reads `overproduced`, `scrap_qty` is the
+shortfall only, and portions of a started run may pass the estimate (each takes
+no more of the material cost than is left). `planned_qty` of a draft cannot be
+edited. The closed run reads `from_ingredients.batch_yield_qty` (actual per
+batch put in) beside `recipe_yield_qty`, and `loss_percent` / `loss_cost`
+(negative when more came out). The loss is read against `batches` x
+`recipe_yield_qty`, not against `planned_qty`, which is that figure on the
+output's step: 9.45 jars are estimated as 9, and 9 made is a loss of 4.8%. An
+order says `planned_is_estimate` on the list and on its own page.
+
+| Endpoint | Description |
+|---|---|
+| `POST /production/orders/estimate` | `{output_template_id, recipe_id?, method?, ingredients?}`, read-only. Without `ingredients`: one batch. The method defaults to the recipe's, else `WEIGHT`. Answers the formula's lines (with the units each may be written in), `planned_qty`, how it was reached, or `problem` (`weight`, `unit`, `nothing`) with the ingredients behind it. |
+| `GET /recipes/{id}/yields` | The last ten completed runs from ingredients: day, what went in, what came out, the yield per batch, and their mean. Runs planned by output are not counted: they consume the formula's own quantities. The recipe takes the mean through `PATCH /recipes/{id}` `batch_yield_qty`, which is journalled. |
 
 ## Which calendar the figures are cut on
 

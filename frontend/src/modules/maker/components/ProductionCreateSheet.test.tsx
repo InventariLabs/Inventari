@@ -597,7 +597,9 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       screen.queryByRole("button", { name: "Save as made" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", { name: "What are you recording?" }),
+    ).not.toBeInTheDocument();
   });
 
   it("records the run as made by default, in the product's unit", () => {

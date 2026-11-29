@@ -22,6 +22,7 @@ const order: ProductionOrder = {
   recipe_id: null,
   number: null,
   planned_qty: "5",
+  planned_is_estimate: false,
   actual_qty: null,
   overproduced: false,
   scrap_qty: null,
@@ -124,6 +125,12 @@ describe("ProductionTable — the day under a run", () => {
         <ProductionTable orders={orders} isDuplicating={false} />
       </MemoryRouter>,
     );
+
+  it("calls an estimated output estimated, not planned", () => {
+    renderRows([{ ...order, planned_is_estimate: true }]);
+
+    expect(screen.getByText(/Estimated: 5/)).toBeInTheDocument();
+  });
 
   it("reads the planned day of a draft, not the day it was created", () => {
     renderRows([{ ...order, production_date: "2026-03-27" }]);

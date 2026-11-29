@@ -1,5 +1,8 @@
 import { api, getEveryPage } from "@/lib/api/client";
 import type {
+  EstimateRead,
+  EstimateRequest,
+  RecipeYields,
   MonthlyResultItem,
   ProductionOrder,
   ProductionOrderCancel,
@@ -171,6 +174,23 @@ export const productionApi = {
     const response = await api.post<ProductionOrder>(
       "/maker/production/orders/made",
       data,
+    );
+    return response.data;
+  },
+
+  /** What the stated ingredients would give; one batch when none are. */
+  estimate: async (data: EstimateRequest): Promise<EstimateRead> => {
+    const response = await api.post<EstimateRead>(
+      "/maker/production/orders/estimate",
+      data,
+    );
+    return response.data;
+  },
+
+  /** The yields of a recipe's recent runs from ingredients. */
+  recipeYields: async (recipeId: string): Promise<RecipeYields> => {
+    const response = await api.get<RecipeYields>(
+      `/maker/recipes/${recipeId}/yields`,
     );
     return response.data;
   },

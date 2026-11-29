@@ -144,13 +144,18 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     order.actual_qty !== order.planned_qty && (
                       <span className="text-xs text-on-muted font-normal">
                         {" "}
-                        {t("detail.card.plannedSuffix", {
-                          qty: formatQuantityLocalized(
-                            t,
-                            order.planned_qty,
-                            order.output_uom_symbol,
-                          ),
-                        })}
+                        {t(
+                          order.planned_is_estimate
+                            ? "fromIngredients.estimateSuffix"
+                            : "detail.card.plannedSuffix",
+                          {
+                            qty: formatQuantityLocalized(
+                              t,
+                              order.planned_qty,
+                              order.output_uom_symbol,
+                            ),
+                          },
+                        )}
                       </span>
                     )}
                 </td>
