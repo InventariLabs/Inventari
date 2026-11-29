@@ -61660,7 +61660,7 @@
           "recipe_yield_qty"
         ],
         "title": "IngredientRunRead",
-        "description": "The ingredient side of a run started from what went in.\n\n``recipe_yield_qty`` is what one batch of the recipe gave on the day the\nrun was estimated. Once the run is closed ``batch_yield_qty`` is what a\nbatch's worth of these ingredients actually gave, and ``loss_percent`` and\n``loss_cost`` what fell short of the estimate, in percent and in money\n(both negative when more came out than estimated; ``loss_cost`` null when\nthe run carries no cost)."
+        "description": "The ingredient side of a run started from what went in.\n\n``recipe_yield_qty`` is what one batch of the recipe gave on the day the\nrun was estimated. Once the run is closed ``batch_yield_qty`` is what a\nbatch's worth of these ingredients actually gave, and ``loss_percent`` and\n``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in\npercent and in money. That figure is not rounded to the output's step as the\norder's ``planned_qty`` is. Both are negative when more came out;\n``loss_cost`` is null when the run carries no cost."
       },
       "IngredientTemplateLink": {
         "properties": {
@@ -78340,6 +78340,11 @@
               }
             ],
             "title": "Output Uom Symbol"
+          },
+          "planned_is_estimate": {
+            "type": "boolean",
+            "title": "Planned Is Estimate",
+            "default": false
           },
           "cancel_reason": {
             "anyOf": [

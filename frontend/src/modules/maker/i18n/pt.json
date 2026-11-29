@@ -944,7 +944,7 @@
     "perBatch": "{{qty}} por lote",
     "recipeYield": "Lista: {{qty}} por lote",
     "loss": "Perda",
-    "aboveEstimate": "Acima da estimativa",
+    "aboveYield": "Acima do rendimento da lista",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} do custo da ordem foi para o que falta",
     "gainedMoney": "Vale {{amount}} ao custo da ordem"
@@ -956,6 +956,6 @@
     "wentIn": "Entrou: {{ingredients}}",
     "cameOut": "Saiu: {{qty}}",
     "confirmTitle": "Mudar o rendimento da lista de materiais?",
-    "confirmMessage": "Rendimento de um lote: {{from}} → {{to}}. A alteração fica registrada no registro de auditoria."
+    "confirmMessage": "O rendimento de um lote passa de {{from}} para {{to}}, e a alteração fica registrada no registro de auditoria."
   }
 }

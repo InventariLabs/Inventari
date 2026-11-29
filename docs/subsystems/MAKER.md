@@ -115,7 +115,10 @@ shortfall only, and portions of a started run may pass the estimate (each takes
 no more of the material cost than is left). `planned_qty` of a draft cannot be
 edited. The closed run reads `from_ingredients.batch_yield_qty` (actual per
 batch put in) beside `recipe_yield_qty`, and `loss_percent` / `loss_cost`
-(negative when more came out).
+(negative when more came out). The loss is read against `batches` x
+`recipe_yield_qty`, not against `planned_qty`, which is that figure on the
+output's step: 9.45 jars are estimated as 9, and 9 made is a loss of 4.8%. An
+order says `planned_is_estimate` on the list and on its own page.
 
 | Endpoint | Description |
 |---|---|

@@ -26,16 +26,21 @@ function isStated(row: StatedRow): boolean {
   return qty !== "" && Number(qty) >= 0;
 }
 
-/** One batch of each ingredient, with what the person changed over it. */
+/**
+ * One batch of each ingredient, with what the person changed over it. The
+ * batch is a quantity of the line's own unit, so in another unit the field
+ * waits for a number instead of reading that one as something else.
+ */
 function rowsOf(
   lines: EstimateIngredient[],
   typed: Record<string, Typed>,
 ): StatedRow[] {
-  return lines.map((line) => ({
-    line,
-    qty: typed[line.template_id]?.qty ?? formatDecimalQty(line.batch_qty),
-    uomId: typed[line.template_id]?.uomId ?? line.uom_id ?? null,
-  }));
+  return lines.map((line) => {
+    const own = line.uom_id ?? null;
+    const uomId = typed[line.template_id]?.uomId ?? own;
+    const batch = uomId === own ? formatDecimalQty(line.batch_qty) : "";
+    return { line, qty: typed[line.template_id]?.qty ?? batch, uomId };
+  });
 }
 
 /** What the rows state, or null while a quantity is missing. */

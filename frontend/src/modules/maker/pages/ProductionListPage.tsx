@@ -66,6 +66,26 @@ function listStateOf(
 }
 
 /**
+ * What the run is sized at: the quantity somebody planned, or the estimate of a
+ * run started from its ingredients.
+ */
+function CardSize({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  const qty = formatQuantityLocalized(
+    t,
+    order.planned_qty,
+    order.output_uom_symbol,
+  );
+  return order.planned_is_estimate ? (
+    <>{t("fromIngredients.estimateSummary", { qty })}</>
+  ) : (
+    <>
+      {t("productionList.card.qty")}: {qty}
+    </>
+  );
+}
+
+/**
  * The card's cost line. A snapshot only a completed run can write — drafts
  * read the dash honestly. A run in progress has taken its ingredients but has
  * no total yet, so it reads what it has taken so far, as its page does.
@@ -393,12 +413,7 @@ export default function ProductionListPage() {
                 </div>
                 <div className="mt-3 text-sm">
                   <div className="font-semibold">
-                    {t("productionList.card.qty")}:{" "}
-                    {formatQuantityLocalized(
-                      t,
-                      order.planned_qty,
-                      order.output_uom_symbol,
-                    )}
+                    <CardSize order={order} />
                   </div>
                   <CardCost
                     order={order}

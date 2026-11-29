@@ -216,6 +216,10 @@ class ProductionOrderRead(BaseModel):
     output_template_name: str | None = None
     output_uom_symbol: str | None = None
     """Unit of ``planned_qty`` / ``actual_qty`` — the output product's."""
+    #: ``planned_qty`` is the estimate of a run started from its ingredients,
+    #: not a target somebody set. Sent on the list too, which carries no
+    #: ``from_ingredients``.
+    planned_is_estimate: bool = False
 
     cancel_reason: str | None = None
     produced_item_id: UUID | None = None

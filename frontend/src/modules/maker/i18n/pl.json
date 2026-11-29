@@ -984,7 +984,7 @@
     "perBatch": "{{qty}} na partię",
     "recipeYield": "Receptura: {{qty}} na partię",
     "loss": "Strata",
-    "aboveEstimate": "Powyżej szacunku",
+    "aboveYield": "Powyżej wydajności receptury",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} kosztu produkcji poszło w to, czego brakuje",
     "gainedMoney": "Warte {{amount}} po koszcie produkcji"
@@ -996,6 +996,6 @@
     "wentIn": "Weszło: {{ingredients}}",
     "cameOut": "Wyszło: {{qty}}",
     "confirmTitle": "Zmienić wydajność receptury?",
-    "confirmMessage": "Wydajność jednej partii: {{from}} → {{to}}. Zmiana zostanie zapisana w dzienniku audytu."
+    "confirmMessage": "Wydajność jednej partii zmieni się z {{from}} na {{to}}, a zmiana zostanie zapisana w dzienniku audytu."
   }
 }

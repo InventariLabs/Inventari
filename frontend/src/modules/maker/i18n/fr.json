@@ -949,7 +949,7 @@
     "perBatch": "{{qty}} par lot",
     "recipeYield": "Formule : {{qty}} par lot",
     "loss": "Perte",
-    "aboveEstimate": "Au-dessus de l’estimation",
+    "aboveYield": "Au-dessus du rendement de la formule",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} du coût de l’ordre est parti dans ce qui manque",
     "gainedMoney": "Vaut {{amount}} au coût de l’ordre"
@@ -961,6 +961,6 @@
     "wentIn": "Utilisé : {{ingredients}}",
     "cameOut": "Obtenu : {{qty}}",
     "confirmTitle": "Changer le rendement de la formule ?",
-    "confirmMessage": "Rendement d’un lot : {{from}} → {{to}}. La modification est inscrite dans le journal d’audit."
+    "confirmMessage": "Le rendement d’un lot passe de {{from}} à {{to}}, et la modification est inscrite dans le journal d’audit."
   }
 }

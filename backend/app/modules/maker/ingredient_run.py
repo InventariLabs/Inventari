@@ -594,7 +594,11 @@ async def run_read(
     )
     if order.actual_qty is None:
         return read
-    lost = (order.planned_qty - order.actual_qty) / order.planned_qty
+    # Against what these ingredients give at the recipe's yield. ``planned_qty``
+    # is that figure on the output's step, so measured against it a counted
+    # output would hide up to a piece of loss in the rounding.
+    given = batches * order.estimate_yield_qty
+    lost = (given - order.actual_qty) / given
     return read.model_copy(
         update={
             'batch_yield_qty': quantise(order.actual_qty / batches, 4),

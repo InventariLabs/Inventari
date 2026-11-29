@@ -949,7 +949,7 @@
     "perBatch": "{{qty}} por lote",
     "recipeYield": "Fórmula: {{qty}} por lote",
     "loss": "Merma",
-    "aboveEstimate": "Por encima de lo estimado",
+    "aboveYield": "Por encima del rendimiento de la fórmula",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} del coste de la orden se fue en lo que falta",
     "gainedMoney": "Vale {{amount}} al coste de la orden"
@@ -961,6 +961,6 @@
     "wentIn": "Entró: {{ingredients}}",
     "cameOut": "Salió: {{qty}}",
     "confirmTitle": "¿Cambiar el rendimiento de la fórmula?",
-    "confirmMessage": "Rendimiento de un lote: {{from}} → {{to}}. El cambio queda anotado en el registro de auditoría."
+    "confirmMessage": "El rendimiento de un lote pasa de {{from}} a {{to}}, y el cambio queda anotado en el registro de auditoría."
   }
 }

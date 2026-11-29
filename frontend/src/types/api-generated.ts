@@ -18203,9 +18203,10 @@ export interface components {
          *     ``recipe_yield_qty`` is what one batch of the recipe gave on the day the
          *     run was estimated. Once the run is closed ``batch_yield_qty`` is what a
          *     batch's worth of these ingredients actually gave, and ``loss_percent`` and
-         *     ``loss_cost`` what fell short of the estimate, in percent and in money
-         *     (both negative when more came out than estimated; ``loss_cost`` null when
-         *     the run carries no cost).
+         *     ``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in
+         *     percent and in money. That figure is not rounded to the output's step as the
+         *     order's ``planned_qty`` is. Both are negative when more came out;
+         *     ``loss_cost`` is null when the run carries no cost.
          */
         IngredientRunRead: {
             /**
@@ -24435,6 +24436,11 @@ export interface components {
             output_template_name?: string | null;
             /** Output Uom Symbol */
             output_uom_symbol?: string | null;
+            /**
+             * Planned Is Estimate
+             * @default false
+             */
+            planned_is_estimate: boolean;
             /** Cancel Reason */
             cancel_reason?: string | null;
             /** Produced Item Id */

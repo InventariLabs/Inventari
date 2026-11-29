@@ -9,7 +9,11 @@ import {
   Target,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { formatMoney, formatQuantityValue } from "@/utils/formatters";
+import {
+  formatDecimalQty,
+  formatMoney,
+  formatQuantityValue,
+} from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -70,7 +74,6 @@ function outputUnitName(t: TFunction, symbol: string | null | undefined) {
   return unitLabel(t, symbol) || t("create.needs.unitFallback");
 }
 
-/** What the cost tile is called: an undone run took nothing and cost nothing now. */
 /** What the run was planned to give, under the actual output. */
 function plannedNote(t: TFunction, order: ProductionOrder) {
   const planned = {
@@ -81,6 +84,7 @@ function plannedNote(t: TFunction, order: ProductionOrder) {
     : t("detail.card.plannedSuffix", planned);
 }
 
+/** What the cost tile is called: an undone run took nothing and cost nothing now. */
 function totalCostLabel(status: string, t: TFunction): string {
   if (status === "DRAFT") {
     return t("detail.card.totalCostAfterClosing", {
@@ -202,8 +206,13 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
   if (!run || run.batch_yield_qty == null || run.loss_percent == null) {
     return null;
   }
+  // Two places say a measured yield, as the recipe's card does.
   const perBatch = (qty: string) =>
-    formatQuantityLocalized(t, qty, order.output_uom_symbol);
+    formatQuantityLocalized(
+      t,
+      formatDecimalQty(qty, 2),
+      order.output_uom_symbol,
+    );
   const above = Number(run.loss_percent) < 0;
   const percent = formatQuantityValue(
     String(Math.abs(Number(run.loss_percent))),
@@ -231,7 +240,7 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
       </StatTile>
       <StatTile
         label={
-          above ? t("fromIngredients.aboveEstimate") : t("fromIngredients.loss")
+          above ? t("fromIngredients.aboveYield") : t("fromIngredients.loss")
         }
         icon={above ? <TrendingUp size={18} /> : <AlertTriangle size={18} />}
         valueClass={above ? "text-accent-600" : "text-amber-600"}

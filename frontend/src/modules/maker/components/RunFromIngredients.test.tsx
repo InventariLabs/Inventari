@@ -95,6 +95,7 @@ const closed: ProductionOrder = {
   output_location_id: "loc-1",
   status: "COMPLETED",
   planned_qty: "8",
+  planned_is_estimate: true,
   actual_qty: "6",
   scrap_qty: "2",
   overproduced: false,
@@ -275,6 +276,35 @@ describe("a run from ingredients in the production form", () => {
     });
   });
 
+  it("does not carry the batch's number into another unit", async () => {
+    vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
+      const answer = estimateOf(request);
+      const [tomatoes, ...rest] = answer.ingredients ?? [];
+      const units = [
+        ...(tomatoes.unit_options ?? []),
+        { id: "g", symbol: "g" },
+      ];
+      return {
+        ...answer,
+        ingredients: [{ ...tomatoes, unit_options: units }, ...rest],
+      };
+    });
+    withProviders(<Sheet mode="planned" />);
+    const tomatoes = await startFromIngredients();
+    const unit = screen.getByLabelText("Unit of Tomatoes");
+    expect(tomatoes).toHaveValue(5);
+
+    fireEvent.change(unit, { target: { value: "g" } });
+    expect(tomatoes).toHaveValue(null);
+    fireEvent.change(unit, { target: { value: "kg" } });
+    expect(tomatoes).toHaveValue(5);
+
+    // A number the person typed is theirs, whichever unit they then pick.
+    fireEvent.change(tomatoes, { target: { value: "800" } });
+    fireEvent.change(unit, { target: { value: "g" } });
+    expect(tomatoes).toHaveValue(800);
+  });
+
   it("records a made run with what went in and what came out", async () => {
     withProviders(<Sheet mode="made" />);
     await startFromIngredients();
@@ -315,6 +345,21 @@ describe("a closed run from ingredients", () => {
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
     expect(screen.queryByText("Scrap")).toBeNull();
+  });
+
+  it("says a measured yield in two places, as the recipe's card does", () => {
+    const order: ProductionOrder = {
+      ...closed,
+      from_ingredients: {
+        ...closed.from_ingredients!,
+        batch_yield_qty: "9.3507",
+        recipe_yield_qty: "9.3333",
+      },
+    };
+    withProviders(<ProductionOrderStats order={order} />);
+
+    expect(screen.getByText(/9\.35 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/BOM: 9\.33 pcs\.? per batch/)).toBeInTheDocument();
   });
 });
 
@@ -387,6 +432,8 @@ describe("the recipe's yields", () => {
     expect(await screen.findByText(/Went in: Tomatoes 5 kg/)).toBeTruthy();
     expect(screen.getByText(/On average 7\.5 pcs\.? per batch/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("maker-yields-adopt"));
+    // A unit written with a period ("pcs.") does not end the sentence twice.
+    expect(screen.getByRole("alertdialog").textContent).not.toContain("..");
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {

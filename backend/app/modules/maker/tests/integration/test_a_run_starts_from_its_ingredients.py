@@ -438,6 +438,26 @@ class TestARunAlreadyMade:
         assert _dec(run['loss_percent']) == Decimal('25')
         assert _dec(run['loss_cost']) == Decimal('3.13')
 
+    def test_the_loss_is_read_against_what_went_in_not_the_rounded_estimate(
+        self, passata: Passata
+    ) -> None:
+        """6.5 kg in give 9.45 jars, estimated as 9: nine jars are still short."""
+        passata.stock()
+
+        order = passata.post(
+            f'{ORDERS}/made', passata.run('6', '5', actual_qty='9'), expect=201
+        )
+
+        assert _dec(order['planned_qty']) == Decimal('9')
+        assert order['planned_is_estimate'] is True
+        run = order['from_ingredients']
+        assert _dec(run['batch_yield_qty']) == Decimal('7.6154')
+        # 9 of 9.4545 jars: 4.8% of the 14.50 the ingredients cost.
+        assert _dec(run['loss_percent']) == Decimal('4.8')
+        assert _dec(run['loss_cost']) == Decimal('0.70')
+        listed = passata.get(ORDERS)['items']
+        assert [row['planned_is_estimate'] for row in listed] == [True]
+
     def test_an_ingredient_left_out_keeps_its_standard(self, passata: Passata) -> None:
         passata.stock()
 

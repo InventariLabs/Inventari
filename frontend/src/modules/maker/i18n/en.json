@@ -944,7 +944,7 @@
     "perBatch": "{{qty}} per batch",
     "recipeYield": "BOM: {{qty}} per batch",
     "loss": "Loss",
-    "aboveEstimate": "Above the estimate",
+    "aboveYield": "Above the BOM yield",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} of the run’s cost went into what is missing",
     "gainedMoney": "Worth {{amount}} at the run’s cost"
@@ -956,6 +956,6 @@
     "wentIn": "Went in: {{ingredients}}",
     "cameOut": "Came out: {{qty}}",
     "confirmTitle": "Change the yield of the BOM?",
-    "confirmMessage": "Yield of one batch: {{from}} → {{to}}. The change is recorded in the audit log."
+    "confirmMessage": "The yield of one batch changes from {{from}} to {{to}}, and the change is recorded in the audit log."
   }
 }

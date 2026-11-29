@@ -944,7 +944,7 @@
     "perBatch": "{{qty}} je Charge",
     "recipeYield": "Formel: {{qty}} je Charge",
     "loss": "Verlust",
-    "aboveEstimate": "Über der Schätzung",
+    "aboveYield": "Über der Ausbeute der Formel",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} der Laufkosten stecken im Fehlenden",
     "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs"
@@ -956,6 +956,6 @@
     "wentIn": "Eingesetzt: {{ingredients}}",
     "cameOut": "Ergeben: {{qty}}",
     "confirmTitle": "Ausbeute der Formel ändern?",
-    "confirmMessage": "Ausbeute einer Charge: {{from}} → {{to}}. Die Änderung wird im Auditprotokoll festgehalten."
+    "confirmMessage": "Die Ausbeute einer Charge ändert sich von {{from}} auf {{to}}, und die Änderung wird im Auditprotokoll festgehalten."
   }
 }

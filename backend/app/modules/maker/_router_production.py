@@ -228,6 +228,7 @@ def _to_read(
             order.output_template.name if order.output_template is not None else None
         ),
         output_uom_symbol=output_uom_symbol,
+        planned_is_estimate=order.batches_put_in is not None,
         cancel_reason=order.cancel_reason,
         produced_item_id=order.produced_item_id,
         produced_item_name=produced_item_name,
