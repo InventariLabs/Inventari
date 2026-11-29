@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produktion",
-      "description": "Formeln (Stücklisten), wochenweise geplante Produktionsläufe über einen oder mehrere Tage, datierte Chargen mit Etiketten und Rückrufverfolgung sowie Kostenkalkulation."
+      "description": "Formeln (BOM), Wochenplan, mehrtägige Läufe, Chargenetiketten, Rückverfolgung und Kosten."
     },
     "items": {
       "name": "Inventar"

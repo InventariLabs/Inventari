@@ -296,8 +296,8 @@ says what the release does rather than what changed since them.
   workspace mode, name the screens and controls as the app shows them, in all
   six languages.
 - The Production module's description in onboarding and on the Modules page says
-  what the module does: production planned by the week, runs over one day or
-  several, dated batches with labels and a recall trace, and cost rollup.
+  what the module does: bills of materials, weekly planning, runs over several
+  days, batch labels, the recall trace and costs.
 - The instructions `module new-community` writes for AI coding agents list
   `Sheet` and `DateInput` among the components a package may use, which the
   module SDK exports.

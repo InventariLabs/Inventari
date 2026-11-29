@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produkcja",
-      "description": "Receptury (BOM), zlecenia produkcyjne planowane na tydzień i realizowane w jeden dzień lub kilka, partie z datami i etykietami, śledzenie na wypadek wycofania oraz kalkulacja kosztów."
+      "description": "Receptury (BOM), plan tygodnia, zlecenia wielodniowe, etykiety i śledzenie partii, koszty."
     },
     "items": {
       "name": "Inwentarz"

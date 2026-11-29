@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Fabrication",
-      "description": "Nomenclatures (BOM), ordres de fabrication planifiés à la semaine et réalisés sur un ou plusieurs jours, lots datés avec étiquettes et traçabilité en cas de rappel, et calcul des coûts."
+      "description": "Nomenclatures (BOM), plan hebdo, ordres sur plusieurs jours, étiquettes, traçabilité, coûts."
     },
     "items": {
       "name": "Inventaire"
