@@ -97,6 +97,28 @@ describe("ShoppingListItemCard — the service-composed note", () => {
     });
   });
 
+  it("writes the note's quantities with the reader's decimal separator and keeps a zero", async () => {
+    await withLanguage("pl", () => {
+      renderCard({
+        ...baseItem,
+        note_data: {
+          check_stock: {
+            available_qty: 0,
+            available_uom_id: "uom-pcs",
+            required_qty: 0.75,
+            required_uom_id: "uom-g",
+          },
+        },
+      });
+
+      expect(
+        screen.getByText(
+          "Sprawdź stan: 0 szt. na stanie, przepis wymaga 0,75 g",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
   it("composes every note part in English with the same structured data", async () => {
     renderCard({
       ...baseItem,

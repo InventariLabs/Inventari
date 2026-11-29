@@ -8,13 +8,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang
+from app.i18n.service import get_current_lang, stated_quantity
 
 from ._picking_session_helpers import (
     _ingredient_to_checklist_item,
 )
+from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
 from .models import PickingSession, PickingSessionItem
 from .schemas import (
     PickingStartResponse,
@@ -193,6 +194,20 @@ async def start_picking_session(
         items_to_pick.append(item)
 
     for ing, todo in zip(recipe.ingredients, items_to_pick, strict=True):
+        # The sheet already put this on the ingredient unit's step; asking
+        # for the same step again keeps the snapshot and the sheet reading
+        # the same number.
+        required = core_api.uoms.round_up(
+            Decimal(str(todo.quantity_to_pick)),
+            uoms_by_id.get(ing.uom_id) if ing.uom_id else None,
+        )
+        # A line the recipe holds can scale past what the session holds.
+        if required > INGREDIENT_QUANTITY_MAX:
+            raise ServiceRejectionError(
+                'picking_quantity_above_ceiling',
+                ingredient=todo.name,
+                ceiling=stated_quantity(INGREDIENT_QUANTITY_MAX),
+            )
         db.add(
             PickingSessionItem(
                 id=uuid.uuid4(),
@@ -201,13 +216,7 @@ async def start_picking_session(
                 # Snapshot taken here, not on consume: the session must stay
                 # readable even if the recipe drops the ingredient afterwards.
                 ingredient_name=todo.name,
-                # The sheet already put this on the ingredient unit's step;
-                # asking for the same step again keeps the snapshot and the
-                # sheet reading the same number.
-                required_quantity=core_api.uoms.round_up(
-                    Decimal(str(todo.quantity_to_pick)),
-                    uoms_by_id.get(ing.uom_id) if ing.uom_id else None,
-                ),
+                required_quantity=required,
                 required_uom_symbol=todo.uom_symbol,
                 item_id=None,
                 quantity_consumed=None,
