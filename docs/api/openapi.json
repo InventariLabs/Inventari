@@ -86202,6 +86202,30 @@
             ],
             "title": "Partner Name"
           },
+          "source_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Location Id"
+          },
+          "target_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Location Id"
+          },
           "source_location_name": {
             "anyOf": [
               {
@@ -86310,6 +86334,8 @@
           "status",
           "date",
           "partner_name",
+          "source_location_id",
+          "target_location_id",
           "source_location_name",
           "target_location_name",
           "total_net",

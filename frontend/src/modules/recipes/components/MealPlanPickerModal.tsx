@@ -8,7 +8,8 @@ import { format, parseISO } from "date-fns";
 import { Sheet, SheetBody, SheetTitle } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { dateFnsLocale, formatDateRange, todayIso } from "@/utils/formatters";
+import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
+import { formatDateRange, todayIso } from "@/utils/formatters";
 import {
   useMealPlans,
   useAddMealPlanEntry,
