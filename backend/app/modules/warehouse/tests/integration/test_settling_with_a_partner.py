@@ -569,3 +569,38 @@ def test_the_item_search_offers_a_partners_place_to_that_partner_and_names_it(
 
     assert offered(doc_partner) == {('Regal A', None)}
     assert offered(cafe.partner) == {('Regal A', None), ('Café Lipowa', 'Lipowa')}
+
+
+def test_a_sheet_imported_into_a_zone_dispatch_names_an_own_record(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Partner,
+    cafe: _Cafe,
+    warehouse: _Warehouse,
+) -> None:
+    """The café's older jars are not the record a dispatch to another customer names."""
+    draft = client.post(
+        '/api/v1/warehouse/documents',
+        headers=doc_auth_headers,
+        json={
+            'type': 'OUT',
+            'partner_id': str(doc_partner.id),
+            'source_location_id': str(warehouse.zone.id),
+            'lines': [{'item_id': str(warehouse.record.id), 'expected_quantity': 1}],
+        },
+    )
+    assert draft.status_code == status.HTTP_201_CREATED, draft.text
+
+    imported = client.post(
+        f'/api/v1/warehouse/documents/{draft.json()["id"]}/import-paste',
+        headers=doc_auth_headers,
+        json={
+            'text': 'nazwa\tilosc\nPlum jam\t2',
+            'mapping_json': {'name': 'nazwa', 'quantity': 'ilosc'},
+        },
+    )
+
+    assert imported.status_code == status.HTTP_200_OK, imported.text
+    assert [line['item_id'] for line in imported.json()['lines']] == [
+        str(warehouse.record.id)
+    ]
