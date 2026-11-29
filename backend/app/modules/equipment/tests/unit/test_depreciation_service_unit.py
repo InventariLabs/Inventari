@@ -21,6 +21,8 @@ from app.modules.equipment.depreciation_service import (
 
 from ._mocked_asset_read import asset_read_through
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture(autouse=True)
 def _asset_read_through_the_mock() -> Iterator[None]:

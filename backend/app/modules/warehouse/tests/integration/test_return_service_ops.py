@@ -31,13 +31,11 @@ from app.modules.warehouse.document_pdf_service import build_pdf_context
 from app.modules.warehouse.document_query_service import get_document
 from app.modules.warehouse.document_return_service import create_return
 from app.modules.warehouse.models import (
-    Document,
     DocumentLine,
     DocumentRelation,
     DocumentStatus,
 )
-
-LineSpec = dict[str, Decimal | str]
+from app.modules.warehouse.tests.integration._documents import add_completed_document
 
 
 @pytest.fixture
@@ -102,41 +100,6 @@ async def ret_target_location(
     return loc
 
 
-async def _create_completed_document(
-    db: AsyncSession,
-    org: Organization,
-    user: User,
-    *,
-    doc_type: str,
-    line_specs: list[LineSpec],
-    source_location_id: uuid.UUID | None = None,
-    target_location_id: uuid.UUID | None = None,
-    status: str = DocumentStatus.COMPLETED.value,
-) -> Document:
-    """Create a document with the given completed lines in the async session."""
-    doc = Document(
-        organization_id=org.id,
-        type=doc_type,
-        number=f'{doc_type}-{uuid.uuid4().hex[:8]}',
-        status=status,
-        source_location_id=source_location_id,
-        target_location_id=target_location_id,
-        created_by=user.id,
-    )
-    for i, spec in enumerate(line_specs, start=1):
-        doc.lines.append(
-            DocumentLine(
-                quantity=Decimal(str(spec['quantity'])),
-                expected_quantity=Decimal(str(spec['quantity'])),
-                done_quantity=Decimal(str(spec['done_quantity'])),
-                line_number=i,
-            )
-        )
-    db.add(doc)
-    await db.flush()
-    return doc
-
-
 async def _get_lines(db: AsyncSession, doc_id: uuid.UUID) -> list[DocumentLine]:
     return list(
         (
@@ -163,7 +126,7 @@ class TestCreateReturn:
         ret_source_location: StorageLocation,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -221,7 +184,7 @@ class TestCreateReturn:
         ret_source_location: StorageLocation,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -252,7 +215,7 @@ class TestCreateReturn:
         ret_source_location: StorageLocation,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -300,7 +263,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -329,7 +292,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -355,7 +318,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -381,7 +344,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -407,7 +370,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -442,7 +405,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -482,7 +445,7 @@ class TestCreateReturn:
         )
         real_async_db_session.add(kilo)
         await real_async_db_session.flush()
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -516,7 +479,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -552,7 +515,7 @@ class TestCreateReturn:
         ``returns`` relation, rendered at read time, so no sentence is
         written at all.
         """
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -590,7 +553,7 @@ class TestCreateReturn:
         note saying what it is. Both are also what the print context
         renders, so the paper and the screen agree.
         """
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -615,7 +578,7 @@ class TestCreateReturn:
         assert context['return_of_number'] == original.number
         assert context['labels']['return_of'] == 'Zwrot do'
 
-        plain = await _create_completed_document(
+        plain = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,
@@ -636,7 +599,7 @@ class TestCreateReturn:
         ret_user: User,
         ret_target_location: StorageLocation,
     ) -> None:
-        original = await _create_completed_document(
+        original = await add_completed_document(
             real_async_db_session,
             ret_org,
             ret_user,

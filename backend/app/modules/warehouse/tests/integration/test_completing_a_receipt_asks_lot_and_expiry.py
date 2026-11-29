@@ -33,12 +33,16 @@ from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalRequest
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow
 from app.modules.warehouse.tests.integration.test_the_one_step_action_posts_whole import (
     _set_threshold,
 )
 from app.modules.warehouse.tests.integration.test_wms_receiving import (
-    _confirm_document,
     _create_in_document,
 )
 
@@ -62,10 +66,10 @@ def _confirmed_receipt(
             client, headers, location.id, partner.id, template.id, quantity=quantity
         )
     else:
-        resp = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        resp = create_document(
+            client,
+            headers,
+            {
                 'type': 'IN',
                 'partner_id': str(partner.id),
                 'target_location_id': str(location.id),
@@ -78,9 +82,8 @@ def _confirmed_receipt(
                 ],
             },
         )
-        assert resp.status_code == status.HTTP_201_CREATED, resp.text
-        doc_id = cast(str, resp.json()['id'])
-    _confirm_document(client, headers, doc_id)
+        doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
@@ -101,10 +104,11 @@ def _complete(
     line_id: str,
     **extra: Any,
 ) -> Any:
-    return client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={
+    return ask_to_complete(
+        client,
+        headers,
+        doc_id,
+        {
             'lines': [
                 {'line_id': line_id, 'done_quantity': 2, **extra},
             ]
@@ -289,7 +293,7 @@ class TestTheCompletionAsksForTheExpiry:
         )
         assert created.status_code == status.HTTP_201_CREATED, created.text
         doc_id = cast(str, created.json()['id'])
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         line = _line_of(client, doc_auth_headers, doc_id)
         assert line['product_template_id'] is None
 
@@ -446,10 +450,10 @@ def _receipt_draft_over_the_limit(
     quantity: int = 2,
 ) -> str:
     """A receipt draft of *template* worth more than the approval limit set."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -462,8 +466,7 @@ def _receipt_draft_over_the_limit(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 class TestTheOneStepPostingBehindAnApproval:

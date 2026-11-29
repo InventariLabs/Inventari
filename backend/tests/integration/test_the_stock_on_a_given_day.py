@@ -30,7 +30,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper, ShelfRow
+from app.core.testing import ModuleTestHelper, ShelfRow, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -40,18 +40,11 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
 _NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
 _A_MONTH_AGO = _NOW - timedelta(days=30)
 _A_WEEK_AGO = _NOW - timedelta(days=7)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Warehouse:
@@ -194,7 +187,7 @@ async def _stock_a_warehouse(db: AsyncSession, *, price: str | None) -> _Warehou
 
 async def _report(client: AsyncClient, warehouse: _Warehouse, **params: object):
     response = await client.get(
-        '/api/v1/stock-as-of', params=params, headers=_auth(warehouse.user)
+        '/api/v1/stock-as-of', params=params, headers=auth_headers_for(warehouse.user)
     )
     return response
 
@@ -523,7 +516,7 @@ class TestItRefusesRatherThanGuesses:
         response = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': (_NOW - timedelta(days=400)).isoformat()},
-            headers={**_auth(warehouse.user), 'Accept-Language': 'pl'},
+            headers={**auth_headers_for(warehouse.user), 'Accept-Language': 'pl'},
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -566,7 +559,7 @@ class TestItRefusesRatherThanGuesses:
         response = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': _A_MONTH_AGO.isoformat()},
-            headers=_auth(quiet_user),
+            headers=auth_headers_for(quiet_user),
         )
 
         # A household records no movements at all (ADR-004). Handing it
@@ -833,7 +826,7 @@ class TestTheReportLeavesTheScreen:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -853,12 +846,12 @@ class TestTheReportLeavesTheScreen:
                 'as_of': _NOW.isoformat(),
                 'location_id': str(warehouse.aisle_one.id),
             },
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
         whole = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         assert one_aisle.status_code == status.HTTP_200_OK, one_aisle.text
@@ -886,7 +879,7 @@ class TestTheReportLeavesTheScreen:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat(), 'location_id': str(shelf.id)},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -921,7 +914,7 @@ class TestTheReportLeavesTheScreen:
         sheet = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
 
         values = {row['product_name']: row['value'] for row in screen.json()['items']}
@@ -943,7 +936,7 @@ class TestTheReportLeavesTheScreen:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _A_MONTH_AGO.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -962,7 +955,9 @@ class TestTheReportLeavesTheScreen:
             '/api/v1/stock-as-of/export/pdf',
         ):
             response = await real_async_client.get(
-                path, params={'as_of': too_early}, headers=_auth(warehouse.user)
+                path,
+                params={'as_of': too_early},
+                headers=auth_headers_for(warehouse.user),
             )
             # A guess is a guess whichever door it walks out of.
             assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -987,7 +982,7 @@ class TestTheReportLeavesTheScreen:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         # Two thousand pages took ten minutes and outlived the worker's
@@ -1001,7 +996,7 @@ class TestTheReportLeavesTheScreen:
         sheet = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
         assert sheet.status_code == status.HTTP_200_OK
 
@@ -1009,7 +1004,7 @@ class TestTheReportLeavesTheScreen:
         at_the_limit = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
         assert at_the_limit.status_code == status.HTTP_200_OK
         assert 'Oats' in _pdf_text(at_the_limit.content)
@@ -1039,7 +1034,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -1058,7 +1053,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -1077,7 +1072,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         unpriced = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
         # The note is a statement about the value the sheet would have held;
         # it belongs to the figure, not to the count.
@@ -1088,7 +1083,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(warehouse.user),
+            headers=auth_headers_for(warehouse.user),
         )
 
         assert 'no cost history' not in _pdf_text(response.content)
@@ -1108,7 +1103,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         spread_sheet = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
         frame = pd.read_excel(io.BytesIO(spread_sheet.content), engine='openpyxl')
         assert list(frame.columns) == ['Product', 'Quantity', 'Unit', 'Value']
@@ -1116,7 +1111,7 @@ class TestTheValueTheProfileHidesDoesNotLeaveInAFile:
         printed_sheet = await real_async_client.get(
             '/api/v1/stock-as-of/export/pdf',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
         text = _pdf_text(printed_sheet.content)
         assert 'value' in text.lower()
@@ -1157,7 +1152,9 @@ class TestADateWithoutATime:
             '/api/v1/stock-as-of/export/pdf',
         ):
             response = await real_async_client.get(
-                path, params={'as_of': bare_date}, headers=_auth(warehouse.user)
+                path,
+                params={'as_of': bare_date},
+                headers=auth_headers_for(warehouse.user),
             )
             assert response.status_code == status.HTTP_200_OK, path
 
@@ -1242,7 +1239,7 @@ class TestALargeWarehouseIsReadAPageAtATime:
         response = await real_async_client.get(
             '/api/v1/stock-as-of/export/xlsx',
             params={'as_of': _NOW.isoformat(), 'limit': 1},
-            headers=_auth(priced_warehouse.user),
+            headers=auth_headers_for(priced_warehouse.user),
         )
 
         assert response.status_code == status.HTTP_200_OK

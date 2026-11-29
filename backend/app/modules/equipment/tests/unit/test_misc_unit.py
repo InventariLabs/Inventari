@@ -16,6 +16,8 @@ from app.modules.equipment._attestation_email import (
 )
 from app.modules.equipment.interceptors import EquipmentItemInterceptor
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.unit
 class TestInterceptor:

@@ -24,6 +24,8 @@ from starlette.testclient import TestClient
 
 from app.models.item import Item
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _set_equipment_status(item: Item, db_session: Session, value: str) -> None:
     meta = dict(item.meta_data or {})

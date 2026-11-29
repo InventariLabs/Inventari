@@ -23,6 +23,8 @@ from sqlalchemy.orm import Session
 from app.models.organization import Organization
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 _MIGRATION = (
     Path(__file__).resolve().parents[2]
     / 'migrations'

@@ -33,6 +33,10 @@ from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 pytestmark = pytest.mark.integration
@@ -51,10 +55,10 @@ def _dispatch(
     target: StorageLocation,
     quantity: int,
 ) -> str:
-    created = client.post(
-        _DOCS,
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(source.id),
@@ -68,10 +72,8 @@ def _dispatch(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(f'{_DOCS}/{doc_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

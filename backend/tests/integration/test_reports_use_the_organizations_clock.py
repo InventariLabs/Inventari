@@ -21,6 +21,8 @@ from app.services.analytics._common import (
     org_window_start_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

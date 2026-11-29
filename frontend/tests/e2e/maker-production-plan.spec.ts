@@ -14,6 +14,13 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * spec's stamp, so other specs' runs on the same screen are never asserted on.
  */
 
+// The plan opens on the week of today, Monday first. On a Sunday tomorrow is
+// already next week's, so the first run is then planned for yesterday and the
+// second for today: both stand in the window the page opens on.
+const firstOffset = new Date().getDay() === 0 ? -1 : 0;
+const firstDay = isoDay(firstOffset);
+const secondDay = isoDay(firstOffset + 1);
+
 test.describe("Maker — the production plan", () => {
   let ctx: APIRequestContext;
   let api: ApiHelper;
@@ -84,13 +91,13 @@ test.describe("Maker — the production plan", () => {
         quantity: 1,
       });
     }
-    // The first cake is planned for today, the second for the day after.
-    for (const offset of [0, 1]) {
+    // The first cake comes before the second in the queue: a day earlier.
+    for (const day of [firstDay, secondDay]) {
       const run = await api.createProductionOrder(token, {
         output_template_id: cake.id,
         planned_qty: 1,
         output_location_id: outputId,
-        production_date: isoDay(offset),
+        production_date: day,
         confirm_shortage: true,
       });
       runIds.push(run.id);
@@ -116,27 +123,24 @@ test.describe("Maker — the production plan", () => {
   }) => {
     // Other specs' runs share the days: this spec's run is the list item
     // that carries its own product's name.
-    const runOn = (offset: number) =>
+    const runOn = (day: string) =>
       page
-        .getByTestId(`maker-plan-day-${isoDay(offset)}`)
+        .getByTestId(`maker-plan-day-${day}`)
         .getByRole("listitem")
         .filter({ has: page.getByRole("link", { name: cake.name }) });
 
-    const first = runOn(0);
+    const first = runOn(firstDay);
     await expect(first).toBeVisible({ timeout: 15000 });
     // The shelf holds one flour and one dough: it covers the first run...
     await expect(first.getByTestId("maker-order-coverage")).toHaveText(
       "Covered",
     );
-    // ...and what that run leaves does not cover the second one. A week that
-    // ends today shows the second run on the next page, not here.
-    if ((await page.getByTestId(`maker-plan-day-${isoDay(1)}`).count()) > 0) {
-      const second = runOn(1);
-      await expect(second).toBeVisible();
-      await expect(second.getByTestId("maker-order-coverage")).toHaveText(
-        "Short",
-      );
-    }
+    // ...and what that run leaves does not cover the second one.
+    const second = runOn(secondDay);
+    await expect(second).toBeVisible();
+    await expect(second.getByTestId("maker-order-coverage")).toHaveText(
+      "Short",
+    );
   });
 
   test("the period buttons move the window and the range says so", async ({
@@ -147,8 +151,10 @@ test.describe("Maker — the production plan", () => {
 
     await page.getByRole("button", { name: "Next period" }).click();
     await expect(range).not.toHaveText(week);
-    // Today's runs are not in next week's window.
-    await expect(page.getByTestId(`maker-plan-day-${isoDay(0)}`)).toHaveCount(0);
+    // Today is not in next week's window.
+    await expect(page.getByTestId(`maker-plan-day-${isoDay(0)}`)).toHaveCount(
+      0,
+    );
 
     await page.getByRole("button", { name: "Previous period" }).click();
     await expect(range).toHaveText(week);
@@ -169,21 +175,34 @@ test.describe("Maker — the production plan", () => {
   test("moves a run to another day, and the run keeps the new day", async ({
     page,
   }) => {
-    const todays = page.getByTestId(`maker-plan-day-${isoDay(0)}`);
-    await todays
+    await page
+      .getByTestId(`maker-plan-day-${firstDay}`)
       .getByRole("button", { name: `Move ${cake.name} to another day` })
       .click();
     const sheet = page.getByRole("dialog", { name: `Move ${cake.name}` });
     await expect(sheet.getByText(/^Planned for .+ now\.$/)).toBeVisible();
     // Nothing to save until another day is chosen.
-    await expect(sheet.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+    await expect(
+      sheet.getByRole("button", { name: "Move", exact: true }),
+    ).toBeDisabled();
 
     const target = isoDay(2);
-    await pickDay(page, sheet.getByRole("combobox", { name: /new day/i }), target);
+    await pickDay(
+      page,
+      sheet.getByRole("combobox", { name: /new day/i }),
+      target,
+    );
+    // The run is read back only once the server has answered the save.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.url().endsWith(`/maker/production/orders/${runIds[0]}`),
+    );
     await sheet.getByRole("button", { name: "Move", exact: true }).click();
+    expect((await saved).status()).toBe(200);
     await expect(sheet).toBeHidden();
 
-    // Read it back: the run the plan showed today is on the new day.
+    // Read it back: the run the plan showed is on the new day.
     const moved = (await api.listProductionOrders(token)).find(
       (run) => run.id === runIds[0],
     ) as { production_date?: string } | undefined;
@@ -192,7 +211,7 @@ test.describe("Maker — the production plan", () => {
     // Put it back, so the next test meets the plan as seeded.
     await api.request.patch(`/api/v1/maker/production/orders/${runIds[0]}`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { production_date: isoDay(0) },
+      data: { production_date: firstDay },
     });
   });
 

@@ -24,6 +24,8 @@ from app.models.organization import Organization
 from app.modules.approvals import services
 from app.modules.approvals.models import ApprovalDecision
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestDecisionsComeBackInStageOrder:

@@ -20,6 +20,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _text_of(pdf: bytes) -> str:
@@ -35,10 +39,10 @@ def _confirmed_receipt(
     location: StorageLocation,
     template: ProductTemplate,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -47,12 +51,8 @@ def _confirmed_receipt(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc_id = str(created.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
+    doc_id = str(created['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

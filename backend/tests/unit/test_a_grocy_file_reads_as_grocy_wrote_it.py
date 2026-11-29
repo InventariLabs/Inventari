@@ -17,7 +17,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import read_grocy_file
 from tests.integration._grocy import GrocyDb
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _soon() -> date:

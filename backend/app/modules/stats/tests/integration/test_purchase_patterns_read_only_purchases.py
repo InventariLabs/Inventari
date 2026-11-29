@@ -24,7 +24,7 @@ from app.models.item_history import ItemAction, ItemHistory
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 URL = '/api/v1/stats/purchase-patterns'
 

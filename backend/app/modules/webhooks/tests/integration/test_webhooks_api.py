@@ -21,18 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.i18n.service import get_error_message
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
-from app.services.token_service import create_access_token, get_password_hash
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
+from app.services.token_service import get_password_hash
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -90,14 +84,12 @@ def member_user(db_session: Session, org_with_webhooks: Organization) -> User:
 
 @pytest.fixture
 def admin_headers(admin_user: User) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(admin_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(admin_user)
 
 
 @pytest.fixture
 def member_headers(member_user: User) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(member_user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(member_user)
 
 
 @pytest.fixture
@@ -549,7 +541,9 @@ class TestCreateEndpoint:
             'event_types': ['item.created'],
         }
         response = client.post(
-            '/api/v1/webhooks/endpoints', json=payload, headers=_auth(member_user)
+            '/api/v1/webhooks/endpoints',
+            json=payload,
+            headers=auth_headers_for(member_user),
         )
         assert response.status_code == status.HTTP_201_CREATED, response.text
 
@@ -657,7 +651,7 @@ class TestCreateEndpoint:
     ) -> None:
         db = real_async_db_session
         await db.commit()  # commit user so API can authenticate
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
 
         # Create org with webhooks module enabled
         org = Organization(
@@ -741,7 +735,7 @@ class TestGetEndpoint:
         """Org B user cannot access Org A's webhook."""
         db = real_async_db_session
         await db.commit()  # commit user
-        headers = _auth(async_test_user)
+        headers = auth_headers_for(async_test_user)
 
         # Create webhook endpoint for async_test_user's org
         # First need to ensure webhooks module is enabled for the org
@@ -781,7 +775,7 @@ class TestGetEndpoint:
         db.add(other_user)
         await db.commit()
 
-        other_headers = _auth(other_user)
+        other_headers = auth_headers_for(other_user)
 
         response = await real_async_client.get(
             f'/api/v1/webhooks/endpoints/{webhook_id}',

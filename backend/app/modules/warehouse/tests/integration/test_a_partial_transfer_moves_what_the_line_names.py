@@ -24,6 +24,11 @@ from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
@@ -80,20 +85,11 @@ def _records_at(
 def _run_doc(
     client: Any, headers: dict[str, str], payload: dict[str, object]
 ) -> dict[str, Any]:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == 201, resp.text
-    doc_id = resp.json()['id']
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == 200, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == 200, complete.text
-    created: dict[str, Any] = resp.json()
+    resp = create_document(client, headers, payload)
+    doc_id = resp['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
+    created: dict[str, Any] = resp
     return created
 
 

@@ -24,6 +24,13 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -53,21 +60,15 @@ def _doc_payload(**overrides: Any) -> dict[str, Any]:
 def _create_doc(
     client: TestClient, headers: dict[str, str], **kwargs: Any
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents', json=_doc_payload(**kwargs), headers=headers
-    )
-    assert resp.status_code in (200, 201), resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = create_document(client, headers, _doc_payload(**kwargs))
+    return resp
 
 
 def _confirm(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> dict[str, Any]:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == 200, resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = confirm_document(client, headers, doc_id)
+    return resp
 
 
 def _complete(
@@ -77,11 +78,8 @@ def _complete(
     execution_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload = execution_data or {'complete_as_planned': True}
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete', json=payload, headers=headers
-    )
-    assert resp.status_code == 200, resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = complete_document(client, headers, doc_id, payload)
+    return resp
 
 
 def _cancel(client: TestClient, headers: dict[str, str], doc_id: str) -> dict[str, Any]:

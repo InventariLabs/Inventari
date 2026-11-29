@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures('frozen_clock')]
 REPO = Path(
     os.environ.get('INVENTARI_REPO_ROOT') or Path(__file__).resolve().parents[3]
 )

@@ -28,6 +28,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.approvals.models import ApprovalDecision, ApprovalWorkflow
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _detail(client: TestClient, headers: dict[str, str], doc_id: str) -> dict[str, Any]:
@@ -65,10 +66,10 @@ class TestDocumentDetailCarriesTheApprovalTrace:
         )
         assert put.status_code == status.HTTP_200_OK, put.text
 
-        created = client.post(
-            '/api/v1/warehouse/documents',
-            headers=doc_auth_headers,
-            json={
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
                 'type': 'IN',
                 'partner_id': str(doc_partner.id),
                 'target_location_id': str(doc_target_location.id),
@@ -81,8 +82,7 @@ class TestDocumentDetailCarriesTheApprovalTrace:
                 ],
             },
         )
-        assert created.status_code == status.HTTP_201_CREATED, created.text
-        return str(created.json()['id'])
+        return str(created['id'])
 
     def test_the_detail_names_the_confirmer_and_the_approver_separately(
         self,

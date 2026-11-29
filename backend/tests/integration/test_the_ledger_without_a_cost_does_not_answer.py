@@ -29,12 +29,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
 from app.models.stock_valuation_layer import CostBasis, StockValuationLayer
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf, shelf_keeper
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -42,12 +42,6 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 _NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
 _A_DAY_AGO = _NOW - timedelta(days=1)
 _TWO_DAYS_AGO = _NOW - timedelta(days=2)
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _StockedWarehouse:
@@ -133,20 +127,24 @@ async def records_only_ledger(
 
 
 async def _overview(client: AsyncClient, user: User) -> dict:
-    response = await client.get('/api/v1/stats/overview', headers=_auth(user))
+    response = await client.get(
+        '/api/v1/stats/overview', headers=auth_headers_for(user)
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
 
 async def _footer(client: AsyncClient, user: User) -> dict:
-    response = await client.get('/api/v1/items/aggregates', headers=_auth(user))
+    response = await client.get(
+        '/api/v1/items/aggregates', headers=auth_headers_for(user)
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
 
 async def _as_of(client: AsyncClient, user: User, *params: tuple[str, str]) -> dict:
     response = await client.get(
-        '/api/v1/stock-as-of', params=dict(params), headers=_auth(user)
+        '/api/v1/stock-as-of', params=dict(params), headers=auth_headers_for(user)
     )
     assert response.status_code == 200, response.text
     return response.json()

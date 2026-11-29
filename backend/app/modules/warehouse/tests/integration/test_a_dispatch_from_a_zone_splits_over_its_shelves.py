@@ -29,12 +29,15 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant as _shelf_quant,
 )
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _shelf(
@@ -77,10 +80,10 @@ def _draft(
     template: ProductTemplate,
     quantity: int,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(zone.id),
@@ -94,8 +97,7 @@ def _draft(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(str, created.json()['id'])
+    return cast(str, created['id'])
 
 
 @pytest.fixture

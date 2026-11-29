@@ -23,7 +23,6 @@ import re
 from typing import Any
 
 import pytest
-from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
@@ -33,18 +32,18 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 
 def _issued(client: TestClient, headers: dict[str, str], body: dict[str, Any]) -> str:
     """Create a draft from *body* and confirm it; return its number."""
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{resp.json()["id"]}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    return str(confirmed.json()['number'])
+    resp = create_document(client, headers, body)
+    confirmed = confirm_document(client, headers, resp['id'])
+    return str(confirmed['number'])
 
 
 def _receipt_body(

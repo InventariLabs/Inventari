@@ -18,6 +18,13 @@ from app.models.item import Item
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 API = '/api/v1/warehouse'
 
@@ -40,16 +47,10 @@ def _enable_value_tracking(client: TestClient, headers: dict[str, str]) -> None:
 
 
 def _post(client: TestClient, headers: dict[str, str], body: dict[str, Any]) -> str:
-    created = client.post(f'{API}/documents', headers=headers, json=body)
-    assert created.status_code == 201, created.text
-    doc_id: str = created.json()['id']
-    client.patch(f'{API}/documents/{doc_id}/confirm', headers=headers)
-    done = client.patch(
-        f'{API}/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == 200, done.text
+    created = create_document(client, headers, body)
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

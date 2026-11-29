@@ -11,14 +11,7 @@ import pytest
 from fastapi import status
 from PIL import Image
 
-
-def _auth(user) -> dict:
-    from app.services.token_service import create_access_token
-
-    token = create_access_token(
-        {'sub': str(user.id), 'org_id': str(user.organization_id), 'role': user.role}
-    )
-    return {'Authorization': f'Bearer {token}'}
+from app.core.testing import auth_headers_for
 
 
 def _png(colour: tuple[int, int, int]) -> bytes:
@@ -41,7 +34,7 @@ class TestAReplacedCoverIsANewAddress:
     def test_a_different_picture_is_served_from_a_different_address(
         self, client, test_item, test_user
     ):
-        headers = _auth(test_user)
+        headers = auth_headers_for(test_user)
         first = self._upload(client, test_item, headers, (255, 0, 0))
         second = self._upload(client, test_item, headers, (0, 0, 255))
 
@@ -56,7 +49,7 @@ class TestAReplacedCoverIsANewAddress:
         # An opened package copies the reference to its own row; a stale
         # form writes the old one back. Neither is left naming a deleted file
         # when the original's photo is replaced.
-        headers = _auth(test_user)
+        headers = auth_headers_for(test_user)
         first = self._upload(client, test_item, headers, (255, 0, 0))
         copy = test_items_batch[0]
         put = client.put(
@@ -71,7 +64,7 @@ class TestAReplacedCoverIsANewAddress:
     def test_the_same_picture_twice_keeps_one_address_and_its_file(
         self, client, test_item, test_user
     ):
-        headers = _auth(test_user)
+        headers = auth_headers_for(test_user)
         first = self._upload(client, test_item, headers, (0, 255, 0))
         second = self._upload(client, test_item, headers, (0, 255, 0))
 
@@ -81,7 +74,7 @@ class TestAReplacedCoverIsANewAddress:
     def test_removing_the_photo_removes_the_file_the_row_names(
         self, client, test_item, test_user
     ):
-        headers = _auth(test_user)
+        headers = auth_headers_for(test_user)
         url = self._upload(client, test_item, headers, (9, 9, 9))
 
         gone = client.delete(f'/api/v1/items/{test_item.id}/image', headers=headers)

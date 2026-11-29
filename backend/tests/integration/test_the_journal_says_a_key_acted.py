@@ -21,19 +21,13 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.audit_actor import audit_actor_scope, current_actor, set_api_key_actor
+from app.core.testing import auth_headers_for, bearer
 from app.models.audit_log import AuditAction
 from app.services.audit_service import log_action_async
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
 API_KEYS_URL = '/api/v1/api-keys'
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -67,7 +61,7 @@ async def api_key(real_async_client, admin) -> tuple[str, str]:
             'name': 'Home Assistant',
             'permissions': ['items:read', 'items:write'],
         },
-        headers=_auth(admin),
+        headers=auth_headers_for(admin),
     )
     assert response.status_code == 201, response.text
     created = response.json()
@@ -86,7 +80,7 @@ async def _create_item(client, headers, shelf, name: str) -> dict:
 
 async def _entries(client, admin, **params) -> list[dict]:
     response = await client.get(
-        '/api/v1/audit-log', headers=_auth(admin), params=params
+        '/api/v1/audit-log', headers=auth_headers_for(admin), params=params
     )
     assert response.status_code == 200, response.text
     return response.json()['items']
@@ -105,9 +99,7 @@ class TestATraceOfTheKey:
         self, real_async_client, admin, shelf, api_key
     ):
         raw_key, prefix = api_key
-        item = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'Beeswax'
-        )
+        item = await _create_item(real_async_client, bearer(raw_key), shelf, 'Beeswax')
 
         actor = await _note_actor(real_async_client, admin, UUID(item['id']))
         assert actor == {'type': 'api_key', 'key_prefix': prefix}
@@ -118,9 +110,7 @@ class TestATraceOfTheKey:
         """The journal is read more widely than the key settings, so what it
         holds has to identify a key, not give away part of it."""
         raw_key, _ = api_key
-        item = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'Beeswax'
-        )
+        item = await _create_item(real_async_client, bearer(raw_key), shelf, 'Beeswax')
 
         actor = await _note_actor(real_async_client, admin, UUID(item['id']))
         assert actor['key_prefix'] == raw_key[: len('inv_live_') + 6]
@@ -131,9 +121,7 @@ class TestATraceOfTheKey:
         """The key acts for a person, and the journal says both — who the
         account was, and which credential of theirs it was."""
         raw_key, _ = api_key
-        item = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'Beeswax'
-        )
+        item = await _create_item(real_async_client, bearer(raw_key), shelf, 'Beeswax')
 
         entries = await _entries(real_async_client, admin, target_id=item['id'])
         entry = next(e for e in entries if e['action'] == 'CREATE')
@@ -145,10 +133,10 @@ class TestATraceOfTheKey:
         """Two entries, same account, same action, one key between them —
         and only one of them says a machine made it."""
         raw_key, prefix = api_key
-        by_key = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'By key'
+        by_key = await _create_item(real_async_client, bearer(raw_key), shelf, 'By key')
+        by_hand = await _create_item(
+            real_async_client, auth_headers_for(admin), shelf, 'By hand'
         )
-        by_hand = await _create_item(real_async_client, _auth(admin), shelf, 'By hand')
 
         assert await _note_actor(real_async_client, admin, UUID(by_key['id'])) == {
             'type': 'api_key',
@@ -161,19 +149,21 @@ class TestATraceOfTheKey:
     ):
         """The point of revoking a key is asking afterwards what it did."""
         raw_key, prefix = api_key
-        item = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'Beeswax'
+        item = await _create_item(real_async_client, bearer(raw_key), shelf, 'Beeswax')
+        created = await real_async_client.get(
+            API_KEYS_URL, headers=auth_headers_for(admin)
         )
-        created = await real_async_client.get(API_KEYS_URL, headers=_auth(admin))
         key_id = next(
             k['id'] for k in created.json()['items'] if k['key_prefix'] == prefix
         )
         revoked = await real_async_client.delete(
-            f'{API_KEYS_URL}/{key_id}', headers=_auth(admin)
+            f'{API_KEYS_URL}/{key_id}', headers=auth_headers_for(admin)
         )
         assert revoked.status_code == 204
 
-        keys = await real_async_client.get(API_KEYS_URL, headers=_auth(admin))
+        keys = await real_async_client.get(
+            API_KEYS_URL, headers=auth_headers_for(admin)
+        )
         assert prefix not in keys.text
 
         # The revoked key's own trail is gone from the list; the entry it
@@ -188,10 +178,10 @@ class TestTheKeyActionsAreTheirOwnFilter:
         self, real_async_client, admin, shelf, api_key
     ):
         raw_key, prefix = api_key
-        by_key = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'By key'
+        by_key = await _create_item(real_async_client, bearer(raw_key), shelf, 'By key')
+        by_hand = await _create_item(
+            real_async_client, auth_headers_for(admin), shelf, 'By hand'
         )
-        by_hand = await _create_item(real_async_client, _auth(admin), shelf, 'By hand')
 
         entries = await _entries(real_async_client, admin, actor='api_key', limit=500)
         assert entries, 'the filter found no entry the key wrote'
@@ -207,10 +197,10 @@ class TestTheKeyActionsAreTheirOwnFilter:
         self, real_async_client, admin, shelf, api_key
     ):
         raw_key, prefix = api_key
-        by_key = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'By key'
+        by_key = await _create_item(real_async_client, bearer(raw_key), shelf, 'By key')
+        by_hand = await _create_item(
+            real_async_client, auth_headers_for(admin), shelf, 'By hand'
         )
-        by_hand = await _create_item(real_async_client, _auth(admin), shelf, 'By hand')
 
         entries = await _entries(real_async_client, admin, actor='human', limit=500)
         ids = {e['target_id'] for e in entries}
@@ -228,10 +218,10 @@ class TestTheKeyActionsAreTheirOwnFilter:
         self, real_async_client, admin, shelf, api_key
     ):
         raw_key, _ = api_key
-        by_key = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'By key'
+        by_key = await _create_item(real_async_client, bearer(raw_key), shelf, 'By key')
+        by_hand = await _create_item(
+            real_async_client, auth_headers_for(admin), shelf, 'By hand'
         )
-        by_hand = await _create_item(real_async_client, _auth(admin), shelf, 'By hand')
 
         ids = {e['target_id'] for e in await _entries(real_async_client, admin)}
         assert {by_key['id'], by_hand['id']} <= ids
@@ -253,12 +243,12 @@ class TestTheKeyIsNotRemembered:
         after nothing would, and asks the next request to write past it.
         """
         raw_key, prefix = api_key
-        by_key = await _create_item(
-            real_async_client, {'Authorization': f'Bearer {raw_key}'}, shelf, 'By key'
-        )
+        by_key = await _create_item(real_async_client, bearer(raw_key), shelf, 'By key')
         set_api_key_actor(prefix)
 
-        by_hand = await _create_item(real_async_client, _auth(admin), shelf, 'By hand')
+        by_hand = await _create_item(
+            real_async_client, auth_headers_for(admin), shelf, 'By hand'
+        )
 
         assert await _note_actor(real_async_client, admin, UUID(by_key['id'])) == {
             'type': 'api_key',

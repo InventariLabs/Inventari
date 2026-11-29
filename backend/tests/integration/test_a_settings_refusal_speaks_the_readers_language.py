@@ -12,19 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
 PL = {'Accept-Language': 'pl'}
-
-
-def _auth(user: User, extra: dict[str, str] | None = None) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(user.id)})
-    return {'Authorization': f'Bearer {token}', **(extra or {})}
 
 
 @pytest.fixture
@@ -48,7 +43,7 @@ class TestSettingsValidatorRefusals:
         resp = client.put(
             '/api/v1/modules/approvals/settings',
             json={'allow_admin_self_approve': 'yes'},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert resp.status_code == 400, resp.text
@@ -65,7 +60,7 @@ class TestSettingsValidatorRefusals:
         resp = client.put(
             '/api/v1/modules/approvals/settings',
             json={'no_such_setting': 1},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert resp.status_code == 400, resp.text
@@ -79,7 +74,7 @@ class TestSettingsValidatorRefusals:
         resp = client.put(
             '/api/v1/modules/approvals/settings',
             json={'no_such_setting': 1},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         assert resp.status_code == 400, resp.text
@@ -95,7 +90,7 @@ class TestAiBindingRefusal:
         resp = client.put(
             '/api/v1/ai-connections/bindings',
             json={'purpose_key': 'no.such.purpose', 'connection_id': None},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert resp.status_code == 400, resp.text

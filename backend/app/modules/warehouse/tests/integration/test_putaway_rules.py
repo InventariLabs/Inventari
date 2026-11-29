@@ -35,6 +35,11 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import anchor_pending_records
 
 
@@ -79,10 +84,10 @@ def _create_in(
     template_id: UUID,
     quantity: int,
 ) -> None:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -94,18 +99,9 @@ def _create_in(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
 
 
 @pytest.mark.integration

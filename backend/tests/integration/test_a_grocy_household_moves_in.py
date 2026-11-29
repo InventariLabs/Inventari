@@ -33,7 +33,7 @@ from app.services.items._grocy_import import (
 )
 from tests.integration._grocy import GrocyDb
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _ahead(days: int) -> date:

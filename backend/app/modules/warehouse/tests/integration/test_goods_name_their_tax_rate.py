@@ -28,6 +28,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import create_document
 from tests.integration._shelf import anchor_pending_records
 
 pytestmark = pytest.mark.integration
@@ -66,18 +67,17 @@ def _receipt(
     location: StorageLocation,
     lines: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
             'lines': lines,
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    payload: dict[str, Any] = response.json()
+    payload: dict[str, Any] = response
     return payload
 
 

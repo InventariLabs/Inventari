@@ -36,6 +36,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     sow as _sow,
 )
@@ -135,22 +139,18 @@ def _confirmed_in(
     item: Item,
     lines: list[dict[str, object]] | None = None,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target_location.id),
             'lines': lines or [{'item_id': str(item.id), 'expected_quantity': 10}],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 

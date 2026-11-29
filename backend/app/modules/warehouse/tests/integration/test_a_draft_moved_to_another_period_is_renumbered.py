@@ -27,6 +27,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _draft_dated(
@@ -38,10 +42,10 @@ def _draft_dated(
     template_id: Any,
     scheduled_date: str,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
@@ -51,8 +55,7 @@ def _draft_dated(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(dict[str, Any], resp.json())
+    return resp
 
 
 def _redate(
@@ -70,11 +73,8 @@ def _redate(
 def _confirm(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> dict[str, Any]:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = confirm_document(client, headers, doc_id)
+    return resp
 
 
 @pytest.mark.integration

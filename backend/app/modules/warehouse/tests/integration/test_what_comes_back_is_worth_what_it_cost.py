@@ -28,6 +28,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import CostBasis
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 from .test_goods_go_back_the_way_they_came import (
     _correct,
@@ -55,10 +60,10 @@ def _sell(
         select(Item).where(Item.template_id == template_id)
     ).first()
     assert item is not None
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(location_id),
@@ -72,20 +77,9 @@ def _sell(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    assert (
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        ).status_code
-        == status.HTTP_200_OK
-    )
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

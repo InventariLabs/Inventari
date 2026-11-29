@@ -28,7 +28,7 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _shelf(

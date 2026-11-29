@@ -18,7 +18,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper, ShelfRow
+from app.core.testing import ModuleTestHelper, ShelfRow, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -26,17 +26,10 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.uom import Uom, UomCategory
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._holds import hold_async
 from tests.integration._shelf import anchor_pending_records
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 class _Bench:
@@ -120,7 +113,7 @@ async def _ask(
     client: AsyncClient, bench: _Bench, **params: object
 ) -> tuple[list[dict], int]:
     response = await client.get(
-        '/api/v1/stock-quants', params=params, headers=_auth(bench.user)
+        '/api/v1/stock-quants', params=params, headers=auth_headers_for(bench.user)
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     body = response.json()

@@ -13,18 +13,12 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
-from app.services.token_service import create_access_token
 from tests.integration._shelf import anchor_pending_records
 
 from ._invariants import assert_invariants, get_stock_value
-
-
-def _headers(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -52,7 +46,7 @@ class TestScanQuantityValidation:
                 'name': 'ScanNeg',
                 'quantity': -5,
             },
-            headers=_headers(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 422
 
@@ -66,7 +60,7 @@ class TestQuantityValidation:
         resp = client.patch(
             f'/api/v1/items/{test_item.id}/quantity',
             json={'quantity': -5},
-            headers=_headers(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 422
 
@@ -105,7 +99,7 @@ class TestGlobalTemplateIsolation:
         resp = client.put(
             f'/api/v1/items/{item.id}',
             json={'min_quantity': 99},
-            headers=_headers(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 200, resp.text
 

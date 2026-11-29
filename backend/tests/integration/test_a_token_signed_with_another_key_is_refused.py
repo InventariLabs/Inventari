@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app.config import settings
+from app.core.testing import bearer
 from app.services.token_service import (
     create_access_token,
     create_demo_sandbox_token,
@@ -37,10 +38,6 @@ def _signed_with_another_key(token: str) -> str:
     return jwt.encode(claims, _ANOTHER_KEY, algorithm=settings.ALGORITHM)
 
 
-def _bearer(token: str) -> dict[str, str]:
-    return {'Authorization': f'Bearer {token}'}
-
-
 @pytest.mark.integration
 class TestATokenSignedWithAnotherKeyIsRefused:
     def test_an_access_token_does_not_open_an_authenticated_route(
@@ -48,10 +45,10 @@ class TestATokenSignedWithAnotherKeyIsRefused:
     ) -> None:
         genuine = create_access_token({'sub': str(test_user.id), 'sid': 'forgery'})
 
-        allowed = client.get('/api/v1/auth/me', headers=_bearer(genuine))
+        allowed = client.get('/api/v1/auth/me', headers=bearer(genuine))
         assert allowed.status_code == 200
         refused = client.get(
-            '/api/v1/auth/me', headers=_bearer(_signed_with_another_key(genuine))
+            '/api/v1/auth/me', headers=bearer(_signed_with_another_key(genuine))
         )
         assert refused.status_code == status.HTTP_401_UNAUTHORIZED
         assert refused.json()['detail']['code'] == 'TOKEN_INVALID'

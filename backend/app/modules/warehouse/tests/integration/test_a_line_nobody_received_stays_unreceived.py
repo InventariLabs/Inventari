@@ -32,6 +32,10 @@ from app.models.item import Item
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -44,19 +48,18 @@ def _confirmed_document(
     partner: Partner,
     item: Item,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': '10'}],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc: dict[str, Any] = resp.json()
-    client.patch(f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers)
+    doc: dict[str, Any] = resp
+    confirm_document(client, headers, doc['id'])
     return doc
 
 

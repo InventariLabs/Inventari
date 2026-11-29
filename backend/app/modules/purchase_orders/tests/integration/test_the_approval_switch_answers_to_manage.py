@@ -34,7 +34,9 @@ def _config_entries(db: Session, org: Organization) -> list[AuditLog]:
     return [r for r in rows if (r.snapshot or {}).get('name') == 'purchase_orders']
 
 
-def _headers(h: ModuleTestHelper, org: Organization, role: str) -> dict[str, str]:
+def _a_new_user_signed_in(
+    h: ModuleTestHelper, org: Organization, role: str
+) -> dict[str, str]:
     return h.get_auth_headers(
         h.create_user(org, email=f'po-switch-{role}@example.com', role=role)
     )
@@ -59,7 +61,7 @@ class TestTheApprovalSwitchAnswersToManage:
 
         resp = client.put(
             SETTINGS,
-            headers=_headers(h, po_org, role),
+            headers=_a_new_user_signed_in(h, po_org, role),
             json={'approval_threshold': '1234', 'approval_required': False},
         )
 
@@ -123,7 +125,7 @@ class TestTheApprovalSwitchAnswersToManage:
     ) -> None:
         resp = client.put(
             SETTINGS,
-            headers=_headers(h, po_org, 'manager'),
+            headers=_a_new_user_signed_in(h, po_org, 'manager'),
             json={'approval_threshold': '750'},
         )
         assert resp.status_code == status.HTTP_200_OK, resp.text
@@ -136,6 +138,6 @@ class TestTheApprovalSwitchAnswersToManage:
         po_org: Organization,
         role: str,
     ) -> None:
-        resp = client.get(SETTINGS, headers=_headers(h, po_org, role))
+        resp = client.get(SETTINGS, headers=_a_new_user_signed_in(h, po_org, role))
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert 'approval_threshold' in resp.json()

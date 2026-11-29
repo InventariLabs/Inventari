@@ -25,7 +25,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _uom_id(db: Session, symbol: str) -> uuid.UUID:

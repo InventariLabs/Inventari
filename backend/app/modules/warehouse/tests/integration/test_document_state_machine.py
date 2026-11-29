@@ -20,19 +20,13 @@ from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
+from app.services.token_service import get_password_hash
 
 # ============================================================================
 # Fixtures
@@ -76,7 +70,7 @@ def sm_doc_user(db_session: Session, sm_doc_org: Organization) -> User:
 
 @pytest.fixture
 def doc_headers(sm_doc_user: User) -> dict[str, str]:
-    return _auth(sm_doc_user)
+    return auth_headers_for(sm_doc_user)
 
 
 @pytest.fixture

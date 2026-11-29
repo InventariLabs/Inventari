@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import bearer
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.stock_lot import StockLot
@@ -17,6 +18,8 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.mcp_server.tests.conftest import issue_key
 from tests.integration._shelf import anchor_pending_records
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _tool(client: TestClient, key: str, name: str, arguments: dict):
@@ -37,7 +40,7 @@ def _tool(client: TestClient, key: str, name: str, arguments: dict):
         },
         headers={
             'Content-Type': 'application/json',
-            'Authorization': f'Bearer {key}',
+            **bearer(key),
             'Mcp-Protocol-Version': '2026-07-28',
             'Mcp-Method': 'tools/call',
             'Mcp-Name': name,
@@ -464,7 +467,7 @@ class TestResources:
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mcp_key}',
+                **bearer(mcp_key),
                 'Mcp-Protocol-Version': '2026-07-28',
                 'Mcp-Method': 'resources/read',
                 'Mcp-Name': 'inventari://org/overview',
@@ -495,7 +498,7 @@ class TestResources:
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mcp_key}',
+                **bearer(mcp_key),
                 'Mcp-Protocol-Version': '2026-07-28',
                 'Mcp-Method': 'resources/read',
                 'Mcp-Name': 'inventari://locations/tree',

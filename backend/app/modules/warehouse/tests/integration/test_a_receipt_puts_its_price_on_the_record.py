@@ -19,6 +19,12 @@ import pytest
 from fastapi import status
 from starlette.testclient import TestClient
 
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
 pytestmark = pytest.mark.integration
 
 
@@ -29,26 +35,13 @@ def _received(
     header: dict[str, Any],
     line: dict[str, Any],
 ) -> dict[str, Any]:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={'type': 'IN', **header, 'lines': [line]},
+    created = create_document(
+        client, headers, {'type': 'IN', **header, 'lines': [line]}
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
-    assert (
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        ).status_code
-        == 200
-    )
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
-    return cast(dict[str, Any], done.json())
+    doc_id = created['id']
+    confirm_document(client, headers, doc_id)
+    done = complete_document(client, headers, doc_id)
+    return done
 
 
 def _record(

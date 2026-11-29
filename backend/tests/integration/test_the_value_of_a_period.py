@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -41,10 +41,9 @@ from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentLine
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
 from app.services.items import consume_item, discard_item
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _today() -> datetime:
@@ -71,12 +70,6 @@ class _Books:
     sugar: ProductTemplate
     flour_record: Item
     sugar_record: Item
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _dated(db: AsyncSession, since: datetime, day: datetime) -> None:
@@ -193,7 +186,7 @@ async def _period(
             'date_from': (date_from or _days_ago(_FROM).date()).isoformat(),
             'date_to': (date_to or _days_ago(_TO).date()).isoformat(),
         },
-        headers=_auth(books.user),
+        headers=auth_headers_for(books.user),
     )
 
 
@@ -300,7 +293,7 @@ class TestThePeriodStatement:
         on_the_day = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': last_day.isoformat()},
-            headers=_auth(books.user),
+            headers=auth_headers_for(books.user),
         )
 
         assert on_the_day.status_code == status.HTTP_200_OK
@@ -318,7 +311,7 @@ class TestThePeriodStatement:
         evening_before = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': (first_day - timedelta(days=1)).isoformat()},
-            headers=_auth(books.user),
+            headers=auth_headers_for(books.user),
         )
 
         assert Decimal(statement['opening_value']) == Decimal(

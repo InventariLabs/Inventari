@@ -17,7 +17,6 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -29,6 +28,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import (
     hold,
     shelf_quant,
@@ -36,13 +40,8 @@ from app.modules.warehouse.tests.integration._records import (
 )
 
 
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
-
-
 def _in_months(months: int) -> date:
-    return _today() + timedelta(days=30 * months)
+    return datetime.now(UTC).date() + timedelta(days=30 * months)
 
 
 def _make_lot(
@@ -84,10 +83,10 @@ def _run_out(
     }
     if batch_number is not None:
         line['batch_number'] = batch_number
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -95,18 +94,9 @@ def _run_out(
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert complete.status_code == status.HTTP_200_OK, complete.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 
@@ -129,39 +119,21 @@ def _run_scrap(
     }
     if batch_number is not None:
         line['batch_number'] = batch_number
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'SCRAP',
             'reason_code': 'DAMAGED',
             'source_location_id': str(source_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
+    doc_id = cast(str, resp['id'])
+    confirm_document(client, headers, doc_id)
     if complete:
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+        complete_document(client, headers, doc_id)
     return doc_id
-
-
-def _complete_doc(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
 
 
 def _record_quantity(db: Session, record_id: UUID) -> Decimal:
@@ -448,7 +420,7 @@ def test_a_scrap_still_takes_a_held_batch_the_line_names(
     recalled_lot.use_by_date = _in_months(-1)
     db_session.commit()
 
-    _complete_doc(client, doc_auth_headers, doc_id)
+    complete_document(client, doc_auth_headers, doc_id)
 
     assert _record_quantity(db_session, record.id) == Decimal('2')
     assert _quant_quantity(

@@ -19,11 +19,12 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import API_KEY_PERMISSIONS
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.api_keys.api_key_service import create_api_key_async
 from app.modules.printing.schemas import PROTOCOL_VERSION
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 _AGENT = {
     'name': 'garage',
@@ -76,9 +77,7 @@ async def _key(db: AsyncSession, owner: User, scope: str | None) -> dict[str, st
 
 
 def _jwt(owner: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(owner.id)})}'
-    }
+    return auth_headers_for(owner)
 
 
 @pytest.mark.integration

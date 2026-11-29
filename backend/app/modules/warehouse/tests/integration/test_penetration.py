@@ -9,7 +9,7 @@ Covers: authentication, authorization, multi-tenancy, input validation,
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,6 +20,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import create_document
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -61,13 +62,8 @@ def _create_doc(
     headers: dict[str, str],
     **kwargs: Any,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        json=_make_doc_payload(**kwargs),
-        headers=headers,
-    )
-    assert resp.status_code in (200, 201), resp.text
-    return cast(dict[str, Any], resp.json())
+    resp = create_document(client, headers, _make_doc_payload(**kwargs))
+    return resp
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -471,7 +467,7 @@ class TestDocumentsStateMachine:
             f'/api/v1/warehouse/documents/{doc["id"]}/cancel',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_update_confirmed_doc_fails(
         self,
@@ -495,7 +491,7 @@ class TestDocumentsStateMachine:
             json={'notes': 'updated'},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_delete_confirmed_doc_fails(
         self,
@@ -518,7 +514,7 @@ class TestDocumentsStateMachine:
             f'/api/v1/warehouse/documents/{doc["id"]}',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_complete_draft_doc_fails(
         self,
@@ -538,7 +534,7 @@ class TestDocumentsStateMachine:
             headers=doc_auth_headers,
             json={'complete_as_planned': True},
         )
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_double_confirm_same_doc(
         self,
@@ -598,7 +594,7 @@ class TestDocumentsCrudEdgeCases:
             f'/api/v1/warehouse/documents/{uuid.uuid4()}',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404)
+        assert resp.status_code == 400
 
     def test_update_nonexistent_doc_returns_error(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -608,7 +604,7 @@ class TestDocumentsCrudEdgeCases:
             json={'notes': 'test'},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404)
+        assert resp.status_code == 400
 
     def test_invalid_uuid_format_returns_422(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -651,7 +647,7 @@ class TestDocumentsCrudEdgeCases:
             f'/api/v1/warehouse/documents/{doc["id"]}',
             headers=doc_auth_headers,
         )
-        assert resp2.status_code in (400, 404)
+        assert resp2.status_code == 400
 
     def test_register_with_invalid_dates_returns_error(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -717,7 +713,7 @@ class TestDocumentsCrudEdgeCases:
                 json=payload,
                 headers=doc_auth_headers,
             )
-            assert resp.status_code in (200, 201), resp.text
+            assert resp.status_code == 201, resp.text
             assert resp.json()['type'] == canonical
 
 
@@ -768,7 +764,7 @@ class TestDocumentsTaxRateValidation:
             json={'name': 'VAT 23%', 'rate': 23},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (200, 201)
+        assert resp.status_code == 201
         rate_id = resp.json()['id']
 
         # Cleanup
@@ -842,7 +838,7 @@ class TestDocumentsProfileValidation:
             '/api/v1/warehouse/profile/apply-preset/NONEXISTENT',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404, 422)
+        assert resp.status_code == 400
 
     def test_list_presets_succeeds(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -888,7 +884,7 @@ class TestDocumentsCorrectionReturn:
             headers=doc_auth_headers,
         )
         # Should fail — can only correct COMPLETED docs
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_correction_on_nonexistent_doc_returns_404(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -903,7 +899,7 @@ class TestDocumentsCorrectionReturn:
             },
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404)
+        assert resp.status_code == 400
 
     def test_return_on_draft_doc_fails(
         self,
@@ -926,7 +922,7 @@ class TestDocumentsCorrectionReturn:
             },
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 409)
+        assert resp.status_code == 400
 
     def test_correction_empty_lines_returns_422(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -974,7 +970,7 @@ class TestDocumentsWmsEdgeCases:
             json={},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404)
+        assert resp.status_code == 400
 
     def test_receiving_on_nonexistent_doc_returns_error(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -984,7 +980,7 @@ class TestDocumentsWmsEdgeCases:
             json={},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404)
+        assert resp.status_code == 400
 
     def test_scan_picking_refuses_a_session_nobody_opened(
         self,
@@ -1130,7 +1126,7 @@ class TestDocumentsProductSearch:
             json={'name': f'QuickStub-{uuid.uuid4().hex[:8]}'},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (200, 201)
+        assert resp.status_code == 201
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1344,7 +1340,7 @@ class TestDocumentsApproval:
             f'/api/v1/approvals/documents/{uuid.uuid4()}/approve',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (404, 400)
+        assert resp.status_code == 404
 
     def test_reject_nonexistent_doc_returns_404(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -1353,7 +1349,7 @@ class TestDocumentsApproval:
             f'/api/v1/approvals/documents/{uuid.uuid4()}/reject',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (404, 400)
+        assert resp.status_code == 404
 
     def test_request_approval_nonexistent_doc_returns_404(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -1362,7 +1358,7 @@ class TestDocumentsApproval:
             f'/api/v1/approvals/documents/{uuid.uuid4()}/request-approval',
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (404, 400)
+        assert resp.status_code == 404
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1395,7 +1391,7 @@ class TestDocumentsConcurrentOps:
             )
             results.append(resp)
 
-        success_count = sum(1 for r in results if r.status_code in (200, 201))
+        success_count = sum(1 for r in results if r.status_code == 201)
         assert success_count == 5  # All should succeed sequentially
 
 
@@ -1432,7 +1428,7 @@ class TestDocumentsImport:
             headers=doc_auth_headers,
         )
 
-        assert resp.status_code in (400, 413), resp.status_code
+        assert resp.status_code == 400, resp.status_code
 
     def test_import_analyze_rejects_disallowed_extension(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -1443,7 +1439,7 @@ class TestDocumentsImport:
             headers=doc_auth_headers,
         )
 
-        assert resp.status_code in (400, 413, 422), resp.status_code
+        assert resp.status_code == 400, resp.status_code
 
     def test_import_analyze_rejects_xlsx_that_is_not_a_zip(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -1460,7 +1456,7 @@ class TestDocumentsImport:
             headers=doc_auth_headers,
         )
 
-        assert resp.status_code in (400, 422), resp.status_code
+        assert resp.status_code == 400, resp.status_code
 
     def test_import_lines_on_nonexistent_doc_returns_error(
         self, client: TestClient, doc_auth_headers: dict[str, str]
@@ -1470,7 +1466,7 @@ class TestDocumentsImport:
             json={'column_mapping': {}, 'delimiter': ','},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 404, 422)
+        assert resp.status_code == 422
 
     def test_import_lines_on_confirmed_doc_fails(
         self,
@@ -1495,7 +1491,7 @@ class TestDocumentsImport:
             json={'column_mapping': {}, 'delimiter': ','},
             headers=doc_auth_headers,
         )
-        assert resp.status_code in (400, 409, 422)
+        assert resp.status_code == 422
 
     def test_parse_paste_returns_preview(
         self, client: TestClient, doc_auth_headers: dict[str, str]

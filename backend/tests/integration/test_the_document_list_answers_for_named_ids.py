@@ -17,16 +17,9 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -91,7 +84,7 @@ class TestTheDocumentListAnswersForNamedIds:
                 'ids': [str(wanted.id), str(other.id)],
                 'limit': 100,
             },
-            headers=_auth(docs_user),
+            headers=auth_headers_for(docs_user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -119,7 +112,7 @@ class TestTheDocumentListAnswersForNamedIds:
         response = await real_async_client.get(
             '/api/v1/warehouse/documents',
             params={'ids': [str(theirs.id)], 'limit': 100},
-            headers=_auth(docs_user),
+            headers=auth_headers_for(docs_user),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -136,7 +129,7 @@ class TestTheDocumentListAnswersForNamedIds:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/warehouse/documents', headers=_auth(docs_user)
+            '/api/v1/warehouse/documents', headers=auth_headers_for(docs_user)
         )
 
         assert response.status_code == status.HTTP_200_OK

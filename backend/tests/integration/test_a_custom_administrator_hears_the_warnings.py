@@ -26,7 +26,7 @@ from app.services.reconciliation_job import _record_pass_and_alert_admins_async
 from app.services.token_service import get_password_hash
 from app.services.user_service import UserService
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures('frozen_clock')]
 
 _DRIFT = {
     'quant_move_drift_count': 2,

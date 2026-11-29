@@ -13,7 +13,6 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -54,10 +53,6 @@ def named_documents(monkeypatch: pytest.MonkeyPatch) -> dict[uuid.UUID, str]:
 
 @pytest.mark.integration
 class TestAWorkflowNamesTheRequestsWaitingOnIt:
-    @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
-
     @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
         # Nobody among the ordinary members holds the approve grant, so the

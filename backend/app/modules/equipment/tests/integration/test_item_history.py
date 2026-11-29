@@ -17,6 +17,8 @@ from starlette.testclient import TestClient
 from app.models.item import Item
 from app.models.item_history import ItemHistory
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestItemHistoryRetire:

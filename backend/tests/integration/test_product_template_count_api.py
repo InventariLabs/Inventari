@@ -9,14 +9,8 @@ visibility set as the picker: org-scoped + global templates.
 import pytest
 from fastapi import status
 
+from app.core.testing import auth_headers_for
 from app.models.product_template import ProductTemplate
-from app.services.token_service import create_access_token
-
-
-def _auth(user) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -34,7 +28,8 @@ class TestProductTemplateCount:
         # test_roles_router).
         await real_async_db_session.commit()
         response = await real_async_client.get(
-            '/api/v1/items/product-templates/count', headers=_auth(async_test_user)
+            '/api/v1/items/product-templates/count',
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == status.HTTP_200_OK, response.text
         assert response.json() == {'count': 0}
@@ -65,7 +60,8 @@ class TestProductTemplateCount:
         await db.commit()
 
         response = await real_async_client.get(
-            '/api/v1/items/product-templates/count', headers=_auth(async_test_user)
+            '/api/v1/items/product-templates/count',
+            headers=auth_headers_for(async_test_user),
         )
         assert response.status_code == status.HTTP_200_OK
         assert response.json() == {'count': 3}

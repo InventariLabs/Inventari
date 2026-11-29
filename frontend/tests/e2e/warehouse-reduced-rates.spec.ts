@@ -196,11 +196,13 @@ test("reduced rates run from Settings to the per-rate totals of a receipt", asyn
     .click();
   const form = page.getByRole("dialog", { name: "New document" });
   await expect(form).toBeVisible();
+  // Both pickers draw one page of rows and narrow the rest on the server as
+  // the reader types, so a tenant with many partners or locations needs the
+  // name typed.
   await form.getByRole("combobox", { name: /partner/i }).click();
+  await page.getByPlaceholder(/search partner/i).fill(supplier.name);
   await page.getByRole("button", { name: supplier.name, exact: true }).click();
   await form.getByRole("combobox", { name: /to location/i }).click();
-  // The picker draws thirty places and narrows the rest on the server as
-  // the reader types, so a tenant with many locations needs the name typed.
   await page.getByPlaceholder(/search location/i).fill(shelf.name);
   await page.getByRole("button", { name: shelf.name, exact: true }).click();
 

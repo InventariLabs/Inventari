@@ -18,21 +18,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.item_history import ItemHistory
 from app.models.label_pool import LabelPool
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.label_pool import LabelAssignRequest
 from app.services.items.scan_service import assign_label_or_barcode
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _user_dto(user) -> UserContextDTO:
@@ -177,7 +171,8 @@ class TestTheScanSignsItsHistory:
         await db.commit()
 
         response = await real_async_client.get(
-            f'/api/v1/items/{item.id}/history', headers=_auth(async_test_user)
+            f'/api/v1/items/{item.id}/history',
+            headers=auth_headers_for(async_test_user),
         )
 
         assert response.status_code == 200, response.text

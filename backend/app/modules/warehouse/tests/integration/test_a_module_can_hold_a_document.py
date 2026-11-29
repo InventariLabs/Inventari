@@ -28,6 +28,10 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.warehouse_api import warehouse_api
 from tests.integration._shelf import run_in_async_session
 
@@ -76,10 +80,10 @@ def _draft(
     shelf: StorageLocation,
     item: Item,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(shelf.id),
@@ -93,15 +97,7 @@ def _draft(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(str, created.json()['id'])
-
-
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    return cast(str, created['id'])
 
 
 def _document(db_session: Session, doc_id: str) -> Document:
@@ -133,7 +129,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         doc = _document(db_session, doc_id)
         assert doc.status == DocumentStatus.PENDING_APPROVAL.value
@@ -208,7 +204,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         async def _withdraw(session: AsyncSession) -> None:
             await warehouse_api.withdraw_hold_async(
@@ -242,7 +238,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         async def _refuse(session: AsyncSession) -> None:
             await warehouse_api.return_to_draft_async(
@@ -269,7 +265,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         doc_org.enabled_modules = [
             name for name in doc_org.enabled_modules if name != _MODULE
         ]
@@ -294,7 +290,7 @@ class TestAModuleCanHoldADocument:
         item: Item,
     ) -> str:
         doc_id = _draft(client, headers, partner, shelf, item)
-        _confirm(client, headers, doc_id)
+        confirm_document(client, headers, doc_id)
         assert _document(db_session, doc_id).status == (
             DocumentStatus.PENDING_APPROVAL.value
         )
@@ -389,7 +385,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         url = f'/api/v1/warehouse/documents/{doc_id}'
         assert client.get(url, headers=doc_auth_headers).json()['hold_stood_down'] is (
             False
@@ -452,7 +448,7 @@ class TestAModuleCanHoldADocument:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_source_location, doc_stock_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         cancelled = client.patch(
             f'/api/v1/warehouse/documents/{doc_id}/cancel', headers=doc_auth_headers

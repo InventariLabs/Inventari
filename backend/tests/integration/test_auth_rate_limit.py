@@ -36,6 +36,7 @@ import app.core.limiter_middleware as middleware
 from app.config import settings
 from app.core.contracts import API_KEY_PREFIX
 from app.core.limiter import limiter
+from app.core.testing import auth_headers_for
 from app.database import get_async_db, get_db
 from app.i18n import MAINTAINED_LANGUAGES
 from app.i18n.service import get_error_message
@@ -366,11 +367,8 @@ class TestAuthRateLimitEnforced:
         A wrong code costs nothing and does not consume the invitation, so
         without the cap the 15-minute validity window is a free guessing budget.
         """
-        from app.services.token_service import create_access_token
 
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(test_user.id)})}'
-        }
+        headers = auth_headers_for(test_user)
         for _ in range(10):
             response = rate_limited_client.post(
                 '/api/v1/organizations/join',
@@ -448,11 +446,8 @@ class TestScanLookupRateLimit:
         re-reading one symbol. Every lookup is a different, unknown code: a 404
         is still a lookup, and the allowance is the user's, not the code's.
         """
-        from app.services.token_service import create_access_token
 
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(test_user.id)})}'
-        }
+        headers = auth_headers_for(test_user)
         statuses = [
             rate_limited_client.get(
                 f'/api/v1/labels/scan/NOSUCHCODE{n}', headers=headers

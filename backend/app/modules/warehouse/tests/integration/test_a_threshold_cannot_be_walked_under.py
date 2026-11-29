@@ -28,6 +28,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _set_threshold(
@@ -66,18 +67,17 @@ def _receipt(
     }
     if unit_price is not None:
         line['unit_price'] = unit_price
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 @pytest.mark.integration

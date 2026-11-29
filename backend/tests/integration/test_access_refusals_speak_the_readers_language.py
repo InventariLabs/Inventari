@@ -14,20 +14,14 @@ import pytest
 from fastapi import status
 
 from app.core.exceptions import ConflictException
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.i18n import service as i18n_service
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
 PL = {'Accept-Language': 'pl'}
-
-
-def _auth(user: User, extra: dict[str, str] | None = None) -> dict[str, str]:
-    token = create_access_token(data={'sub': str(user.id)})
-    return {'Authorization': f'Bearer {token}', **(extra or {})}
 
 
 @pytest.fixture
@@ -91,7 +85,7 @@ class TestSoleAdministratorOverHttp:
         response = await real_async_client.patch(
             f'/api/v1/organizations/my/members/{sole.id}/role',
             json={'role': 'user'},
-            headers=_auth(actor, PL),
+            headers={**auth_headers_for(actor), **PL},
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -111,7 +105,8 @@ class TestSoleAdministratorOverHttp:
         await real_async_db_session.commit()
 
         response = await real_async_client.post(
-            '/api/v1/organizations/my/leave', headers=_auth(founder, PL)
+            '/api/v1/organizations/my/leave',
+            headers={**auth_headers_for(founder), **PL},
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -185,7 +180,7 @@ class TestOrganizationMemberLimit:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -205,7 +200,7 @@ class TestSuperuserOnlyDoor:
         admin = await _admin(real_async_db_session)
 
         response = await real_async_client.get(
-            '/api/v1/users', headers=_auth(admin, PL)
+            '/api/v1/users', headers={**auth_headers_for(admin), **PL}
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
@@ -259,7 +254,7 @@ class TestOnboarding:
         response = await real_async_client.post(
             '/api/v1/onboarding/setup',
             json={'profile_id': 'clean_core'},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -276,7 +271,7 @@ class TestFocusMode:
         return await client.post(
             '/api/v1/modules/focus',
             json={'module_name': module},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
     async def test_an_always_on_module_cannot_be_the_focus_in_polish(
@@ -315,7 +310,7 @@ class TestFocusMode:
         admin = await _admin(real_async_db_session)
 
         response = await real_async_client.delete(
-            '/api/v1/modules/focus', headers=_auth(admin, PL)
+            '/api/v1/modules/focus', headers={**auth_headers_for(admin), **PL}
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
@@ -334,7 +329,7 @@ class TestFocusMode:
         first = await real_async_client.post(
             '/api/v1/modules/focus',
             json={'module_name': 'recipes'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert first.status_code == status.HTTP_200_OK, first.text
 
@@ -426,7 +421,7 @@ class TestProfileSwitchOverHttp:
         return await client.post(
             '/api/v1/onboarding/switch-profile',
             json={'profile_id': profile.id},
-            headers=_auth(admin, PL),
+            headers={**auth_headers_for(admin), **PL},
         )
 
     @staticmethod
@@ -513,7 +508,9 @@ class TestModuleSettingsOverHttp:
         monkeypatch.setattr(_org_reads, 'get_by_id_async', AsyncMock(return_value=None))
 
         response = await real_async_client.put(
-            '/api/v1/modules/approvals/settings', json={}, headers=_auth(admin, PL)
+            '/api/v1/modules/approvals/settings',
+            json={},
+            headers={**auth_headers_for(admin), **PL},
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text

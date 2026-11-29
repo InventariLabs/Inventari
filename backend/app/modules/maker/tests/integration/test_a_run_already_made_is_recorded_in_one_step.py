@@ -39,7 +39,7 @@ from tests.integration._shelf import post_on_shelf
 
 from .test_role_guards import _template
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

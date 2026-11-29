@@ -23,7 +23,11 @@ from app.models.organization import Organization, OrganizationInvitation
 from app.schemas.user import UserCreate
 from app.services.auth_service import AuthService
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _door(db: AsyncSession):

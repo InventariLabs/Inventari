@@ -27,6 +27,11 @@ from app.core.testing import ModuleTestHelper
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _create_and_complete_in(
@@ -49,31 +54,22 @@ def _create_and_complete_in(
     # only tests make.
     if uom_id is not None:
         line['uom_id'] = str(uom_id)
-    create = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    create = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert create.status_code == 201, create.text
-    doc_id = create.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert resp.status_code == 200, resp.text
+    doc_id = create['id']
+    confirmed = confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     # The number is given out at confirmation: the create response was the
     # draft's identifier, and the caller names the document by its number.
-    return {**create.json(), 'number': confirmed.json()['number']}
+    return {**create, 'number': confirmed['number']}
 
 
 @pytest.mark.integration
@@ -719,13 +715,8 @@ class TestCorrectionStockExecution:
         assert create.status_code == 201, create.text
         corr_id = create.json()['id']
 
-        client.patch(f'/api/v1/warehouse/documents/{corr_id}/confirm', headers=headers)
-        complete = client.patch(
-            f'/api/v1/warehouse/documents/{corr_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert complete.status_code == 200, complete.text
+        confirm_document(client, headers, corr_id)
+        complete_document(client, headers, corr_id)
 
     def test_complete_correction_negative_delta_removes_stock(
         self,
@@ -789,7 +780,7 @@ class TestCorrectionStockExecution:
         )
         assert create.status_code == 201, create.text
         corr_id: str = create.json()['id']
-        client.patch(f'/api/v1/warehouse/documents/{corr_id}/confirm', headers=headers)
+        confirm_document(client, headers, corr_id)
         return corr_id
 
     def test_explicit_positive_body_on_a_decrease_is_rejected(

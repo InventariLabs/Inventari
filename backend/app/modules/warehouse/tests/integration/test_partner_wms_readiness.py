@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import bearer
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
@@ -84,7 +85,7 @@ class TestPartnerCodeField:
         db_session.refresh(user2)
 
         token2 = create_access_token(data={'sub': str(user2.id)})
-        headers2 = {'Authorization': f'Bearer {token2}'}
+        headers2 = bearer(token2)
 
         r1 = client.post(
             '/api/v1/partners',
@@ -201,7 +202,7 @@ class TestPartnerSnapshot:
     ) -> None:
         org, user, location = _make_org_user_location(db_session, 'Snapshot1')
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         # Create partner with full details
         partner_resp = client.post(
@@ -284,7 +285,7 @@ class TestPartnerSnapshot:
     ) -> None:
         org, user, location = _make_org_user_location(db_session, 'Snapshot2')
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         partner_resp = client.post(
             '/api/v1/partners',
@@ -327,7 +328,7 @@ class TestPartnerSnapshot:
     ) -> None:
         org, user, location = _make_org_user_location(db_session, 'Snapshot3')
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         # Create item in source and target location
         target_st = StorageType(
@@ -389,7 +390,7 @@ class TestPartnerSnapshot:
         """Changing partner's name after confirmation should not affect snapshot."""
         org, user, location = _make_org_user_location(db_session, 'Snapshot4')
         token = create_access_token(data={'sub': str(user.id)})
-        headers = {'Authorization': f'Bearer {token}'}
+        headers = bearer(token)
 
         partner_resp = client.post(
             '/api/v1/partners',
