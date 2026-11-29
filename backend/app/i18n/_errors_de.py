@@ -290,6 +290,7 @@ ERRORS_DE: ErrorMessages = {
     'unauthorized': 'Authentifizierung erforderlich',
     'forbidden': 'Zugriff verweigert',
     'organization_required': 'Organisation erforderlich',
+    'idempotency_key_reused': 'Dieser Idempotency-Key wurde bereits für eine andere Anfrage verwendet. Senden Sie für eine neue Aktion einen neuen Schlüssel.',
     'not_found': 'Ressource nicht gefunden',
     'conflict': 'Ressourcenkonflikt',
     'internal_error': 'Ein interner Fehler ist aufgetreten',

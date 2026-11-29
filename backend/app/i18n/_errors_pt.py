@@ -201,6 +201,7 @@ ERRORS_PT: ErrorMessages = {
     'unauthorized': 'Autenticação necessária',
     'forbidden': 'Acesso negado',
     'organization_required': 'Organização necessária',
+    'idempotency_key_reused': 'Esta Idempotency-Key já foi usada para outra solicitação. Envie uma nova chave para uma nova ação.',
     'not_found': 'Recurso não encontrado',
     'conflict': 'Conflito de recurso',
     'internal_error': 'Ocorreu um erro interno',
