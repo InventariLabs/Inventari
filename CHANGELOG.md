@@ -145,6 +145,11 @@ says what the release does rather than what changed since them.
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job
   failed. Such a value arrives in its column as JSON text.
+- A control character in a name, a description or any other text — the kind
+  that comes along with text pasted from a PDF — no longer makes a
+  spreadsheet export fail. The XLSX files leave out the characters a
+  spreadsheet cannot hold and keep the rest of the text; the record itself
+  is not changed.
 - The receive screen takes a price, a VAT rate and a count typed with a
   decimal comma in a language that writes one, where the receipt used to be
   refused. A value of a line the server still refuses is now said under its
