@@ -259,6 +259,8 @@ def _make_template(
     # attribute has to be a unit or nothing — a bare MagicMock here would
     # reach the DTO as a stand-in for a UUID.
     tpl.uom_id = uom_id
+    # A card that names no shelf life: a receipt proposes no date from it.
+    tpl.shelf_life_days = None
     return tpl
 
 

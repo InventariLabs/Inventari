@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { keepsUntil } from "@/module-sdk";
 
 /** The product a new record's name or barcode matched, and its sealed days. */
-export interface MatchedShelfLife {
+interface MatchedShelfLife {
   id: string;
   shelfLifeDays: number | null;
 }
