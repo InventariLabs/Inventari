@@ -572,7 +572,31 @@ section of every release on the way in [CHANGELOG.md](CHANGELOG.md) first: the
 version is 0.x, a minor release goes out every two weeks, on a Monday, and a
 change that breaks something is marked **Breaking** there, with what to do. Each
 step below exists because skipping it leaves the installation in a state the
-next one does not expect:
+next one does not expect.
+
+**On the published images, one command takes these steps.** An installation the
+installer made, or any whose `COMPOSE_FILE` names `docker-compose.images.yml`,
+updates to the newest release with:
+
+```bash
+curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
+```
+
+It works in `/opt/inventari`; for another directory, write
+`INVENTARI_DIR=<directory>` before the `sh`. In order, it checks out the
+release's tag, stops if the new compose files require a value `.env` does not
+give (and lists the other names the example has and `.env` lacks), writes the
+release into `INVENTARI_VERSION`, downloads the images, takes a backup with the
+running backup service and copies it to
+`backups/before-update-<release>-<time>`, recreates the services, runs
+`db upgrade` and waits until the backend and the address answer. After a step
+that failed, the same line continues; while an update is unfinished the file
+`.inventari-update` in the installation records it, and once the services have
+been recreated a further run keeps the backup taken before them instead of
+backing up a database the new release has touched. It does not build from
+source and does not go back to an earlier release.
+
+The steps by hand:
 
 An installation brought up from the development line before v0.11.0 was
 tagged, from a checkout whose directory is not called `inventari`, can hold its
@@ -720,6 +744,11 @@ Migrations only move the database forward, so going back is not undoing them:
 it is the previous release with the backup from step 1 put back. Check out the
 tag you came from, rebuild, and follow *Putting a backup back* below with
 `FROM=before-update`:
+
+After the one-command `update`, the backup is the directory its messages name,
+`backups/before-update-<release>-<time>`: `FROM` is that directory's name
+without `backups/`, the tag you came from is the release in it with a `v`
+before it, and the steps are those of the published images.
 
 ```bash
 # The tag step 2 moved away from — the release the installation ran before
@@ -1031,7 +1060,8 @@ FROM=restore
 ```
 
 After a failed update, step 1 of *Updating* has done this already: use
-`FROM=before-update`. For an older backup, copy its two files from `daily/`,
+`FROM=before-update`, or the name of the directory the one-command `update`
+set aside. For an older backup, copy its two files from `daily/`,
 `weekly/` or `monthly/` into `backups/restore/` and use their names in place of
 the `-latest` ones below.
 
