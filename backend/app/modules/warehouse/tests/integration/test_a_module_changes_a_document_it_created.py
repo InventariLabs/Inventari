@@ -377,6 +377,28 @@ class TestAModuleChangesADocumentItCreated:
         assert entry.snapshot is not None
         assert entry.snapshot['module'] == _MODULE
 
+    def test_a_change_the_document_cannot_take_is_refused_with_its_reason(
+        self, scene: _Scene
+    ) -> None:
+        doc = scene.dispatch(5)
+        (line,) = _lines(doc)
+        stranger = UUID(int=7)
+
+        unknown = scene.refusal(doc.id, remove=[stranger])
+        zero = scene.refusal(doc.id, quantities={line.id: Decimal('0')})
+        invalid = scene.refusal(
+            doc.id,
+            add=[DocumentLineCreate(product_template_id=stranger, expected_quantity=1)],
+        )
+        missing = scene.refusal(stranger, quantities={line.id: Decimal('1')})
+
+        assert (unknown.reason, unknown.line_id) == ('unknown_line', stranger)
+        assert (zero.reason, zero.line_id) == ('quantity', line.id)
+        assert invalid.reason == 'invalid'
+        assert missing.reason == 'not_found'
+        assert scene.held_by_document(doc.id) == Decimal('5')
+        assert len(scene.document(doc.id).lines) == 1
+
     def test_a_completed_document_is_neither_changed_nor_cancelled(
         self,
         scene: _Scene,
