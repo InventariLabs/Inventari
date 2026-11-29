@@ -249,6 +249,25 @@ the shelf is full when the shares add up to 100%: 20 of 40 bags of rice and
 25 of 50 kg of plums fill it. A product without a limit adds no share; the
 occupancy says that part of the shelf is not counted.
 
+### A location at a partner
+
+Goods you leave with someone else — jars on a café's counter, prints in a
+gallery, tools at a client's site — can stay in Inventari as a location of
+their own. In the location's **Settings**, **At a partner** names the partner
+it stands at (any partner from the directory, with the **Partners** module on).
+The link reaches every location inside it.
+
+The goods there are still yours: they count in your stock and its value, and
+lists and pickers show the location as *Café Lipowa · at Lipowa*. What changes
+is who is offered them. A reservation, a delivery or a production run that
+names no location passes over them, picking does not send anyone there, and on
+**Stock levels** their row shows 0 available with the partner's name beside it.
+A delivery from such a location goes to that partner only. Taking goods there
+and back is an ordinary move.
+
+The partner's sheet (chapter 13) lists what stands at their locations and how
+it sold.
+
 ### Locations you do not create
 
 Inventari keeps three locations of its own — *Consumed (Virtual)*, *Inventory
@@ -1954,6 +1973,17 @@ confirmed keeps the details it copied, and the audit log keeps who the partner
 was. Its details link to its warehouse documents and purchase
 orders. Warehouse documents copy the partner's details when they are confirmed, so later
 changes to the partner do not rewrite them.
+
+A partner who holds your goods at one of their locations (chapter 2, *A
+location at a partner*) shows them on their sheet under **Goods at this
+partner**: each product with its quantity and its value at your own cost. With
+the **Warehouse** module on, **Sold at this partner** lists what sold there
+over the dates you choose, and **Settle** books what the partner reports: pick
+the location, say whether you enter **What is left** or **What sold**, and give
+each product its quantity and, if you like, a unit price. What is left is
+taken from what the records say is there, and the difference leaves the
+location as one delivery to that partner, posted in one press; the rest stays.
+Inventari refuses more left than there is, or a settlement where nothing sold.
 
 An organization in Poland, France or Spain needs the partner's tax ID before a
 document naming that partner can be confirmed — the country's law or business

@@ -126,6 +126,22 @@ says what the release does rather than what changed since them.
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
   leaves the operator's file alone.
+- A location can stand at a partner: a café selling your jars, a gallery, a
+  client's site. **At a partner** in the location's settings names them, and
+  the link reaches every location inside it. The goods there stay in your stock
+  and its value, and lists and pickers show the location as "Café Lipowa · at
+  Lipowa", but a reservation, a delivery or a production run that names no
+  location passes over them, picking is not sent there, the stock list shows
+  them with 0 available and the partner's name, and a delivery from there goes
+  to that partner only. The partner's sheet lists what stands at their
+  locations, per product in quantity and value. With the Warehouse module it
+  also shows what sold there over a period, and **Settle** takes either what
+  sold or what is left per product and books the sold quantity as one delivery
+  to the partner, at the price given. For a module: `StorageDTO` carries the
+  partner, `core_api.locations` answers which partner a location stands at and
+  which locations a partner holds, `GET /partners/{id}/stock` and
+  `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
+  slot `partner_goods_extra`.
 
 ### Changed
 
