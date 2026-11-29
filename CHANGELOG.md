@@ -301,6 +301,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The stock-take list, the rows of the documents list and of the document
+  register, and the question whether a location should become a product's home
+  now name a place by its path, so two shelves called alike in different rooms
+  read apart. The rows of `GET /warehouse/register/rows` carry
+  `source_location_id` and `target_location_id` beside the names.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

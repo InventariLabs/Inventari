@@ -21,6 +21,8 @@ import { scanWithHardwareScanner } from "@/test/scanner";
 import { documentLine } from "@/test/factories/documents";
 import { documentRow, warehouseDocument } from "@/test/factories/documents";
 import { moduleRegistry } from "@/lib/moduleRegistry";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 
 // This screen hides its actions from an account that cannot use them,
 // so a spec about the actions has to say who is looking at them.
@@ -199,6 +201,19 @@ function buildRow(
 describe("DocumentsPage", () => {
   const mockedUseDocuments = vi.mocked(documentsHooks.useDocuments);
 
+  /** The list answers with one page holding these rows. */
+  const serveRows = (items: WarehouseDocumentRow[]) =>
+    mockedUseDocuments.mockReturnValue({
+      data: {
+        items,
+        total: items.length,
+        limit: 50,
+        offset: 0,
+        has_more: false,
+      },
+      isLoading: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocuments>);
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockedUseDocuments.mockReturnValue({
@@ -311,16 +326,7 @@ describe("DocumentsPage", () => {
       data: buildDocument(),
     } as unknown as ReturnType<typeof documentsHooks.useDocument>);
 
-    mockedUseDocuments.mockReturnValue({
-      data: {
-        items: [buildRow()],
-        total: 1,
-        limit: 50,
-        offset: 0,
-        has_more: false,
-      },
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentsHooks.useDocuments>);
+    serveRows([buildRow()]);
 
     await renderWithHeader(<DocumentsPage />);
 
@@ -340,6 +346,44 @@ describe("DocumentsPage", () => {
         "edit-doc-1",
       );
     });
+  });
+
+  it("names each row's places by their paths, read once for the page", async () => {
+    const requests = serveLocations(SAME_NAMED_SHELVES);
+    const rows = [
+      buildRow({
+        type: "INT",
+        source_location_id: "shelf-1",
+        source_location_name: "Shelf A",
+        target_location_id: "shelf-2",
+        target_location_name: "Shelf A",
+      }),
+      buildRow({
+        id: "doc-2",
+        number: "PZ/2026/002",
+        target_location_id: "shelf-2",
+        target_location_name: "Shelf A",
+      }),
+    ];
+    serveRows(rows);
+
+    await renderWithHeader(<DocumentsPage />);
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Main Store › Room 2 › Shelf A", {
+          exact: false,
+        }),
+      ).toHaveLength(2),
+    );
+    expect(
+      screen.getByText("Main Store › Room 1 › Shelf A", { exact: false }),
+    ).toHaveTextContent(
+      "Main Store › Room 1 › Shelf AMain Store › Room 2 › Shelf A",
+    );
+    const named = requests.filter((query) => query.has("ids"));
+    expect(named).toHaveLength(1);
+    expect(named[0].getAll("ids").sort()).toEqual(["shelf-1", "shelf-2"]);
   });
 
   it("passes search text to the documents query", async () => {

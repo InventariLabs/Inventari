@@ -365,6 +365,8 @@ class TheChangedFiles(unittest.TestCase):
                     capture_output=True,
                 )
 
+            # The base is branched off, not switched away from: a git wrapper
+            # may refuse switch and checkout outside its own checkout.
             git('init', '-b', 'work')
             for name in ('kept', 'edited', 'removed'):
                 (root / name).write_text(name)
