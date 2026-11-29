@@ -309,6 +309,13 @@ says what the release does rather than what changed since them.
   quarantine location, and the offer to renumber locations after a change of
   workspace mode, name the screens and controls as the app shows them, in all
   six languages.
+- A product or partner import row that a module refuses is reported with the
+  module's own sentence and `code`, as the form answers it, instead of "The row
+  could not be imported".
+- The note under the print templates, the explanation on an approval workflow
+  for documents and the description of the permission for administrative
+  document operations send the reader to Warehouse → Configuration, as the menu
+  calls it, in all six languages.
 - The Production module's description in onboarding and on the Modules page says
   what the module does: bills of materials, weekly planning, runs over several
   days, batch labels, the recall trace and costs.

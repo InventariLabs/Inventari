@@ -53,6 +53,21 @@ def test_the_quarantine_refusal_names_the_screen(lang):
     assert _screen(lang, 'configuration') in sentence
 
 
+@pytest.mark.parametrize(
+    ('module', 'key'),
+    [
+        ('approvals', 'workflows.gatesDocuments'),
+        ('warehouse', 'templates.builtInNote'),
+        ('warehouse', 'permissions.manageDesc'),
+    ],
+)
+@pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
+def test_a_screen_text_that_sends_to_the_configuration_names_it(lang, module, key):
+    sentence = _label(f'modules/{module}/i18n/{{lang}}.json', lang, key)
+
+    assert _screen(lang, 'configuration') in sentence
+
+
 @pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
 def test_the_renumbering_offer_names_the_screen_and_the_button(lang):
     sentence = _label(

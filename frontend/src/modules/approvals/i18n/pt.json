@@ -147,7 +147,7 @@
     "allUsersSelected": "Todos os usuários já foram selecionados",
     "roleApproverHint": "Uma etapa é decidida por uma das pessoas indicadas nela — elas só precisam de acesso às aprovações.",
     "roleOpenHint": "Uma etapa deixada para qualquer pessoa que possa aprovar é decidida por quem tem a permissão de aprovar.",
-    "gatesDocuments": "Um fluxo ativo para documentos define quem aprova. Ele exige aprovação de todos os documentos apenas enquanto as configurações de documentos não indicarem nada — com um limite ou uma lista de tipos ali, só esses documentos ficam aguardando. Desative este fluxo para parar de aguardar aprovação.",
+    "gatesDocuments": "Um fluxo ativo para documentos define quem aprova. Ele exige aprovação de todos os documentos apenas enquanto Armazém → Configuração não indicar nada — com um limite ou uma lista de tipos ali, só esses documentos ficam aguardando. Desative este fluxo para parar de aguardar aprovação.",
     "noApproverInOrganization": "Ninguém nesta organização tem a permissão de aprovar, então uma etapa aberta a \"qualquer pessoa com a permissão\" nunca poderia ser decidida. Indique um aprovador ou conceda a permissão a alguém.",
     "undecidableTitle": "Ninguém poderia decidir esta etapa",
     "undecidableHint": "Uma solicitação que chegar a esta etapa ficará parada nela para sempre. Salve só se estiver prestes a conceder a permissão ou indicar um aprovador.",
