@@ -218,6 +218,7 @@ def test_a_press_sent_twice_settles_once(
     assert _at(db_session, cafe.place, cafe.jam) == Decimal('4')
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_the_partners_page_reads_what_sold_over_a_period(
     client: TestClient, doc_auth_headers: dict[str, str], cafe: _Cafe
 ) -> None:
