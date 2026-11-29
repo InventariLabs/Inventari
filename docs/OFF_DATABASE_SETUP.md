@@ -278,6 +278,11 @@ docker compose logs backend | grep -i OFFScanProvider
 - **Import script**: `backend/app/modules/nutrition/import_parquet.py`  
   — entry point: `import_off_parquet(file_path, batch_size=2000)`; run as a module it exits 1 when
   the file is missing, the products database is not configured, or the import stops early
+- **Picture addresses**: `image_url` keeps the product's picture on Open Food Facts'
+  image server. The lookup (`off_service.fetch_product`) does not hand it on: a form
+  or a product page that showed it would have the reader's browser ask that server for
+  the picture of the product just scanned, which the privacy page does not allow for.
+  A scan and the product lookup by barcode answer from the local table alone.
 - **Scan provider**: `OFFScanProvider` (priority=50) — registered by the `nutrition`
   module. It answers only codes the organization does not already have; the
   provider order and that rule are documented in

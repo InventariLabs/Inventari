@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+from ._markdown_anchors import anchors
+
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(
@@ -102,7 +104,6 @@ _TECHNICAL_REFERENCE = (
 )
 
 _LINK = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
-_HEADING = re.compile(r'^#{2,3} (.+)$', re.MULTILINE)
 
 
 def _sections() -> dict[str, str]:
@@ -133,11 +134,6 @@ def _guide_key(target: str) -> str:
 
 def _linked_paths(section: str) -> set[str]:
     return {_guide_key(target) for target in _linked_targets(section)}
-
-
-def _slug(heading: str) -> str:
-    slug = re.sub(r'[^\w\s-]', '', heading.strip().lower())
-    return re.sub(r'\s+', '-', slug)
 
 
 class TestTheIndexOpensWithTheReaderPaths:
@@ -175,10 +171,11 @@ class TestTheOperatorDocumentsAreReachable:
     def test_the_deployment_anchor_names_a_real_heading(self, anchor: str) -> None:
         index = _INDEX.read_text(encoding='utf-8')
         deployment = (_REPO_ROOT / 'DEPLOYMENT.md').read_text(encoding='utf-8')
-        slugs = {_slug(heading) for heading in _HEADING.findall(deployment)}
 
         assert f'../DEPLOYMENT.md#{anchor}' in index
-        assert anchor in slugs, f'DEPLOYMENT.md has no heading for #{anchor}'
+        assert anchor in anchors(deployment), (
+            f'DEPLOYMENT.md has no heading for #{anchor}'
+        )
 
 
 class TestTheTechnicalReferenceStaysBelow:

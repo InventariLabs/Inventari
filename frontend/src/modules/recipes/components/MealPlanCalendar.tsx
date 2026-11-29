@@ -8,7 +8,7 @@ import type {
   MealPlanEntry,
   MealSlot,
 } from "@/modules/recipes/types/mealplans";
-import { dateFnsLocale } from "@/utils/formatters";
+import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useDndA11y, useDndSensors } from "@/lib/dndA11y";
 

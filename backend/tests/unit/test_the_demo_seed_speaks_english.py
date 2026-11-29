@@ -27,6 +27,7 @@ from seed_demo_data import (
     DEMO_MEAL_PLAN_NAME,
     DEMO_PARTNERS,
     DEMO_RECIPES,
+    DEMO_RENTAL_BORROWERS,
     DEMO_SHIPMENT_CARRIER,
     DEMO_SHIPMENT_TRACKING_NUMBER,
     DEMO_SHOPPING_ITEMS,
@@ -145,6 +146,10 @@ def _corpus() -> dict[str, list[str]]:
         + [row[2] for row in DEMO_SHOPPING_ITEMS if row[2]],
         'DEMO_MAINTENANCE': [row[2] for row in DEMO_MAINTENANCE]
         + [row[3] for row in DEMO_MAINTENANCE],
+        # Who the rentals module lends to: the names on its bookings and
+        # the addresses its confirmations go to.
+        'DEMO_RENTAL_BORROWERS': [name for name, _email in DEMO_RENTAL_BORROWERS]
+        + [email for _name, email in DEMO_RENTAL_BORROWERS],
         'CATEGORIES': [row[3] for row in FOOD_TEMPLATES]
         + [row[3] for row in EQUIPMENT_TEMPLATES],
         'DEMO_SHIPMENT': [DEMO_SHIPMENT_CARRIER] + [DEMO_SHIPMENT_TRACKING_NUMBER],
@@ -184,6 +189,7 @@ MINIMUM_NAMES = {
     'DEMO_RECIPES': 71,
     'DEMO_KITCHEN_WEEK': 12,
     'DEMO_MAINTENANCE': 4,
+    'DEMO_RENTAL_BORROWERS': 8,
     'CATEGORIES': 10,
     'DEMO_SHIPMENT': 2,
     'DEMO_STOCK_TAKE': 2,

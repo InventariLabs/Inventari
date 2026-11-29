@@ -2,9 +2,9 @@
 
 ``load_tests/scale/measure.py`` is a stdlib script outside the application,
 loaded here by path. Its import is a background job that the request only
-queues, a shelf's list is paged and says nothing about which of its records
-carry an expiry date, and a stock take is complete only when every record is
-counted.
+queues, and so is an export past 5 000 records; a shelf's list is paged and
+says nothing about which of its records carry an expiry date, and a stock take
+is complete only when every record is counted.
 """
 
 from __future__ import annotations
@@ -74,3 +74,59 @@ def test_an_import_job_is_waited_for_until_it_is_done(measure, monkeypatch) -> N
 
     assert job['status'] == 'done'
     assert len(api.calls) == 2
+
+
+def test_a_background_export_is_timed_to_its_workbook(measure, monkeypatch) -> None:
+    monkeypatch.setattr(measure.time, 'sleep', lambda _: None)
+    answers = [
+        (202, {'id': 'e', 'status': 'running'}, 40.0, 60),
+        (200, {'id': 'e', 'status': 'running'}, 1.0, 60),
+        (200, {'id': 'e', 'status': 'done'}, 1.0, 60),
+        (200, b'PK workbook', 900.0, 123_456),
+    ]
+    calls = []
+
+    class Api:
+        def call(self, method, path, *args, **kwargs):
+            calls.append(path)
+            return answers.pop(0)
+
+    results: dict = {}
+    status = measure._export(
+        results, 'export', 'bulk', Api(), '/api/v1/items/export/xlsx'
+    )
+
+    assert status == 200
+    assert calls == [
+        '/api/v1/items/export/xlsx',
+        '/api/v1/items/export/jobs/e',
+        '/api/v1/items/export/jobs/e',
+        '/api/v1/items/export/jobs/e/file',
+    ]
+    entry = results['export']
+    assert entry['queued_ms'] == 40.0
+    assert entry['job'] == 'done'
+    assert entry['bytes'] == 123_456
+    assert entry['status'] == 200
+
+
+def test_an_export_that_fails_in_the_background_is_an_error(
+    measure, monkeypatch
+) -> None:
+    monkeypatch.setattr(measure.time, 'sleep', lambda _: None)
+    answers = [
+        (202, {'id': 'e', 'status': 'running'}, 40.0, 60),
+        (200, {'id': 'e', 'status': 'failed', 'error': 'out of memory'}, 1.0, 60),
+    ]
+
+    class Api:
+        def call(self, method, path, *args, **kwargs):
+            return answers.pop(0)
+
+    results: dict = {}
+    status = measure._export(
+        results, 'export', 'bulk', Api(), '/api/v1/items/export/xlsx'
+    )
+
+    assert status >= 400
+    assert 'out of memory' in results['export']['error']
