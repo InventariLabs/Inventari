@@ -44369,7 +44369,7 @@
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
-        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.",
+        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.\n\nEvery file carries an ETag of its bytes and may be kept by the browser\nonly (``private``): a cover named by its digest for a year without asking\nagain, any other file revalidated on each use, unchanged costing a 304.",
         "operationId": "serve_upload_uploads__filepath__get",
         "parameters": [
           {

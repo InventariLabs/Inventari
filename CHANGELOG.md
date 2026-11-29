@@ -237,6 +237,14 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 ### Changed
 
+- Stored pictures and files are cached by the browser. A cover whose name
+  carries a digest of its bytes answers with `Cache-Control: private,
+  max-age=31536000, immutable`, so a list of cards shown again sends no
+  request for its pictures; any other stored file answers `private, no-cache`
+  with an `ETag`, so an unchanged one costs a `304`. `private` keeps a shared
+  cache or a reverse proxy in front of the instance from storing them. Each
+  file the server does send costs two database queries instead of eight to
+  thirteen.
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
   namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
