@@ -258,7 +258,7 @@ class TestCompletingTakesWhatWasUsed:
         self, kitchen: Kitchen
     ) -> None:
         """The form's own figure, sent back unchanged, closes under any rule."""
-        kitchen.rule('BLOCK')
+        assert kitchen.rule('BLOCK')['consumption_rule'] == 'BLOCK'
         order_id = kitchen.plan()
 
         kitchen.post(
@@ -579,6 +579,7 @@ class TestUndoingARun:
             f'{ORDERS}/{order_id}/complete',
             {'used': kitchen.used((kitchen.tomatoes, '6'))},
         )
+        assert kitchen.on_hand(kitchen.tomatoes) == Decimal('24')
 
         kitchen.post(f'{ORDERS}/{order_id}/reverse')
 
@@ -638,6 +639,10 @@ class TestNotesWhileItRunsAndAfter:
         assert finish_moves == 1
 
     def test_the_plan_of_a_started_run_stays_closed(self, kitchen: Kitchen) -> None:
+        """The quantity of a started run is not a note: it stays refused.
+
+        Passes before and after notes opened up; it pins the half that stays.
+        """
         order_id = kitchen.plan()
         kitchen.post(f'{ORDERS}/{order_id}/start')
 
