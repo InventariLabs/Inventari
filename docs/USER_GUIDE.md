@@ -260,9 +260,12 @@ The link reaches every location inside it.
 The goods there are still yours: they count in your stock and its value, and
 lists and pickers show the location as *Café Lipowa · at Lipowa*. What changes
 is who is offered them. A reservation, a delivery or a production run that
-names no location passes over them, picking does not send anyone there, and on
-**Stock levels** their row shows 0 available with the partner's name beside it.
-A delivery from such a location goes to that partner only. Taking goods there
+names no location passes over them, and so does a delivery or an issue from a
+warehouse the location stands in, unless it goes to that partner. Picking does
+not send anyone there, the item search on a delivery offers them only when the
+delivery goes to that partner, recipes do not count them as in the pantry, and
+on **Stock levels** their row shows 0 available with the partner's name beside
+it. A delivery from such a location goes to that partner only. Taking goods there
 and back is an ordinary move.
 
 The partner's sheet (chapter 13) lists what stands at their locations and how
@@ -1982,8 +1985,10 @@ over the dates you choose, each delivery on the date the document register
 files it under, and **Settle** books what the partner reports: pick
 the location, say whether you enter **What is left** or **What sold**, and give
 each product its quantity and, if you like, a unit price. What is left is
-taken from what the records say is there, and the sheet shows beside each
-product what that leaves sold before you book it; the difference leaves the
+taken from what the records say is there — a batch held or past its date
+cannot be sold, so the sheet names it beside the figure instead of counting it
+— and the sheet shows beside each product what that leaves sold before you
+book it; the difference leaves the
 location as one delivery to that partner, posted in one press; the rest stays.
 Inventari refuses more left than there is, or a settlement where nothing sold.
 
