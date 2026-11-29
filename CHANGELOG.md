@@ -210,7 +210,9 @@ says what the release does rather than what changed since them.
 - The frontend module SDK hands a module `useQueuedSearchParams`, which edits
   the address without undoing a write the screen has not rendered yet.
 - A partner's detail sheet shows notes with their line breaks, so the contact
-  people a partner import writes there are a line each.
+  people a partner import writes there are a line each. A note, e-mail address
+  or website longer than the sheet wraps inside it on a phone instead of
+  widening the sheet and being cut at its edge.
 - A code scanned while the one before it is still being looked up is no longer
   dropped without a word: on the put-away sheet, phone receiving and every
   other screen that looks codes up this way, codes are answered one at a time

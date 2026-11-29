@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { useModules } from "@/contexts/ModulesContext";
 import { countryLabel } from "@/lib/countries";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,13 @@ function DetailRow({
       <span className="text-xs font-medium uppercase tracking-wide text-on-muted shrink-0">
         {label}
       </span>
-      <span className="text-sm text-on text-right break-words">{children}</span>
+      {/* The value is a flex item, so `min-w-0` lets it shrink below its
+          longest word. `overflow-wrap:anywhere` lowers the min-content width
+          the text hands the row; `break-words` alone leaves it at the longest
+          word, which pushes a long e-mail or address past the sheet's edge. */}
+      <span className="text-sm text-on text-right min-w-0 [overflow-wrap:anywhere]">
+        {children}
+      </span>
     </div>
   );
 }
@@ -145,7 +151,7 @@ export function PartnerDetailSheet({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5">
+      <SheetBody className="p-5" data-testid="partner-detail-body">
         <div className="divide-y divide-border">
           {code && <DetailRow label={t("fields.code")}>{code}</DetailRow>}
           {tax_id && <DetailRow label={t("fields.taxId")}>{tax_id}</DetailRow>}
@@ -153,9 +159,9 @@ export function PartnerDetailSheet({
             <DetailRow label={t("fields.email")}>
               <a
                 href={`mailto:${email}`}
-                className="inline-flex items-center gap-1 text-on-primary hover:underline"
+                className="text-on-primary hover:underline"
               >
-                <Mail size={13} /> {email}
+                <Mail size={13} className="mr-1 inline align-middle" /> {email}
               </a>
             </DetailRow>
           )}
@@ -163,9 +169,9 @@ export function PartnerDetailSheet({
             <DetailRow label={t("fields.phone")}>
               <a
                 href={`tel:${phone}`}
-                className="inline-flex items-center gap-1 text-on-primary hover:underline"
+                className="text-on-primary hover:underline"
               >
-                <Phone size={13} /> {phone}
+                <Phone size={13} className="mr-1 inline align-middle" /> {phone}
               </a>
             </DetailRow>
           )}
@@ -177,9 +183,10 @@ export function PartnerDetailSheet({
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-on-primary hover:underline"
+                className="text-on-primary hover:underline"
               >
-                <Globe size={13} /> {website}
+                <Globe size={13} className="mr-1 inline align-middle" />{" "}
+                {website}
               </a>
             </DetailRow>
           )}
@@ -190,9 +197,8 @@ export function PartnerDetailSheet({
           )}
           {addressText && (
             <DetailRow label={t("fields.address")}>
-              <span className="inline-flex items-start gap-1">
-                <MapPin size={13} className="mt-0.5 shrink-0" /> {addressText}
-              </span>
+              <MapPin size={13} className="mr-1 inline align-middle" />{" "}
+              {addressText}
             </DetailRow>
           )}
           {notes && (
@@ -239,7 +245,7 @@ export function PartnerDetailSheet({
         </div>
 
         <PartnerRelatedLinks partner={partner} />
-      </div>
+      </SheetBody>
 
       {canWrite && (
         <PartnerSheetFooter
