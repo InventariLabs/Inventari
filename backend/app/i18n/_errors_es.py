@@ -113,6 +113,7 @@ ERRORS_ES: ErrorMessages = {
     'storage_type_no_access': 'No tiene acceso a este tipo de ubicación',
     'storage_type_in_use': 'El tipo de ubicación está siendo usado por {count} ubicaciones',
     'storage_usage_immutable': 'El propósito de una ubicación lo establece el sistema y no se puede cambiar.',
+    'storage_partner_internal_only': 'Solo una ubicación propia puede estar en un socio; esta la establece el sistema.',
     'storage_type_system_modify': 'Los tipos de ubicación del sistema no se pueden modificar',
     'storage_type_system_delete': 'Los tipos de ubicación del sistema no se pueden eliminar',
     'category_not_found': 'Categoría no encontrada',

@@ -122,6 +122,14 @@ class StorageDTO(BaseModel):
     created_at: datetime | None = None
     location_type_id: UUID | None = None
     location_type: StorageTypeDTO | None = None  # forward ref → _system_dtos
+    partner_id: UUID | None = Field(
+        None,
+        description=(
+            'The partner this place stands at; its goods stay in stock but '
+            'no draw that names no place takes them'
+        ),
+    )
+    partner_name: str | None = None
 
 
 class StorageTypeCreateDTO(BaseModel):

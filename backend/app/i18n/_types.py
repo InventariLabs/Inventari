@@ -109,6 +109,7 @@ class ErrorMessages(TypedDict):
     storage_type_in_use_one: NotRequired[str]
     storage_type_in_use_few: NotRequired[str]
     storage_usage_immutable: str
+    storage_partner_internal_only: str
     storage_type_system_modify: str
     storage_type_system_delete: str
     category_not_found: str

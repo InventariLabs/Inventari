@@ -116,6 +116,7 @@ ERRORS_DE: ErrorMessages = {
     'storage_type_no_access': 'Sie haben keinen Zugriff auf diesen Lagerorttyp',
     'storage_type_in_use': 'Lagerorttyp wird von {count} Orten verwendet',
     'storage_usage_immutable': 'Der Zweck eines Lagerorts wird vom System festgelegt und kann nicht geändert werden.',
+    'storage_partner_internal_only': 'Nur ein eigener Lagerort kann bei einem Partner stehen; dieser wird vom System festgelegt.',
     'storage_type_system_modify': 'System-Lagerorttypen können nicht geändert werden',
     'storage_type_system_delete': 'System-Lagerorttypen können nicht gelöscht werden',
     'category_not_found': 'Kategorie nicht gefunden',

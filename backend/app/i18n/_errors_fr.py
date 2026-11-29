@@ -112,6 +112,7 @@ ERRORS_FR: ErrorMessages = {
     'storage_type_no_access': "Vous n'avez pas accès à ce type d'emplacement",
     'storage_type_in_use': "Le type d'emplacement est utilisé par {count} emplacements",
     'storage_usage_immutable': "La destination d'un emplacement est définie par le système et ne peut pas être modifiée.",
+    'storage_partner_internal_only': 'Seul un emplacement à vous peut se trouver chez un partenaire ; celui-ci est défini par le système.',
     'storage_type_system_modify': "Les types d'emplacement système ne peuvent pas être modifiés",
     'storage_type_system_delete': "Les types d'emplacement système ne peuvent pas être supprimés",
     'category_not_found': 'Catégorie introuvable',

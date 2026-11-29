@@ -44,6 +44,8 @@ class StorageLocationCreate(StorageLocationBase):
     # API boundary, so malformed definitions are rejected at write time
     # rather than at render time (the legacy silent-gate).
     field_definitions: list[CategoryFieldDefinition] | None = None
+    #: The partner the place stands at (``StorageLocation.partner_id``).
+    partner_id: UUID | None = None
 
 
 class StorageLocationUpdate(BaseModel):
@@ -58,6 +60,9 @@ class StorageLocationUpdate(BaseModel):
     short_code: str | None = None
     location_type_id: UUID | None = None
     sequence: int | None = Field(None, ge=0, le=999_999)
+    #: The partner the place stands at; a named null takes the place back
+    #: among the organization's own.
+    partner_id: UUID | None = None
     # Accepted so the refusal can be a sentence rather than a schema error:
     # the service rejects any value that differs from the stored one. Left
     # out of the schema entirely, a client asking to scrap a shelf would be
@@ -81,6 +86,9 @@ class StorageLocation(StorageLocationBase):
     field_definitions: list[CategoryFieldDefinition] = []
     context_tag: str | None = None
     usage: str = 'internal'  # LocationUsage value
+    #: The partner the place names, and that partner's name.
+    partner_id: UUID | None = None
+    partner_name: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -141,6 +149,11 @@ class StorageLocationSummary(BaseModel):
     inherited_field_definitions: list[InheritedFieldDefinition] = []
     context_tag: str | None = None
     usage: str = 'internal'  # LocationUsage value
+    #: The partner this place itself names — what its form edits.
+    partner_id: UUID | None = None
+    #: The partner the place stands at: its own, else the nearest place
+    #: above that names one. What a list or a picker prints beside the name.
+    at_partner_name: str | None = None
     items_count: int
     subtree_items_count: int = 0  # items here + in all descendants
     # Only populated when the other counts were narrowed — to one module by

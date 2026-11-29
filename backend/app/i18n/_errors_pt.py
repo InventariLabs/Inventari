@@ -41,6 +41,7 @@ ERRORS_PT: ErrorMessages = {
     'storage_type_no_access': 'Você não tem acesso a este tipo de local de armazenamento',
     'storage_type_in_use': 'O tipo de local de armazenamento está em uso por {count} locais',
     'storage_usage_immutable': 'A finalidade de um local de armazenamento é definida pelo sistema e não pode ser alterada.',
+    'storage_partner_internal_only': 'Apenas um local próprio pode ficar num parceiro; este é definido pelo sistema.',
     'storage_type_system_modify': 'Os tipos de local de armazenamento do sistema não podem ser modificados',
     'storage_type_system_delete': 'Os tipos de local de armazenamento do sistema não podem ser excluídos',
     'category_not_found': 'Categoria não encontrada',
