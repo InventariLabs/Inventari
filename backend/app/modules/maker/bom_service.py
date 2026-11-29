@@ -10,7 +10,7 @@ The legacy ``parent_template_id`` column is kept as a denormalised copy of
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -459,14 +459,16 @@ async def explode_by_recipe_with_uom(
     qty: Decimal,
     *,
     pool: StockPool | None = None,
+    formula: MakerRecipe | None = None,
 ) -> list[tuple[UUID, Decimal, str, UUID | None]]:
     """Like ``explode_by_recipe`` but keeps each leaf's line ``uom_id``.
 
     Availability checks need the structural UoM of the line that produced a
     leaf — including leaves reached through nested sub-assemblies — to convert
-    stock units correctly.
+    stock units correctly. *formula* is exploded in the recipe's place: what a
+    run from ingredients takes (``ingredient_run.entered_formula``).
     """
-    recipe = await resolve_recipe(db, organization_id, recipe_id)
+    recipe = formula or await resolve_recipe(db, organization_id, recipe_id)
     return await _explode_recipe(
         db,
         organization_id,
@@ -517,6 +519,7 @@ async def explode_by_recipes_with_uom(
     plans: Iterable[tuple[UUID, Decimal, UUID | None]],
     *,
     pools: dict[UUID | None, StockPool] | None = None,
+    formulas: Mapping[UUID, MakerRecipe] | None = None,
 ) -> dict[
     tuple[UUID, Decimal, UUID | None], list[tuple[UUID, Decimal, str, UUID | None]]
 ]:
@@ -536,6 +539,8 @@ async def explode_by_recipes_with_uom(
     A plan is ``(recipe, output quantity, stock scope)``; *pools* maps a scope
     to the stock an intermediate is taken from, and each plan spends its own
     fork of it — the plans of a page are independent questions, not one run.
+    *formulas* are plans that name no stored recipe, by the id the plan names
+    them by (``ingredient_run.entered_formula``).
     """
     wanted = list(dict.fromkeys(plans))
     if not wanted:
@@ -545,6 +550,7 @@ async def explode_by_recipes_with_uom(
         MakerRecipe.organization_id == organization_id,
     )
     tops = {recipe.id: recipe for recipe in (await db.scalars(stmt)).all()}
+    tops.update(formulas or {})
 
     # A child resolved for one recipe serves every recipe that names it,
     # and a resolved absence is remembered too.
@@ -587,6 +593,8 @@ async def plan_needs(
     db: AsyncSession,
     organization_id: UUID,
     plans: list[tuple[UUID, Decimal]],
+    *,
+    formulas: Mapping[UUID, MakerRecipe] | None = None,
 ) -> list[list[DirectNeed] | None]:
     """What each ``(recipe, output quantity)`` plan asks for, as a planner reads it.
 
@@ -599,7 +607,8 @@ async def plan_needs(
     same rule one level down. The scaling is the explosion's (yield loss and
     batch yield included). The recipes and the children's default recipes are
     read once for the whole list; a plan whose recipe the organization does
-    not have answers ``None`` in its place.
+    not have answers ``None`` in its place. *formulas* are plans that name no
+    stored recipe, by the id the plan names them by.
     """
     if not plans:
         return []
@@ -608,6 +617,7 @@ async def plan_needs(
         MakerRecipe.organization_id == organization_id,
     )
     tops = {recipe.id: recipe for recipe in (await db.scalars(stmt)).all()}
+    tops.update(formulas or {})
     child_cache = await _warm_child_cache(db, organization_id, tops.values())
     return [
         _plan_lines(tops[recipe_id], Decimal(str(qty)), child_cache, frozenset())
@@ -964,6 +974,7 @@ async def explode_in_stock_units(
     recipe_id: UUID | None = None,
     *,
     pool: StockPool | None = None,
+    formula: MakerRecipe | None = None,
 ) -> list[tuple[UUID, Decimal, str]]:
     """Explode a bill of materials and answer in each ingredient's stock unit.
 
@@ -974,9 +985,12 @@ async def explode_in_stock_units(
     One entry point, so the question "in what unit is this number" has one
     answer for everything downstream of a formula.
     """
+    named = formula.id if formula is not None else recipe_id
     flat = (
-        await explode_by_recipe_with_uom(db, organization_id, recipe_id, qty, pool=pool)
-        if recipe_id is not None
+        await explode_by_recipe_with_uom(
+            db, organization_id, named, qty, pool=pool, formula=formula
+        )
+        if named is not None
         else await explode_with_uom(db, organization_id, template_id, qty, pool=pool)
     )
     return await _in_stock_units(db, organization_id, flat)

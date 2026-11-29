@@ -27,6 +27,16 @@ export type ProductionOrder = components["schemas"]["ProductionOrderRead"];
 export type ProductionOrderCreate =
   components["schemas"]["ProductionOrderCreate"];
 
+/** How a run's output is estimated from what went in. */
+export type EstimateMethod = components["schemas"]["EstimateRead"]["method"];
+export type EstimateRequest = components["schemas"]["EstimateRequest"];
+export type EstimateRead = components["schemas"]["EstimateRead"];
+export type EstimateIngredient =
+  components["schemas"]["EstimateIngredientRead"];
+export type IngredientRunInput = components["schemas"]["IngredientRunInput"];
+export type RunIngredient = components["schemas"]["RunIngredientRead"];
+export type RecipeYields = components["schemas"]["RecipeYields"];
+
 export type ProductionOrderUpdate =
   components["schemas"]["ProductionOrderUpdate"];
 

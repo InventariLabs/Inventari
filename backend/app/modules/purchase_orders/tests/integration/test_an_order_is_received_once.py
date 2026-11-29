@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _receiver_headers_without_the_over_receipt_permission(
@@ -85,18 +86,17 @@ def _receipt_against(
     }
     if uom_id is not None:
         line['uom_id'] = str(uom_id)
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    doc = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, doc['id'])
 
 
 @pytest.mark.integration

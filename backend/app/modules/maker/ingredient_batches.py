@@ -36,6 +36,7 @@ from ._schemas_batches import (
     IngredientBatchPlan,
     IngredientLotChoice,
 )
+from .models import MakerRecipe
 
 #: The places a quantity is compared to: the precision the run's lines keep.
 _PLACES = 4
@@ -78,14 +79,21 @@ async def plan_ingredient_batches(
     *,
     recipe_id: UUID | None,
     location_id: UUID | None,
+    formula: MakerRecipe | None = None,
 ) -> list[IngredientBatchPlan]:
     """Per ingredient: what the run needs, the draw it makes, the batches it may take.
 
     *location_id* is the resolved scope the run draws under (None: every
-    shelf). A recipe with no ingredients plans nothing.
+    shelf). *formula* is what a run from ingredients takes, in the recipe's
+    place. A recipe with no ingredients plans nothing.
     """
     flat = await bom_service.explode_in_stock_units(
-        db, organization_id, output_template_id, planned_qty, recipe_id=recipe_id
+        db,
+        organization_id,
+        output_template_id,
+        planned_qty,
+        recipe_id=recipe_id,
+        formula=formula,
     )
     needs = needs_per_ingredient(flat)
     names, units = await _names_and_units(db, organization_id, list(needs))

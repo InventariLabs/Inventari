@@ -175,11 +175,7 @@ export function ProductionCreateSheet({
         open={showPricing}
         onClose={() => setShowPricing(false)}
         templateId={form.selected?.product_template_id}
-        producedQty={
-          Number.isNaN(form.parsedQty) || form.parsedQty <= 0
-            ? "1"
-            : String(form.parsedQty)
-        }
+        producedQty={producedQuantity(form)}
         product={form.selected}
       />
 
@@ -202,6 +198,12 @@ export function ProductionCreateSheet({
       )}
     </>
   );
+}
+
+/** What the calculator prices: what came out or should, else one unit. */
+function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
+  if (form.asksQuantity && form.parsedQty > 0) return String(form.parsedQty);
+  return form.ingredients.planned ?? "1";
 }
 
 /**

@@ -1579,6 +1579,31 @@ describe("formatAuditValue statuses", () => {
       expect(values.REVERSED, `${language} REVERSED`).toBe(runs.reversed);
     },
   );
+
+  it.each([...Object.entries(CATALOGUES), ["pt", ptCommon] as const])(
+    "%s names how a recipe estimates its output as the run form does",
+    (language, common) => {
+      const { fields, values } = (
+        common as {
+          settings: { audit: { fields: unknown; values: unknown } };
+        }
+      ).settings.audit;
+      const form = (
+        moduleBundle("maker", language).fromIngredients as Record<
+          string,
+          unknown
+        >
+      ).method;
+      const method = wordMap(form);
+      expect(wordMap(fields).estimate_method, language).toBe(method.label);
+      expect(wordMap(values).estimate_method_WEIGHT, language).toBe(
+        method.weight,
+      );
+      expect(wordMap(values).estimate_method_LIMITING, language).toBe(
+        method.limiting,
+      );
+    },
+  );
 });
 
 describe("auditChanges category field definitions", () => {

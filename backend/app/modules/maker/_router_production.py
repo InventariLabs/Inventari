@@ -27,6 +27,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from . import (
     availability_service,
+    ingredient_run,
     output_batch,
     planning_service,
     production_reversal,
@@ -48,6 +49,7 @@ from ._schemas_production import (
     ProductionOrderUpdate,
     ProductionPortionCreate,
     ProductionPortionRead,
+    ProductionPreviewRequest,
     ProductionPreviewResponse,
     ProductionStepRead,
     ProductionStepTick,
@@ -140,6 +142,7 @@ async def _read_with_uom(
         if order.status in ('IN_PROGRESS', 'COMPLETED', 'REVERSED')
         else []
     )
+    from_ingredients = await ingredient_run.run_read(db, org_id, order)
     read = _to_read(
         order,
         lines=lines,
@@ -157,9 +160,10 @@ async def _read_with_uom(
     # The batch as it stands now — a hold placed since the run closed shows
     # here — and the shelf life a closing run counts its best-before from.
     batch: dict[str, object] = {
+        'from_ingredients': from_ingredients,
         'shelf_life_days': await output_batch.get_shelf_life_async(
             db, org_id, order.output_template_id
-        )
+        ),
     }
     if order.output_lot_id is not None:
         lots = await output_batch.lots_of_run_async(db, org_id, order)
@@ -224,6 +228,7 @@ def _to_read(
             order.output_template.name if order.output_template is not None else None
         ),
         output_uom_symbol=output_uom_symbol,
+        planned_is_estimate=order.batches_put_in is not None,
         cancel_reason=order.cancel_reason,
         produced_item_id=order.produced_item_id,
         produced_item_name=produced_item_name,
@@ -454,7 +459,7 @@ async def record_made_production(
 )
 @map_service_errors
 async def preview_production(
-    data: ProductionOrderCreate,
+    data: ProductionPreviewRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),

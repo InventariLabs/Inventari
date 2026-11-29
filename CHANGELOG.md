@@ -14,6 +14,17 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A production run can start from the ingredients put in. The form begins at
+  one batch of the BOM; you change every line to what went into the pot, in any
+  unit that converts to the line's (pieces and kilograms where the product has a
+  weight per unit), and the estimated output follows as you type, with how it
+  was reached: by weight, or by the ingredient there is least of — your choice,
+  remembered on the BOM for the next run. What you entered is what leaves stock,
+  with the BOM's standard quantity for the actual output beside each line, and
+  coming out above the estimate is never refused. A closed run shows the batch's
+  yield beside the BOM's and the loss in percent and in money; the BOM lists the
+  yields of its recent runs and can take their average as its own. Runs planned
+  by their output behave as before.
 - A Rentals module promises equipment for a window and follows it to the
   desk and back. A booking names a borrower (a partner, a member, or somebody
   outside the system with a name and an e-mail), a pickup and a return, and
@@ -147,6 +158,15 @@ says what the release does rather than what changed since them.
   error. The shopping list note from a meal plan states a fraction in stock as
   it is, where 0.75 was written as 0, and a database error while registering
   the document of a finished picking leaves the picking finished.
+- The spreadsheet export of products is written when a record carries more
+  than plain values with it, as everything moved in from Grocy and every opened
+  package does: the whole export used to be refused, or its background job
+  failed. Such a value arrives in its column as JSON text.
+- A control character in a name, a description or any other text — the kind
+  that comes along with text pasted from a PDF — no longer makes a
+  spreadsheet export fail. The XLSX files leave out the characters a
+  spreadsheet cannot hold and keep the rest of the text; the record itself
+  is not changed.
 - The receive screen takes a price, a VAT rate and a count typed with a
   decimal comma in a language that writes one, where the receipt used to be
   refused. A value of a line the server still refuses is now said under its

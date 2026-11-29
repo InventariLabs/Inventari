@@ -1,0 +1,82 @@
+{
+  "backend/app/modules/equipment/tests/integration/test_a_closed_attestation_keeps_its_answers.py": {
+    "reads": 2,
+    "reason": "A return counts as before or after the campaign closed by the stamps, so the two steps need different moments."
+  },
+  "backend/app/modules/equipment/tests/integration/test_attestation_per_person.py": {
+    "reads": 1,
+    "reason": "A report keeps its own time, which the test asserts is later than the answers around it."
+  },
+  "backend/app/modules/equipment/tests/integration/test_the_asset_timeline_reads_the_register.py": {
+    "reads": 2,
+    "reason": "The timeline is sorted newest first by the moments the application stamps, which the reads left belong to."
+  },
+  "backend/app/modules/equipment/tests/integration/test_the_log_sees_a_repair.py": {
+    "reads": 1,
+    "reason": "The shared repair body is booked by tests that read the journal in the order its entries were stamped."
+  },
+  "backend/app/modules/equipment/tests/integration/test_the_log_sees_an_attestation.py": {
+    "reads": 1,
+    "reason": "The shared campaign helper serves tests that read the journal in the order its entries were stamped."
+  },
+  "backend/app/modules/maker/tests/integration/test_a_run_is_started_filled_in_portions_and_finished.py": {
+    "reads": 11,
+    "reason": "These tests value stock as of a moment between two steps and read portions and batches in the order they were filled."
+  },
+  "backend/app/modules/purchase_orders/tests/integration/test_reserve_replenishment.py": {
+    "reads": 6,
+    "reason": "The proposal takes records in the order they were stamped; the reads left are in the test of that order and in helpers it shares."
+  },
+  "backend/app/modules/recipes/tests/integration/test_picking_prefers_the_open_pack.py": {
+    "reads": 2,
+    "reason": "The shared pack helpers date stock for tests where picking orders packs by the moment they were opened or received."
+  },
+  "backend/app/modules/warehouse/tests/integration/_records.py": {
+    "reads": 1,
+    "reason": "Backdates a record from the clock of whichever test seeds it, FIFO tests included, whose records need distinct stamps."
+  },
+  "backend/app/modules/warehouse/tests/integration/test_an_outbound_takes_the_records_the_plan_names.py": {
+    "reads": 1,
+    "reason": "A dispatch resolves records and places in the order they were stamped, which the shared date helper serves."
+  },
+  "backend/app/modules/warehouse/tests/integration/test_document_detail_carries_the_approval_trace.py": {
+    "reads": 2,
+    "reason": "The confirmer is read from the journal entry before the approval, so the confirmation and the entries need distinct stamps."
+  },
+  "backend/app/modules/warehouse/tests/integration/test_picking_lot_follows_strategy.py": {
+    "reads": 2,
+    "reason": "FIFO plans the oldest record, so the records the shared helper seeds need distinct stamps."
+  },
+  "backend/app/modules/warehouse/tests/integration/test_the_todo_queue_shows_the_work_stage.py": {
+    "reads": 5,
+    "reason": "The queue pages its work in the order it was stamped; the reads left are in the helpers that seed that work."
+  },
+  "backend/app/modules/warehouse/tests/integration/test_two_step_receiving.py": {
+    "reads": 1,
+    "reason": "Goods leave the dock oldest delivery first by stamp; the history helper serves those tests."
+  },
+  "backend/conftest.py": {
+    "reads": 8,
+    "reason": "Shared item fixtures date stock from the clock of whichever test requests them: held for a held test, moving for one whose code orders its own stamps."
+  },
+  "backend/tests/integration/_fake_redis.py": {
+    "reads": 2,
+    "reason": "A fake Redis expires its keys by the clock of whichever test uses it."
+  },
+  "backend/tests/integration/_far_clock.py": {
+    "reads": 3,
+    "reason": "Names a time zone whose today differs, by the clock of whichever test asks."
+  },
+  "backend/tests/integration/test_a_draw_reads_the_records.py": {
+    "reads": 1,
+    "reason": "A draw takes records oldest first by stamp, which the test of every shelf asserts."
+  },
+  "backend/tests/integration/test_account_mails_ride_the_queue.py": {
+    "reads": 2,
+    "reason": "A failed mail becomes due when the clock passes the stamp the queue gave it."
+  },
+  "backend/tests/unit/test_prod_backups_are_a_choice.py": {
+    "reads": 1,
+    "reason": "Backdates a file for a shell script run as a subprocess, which reads the real clock whatever the test holds."
+  }
+}

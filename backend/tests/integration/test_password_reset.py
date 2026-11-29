@@ -465,6 +465,7 @@ class TestTokenTypeSeparation:
         # claims, they are byte-identical.
         assert refreshed.json()['access_token']
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_token_without_type_claim_is_rejected(
         self, client: TestClient, test_user
     ) -> None:

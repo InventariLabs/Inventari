@@ -181,6 +181,9 @@ export default tseslint.config(
       "node_modules/**",
       "coverage/**",
       "dist/**",
+      // Written by a browser run: the HTML report carries Playwright's built
+      // trace viewer.
+      "playwright-report/**",
       "vite.config.ts",
       "frontend/**",
       // Root-level utility scripts (CommonJS/ESM, not part of the app).

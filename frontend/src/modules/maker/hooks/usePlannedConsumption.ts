@@ -32,6 +32,8 @@ export function usePlannedConsumption(order: ProductionOrder | undefined) {
     isPlanned ? order?.output_template_id : undefined,
     order?.planned_qty ?? "0",
     order?.recipe_id,
+    // A run from ingredients takes what it states, not the formula's share.
+    order?.from_ingredients ? order.id : undefined,
   );
 
   const shortages = useMemo(() => {

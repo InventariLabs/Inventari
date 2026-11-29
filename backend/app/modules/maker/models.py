@@ -91,6 +91,10 @@ class MakerRecipe(Base):
         nullable=False,
         default=False,
     )
+    #: How a run started from its ingredients estimates its output unless the
+    #: person picks the other way: ``WEIGHT`` or ``LIMITING``. NULL until a
+    #: run of this recipe was started that way.
+    estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.
     source_recipe_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
@@ -367,6 +371,19 @@ class ProductionOrder(Base):
         server_default='false',
     )
 
+    #: The four columns of a run started from its ingredients, NULL on a run
+    #: planned by its output. How its output was estimated (``WEIGHT`` or
+    #: ``LIMITING``); how many batches' worth went in; what one batch of the
+    #: formula gave when it was estimated, so that ``planned_qty`` is that
+    #: many batches of it, on the output unit's step; and what went in, one
+    #: object per formula line (``ingredient_run.StatedIngredient``) — what
+    #: the run consumes.
+    estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    batches_put_in: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    estimate_yield_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    ingredient_inputs: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB, nullable=True
+    )
     #: The day the run was started, when it was started before it was
     #: finished: its ingredients left the records that day. NULL on a run
     #: that was completed in one step.

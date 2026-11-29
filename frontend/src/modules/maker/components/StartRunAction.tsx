@@ -47,6 +47,7 @@ export function StartRunAction({
             planned_qty: String(order.planned_qty),
             output_location_id: order.output_location_id,
             recipe_id: order.recipe_id ?? null,
+            order_id: order.id,
           }
         : null,
     [asking, order],

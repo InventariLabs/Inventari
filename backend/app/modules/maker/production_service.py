@@ -22,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -51,15 +51,22 @@ from . import (
     bom_service,
     cost_rollup,
     ingredient_batches,
+    ingredient_run,
     output_batch,
     recipe_service,
     stock_consumption,
 )
 from ._schemas_batches import IngredientLotChoice
+from ._schemas_ingredient_run import (
+    EstimateMethod,
+    EstimateRead,
+    EstimateRequest,
+)
 from ._schemas_production import (
     ProductionMadeCreate,
     ProductionOrderCreate,
     ProductionOrderUpdate,
+    ProductionPreviewRequest,
     ProductionPreviewResponse,
     ShortageShoppingListResponse,
 )
@@ -417,12 +424,14 @@ async def create_order(
         organization_id,
         context_location_id=data.output_location_id,
     )
+    plan = await _plan_of(db, organization_id, data, recipe)
     shortages = await compute_shortage_list(
         db,
         organization_id,
         resolved_recipe_id,
-        data.planned_qty,
+        plan.planned_qty,
         location_id=check_location_id,
+        formula=plan.formula,
     )
     if ask_the_strategy:
         _refuse_by_the_strategy(
@@ -436,7 +445,11 @@ async def create_order(
         number=await _next_order_number(db, organization_id),
         output_template_id=data.output_template_id,
         recipe_id=resolved_recipe_id,
-        planned_qty=data.planned_qty,
+        planned_qty=plan.planned_qty,
+        estimate_method=plan.method,
+        batches_put_in=plan.batches,
+        estimate_yield_qty=plan.yield_qty,
+        ingredient_inputs=plan.inputs,
         output_storage_location_id=data.output_location_id,
         production_date=data.production_date,
         notes=data.notes,
@@ -447,8 +460,57 @@ async def create_order(
     )
     db.add(obj)
     await db.flush()
+    if data.from_ingredients is not None:
+        await ingredient_run.remember_method(
+            db, organization_id, recipe, data.from_ingredients.method, user
+        )
     await _journal_opened(db, obj, user)
     return obj
+
+
+@dataclass(frozen=True)
+class _Plan:
+    """How big a new run is: as asked for, or as its ingredients give."""
+
+    planned_qty: Decimal
+    #: What a run from ingredients takes; None: the recipe's own lines.
+    formula: MakerRecipe | None = None
+    method: str | None = None
+    batches: Decimal | None = None
+    #: What one batch of the recipe gave when the run was estimated.
+    yield_qty: Decimal | None = None
+    inputs: list[dict[str, object]] | None = None
+
+
+async def _plan_of(
+    db: AsyncSession,
+    organization_id: UUID,
+    data: ProductionOrderCreate,
+    recipe: MakerRecipe,
+) -> _Plan:
+    """The size of the run *data* asks for, of *recipe*.
+
+    A run from ingredients is estimated here, from what the request states, and
+    refused when no estimate can be given.
+    """
+    stated = data.from_ingredients
+    if stated is None:
+        assert data.planned_qty is not None  # the schema asks for one of the two
+        return _Plan(data.planned_qty)
+    result = await ingredient_run.estimate(
+        db, organization_id, recipe, stated.method, stated.ingredients
+    )
+    planned_qty, batches = ingredient_run.required(result)
+    return _Plan(
+        planned_qty,
+        ingredient_run.formula_of(
+            recipe.id, recipe.output_template_id, planned_qty, result.stated
+        ),
+        stated.method,
+        batches,
+        recipe.batch_yield_qty,
+        ingredient_run.stored(result.stated),
+    )
 
 
 async def _journal_opened(
@@ -570,6 +632,18 @@ async def _lock_order(
     return order
 
 
+def _against_the_plan(order: ProductionOrder, made: Decimal) -> tuple[bool, Decimal]:
+    """Whether *made* overshoots the plan, and what fell short of it.
+
+    The plan of a run from ingredients is an estimate: coming out above it is
+    no overproduction, and only a shortfall is scrap.
+    """
+    short = order.planned_qty - made
+    if order.batches_put_in is None:
+        return short < 0, short
+    return False, max(Decimal('0'), short)
+
+
 async def _resolve_actual_qty(
     db: AsyncSession,
     organization_id: UUID,
@@ -585,10 +659,25 @@ async def _resolve_actual_qty(
     if actual_qty <= 0:
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
 
-    settings = await recipe_service.get_settings(db, organization_id, for_update=True)
-    if actual_qty > order.planned_qty and not settings.allow_overproduction:
-        raise ServiceRejectionError('production_overproduction_disabled')
+    await _refuse_overproduction(db, organization_id, order, actual_qty)
     return actual_qty
+
+
+async def _refuse_overproduction(
+    db: AsyncSession, organization_id: UUID, order: ProductionOrder, made: Decimal
+) -> None:
+    """Refuse more than the plan where the organization does not allow it.
+
+    The plan of a run from ingredients is an estimate of what they give, not a
+    target: coming out above it is the measurement, never refused.
+    """
+    settings = await recipe_service.get_settings(db, organization_id, for_update=True)
+    if (
+        order.batches_put_in is None
+        and made > order.planned_qty
+        and not settings.allow_overproduction
+    ):
+        raise ServiceRejectionError('production_overproduction_disabled')
 
 
 async def _explode_planned_consumption(
@@ -675,6 +764,7 @@ async def _assert_stock_is_available(
         order.recipe_id,
         order.planned_qty,
         location_id=check_location_id,
+        formula=ingredient_run.entered_formula(order),
     )
     if record_shortfall:
         # A run that already happened used the goods, so a shortage is the
@@ -721,7 +811,11 @@ async def _batch_overheads_and_recipe(
     total_fixed_cost = Decimal('0')
     total_labour_cost = Decimal('0')
     if recipe.batch_yield_qty > 0:
-        batches = order.planned_qty / recipe.batch_yield_qty
+        batches = (
+            order.batches_put_in
+            if order.batches_put_in is not None
+            else order.planned_qty / recipe.batch_yield_qty
+        )
         for cl in recipe.cost_lines:
             total_fixed_cost += cl.amount * batches
         settings = await recipe_service.get_settings(db, organization_id)
@@ -824,7 +918,7 @@ async def _takeable(
     """
     needs: dict[tuple[UUID, UUID | None], Decimal] = {}
     for child_id, child_qty, _unit in flat:
-        if child_id in chosen:
+        if child_id in chosen or child_qty <= 0:
             continue
         unchosen: tuple[UUID, UUID | None] = (child_id, None)
         needs[unchosen] = needs.get(unchosen, Decimal('0')) + child_qty
@@ -1141,8 +1235,7 @@ async def _estimated_material_at_completion(
     db: AsyncSession,
     organization_id: UUID,
     flat: list[tuple[UUID, Decimal, str]],
-    actual_qty: Decimal,
-    planned_qty: Decimal,
+    standards: list[Decimal],
 ) -> tuple[Decimal, list[tuple[Decimal | None, Decimal]]]:
     """What the formula said the run's ingredients should cost.
 
@@ -1151,22 +1244,20 @@ async def _estimated_material_at_completion(
     comparison the page makes is between what this run was expected to cost
     and what it did cost.
 
-    The quantity is the standard one for the output that came out — the
-    formula's line for the batch scaled by ``actual / planned`` — so a run
-    that produced less than it planned shows the extra material it spent as
-    a quantity difference, not as a price difference it did not have.
+    *standards* is, line by line of *flat*, the standard quantity for the
+    output that came out, so a run that produced less than its ingredients
+    should have given shows the extra material it spent as a quantity
+    difference, not as a price difference it did not have.
 
     Returns the material total and, per line of *flat*, the estimated rate
     and the standard quantity, in the same order the order lines are
     written.
     """
     estimates = await fetch_estimates_batch(db, organization_id, flat)
-    ratio = actual_qty / planned_qty if planned_qty > 0 else Decimal('0')
     total = Decimal('0')
     per_line: list[tuple[Decimal | None, Decimal]] = []
-    for child_id, child_qty, _unit in flat:
+    for (child_id, _qty, _unit), standard_qty in zip(flat, standards, strict=True):
         rate = estimates.get(child_id, UnitCostEstimate()).unit_cost
-        standard_qty = child_qty * ratio
         if rate is not None:
             total += rate * standard_qty
         per_line.append((rate, standard_qty))
@@ -1253,14 +1344,24 @@ async def _take_for_run(
         organization_id,
         context_location_id=order.output_storage_location_id,
     )
-    flat = await _explode_planned_consumption(
-        db, organization_id, order, StockPool(db, organization_id, check_location_id)
-    )
+    pool = StockPool(db, organization_id, check_location_id)
+    if order.ingredient_inputs:
+        flat, standards = await ingredient_run.consumption(
+            db, organization_id, order, estimate_qty, pool
+        )
+    else:
+        flat = await _explode_planned_consumption(db, organization_id, order, pool)
+        # The standard quantity for the output that came out: the planned
+        # consumption scaled by ``actual / planned``.
+        ratio = (
+            estimate_qty / order.planned_qty if order.planned_qty > 0 else Decimal('0')
+        )
+        standards = [qty * ratio for _child, qty, _unit in flat]
     # The formula's answer is read before anything leaves the shelf: it is
     # the promise this run is measured against, and the rates behind it do
     # not move because the run consumed the layers they described.
     estimated_material_cost, line_estimates = await _estimated_material_at_completion(
-        db, organization_id, flat, estimate_qty, order.planned_qty
+        db, organization_id, flat, standards
     )
     await _assert_stock_is_available(
         db,
@@ -1359,8 +1460,7 @@ async def complete_production(
     output_best_before = await output_batch.best_before_for_run(
         db, organization_id, order.output_template_id, run_day, best_before
     )
-    overproduced = actual_qty > order.planned_qty
-    scrap_qty = order.planned_qty - actual_qty
+    overproduced, scrap_qty = _against_the_plan(order, actual_qty)
 
     taken = await _take_for_run(
         db,
@@ -1388,7 +1488,8 @@ async def complete_production(
     )
     uncosted = any(
         child_template_id not in taken.consumption.unit_costs
-        for child_template_id, _qty, _unit in taken.flat
+        for child_template_id, qty, _unit in taken.flat
+        if qty > 0
     )
     _snapshot_financial_result(order, recipe, unit_cost, uncosted=uncosted)
 
@@ -1594,15 +1695,16 @@ async def record_portion(
     day = await _run_day(db, organization_id, made_on)
     if qty <= 0:
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
-    already = sum(
-        (portion.qty for portion in await list_portions(db, organization_id, order_id)),
-        Decimal('0'),
-    )
+    portions = await list_portions(db, organization_id, order_id)
+    already = sum((portion.qty for portion in portions), Decimal('0'))
     # A portion is booked at what the ingredients cost per unit planned, so the
     # portions can never hold more value than the start took. Output above the
     # plan comes out with the closing quantity, which carries the rest of the
     # cost and answers to the overproduction setting.
-    if already + qty > order.planned_qty:
+    # A run from ingredients has no target to stay under, so its portions may
+    # pass the estimate; each takes no more of the cost than is left.
+    from_ingredients = order.batches_put_in is not None
+    if already + qty > order.planned_qty and not from_ingredients:
         raise ServiceRejectionError(
             'production_portion_above_plan',
             planned=await _stated_with_unit(
@@ -1611,12 +1713,15 @@ async def record_portion(
         )
     # The rate the portion is stored at is the rate its layer is posted at, so
     # the finish adds up the same figure the shelf holds.
-    unit_cost = quantise(
-        (order.material_cost or Decimal('0')) / order.planned_qty
-        if order.planned_qty > 0
-        else Decimal('0'),
-        4,
-    )
+    material_cost = order.material_cost or Decimal('0')
+    rate = material_cost / order.planned_qty if order.planned_qty > 0 else Decimal('0')
+    if from_ingredients:
+        booked = sum(
+            (each.qty * (each.unit_cost or Decimal('0')) for each in portions),
+            Decimal('0'),
+        )
+        rate = min(rate, max(Decimal('0'), material_cost - booked) / qty)
+    unit_cost = quantise(rate, 4)
     item_id, layer_id = await _receive_output(
         db,
         organization_id,
@@ -1630,6 +1735,8 @@ async def record_portion(
         ),
         lot_name=lot_name,
         cost_comes_at_the_finish=True,
+        # A share the earlier portions already carry is nothing, not unknown.
+        a_zero_cost_is_stated=from_ingredients and rate == 0 and material_cost > 0,
     )
     portion = ProductionPortion(
         organization_id=organization_id,
@@ -1723,9 +1830,7 @@ async def finish_production(
             'production_finish_below_portions',
             made=await _stated_with_unit(db, organization_id, order, made),
         )
-    settings = await recipe_service.get_settings(db, organization_id, for_update=True)
-    if total_actual > order.planned_qty and not settings.allow_overproduction:
-        raise ServiceRejectionError('production_overproduction_disabled')
+    await _refuse_overproduction(db, organization_id, order, total_actual)
 
     lines = await list_lines(db, organization_id, order.id)
     material_cost = order.material_cost or Decimal('0')
@@ -1755,7 +1860,9 @@ async def finish_production(
         order,
         recipe,
         unit_cost,
-        uncosted=any(line.unit_cost_snapshot is None for line in lines),
+        uncosted=any(
+            line.unit_cost_snapshot is None for line in lines if line.consumed_qty > 0
+        ),
     )
 
     closing_qty = total_actual - made
@@ -1812,8 +1919,7 @@ async def finish_production(
     order.status = 'COMPLETED'
     order.total_cost = total_cost
     order.actual_qty = total_actual
-    order.overproduced = total_actual > order.planned_qty
-    order.scrap_qty = order.planned_qty - total_actual
+    order.overproduced, order.scrap_qty = _against_the_plan(order, total_actual)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
     # The plan's day stays on the run when it was finished on another.
@@ -1892,6 +1998,7 @@ async def record_made(
         organization_id,
         order.id,
         user,
+        actual_qty=data.actual_qty,
         record_shortfall=True,
         best_before=data.best_before,
         ingredient_lots=data.ingredient_lots,
@@ -1902,7 +2009,7 @@ async def record_made(
 async def preview_production(
     db: AsyncSession,
     organization_id: UUID,
-    data: ProductionOrderCreate,
+    data: ProductionPreviewRequest,
 ) -> ProductionPreviewResponse:
     """What a run would take, what is short and what it would cost — read-only.
 
@@ -1915,13 +2022,26 @@ async def preview_production(
     from . import cost_breakdown
     from .availability_service import compute_availability, resolve_check_location
 
+    planned_qty, formula, batched_qty = data.planned_qty, None, None
+    if data.from_ingredients is not None:
+        recipe = await _recipe_of(
+            db, organization_id, data.output_template_id, data.recipe_id
+        )
+        plan = await _plan_of(db, organization_id, data, recipe)
+        planned_qty, formula = plan.planned_qty, plan.formula
+        assert plan.batches is not None
+        # The overheads follow the batches put in, not the rounded estimate.
+        batched_qty = plan.batches * recipe.batch_yield_qty
+    assert planned_qty is not None  # the schema asks for one of the two
     breakdown = await cost_breakdown.compute_breakdown(
         db,
         organization_id,
         data.output_template_id,
-        data.planned_qty,
+        planned_qty,
         recipe_id=data.recipe_id,
         output_location_id=data.output_location_id,
+        formula=formula,
+        overheads_qty=batched_qty,
     )
     preview = ProductionPreviewResponse(**breakdown.model_dump())
     if breakdown.recipe_id is None:
@@ -1938,19 +2058,79 @@ async def preview_production(
         db,
         organization_id,
         recipe.id,
-        planned_qty=data.planned_qty,
+        planned_qty=planned_qty,
         location_id=check_location_id,
+        formula=formula,
     )
     preview.ingredients = [
         IngredientAvailabilityItem.model_validate(ingredient, from_attributes=True)
         for ingredient in availability.ingredients
     ]
     preview.has_shortage = availability.has_shortage or availability.has_unknown
+    if formula is not None:
+        preview.ingredient_batches = await ingredient_batches.plan_ingredient_batches(
+            db,
+            organization_id,
+            data.output_template_id,
+            planned_qty,
+            recipe_id=recipe.id,
+            location_id=check_location_id,
+            formula=formula,
+        )
+    # The quantity the cost is read against: what came out, where the form
+    # says so — as ``planned_qty`` itself says it for a run sized by output.
+    costed_qty = planned_qty
+    if data.actual_qty is not None:
+        costed_qty = preview.planned_qty = data.actual_qty
+        if breakdown.total_cost > 0:
+            preview.unit_cost = quantise(breakdown.total_cost / costed_qty, 4)
     if breakdown.total_cost > 0 and recipe.reference_price is not None:
         preview.result_per_unit = quantise(
-            recipe.reference_price - breakdown.total_cost / data.planned_qty
+            recipe.reference_price - breakdown.total_cost / costed_qty
         )
     return preview
+
+
+async def _recipe_of(
+    db: AsyncSession,
+    organization_id: UUID,
+    output_template_id: UUID,
+    recipe_id: UUID | None,
+) -> MakerRecipe:
+    """The recipe a request names, else the product's default one."""
+    recipe = (
+        await bom_service.resolve_recipe(db, organization_id, recipe_id)
+        if recipe_id is not None
+        else await bom_service.find_default_recipe(
+            db, organization_id, output_template_id
+        )
+    )
+    if recipe is None:
+        raise ServiceRejectionError('production_no_recipe')
+    if recipe.output_template_id != output_template_id:
+        raise ServiceRejectionError('production_recipe_product_mismatch')
+    return recipe
+
+
+async def estimate_run(
+    db: AsyncSession, organization_id: UUID, data: EstimateRequest
+) -> EstimateRead:
+    """What the ingredients a form states would give — read-only.
+
+    The method is the one asked for, else the one the recipe was last run
+    with, else by weight.
+    """
+    recipe = await _recipe_of(
+        db, organization_id, data.output_template_id, data.recipe_id
+    )
+    result = await ingredient_run.estimate(
+        db,
+        organization_id,
+        recipe,
+        data.method or cast(EstimateMethod, recipe.estimate_method or 'WEIGHT'),
+        data.ingredients,
+    )
+    return result.read
 
 
 async def create_shortage_purchase_order(
@@ -2091,20 +2271,20 @@ async def add_shortages_to_shopping_list(
         resolve_check_location,
     )
 
-    recipe = (
-        await bom_service.resolve_recipe(db, organization_id, data.recipe_id)
-        if data.recipe_id is not None
-        else await bom_service.find_default_recipe(
-            db, organization_id, data.output_template_id
-        )
+    recipe = await _recipe_of(
+        db, organization_id, data.output_template_id, data.recipe_id
     )
-    if recipe is None:
-        raise ServiceRejectionError('production_no_recipe')
     check_location_id = await resolve_check_location(
         db, organization_id, context_location_id=data.output_location_id
     )
+    plan = await _plan_of(db, organization_id, data, recipe)
     shortages = await compute_shortage_list(
-        db, organization_id, recipe.id, data.planned_qty, location_id=check_location_id
+        db,
+        organization_id,
+        recipe.id,
+        plan.planned_qty,
+        location_id=check_location_id,
+        formula=plan.formula,
     )
     short_ids = [
         item.child_template_id
@@ -2119,9 +2299,10 @@ async def add_shortages_to_shopping_list(
         db,
         organization_id,
         data.output_template_id,
-        data.planned_qty,
+        plan.planned_qty,
         recipe_id=recipe.id,
         pool=StockPool(db, organization_id, check_location_id),
+        formula=plan.formula,
     ):
         needs[child_id] = needs.get(child_id, Decimal('0')) + child_qty
     stocks = await _get_available_stock_batch(
@@ -2315,6 +2496,8 @@ async def update_order(
     planned_qty_changed = (
         data.planned_qty is not None and order.planned_qty != data.planned_qty
     )
+    if planned_qty_changed and order.batches_put_in is not None:
+        raise ServiceRejectionError('production_planned_from_ingredients')
     if data.planned_qty is not None:
         order.planned_qty = data.planned_qty
     # A field left out stays as it is; one sent as null is cleared.
@@ -2404,6 +2587,7 @@ async def duplicate_order(
             source.recipe_id,
             source.planned_qty,
             location_id=check_location_id,
+            formula=ingredient_run.entered_formula(source),
         )
         settings = await recipe_service.get_settings(db, organization_id)
         _refuse_by_the_strategy(
@@ -2416,6 +2600,10 @@ async def duplicate_order(
         output_template_id=source.output_template_id,
         recipe_id=source.recipe_id,
         planned_qty=source.planned_qty,
+        estimate_method=source.estimate_method,
+        batches_put_in=source.batches_put_in,
+        estimate_yield_qty=source.estimate_yield_qty,
+        ingredient_inputs=source.ingredient_inputs,
         output_storage_location_id=source.output_storage_location_id,
         production_date=source.production_date,
         notes=dup_notes,

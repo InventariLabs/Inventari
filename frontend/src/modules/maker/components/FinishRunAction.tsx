@@ -96,7 +96,13 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             )}
             data-testid="maker-finish-actual-qty-input"
           />
-          <p className="text-xs text-on-muted">{t("progress.finishQtyHint")}</p>
+          <p className="text-xs text-on-muted">
+            {t(
+              order.from_ingredients
+                ? "fromIngredients.finishHint"
+                : "progress.finishQtyHint",
+            )}
+          </p>
           {overproduction.notice}
           <DateInput
             label={t("progress.finishDay")}
