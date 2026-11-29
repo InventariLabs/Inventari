@@ -82,6 +82,9 @@ describe("the module set changing before its chunks land", () => {
       http.get("*/api/v1/about", () =>
         HttpResponse.json({ version: "1.0.0", source_code_url: null }),
       ),
+      http.get("*/api/v1/stock-moves", () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
     );
   });
 
@@ -113,9 +116,10 @@ describe("the module set changing before its chunks land", () => {
     });
 
     // Without a reload, and with no state left stuck at "already registered".
-    await waitFor(() =>
-      expect(screen.queryByText("Module Not Enabled")).not.toBeInTheDocument(),
-    );
+    // The overview's own text proves its chunk landed and its reads were sent
+    // inside the test, however long the import took.
+    await screen.findByText("No moves yet.");
+    expect(screen.queryByText("Module Not Enabled")).not.toBeInTheDocument();
     expect(screen.queryByText("Page Not Found")).not.toBeInTheDocument();
   });
 });
