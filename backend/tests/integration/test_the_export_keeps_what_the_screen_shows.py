@@ -7,6 +7,7 @@ so two shelves called "Server Room" were one in the file.
 """
 
 import io
+import json
 from decimal import Decimal
 
 import pandas as pd
@@ -122,6 +123,46 @@ class TestTheExportKeepsWhatTheScreenShows:
         row = sheets['Inventory'].set_index('Name').loc['Hex bolt']
         assert row['Description'] == 'Zinc plated'
         assert row['Custom: Thread size'] == 'M8'
+
+    async def test_a_value_that_is_not_one_cell_travels_as_its_json_text(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_storage_location,
+    ):
+        """A record's data may hold a mapping or a list: the stamp of a move
+        from Grocy, the mark of an opened package, a list sent over the API.
+        The sheet is still written, and the cell carries the value."""
+        db = real_async_db_session
+        carried = {
+            'import': {'source': 'grocy', 'id': '7'},
+            'opened': {'at': '2026-11-20'},
+            'colours': ['red', 'żółty'],
+            'nutrition': {'allergens': ['gluten']},
+        }
+        await create_item_async(
+            db,
+            ItemCreate(
+                name='Cookies',
+                quantity=Decimal('2'),
+                location_id=async_test_storage_location.id,
+                metadata=carried,
+            ),
+            _ctx(async_test_user),
+        )
+        await db.commit()
+
+        sheets = await _export(db, async_test_user)
+
+        row = sheets['Inventory'].set_index('Name').loc['Cookies']
+        for column, value in (
+            ('Custom: import', carried['import']),
+            ('Custom: opened', carried['opened']),
+            ('Custom: colours', carried['colours']),
+            ('Nutri: allergens', carried['nutrition']['allergens']),
+        ):
+            assert json.loads(row[column]) == value
+        assert 'żółty' in row['Custom: colours']
 
     async def test_the_location_column_names_one_place(
         self, real_async_db_session: AsyncSession, async_test_user

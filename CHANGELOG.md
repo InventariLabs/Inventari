@@ -152,6 +152,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The spreadsheet export of products is written when a record carries more
+  than plain values with it, as everything moved in from Grocy and every opened
+  package does: the whole export used to be refused, or its background job
+  failed. Such a value arrives in its column as JSON text.
 - A control character in a name, a description or any other text — the kind
   that comes along with text pasted from a PDF — no longer makes a
   spreadsheet export fail. The XLSX files leave out the characters a
