@@ -301,6 +301,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The unit conversion table of recipes names tablespoons, teaspoons, cloves,
+  pinches, cubes and sheets in your language. A refused save names the field,
+  and the refusal of a duplicate names the conversion that already holds the
+  ingredient and unit.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

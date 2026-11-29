@@ -528,7 +528,6 @@
     "updated": "Conversión actualizada.",
     "deleted": "Conversión eliminada.",
     "cannot_delete_system": "Los valores predeterminados del sistema no se pueden eliminar. Puede anularlos en su lugar.",
-    "error_required": "Nombre del ingrediente, unidad y valor métrico son obligatorios.",
     "error_save": "Error al guardar.",
     "error_delete": "Error al eliminar.",
     "field_key": "Clave del ingrediente (p. ej. harina)",
@@ -539,15 +538,6 @@
     "tooltip_edit": "Editar (anulaciones solo para su organización)",
     "tooltip_reset": "Restaurar valores predeterminados",
     "override_reset": "Valores predeterminados restaurados para {{name}}.",
-    "units": {
-      "cup": "taza",
-      "tablespoon": "cucharada",
-      "teaspoon": "cucharadita",
-      "clove": "diente",
-      "pinch": "pizca",
-      "cube": "cubo",
-      "sheet": "hoja"
-    },
     "showing_one": "Mostrando 1 conversión",
     "showing_other": "Mostrando {{count}} conversiones",
     "field_metric_unit": "Unidad métrica",

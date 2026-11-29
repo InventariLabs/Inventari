@@ -421,7 +421,6 @@ const DYNAMIC_ALLOWLIST = [
   // on a row whose scan the server refused, one key per refusal status.
   { ns: "recipes", prefix: "picking.not_taken" },
   { ns: "recipes", prefix: "unit_conversions.category_", raw: true }, // ConversionAddForm
-  { ns: "recipes", prefix: "unit_conversions.units" },
   { ns: "modules", prefix: "config.capability" }, // AiConnectionCard/PurposeBindingSelect (ns=modules)
   { ns: "stats", prefix: "analytics.alerts.types" },
   { ns: "stock_takes", prefix: "report" }, // StockTakeReportPage: tDyn(`report.${card.key}`)

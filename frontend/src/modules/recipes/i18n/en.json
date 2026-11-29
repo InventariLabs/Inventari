@@ -528,7 +528,6 @@
     "updated": "Conversion updated.",
     "deleted": "Conversion deleted.",
     "cannot_delete_system": "System defaults cannot be deleted. You can override them instead.",
-    "error_required": "Ingredient name, unit, and metric value are required.",
     "error_save": "Failed to save.",
     "error_delete": "Failed to delete.",
     "field_key": "Ingredient key (e.g. flour)",
@@ -539,15 +538,6 @@
     "tooltip_edit": "Edit (overrides only for your organization)",
     "tooltip_reset": "Restore system defaults",
     "override_reset": "System defaults restored for {{name}}.",
-    "units": {
-      "cup": "cup",
-      "tablespoon": "tablespoon",
-      "teaspoon": "teaspoon",
-      "clove": "clove",
-      "pinch": "pinch",
-      "cube": "cube",
-      "sheet": "sheet"
-    },
     "showing_one": "Showing 1 conversion",
     "showing_other": "Showing {{count}} conversions",
     "field_metric_unit": "Metric unit",
