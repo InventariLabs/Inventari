@@ -45,6 +45,7 @@
     "condition",
     "confirm_shelf_by_scan",
     "connection_id",
+    "consumption_rule",
     "contact_person",
     "context_schema",
     "context_tag",

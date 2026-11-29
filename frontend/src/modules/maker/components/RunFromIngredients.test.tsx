@@ -81,6 +81,7 @@ const RECIPE: MakerRecipe = {
   process_steps: null,
   reference_price: null,
   is_default: true,
+  consumption_rule: "WARN",
   source_recipe_id: null,
   source_snapshot_at: null,
   created_at: AT,

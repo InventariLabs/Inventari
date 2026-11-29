@@ -2107,7 +2107,7 @@ class TestUpdateOrder:
             real_async_db_session, prod_org.id, order.id, prod_ctx
         )
 
-        with pytest.raises(ValueError, match='only a draft can be edited'):
+        with pytest.raises(ValueError, match='only a draft can change its quantity'):
             await production_service.update_order(
                 real_async_db_session,
                 prod_org.id,

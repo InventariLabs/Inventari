@@ -431,6 +431,24 @@ describe("ProductionOrderStats — cost whose output left the shelf", () => {
     ).toBeInTheDocument();
   });
 
+  it("says what output gone before the close took above a cost the finish lowered", () => {
+    render(
+      <ProductionOrderStats
+        order={order({
+          status: "COMPLETED",
+          actual_qty: "8",
+          total_cost: "0.00",
+          lines,
+          unshelved_cost: "-2.52",
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(/left at PLN 2\.52 more than the run came to cost/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not in stock/)).not.toBeInTheDocument();
+  });
+
   it("says nothing when all of the cost is on the shelf", () => {
     render(
       <ProductionOrderStats

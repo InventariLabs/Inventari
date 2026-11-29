@@ -473,11 +473,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_run_one_size': 'Size the run one way: give the quantity to make, or the ingredients put in.',
         'production_actual_without_ingredients': 'The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make.',
         'production_estimate_ingredient_twice': 'An ingredient is listed more than once.',
+        'production_used_not_in_run': '{ingredient} is not an ingredient this run takes.',
+        'production_used_refused': 'This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used.',
+        'production_used_differs': 'What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities.',
         'production_cancel_has_portions': 'This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead.',
         'production_step_not_found': 'This run has no such step.',
         'production_update_not_draft': (
             'This production order already has status {status} — only a draft '
-            'can be edited.'
+            'can change its quantity or day; its notes stay editable.'
         ),
         'production_actual_qty_must_be_positive': (
             'The produced quantity must be greater than zero.'
@@ -1666,11 +1669,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_run_one_size': 'Rozmiar zlecenia podaje się w jeden sposób: ilość do zrobienia albo składniki, które weszły.',
         'production_actual_without_ingredients': 'Ilość, która wyszła, podaje się przy zleceniu od składników; w innym zleceniu jest nią ilość do zrobienia.',
         'production_estimate_ingredient_twice': 'Któryś składnik jest wpisany więcej niż raz.',
+        'production_used_not_in_run': '{ingredient} nie jest składnikiem, który zużywa to zlecenie.',
+        'production_used_refused': 'Ta receptura zużywa składniki tak, jak są zapisane, więc inna ilość jest odrzucana: {lines}. Zmień jej regułę dla różnic, aby zapisać to, co naprawdę zużyto.',
+        'production_used_differs': 'Zużycie różni się od tego, co bierze zlecenie: {lines}. Potwierdź, aby zamknąć zlecenie z tymi ilościami.',
         'production_cancel_has_portions': 'To zlecenie odłożyło już wyrób na półkę w porcjach, więc nie można go anulować — zakończ je.',
         'production_step_not_found': 'To zlecenie nie ma takiego kroku.',
         'production_update_not_draft': (
-            'To zlecenie produkcyjne ma już status {status} — edytować można '
-            'tylko wersję roboczą.'
+            'To zlecenie produkcyjne ma już status {status} — ilość i dzień '
+            'można zmienić tylko w wersji roboczej; notatki da się edytować.'
         ),
         'production_actual_qty_must_be_positive': (
             'Ilość wyprodukowana musi być większa od zera.'
