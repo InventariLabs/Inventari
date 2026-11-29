@@ -1,7 +1,7 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Receipt } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
@@ -50,13 +50,10 @@ export default function PartnerPurchaseOrdersTab({
               onCancel={nothing}
             />
             <div className="flex justify-end">
-              <Button
-                variant="outline"
-                rightIcon={<ArrowRight size={16} />}
-                onClick={() => navigate(all)}
-              >
+              <Link to={all} className={buttonVariants({ variant: "outline" })}>
                 {t("partnerTab.showAll")}
-              </Button>
+                <ArrowRight size={16} />
+              </Link>
             </div>
           </div>
         )

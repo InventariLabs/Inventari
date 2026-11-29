@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
-import userEvent from "@testing-library/user-event";
 import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -19,6 +18,10 @@ function serveDocuments(
   server.use(
     http.get("/api/v1/modules/my", () =>
       HttpResponse.json(["core", "warehouse"]),
+    ),
+    // The rows ask whether the organization keeps document values.
+    http.get("/api/v1/warehouse/profile", () =>
+      HttpResponse.json({ value_tracking_enabled: true }),
     ),
     http.get("/api/v1/warehouse/documents", ({ request }) => {
       asked = new URL(request.url).searchParams;
@@ -52,16 +55,16 @@ describe("the partner page's Documents tab", () => {
       ],
       14,
     );
-    const user = userEvent.setup();
 
     render(<PartnerDocumentsTab data={{ partner }} />);
 
     expect(await screen.findByText(/WZ\/2026\/041/)).toBeVisible();
     expect(asked?.get("partner_id")).toBe("p1");
     expect(asked?.get("sort_order")).toBe("desc");
-    await user.click(screen.getByRole("button", { name: "All documents" }));
-    expect(window.location.pathname).toBe("/warehouse/all");
-    expect(window.location.search).toBe("?partner_id=p1");
+    expect(screen.getByRole("link", { name: "All documents" })).toHaveAttribute(
+      "href",
+      "/warehouse/all?partner_id=p1",
+    );
   });
 
   it("says no document names the partner yet", async () => {

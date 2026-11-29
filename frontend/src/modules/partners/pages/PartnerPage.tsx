@@ -52,7 +52,7 @@ export default function PartnerPage() {
   const tabs = usePartnerTabs();
   const [params, writeParams] = useQueuedSearchParams();
   const asked = params.get("tab");
-  const tab = tabs.some((c) => c.tab.key === asked) ? asked! : DATA_TAB;
+  const tab = asked && tabs.some((c) => c.tab.key === asked) ? asked : DATA_TAB;
   const [editing, setEditing] = useState(false);
   const { toggleActive, confirmDialogProps } = usePartnerToggleActive();
 

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
-import userEvent from "@testing-library/user-event";
 import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -58,17 +57,14 @@ afterEach(() => {
 describe("the partner page's Purchases tab", () => {
   it("lists the orders placed with the partner and leads to all of them", async () => {
     serveOrders([order], 3);
-    const user = userEvent.setup();
 
     render(<PartnerPurchaseOrdersTab data={{ partner }} />);
 
     expect((await screen.findAllByText("PO/2026/007"))[0]).toBeVisible();
     expect(asked?.get("partner_id")).toBe("p1");
-    await user.click(
-      screen.getByRole("button", { name: "All purchase orders" }),
-    );
-    expect(window.location.pathname).toBe("/purchase-orders");
-    expect(window.location.search).toBe("?partner_id=p1");
+    expect(
+      screen.getByRole("link", { name: "All purchase orders" }),
+    ).toHaveAttribute("href", "/purchase-orders?partner_id=p1");
   });
 
   it("says no order was placed with the partner yet", async () => {
