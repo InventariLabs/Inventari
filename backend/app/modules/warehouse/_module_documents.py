@@ -75,7 +75,7 @@ _ZERO = Decimal('0')
 class DocumentChangeRefusedError(ServiceRejectionError):
     """A module's change or cancellation of a document, refused; nothing changed.
 
-    Raised as ``DocumentChangeRefusedError('<key>', reason=..., line_id=...,
+    Raised as ``DocumentChangeRefusedError('<key>', why=..., on_line=...,
     **values)``. The message is the sentence for the module's own screen.
     ``reason`` is what it branches on: ``not_found``, ``not_yours`` (a person
     or another module created the document), ``status``, ``approval``
@@ -89,11 +89,11 @@ class DocumentChangeRefusedError(ServiceRejectionError):
 
     @property
     def reason(self) -> str:
-        return str(self.kwargs.get('reason', 'invalid'))
+        return str(self.kwargs.get('why', 'invalid'))
 
     @property
     def line_id(self) -> UUID | None:
-        line_id = self.kwargs.get('line_id')
+        line_id = self.kwargs.get('on_line')
         return line_id if isinstance(line_id, UUID) else None
 
 
@@ -121,12 +121,12 @@ async def change_document_lines_async(
         if doc.status == DocumentStatus.PENDING_APPROVAL.value:
             raise DocumentChangeRefusedError(
                 'document_change_awaiting_approval',
-                reason='approval',
+                why='approval',
                 number=doc.number,
             )
         if doc.status != DocumentStatus.CONFIRMED.value:
             raise DocumentChangeRefusedError(
-                'document_change_not_confirmed', reason='status', number=doc.number
+                'document_change_not_confirmed', why='status', number=doc.number
             )
         await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
         touched = _touched_lines(doc, [*quantities, *removed_ids])
@@ -168,7 +168,7 @@ async def cancel_document_async(
         doc = await _owned_document_async(db, org_id, doc_id, module)
         if doc.status not in CANCELLABLE_STATUSES:
             raise DocumentChangeRefusedError(
-                'document_cancel_invalid_status', reason='status'
+                'document_cancel_invalid_status', why='status'
             )
         await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
         _refuse_picked(doc, list(doc.lines))
@@ -190,7 +190,7 @@ async def _savepoint(db: AsyncSession) -> AsyncIterator[None]:
         raise
     except ServiceRejectionError as exc:
         raise DocumentChangeRefusedError(
-            exc.key, reason='invalid', plural=exc.plural, **exc.kwargs
+            exc.key, plural=exc.plural, **{**exc.kwargs, 'why': 'invalid'}
         ) from exc
 
 
@@ -201,11 +201,11 @@ async def _owned_document_async(
     try:
         doc = await _get_doc_for_update(db, org_id, doc_id)
     except ServiceRejectionError as exc:
-        raise DocumentChangeRefusedError(exc.key, reason='not_found') from exc
+        raise DocumentChangeRefusedError(exc.key, why='not_found') from exc
     if doc.created_by_module != module:
         raise DocumentChangeRefusedError(
             'document_change_not_created_by_module',
-            reason='not_yours',
+            why='not_yours',
             number=doc.number,
             module=module,
         )
@@ -221,11 +221,11 @@ async def _refuse_while_in_the_warehouse_async(
         await _check_no_active_wms_sessions(db, org_id, doc.id, user_id)
     except WmsSessionActiveError as exc:
         raise DocumentChangeRefusedError(
-            'document_change_in_session', reason='picking', number=doc.number
+            'document_change_in_session', why='picking', number=doc.number
         ) from exc
     if await list_packages_async(db, org_id, doc.id):
         raise DocumentChangeRefusedError(
-            'document_change_packed', reason='packing', number=doc.number
+            'document_change_packed', why='packing', number=doc.number
         )
 
 
@@ -236,8 +236,8 @@ def _touched_lines(doc: Document, line_ids: Iterable[UUID]) -> list[DocumentLine
     if unknown:
         raise DocumentChangeRefusedError(
             'document_change_unknown_line',
-            reason='unknown_line',
-            line_id=next(iter(unknown)),
+            why='unknown_line',
+            on_line=next(iter(unknown)),
             number=doc.number,
         )
     return sorted((by_id[i] for i in wanted), key=lambda line: line.line_number)
@@ -248,8 +248,8 @@ def _refuse_picked(doc: Document, lines: Sequence[DocumentLine]) -> None:
         if (line.done_quantity or _ZERO) > 0:
             raise DocumentChangeRefusedError(
                 'document_change_line_picked',
-                reason='picked',
-                line_id=line.id,
+                why='picked',
+                on_line=line.id,
                 number=doc.number,
                 line=line.line_number,
                 name=line.name or '',
@@ -262,8 +262,8 @@ def _refuse_non_positive(doc: Document, quantities: Mapping[UUID, Decimal]) -> N
     if wrong:
         raise DocumentChangeRefusedError(
             'document_lines_quantity_not_positive',
-            reason='quantity',
-            line_id=next(i for i, q in quantities.items() if q <= 0),
+            why='quantity',
+            on_line=next(i for i, q in quantities.items() if q <= 0),
             lines=', '.join(str(n) for n in wrong),
         )
 
@@ -431,8 +431,8 @@ async def _held_or_refused_async(
         )
         raise DocumentChangeRefusedError(
             'document_change_cannot_hold',
-            reason='short',
-            line_id=line.id,
+            why='short',
+            on_line=line.id,
             number=doc.number,
             name=(item.name if item is not None else None) or line.name or '',
             detail=str(exc),
