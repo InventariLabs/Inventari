@@ -18,8 +18,18 @@ from app.modules.equipment.models import (
 from .schemas import AuditResponseSchema
 
 
-async def get_response_by_token(db: AsyncSession, token: str) -> AuditResponse | None:
-    result = await db.execute(select(AuditResponse).where(AuditResponse.token == token))
+async def get_response_by_token(
+    db: AsyncSession, token: str, *, for_update: bool = False
+) -> AuditResponse | None:
+    """The response behind a link; *for_update* holds its row to the commit.
+
+    An answer takes the lock: a second one sent at the same moment waits and
+    finds the response as the first left it.
+    """
+    query = select(AuditResponse).where(AuditResponse.token == token)
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalars().first()
 
 
@@ -159,7 +169,7 @@ async def confirm_response(
     ip: str | None = None,
     user_agent: str | None = None,
 ) -> AuditResponse:
-    response = await get_response_by_token(db, token)
+    response = await get_response_by_token(db, token, for_update=True)
     if not response:
         raise ValueError('not_found')
 
@@ -215,7 +225,7 @@ async def dispute_response(
     user_agent: str | None = None,
     assignment_id: UUID | None = None,
 ) -> AuditResponse:
-    response = await get_response_by_token(db, token)
+    response = await get_response_by_token(db, token, for_update=True)
     if not response:
         raise ValueError('not_found')
 

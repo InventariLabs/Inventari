@@ -301,6 +301,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A cancel or a second press arriving at the same moment is respected outside
+  documents too. Launching, completing, cancelling, deleting and reminding an
+  attestation campaign, a holder confirming or reporting through their link,
+  sending a failed print job again, confirming a purchase order or releasing it
+  from an approval, and completing a pick or receive session each wait for a
+  change in flight and act on what it left, instead of writing over it; so do
+  the other steps of a session, which refuse one completed in the meantime. An
+  export or import that finishes just as its progress is read is shown as
+  finished, not as interrupted.
+- A count a schedule generates for a place with places below it lists their
+  records too, each with where it stands, as a count opened by hand does.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

@@ -33,6 +33,9 @@ async def run_scheduled_reminder_check_async(db: AsyncSession) -> None:
     expired_count = expired_result.rowcount or 0  # type: ignore[attr-defined]
     if expired_count:
         logger.info('[attestation] Expired %d responses', expired_count)
+    # A reminder run locks its campaign and then writes its responses, so
+    # the rows the expiry holds are let go first.
+    await db.commit()
 
     active_campaigns = (
         await db.scalars(select(AuditCampaign).where(AuditCampaign.status == 'ACTIVE'))

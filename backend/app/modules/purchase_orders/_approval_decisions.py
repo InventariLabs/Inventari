@@ -31,7 +31,9 @@ async def apply_approval_decision(db: AsyncSession, decision: TargetDecision) ->
     # own import binds a second copy of the models to the same metadata.
     from app.modules.purchase_orders._service_crud import get_purchase_order
 
-    po = await get_purchase_order(db, decision.organization_id, decision.target_id)
+    po = await get_purchase_order(
+        db, decision.organization_id, decision.target_id, for_update=True
+    )
     if po is None or po.status != 'PENDING_APPROVAL':
         return
     po.status = 'CONFIRMED'
