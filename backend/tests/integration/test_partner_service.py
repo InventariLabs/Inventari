@@ -355,6 +355,82 @@ class TestPartnerGet:
         )
         assert result is None
 
+    @pytest.mark.asyncio
+    async def test_get_with_stats_counts_as_the_list_does(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        async_test_household: Organization,
+    ):
+        """One partner read by id carries the counts its list row carries.
+
+        The partner page is opened from a link, with no list row behind it,
+        and its tabs show the same numbers the list does: documents without
+        drafts, purchase orders of every status.
+        """
+        from datetime import UTC, datetime
+        from decimal import Decimal
+
+        from app.modules.purchase_orders.models import PurchaseOrder
+        from app.modules.warehouse.models.document import Document
+
+        partner = await partner_service.create_async(
+            real_async_db_session,
+            async_test_household.id,
+            _make_create(name='Page Partner', type_='BOTH', code='PAGE'),
+            async_test_user.id,
+        )
+        org = async_test_household.id
+        user = async_test_user.id
+        real_async_db_session.add_all(
+            [
+                Document(
+                    organization_id=org,
+                    type='OUT',
+                    number='OUT/2026/PG1',
+                    status='COMPLETED',
+                    partner_id=partner.id,
+                    total_gross=Decimal('40.00'),
+                    currency='PLN',
+                    created_by=user,
+                    created_at=datetime(2026, 8, 1, tzinfo=UTC),
+                ),
+                Document(
+                    organization_id=org,
+                    type='OUT',
+                    number='OUT/2026/PG2',
+                    status='DRAFT',
+                    partner_id=partner.id,
+                    created_by=user,
+                ),
+                PurchaseOrder(
+                    organization_id=org,
+                    number='PO/2026/PG1',
+                    status='DRAFT',
+                    partner_id=partner.id,
+                    created_by=user,
+                ),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        read = await partner_service.get_with_stats_async(
+            real_async_db_session, org, partner.id
+        )
+
+        assert read is not None
+        assert read.name == 'Page Partner'
+        assert read.document_count == 1
+        assert read.total_amount == Decimal('40.00')
+        assert read.turnover_currency == 'PLN'
+        assert read.purchase_order_count == 1
+        assert (
+            await partner_service.get_with_stats_async(
+                real_async_db_session, uuid.uuid4(), partner.id
+            )
+            is None
+        )
+
 
 async def _seed_partners_async(db: AsyncSession, org_id, user_id):
     """Helper to seed partners via async service for tests."""

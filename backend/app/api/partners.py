@@ -160,14 +160,14 @@ async def list_partners(
     )
 
 
-@router.get('/{partner_id}', response_model=PartnerSchema)
+@router.get('/{partner_id}', response_model=PartnerListItem)
 async def get_partner(
     partner_id: uuid.UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     org_id = require_org(current_user)
-    partner = await partner_service.get_async(db, org_id, partner_id)
+    partner = await partner_service.get_with_stats_async(db, org_id, partner_id)
     if partner is None:
         raise NotFoundException('partner')
     return partner
