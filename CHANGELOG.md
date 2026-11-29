@@ -301,6 +301,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The application's scripts and styles reach the browser compressed again
+  behind the bundled Caddy. Caddy marks every request it forwards with `Via`,
+  and nginx in the frontend image compressed no such request, so every chunk
+  went out at full size — the English catalog at 438 kB instead of 166 kB —
+  and the first open of the app took that much longer on a slow connection.
+  The fix is in the frontend image: rebuild it.
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason
