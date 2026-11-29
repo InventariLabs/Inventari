@@ -349,12 +349,14 @@ class TheChangedFiles(unittest.TestCase):
                     capture_output=True,
                 )
 
-            git('init', '-b', 'base')
+            # The branch is made without `switch`: a wrapper some setups put on
+            # PATH refuses switching branches in a directory outside its own.
+            git('init', '-b', 'work')
             for name in ('kept', 'edited', 'removed'):
                 (root / name).write_text(name)
             git('add', '.')
             git('commit', '-m', 'one')
-            git('switch', '-c', 'work')
+            git('branch', 'base')
             (root / 'committed').write_text('c')
             git('add', 'committed')
             git('commit', '-m', 'two')
