@@ -802,6 +802,25 @@ says what the release does rather than what changed since them.
 - A page title with a long word and no space in it — a recipe or product
   name of up to 200 characters — wraps instead of running off the screen
   over the page's buttons, and so does the line under it.
+- The meal planner, the shopping list preview and the daily nutrition card
+  write weekday and month names in Portuguese on the Portuguese interface,
+  where they were in English.
+- A recipe falls back to the generic nutrition values in German, French,
+  Spanish and Portuguese, as it did in English and Polish: the values were
+  shipped, but only those two languages were loaded. An installation loads
+  the rest at its next start.
+- The address the AI settings fill in for a local model (Ollama, LM Studio,
+  vLLM) resolves on a production install on Linux, as it did on the
+  development stack. Allowing private network targets
+  (`LLM_ALLOW_PRIVATE_NETWORKS`) is still the operator's step.
+- `make create-admin` without `name=` names the account "Administrator", as
+  the command does, instead of leaving the name empty.
+- A product filled in from the Open Food Facts database, by a scan or by its
+  barcode, starts without a picture. The picture it took was an address on
+  Open Food Facts' own server, so the browser of everyone who opened the
+  product asked that server for it, which the privacy page does not allow
+  for. Add your own photo in the form; a product saved before keeps its
+  address until a photo replaces it.
 
 ## v0.13.0 - 2026-11-23
 
