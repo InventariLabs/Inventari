@@ -355,3 +355,217 @@ def test_a_dispatch_from_a_partners_place_to_someone_else_is_refused(
         assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
         assert 'Lipowa' in refused.json()['detail']['message']
     assert _at(db_session, cafe.place, cafe.jam) == Decimal('10')
+
+
+class _Warehouse:
+    zone: StorageLocation
+    shelf: StorageLocation
+    record: Item
+
+
+@pytest.fixture
+def warehouse(
+    h: ModuleTestHelper,
+    db_session: Session,
+    client: TestClient,
+    doc_org: Organization,
+    doc_user: User,
+    doc_storage_type: StorageType,
+    doc_auth_headers: dict[str, str],
+    cafe: _Cafe,
+) -> _Warehouse:
+    """Magazyn holds the café's place and an own shelf, Regal A, with 10 jars of jam.
+
+    The café's jars are the older ones, so a draw over the zone that did not
+    pass over the café's place would reach them first.
+    """
+    w = _Warehouse()
+    w.zone = h.create_storage_location(
+        doc_org, doc_storage_type, doc_user, name='Magazyn'
+    )
+    w.shelf = h.create_storage_location(
+        doc_org, doc_storage_type, doc_user, name='Regal A', parent_id=w.zone.id
+    )
+    cafe.place.parent_id = w.zone.id
+    db_session.execute(
+        update(Item)
+        .where(Item.storage_location_id == cafe.place.id)
+        .values(created_at=func.now() - timedelta(days=10))
+    )
+    db_session.commit()
+    post_on_shelf(client, doc_auth_headers, cafe.jam, w.shelf.id, 10)
+    record = db_session.scalar(
+        select(Item).where(
+            Item.storage_location_id == w.shelf.id, Item.template_id == cafe.jam.id
+        )
+    )
+    assert record is not None
+    w.record = record
+    return w
+
+
+def _post(
+    client: TestClient,
+    headers: dict[str, str],
+    doc_type: str,
+    partner: Partner | None,
+    source: StorageLocation,
+    record: Item,
+    quantity: str,
+) -> Any:
+    return client.post(
+        '/api/v1/warehouse/documents/post',
+        headers=headers,
+        json={
+            'type': doc_type,
+            'partner_id': str(partner.id) if partner is not None else None,
+            'source_location_id': str(source.id),
+            'lines': [
+                {
+                    'item_id': str(record.id),
+                    'product_template_id': str(record.template_id),
+                    'expected_quantity': quantity,
+                }
+            ],
+        },
+    )
+
+
+@pytest.mark.parametrize('doc_type', ['OUT', 'INTERNAL_OUT'])
+def test_goods_leaving_a_zone_for_someone_else_pass_over_the_partners_place(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Partner,
+    cafe: _Cafe,
+    warehouse: _Warehouse,
+    doc_type: str,
+) -> None:
+    """A dispatch to another customer, or an issue to nobody, takes the own shelf's jars."""
+    partner = doc_partner if doc_type == 'OUT' else None
+
+    response = _post(
+        client,
+        doc_auth_headers,
+        doc_type,
+        partner,
+        warehouse.zone,
+        warehouse.record,
+        '5',
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    assert response.json()['status'] == 'COMPLETED'
+    assert _at(db_session, cafe.place, cafe.jam) == Decimal('10')
+    assert _at(db_session, warehouse.shelf, cafe.jam) == Decimal('5')
+
+
+@pytest.mark.usefixtures('frozen_clock')
+def test_a_delivery_to_the_partner_out_of_their_place_counts_as_sold_there(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    cafe: _Cafe,
+    warehouse: _Warehouse,
+) -> None:
+    """The dispatch names the zone above the café; its line leaves the café's place."""
+    record = db_session.scalar(
+        select(Item).where(
+            Item.storage_location_id == cafe.place.id, Item.template_id == cafe.jam.id
+        )
+    )
+    assert record is not None
+
+    response = _post(
+        client, doc_auth_headers, 'OUT', cafe.partner, warehouse.zone, record, '2'
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    assert _at(db_session, cafe.place, cafe.jam) == Decimal('8')
+    today = datetime.now(UTC).date()
+    sold = client.get(
+        f'{_SETTLE}/sold',
+        headers=doc_auth_headers,
+        params={
+            'partner_id': str(cafe.partner.id),
+            'date_from': str(today),
+            'date_to': str(today),
+        },
+    )
+    assert sold.status_code == status.HTTP_200_OK, sold.text
+    assert [
+        (line['product_name'], Decimal(line['quantity']))
+        for line in sold.json()['lines']
+    ] == [('Plum jam', Decimal('2'))]
+
+
+def test_settling_counts_only_the_partners_places_below_the_one_settled(
+    h: ModuleTestHelper,
+    client: TestClient,
+    db_session: Session,
+    doc_org: Organization,
+    doc_user: User,
+    doc_storage_type: StorageType,
+    doc_auth_headers: dict[str, str],
+    cafe: _Cafe,
+) -> None:
+    """A gallery's shelf inside the café stands at the gallery, and its honey is not the café's."""
+    gallery = h.create_partner(doc_org, doc_user, name='Galeria', type='CUSTOMER')
+    shelf = h.create_storage_location(
+        doc_org,
+        doc_storage_type,
+        doc_user,
+        name='Gallery shelf',
+        parent_id=cafe.place.id,
+    )
+    shelf.partner_id = gallery.id
+    db_session.commit()
+    post_on_shelf(client, doc_auth_headers, cafe.honey, shelf.id, 5)
+
+    nothing_sold = _settle(
+        client,
+        doc_auth_headers,
+        cafe,
+        {'product_template_id': str(cafe.honey.id), 'left_quantity': '5'},
+    )
+    two_sold = _settle(
+        client,
+        doc_auth_headers,
+        cafe,
+        {'product_template_id': str(cafe.honey.id), 'left_quantity': '3'},
+    )
+
+    assert nothing_sold.status_code == status.HTTP_400_BAD_REQUEST, nothing_sold.text
+    assert two_sold.status_code == status.HTTP_201_CREATED, two_sold.text
+    assert _at(db_session, cafe.place, cafe.honey) == Decimal('3')
+    assert _at(db_session, shelf, cafe.honey) == Decimal('5')
+
+
+@pytest.mark.parametrize('scope', ['zone', 'organization'])
+def test_the_item_search_offers_a_partners_place_to_that_partner_and_names_it(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Partner,
+    cafe: _Cafe,
+    warehouse: _Warehouse,
+    scope: str,
+) -> None:
+    def offered(partner: Partner) -> set[tuple[str, str | None]]:
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'plum',
+                'stock': True,
+                'merge': True,
+                'partner_id': str(partner.id),
+                **({'location_id': str(warehouse.zone.id)} if scope == 'zone' else {}),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+        return {
+            (row['location_name'], row['at_partner_name']) for row in response.json()
+        }
+
+    assert offered(doc_partner) == {('Regal A', None)}
+    assert offered(cafe.partner) == {('Regal A', None), ('Café Lipowa', 'Lipowa')}

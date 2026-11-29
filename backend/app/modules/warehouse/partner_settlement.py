@@ -11,8 +11,9 @@ the same door as the one-screen dispatch (``post_new_document``); what is
 left stays where it is.
 
 What sold at a partner over a period is read back from the same dispatches:
-completed, to the partner, from one of the partner's places, each in the
-period of the date the register files it under.
+completed, to the partner, each line by the shelf its goods left — one of
+the partner's places, whatever zone the dispatch named above it — in the
+period of the date the register files the dispatch under.
 """
 
 from __future__ import annotations
@@ -198,10 +199,11 @@ async def settle_with_partner_async(
             place=place.name,
             partner=partner.name,
         )
-    places = [
-        place.id,
-        *await core_api.locations.descendant_ids_async(db, org_id, place.id),
-    ]
+    # The place and those below it at the same partner: a shelf below that
+    # stands at another partner holds that partner's goods, not these.
+    places = await core_api.locations.zone_shelves_async(
+        db, org_id, place.id, serving_partner_id=partner.id
+    )
     await core_api.stock.lock_async(
         db,
         org_id,
@@ -232,7 +234,11 @@ async def sold_at_partner_async(
     date_from: date,
     date_to: date,
 ) -> PartnerSold:
-    """What the completed dispatches to the partner from their places took, per product.
+    """What the completed dispatches to the partner took off their places, per product.
+
+    A line counts by the shelf it left (``line_source_shelf``: its own pin,
+    else the dispatch's source), so a delivery from a zone above the
+    partner's place counts by the place its share was drawn from.
 
     The period counts whole days, both ends included, by the date the
     register and the document list file each dispatch under
@@ -259,7 +265,9 @@ async def sold_at_partner_async(
                 Document.type.in_([dt.OUT, 'WZ']),
                 Document.status == DocumentStatus.COMPLETED.value,
                 Document.partner_id == partner_id,
-                Document.source_location_id.in_(places),
+                func.coalesce(
+                    DocumentLine.source_location_id, Document.source_location_id
+                ).in_(places),
                 filed_on >= date_from,
                 filed_on <= date_to,
                 DocumentLine.done_quantity > 0,

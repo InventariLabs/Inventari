@@ -64,6 +64,9 @@ class ProductSearchResult(BaseModel):
     #: scrap searches the whole org, so the shelf is often the only thing
     #: telling same-named rows apart.
     location_name: str | None = None
+    #: The partner the shelf stands at: its goods are offered to that
+    #: partner and nobody else, and the row says so beside the shelf.
+    at_partner_name: str | None = None
     name: str
     sku: str | None = None
     barcode: str | None = None

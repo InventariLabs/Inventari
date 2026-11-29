@@ -7,7 +7,9 @@ the link changes is who may be offered them: a draw that names no place —
 a reservation, a dispatch or a production run with no source, the picking
 suggestion — passes them over, so the stock at a café is not promised to
 the next customer. A door that names the place itself (a transfer back
-home, the partner's own settlement) still reaches it.
+home, the partner's own settlement) still reaches it. A door that names a
+zone draws from the zone's own places and from those that stand where the
+zone stands or at the partner the door serves (``zone_shelves_async``).
 
 Every reader asks here, so the rule is one recursive read and not a walk of
 the tree per caller.
@@ -87,3 +89,39 @@ async def partner_of_place_async(
     return await db.scalar(
         select(places.c.partner_id).where(places.c.location_id == location_id)
     )
+
+
+async def partner_by_place_async(
+    db: AsyncSession, organization_id: UUID
+) -> dict[UUID, UUID]:
+    """Every place of the organization at a partner, and the partner it is at."""
+    places = places_at_partners(organization_id)
+    return dict(
+        (await db.execute(select(places.c.location_id, places.c.partner_id)))
+        .tuples()
+        .all()
+    )
+
+
+async def zone_shelves_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    zone_id: UUID,
+    *,
+    serving_partner_id: UUID | None = None,
+) -> list[UUID]:
+    """The zone and the places below it that a draw from the zone may take from.
+
+    A place below that stands at a partner is left out, unless the zone
+    itself stands at that partner or the draw serves it: a dispatch to the
+    café from the warehouse above the café's shelf reaches that shelf, and a
+    breakage booked at the café's own place reaches the goods there, but a
+    dispatch to anyone else from the warehouse passes the café's shelf by.
+    The zone comes first.
+    """
+    from app.services.storage._queries import descendant_ids_async
+
+    at = await partner_by_place_async(db, organization_id)
+    welcome = {None, at.get(zone_id), serving_partner_id}
+    below = await descendant_ids_async(db, organization_id, zone_id)
+    return [place for place in (zone_id, *below) if at.get(place) in welcome]

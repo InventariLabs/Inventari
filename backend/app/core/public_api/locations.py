@@ -297,6 +297,42 @@ class CoreStoragesAPI:
         return await places_of_partner_async(db, organization_id, partner_id)
 
     @reads
+    async def partner_by_place_async(
+        self, db: AsyncSession, organization_id: UUID
+    ) -> dict[UUID, UUID]:
+        """Every place of the organization at a partner, and the partner it is at.
+
+        A place stands at its own partner or at that of the nearest place
+        above that names one; a place at none is not in the answer.
+        """
+        from app.services.storage._partners import partner_by_place_async
+
+        return await partner_by_place_async(db, organization_id)
+
+    @reads
+    async def zone_shelves_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        zone_id: UUID,
+        *,
+        serving_partner_id: UUID | None = None,
+    ) -> list[UUID]:
+        """The zone and the places below it a draw from the zone may take from.
+
+        A place below that stands at a partner is left out unless the zone
+        stands at that partner too, or the draw serves it
+        (*serving_partner_id*): goods held at a café are not handed to the
+        next customer because the dispatch named the warehouse above the
+        café's shelf. The zone comes first.
+        """
+        from app.services.storage._partners import zone_shelves_async
+
+        return await zone_shelves_async(
+            db, organization_id, zone_id, serving_partner_id=serving_partner_id
+        )
+
+    @reads
     async def subtree_epochs_async(
         self, db: AsyncSession, organization_id: UUID, storage_id: UUID
     ) -> list[tuple[datetime | None, datetime | None, list[UUID]]] | None:
