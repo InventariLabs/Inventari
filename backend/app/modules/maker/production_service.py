@@ -1948,11 +1948,14 @@ async def _one_line_at_what_was_used(
     used: Decimal,
     change: _Change,
 ) -> None:
-    """The ingredient's lines as one, at what it used and what that cost the run."""
-    first, rest = lines[0], lines[1:]
-    priced = change.priced and all(
-        line.unit_cost_snapshot is not None for line in lines if line.consumed_qty > 0
-    )
+    """The ingredient's lines as one, at what it used and what that cost the run.
+
+    The lines are replaced by one written as the run writes its lines: what
+    was used, at the rate it cost the run (the old lines' value plus what the
+    correction moved), beside the standards added up. An ingredient any part
+    of which nobody priced stays unpriced.
+    """
+    first = lines[0]
     value = (
         sum(
             (
@@ -1963,20 +1966,27 @@ async def _one_line_at_what_was_used(
         )
         + change.value
     )
-    standards = [line.estimated_qty for line in lines]
-    if priced and used > 0:
-        first.unit_cost_snapshot = quantise(value / used, 4)
-        first.cost_source = 'fifo'
-    elif not priced:
-        first.unit_cost_snapshot = None
-        first.cost_source = 'none'
-    first.consumed_qty = used
-    first.estimated_qty = (
-        sum((qty for qty in standards if qty is not None), Decimal('0'))
-        if any(qty is not None for qty in standards)
-        else None
+    rate: Decimal | None = None
+    if change.priced and all(
+        line.unit_cost_snapshot is not None for line in lines if line.consumed_qty > 0
+    ):
+        rate = quantise(value / used, 4) if used > 0 else first.unit_cost_snapshot
+    standards = [line.estimated_qty for line in lines if line.estimated_qty is not None]
+    db.add(
+        ProductionOrderLine(
+            production_order_id=first.production_order_id,
+            child_template_id=first.child_template_id,
+            consumed_qty=used,
+            unit=first.unit,
+            source_storage_location_id=first.source_storage_location_id,
+            unit_cost_snapshot=rate,
+            cost_source='fifo' if rate is not None else 'none',
+            shortfall_qty=first.shortfall_qty,
+            estimated_qty=sum(standards, Decimal('0')) if standards else None,
+            estimated_unit_cost_snapshot=first.estimated_unit_cost_snapshot,
+        )
     )
-    for line in rest:
+    for line in lines:
         await db.delete(line)
 
 
