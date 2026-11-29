@@ -178,12 +178,12 @@ export default function JoinOrganizationPage() {
     !isAuthLoading && !isAuthenticated,
   );
 
-  // One attempt per code, latched on a ref that survives React.StrictMode's
-  // double effect-invoke: both invocations run in the same commit, before
-  // any state has moved, so a guard reading the mutation (isPending/isError)
-  // sees an idle mutation on each and a live code gets spent twice — the
-  // first POST joins, the second is judged dead, and the card then calls a
-  // working link invalid. State cannot latch across the pair; a ref can.
+  // One attempt per code. A successful join refreshes the organization, which
+  // re-runs the effect below, and React.StrictMode invokes it twice in the
+  // mount commit, before any state has moved: a guard reading the mutation
+  // (isPending/isError) sees an idle mutation on both. A code spent twice is
+  // answered "already a member" or, refused, calls a working link invalid.
+  // State cannot latch across the pair; a ref can.
   const attemptedCode = useRef<string | null>(null);
 
   useEffect(() => {

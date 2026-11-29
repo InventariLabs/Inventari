@@ -61,14 +61,15 @@ describe("useAddressMatchesDirectory — the check waits and asks politely", () 
   it("asks the register once per settled address, not once per keystroke", async () => {
     const view = renderAddressHook();
 
-    // Seventeen keystrokes, one rerender each — every one inside the
-    // settle window, so exactly one of them survives the debounce.
+    // Seventeen keystrokes, one rerender each, 200 ms apart — every pause
+    // inside the settle window, so only the finished address is asked about.
     let email = "";
     for (const char of "ghost@example.com") {
       email += char;
       await act(async () => {
         view.rerender({ email, enabled: true, partnersEnabled: false });
       });
+      await passTime(200);
     }
     await passTime(500);
 
