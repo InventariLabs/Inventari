@@ -96,6 +96,15 @@ says what the release does rather than what changed since them.
   anything else why the camera and staying signed in need HTTPS, and the
   steps by hand live in DEPLOYMENT.md. Every published release carries the
   installer as a download of its own.
+- An installation on the published images updates with one command too:
+  `curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update`.
+  It moves to the newest release, stops if that release needs a value `.env`
+  does not give and lists the settings the example has that `.env` lacks, and
+  takes a backup and sets it aside before it changes any service. After a step
+  that failed it says what failed and, once the services were recreated, where
+  that backup is and how to go back; run again, it continues. An installation
+  that builds from source updates by hand as before (DEPLOYMENT.md,
+  *Updating*).
 - Every release now publishes its container images — the backend, the
   frontend and the backup sidecar — to the GitHub Container Registry, for amd64
   and arm64, so a server or a Raspberry Pi can download the stack instead of
