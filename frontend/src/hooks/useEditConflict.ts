@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { isEditConflict } from "@/lib/api/editVersion";
 
 /**
@@ -24,6 +24,11 @@ export interface EditConflict {
 /**
  * *version* is the copy the form's next save names — the record's, as the
  * form shows it — and *reload* brings the record back as it stands now.
+ *
+ * While the notice is up a save names the copy that was refused, so it is
+ * refused again: a form that follows a refetch would otherwise have moved to
+ * the newer copy under the notice, and a second Save would go through without
+ * the reader ever looking at what changed. Only Refresh lifts it.
  */
 export function useEditConflict(
   version: number | undefined,
@@ -31,6 +36,7 @@ export function useEditConflict(
 ): EditConflict {
   const [stale, setStale] = useState(false);
   const [isRefreshing, setRefreshing] = useState(false);
+  const sent = useRef(version);
   const refresh = useCallback(() => {
     setRefreshing(true);
     void Promise.resolve(reload()).finally(() => {
@@ -42,7 +48,10 @@ export function useEditConflict(
     stale,
     isRefreshing,
     refresh,
-    named: (vars) => ({ ...vars, version }),
+    named: (vars) => {
+      if (!stale) sent.current = version;
+      return { ...vars, version: sent.current };
+    },
     onError: (otherwise) => (error) => {
       const conflict = isEditConflict(error);
       setStale(conflict);

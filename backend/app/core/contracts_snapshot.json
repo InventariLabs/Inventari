@@ -1743,6 +1743,10 @@
         "updated_at": {
           "required": true,
           "type": "<class 'datetime.datetime'>"
+        },
+        "version": {
+          "required": false,
+          "type": "int | None"
         }
       },
       "kind": "model"
