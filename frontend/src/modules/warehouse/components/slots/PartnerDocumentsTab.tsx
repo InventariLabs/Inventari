@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { formatDate } from "@/utils/formatters";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { DocumentListItem } from "@/modules/warehouse/components/DocumentListItem";
 import { useDocuments } from "@/modules/warehouse/hooks/useDocuments";
 
@@ -36,6 +37,13 @@ export default function PartnerDocumentsTab({
     sort_order: "desc",
   });
   const all = `/warehouse/all?partner_id=${partner.id}`;
+  // The places of every row in the tab, in one read.
+  const placeName = useStorageLocationLabels(
+    (query.data?.items ?? []).flatMap((doc) => [
+      doc.source_location_id,
+      doc.target_location_id,
+    ]),
+  );
 
   return (
     <QueryResult query={query}>
@@ -52,6 +60,7 @@ export default function PartnerDocumentsTab({
               <DocumentListItem
                 key={doc.id}
                 doc={doc}
+                placeName={placeName}
                 formattedDate={formatDate(doc.scheduled_date ?? doc.created_at)}
                 onOpenDetails={(id) => navigate(`/warehouse/documents/${id}`)}
                 onEdit={nothing}
