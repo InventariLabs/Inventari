@@ -254,7 +254,8 @@ async def lookup_product_template(
                     uom_id=None,
                     uom_symbol=None,
                     uom_name=None,
-                    image_url=off_data.get('image_url'),
+                    # Open Food Facts' picture is not handed on (fetch_product).
+                    image_url=None,
                     description=None,
                     weight_value=None,
                     source='off',
