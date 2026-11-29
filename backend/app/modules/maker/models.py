@@ -100,7 +100,7 @@ class MakerRecipe(Base):
     #: run of this recipe was started that way.
     estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
     #: What a run closed with another quantity of an ingredient than the
-    #: formula's does: ``ALLOW`` takes it, ``WARN`` takes it once the person
+    #: formula's does: ``ALLOW`` takes it, ``WARN`` takes it after the person
     #: confirmed the differences named, ``BLOCK`` refuses it.
     consumption_rule: Mapped[str] = mapped_column(
         String(8), nullable=False, default='WARN', server_default='WARN'

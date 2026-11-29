@@ -2,7 +2,7 @@
 
 Closing a run may state what each ingredient really used. The recipe decides
 what a difference from its formula does: ``ALLOW`` takes it, ``WARN`` (the
-default, every existing recipe included) takes it once the person confirmed
+default, every existing recipe included) takes it after the person confirmed
 the differences named, ``BLOCK`` refuses it.
 
 Revision ID: 025_consumption_rule
