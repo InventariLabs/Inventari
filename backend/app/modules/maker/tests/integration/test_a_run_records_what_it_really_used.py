@@ -843,7 +843,11 @@ class TestNotesWhileItRunsAndAfter:
             for entry in entries
             if 'notes' in entry.get('after', {})
         ]
-        assert notes == ['Brix 21 on day two', 'Brix 21 on day two; jars sealed']
+        # The held clock stamps every entry alike, so they have no order to read.
+        assert sorted(notes) == [
+            'Brix 21 on day two',
+            'Brix 21 on day two; jars sealed',
+        ]
         # Only the finish moved stock; neither note did.
         finish_moves = len(db_session.scalars(select(StockMove)).all()) - moves_before
         assert finish_moves == 1
