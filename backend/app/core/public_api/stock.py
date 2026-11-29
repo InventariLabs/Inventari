@@ -720,6 +720,31 @@ class CoreStockAPI:
 
         await release_for_document_async(db, organization_id, document_id)
 
+    @writes
+    async def release_for_document_line_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        document_id: UUID,
+        document_line_id: UUID,
+        *,
+        keep: Decimal = Decimal('0'),
+    ) -> Decimal:
+        """Release one document line's hold down to *keep*, newest rows first.
+
+        *keep* is in the product's stock unit; ``0`` releases the line's whole
+        hold. Every other line's and every other document's reservation
+        stands, and nothing is reserved when the line holds *keep* or less.
+        Returns how much was released.
+        """
+        from app.services._stock_reservation import (
+            release_for_document_line_async,
+        )
+
+        return await release_for_document_line_async(
+            db, organization_id, document_id, document_line_id, keep=keep
+        )
+
     @reads
     async def find_best_pick_group_for_picking_async(
         self,
