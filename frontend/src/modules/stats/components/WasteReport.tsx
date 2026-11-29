@@ -126,7 +126,7 @@ export default function WasteReport({ report }: { report: Report }) {
         )}
       </div>
 
-      <Card className="px-4 border-border">
+      <Card className="px-4 py-1 border-border">
         <ul className="divide-y divide-border">
           {report.products.map((product, index) => (
             // Two products may share a name, and the list is read only.

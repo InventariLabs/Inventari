@@ -19,6 +19,8 @@ says what the release does rather than what changed since them.
   is known and the value where the goods have a price. A household that records
   no prices sees the quantities. `GET /stats/consumption` carries the same
   report as `waste`.
+- Modules can ask which products are used up often and held by no record
+  (`core_api.queries.list_often_used_async`).
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a

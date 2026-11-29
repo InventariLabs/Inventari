@@ -107,22 +107,40 @@ async def test_what_was_thrown_away_is_not_used(
     async_test_household: Organization,
     async_test_storage_location: StorageLocation,
 ) -> None:
+    """One record binned again and again is not a thing used often."""
     db = real_async_db_session
     cheese = await _product(db, async_test_household, 'Cheese')
-    await _records(
-        db,
-        async_test_household,
-        async_test_storage_location,
-        cheese,
-        'Cheese',
+    record = Item(
+        organization_id=async_test_household.id,
+        storage_location_id=async_test_storage_location.id,
+        template_id=cheese.id,
+        name='Cheese',
+        quantity=Decimal('0'),
+    )
+    db.add(record)
+    await db.run_sync(anchor_pending_records)
+    await db.flush()
+    for days_ago, (action, changes) in enumerate(
         [
+            ('DISPOSED', {'qty': '1'}),
             ('DISPOSED', {'qty': '1'}),
             ('DISPOSED', {'qty': '1'}),
             ('DELETED', {'reason': 'EXPIRED', 'old_quantity': '1'}),
             ('DELETED', {'reason': 'LOST', 'old_quantity': '1'}),
             ('USED', {'qty': '1'}),
         ],
-    )
+        start=1,
+    ):
+        db.add(
+            ItemHistory(
+                organization_id=async_test_household.id,
+                item_id=record.id,
+                action=action,
+                changes=changes,
+                created_at=datetime.now(UTC) - timedelta(days=days_ago),
+            )
+        )
+    await db.commit()
 
     assert await _often_used(db, async_test_household) == []
 
