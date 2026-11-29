@@ -209,6 +209,7 @@
       "totalCostAfterClosing": "Total cost after closing",
       "unitCost": "{{amount}} per {{unit}}",
       "unshelvedCost": "{{amount}} of this run's cost is not in stock: its output was sold or used before the run closed.",
+      "unshelvedValue": "Output sold or used before this run closed left at {{amount}} more than the run came to cost.",
       "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "estimatedAtCompletion": "Estimated at completion",

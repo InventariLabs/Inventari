@@ -587,7 +587,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Put more value on a receipt layer that is already on the books. |
+| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Change the value of a receipt layer that is already on the books. |
 | `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, unknown. |
 | `get_current_rate_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID) -> Decimal \| None` | READ | Return the template's layer-average valuation rate, or None. |
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |

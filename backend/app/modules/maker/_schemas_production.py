@@ -298,7 +298,8 @@ class ProductionOrderRead(BaseModel):
     planned_for: date | None = None
     material_cost: Decimal | None = None
     #: What of the run's cost could not go on the shelf because its output left
-    #: it before the run closed. Null unless the run was filled in portions.
+    #: it before the run closed; negative when the finish lowered the cost and
+    #: that output had left at more. Null unless the run was filled in portions.
     unshelved_cost: Decimal | None = None
     #: The process steps of a run that was started, with the day each was done.
     steps: list[ProductionStepRead] = Field(default_factory=list)

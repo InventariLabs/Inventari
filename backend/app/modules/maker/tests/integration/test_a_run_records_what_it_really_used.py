@@ -29,6 +29,7 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove
+from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
@@ -507,6 +508,96 @@ class TestFinishingARunInProgress:
         assert refused['detail']['code'] == 'PRODUCTION_USED_DIFFERS'
         assert kitchen.on_hand(kitchen.tomatoes) == Decimal('25')
         assert kitchen.detail(order_id)['status'] == 'IN_PROGRESS'
+
+
+class TestAFinishThatUsedLessThanThePortionsCarry:
+    """The output on the shelf is worth what the run cost, portions included.
+
+    A portion is booked at what the start took per jar planned (1.2625 here:
+    10.10 for eight jars). When the finish says much less went in, the run
+    costs less than the portions already hold, and their layers give up the
+    difference.
+    """
+
+    def _four_jars_out(self, kitchen: Kitchen) -> str:
+        kitchen.rule('ALLOW')
+        order_id = kitchen.plan()
+        kitchen.post(f'{ORDERS}/{order_id}/start')
+        kitchen.post(f'{ORDERS}/{order_id}/portions', {'qty': '4'}, expect=201)
+        assert self._sauce_worth(kitchen) == Decimal('5.05')
+        return order_id
+
+    @staticmethod
+    def _sauce_worth(kitchen: Kitchen) -> Decimal:
+        kitchen.db.expire_all()
+        return sum(
+            (
+                layer.remaining_qty * layer.unit_cost
+                for layer in kitchen.db.scalars(
+                    select(StockValuationLayer).where(
+                        StockValuationLayer.product_template_id == kitchen.sauce.id,
+                        StockValuationLayer.direction == 'IN',
+                    )
+                )
+            ),
+            Decimal('0'),
+        ).quantize(Decimal('0.01'))
+
+    def test_a_run_that_used_nothing_leaves_its_output_worth_nothing(
+        self, kitchen: Kitchen
+    ) -> None:
+        order_id = self._four_jars_out(kitchen)
+
+        done = kitchen.post(
+            f'{ORDERS}/{order_id}/finish',
+            {
+                'actual_qty': '8',
+                'used': kitchen.used((kitchen.tomatoes, '0'), (kitchen.salt, '0')),
+            },
+        )
+
+        assert _dec(done['total_cost']) == Decimal('0')
+        # The closing jars are a stated zero, not the rate of the jars already
+        # out; the jars already out give up what they were booked at.
+        assert self._sauce_worth(kitchen) == Decimal('0.00')
+
+    def test_the_portions_give_up_what_the_run_no_longer_cost(
+        self, kitchen: Kitchen
+    ) -> None:
+        order_id = self._four_jars_out(kitchen)
+
+        done = kitchen.post(
+            f'{ORDERS}/{order_id}/finish',
+            {'actual_qty': '8', 'used': kitchen.used((kitchen.tomatoes, '1'))},
+        )
+
+        # 1 kg of tomatoes and 0.1 kg of salt: 2.10, all of the eight jars.
+        assert _dec(done['total_cost']) == Decimal('2.10')
+        assert self._sauce_worth(kitchen) == Decimal('2.10')
+        assert _dec(done['unshelved_cost']) == Decimal('0')
+
+    def test_jars_gone_before_the_finish_keep_what_they_left_at(
+        self, kitchen: Kitchen
+    ) -> None:
+        order_id = self._four_jars_out(kitchen)
+        kitchen.db.expire_all()
+        jars = kitchen.db.scalars(
+            select(Item).where(Item.template_id == kitchen.sauce.id)
+        ).one()
+        kitchen.patch(f'/api/v1/items/{jars.id}/consume', {'quantity': '2'})
+
+        done = kitchen.post(
+            f'{ORDERS}/{order_id}/finish',
+            {
+                'actual_qty': '8',
+                'used': kitchen.used((kitchen.tomatoes, '0'), (kitchen.salt, '0')),
+            },
+        )
+
+        # The two jars still on the shelf give up their 2.53; the two that
+        # left took 2.52 more than the run came to cost, and the run says so.
+        assert self._sauce_worth(kitchen) == Decimal('0.00')
+        assert _dec(done['unshelved_cost']) == Decimal('-2.52')
 
 
 class TestTheRecipesRuleForDifferences:

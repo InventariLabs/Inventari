@@ -1814,27 +1814,34 @@ async def _place_the_rest_of_the_cost(
 
     The rest is spread over the portions by quantity, and each share goes on
     the layer its portion opened, for the units of it still on the shelf.
-    Shares are whole cents and add up to the rest: each portion takes its
-    part of what is left, so the cent a division leaves over lands on the
-    last portion, the one most likely to still be on the shelf. Answers what
-    could not be placed — only what belongs to units sold or used before the
-    run closed, which took their share of the cost with them. Nothing here
-    refuses the finish, whatever else is in the product's cost history.
+    A negative rest — the run came to cost less than the portions were booked
+    at — is spread by what each portion was booked at instead, so no layer
+    gives up more than it holds. Shares are whole cents and add up to the
+    rest: each portion takes its part of what is left, so the cent a division
+    leaves over lands on the last portion, the one most likely to still be on
+    the shelf. Answers what could not be placed — only what belongs to units
+    sold or used before the run closed, which left at the cost they had then.
+    Nothing here refuses the finish, whatever else is in the product's cost
+    history.
     """
     rest = quantise(rest)
+    weights = [
+        portion.qty if rest > 0 else portion.qty * (portion.unit_cost or Decimal('0'))
+        for portion in portions
+    ]
     left = rest
-    units_left = sum((portion.qty for portion in portions), Decimal('0'))
+    weight_left = sum(weights, Decimal('0'))
     placed = Decimal('0')
-    for portion in portions:
-        share = quantise(left * portion.qty / units_left)
+    for portion, weight in zip(portions, weights, strict=True):
+        share = quantise(left * weight / weight_left) if weight else Decimal('0')
         left -= share
-        units_left -= portion.qty
-        if portion.layer_id is None:
+        weight_left -= weight
+        if portion.layer_id is None or not share:
             continue
         placed += await core_api.valuation.add_value_to_layer_async(
             db, organization_id, portion.layer_id, share, user=user
         )
-    return max(Decimal('0'), rest - placed)
+    return rest - placed
 
 
 async def _take_what_was_used(
@@ -2090,11 +2097,15 @@ async def finish_production(
         (portion.qty * (portion.unit_cost or Decimal('0')) for portion in portions),
         Decimal('0'),
     )
-    if closing_qty <= 0 and total_cost - booked >= Decimal('0.01'):
+    rest = total_cost - booked
+    if (closing_qty <= 0 and rest >= Decimal('0.01')) or rest <= Decimal('-0.01'):
         # The portions already hold everything that came out, yet they were
         # booked at what the ingredients cost per unit planned: a yield
         # shortfall, fixed costs, labour or a rounding cent are still to be
-        # put on the shelf, on the layers the portions opened.
+        # put on the shelf, on the layers the portions opened. A run that
+        # came to cost less than the portions hold — the finish said much
+        # less went in — takes the difference off those layers, and the
+        # closing quantity comes out at a stated zero.
         await core_api.stock.lock_async(
             db,
             organization_id,
@@ -2102,12 +2113,12 @@ async def finish_production(
         )
         order.unshelved_cost = quantise(
             await _place_the_rest_of_the_cost(
-                db, organization_id, portions, total_cost - booked, user
+                db, organization_id, portions, rest, user
             ),
             2,
         )
     if closing_qty > 0:
-        closing_unit_cost = max(Decimal('0'), (total_cost - booked) / closing_qty)
+        closing_unit_cost = max(Decimal('0'), rest / closing_qty)
         item_id, layer_id = await _receive_output(
             db,
             organization_id,
@@ -2120,7 +2131,7 @@ async def finish_production(
                 db, organization_id, order.output_template_id, day, best_before
             ),
             lot_name=lot_name,
-            a_zero_cost_is_stated=total_cost > 0,
+            a_zero_cost_is_stated=total_cost > 0 or booked > 0,
         )
         db.add(
             ProductionPortion(

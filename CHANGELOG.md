@@ -31,12 +31,14 @@ says what the release does rather than what changed since them.
   what went in, and that is what leaves stock, what the run costs and what the
   chosen batches add up to, with the BOM's standard for the actual output
   beside it. A run in progress takes the extra at its finish, or puts what it
-  did not use back where it came from; undoing a run returns what it really
-  took. Each BOM has a rule for such differences: allowed, allowed after a
-  warning that lists every changed line and amount (the default), or refused.
-  A run's notes can be written while it runs and after it closes, each change
-  in the audit log, and the guide shows one batch of jam packed into jars of
-  several sizes through a bulk product and a packing BOM per size.
+  did not use back where it came from, and the output it already put on the
+  shelf in portions is worth what the run came to cost; undoing a run returns
+  what it really took. Each BOM has a rule for such differences: allowed,
+  allowed after a warning that lists every changed line and amount (the
+  default), or refused. A run's notes can be written while it runs and after
+  it closes, each change in the audit log, and the guide shows one batch of
+  jam packed into jars of several sizes through a bulk product and a packing
+  BOM per size.
 - A Rentals module promises equipment for a window and follows it to the
   desk and back. A booking names a borrower (a partner, a member, or somebody
   outside the system with a name and an e-mail), a pickup and a return, and
@@ -161,6 +163,10 @@ says what the release does rather than what changed since them.
 - In French, Spanish, Portuguese and Polish, a sentence whose catalog lacks
   the plural form a count calls for — an exact million, in most — reads in
   that language instead of in English.
+- For a module: `core_api.valuation.add_value_to_layer_async` takes a
+  negative amount, a cost found lower than the receipt was booked at. The
+  units still on the layer give up their share, never more than they carry,
+  where a negative amount placed nothing before.
 
 ### Fixed
 
