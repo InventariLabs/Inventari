@@ -172,8 +172,37 @@ says what the release does rather than what changed since them.
   for a given partner may take from, `GET /partners/{id}/stock` and
   `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
   slot `partner_goods_extra`.
+- A product says how long it keeps: its **Edit product** form has a
+  **Shelf life** section with optional days sealed, after opening and frozen,
+  and the dates fill themselves in from them. Adding a product dates it from
+  today, a delivery line received without a date takes the day it arrives,
+  **Use partially** opens with the use-by filled in (a pack opened while
+  cooking gets it too), and setting a freeze date, or moving a record into a
+  freezer, proposes a new expiry date. Every such date can be changed, and a
+  product without a number gets none. A move from Grocy brings the three
+  numbers onto each product; only Grocy's days after thawing stay behind.
+  For a module: `core_api.product_templates` answers the three numbers, and
+  `keeps_until` in the module SDK (and `keepsUntil` in the frontend's) turns
+  a day and a number of days into the date.
 
 ### Changed
+
+- An opened pack is taken before a sealed one wherever stock is drawn —
+  production runs, deliveries, reservations and recipe picking — and only
+  then the product's FIFO or FEFO order. Cooking suggested an earlier
+  sealed pack over the open one; it now suggests the open pack and still
+  lists both when the sealed one expires first.
+- A production run's best-before comes from the product's **Keeps for**
+  days on its card. The shelf life the maker module kept on its own is moved
+  onto each card when the module upgrades (on a shared catalogue product only
+  where every organization had named the same number), and the module's own
+  field on the product sheet is gone.
+- **Breaking** for API clients: `GET` and `PUT
+  /maker/production/shelf-lives/{template_id}` are removed. Read and write
+  `shelf_life_days` on the product instead — on the item payload of
+  `POST /items` and `PUT /items/{id}`, or on `POST /items/product-templates`.
+  The Grocy import's report names `days_after_thawing` where it named
+  `default_best_before_days`.
 
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
