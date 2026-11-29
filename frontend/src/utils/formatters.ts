@@ -7,7 +7,7 @@
  * many existing `from "@/utils/helpers"` imports keep working; the dependency
  * runs one way only, helpers → formatters, so there is no import cycle.
  */
-import { enGB, enUS, pl, de, fr, es } from "date-fns/locale";
+import { enGB, enUS, pl, de, fr, es, ptBR } from "date-fns/locale";
 import type { Locale } from "date-fns";
 import i18next from "i18next";
 import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
@@ -312,6 +312,8 @@ const DATE_FNS_LOCALES: Record<string, Locale> = {
   de,
   fr,
   es,
+  // The interface's Portuguese is Brazil's (`LANGUAGES` in i18n/languages.ts).
+  pt: ptBR,
 };
 
 /**
