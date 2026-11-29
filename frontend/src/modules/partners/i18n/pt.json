@@ -130,5 +130,13 @@
     "created": "Parceiro criado",
     "activated": "Parceiro ativado",
     "deactivated": "Parceiro desativado"
+  },
+  "goods": {
+    "title": "Mercadorias neste parceiro",
+    "empty": "Agora não há nada nos locais dele.",
+    "product": "Produto",
+    "quantity": "Quantidade",
+    "value": "Valor",
+    "total": "Valor total"
   }
 }

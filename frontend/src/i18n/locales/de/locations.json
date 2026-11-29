@@ -378,7 +378,10 @@
     "inheritedFrom": "von {{name}}",
     "inheritedFields": "Auf einer höheren Ebene festgelegt",
     "labelAndCode": "Etikett und Code",
-    "recordActions": "Aktionen für {{name}}"
+    "recordActions": "Aktionen für {{name}}",
+    "atPartner": "Bei einem Partner",
+    "atPartnerNone": "Nicht bei einem Partner",
+    "atPartnerHint": "Ware an diesem Lagerort und an den Lagerorten darin bleibt in Ihrem Bestand und Wert, wird aber niemand anderem zum Kommissionieren, Reservieren oder Liefern angeboten."
   },
   "move": {
     "titleOne": "Verschieben nach…",
@@ -421,5 +424,6 @@
     "parentLabel": "Innerhalb von (optional)",
     "parentPlaceholder": "Oberste Ebene",
     "created": "Lagerort angelegt"
-  }
+  },
+  "atPartnerLabel": "{{place}} · bei {{partner}}"
 }

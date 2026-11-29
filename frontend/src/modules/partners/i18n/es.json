@@ -128,5 +128,13 @@
     "created": "Socio creado",
     "activated": "Socio activado",
     "deactivated": "Socio desactivado"
+  },
+  "goods": {
+    "title": "Mercancía en este socio",
+    "empty": "Ahora no hay nada en sus ubicaciones.",
+    "product": "Producto",
+    "quantity": "Cantidad",
+    "value": "Valor",
+    "total": "Valor total"
   }
 }

@@ -57,6 +57,10 @@ def test_a_place_is_created_at_a_partner_and_listed_with_them(
     assert listed[counter['id']]['partner_id'] is None
     assert listed[counter['id']]['at_partner_name'] == 'Lipowa'
     assert listed[home['id']]['at_partner_name'] is None
+    tree = client.get('/api/v1/locations/tree', headers=auth_headers).json()
+    nodes = {node['id']: node for node in tree}
+    assert nodes[place['id']]['partner_name'] == 'Lipowa'
+    assert nodes[home['id']]['partner_name'] is None
 
 
 def test_a_named_null_takes_the_place_back_among_the_organizations_own(

@@ -2354,5 +2354,23 @@
   "references": {
     "stockTake": "Stock take",
     "recipeProduction": "Recipe production"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Sold at this partner",
+    "settle": "Settle",
+    "noneSold": "Nothing sold in this period.",
+    "title": "Settle with {{partner}}",
+    "place": "Location",
+    "modeLabel": "The partner reports",
+    "modeLeft": "What is left",
+    "modeSold": "What sold",
+    "onRecord": "On record: {{quantity}}",
+    "soldQuantity": "Sold",
+    "leftQuantity": "Still there",
+    "unitPrice": "Unit price",
+    "nothingThere": "Nothing of yours stands at this location.",
+    "submit": "Book the sale",
+    "settled": "Sale booked as {{number}}",
+    "failed": "The settlement could not be booked"
   }
 }

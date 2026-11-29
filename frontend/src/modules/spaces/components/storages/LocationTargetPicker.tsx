@@ -9,7 +9,7 @@ import {
   useLocationsById,
   type LocationScope,
 } from "@/module-sdk";
-import { locationOption } from "@/module-sdk";
+import { locationOption, useAtPartnerName } from "@/module-sdk";
 import { useDebounce } from "@/module-sdk";
 import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
 import type { StorageLocationSummary } from "@/types";
@@ -57,6 +57,7 @@ export function LocationTargetPicker({
   ...rest
 }: LocationTargetPickerProps) {
   const [search, setSearch] = useState("");
+  const atPartner = useAtPartnerName();
   const typed = search.trim();
   const debounced = useDebounce(typed, 300);
   const list = useLocationSearch(scope, debounced, {
@@ -79,12 +80,12 @@ export function LocationTargetPicker({
   // of either is a failed search, not a shorter list.
   const failed = list.isError || excluded.isError;
   const rows = failed ? [] : (list.data?.items ?? []).filter(offered);
-  const options = rows.map(locationOption);
+  const options = rows.map((row) => locationOption(row, atPartner));
   const held = chosen.byId.get(value ?? "");
   // The chosen place leads the list while nothing is typed, so the field can
   // name it even when it is not on this page.
   if (held && !typed && !rows.some((row) => row.id === held.id)) {
-    options.unshift(locationOption(held));
+    options.unshift(locationOption(held, atPartner));
   }
 
   return (

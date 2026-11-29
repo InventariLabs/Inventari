@@ -221,6 +221,8 @@ class StorageLocationNode(BaseModel):
     short_code: str | None = None
     sequence: int | None = None
     context_tag: str | None = None
+    #: The partner this place names; the places below it stand there too.
+    partner_name: str | None = None
     items_count: int = 0
     subtree_items_count: int = 0  # items here + in all descendants
     # How many locations stand directly below. A level asked for alone

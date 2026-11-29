@@ -413,7 +413,10 @@
     "inheritedFrom": "de {{name}}",
     "inheritedFields": "Definido em um nível acima",
     "labelAndCode": "Etiqueta e código",
-    "recordActions": "Ações para {{name}}"
+    "recordActions": "Ações para {{name}}",
+    "atPartner": "Em um parceiro",
+    "atPartnerNone": "Não está em um parceiro",
+    "atPartnerHint": "As mercadorias deste local e dos locais dentro dele continuam no seu estoque e valor, mas não são oferecidas a mais ninguém para separação, reservas ou expedições."
   },
   "move": {
     "titleOne": "Mover para…",
@@ -456,5 +459,6 @@
     "parentLabel": "Dentro de (opcional)",
     "parentPlaceholder": "Nível superior",
     "created": "Local criado"
-  }
+  },
+  "atPartnerLabel": "{{place}} · em {{partner}}"
 }

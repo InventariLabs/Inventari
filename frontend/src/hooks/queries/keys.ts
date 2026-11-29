@@ -268,6 +268,9 @@ export const queryKeys = {
   documents: {
     all: ["documents"] as const,
     detail: (id: string) => ["documents", id] as const,
+    /** What sold at a partner's places over a period. */
+    partnerSold: (partnerId: string, dateFrom: string, dateTo: string) =>
+      ["documents", "partner-sold", partnerId, dateFrom, dateTo] as const,
     sourceNumbers: (ids: string[]) =>
       ["documents", "source-numbers", ids] as const,
     corrections: (documentId: string) =>
@@ -345,6 +348,8 @@ export const queryKeys = {
   partners: {
     all: ["partners"] as const,
     detail: (id: string) => ["partners", id] as const,
+    /** What stands at the partner's places; under `detail`, so it goes with it. */
+    stock: (id: string) => ["partners", id, "stock"] as const,
     employees: (search: string) => ["partners", "employees", search] as const,
   },
 

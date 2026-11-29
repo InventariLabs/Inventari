@@ -454,7 +454,14 @@ const TreeRow = memo(function TreeRow({
             aria-hidden="true"
           />
         )}
-        <span className="min-w-0 flex-1 truncate">{node.name}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {node.partner_name
+            ? t("locations:atPartnerLabel", {
+                place: node.name,
+                partner: node.partner_name,
+              })
+            : node.name}
+        </span>
         {node.short_code && (
           <span className="shrink-0 font-mono text-[10px] uppercase tracking-tight text-on-muted">
             {node.short_code}

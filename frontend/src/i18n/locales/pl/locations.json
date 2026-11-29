@@ -414,7 +414,10 @@
     "inheritedFrom": "z: {{name}}",
     "inheritedFields": "Ustawione poziom wyżej",
     "labelAndCode": "Etykieta i kod",
-    "recordActions": "Akcje dla {{name}}"
+    "recordActions": "Akcje dla {{name}}",
+    "atPartner": "U partnera",
+    "atPartnerNone": "Nie u partnera",
+    "atPartnerHint": "Towar w tym miejscu i w miejscach w nim zostaje w twoim stanie i wartości, ale nie trafia do kompletacji, rezerwacji ani wydań dla nikogo innego."
   },
   "move": {
     "titleOne": "Przenieś do…",
@@ -465,5 +468,6 @@
     "parentLabel": "Wewnątrz (opcjonalnie)",
     "parentPlaceholder": "Najwyższy poziom",
     "created": "Miejsce dodane"
-  }
+  },
+  "atPartnerLabel": "{{place}} · u partnera {{partner}}"
 }
