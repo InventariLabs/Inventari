@@ -6,7 +6,7 @@ import { ScrollRow } from "@/components/ui/ScrollRow";
 import { cn } from "@/lib/utils";
 
 // `to:` rather than `path:` — this is a list of links, and that is the shape
-// the route-reachability gate reads. The inventory report tab is gone:
+// the route-reachability gate reads. There is no inventory report tab:
 // grouping and whole-set sums live on the products list itself.
 const STATS_TABS = [
   {
@@ -52,8 +52,8 @@ export default function StatsTabs({
   return (
     <nav className="flex items-center gap-0.5 border-b border-border -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6 -mt-1 pb-0">
       {/* The tabs scroll in a track of their own, with the edge fade that says
-          there is more; the module settings link stands outside it, so a
-          fourth tab can no longer push it off the screen unannounced. */}
+          there is more; the module settings link stands outside it, so no
+          number of tabs pushes it off the screen unannounced. */}
       <ScrollRow className="flex min-w-0 items-center gap-0.5">
         {STATS_TABS.filter(
           (tab) => tab.to !== "/inventory/stats/analytics" || analyticsEnabled,
