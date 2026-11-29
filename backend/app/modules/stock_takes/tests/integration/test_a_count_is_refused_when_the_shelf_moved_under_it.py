@@ -14,6 +14,7 @@ refusing hands the conflict to the person who can walk to the shelf.
 """
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi import status
@@ -120,8 +121,8 @@ def test_a_movement_between_the_check_and_the_lock_is_not_erased(
     )
     real_refusals = stock_take_service._refuse_a_count_that_cannot_be_posted
 
-    async def refusals_then_two_arrive(*args: object, **kwargs: object) -> object:
-        verdict = await real_refusals(*args, **kwargs)  # type: ignore[arg-type]
+    async def refusals_then_two_arrive(*args: Any, **kwargs: Any) -> Any:
+        verdict = await real_refusals(*args, **kwargs)
         test_item.quantity = Decimal('12')
         db_session.commit()
         return verdict
