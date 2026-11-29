@@ -112,6 +112,7 @@ ERRORS_FR: ErrorMessages = {
     'storage_type_no_access': "Vous n'avez pas accès à ce type d'emplacement",
     'storage_type_in_use': "Le type d'emplacement est utilisé par {count} emplacements",
     'storage_usage_immutable': "La destination d'un emplacement est définie par le système et ne peut pas être modifiée.",
+    'storage_partner_internal_only': 'Seul un emplacement à vous peut se trouver chez un partenaire ; celui-ci est défini par le système.',
     'storage_type_system_modify': "Les types d'emplacement système ne peuvent pas être modifiés",
     'storage_type_system_delete': "Les types d'emplacement système ne peuvent pas être supprimés",
     'category_not_found': 'Catégorie introuvable',
@@ -538,11 +539,14 @@ ERRORS_FR: ErrorMessages = {
     'production_run_one_size': 'La taille de l’ordre se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
     'production_actual_without_ingredients': 'La quantité obtenue accompagne un ordre lancé à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
     'production_estimate_ingredient_twice': 'Un ingrédient figure plus d’une fois.',
+    'production_used_not_in_run': '{ingredient} n’est pas un ingrédient que cette fabrication consomme.',
+    'production_used_refused': 'Cette formule consomme ses ingrédients tels qu’écrits, une autre quantité est donc refusée : {lines}. Changez sa règle pour les écarts afin d’enregistrer ce qui a vraiment été utilisé.',
+    'production_used_differs': 'Ce qui a été utilisé diffère de ce que la fabrication consomme : {lines}. Confirmez pour clôturer la fabrication avec ces quantités.',
     'production_cancel_has_portions': 'Cet ordre a déjà mis une partie de sa production en stock par portions ; il ne peut pas être annulé — terminez-le plutôt.',
     'production_step_not_found': "Cet ordre n'a pas cette étape.",
     'production_update_not_draft': (
         'Cet ordre de fabrication a déjà le statut {status} — seul un '
-        'brouillon peut être modifié.'
+        'brouillon peut changer de quantité ou de jour ; ses notes restent modifiables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La quantité produite doit être supérieure à zéro.'
@@ -755,6 +759,11 @@ ERRORS_FR: ErrorMessages = {
     'document_insufficient_stock': 'Stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants',
     'document_zone_split_needs_stock_unit': "La ligne de « {item_name} » est saisie dans une unité autre que l'unité de stock du produit et ne peut pas être répartie sur plusieurs emplacements ; saisissez-la dans l'unité de stock ou prélevez-la sur un seul emplacement",
     'document_record_stands_elsewhere': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} » — visez « {record_shelf} » ou déplacez d'abord l'enregistrement",
+    'document_source_at_another_partner': "« {place} » est chez {partner} : ses marchandises ne partent que vers {partner}. Rapatriez-les d'abord par un transfert ou expédiez-les à {partner}",
+    'partner_settlement_sold_or_left': "Indiquez pour chaque produit soit ce qui s'est vendu, soit ce qui reste, pas les deux",
+    'partner_settlement_place_not_at_partner': "« {place} » n'est pas chez {partner}",
+    'partner_settlement_more_left_than_there': "{left} de {product} restants, c'est plus que les {there} que le stock indique sur place",
+    'partner_settlement_nothing_sold': "Rien de vendu : chaque produit est encore là en entier, il n'y a rien à régler",
     'document_insufficient_stock_record_elsewhere': "Stock insuffisant pour confirmer : {available} sur {needed} disponibles sur « {document_shelf} », {missing} manquants ; l'enregistrement « {item_name} » est sur « {record_shelf} » — visez cet emplacement ou déplacez d'abord l'enregistrement",
     'stock_would_go_negative': "Cela ferait passer le stock sous zéro. Quelqu'un a déplacé ces marchandises entre-temps — rechargez et réessayez.",
     'stock_reserved_over_quantity': "Cela réserverait plus de marchandises qu'il n'y en a en rayon. Libérez une réservation ou recomptez.",
@@ -1100,6 +1109,8 @@ ERRORS_FR: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "Le prix de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Les calories de l'ingrédient '{ingredient}' dépassent ce qu'une recette accepte — au maximum {ceiling}",
     'picking_quantity_above_ceiling': "La quantité recalculée de l'ingrédient '{ingredient}' dépasse ce qu'une session de prélèvement accepte — au maximum {ceiling}. Choisissez moins de portions",
+    'ingredient_default_value_above_ceiling': "Une valeur nutritionnelle de l'ingrédient '{ingredient}' dépasse ce qui peut être enregistré — au maximum {ceiling}",
+    'unit_conversion_quantity_above_ceiling': "La quantité métrique dépasse ce qu'une conversion d'unités accepte — au maximum {ceiling}",
     'recipe_import_url_required': "L'import par URL requiert une URL",
     'recipe_scrape_fetch_failed': "Jina Reader n'a pas pu récupérer {url} : {error}",
     'recipe_scrape_encoding_unsupported': "Jina Reader a renvoyé un contenu compressé qui ne peut pas être lu en toute sécurité. Essayez une autre méthode d'import.",

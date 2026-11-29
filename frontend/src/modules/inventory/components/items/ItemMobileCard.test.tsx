@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import type { Item } from "@/types";
 import ItemMobileCard from "./ItemMobileCard";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), dismiss: vi.fn() },
@@ -626,5 +627,25 @@ describe("ItemMobileCard — the places are still on their way", () => {
     );
 
     expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+});
+
+describe("ItemMobileCard — a place at a partner", () => {
+  it("names the partner beside the place", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({ location_id: "stall" } as Partial<Item>)}
+        {...baseProps()}
+        storages={[
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            at_partner_name: "Lipowa",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeInTheDocument();
   });
 });

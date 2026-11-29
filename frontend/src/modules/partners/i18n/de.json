@@ -128,5 +128,13 @@
     "created": "Partner erstellt",
     "activated": "Partner aktiviert",
     "deactivated": "Partner deaktiviert"
+  },
+  "goods": {
+    "title": "Ware bei diesem Partner",
+    "empty": "An seinen Lagerorten steht gerade nichts.",
+    "product": "Produkt",
+    "quantity": "Menge",
+    "value": "Wert",
+    "total": "Gesamtwert"
   }
 }

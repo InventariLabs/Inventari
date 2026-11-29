@@ -192,7 +192,8 @@
     "rows_one": "rekord",
     "rows_few": "rekordy",
     "rows_many": "rekordów",
-    "rows_other": "rekordu"
+    "rows_other": "rekordu",
+    "atPartner": "u partnera {{partner}}"
   },
   "lots": {
     "title": "Partie",

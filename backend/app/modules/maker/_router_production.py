@@ -159,11 +159,17 @@ async def _read_with_uom(
     )
     # The batch as it stands now — a hold placed since the run closed shows
     # here — and the shelf life a closing run counts its best-before from.
+    recipe = (
+        await recipe_service.get_recipe(db, org_id, order.recipe_id)
+        if order.recipe_id is not None
+        else None
+    )
     batch: dict[str, object] = {
         'from_ingredients': from_ingredients,
         'shelf_life_days': await output_batch.get_shelf_life_async(
             db, org_id, order.output_template_id
         ),
+        'consumption_rule': recipe.consumption_rule if recipe is not None else None,
     }
     if order.output_lot_id is not None:
         lots = await output_batch.lots_of_run_async(db, org_id, order)
@@ -533,6 +539,7 @@ async def complete_production_order(
             best_before=data.best_before,
             ingredient_lots=data.ingredient_lots,
             made_on=data.made_on,
+            used=data,
         )
     except InsufficientStockError as exc:
         raise _shortage_refusal(
@@ -644,18 +651,24 @@ async def finish_production_order(
 ) -> ProductionOrderRead:
     """Finish an in-progress order: the rest of its output, its final cost.
 
-    ``actual_qty`` is what the whole run made, portions included.
+    ``actual_qty`` is what the whole run made, portions included. ``used``
+    says what ingredients really used where it differs from what the start
+    took; 422 ``insufficient_stock`` when the records lack the extra.
     """
-    order = await production_service.finish_production(
-        db,
-        org_id,
-        order_id,
-        current_user,
-        actual_qty=data.actual_qty,
-        finished_on=data.finished_on,
-        lot_name=data.output_lot_name,
-        best_before=data.best_before,
-    )
+    try:
+        order = await production_service.finish_production(
+            db,
+            org_id,
+            order_id,
+            current_user,
+            actual_qty=data.actual_qty,
+            finished_on=data.finished_on,
+            lot_name=data.output_lot_name,
+            best_before=data.best_before,
+            used=data,
+        )
+    except InsufficientStockError as exc:
+        raise _shortage_refusal('insufficient_stock', exc) from exc
     return await _read_after(db, org_id, order)
 
 
@@ -781,12 +794,11 @@ async def update_production_order(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> ProductionOrderRead:
-    """Patch editable fields of a DRAFT order (qty, date, notes)."""
+    """Patch a DRAFT's plan (qty, date), or the notes of a run at any stage."""
     order = await production_service.update_order(
         db, org_id, order_id, data, current_user
     )
-    await db.refresh(order)
-    return await _read_with_uom(db, org_id, order)
+    return await _read_after(db, org_id, order)
 
 
 @router.post(

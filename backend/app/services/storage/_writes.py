@@ -23,6 +23,7 @@ from app.core.interceptors import interceptor_pipeline
 from app.i18n.service import get_current_lang, get_error_message
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.label_pool import LabelPool
+from app.models.partner import Partner
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.storage_type import StorageType
 from app.schemas._common import keyed_by_column
@@ -136,6 +137,79 @@ async def _storage_type_name(
     return storage_type.name if storage_type is not None else None
 
 
+async def _partner_name(
+    db: AsyncSession, organization_id: UUID, partner_id: UUID | None
+) -> str | None:
+    """The name of the partner a place stands at, or ``None`` at none.
+
+    Named in the journal for the reason the parent is: the partner is renamed
+    or removed later.
+    """
+    if partner_id is None:
+        return None
+    return cast(
+        str | None,
+        await db.scalar(
+            select(Partner.name).where(
+                Partner.id == partner_id, Partner.organization_id == organization_id
+            )
+        ),
+    )
+
+
+async def _assert_partner_available(
+    db: AsyncSession, organization_id: UUID, partner_id: UUID
+) -> None:
+    """The partner a place is to stand at is one of this organization's."""
+    if await _partner_name(db, organization_id, partner_id) is None:
+        raise NotFoundException('partner')
+
+
+async def _assert_may_stand_at_partner(
+    db: AsyncSession,
+    storage: StorageLocation,
+    organization_id: UUID,
+    partner_id: UUID,
+) -> None:
+    """A place of the organization's own may name one of its partners.
+
+    The virtual places count no stock, so a partner there would say nothing.
+    """
+    if storage.usage != LocationUsage.INTERNAL.value:
+        raise catalogue_refusal('storage_partner_internal_only', field='partner_id')
+    await _assert_partner_available(db, organization_id, partner_id)
+
+
+async def _names_of_changed_links(
+    db: AsyncSession,
+    organization_id: UUID,
+    changed: list[str],
+    side: dict[str, object],
+) -> dict[str, str | None]:
+    """The names a journal entry prints beside the links it changed, on one side.
+
+    A move is a change of parent, and ``parent_id`` alone does not say which
+    shelf the location left or which one it landed on; the type and the
+    partner are the same pair on the same row. Each name goes on the side it
+    belongs to, read before the change is written down: the old parent,
+    type or partner can be renamed or removed afterwards.
+    """
+    names: dict[str, str | None] = {}
+    if 'parent_id' in changed:
+        names['parent_name'] = await _parent_name(
+            db, organization_id, cast(UUID | None, side['parent_id'])
+        )
+    if 'storage_type_id' in changed:
+        names['storage_type_name'] = await _storage_type_name(
+            db, cast(UUID | None, side['storage_type_id'])
+        )
+    if 'partner_id' in changed:
+        names['partner_name'] = await _partner_name(
+            db, organization_id, cast(UUID | None, side['partner_id'])
+        )
+    return names
+
+
 async def _check_short_code_unique(
     db: AsyncSession,
     organization_id: UUID | None,
@@ -239,6 +313,8 @@ async def create_storage(
         await _assert_storage_type_available(
             db, _org_id(user), storage_data['storage_type_id']
         )
+    if storage_data.get('partner_id'):
+        await _assert_partner_available(db, _org_id(user), storage_data['partner_id'])
 
     model_columns = StorageLocation.__table__.columns.keys()
     final_data = {k: v for k, v in storage_data.items() if k in model_columns}
@@ -276,6 +352,15 @@ async def create_storage(
             'parent_id': audit_value(storage.parent_id),
             'parent_name': await _parent_name(db, _org_id(user), storage.parent_id),
             'usage': audit_value(storage.usage),
+            **(
+                {
+                    'partner_name': await _partner_name(
+                        db, _org_id(user), storage.partner_id
+                    )
+                }
+                if storage.partner_id
+                else {}
+            ),
         },
     )
     # The commit is the caller's (request-scoped session, onboarding
@@ -332,6 +417,10 @@ async def update_storage(
     if update_data.get('storage_type_id'):
         await _assert_storage_type_available(
             db, _org_id(user), update_data['storage_type_id']
+        )
+    if update_data.get('partner_id'):
+        await _assert_may_stand_at_partner(
+            db, storage, _org_id(user), update_data['partner_id']
         )
 
     context = build_module_context(db, user.organization_id, user)
@@ -400,26 +489,10 @@ async def update_storage(
     if changed:
         before_values = {f: audit_value(before[f]) for f in changed}
         after_values = {f: audit_value(after[f]) for f in changed}
-        # A move is a change of parent, and `parent_id` alone does not say
-        # which shelf the location left or which one it landed on. The name
-        # goes on the side it belongs to, read before the move is written
-        # down: the old parent can be renamed or removed afterwards. The type
-        # is the same pair on the same row — `Storage type: 4a2e2c4b` answers
-        # no more than `Parent: 67d57628` did.
-        organization_id = _org_id(user)
-        if 'parent_id' in changed:
-            before_values['parent_name'] = await _parent_name(
-                db, organization_id, before['parent_id']
-            )
-            after_values['parent_name'] = await _parent_name(
-                db, organization_id, after['parent_id']
-            )
-        if 'storage_type_id' in changed:
-            before_values['storage_type_name'] = await _storage_type_name(
-                db, before['storage_type_id']
-            )
-            after_values['storage_type_name'] = await _storage_type_name(
-                db, after['storage_type_id']
+        # `Parent: 67d57628` answers nothing: each changed link is named.
+        for side, values in ((before, before_values), (after, after_values)):
+            values.update(
+                await _names_of_changed_links(db, _org_id(user), changed, side)
             )
         await log_action_async(
             db,

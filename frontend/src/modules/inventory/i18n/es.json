@@ -182,7 +182,8 @@
     "seeForProduct": "En todas las ubicaciones",
     "seeForLocation": "Niveles de stock de esta ubicación",
     "rows_one": "registro",
-    "rows_other": "registros"
+    "rows_other": "registros",
+    "atPartner": "en {{partner}}"
   },
   "lots": {
     "title": "Lotes",

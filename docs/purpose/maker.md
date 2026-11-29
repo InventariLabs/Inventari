@@ -10,9 +10,11 @@ materials, because a BOM decides what gets consumed.
 
 ## Inside the boundary
 The bill of materials for a product, a production run against it, the consumption of the components,
-the output that lands in stock, and the cost of what the run consumed — the bill of materials scaled
+the output that lands in stock, and the cost of what the run consumed — what each ingredient really
+used, entered when the run closes and starting at what the run takes: the bill of materials scaled
 to the planned output, or, for a run started from its ingredients, the quantities a person entered as
-put in, with the output estimated from them and the batch's yield measured when it closes — plus the
+put in, with the output estimated from them and the batch's yield measured when it closes. Each bill
+of materials says whether a different quantity is allowed, allowed after a warning, or refused. Plus the
 fixed costs a bill of materials states per batch — packaging, overhead, other — and the labour its
 process steps add up to: each step's minutes at the hourly rate in the production settings. The
 production recipe a bill of materials belongs to, and the day's runs in the warehouse's To do
@@ -32,8 +34,9 @@ stock, on order, missing), and the ordering of what is missing.
 
 ## Own concepts / Borrowed
 **Own:** bill of materials, production recipe (a product's variant, with its bill of materials),
-component line, estimated output and batch yield, fixed cost line, process step with its minutes, production run, run status,
-planned day, run coverage (covered, partly covered, short), cost rollup.
+component line, estimated output and batch yield, what a run really used and the rule for differences
+from the formula, fixed cost line, process step with its minutes, production run, run status and its
+notes, planned day, run coverage (covered, partly covered, short), cost rollup.
 **Borrowed:** ProductTemplate, Item, StockLot, UoM (Inventory); StorageLocation (Spaces); the
 number sequence a run is numbered from (Warehouse); the culinary recipe snapshot (recipes); the
 shopping list a shortage is added to (shopping_lists).

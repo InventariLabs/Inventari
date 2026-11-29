@@ -271,9 +271,13 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_holding_stock_with_ancestors_async` | `(db: AsyncSession, organization_id: UUID, *, usage: str='internal') -> list[StorageDTO]` | READ | The locations of *usage* holding a live record, with the chains above them. |
 | `list_items_in_location_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, include_inside: bool=False, limit: int \| None=None, offset: int=0, claimed_tags: set[str] \| None=None) -> list[ItemDTO]` | READ | List non-deleted items in *storage_id* ordered by expiry ascending. |
 | `list_storage_ids_async` | `(db: AsyncSession, organization_id: UUID) -> list[UUID]` | READ | Return just the IDs of storage locations for *organization_id*. |
+| `partner_by_place_async` | `(db: AsyncSession, organization_id: UUID) -> dict[UUID, UUID]` | READ | Every place of the organization at a partner, and the partner it is at. |
+| `partner_of_place_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> UUID \| None` | READ | The partner *storage_id* stands at — its own or the nearest above — or None. |
+| `places_of_partner_async` | `(db: AsyncSession, organization_id: UUID, partner_id: UUID) -> list[UUID]` | READ | The places at *partner_id*: those that name it and every place below. |
 | `scannable_code_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> str \| None` | READ | The code that names *storage_id* when scanned — its own, or its label's. |
 | `subtree_and_ancestors_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> tuple[list[StorageDTO], list[StorageDTO]]` | READ | ``(subtree, ancestors)`` of a location, without reading the rest of the tree. |
 | `subtree_epochs_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> list[tuple[datetime \| None, datetime \| None, list[UUID]]] \| None` | READ | What stood in and below *storage_id* over time, or None for always today's. |
+| `zone_shelves_async` | `(db: AsyncSession, organization_id: UUID, zone_id: UUID, *, serving_partner_id: UUID \| None=None) -> list[UUID]` | READ | The zone and the places below it a draw from the zone may take from. |
 
 ---
 
@@ -587,7 +591,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Put more value on a receipt layer that is already on the books. |
+| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Change the value of a receipt layer that is already on the books. |
 | `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, unknown. |
 | `get_current_rate_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID) -> Decimal \| None` | READ | Return the template's layer-average valuation rate, or None. |
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |
@@ -600,9 +604,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 317
+- **Total methods:** 321
 - **Namespaces:** 33
-- **Documented methods:** 317 (100%)
-- **READ methods:** 222 (70%)
+- **Documented methods:** 321 (100%)
+- **READ methods:** 226 (70%)
 - **WRITE methods:** 95 (30%)
 

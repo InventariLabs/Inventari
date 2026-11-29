@@ -61,6 +61,14 @@ async def product_search(
             'needs the rows one by one.'
         ),
     ),
+    partner_id: UUID | None = Query(
+        None,
+        description=(
+            'The partner the document serves. A stock search then leaves out '
+            'the places that stand at any other partner, whose goods are '
+            'offered to that partner only.'
+        ),
+    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
@@ -69,7 +77,13 @@ async def product_search(
     org_id = require_org(current_user)
     if stock or location_id is not None:
         return await search_stock_items_async(
-            db, org_id, q, location_id, limit=limit, merge=merge
+            db,
+            org_id,
+            q,
+            location_id,
+            limit=limit,
+            merge=merge,
+            partner_id=partner_id,
         )
     return await search_products_async(db, org_id, q, limit=limit)
 

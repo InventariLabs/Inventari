@@ -72,20 +72,24 @@ async def backorder_cover_async(
     if not outbound:
         return {}
     excluded = await _not_issued_from_async(db, org_id)
-    zones: dict[UUID, tuple[UUID, ...]] = {}
+    zones: dict[tuple[UUID, UUID | None], tuple[UUID, ...]] = {}
     free: dict[_FreeKey, Decimal] = {}
     covers: dict[UUID, StockCover] = {}
     for draft in outbound:
         shelves: tuple[UUID, ...] | None = None
         if draft.source_location_id is not None:
-            if draft.source_location_id not in zones:
-                zones[draft.source_location_id] = (
-                    draft.source_location_id,
-                    *await core_api.locations.descendant_ids_async(
-                        db, org_id, draft.source_location_id
-                    ),
+            # The zone's places at a partner count only for that partner.
+            zone = (draft.source_location_id, draft.partner_id)
+            if zone not in zones:
+                zones[zone] = tuple(
+                    await core_api.locations.zone_shelves_async(
+                        db,
+                        org_id,
+                        draft.source_location_id,
+                        serving_partner_id=draft.partner_id,
+                    )
                 )
-            shelves = zones[draft.source_location_id]
+            shelves = zones[zone]
         left: dict[_FreeKey, Decimal] = {}
         wanted = covered = _ZERO
         for line in draft.lines:

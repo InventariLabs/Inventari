@@ -429,6 +429,34 @@ class TestReserveReplenishment:
         assert draft.status_code == status.HTTP_201_CREATED, draft.text
         assert draft.json()['created'][0]['lines'][0]['quantity_ordered'] == '17.000'
 
+    def test_a_reserve_shelf_at_a_partner_feeds_no_proposal(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        db_session: Session,
+        po_org: Any,
+        po_partner: Any,
+        po_template: Any,
+        pick_face: StorageLocation,
+        reserve_rack: StorageLocation,
+    ) -> None:
+        """Its goods are held for the partner, whatever role the shelf was given."""
+        reserve_rack.partner_id = po_partner.id
+        db_session.commit()
+        rule = _rule(
+            db_session,
+            po_org,
+            po_template,
+            pick_face,
+            partner_id=po_partner.id,
+        )
+        post_on_shelf(client, po_auth_headers, po_template, pick_face.id, '3')
+        post_on_shelf(client, po_auth_headers, po_template, reserve_rack.id, '40')
+
+        alert = _alerts(client, po_auth_headers, rule)
+        assert alert['reserve_available_quantity'] == 0.0
+        assert alert['remaining_to_buy'] == 17.0
+
     def test_the_proposal_is_a_task_and_posting_it_fills_the_shelf(
         self,
         client: TestClient,

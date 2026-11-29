@@ -22,7 +22,12 @@ from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.money import quantise
 from app.core.public_api import core_api
 
-from . import output_batch, production_attachments, production_service
+from . import (
+    output_batch,
+    production_attachments,
+    production_reversal,
+    production_service,
+)
 from ._schemas_batches import (
     BatchRecordBatch,
     BatchRecordIngredient,
@@ -128,7 +133,14 @@ async def build_batch_record(
         ):
             lots[lot.id] = lot
     moves = await _all_moves(db, organization_id, order_id)
-    taken = _taken_by_batch(moves, order.output_template_id)
+    # What a run that stands kept: its draws less what its finish gave back.
+    # A run taken back reads its draws as they were made.
+    taken = _taken_by_batch(
+        production_reversal.still_out(moves, order.output_template_id)
+        if order.status == 'COMPLETED'
+        else moves,
+        order.output_template_id,
+    )
 
     ingredients: list[BatchRecordIngredient] = []
     material = Decimal('0')

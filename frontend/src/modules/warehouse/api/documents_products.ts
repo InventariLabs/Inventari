@@ -38,12 +38,17 @@ export const documentsProductsApi = {
    * line without one. A scrap document names no location of its own, so its
    * search covers the organization: the record the person picks says which
    * shelf the goods leave from.
+   *
+   * `partnerId` is the partner the document serves: the places that stand at
+   * any other partner are not offered, and a row at a partner's place names
+   * that partner in `at_partner_name`.
    */
   stockSearch: async (
     query: string,
     locationId?: string | null,
     limit = 10,
     merge = false,
+    partnerId?: string | null,
   ): Promise<ProductSearchResult[]> => {
     const response = await api.get<ProductSearchResult[]>(
       "/warehouse/product-search",
@@ -56,6 +61,7 @@ export const documentsProductsApi = {
           // Only the executors that pull across records may take a merged
           // row — a transfer moves a single record.
           ...(merge ? { merge: true } : {}),
+          ...(partnerId ? { partner_id: partnerId } : {}),
         },
       },
     );

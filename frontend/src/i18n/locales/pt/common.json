@@ -710,7 +710,9 @@
         "response_id": "Resposta",
         "sku_schema": "Formato de SKU",
         "order_lines": "Linhas",
-        "purpose_label_key": "Finalidade"
+        "purpose_label_key": "Finalidade",
+        "partner_name": "Parceiro",
+        "consumption_rule": "Outras quantidades ao fechar uma produção"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -736,6 +738,7 @@
         "stock_take_adjustment": "Correção de contagem de estoque",
         "production_run": "Produção",
         "production_run_reversed": "Produção desfeita",
+        "production_run_unused": "Produção — não usado, devolvido",
         "package_opened": "Embalagem aberta",
         "circuit_breaker": "Desativado pelo disjuntor após falhas repetidas de entrega",
         "workflow deactivated": "Fluxo desativado",
@@ -843,7 +846,10 @@
         "estimate_method_LIMITING": "Pelo ingrediente limitante",
         "estimate_method_WEIGHT": "Por peso",
         "DISPUTED": "Relatou um problema",
-        "FIRST_ACCOUNT": "Primeira conta da instalação"
+        "FIRST_ACCOUNT": "Primeira conta da instalação",
+        "consumption_rule_ALLOW": "Permitidas",
+        "consumption_rule_WARN": "Permitidas após um aviso",
+        "consumption_rule_BLOCK": "Recusadas"
       },
       "reactivatedAfterBreaker": "Reativado depois que o disjuntor o cortou",
       "removedCollections": "Subcoleções removidas: {{names}}",

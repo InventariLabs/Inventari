@@ -10,6 +10,7 @@ import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
+import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import type { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -21,9 +22,10 @@ interface CompleteRunDialogProps {
 
 /**
  * Closing a draft: how much came out, the day it was made, until when it
- * keeps, and which batch each ingredient is taken from. The day opens on
- * today, whatever day the run was planned for; the best-before on that day
- * plus the product's shelf life; the batches on the draw the run makes by default.
+ * keeps, what each ingredient really used and which batch it is taken from.
+ * The day opens on today, whatever day the run was planned for; the
+ * best-before on that day plus the product's shelf life; each ingredient on
+ * what the run takes; the batches on the draw the run makes by default.
  */
 export function CompleteRunDialog({
   order,
@@ -45,7 +47,13 @@ export function CompleteRunDialog({
       })}
       confirmLabel={t("detail.complete", { defaultValue: "Complete run" })}
       cancelLabel={t("create.cancel", { defaultValue: "Cancel" })}
-      confirmDisabled={bomIsEmpty || anyShort || overproduction.blocked}
+      confirmDisabled={
+        bomIsEmpty ||
+        anyShort ||
+        overproduction.blocked ||
+        run.used.invalid ||
+        run.used.blocked
+      }
       errorFallback={t("detail.completeFailed")}
       onConfirm={run.complete}
       onCancel={() => {
@@ -84,10 +92,7 @@ export function CompleteRunDialog({
           <p className="text-xs text-on-muted">
             {order.from_ingredients
               ? t("fromIngredients.completeHint")
-              : t("detail.completeConfirm.actualQtyHint", {
-                  defaultValue:
-                    "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients are consumed as planned regardless of the actual quantity.",
-                })}
+              : t("detail.completeConfirm.actualQtyHint")}
           </p>
           {overproduction.notice}
         </div>
@@ -106,6 +111,7 @@ export function CompleteRunDialog({
           min={run.madeOn || undefined}
           shelfLifeDays={order.shelf_life_days}
         />
+        <UsedIngredientsFields used={run.used} />
         <IngredientBatchPicker choice={run.batches} />
       </div>
     </ConfirmDialog>
