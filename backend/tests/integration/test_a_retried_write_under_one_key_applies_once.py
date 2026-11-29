@@ -8,22 +8,25 @@ request is refused, and a key is forgotten after a day.
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select, update
+import time_machine
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.idempotency import KEPT_FOR
+from app.core.testing import auth_headers_for
 from app.models.idempotency_key import IdempotencyKey
 from app.models.item import Item
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.models.user import User
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _keyed(headers: dict[str, str], key: str) -> dict[str, str]:
@@ -228,18 +231,17 @@ class TestAKeyNamesOneRequest:
         auth_headers: dict[str, str],
         db_session: Session,
         test_storage_location: StorageLocation,
+        test_user: User,
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         item_id = _create(client, auth_headers, test_storage_location).json()['id']
         key = uuid.uuid4().hex
         _consume(client, _keyed(auth_headers, key), item_id)
-        db_session.execute(
-            update(IdempotencyKey)
-            .where(IdempotencyKey.key == key)
-            .values(created_at=datetime.now(UTC) - KEPT_FOR - timedelta(minutes=1))
-        )
-        db_session.commit()
+        frozen_clock.shift(KEPT_FOR + timedelta(minutes=1))
+        # The sign-in of a day ago has expired with the key.
+        signed_in = auth_headers_for(test_user)
 
-        answer = _consume(client, _keyed(auth_headers, key), item_id)
+        answer = _consume(client, _keyed(signed_in, key), item_id)
 
         assert answer.status_code == 200, answer.text
         assert _quantity(db_session, item_id) == Decimal('3')
