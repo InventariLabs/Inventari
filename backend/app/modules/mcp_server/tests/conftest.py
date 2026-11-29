@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy.orm import Session
+from time_machine import Traveller
 
 from app.core.testing import bearer
 from app.models.item import Item
@@ -168,7 +169,12 @@ def shelf_b(
 
 
 @pytest.fixture
-def lot(db_session: Session, mcp_org: Organization, shelf: StorageLocation) -> StockLot:
+def lot(
+    frozen_clock: Traveller,
+    db_session: Session,
+    mcp_org: Organization,
+    shelf: StorageLocation,
+) -> StockLot:
     from app.models.product_template import ProductTemplate
 
     product = ProductTemplate(organization_id=mcp_org.id, name='Olive Oil')

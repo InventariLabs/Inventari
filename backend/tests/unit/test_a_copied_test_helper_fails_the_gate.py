@@ -143,6 +143,7 @@ def test_a_warehouse_helper_sending_a_document_request_is_a_copy(
     )
 
     assert _rules(gate, source, _WAREHOUSE) == ['document-request']
+    assert _rules(gate, source, _ELSEWHERE) == ['document-request']
 
 
 @pytest.mark.parametrize(

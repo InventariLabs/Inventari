@@ -17,6 +17,12 @@ from fastapi.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _receiver_headers(
@@ -73,10 +79,10 @@ def _receipt_against(
     po_line_id: str,
     quantity: str,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    return create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
@@ -89,8 +95,6 @@ def _receipt_against(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(dict[str, Any], resp.json())
 
 
 def _complete_receipt(
@@ -100,10 +104,11 @@ def _complete_receipt(
     *,
     done_quantity: str,
 ) -> Any:
-    return client.patch(
-        f'/api/v1/warehouse/documents/{doc["id"]}/complete',
-        headers=headers,
-        json={
+    return ask_to_complete(
+        client,
+        headers,
+        doc['id'],
+        {
             'lines': [
                 {
                     'line_id': doc['lines'][0]['id'],
@@ -491,16 +496,8 @@ class TestACorrectionReachesTheOrderItCorrects:
             po_line_id=po_line_id,
             quantity=quantity,
         )
-        confirm = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers
-        )
-        assert confirm.status_code == status.HTTP_200_OK, confirm.text
-        complete = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert complete.status_code == status.HTTP_200_OK, complete.text
+        confirm_document(client, headers, doc['id'])
+        complete_document(client, headers, doc['id'])
         return doc
 
     def _run_correction(
@@ -523,15 +520,8 @@ class TestACorrectionReachesTheOrderItCorrects:
         if created.status_code != status.HTTP_201_CREATED:
             return created
         correction_id = created.json()['id']
-        confirm = client.patch(
-            f'/api/v1/warehouse/documents/{correction_id}/confirm', headers=headers
-        )
-        assert confirm.status_code == status.HTTP_200_OK, confirm.text
-        return client.patch(
-            f'/api/v1/warehouse/documents/{correction_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
+        confirm_document(client, headers, correction_id)
+        return ask_to_complete(client, headers, correction_id)
 
     def test_a_positive_correction_raises_the_order_figure(
         self,

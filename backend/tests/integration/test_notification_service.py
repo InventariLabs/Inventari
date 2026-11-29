@@ -878,6 +878,7 @@ class TestExistsUnreadByMetaAsync:
             )
         return n
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_true_for_matching_unread(
         self,
         real_async_db_session: AsyncSession,
@@ -899,6 +900,7 @@ class TestExistsUnreadByMetaAsync:
         )
         assert exists is True
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_false_when_already_read(
         self,
         real_async_db_session: AsyncSession,
@@ -921,6 +923,7 @@ class TestExistsUnreadByMetaAsync:
         )
         assert exists is False
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_false_for_different_reference(
         self,
         real_async_db_session: AsyncSession,
@@ -942,6 +945,7 @@ class TestExistsUnreadByMetaAsync:
         )
         assert exists is False
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_false_when_created_before_since(
         self,
         real_async_db_session: AsyncSession,
@@ -964,6 +968,7 @@ class TestExistsUnreadByMetaAsync:
         )
         assert exists is False
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_false_for_other_organization(
         self,
         real_async_db_session: AsyncSession,

@@ -594,6 +594,7 @@ class TestReserveReplenishment:
             Decimal('10.000'),
         ]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_the_oldest_date_is_drawn_across_batches_and_unnamed_stock(
         self,
         client: TestClient,
@@ -815,6 +816,7 @@ class TestReserveReplenishment:
         assert moved.status_code == status.HTTP_201_CREATED, moved.text
         assert moved.json()['status'] == 'COMPLETED'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_transfer_waiting_for_approval_is_not_offered_twice(
         self,
         client: TestClient,
