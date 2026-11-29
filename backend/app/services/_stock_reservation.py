@@ -199,6 +199,60 @@ async def release_for_document_async(
         )
 
 
+async def release_for_document_line_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    document_id: UUID,
+    document_line_id: UUID,
+    *,
+    keep: Decimal = Decimal('0'),
+) -> Decimal:
+    """Release one document line's hold down to *keep*, newest rows first.
+
+    *keep* is in the product's stock unit, as the rows are. The line's rows
+    beyond it are deleted or reduced, and every other line's and every other
+    document's rows stand. A line holding *keep* or less keeps what it holds:
+    nothing is reserved here. Returns how much was released.
+    """
+    from app.models.stock_reservation import StockReservation
+
+    # The same order as a whole document's release: the anchors first, then
+    # the rows that hold them.
+    await lock_stock_async(db, organization_id, reserved_for_document_id=document_id)
+    rows = list(
+        (
+            await db.execute(
+                select(StockReservation)
+                .where(
+                    StockReservation.organization_id == organization_id,
+                    StockReservation.document_id == document_id,
+                    StockReservation.document_line_id == document_line_id,
+                )
+                .order_by(
+                    StockReservation.created_at.desc(), StockReservation.id.desc()
+                )
+                .with_for_update()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    excess = sum((row.quantity for row in rows), start=Decimal('0')) - keep
+    if excess <= 0:
+        return Decimal('0')
+    remaining = excess
+    for row in rows:
+        if remaining <= 0:
+            break
+        taken = min(row.quantity, remaining)
+        remaining -= taken
+        if taken >= row.quantity:
+            await db.delete(row)
+        else:
+            row.quantity -= taken
+    return excess
+
+
 async def release_unbacked_async(
     db: AsyncSession,
     organization_id: UUID,

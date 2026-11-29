@@ -131,6 +131,20 @@ says what the release does rather than what changed since them.
   the thousands grouping, a day-first order, and for a price (`money=True`) a
   currency code — so a module's own import door reads a sheet the way every
   other door does.
+- Module authors: a module can own the warehouse documents it creates.
+  `warehouse_api.create_and_confirm_document_async(..., module=...)` records
+  the module on the document, and only that module can then change the lines
+  of the confirmed document (`change_document_lines_async`: lowering a line
+  releases what it held, raising it holds more or is refused naming the
+  record, lines can be removed and added) or cancel it
+  (`cancel_document_async`). A document being picked or packed, a picked
+  line, and a document a person or another module created are refused with a
+  sentence the module can show and a `reason` it can branch on, and a refusal
+  changes nothing. Each change and cancellation is in the document's journal
+  with the module and the user. With `register_line_remainder_owner` a module
+  keeps the unshipped rest of its lines on its own order when a document
+  completes short, instead of a backorder; purchase orders use it for the
+  lines that name an order line, with no change in what they do.
 - An instance can publish `/.well-known/security.txt` (RFC 9116). The image
   ships none, because the address belongs to whoever runs the instance: put a
   file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as

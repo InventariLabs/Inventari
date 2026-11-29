@@ -1,0 +1,442 @@
+"""A module changes or cancels a document it created.
+
+A module that keeps an order of its own (a customer order that holds its
+goods through a dispatch) creates the document through ``warehouse_api`` and
+follows the order afterwards: a line raised, lowered, removed or added, the
+order cancelled. Only the module that created the document may do so
+(``Document.created_by_module``), and only where the warehouse has not
+started on what it would change:
+
+- an open scanning session on the document refuses everything;
+- a document with packages refuses everything;
+- a line with anything picked (``done_quantity``) keeps its quantity and its
+  place, and a document with such a line cannot be cancelled.
+
+A refusal is a ``DocumentChangeRefusedError``: its sentence is written for
+the module to show on its own line, ``reason`` is the word it branches on,
+and ``line_id`` names the document line it is about. Each call runs in a
+savepoint, so a refusal leaves the document, its holds and the rest of the
+caller's transaction as they were.
+
+Lowering a line releases the difference of its hold; raising it holds the
+extra on the shelf the line takes from, or refuses naming the record; an
+added line is held as confirmation holds a line. A change is not a
+confirmation: the pre-post checks are not asked again here, and they see
+the document as it then stands when it is posted. Each change and each
+cancellation is journaled with the module and the user.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
+from contextlib import asynccontextmanager
+from decimal import Decimal
+from typing import TYPE_CHECKING, Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.contracts import AuditAction, AuditTargetType
+from app.core.exceptions import ServiceRejectionError
+from app.core.public_api import core_api
+
+from . import document_types as dt
+from ._document_workflow_crud import (
+    _apply_line_tax_rates,
+    _check_document_period_open,
+    _get_doc_for_update,
+    _hold_line_on_shelf,
+    _reserve_lines_async,
+)
+from ._document_workflow_transitions import (
+    CANCELLABLE_STATUSES,
+    WmsSessionActiveError,
+    _check_no_active_wms_sessions,
+    _require_stock_rows_on_lines,
+    cancel_document,
+)
+from ._stock_executor_helpers import lock_document_stock_async
+from .document_line_resolver import build_document_line
+from .document_profile_service import get_or_create_profile
+from .document_validation_service import (
+    validate_lines_data_async,
+    validate_unit_prices_async,
+)
+from .document_value_service import recompute_document_values
+from .models import Document, DocumentLine, DocumentStatus
+from .packing_service import list_packages_async
+
+if TYPE_CHECKING:
+    from .schemas import DocumentLineCreate
+
+_ZERO = Decimal('0')
+
+
+class DocumentChangeRefusedError(ServiceRejectionError):
+    """A module's change or cancellation of a document, refused; nothing changed.
+
+    The message is the sentence for the module's own screen. ``reason`` is
+    what it branches on: ``not_found``, ``not_yours`` (a person or another
+    module created the document), ``status``, ``approval`` (waiting for a
+    decision), ``picking`` (a scanning session is open on it), ``packing``,
+    ``picked`` (the line has goods picked), ``unknown_line``, ``quantity``,
+    ``short`` (the extra could not be held) or ``invalid`` (a rule every
+    document keeps, such as a line naming a product the organization does
+    not have). ``line_id`` names the document line the refusal is about, when
+    it is about one.
+    """
+
+    def __init__(
+        self,
+        key: str,
+        /,
+        *,
+        reason: str,
+        line_id: UUID | None = None,
+        **kwargs: Any,
+    ) -> None:
+        self.reason = reason
+        self.line_id = line_id
+        super().__init__(key, **kwargs)
+
+
+async def change_document_lines_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_id: UUID,
+    module: str,
+    user_id: UUID,
+    *,
+    quantities: Mapping[UUID, Decimal],
+    remove: Iterable[UUID],
+    add: Sequence[DocumentLineCreate],
+) -> Document:
+    """Change the lines of a confirmed document *module* created.
+
+    *quantities* sets a line's quantity, in the line's own unit; *remove*
+    takes lines off; *add* appends lines, as ``DocumentLineCreate``. The
+    document must be confirmed: a document waiting for approval, a draft, a
+    completed or a cancelled one is refused.
+    """
+    removed_ids = set(remove)
+    async with _savepoint(db):
+        doc = await _owned_document_async(db, org_id, doc_id, module)
+        if doc.status == DocumentStatus.PENDING_APPROVAL.value:
+            raise DocumentChangeRefusedError(
+                'document_change_awaiting_approval',
+                reason='approval',
+                number=doc.number,
+            )
+        if doc.status != DocumentStatus.CONFIRMED.value:
+            raise DocumentChangeRefusedError(
+                'document_change_not_confirmed', reason='status', number=doc.number
+            )
+        await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
+        touched = _touched_lines(doc, [*quantities, *removed_ids])
+        _refuse_picked(doc, touched)
+        _refuse_non_positive(doc, quantities)
+        await validate_lines_data_async(db, org_id, list(add), doc.type)
+        await validate_unit_prices_async(db, org_id, list(add), doc.type)
+
+        journal = await _apply_async(db, org_id, doc, quantities, removed_ids, add)
+        if not journal:
+            return doc
+
+        recompute_document_values(doc)
+        await core_api.audit_log.log_action_async(
+            db,
+            organization_id=org_id,
+            user_id=user_id,
+            action=AuditAction.UPDATE,
+            target_type=AuditTargetType.DOCUMENT,
+            target_id=doc.id,
+            snapshot={
+                'number': doc.number,
+                'type': doc.type,
+                'module': module,
+                'lines': journal,
+            },
+            reason='document_lines_changed',
+        )
+        await db.flush()
+    await db.refresh(doc, attribute_names=['lines'])
+    return doc
+
+
+async def cancel_document_async(
+    db: AsyncSession, org_id: UUID, doc_id: UUID, module: str, user_id: UUID
+) -> Document:
+    """Cancel a document *module* created that is not completed, releasing its hold."""
+    async with _savepoint(db):
+        doc = await _owned_document_async(db, org_id, doc_id, module)
+        if doc.status not in CANCELLABLE_STATUSES:
+            raise DocumentChangeRefusedError(
+                'document_cancel_invalid_status', reason='status'
+            )
+        await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
+        _refuse_picked(doc, list(doc.lines))
+        return await cancel_document(db, org_id, doc_id, user_id, module=module)
+
+
+@asynccontextmanager
+async def _savepoint(db: AsyncSession) -> AsyncIterator[None]:
+    """Run the call in a savepoint; any refusal inside is the module's.
+
+    A rule every document keeps refuses the call the same way as the rules
+    of this door, so the module catches one exception and finds the
+    document as it was.
+    """
+    try:
+        async with db.begin_nested():
+            yield
+    except DocumentChangeRefusedError:
+        raise
+    except ServiceRejectionError as exc:
+        raise DocumentChangeRefusedError(
+            exc.key, reason='invalid', plural=exc.plural, **exc.kwargs
+        ) from exc
+
+
+async def _owned_document_async(
+    db: AsyncSession, org_id: UUID, doc_id: UUID, module: str
+) -> Document:
+    """The document under its row lock, refused unless *module* created it."""
+    try:
+        doc = await _get_doc_for_update(db, org_id, doc_id)
+    except ServiceRejectionError as exc:
+        raise DocumentChangeRefusedError(exc.key, reason='not_found') from exc
+    if doc.created_by_module != module:
+        raise DocumentChangeRefusedError(
+            'document_change_not_created_by_module',
+            reason='not_yours',
+            number=doc.number,
+            module=module,
+        )
+    await _check_document_period_open(db, org_id, doc)
+    return doc
+
+
+async def _refuse_while_in_the_warehouse_async(
+    db: AsyncSession, org_id: UUID, doc: Document, user_id: UUID
+) -> None:
+    """Refuse a document being scanned or packed: the warehouse has it in hand."""
+    try:
+        await _check_no_active_wms_sessions(db, org_id, doc.id, user_id)
+    except WmsSessionActiveError as exc:
+        raise DocumentChangeRefusedError(
+            'document_change_in_session', reason='picking', number=doc.number
+        ) from exc
+    if await list_packages_async(db, org_id, doc.id):
+        raise DocumentChangeRefusedError(
+            'document_change_packed', reason='packing', number=doc.number
+        )
+
+
+def _touched_lines(doc: Document, line_ids: Iterable[UUID]) -> list[DocumentLine]:
+    by_id = {line.id: line for line in doc.lines}
+    wanted = set(line_ids)
+    unknown = wanted - by_id.keys()
+    if unknown:
+        raise DocumentChangeRefusedError(
+            'document_change_unknown_line',
+            reason='unknown_line',
+            line_id=next(iter(unknown)),
+            number=doc.number,
+        )
+    return sorted((by_id[i] for i in wanted), key=lambda line: line.line_number)
+
+
+def _refuse_picked(doc: Document, lines: Sequence[DocumentLine]) -> None:
+    for line in sorted(lines, key=lambda line: line.line_number):
+        if (line.done_quantity or _ZERO) > 0:
+            raise DocumentChangeRefusedError(
+                'document_change_line_picked',
+                reason='picked',
+                line_id=line.id,
+                number=doc.number,
+                line=line.line_number,
+                name=line.name or '',
+            )
+
+
+def _refuse_non_positive(doc: Document, quantities: Mapping[UUID, Decimal]) -> None:
+    by_id = {line.id: line for line in doc.lines}
+    wrong = sorted(by_id[i].line_number for i, q in quantities.items() if q <= 0)
+    if wrong:
+        raise DocumentChangeRefusedError(
+            'document_lines_quantity_not_positive',
+            reason='quantity',
+            line_id=next(i for i, q in quantities.items() if q <= 0),
+            lines=', '.join(str(n) for n in wrong),
+        )
+
+
+async def _apply_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc: Document,
+    quantities: Mapping[UUID, Decimal],
+    removed_ids: set[UUID],
+    add: Sequence[DocumentLineCreate],
+) -> list[dict[str, str | None]]:
+    """Write the change and move the holds with it; the journal's lines."""
+    holds = dt.needs_quant_reservation(doc.type) and not doc.stock_already_applied
+    by_id = {line.id: line for line in doc.lines}
+    added = await _append_lines_async(db, org_id, doc, add)
+    _require_stock_rows_on_lines(doc)
+    if holds:
+        # Every product the document names, the added lines' too, before the
+        # first hold moves: the order every confirmation and release keeps.
+        await lock_document_stock_async(db, doc)
+
+    journal: list[dict[str, str | None]] = []
+    for line_id in sorted(removed_ids, key=lambda i: by_id[i].line_number):
+        line = by_id[line_id]
+        if holds:
+            await core_api.stock.release_for_document_line_async(
+                db, org_id, doc.id, line.id
+            )
+        journal.append({'name': line.name, 'quantity': '0'})
+        doc.lines.remove(line)
+
+    raised: list[tuple[DocumentLine, Decimal]] = []
+    for line_id, quantity in quantities.items():
+        if line_id in removed_ids:
+            continue
+        line = by_id[line_id]
+        before = line.expected_quantity
+        if quantity == before:
+            continue
+        line.quantity = line.expected_quantity = quantity
+        journal.append({'name': line.name, 'quantity': str(quantity)})
+        if not holds:
+            continue
+        if quantity < before:
+            await core_api.stock.release_for_document_line_async(
+                db,
+                org_id,
+                doc.id,
+                line.id,
+                keep=await _in_stock_unit_async(db, doc, line, quantity),
+            )
+        else:
+            raised.append((line, quantity - before))
+
+    for line, extra in raised:
+        await _hold_more_async(db, doc, line, extra)
+    for line in added:
+        journal.append({'name': line.name, 'quantity': str(line.expected_quantity)})
+        if holds:
+            await _held_or_refused_async(
+                db, doc, line, _reserve_lines_async(db, doc, [line])
+            )
+
+    for number, line in enumerate(
+        sorted(doc.lines, key=lambda line: line.line_number), 1
+    ):
+        line.line_number = number
+    return journal
+
+
+async def _append_lines_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc: Document,
+    add: Sequence[DocumentLineCreate],
+) -> list[DocumentLine]:
+    if not add:
+        return []
+    start = max((line.line_number for line in doc.lines), default=0)
+    added = [
+        await build_document_line(
+            line_data,
+            start + offset,
+            document_id=doc.id,
+            currency=doc.currency,
+            db=db,
+            org_id=org_id,
+            document_type=doc.type,
+        )
+        for offset, line_data in enumerate(add, 1)
+    ]
+    doc.lines.extend(added)
+    await _apply_line_tax_rates(
+        db, org_id, await get_or_create_profile(db, org_id), added
+    )
+    # The holds name the lines they are for, so the lines exist first.
+    await db.flush()
+    return added
+
+
+async def _in_stock_unit_async(
+    db: AsyncSession, doc: Document, line: DocumentLine, quantity: Decimal
+) -> Decimal:
+    template_id = await _template_of_async(db, doc, line)
+    if template_id is None:
+        return quantity
+    return await core_api.uoms.to_stock_uom_async(
+        db, doc.organization_id, template_id, quantity, line.uom_id
+    )
+
+
+async def _template_of_async(
+    db: AsyncSession, doc: Document, line: DocumentLine
+) -> UUID | None:
+    if line.product_template_id is not None:
+        return line.product_template_id
+    if line.item_id is None:
+        return None
+    item = await core_api.items.get_async(db, doc.organization_id, line.item_id)
+    return item.template_id if item is not None else None
+
+
+async def _hold_more_async(
+    db: AsyncSession, doc: Document, line: DocumentLine, extra: Decimal
+) -> None:
+    """Hold *extra* (the line's unit) more for a raised line, where the line takes from."""
+    template_id = await _template_of_async(db, doc, line)
+    if template_id is None:
+        return
+    item = (
+        await core_api.items.get_async(db, doc.organization_id, line.item_id)
+        if line.item_id
+        else None
+    )
+    await _held_or_refused_async(
+        db,
+        doc,
+        line,
+        _hold_line_on_shelf(
+            db,
+            doc,
+            line,
+            item,
+            template_id=template_id,
+            needed=await _in_stock_unit_async(db, doc, line, extra),
+            receipt_hold_left={},
+        ),
+    )
+
+
+async def _held_or_refused_async(
+    db: AsyncSession, doc: Document, line: DocumentLine, holding: Any
+) -> None:
+    """Await *holding*; a stock refusal becomes the module's, naming the record."""
+    try:
+        await holding
+    except DocumentChangeRefusedError:
+        raise
+    except ServiceRejectionError as exc:
+        item = (
+            await core_api.items.get_async(db, doc.organization_id, line.item_id)
+            if line.item_id
+            else None
+        )
+        raise DocumentChangeRefusedError(
+            'document_change_cannot_hold',
+            reason='short',
+            line_id=line.id,
+            number=doc.number,
+            name=(item.name if item is not None else None) or line.name or '',
+            detail=str(exc),
+        ) from exc

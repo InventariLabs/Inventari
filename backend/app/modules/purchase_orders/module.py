@@ -74,6 +74,24 @@ def _register_over_order_check() -> None:
 _register_over_order_check()
 
 
+def _register_line_remainder_owner() -> None:
+    """Keep what a receipt did not bring on the order, not on a backorder.
+
+    A receipt line that names an order line is received against that order,
+    and the order still owes whatever did not arrive: it offers the rest for
+    the next receipt itself. Registered at import, like the other
+    cross-module providers.
+    """
+    from app.modules.warehouse.warehouse_api import warehouse_api
+
+    warehouse_api.register_line_remainder_owner(
+        'purchase_orders', lambda line: line.source_po_line_id is not None
+    )
+
+
+_register_line_remainder_owner()
+
+
 def _register_approval_decision_listener() -> None:
     """Follow requests the approvals engine releases about our orders.
 

@@ -730,6 +730,7 @@
         "document_execution": "Belegausführung",
         "document_completed": "Beleg abgeschlossen",
         "document_cancelled": "Beleg storniert",
+        "document_lines_changed": "Positionen von einem Modul geändert",
         "recipe_picking": "Kochen — Zutaten entnommen",
         "recipe_picking_undo": "Kochen — Zutat zurückgelegt",
         "recipe_picking_cancelled": "Kochen abgebrochen — Bestand zurückgebucht",

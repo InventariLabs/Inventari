@@ -536,6 +536,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `quantities_by_shelf_async` | `(db: AsyncSession, organization_id: UUID, storage_location_ids: list[UUID] \| None=None) -> dict[UUID, dict[UUID, Decimal]]` | READ | Shelf -> product -> quantity, batches and owners summed together. |
 | `quarantine_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, reason: str \| None=None, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Set a lot's status to QUARANTINED — blocks consumption/reservation. |
 | `release_for_document_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> None` | WRITE | Release all reservations for a specific document. |
+| `release_for_document_line_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID, document_line_id: UUID, *, keep: Decimal=Decimal('0')) -> Decimal` | WRITE | Release one document line's hold down to *keep*, newest rows first. |
 | `release_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Release a quarantined/held lot back to ACTIVE status. |
 | `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock cannot cover. |
 | `reserve_for_document_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, needed_qty: Decimal, removal_strategy: str \| None=None, *, document_id: UUID, document_line_id: UUID \| None=None, lot_id: UUID \| None=None, require_active_lot: bool=True) -> ReservationResultDTO` | WRITE | Atomically reserve stock for one document, under the groups' anchors. |
@@ -600,9 +601,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 317
+- **Total methods:** 318
 - **Namespaces:** 33
-- **Documented methods:** 317 (100%)
+- **Documented methods:** 318 (100%)
 - **READ methods:** 222 (70%)
-- **WRITE methods:** 95 (30%)
+- **WRITE methods:** 96 (30%)
 
