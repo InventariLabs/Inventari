@@ -53,6 +53,14 @@
   "itemPurged": "Produkt endgültig gelöscht",
   "noArchivedItems": "Keine archivierten Produkte",
   "noArchivedItemsDesc": "Gelöschte Produkte erscheinen hier. Sie können sie wiederherstellen oder endgültig entfernen.",
+  "swipeExit": {
+    "title": "Verbraucht oder weggeworfen?",
+    "used": "Verbraucht",
+    "thrown": "Weggeworfen",
+    "usedPending": "„{{name}}“ wird als verbraucht gebucht",
+    "thrownPending": "„{{name}}“ wird als weggeworfen gebucht",
+    "hint": "Verbraucht / weggeworfen"
+  },
   "deletionReasons": {
     "EXPIRED": "Abgelaufen",
     "DAMAGED": "Beschädigt",
@@ -278,7 +286,6 @@
   "selectStorage": "Lagerort auswählen …",
   "messages": {
     "itemDeleted": "Produkt gelöscht",
-    "deletePending": "„{{name}}“ wird gelöscht",
     "addedToShoppingList": "Zur Einkaufsliste hinzugefügt!",
     "addToShoppingListFailed": "Hinzufügen zur Einkaufsliste fehlgeschlagen",
     "updateSuccess": "Erfolgreich aktualisiert",

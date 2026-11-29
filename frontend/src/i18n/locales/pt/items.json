@@ -53,6 +53,14 @@
   "itemPurged": "Produto excluído permanentemente",
   "noArchivedItems": "Nenhum produto arquivado",
   "noArchivedItemsDesc": "Os produtos que você excluir aparecerão aqui. Você pode restaurá-los ou removê-los permanentemente.",
+  "swipeExit": {
+    "title": "Consumido ou jogado fora?",
+    "used": "Consumido",
+    "thrown": "Jogado fora",
+    "usedPending": "{{name}} será registrado como consumido",
+    "thrownPending": "{{name}} será registrado como jogado fora",
+    "hint": "Consumido / jogado fora"
+  },
   "deletionReasons": {
     "EXPIRED": "Vencido",
     "DAMAGED": "Danificado",
@@ -279,7 +287,6 @@
   "selectStorage": "Selecione o local…",
   "messages": {
     "itemDeleted": "Produto excluído",
-    "deletePending": "{{name}} será excluído",
     "addedToShoppingList": "Adicionado à lista de compras!",
     "addToShoppingListFailed": "Não foi possível adicionar à lista de compras",
     "updateSuccess": "Atualizado com sucesso",

@@ -42,6 +42,7 @@ from ._common import (
     org_window_start_async,
     rounded,
 )
+from .outflows import layer_left_as, left_as
 
 
 def _empty_summary() -> CostSummaryDTO:
@@ -189,7 +190,7 @@ async def _compute_wasted_by_product_async(
         .outerjoin(Category, Item.category_id == Category.id)
         .where(
             ItemHistory.organization_id == organization_id,
-            ItemHistory.action.in_(DISPOSAL_ACTIONS),
+            left_as(DISPOSAL_ACTIONS),
             ItemHistory.created_at >= date_from,
             in_ids(Item.storage_location_id, storage_ids),
             general_rows(hidden_tags),
@@ -371,7 +372,7 @@ async def _compute_monthly_trend_async(
         .where(
             *in_window,
             StockValuationLayer.direction == 'OUT',
-            StockValuationLayer.reason.in_(DISPOSAL_ACTIONS),
+            layer_left_as(organization_id, DISPOSAL_ACTIONS),
         )
         .group_by(month_label)
     )

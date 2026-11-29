@@ -5007,6 +5007,30 @@
               "required": true
             }
           ]
+        },
+        "list_often_used_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "days",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "min_uses",
+              "required": false
+            }
+          ]
         }
       }
     },

@@ -437,6 +437,10 @@ alert** and a **Sublocation**.
   a phone the card keeps **Remove 1 unit** and puts the rest in its **⋮** menu.
   Pressing the quantity opens **Set stock alert**, for the minimum below which
   the product counts as running low. Clicking a row opens its quick actions.
+- On a phone, swipe a card to the right to remove an amount. Swipe it to the
+  left to take all of it off stock: answer **Consumed** or **Thrown away**, and
+  after five seconds, unless you press **Undo**, that is booked. A record that
+  holds nothing has nothing to swipe off.
 - Tick several rows to **Bulk Edit** their location, category, price, brand or
   expiry date, to delete them, or to **Print labels** with their barcodes
   (chapter 5).
@@ -469,8 +473,14 @@ The actions at the bottom:
 The **Remove from stock** dialog (the row's **Remove 1 unit**) asks how much
 and why:
 
-- **Used** and **Other** count as consumed.
+- **Consumed** and **Other** count as consumed.
 - **Disposed**, **Damaged** and **Expired** are booked as disposals: the reports count them as waste, not as use.
+
+**Delete** asks why too, and the reports count the answer: **Consumed** as use,
+**Expired** and **Damaged** as waste, and **Lost**, **No longer in use**,
+**Test / erroneous data** and **Other** as neither. Deletions made earlier count
+by the reason they were given; a record you restore stops counting. Stock takes
+and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
 Inventari keeps for itself (chapter 2). **Show used up** brings such records
@@ -855,6 +865,9 @@ Home* list.
 — several at once, with the shelf counted once against what they need
 together.
 
+- The suggestions of what to buy include what you use up often: a product used
+  at least three times in the last 30 days that nothing holds any more. All the
+  records of a product count together, and what you threw away does not count.
 - Ticking an item marks it **purchased** — it does **not** put anything into
   stock. Bring the shopping in as products (chapter 3) or through a receipt
   (chapter 10).
@@ -2218,6 +2231,10 @@ the address answers on in **MCP Server settings**.
 - **Analytics** — stock age and rotation, alerts (forgotten products, missing
   staples, things expiring or expired, low stock, price spikes), a spending
   forecast and purchase patterns.
+- **Waste** — what was thrown away over the last 7, 30, 90 or 365 days, per
+  product: the quantity, the weight or volume where the unit or the product's
+  unit weight says it, and the value where the goods have a price. Without
+  prices you still see the quantities.
 - **Reconciliation** — a check that your stock agrees with its history: the
   shelf against the movement journal, and the cost history against the shelf.
   It runs by itself every six hours and tells administrators when the picture

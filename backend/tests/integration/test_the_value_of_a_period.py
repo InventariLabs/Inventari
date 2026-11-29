@@ -31,6 +31,7 @@ from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
 from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.item import Item
+from app.models.item_history import ItemHistory
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
@@ -40,7 +41,7 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentLine
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
-from app.services.items import consume_item, discard_item
+from app.services.items import consume_item, delete_item, discard_item
 from tests.integration._shelf import put_on_shelf
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -243,6 +244,43 @@ class TestThePeriodStatement:
         # It is not hidden among the issues nobody can tell apart.
         assert Decimal(body['other_issues']) == Decimal('0.00')
         assert Decimal(body['used']) == Decimal('-8.00')
+
+    async def test_a_deleted_record_is_told_apart_by_its_reason(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        db = real_async_db_session
+        await delete_item(
+            db,
+            books.sugar_record,
+            UserContextDTO(id=books.user.id, organization_id=books.org.id),
+            reason='EXPIRED',
+        )
+        # Both rows the deletion wrote move inside the period.
+        layer = await db.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.item_id == books.sugar_record.id,
+                StockValuationLayer.direction == 'OUT',
+                StockValuationLayer.reason.is_(None),
+            )
+        )
+        deletion = await db.scalar(
+            select(ItemHistory).where(
+                ItemHistory.item_id == books.sugar_record.id,
+                ItemHistory.action == 'DELETED',
+            )
+        )
+        assert layer is not None and deletion is not None
+        layer.created_at = deletion.created_at = _days_ago(_INSIDE)
+        await db.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # Two flour damaged, and the four sugar left on the record.
+        assert Decimal(body['disposed']) == Decimal('-20.00')
+        assert Decimal(body['other_issues']) == Decimal('0.00')
 
     async def test_it_says_what_opened_moved_and_closed(
         self, real_async_client: AsyncClient, books: _Books

@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   CheckCircle,
   MapPin,
-  Trash2,
-  Undo2,
+  PackageMinus,
   Barcode,
   Hash,
   MoreVertical,
@@ -20,7 +19,6 @@ import Button from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
-import { toast } from "sonner";
 
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
@@ -30,6 +28,7 @@ import {
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
 import { partialPackageSentence } from "@/utils/partialPackage";
+import { useSwipeExit, type SwipeExit } from "./useSwipeExit";
 
 /** Once per app session the first card peeks sideways — see the effect below. */
 let swipeHintShown = false;
@@ -40,7 +39,7 @@ interface ItemMobileCardProps {
   categories?: CategoryDTO[];
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
-  /** Whether to offer consuming and the swipe-to-delete affordance. */
+  /** Whether to offer consuming and the swipe gestures. */
   canWrite?: boolean;
   onSetThreshold: (item: Item) => void;
   /** Opens the per-item actions sheet (owned by the list, like every modal). */
@@ -51,78 +50,11 @@ interface ItemMobileCardProps {
   /** List-driven selection mode: checkbox replaces the quantity badge, the
       row tap toggles selection, swipe and quick actions stand down. */
   selectionMode?: boolean;
-  /** Deletes for real once the Undo window closes — that window is the
- confirmation, so this path asks nothing further. */
-  onSwipeDelete?: (itemId: string) => void;
+  /** Books the whole record as used up or thrown away, as answered on a left
+      swipe, once the Undo window closes. */
+  onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
   swipeHint?: boolean;
-}
-
-/**
- * Promise a deletion, then keep the promise unless it is taken back.
- *
- * The undo window stands in for a confirmation dialog: the toast says the
- * deletion is pending and the deletion then happens, and no dialog asks again
- * once the reader has moved on.
- *
- * Outside the component because the card sits at the complexity ceiling and
- * this is a self-contained promise about a name and a callback.
- */
-function scheduleUndoableDelete(
-  name: string,
-  onConfirmed: () => void,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): () => void {
-  let undone = false;
-  let timerId: number | null = null;
-  const toastId = toast.success(
-    () => (
-      <div className="flex items-center justify-between gap-4 w-full">
-        <span className="font-medium text-sm">
-          {t("items:messages.deletePending", { name })}
-        </span>
-        <Button
-          onClick={() => {
-            undone = true;
-            toast.dismiss(toastId);
-          }}
-          variant="ghost"
-          size="sm"
-          className="font-semibold text-sm text-white bg-surface-card/10 hover:bg-surface-card/20"
-        >
-          <Undo2 size={14} />
-          {t("common:actions.undo")}
-        </Button>
-      </div>
-    ),
-    {
-      duration: 5000,
-      style: {
-        background: "#1F2937",
-        color: "#fff",
-        padding: "12px 16px",
-        borderRadius: "12px",
-        minWidth: "320px",
-      },
-    },
-  );
-
-  timerId = window.setTimeout(() => {
-    timerId = null;
-    if (!undone) onConfirmed();
-  }, 5000);
-
-  // The card owns this promise: the id travels back to whoever scheduled it,
-  // so an unmount inside the window takes the timer (and the toast that
-  // promises a deletion) back instead of firing the delete for an audience
-  // that has already left.
-  return () => {
-    if (timerId !== null) {
-      clearTimeout(timerId);
-      timerId = null;
-    }
-    toast.dismiss(toastId);
-  };
 }
 
 /**
@@ -292,7 +224,7 @@ export default memo(function ItemMobileCard({
   isSelected,
   onToggleSelect,
   selectionMode = false,
-  onSwipeDelete,
+  onSwipeExit,
   swipeHint = false,
   canWrite = true,
 }: ItemMobileCardProps) {
@@ -309,17 +241,7 @@ export default memo(function ItemMobileCard({
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
-  // The undoable delete this card scheduled: unmount takes it back, because
-  // a deletion nobody can undo anymore must not fire for an audience that
-  // has already left.
-  const pendingDeleteCancelRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = null;
-    };
-  }, []);
+  const swipeExit = useSwipeExit(item, onSwipeExit);
 
   // Swipe affordance: gestures are shortcuts for the experienced,
   // never the only path — but a gesture nobody discovers is as good as none.
@@ -348,8 +270,8 @@ export default memo(function ItemMobileCard({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     // Swipe is the selection mode's enemy: while checkboxes are up, a drag
-    // must scroll, never consume or delete. Nor does a reader's drag do
-    // either — both ends of the gesture are writes.
+    // must scroll, never take stock off. Nor does a reader's drag — both ends
+    // of the gesture are writes.
     if (locked) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
@@ -375,22 +297,11 @@ export default memo(function ItemMobileCard({
       setSwipeX(0);
       setIsSwiping(false);
       onConsume(item.id);
-    } else if (swipeX < -threshold && onSwipeDelete) {
-      // Swipe left -> delete, with the Undo window standing in for the
-      // confirmation dialog. The toast promises a deletion that is
-      // still pending, and the deletion then happens.
+    } else if (swipeX < -threshold && swipeExit.ask) {
+      // Swipe left -> ask whether it was used up or thrown away.
       setSwipeX(0);
       setIsSwiping(false);
-
-      // A second swipe inside the window takes the first promise back before
-      // it is overwritten — a cancel nobody holds is a timer nobody owns,
-      // which is exactly the failure the gate on this file exists for.
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = scheduleUndoableDelete(
-        item.name,
-        () => onSwipeDelete(item.id),
-        t,
-      );
+      swipeExit.ask();
     } else {
       // Threshold not reached, return to initial position.
       setSwipeX(0);
@@ -435,7 +346,7 @@ export default memo(function ItemMobileCard({
     swipeX > 0
       ? `rgba(16, 185, 129, ${swipeProgress * 0.2})` // green for consume
       : swipeX < 0
-        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for delete
+        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for taking it off
         : "transparent";
 
   const hasThreshold = item.min_quantity != null;
@@ -451,76 +362,77 @@ export default memo(function ItemMobileCard({
   const badge = badgeQuantity(t, item, partial);
 
   return (
-    <div
-      ref={cardRef}
-      data-testid="item-row"
-      className="relative overflow-hidden rounded-xl"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-    >
-      {/* Background actions */}
-      <div className="absolute inset-0 flex items-center justify-between px-6">
-        <div
-          className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
-        >
-          <CheckCircle size={24} className="text-accent-600" />
-          <span className="font-semibold text-accent-600">
-            {t("items:actions.consume")}
-          </span>
-        </div>
-        <div
-          className={`flex items-center gap-2 transition-opacity ${swipeX < -50 ? "opacity-100" : "opacity-0"}`}
-        >
-          <span className="font-semibold text-red-600">
-            {t("common:actions.delete")}
-          </span>
-          <Trash2 size={24} className="text-red-600" />
-        </div>
-      </div>
-
-      {/* Main card */}
-      <Card
-        hoverable
-        className={`p-3 flex items-center gap-3 transition-all ${
-          isSelected
-            ? "bg-primary-50 border-primary-200"
-            : "bg-surface-card border-border"
-        }`}
-        style={{
-          transform: `translateX(${swipeX}px)`,
-          transition: isSwiping
-            ? "none"
-            : `transform ${hinting ? "0.2s" : "0.3s"} ease-out`,
-          backgroundColor: isSwiping ? backgroundColor : undefined,
-        }}
+    <>
+      <div
+        ref={cardRef}
+        data-testid="item-row"
+        className="relative overflow-hidden rounded-xl"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
-        {/* Left column: the selection checkbox in selection mode, the
+        {/* Background actions */}
+        <div className="absolute inset-0 flex items-center justify-between px-6">
+          <div
+            className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
+          >
+            <CheckCircle size={24} className="text-accent-600" />
+            <span className="font-semibold text-accent-600">
+              {t("items:actions.consume")}
+            </span>
+          </div>
+          <div
+            className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
+          >
+            <span className="font-semibold text-red-600">
+              {t("items:swipeExit.hint")}
+            </span>
+            <PackageMinus size={24} className="text-red-600" />
+          </div>
+        </div>
+
+        {/* Main card */}
+        <Card
+          hoverable
+          className={`p-3 flex items-center gap-3 transition-all ${
+            isSelected
+              ? "bg-primary-50 border-primary-200"
+              : "bg-surface-card border-border"
+          }`}
+          style={{
+            transform: `translateX(${swipeX}px)`,
+            transition: isSwiping
+              ? "none"
+              : `transform ${hinting ? "0.2s" : "0.3s"} ease-out`,
+            backgroundColor: isSwiping ? backgroundColor : undefined,
+          }}
+        >
+          {/* Left column: the selection checkbox in selection mode, the
             quantity badge otherwise — the control costs 0px at rest, which
             matters on a 390px card. */}
-        {selectionMode ? (
-          <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
-            <Checkbox
-              touchTarget
-              checked={isSelected}
-              onChange={() => onToggleSelect(item.id)}
-              aria-label={t("items:actions.select", {
-                defaultValue: "Select {{name}}",
-                name: item.name,
-              })}
+          {selectionMode ? (
+            <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
+              <Checkbox
+                touchTarget
+                checked={isSelected}
+                onChange={() => onToggleSelect(item.id)}
+                aria-label={t("items:actions.select", {
+                  defaultValue: "Select {{name}}",
+                  name: item.name,
+                })}
+              />
+            </div>
+          ) : (
+            /* Product Image or Quantity */
+            <QuantityBadge
+              item={item}
+              badge={badge}
+              canWrite={canWrite}
+              onSetThreshold={onSetThreshold}
             />
-          </div>
-        ) : (
-          /* Product Image or Quantity */
-          <QuantityBadge
-            item={item}
-            badge={badge}
-            canWrite={canWrite}
-            onSetThreshold={onSetThreshold}
-          />
-        )}
+          )}
 
-        {/* Main Info — the row's primary target is a real button, so the
+          {/* Main Info — the row's primary target is a real button, so the
             product is reachable by keyboard. Its accessible name is computed
             from the content — name, location, expiry, "Low" — because a fixed
             aria-label would silence every metadata line the eye can see.
@@ -528,83 +440,84 @@ export default memo(function ItemMobileCard({
             own column to the left.
             Left at 228x38 below `md` on purpose: a row is aimed at, a control
             is hit — see UI_GUIDELINES §14.1b before padding it to 44. */}
-        {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-        <button
-          type="button"
-          // The focus ring is the app's, not Chrome's default outline — the
-          // same token set `<Button>` uses.
-          className="flex-1 min-w-0 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          onClick={() =>
-            // Two interaction models must never share one target: while the
-            // list is in selection mode the row tap selects, it never opens.
-            selectionMode ? onToggleSelect(item.id) : onItemClick(item)
-          }
-        >
-          <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
-            {item.name}
-          </h3>
+          {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
+          <button
+            type="button"
+            // The focus ring is the app's, not Chrome's default outline — the
+            // same token set `<Button>` uses.
+            className="flex-1 min-w-0 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            onClick={() =>
+              // Two interaction models must never share one target: while the
+              // list is in selection mode the row tap selects, it never opens.
+              selectionMode ? onToggleSelect(item.id) : onItemClick(item)
+            }
+          >
+            <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
+              {item.name}
+            </h3>
 
-          <ItemIdentifiers item={item} t={t} />
+            <ItemIdentifiers item={item} t={t} />
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-              <MapPin size={10} className="text-on-muted" />
-              <span
-                className="truncate max-w-[140px]"
-                title={getStorageName(item.location_id, item.shelf_location)}
-              >
-                {getStorageName(item.location_id, item.shelf_location)}
-              </span>
-            </div>
-
-            {partial && (
-              <span className="text-xs font-medium text-on-secondary">
-                {partialPackageSentence(t, partial)}
-              </span>
-            )}
-
-            {getCategoryName(item.category_id) && (
-              <div className="flex items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
-                <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
-                <span>{getCategoryName(item.category_id)}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+                <MapPin size={10} className="text-on-muted" />
+                <span
+                  className="truncate max-w-[140px]"
+                  title={getStorageName(item.location_id, item.shelf_location)}
+                >
+                  {getStorageName(item.location_id, item.shelf_location)}
+                </span>
               </div>
-            )}
 
-            <ExpiryChip item={item} compact />
+              {partial && (
+                <span className="text-xs font-medium text-on-secondary">
+                  {partialPackageSentence(t, partial)}
+                </span>
+              )}
 
-            {/* Low stock speaks in a word, not in a 4px shade of amber
+              {getCategoryName(item.category_id) && (
+                <div className="flex items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
+                  <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
+                  <span>{getCategoryName(item.category_id)}</span>
+                </div>
+              )}
+
+              <ExpiryChip item={item} compact />
+
+              {/* Low stock speaks in a word, not in a 4px shade of amber
 . "Has a threshold but is fine" carries no signal at
                 all — that is a product setting, not list information. */}
-            {isLow && (
-              <Badge variant="warning" className="gap-1 px-1.5 py-0">
-                <TrendingDown size={10} />
-                <span>{t("items:stock.lowStock")}</span>
-              </Badge>
-            )}
-          </div>
-        </button>
+              {isLow && (
+                <Badge variant="warning" className="gap-1 px-1.5 py-0">
+                  <TrendingDown size={10} />
+                  <span>{t("items:stock.lowStock")}</span>
+                </Badge>
+              )}
+            </div>
+          </button>
 
-        {/* Quick Action Buttons — stood down in selection mode, so the two
+          {/* Quick Action Buttons — stood down in selection mode, so the two
             interaction models never share the card, and for a reader, since
             every action in the sheet writes; the card itself opens the
             product page for everyone. */}
-        {!selectionMode && canWrite && (
-          <ItemCardQuickActions
-            item={item}
-            consumingId={consumingId}
-            onConsume={onConsume}
-            onOpenActions={onOpenActions}
-          />
-        )}
-      </Card>
-    </div>
+          {!selectionMode && canWrite && (
+            <ItemCardQuickActions
+              item={item}
+              consumingId={consumingId}
+              onConsume={onConsume}
+              onOpenActions={onOpenActions}
+            />
+          )}
+        </Card>
+      </div>
+      {swipeExit.question}
+    </>
   );
 });
 
 /**
  * The card's two quick actions, in their own component so the card stays
- * inside its frozen length — the same reason `scheduleUndoableDelete` lives
- * outside it. Each icon's words are one variable shared by its accessible
+ * inside its frozen length. Each icon's words are one variable shared by its accessible
  * name and its tooltip, so the two cannot drift.
  */
 function ItemCardQuickActions({

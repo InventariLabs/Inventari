@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Statistics has a **Waste** tab: what was thrown away over the last 7, 30,
+  90 or 365 days, per product, with the quantity, the weight or volume where it
+  is known and the value where the goods have a price. A household that records
+  no prices sees the quantities. `GET /stats/consumption` carries the same
+  report as `waste`.
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a
@@ -228,6 +233,17 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 ### Changed
 
+- Swiping a product card to the left no longer deletes the record. It asks
+  **Consumed** or **Thrown away** and, after the same five seconds of **Undo**,
+  books the record's whole quantity that way. It needs the permission to change
+  products rather than to delete them.
+- Deleting a record with the reason **Consumed** now counts as use in the
+  statistics, and **Expired** or **Damaged** as waste, in the cost analysis, the
+  rotation report and the statement of the stock's value too. Deletions already
+  made count by their reason, so past figures can rise; restored records are
+  left out.
+- The "used often" shopping suggestion counts uses per product, across all its
+  records, and no longer counts what was thrown away.
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
   namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
@@ -301,6 +317,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The whole of an opened package can be removed from stock: taking all a
+  record holds is no longer refused for being a fraction of a piece.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

@@ -52971,6 +52971,9 @@
             },
             "type": "array",
             "title": "Consumption By Category"
+          },
+          "waste": {
+            "$ref": "#/components/schemas/WasteReport"
           }
         },
         "type": "object",
@@ -52980,7 +52983,8 @@
           "waste_event_rate",
           "total_consumed_value",
           "total_wasted_value",
-          "consumption_by_category"
+          "consumption_by_category",
+          "waste"
         ],
         "title": "ConsumptionStats"
       },
@@ -96543,6 +96547,176 @@
           "assigned_to"
         ],
         "title": "WarrantyAlert"
+      },
+      "WasteReport": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/WastedProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "unmeasured_count": {
+            "type": "integer",
+            "title": "Unmeasured Count"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unpriced_count": {
+            "type": "integer",
+            "title": "Unpriced Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "product_count",
+          "weight_kg",
+          "volume_l",
+          "unmeasured_count",
+          "value",
+          "unpriced_count"
+        ],
+        "title": "WasteReport",
+        "description": "What was thrown away over the period, per product \u2014 see WasteReportDTO."
+      },
+      "WastedProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/WastedQuantity"
+            },
+            "type": "array",
+            "title": "Quantities"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "partly_unpriced": {
+            "type": "boolean",
+            "title": "Partly Unpriced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "quantities",
+          "weight_kg",
+          "volume_l",
+          "value",
+          "partly_unpriced"
+        ],
+        "title": "WastedProduct"
+      },
+      "WastedQuantity": {
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WastedQuantity"
       },
       "WebhookDeliveryResponse": {
         "properties": {

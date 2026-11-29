@@ -7,6 +7,7 @@ import type {
   ExpiryForecast,
 } from "@/types";
 import type {
+  ConsumptionStats,
   CostAnalysis,
   RotationAnalysis,
   SmartAlerts,
@@ -89,6 +90,14 @@ export function useExpiryForecast() {
   return useModuleQuery<ExpiryForecast[]>("stats", {
     queryKey: queryKeys.stats.expiryForecast,
     queryFn: () => statsApi.getExpiryForecast(),
+  });
+}
+
+/** Usage and disposals over the last `days` days. */
+export function useConsumption(days: number) {
+  return useModuleQuery<ConsumptionStats>("stats", {
+    queryKey: queryKeys.stats.consumption(days),
+    queryFn: () => statsApi.getConsumption(days),
   });
 }
 
