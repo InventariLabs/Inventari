@@ -28,6 +28,10 @@ class ProductTemplateLookupResult(BaseModel):
     image_url: str | None
     description: str | None
     weight_value: float | None
+    #: How many days the product keeps sealed and frozen, so a form adding a
+    #: record of it can propose the date; None when the card names no number.
+    shelf_life_days: int | None = None
+    frozen_shelf_life_days: int | None = None
     source: Literal['local', 'off'] = 'local'
 
 

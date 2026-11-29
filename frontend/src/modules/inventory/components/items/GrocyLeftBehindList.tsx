@@ -14,8 +14,7 @@ const LABELS: Record<LeftBehind["what"], string> = {
   unit_conversions: "items:import.grocyMove.leftBehind.unit_conversions",
   units_as_pieces: "items:import.grocyMove.leftBehind.units_as_pieces",
   prices_below_a_cent: "items:import.grocyMove.leftBehind.prices_below_a_cent",
-  default_best_before_days:
-    "items:import.grocyMove.leftBehind.default_best_before_days",
+  days_after_thawing: "items:import.grocyMove.leftBehind.days_after_thawing",
   pictures: "items:import.grocyMove.leftBehind.pictures",
   parent_products: "items:import.grocyMove.leftBehind.parent_products",
   own_field_values: "items:import.grocyMove.leftBehind.own_field_values",

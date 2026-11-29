@@ -241,3 +241,5 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // store the instant, and for a stored instant shown back on that clock.
 export { zonedWallTimeToInstant, instantToZonedWall } from "@/utils/formatters";
 export { formatQuantityLocale } from "@/utils/formatters";
+// The date a product card's days give: a day plus how long the goods keep.
+export { keepsUntil } from "@/utils/shelfLife";

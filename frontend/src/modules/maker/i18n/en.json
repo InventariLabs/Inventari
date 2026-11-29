@@ -755,15 +755,6 @@
     "confirmDeleteTitle": "Remove this file?",
     "confirmDeleteMessage": "{{name}} is deleted from the run."
   },
-  "shelfLife": {
-    "label": "Shelf life",
-    "hint": "How long the product keeps once made. A run dates its batch best before its day plus this.",
-    "hintHome": "How many days it keeps once made. The jars get their best-before from it.",
-    "days": "days",
-    "saved": "Shelf life saved",
-    "saveFailed": "The shelf life could not be saved.",
-    "invalid": "Type a whole number of days, 1 or more."
-  },
   "labelling": {
     "contains": "Contains",
     "mayContain": "May contain",

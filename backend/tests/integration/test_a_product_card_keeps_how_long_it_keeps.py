@@ -62,6 +62,29 @@ def test_a_new_record_writes_the_days_on_its_card_and_reads_them_back(
     assert [product.json()[field] for field in DAYS] == [21, 4, 60]
 
 
+def test_the_lookup_a_form_asks_names_the_sealed_days(
+    client, auth_headers, test_storage_location
+) -> None:
+    _create_item(
+        client,
+        auth_headers,
+        test_storage_location.id,
+        'Kefir',
+        shelf_life_days=12,
+        frozen_shelf_life_days=40,
+    )
+
+    found = client.get(
+        f'{ITEM_URL}/product-templates/lookup',
+        params={'name': 'Kefir'},
+        headers=auth_headers,
+    )
+
+    assert found.status_code == 200, found.text
+    assert found.json()['shelf_life_days'] == 12
+    assert found.json()['frozen_shelf_life_days'] == 40
+
+
 def test_an_edit_changes_and_clears_a_number_and_the_journal_says_so(
     client, auth_headers, db_session: Session, test_storage_location
 ) -> None:

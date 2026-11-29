@@ -116,6 +116,8 @@ def _local_lookup_result(
     uom_name: str | None,
     image_url: str | None,
     description: str | None,
+    shelf_life_days: int | None,
+    frozen_shelf_life_days: int | None,
 ) -> ProductTemplateLookupResult:
     """One local template as the lookup answer, unit symbols included."""
     return ProductTemplateLookupResult(
@@ -130,6 +132,8 @@ def _local_lookup_result(
         image_url=image_url,
         description=description,
         weight_value=None,
+        shelf_life_days=shelf_life_days,
+        frozen_shelf_life_days=frozen_shelf_life_days,
         source='local',
     )
 
@@ -202,6 +206,8 @@ async def lookup_product_template(
                 uom_name=uom_name,
                 image_url=template_dto.image_url,
                 description=template_dto.description,
+                shelf_life_days=template_dto.shelf_life_days,
+                frozen_shelf_life_days=template_dto.frozen_shelf_life_days,
             )
         return None
 
@@ -224,6 +230,8 @@ async def lookup_product_template(
                 uom_name=uom_name,
                 image_url=local.image_url,
                 description=local.description,
+                shelf_life_days=local.shelf_life_days,
+                frozen_shelf_life_days=local.frozen_shelf_life_days,
             )
 
         module_enabled = await core_api.organizations.is_module_enabled_async(
@@ -281,6 +289,8 @@ async def lookup_product_template(
         uom_name=uom_name,
         image_url=template.image_url,
         description=template.description,
+        shelf_life_days=template.shelf_life_days,
+        frozen_shelf_life_days=template.frozen_shelf_life_days,
     )
 
 

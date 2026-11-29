@@ -16,25 +16,6 @@ export function useIngredientBatches(query: IngredientBatchQuery | null) {
   });
 }
 
-export function useShelfLife(templateId: string | null | undefined) {
-  return useQuery({
-    queryKey: queryKeys.maker.shelfLife(templateId ?? ""),
-    queryFn: () => batchesApi.shelfLife(templateId as string),
-    enabled: !!templateId,
-  });
-}
-
-export function useSetShelfLife(templateId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (days: number | null) =>
-      batchesApi.setShelfLife(templateId, days),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(queryKeys.maker.shelfLife(templateId), saved);
-    },
-  });
-}
-
 /** Hold the run's output batch, or release it: the batch's state changed. */
 export function useOutputBatchStatus(orderId: string) {
   const queryClient = useQueryClient();

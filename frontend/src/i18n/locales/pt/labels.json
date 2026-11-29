@@ -154,6 +154,7 @@
     "empty": "Vazio",
     "amountLabel": "Resta ({{unit}})",
     "useByLabel": "Consumir até, depois de aberto (opcional)",
+    "useByProposed": "Proposta a partir de quanto tempo o produto dura depois de aberto.",
     "save": "Salvar",
     "markOpened": "Marcar como aberto",
     "finished": "Acabou",

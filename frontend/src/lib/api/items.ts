@@ -275,7 +275,7 @@ export const itemsApi = {
    * only marks the package as opened; 0 says it is finished. */
   openPartly: async (
     id: string,
-    body: { left?: number; left_uom_id?: string; use_by?: string },
+    body: { left?: number; left_uom_id?: string; use_by?: string | null },
   ): Promise<Item> => {
     const response = await api.post<Item>(`/items/${id}/use-partially`, body);
     return response.data;
@@ -303,14 +303,16 @@ export const itemsApi = {
     return response.data;
   },
 
+  /** Move a record; *expiry_date* gives it a new date as it moves (into a
+   * freezer, say), and left out keeps the one it has. */
   move: async (
     id: string,
     to_location_id: string,
-    notes?: string,
+    expiry_date?: string,
   ): Promise<Item> => {
     const response = await api.patch<Item>(`/items/${id}/move`, {
       to_location_id,
-      notes,
+      ...(expiry_date ? { expiry_date } : {}),
     });
     return response.data;
   },
