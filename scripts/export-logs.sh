@@ -12,9 +12,12 @@
 # Lock keeps a copy unchangeable for a stated period and a lifecycle rule
 # removes the version once it has run out (DEPLOYMENT.md, "Copy off the host").
 #
-# Run it once a day as root, from the checkout, with the environment of .env:
+# Run it once a day as root, from the checkout:
 #
-#   17 4 * * * cd /opt/inventari && set -a && . ./.env && set +a && ./scripts/export-logs.sh
+#   17 4 * * * cd /opt/inventari && ./scripts/export-logs.sh
+#
+# It takes AGE_RECIPIENT and LOG_RETENTION_DAYS from the environment, or from
+# the checkout's .env, which it reads as text and never sources.
 #
 # The whole journal is exported, not only the containers' lines: sshd and the
 # rest of the host log are the evidence a break-in leaves, and whoever gets
@@ -29,9 +32,22 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# One value of .env. The file is written for Compose, where
+# `OPERATOR_NAME=Jane Doe` is a value; a shell sourcing it would run the second
+# word as a command, as root.
+from_env_file() {
+    [ -f .env ] || return 0
+    sed -n "s/^$1=//p" .env | tail -n 1 |
+        sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' \
+            -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
+
+# LOG_DIR comes from the environment alone: in .env it names the backend's
+# directory inside its container.
 log_dir="${LOG_DIR:-logs}"
-keep="${LOG_RETENTION_DAYS:-30}"
-recipient="${AGE_RECIPIENT:-}"
+keep="${LOG_RETENTION_DAYS:-$(from_env_file LOG_RETENTION_DAYS)}"
+keep="${keep:-30}"
+recipient="${AGE_RECIPIENT:-$(from_env_file AGE_RECIPIENT)}"
 days="${1:-$keep}"
 
 case "$keep" in
