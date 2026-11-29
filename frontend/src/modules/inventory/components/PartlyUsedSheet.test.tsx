@@ -14,6 +14,7 @@ import type { LabelScanView } from "@/types";
 import PartlyUsedSheet from "./PartlyUsedSheet";
 import StockActionSheet from "./StockActionSheet";
 import { onePage } from "@/test/mocks/page";
+import { keepsUntil } from "@/utils/shelfLife";
 
 /**
  * "Use partially" asks how much is LEFT, in the unit on the bag, and
@@ -349,6 +350,8 @@ describe("PartlyUsedSheet — an optional use-by date", () => {
 });
 
 describe("PartlyUsedSheet — the use-by the card proposes", () => {
+  const inFiveDays = keepsUntil(5);
+
   it("opens with the card's date in the field and sends it", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -356,7 +359,7 @@ describe("PartlyUsedSheet — the use-by the card proposes", () => {
       <PartlyUsedSheet
         itemName="Cream"
         measure={null}
-        proposedUseBy="2026-12-04"
+        proposedUseBy={inFiveDays}
         onSubmit={onSubmit}
         onClose={vi.fn()}
       />,
@@ -367,7 +370,7 @@ describe("PartlyUsedSheet — the use-by the card proposes", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /mark as opened/i }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ useBy: "2026-12-04" });
+    expect(onSubmit).toHaveBeenCalledWith({ useBy: inFiveDays });
   });
 
   it("sends a cleared proposal as no date, so none is filled in", async () => {
@@ -377,7 +380,7 @@ describe("PartlyUsedSheet — the use-by the card proposes", () => {
       <PartlyUsedSheet
         itemName="Cream"
         measure={null}
-        proposedUseBy="2026-12-04"
+        proposedUseBy={inFiveDays}
         onSubmit={onSubmit}
         onClose={vi.fn()}
       />,
