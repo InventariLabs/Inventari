@@ -9896,6 +9896,85 @@
         }
       }
     },
+    "/api/v1/items/{item_id}/add": {
+      "patch": {
+        "tags": [
+          "Items"
+        ],
+        "summary": "Add To Item Quantity",
+        "description": "Add to a product's quantity: the step, as consume takes one off.\n\n\"+1 unit\" sends the one it adds, and the number it is added to is read\nunder the record's lock, so two devices adding one each leave the record\ntwo higher.",
+        "operationId": "add_to_item_quantity_api_v1_items__item_id__add_patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "source_document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemQuantityAdd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/items/{item_id}/attachments": {
       "post": {
         "tags": [
@@ -63842,6 +63921,28 @@
           "to_location_id"
         ],
         "title": "ItemMove"
+      },
+      "ItemQuantityAdd": {
+        "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "ItemQuantityAdd",
+        "description": "A step added to a record's quantity, not the figure it ends at.\n\nThe door adds it to the number read under the record's lock, so two\nhands adding one each to the same record leave it two higher \u2014 the\ncounterpart of ``ItemConsumeRequest``, which takes a step off."
       },
       "ItemQuantityUpdate": {
         "properties": {

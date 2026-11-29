@@ -54,7 +54,7 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: null,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: vi.fn(),
     mutateAsync: vi.fn(),
     isPending: false,

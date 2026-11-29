@@ -33,7 +33,11 @@ async def list_by_org_async(
     limit: int = 100,
     offset: int = 0,
 ) -> list[Item]:
-    """Return non-deleted items for *organization_id* in descending created_at order."""
+    """Return non-deleted items for *organization_id*, newest first.
+
+    The id breaks ties between records made at one instant, so a caller
+    reading page after page (``offset``) meets every record once.
+    """
     query = select(Item).options(
         selectinload(Item.category),
         selectinload(Item.storage_location),
@@ -67,7 +71,9 @@ async def list_by_org_async(
         query = query.where(items_with_context_tag(context_tag, category_ids))
 
     result = await db.scalars(
-        query.order_by(Item.created_at.desc()).offset(offset).limit(limit)
+        query.order_by(Item.created_at.desc(), Item.id.desc())
+        .offset(offset)
+        .limit(limit)
     )
     return list(result.all())
 

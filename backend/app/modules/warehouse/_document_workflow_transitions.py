@@ -27,7 +27,6 @@ from ._document_workflow_crud import (
     _release_quants_for_doc,
     _reserve_quants_for_doc,
     _unpin_the_lines,
-    get_or_raise,
 )
 from ._document_workflow_helpers import (
     assert_receipt_lines_dated_async,
@@ -840,9 +839,11 @@ async def release_after_approval_withdrawn(
     no request behind it and no one able to decide anything.
 
     Not a confirmation: the document was already CONFIRMED when the request
-    was raised, so nothing new is announced.
+    was raised, so nothing new is announced. Decided under the row's lock,
+    as every transition is: a cancel in flight leaves CANCELLED, which this
+    must not turn back into CONFIRMED.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
 
@@ -869,9 +870,10 @@ async def confirm_after_approval(
     submitted through the one-step action carries ``complete_on_approval``:
     the release was the only thing left between the confirmation and the
     posting, so the release posts it instead of handing the reader a second
-    button.
+    button. Decided under the row's lock, as every transition is: a document
+    cancelled while the approval was being given stays cancelled.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
 

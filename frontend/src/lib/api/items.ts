@@ -250,10 +250,11 @@ export const itemsApi = {
     });
   },
 
-  updateQuantity: async (id: string, quantity: number): Promise<Item> => {
-    const response = await api.patch<Item>(`/items/${id}/quantity`, {
-      quantity,
-    });
+  /** Adds `quantity` to the record's own: a step, as `consume` takes one off.
+   * The server adds it to the number it reads under the record's lock, so two
+   * devices adding one each leave the record two higher. */
+  addQuantity: async (id: string, quantity: number = 1): Promise<Item> => {
+    const response = await api.patch<Item>(`/items/${id}/add`, { quantity });
     return response.data;
   },
 
