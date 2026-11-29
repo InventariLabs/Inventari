@@ -99,11 +99,10 @@ const LINK_ROW =
 function PartnerPageLinks({ partner }: { partner: Partner }) {
   const { t } = useTranslation("partners");
   const tabs = usePartnerTabs();
-  const page = `/partners/${partner.id}`;
 
   return (
     <div className="mt-5 space-y-2">
-      <Link to={page} className={LINK_ROW}>
+      <Link to={`/partners/${partner.id}`} className={LINK_ROW}>
         <span className="font-medium">{t("detail.openPage")}</span>
         <ArrowRight size={15} className="text-on-muted" />
       </Link>
@@ -118,7 +117,7 @@ function PartnerPageLinks({ partner }: { partner: Partner }) {
         return (
           <Link
             key={tab.key}
-            to={`${page}?tab=${encodeURIComponent(tab.key)}`}
+            to={`/partners/${partner.id}?tab=${encodeURIComponent(tab.key)}`}
             className={LINK_ROW}
           >
             <span className="inline-flex items-center gap-2">
