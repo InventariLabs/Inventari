@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.schemas.validators import (
     ProductMeasure,
     RemovalStrategy,
+    ShelfLifeDays,
     normalize_barcode,
     normalize_sku,
 )
@@ -92,6 +93,12 @@ class ProductTemplateBase(BaseModel):
     image_url: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=500)
     min_quantity: float | None = None
+    #: How many days the goods keep sealed, once opened and frozen; each
+    #: proposes the date of a record added, opened or frozen. None names no
+    #: number, and nothing is proposed from it.
+    shelf_life_days: ShelfLifeDays | None = None
+    opened_shelf_life_days: ShelfLifeDays | None = None
+    frozen_shelf_life_days: ShelfLifeDays | None = None
 
 
 class ProductTemplateCreate(ProductTemplateBase):

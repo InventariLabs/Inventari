@@ -22,9 +22,19 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Numeric, exists, func, literal, select, tuple_, union_all
+from sqlalchemy import (
+    Numeric,
+    exists,
+    func,
+    literal,
+    select,
+    true,
+    tuple_,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.open_package import OPENED_KEY
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
@@ -83,6 +93,9 @@ class DrawPlan:
 def records_in_removal_order(stmt: Any, strategy: str) -> Any:
     """Order a record query the way *strategy* hands stock out.
 
+    An opened package goes first under either strategy: it keeps worse than
+    a sealed one, and the sealed pack beside it stays sealed. Then:
+
     FEFO sorts by the earliest relevant date of the record's batch —
     ``use_by_date`` (food safety) before ``expiry_date`` (quality) when both
     are set, because the earlier one triggers first — with undated stock
@@ -99,13 +112,15 @@ def records_in_removal_order(stmt: Any, strategy: str) -> Any:
     them a draw takes, differently from one plan to the next.
     """
     stmt = stmt.outerjoin(StockLot, Item.lot_id == StockLot.id)
+    opened_first = Item.meta_data.has_key(OPENED_KEY).is_(true()).desc()
     if strategy == 'FEFO':
         return stmt.order_by(
+            opened_first,
             earliest_lot_date(Item.effective_expiry_date).asc().nulls_last(),
             Item.created_at.asc(),
             Item.id.asc(),
         )
-    return stmt.order_by(Item.created_at.asc(), Item.id.asc())
+    return stmt.order_by(opened_first, Item.created_at.asc(), Item.id.asc())
 
 
 def _counted(quantity: Any) -> Any:

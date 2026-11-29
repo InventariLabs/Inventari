@@ -544,4 +544,7 @@ async def create_product_template(
         volume_uom_id=data.volume_uom_id,
         min_quantity=data.min_quantity,
         user_id=current_user.id,
+        shelf_life_days=data.shelf_life_days,
+        opened_shelf_life_days=data.opened_shelf_life_days,
+        frozen_shelf_life_days=data.frozen_shelf_life_days,
     )

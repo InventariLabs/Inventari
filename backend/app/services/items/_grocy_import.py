@@ -696,7 +696,11 @@ class _Run:
         piece = await self._record_async(
             product, entry, template_id, Decimal(1), mark_opened=False
         )
-        opened = await use_partially_async(self.db, piece, self.user, left=part)
+        # Grocy already moved the entry's best-before when it was opened, and
+        # the record carries that date: no use-by is proposed on top of it.
+        opened = await use_partially_async(
+            self.db, piece, self.user, left=part, use_by=None, set_use_by=True
+        )
         meta = dict(opened.meta_data or {})
         meta[OPENED_KEY] = {
             **meta.get(OPENED_KEY, {}),
