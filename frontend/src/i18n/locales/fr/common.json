@@ -710,7 +710,8 @@
         "reset_to_builtin": "Rétabli au modèle intégré",
         "occurred_on": "Jour concerné",
         "order_lines": "Lignes",
-        "purpose_label_key": "Usage"
+        "purpose_label_key": "Usage",
+        "consumption_rule": "Autres quantités à la clôture d’une fabrication"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -844,7 +845,10 @@
         "approval_approved": "Approuvée",
         "approval_rejected": "Rejetée",
         "estimate_method_LIMITING": "D’après l’ingrédient limitant",
-        "estimate_method_WEIGHT": "Au poids"
+        "estimate_method_WEIGHT": "Au poids",
+        "consumption_rule_ALLOW": "Autorisées",
+        "consumption_rule_WARN": "Autorisées après un avertissement",
+        "consumption_rule_BLOCK": "Refusées"
       },
       "reactivatedAfterBreaker": "Réactivé après la coupure du disjoncteur",
       "removedCollections": "Sous-collections supprimées : {{names}}",

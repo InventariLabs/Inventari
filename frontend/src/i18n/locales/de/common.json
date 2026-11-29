@@ -710,7 +710,8 @@
         "reset_to_builtin": "Auf eingebaute Vorlage zurückgesetzt",
         "occurred_on": "Zugehöriger Tag",
         "order_lines": "Positionen",
-        "purpose_label_key": "Verwendungszweck"
+        "purpose_label_key": "Verwendungszweck",
+        "consumption_rule": "Andere Mengen beim Abschluss eines Laufs"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -844,7 +845,10 @@
         "approval_approved": "Genehmigt",
         "approval_rejected": "Abgelehnt",
         "estimate_method_LIMITING": "Nach der knappsten Zutat",
-        "estimate_method_WEIGHT": "Nach Gewicht"
+        "estimate_method_WEIGHT": "Nach Gewicht",
+        "consumption_rule_ALLOW": "Erlaubt",
+        "consumption_rule_WARN": "Erlaubt nach einer Warnung",
+        "consumption_rule_BLOCK": "Abgelehnt"
       },
       "reactivatedAfterBreaker": "Nach der Abschaltung durch den Schutzschalter wieder aktiviert",
       "removedCollections": "Entfernte Unterkollektionen: {{names}}",
