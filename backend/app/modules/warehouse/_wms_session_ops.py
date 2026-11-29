@@ -47,6 +47,7 @@ from ._wms_session_close import (
     destination_awaited,
     forget_lot_tallies_async,
     journal_session_async,
+    lock_session_documents_async,
     pin_picked_lots_async,
     rollback_session_lines_async,
 )
@@ -393,11 +394,17 @@ async def complete_session_async(
     # scans, shorts and skips close the session themselves once the last
     # line resolves, so the explicit complete endpoint has to answer the
     # same thing twice instead of failing with "no active session".
+    # The row, then the documents, then the lines: the order a scan takes
+    # them in, so a completion waits for a scan or a cancel in flight and
+    # decides on what it left.
     session = await db.scalar(
-        select(WmsPickSession).where(
+        select(WmsPickSession)
+        .where(
             WmsPickSession.id == session_id,
             WmsPickSession.organization_id == org_id,
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if not session:
         raise ServiceRejectionError('wms_session_not_found')
@@ -407,6 +414,7 @@ async def complete_session_async(
     if session.status not in ('active', 'paused'):
         raise ServiceRejectionError('wms_session_not_found')
 
+    await lock_session_documents_async(db, session_id)
     lines = (
         await db.scalars(
             select(WmsPickLine)

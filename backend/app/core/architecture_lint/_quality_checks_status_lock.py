@@ -8,13 +8,19 @@ write is invisible to it, so an edit lands on a document a confirm has just
 taken, a delete removes a confirmed document, a cancel stamps a booking that
 was just handed out.
 
-The decision belongs under the row's lock. A loader counts as locking when
-its call takes one by name (``with_for_update``, or a helper that says
-``for_update`` or ``lock``), or when it is a function of the same file whose
-body does; a lock taken before the decision guards it as well. Whatever the
-detector cannot see — a row passed in by the caller, a two-step
-``execute``/``scalars`` read — it leaves alone: it names the known shape,
-it does not prove its absence.
+The decision belongs under the row's lock. A call takes a row lock when it
+asks for one by argument (``for_update=True``, ``with_for_update=True``) or
+by name (``with_for_update``, a helper that says ``for_update``, or one with
+the word ``lock`` or ``locked`` in it); a function of the same file counts by
+what its body does, and a loader there with a ``for_update`` switch only
+where a call turns it on. An advisory lock is not a row lock: a transition
+that takes the row does not wait for it. A function that is serialised by
+one — every writer of the status takes the same key — states that in its
+baseline entry. A lock taken before the decision guards it as well.
+Whatever the detector cannot see — a row passed in by the caller, a two-step
+``execute``/``scalars`` read, a status written without being compared, a helper
+of another file that is only named for a lock — it leaves alone: it names the
+known shape, it does not prove its absence.
 
 Findings share the TOCTOU baseline (``toctou_risk_baseline.txt``), keyed
 ``path::qualname`` so that an edit above a function does not move its key.
@@ -23,14 +29,20 @@ Findings share the TOCTOU baseline (``toctou_risk_baseline.txt``), keyed
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from functools import partial
 from pathlib import Path
 
 from ._constants import _is_test_file, _rel, _rel_parts
 from ._run_cache import once_per_run
 
-#: Words a call's name carries when it takes a lock.
-_LOCK_WORDS = ('for_update', 'lock')
+#: Arguments that ask a loader, ``db.get`` or ``db.refresh`` for the row lock.
+_LOCK_ARGUMENTS = ('for_update', 'with_for_update')
+
+#: Words of a call's name that say it takes a lock, and the words that say
+#: what it names is not a row lock (``acquire_advisory_lock``, a lock key).
+_LOCK_WORDS = frozenset({'lock', 'locked'})
+_NOT_A_ROW_LOCK_WORDS = frozenset({'advisory', 'key', 'keys'})
 
 #: Words a call's name carries when it reads a row: ``get_or_raise``,
 #: ``_require_booking``, ``db.get``, ``db.scalar``. A call named otherwise
@@ -49,15 +61,67 @@ def _call_name(call: ast.Call) -> str:
     return ''
 
 
-def _takes_a_lock(node: ast.AST, locking_helpers: set[str]) -> bool:
-    """Whether a call inside *node* takes a lock, by its name or its helper."""
+def _asks_for_a_lock(call: ast.Call) -> bool:
+    """Whether *call* passes ``for_update`` as anything but a false constant."""
+    return any(
+        keyword.arg in _LOCK_ARGUMENTS
+        and not (isinstance(keyword.value, ast.Constant) and not keyword.value.value)
+        for keyword in call.keywords
+    )
+
+
+def _names_a_row_lock(name: str) -> bool:
+    """Whether the name of a call says it takes a row's lock."""
+    if 'for_update' in name:
+        return True
+    words = set(name.split('_'))
+    return bool(words & _LOCK_WORDS) and not words & _NOT_A_ROW_LOCK_WORDS
+
+
+def _takes_a_lock(
+    node: ast.AST, functions: dict[str, _Function], locking_helpers: set[str]
+) -> bool:
+    """Whether a call inside *node* takes a row lock.
+
+    A call of a function of the same file (*functions*) counts when that
+    function is one of *locking_helpers*, whatever its name says.
+    """
     for inner in ast.walk(node):
         if not isinstance(inner, ast.Call):
             continue
+        if _asks_for_a_lock(inner):
+            return True
         name = _call_name(inner)
-        if name in locking_helpers or any(word in name for word in _LOCK_WORDS):
+        if name in functions:
+            if name in locking_helpers:
+                return True
+        elif _names_a_row_lock(name):
             return True
     return False
+
+
+def _locking_helpers(functions: dict[str, _Function]) -> set[str]:
+    """Functions of the file that take a row lock whenever they are called.
+
+    One with a ``for_update`` argument locks on request, so each call of it
+    answers for itself. Repeated until nothing is added, for a helper that
+    locks through another.
+    """
+    helpers: set[str] = set()
+    while True:
+        found = {
+            name
+            for name, fn in functions.items()
+            if name not in helpers
+            and not any(
+                arg.arg in _LOCK_ARGUMENTS
+                for arg in (*fn.args.args, *fn.args.kwonlyargs)
+            )
+            and _takes_a_lock(fn, functions, helpers)
+        }
+        if not found:
+            return helpers
+        helpers |= found
 
 
 def _status_of(node: ast.AST) -> str | None:
@@ -87,7 +151,7 @@ def _status_predicates(functions: dict[str, _Function]) -> set[str]:
     return predicates
 
 
-def _unlocked_loads(fn: _Function, locking_helpers: set[str]) -> dict[str, str]:
+def _unlocked_loads(fn: _Function, locks: Callable[[ast.AST], bool]) -> dict[str, str]:
     """``{row: loader}`` for each ``row = await loader(...)`` reading unlocked."""
     loads: dict[str, str] = {}
     for node in ast.walk(fn):
@@ -104,7 +168,7 @@ def _unlocked_loads(fn: _Function, locking_helpers: set[str]) -> dict[str, str]:
         if (
             row not in loads
             and any(word in name for word in _LOAD_WORDS)
-            and not _takes_a_lock(call, locking_helpers)
+            and not locks(call)
         ):
             loads[row] = name
     return loads
@@ -169,18 +233,16 @@ def _writes(node: ast.AST, family: set[str]) -> bool:
 
 
 def _finding(
-    fn: _Function, locking_helpers: set[str], predicates: set[str]
+    fn: _Function, locks: Callable[[ast.AST], bool], predicates: set[str]
 ) -> tuple[int, str, str] | None:
     """``(line, row, loader)`` when *fn* decides unlocked on a status and writes."""
-    loads = _unlocked_loads(fn, locking_helpers)
+    loads = _unlocked_loads(fn, locks)
     decision = _first_decision(fn, loads, predicates) if loads else None
     if decision is None:
         return None
     line, row = decision
     locked_before = any(
-        isinstance(node, ast.Call)
-        and node.lineno < line
-        and _takes_a_lock(node, locking_helpers)
+        isinstance(node, ast.Call) and node.lineno < line and locks(node)
         for node in ast.walk(fn)
     )
     if locked_before:
@@ -222,13 +284,15 @@ def collect_status_decisions_without_lock(
             except (SyntaxError, OSError):
                 continue
             functions = dict(_functions_of(tree))
-            locking_helpers = {
-                name for name, fn in functions.items() if _takes_a_lock(fn, set())
-            }
+            locks = partial(
+                _takes_a_lock,
+                functions=functions,
+                locking_helpers=_locking_helpers(functions),
+            )
             predicates = _status_predicates(functions)
             rel = str(_rel(py_file))
             for qualname, fn in functions.items():
-                hit = _finding(fn, locking_helpers, predicates)
+                hit = _finding(fn, locks, predicates)
                 if hit is None:
                     continue
                 line, row, loader = hit

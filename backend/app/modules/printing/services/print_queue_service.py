@@ -811,9 +811,12 @@ async def list_jobs_async(
 
 
 async def get_job_async(
-    db: AsyncSession, organization_id: UUID, job_id: UUID
+    db: AsyncSession, organization_id: UUID, job_id: UUID, *, for_update: bool = False
 ) -> PrintJob:
-    job = await db.get(PrintJob, job_id)
+    """The organization's job; *for_update* holds its row to the commit."""
+    job = await db.get(
+        PrintJob, job_id, with_for_update=for_update, populate_existing=for_update
+    )
     if job is None or job.organization_id != organization_id:
         raise NotFoundException('print_job', get_current_lang())
     return job
@@ -823,7 +826,9 @@ async def retry_job_async(
     db: AsyncSession, organization_id: UUID, job_id: UUID
 ) -> PrintJob:
     """Send a failed job to its printer again."""
-    job = await get_job_async(db, organization_id, job_id)
+    # Under the lock the claim and the report take: a second retry waits, and
+    # finds the job queued or already with its agent.
+    job = await get_job_async(db, organization_id, job_id, for_update=True)
     if job.status != FAILED:
         raise _refuse('print_job_not_retryable', status_code=409)
     job.status = QUEUED

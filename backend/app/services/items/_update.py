@@ -881,6 +881,12 @@ async def add_to_quantity(
     read five before anybody locked, and a figure of six from each left six.
     The record is locked and read again first, and the rest is the quantity
     change every door goes through.
+
+    An HTTP door on purpose (``PATCH /items/{id}/add``): ``core_api.items``
+    has no counterpart. A module that changes a record by a step does it in
+    one transaction of its own: ``core_api.stock.lock_async`` for the
+    record's group, ``core_api.items.get_for_update_async`` to read the
+    number under the lock, ``update_quantity_async`` to write the figure.
     """
     await lock_record_stock_async(db, item)
     return await update_quantity(

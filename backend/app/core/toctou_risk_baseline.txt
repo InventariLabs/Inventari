@@ -33,26 +33,11 @@
 #   from app.core.architecture_lint._constants import MODULES_ROOT, SERVICES_ROOT
 #   sorted(collect_status_decisions_without_lock((MODULES_ROOT, SERVICES_ROOT)))
 #
-# The entries below were the code standing when the check arrived; each one
-# names the race it leaves open, until the row is loaded under its lock.
-app/modules/equipment/_attestation_campaigns.py::cancel_campaign | owner=equipment | expires=2027-05-31 | the campaign status is read without its row lock; a cancel can race a launch or a completion of the same campaign
-app/modules/equipment/_attestation_campaigns.py::complete_campaign | owner=equipment | expires=2027-05-31 | the campaign status is read without its row lock; a completion can race a cancel of the same campaign
-app/modules/equipment/_attestation_campaigns.py::launch_campaign | owner=equipment | expires=2027-05-31 | the campaign status is read without its row lock; two launches, or a launch and a cancel, can both pass
-app/modules/equipment/_attestation_campaigns.py::send_reminders | owner=equipment | expires=2027-05-31 | the campaign status is read without its row lock; reminders can go out for a campaign cancelled or completed meanwhile
-app/modules/equipment/_attestation_responses.py::confirm_response | owner=equipment | expires=2027-05-31 | the response is read by its token without a row lock; a confirm and a dispute sent at once can both pass
-app/modules/equipment/_attestation_responses.py::dispute_response | owner=equipment | expires=2027-05-31 | the response is read by its token without a row lock; a dispute and a confirm sent at once can both pass
-app/modules/maker/production_service.py::cancel_order | owner=maker | expires=2027-05-31 | the production order status is read without its row lock; a cancel can race the start or the completion of the run
-app/modules/maker/production_service.py::update_order | owner=maker | expires=2027-05-31 | the production order status is read without its row lock; an edit can land on an order a run has just started
-app/modules/printing/services/print_queue_service.py::retry_job_async | owner=printing | expires=2027-05-31 | the job status is read without its row lock; two retries of one failed job can both queue it again
-app/modules/purchase_orders/_approval_decisions.py::apply_approval_decision | owner=purchase_orders | expires=2027-05-31 | the order status is read without its row lock; a decision can land on an order cancelled while it was given
-app/modules/purchase_orders/_service_workflow.py::cancel_purchase_order | owner=purchase_orders | expires=2027-05-31 | the order status is read without its row lock; a cancel can race a confirmation or a receipt against the order
-app/modules/purchase_orders/_service_workflow.py::confirm_purchase_order | owner=purchase_orders | expires=2027-05-31 | the order status is read without its row lock; a confirmation can race a cancel of the same order
-app/modules/recipes/picking_service.py::complete_picking_session | owner=recipes | expires=2027-05-31 | the picking session status is read without its row lock; two completions can both take the ingredients
+# An entry below either names the race it leaves open, until the row is loaded
+# under its lock, or says why the function needs none.
 app/modules/rentals/service.py::cancel_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock; a cancel racing a hand-out can leave a cancelled booking with its units checked out
 app/modules/rentals/service.py::extend_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock, and the advisory locks it takes are on units, not on the booking; an extension can race a return
 app/modules/rentals/service.py::pickup_booking | owner=rentals | expires=2027-05-31 | the booking status is read before the advisory locks, which are on units and models, not on the booking; a hand-out can race a cancel
 app/modules/rentals/service.py::return_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock; two returns of one booking can both check the units in
-app/modules/warehouse/_wms_session_ops.py::complete_session_async | owner=warehouse | expires=2027-05-31 | the session status is read without its row lock; the explicit complete can race the scan that closes the session itself
-app/services/email_jobs.py::_send_job | owner=core | expires=2027-05-31 | a claimed job: the claim moved it to sending under its row lock (FOR UPDATE SKIP LOCKED) and only the claimer sends it, so the read here confirms the claim held; the send stays outside any lock by design
-app/services/items/_export_job.py::read_job_async | owner=core | expires=2027-05-31 | marks a running job past its stale age as failed; the worker finishing at that same moment can be overwritten, which shows a finished export as interrupted
-app/services/items/_import_job.py::read_job_async | owner=core | expires=2027-05-31 | marks a running job past its stale age as failed; the worker finishing at that same moment can be overwritten, which shows a finished import as interrupted
+app/modules/warehouse/document_return_service.py::create_return | owner=warehouse | expires=2027-05-31 | needs no row lock: it goes on only for a COMPLETED document, a status nothing moves a document out of; what is left to return is counted under the document_return advisory lock every writer of a return takes
+app/services/email_jobs.py::_send_job | owner=core | expires=2027-05-31 | needs no row lock: the claim moved the job to sending under its row lock (FOR UPDATE SKIP LOCKED) and only the claimer sends it, so the read here confirms the claim held; the send stays outside any lock by design
