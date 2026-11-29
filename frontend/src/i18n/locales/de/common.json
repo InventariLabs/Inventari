@@ -736,6 +736,7 @@
         "stock_take_adjustment": "Korrektur aus der Inventur",
         "production_run": "Produktionslauf",
         "production_run_reversed": "Produktionslauf zurückgenommen",
+        "production_run_unused": "Produktionslauf — nicht verbraucht, zurückgelegt",
         "package_opened": "Packung geöffnet",
         "circuit_breaker": "Durch den Schutzschalter nach wiederholten Zustellfehlern deaktiviert",
         "workflow deactivated": "Workflow deaktiviert",

@@ -736,6 +736,7 @@
         "stock_take_adjustment": "Correção de contagem de estoque",
         "production_run": "Produção",
         "production_run_reversed": "Produção desfeita",
+        "production_run_unused": "Produção — não usado, devolvido",
         "package_opened": "Embalagem aberta",
         "circuit_breaker": "Desativado pelo disjuntor após falhas repetidas de entrega",
         "workflow deactivated": "Fluxo desativado",

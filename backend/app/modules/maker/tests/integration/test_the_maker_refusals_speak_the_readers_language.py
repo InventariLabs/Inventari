@@ -335,8 +335,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'To zlecenie produkcyjne ma już status CANCELLED — edytować można '
-            'tylko wersję roboczą.'
+            'To zlecenie produkcyjne ma już status CANCELLED — ilość i dzień '
+            'można zmienić tylko w wersji roboczej; notatki da się edytować.'
         )
 
     def test_completing_with_a_zero_output_speaks_polish(

@@ -541,11 +541,14 @@ ERRORS_DE: ErrorMessages = {
     'production_run_one_size': 'Die Größe des Laufs wird auf eine Weise angegeben: die herzustellende Menge oder die verwendeten Zutaten.',
     'production_actual_without_ingredients': 'Die erzeugte Menge gehört zu einem Lauf, der mit seinen Zutaten beginnt; sonst ist sie die herzustellende Menge.',
     'production_estimate_ingredient_twice': 'Eine Zutat ist mehrfach aufgeführt.',
+    'production_used_not_in_run': '{ingredient} ist keine Zutat, die dieser Lauf verbraucht.',
+    'production_used_refused': 'Diese Formel verbraucht ihre Zutaten wie angegeben, eine andere Menge wird abgelehnt: {lines}. Ändere ihre Regel für Abweichungen, um die tatsächlich verbrauchte Menge zu erfassen.',
+    'production_used_differs': 'Der Verbrauch weicht von dem ab, was der Lauf verbraucht: {lines}. Bestätige, um den Lauf mit diesen Mengen abzuschließen.',
     'production_cancel_has_portions': 'Dieser Produktionslauf hat bereits Erzeugnisse in Teilmengen ins Lager gebracht und kann nicht storniert werden — schließen Sie ihn stattdessen ab.',
     'production_step_not_found': 'Dieser Produktionslauf hat keinen solchen Schritt.',
     'production_update_not_draft': (
         'Dieser Produktionslauf hat bereits den Status {status} — nur ein '
-        'Entwurf kann bearbeitet werden.'
+        'Entwurf kann Menge oder Tag ändern; die Notizen bleiben bearbeitbar.'
     ),
     'production_actual_qty_must_be_positive': (
         'Die produzierte Menge muss größer als null sein.'

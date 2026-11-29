@@ -56,6 +56,10 @@ class MakerRecipe(Base):
             unique=True,
             postgresql_where=text('is_default'),
         ),
+        CheckConstraint(
+            "consumption_rule IN ('ALLOW', 'WARN', 'BLOCK')",
+            name='ck_maker_recipe_consumption_rule',
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -95,6 +99,12 @@ class MakerRecipe(Base):
     #: person picks the other way: ``WEIGHT`` or ``LIMITING``. NULL until a
     #: run of this recipe was started that way.
     estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: What a run closed with another quantity of an ingredient than the
+    #: formula's does: ``ALLOW`` takes it, ``WARN`` takes it once the person
+    #: confirmed the differences named, ``BLOCK`` refuses it.
+    consumption_rule: Mapped[str] = mapped_column(
+        String(8), nullable=False, default='WARN', server_default='WARN'
+    )
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.
     source_recipe_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)

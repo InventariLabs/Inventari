@@ -538,11 +538,14 @@ ERRORS_ES: ErrorMessages = {
     'production_run_one_size': 'El tamaño de la orden se indica de una sola forma: la cantidad a producir o los ingredientes empleados.',
     'production_actual_without_ingredients': 'La cantidad obtenida acompaña a una orden iniciada a partir de sus ingredientes; en otro caso es la cantidad a producir.',
     'production_estimate_ingredient_twice': 'Un ingrediente aparece más de una vez.',
+    'production_used_not_in_run': '{ingredient} no es un ingrediente que consuma esta producción.',
+    'production_used_refused': 'Esta fórmula consume sus ingredientes tal como están escritos, así que se rechaza otra cantidad: {lines}. Cambia su regla para las diferencias para registrar lo que realmente se usó.',
+    'production_used_differs': 'Lo usado difiere de lo que consume la producción: {lines}. Confirma para cerrar la producción con estas cantidades.',
     'production_cancel_has_portions': 'Esta orden ya ha puesto producción en el almacén en porciones, así que no se puede cancelar — termínela en su lugar.',
     'production_step_not_found': 'Esta orden no tiene ese paso.',
     'production_update_not_draft': (
-        'Esta orden de producción ya tiene el estado {status} — solo se puede '
-        'editar un borrador.'
+        'Esta orden de producción ya tiene el estado {status} — solo un '
+        'borrador puede cambiar su cantidad o su día; las notas siguen editables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La cantidad producida debe ser mayor que cero.'

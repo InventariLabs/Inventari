@@ -25,7 +25,38 @@ from ._schemas_batches import (
 )
 from ._schemas_breakdown import CostBreakdownResponse
 from ._schemas_ingredient_run import IngredientRunInput, IngredientRunRead
-from ._schemas_recipes import IngredientAvailabilityItem
+from ._schemas_recipes import ConsumptionRule, IngredientAvailabilityItem
+
+
+class UsedIngredient(BaseModel):
+    """What one ingredient really used, in its stock unit.
+
+    The unit the batch plan and the run's lines answer in; ``0`` says none
+    of it was used.
+    """
+
+    template_id: UUID
+    qty: Decimal = Field(ge=0, max_digits=16, decimal_places=4)
+
+
+def _each_used_once(used: list[UsedIngredient]) -> list[UsedIngredient]:
+    if len({each.template_id for each in used}) != len(used):
+        raise ServiceRejectionError('production_estimate_ingredient_twice')
+    return used
+
+
+class UsedAtClosing(BaseModel):
+    """What closing a run says each ingredient really used.
+
+    An ingredient left out takes what the run takes of it. A difference from
+    that is what the recipe's rule decides on: ``confirm_difference`` is the
+    person's yes to the differences a recipe that warns named.
+    """
+
+    used: list[UsedIngredient] = Field(default_factory=list, max_length=500)
+    confirm_difference: bool = False
+
+    _once = field_validator('used')(_each_used_once)
 
 
 class ProductionOrderCreate(BaseModel):
@@ -67,13 +98,14 @@ class ProductionOrderCreate(BaseModel):
         return self
 
 
-class ProductionMadeCreate(ProductionOrderCreate):
+class ProductionMadeCreate(ProductionOrderCreate, UsedAtClosing):
     """Input for POST /production/orders/made — a run that already happened.
 
     Besides the run, what closing it decides: the output batch's
     best-before (the run's day plus the product's shelf life when left
-    out) and, per ingredient, the batches it was taken from (the removal
-    order when left out).
+    out), per ingredient, the batches it was taken from (the removal
+    order when left out), and what it really used where that differs from
+    what the run takes.
     """
 
     best_before: date | None = None
@@ -275,6 +307,9 @@ class ProductionOrderRead(BaseModel):
     #: What went into a run started from its ingredients, and what it yielded;
     #: null on a run planned by its output. On the single-order read only.
     from_ingredients: IngredientRunRead | None = None
+    #: The recipe's rule for closing with another quantity of an ingredient
+    #: than the run takes (``ALLOW``, ``WARN``, ``BLOCK``); None without one.
+    consumption_rule: ConsumptionRule | None = None
 
 
 class ProductionStockMoveRead(BaseModel):
@@ -321,13 +356,14 @@ class ProductionOrderCancel(BaseModel):
     reason: str | None = Field(None, max_length=500)
 
 
-class ProductionOrderComplete(BaseModel):
+class ProductionOrderComplete(UsedAtClosing):
     """Optional request body for POST /orders/{id}/complete.
 
     ``actual_qty`` is the real output quantity. When omitted, defaults to
     ``planned_qty`` (backward compatible). Must be > 0. When
     ``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting
-    gates acceptance.
+    gates acceptance. ``used`` is what ingredients really used where it
+    differs from what the run takes; the chosen batches add up to it.
     """
 
     actual_qty: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=3)
@@ -359,13 +395,14 @@ class ProductionOrderStart(BaseModel):
     )
 
 
-class ProductionOrderFinish(BaseModel):
+class ProductionOrderFinish(UsedAtClosing):
     """Optional request body for POST /orders/{id}/finish.
 
     ``actual_qty`` is what the whole run made, portions already put on the
     shelf included; the rest of it is put on the shelf now. ``finished_on``
     is the day it closed and ``output_lot_name`` the batch of that closing
-    quantity.
+    quantity. ``used`` is what ingredients really used where it differs from
+    what the start took: the extra is taken now, the rest goes back.
     """
 
     actual_qty: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=3)
@@ -459,6 +496,9 @@ class ProductionPreviewResponse(CostBreakdownResponse):
     #: The batch plan of a run from ingredients: nobody has saved it, so there
     #: is no draft to ask ``/ingredient-batches`` about. Null otherwise.
     ingredient_batches: list[IngredientBatchPlan] | None = None
+    #: The recipe's rule for recording another quantity of an ingredient than
+    #: the run takes.
+    consumption_rule: ConsumptionRule | None = None
 
 
 class ShortageShoppingListResponse(BaseModel):

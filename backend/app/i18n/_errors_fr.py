@@ -537,11 +537,14 @@ ERRORS_FR: ErrorMessages = {
     'production_run_one_size': 'La taille de l’ordre se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
     'production_actual_without_ingredients': 'La quantité obtenue accompagne un ordre lancé à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
     'production_estimate_ingredient_twice': 'Un ingrédient figure plus d’une fois.',
+    'production_used_not_in_run': '{ingredient} n’est pas un ingrédient que cette fabrication consomme.',
+    'production_used_refused': 'Cette formule consomme ses ingrédients tels qu’écrits, une autre quantité est donc refusée : {lines}. Changez sa règle pour les écarts afin d’enregistrer ce qui a vraiment été utilisé.',
+    'production_used_differs': 'Ce qui a été utilisé diffère de ce que la fabrication consomme : {lines}. Confirmez pour clôturer la fabrication avec ces quantités.',
     'production_cancel_has_portions': 'Cet ordre a déjà mis une partie de sa production en stock par portions ; il ne peut pas être annulé — terminez-le plutôt.',
     'production_step_not_found': "Cet ordre n'a pas cette étape.",
     'production_update_not_draft': (
         'Cet ordre de fabrication a déjà le statut {status} — seul un '
-        'brouillon peut être modifié.'
+        'brouillon peut changer de quantité ou de jour ; ses notes restent modifiables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La quantité produite doit être supérieure à zéro.'
