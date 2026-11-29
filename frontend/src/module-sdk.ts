@@ -21,8 +21,14 @@
 // The registry and every type a `FrontendModule` declaration may mention.
 export * from "@/lib/moduleRegistry";
 export type * from "@/lib/moduleRegistry/moduleInterfaces";
-// Where a screen offers a place other modules fill, typed by `SlotDataMap`.
-export { TypedSlot } from "@/components/Slot";
+// Where a screen offers a place other modules fill, typed by `SlotDataMap`;
+// a page that lays the contributions out itself (one tab each) reads them and
+// renders each with `SlotContent`.
+export {
+  SlotContent,
+  TypedSlot,
+  useSlotContributions,
+} from "@/components/Slot";
 
 // The pre-configured client, with base URL, auth header and refresh handling,
 // and the reader that follows a paged list to its end.
@@ -147,6 +153,7 @@ export {
   useUomPrecision,
 } from "@/hooks/useUomPrecision";
 export { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 export { EmptyState } from "@/components/ui/EmptyState";
 export { QueryResult } from "@/components/ui/QueryResult";
 export { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";

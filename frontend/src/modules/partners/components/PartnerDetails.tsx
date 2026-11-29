@@ -1,0 +1,186 @@
+import { useTranslation } from "react-i18next";
+import {
+  CalendarDays,
+  Globe,
+  Mail,
+  MapPin,
+  Phone,
+  StickyNote,
+} from "lucide-react";
+import { countryLabel } from "@/lib/countries";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/utils/formatters";
+import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
+import type { Partner, PartnerType } from "@/types";
+
+/**
+ * What the partner's quick-view sheet and the partner page both show: the
+ * badges beside the name, the partner's own fields and the three numbers
+ * the list row carries.
+ */
+
+const TYPE_BADGES: Record<PartnerType, string> = {
+  SUPPLIER: "bg-primary-50 text-primary-700",
+  CUSTOMER: "bg-accent-50 text-accent-700",
+  BOTH: "bg-primary-50 text-primary-700",
+  SERVICE_PROVIDER: "bg-amber-50 text-amber-700",
+  MANUFACTURER: "bg-surface-raised text-on-secondary",
+  EMPLOYEE: "bg-accent-50 text-accent-700",
+};
+
+/** The partner's type, and whether it is a consumer or switched off. */
+export function PartnerBadges({ partner }: { partner: Partner }) {
+  const { t } = useTranslation("partners");
+  return (
+    <span className="inline-flex items-center gap-2 flex-wrap">
+      <span
+        className={cn(
+          "text-xs px-2 py-0.5 rounded-full font-medium",
+          TYPE_BADGES[partner.type as PartnerType],
+        )}
+      >
+        {t(`types.${partner.type}`)}
+      </span>
+      {partner.is_consumer && (
+        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
+          {t("fields.isConsumer")}
+        </span>
+      )}
+      {!partner.is_active && (
+        <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
+          {t("status.inactive")}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  if (children == null || children === "") return null;
+  return (
+    <div className="flex items-start justify-between gap-4 py-2 border-b border-border last:border-0">
+      <span className="text-xs font-medium uppercase tracking-wide text-on-muted shrink-0">
+        {label}
+      </span>
+      <span className="text-sm text-on text-right break-words">{children}</span>
+    </div>
+  );
+}
+
+const LINK_CLASS =
+  "inline-flex items-center gap-1 text-on-primary hover:underline";
+
+/** The partner's own fields, one row each; an empty field has no row. */
+export function PartnerDetailRows({ partner }: { partner: Partner }) {
+  const { t, i18n } = useTranslation("partners");
+  const lang = i18n.language?.substring(0, 2) ?? "en";
+  const { code, tax_id, email, phone, website, contact_person } = partner;
+  const { address, notes, created_at, updated_at } = partner;
+
+  const addressText = address
+    ? [
+        address.street,
+        address.postal_code,
+        address.city,
+        address.country ? countryLabel(address.country, lang) : null,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : null;
+
+  return (
+    <div className="divide-y divide-border">
+      {code && <DetailRow label={t("fields.code")}>{code}</DetailRow>}
+      {tax_id && <DetailRow label={t("fields.taxId")}>{tax_id}</DetailRow>}
+      {email && (
+        <DetailRow label={t("fields.email")}>
+          <a href={`mailto:${email}`} className={LINK_CLASS}>
+            <Mail size={13} /> {email}
+          </a>
+        </DetailRow>
+      )}
+      {phone && (
+        <DetailRow label={t("fields.phone")}>
+          <a href={`tel:${phone}`} className={LINK_CLASS}>
+            <Phone size={13} /> {phone}
+          </a>
+        </DetailRow>
+      )}
+      {website && (
+        <DetailRow label={t("fields.website")}>
+          <a
+            href={website.startsWith("http") ? website : `https://${website}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={LINK_CLASS}
+          >
+            <Globe size={13} /> {website}
+          </a>
+        </DetailRow>
+      )}
+      {contact_person && (
+        <DetailRow label={t("fields.contactPerson")}>
+          {contact_person}
+        </DetailRow>
+      )}
+      {addressText && (
+        <DetailRow label={t("fields.address")}>
+          <span className="inline-flex items-start gap-1">
+            <MapPin size={13} className="mt-0.5 shrink-0" /> {addressText}
+          </span>
+        </DetailRow>
+      )}
+      {notes && (
+        <DetailRow label={t("fields.notes")}>
+          <span className="inline-flex items-start gap-1">
+            <StickyNote size={13} className="mt-0.5 shrink-0" />
+            <span className="min-w-0 text-left whitespace-pre-line">
+              {notes}
+            </span>
+          </span>
+        </DetailRow>
+      )}
+      <DetailRow label={t("detail.createdAt")}>
+        <span className="inline-flex items-center gap-1">
+          <CalendarDays size={13} /> {formatDate(created_at)}
+        </span>
+      </DetailRow>
+      <DetailRow label={t("detail.updatedAt")}>
+        <span className="inline-flex items-center gap-1">
+          <CalendarDays size={13} /> {formatDate(updated_at)}
+        </span>
+      </DetailRow>
+    </div>
+  );
+}
+
+/** The numbers the list row shows: documents, turnover, last activity. */
+export function PartnerStats({ partner }: { partner: Partner }) {
+  const { t } = useTranslation("partners");
+  const turnover = usePartnerTurnover();
+  return (
+    <div className="flex flex-wrap gap-4 text-sm text-on-secondary">
+      <span className="tabular-nums">
+        {t("stats.documents", { count: partner.document_count ?? 0 })}
+      </span>
+      <span>
+        {t("stats.total")}:{" "}
+        <span className="text-on-secondary tabular-nums">
+          {turnover(partner)}
+        </span>
+      </span>
+      <span>
+        {t("stats.lastActivity")}:{" "}
+        <span className="text-on-secondary">
+          {formatDate(partner.last_activity_at)}
+        </span>
+      </span>
+    </div>
+  );
+}

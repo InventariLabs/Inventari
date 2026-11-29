@@ -6,8 +6,7 @@
     "createdAt": "Created",
     "updatedAt": "Updated",
     "related": "Related",
-    "relatedDocuments": "Warehouse documents",
-    "relatedOrders": "Purchase orders"
+    "openPage": "Open the partner's page"
   },
   "newPartner": "New partner",
   "searchPlaceholder": "Search by name, code, tax ID, email…",
@@ -130,5 +129,12 @@
     "created": "Partner created",
     "activated": "Partner activated",
     "deactivated": "Partner deactivated"
+  },
+  "page": {
+    "notFound": "Partner not found",
+    "back": "Back to partners",
+    "tabs": {
+      "data": "Details"
+    }
   }
 }

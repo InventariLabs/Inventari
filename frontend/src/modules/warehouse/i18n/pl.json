@@ -2538,5 +2538,11 @@
   "references": {
     "stockTake": "Inwentaryzacja",
     "recipeProduction": "Produkcja z receptury"
+  },
+  "partnerTab": {
+    "label": "Dokumenty",
+    "emptyTitle": "Brak dokumentów z tym partnerem",
+    "emptyDescription": "Tu pojawią się przyjęcia i wydania, na których jest ten partner.",
+    "showAll": "Wszystkie dokumenty"
   }
 }

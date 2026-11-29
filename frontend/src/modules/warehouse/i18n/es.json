@@ -2354,5 +2354,11 @@
   "references": {
     "stockTake": "Inventario",
     "recipeProduction": "Producción de receta"
+  },
+  "partnerTab": {
+    "label": "Documentos",
+    "emptyTitle": "Aún no hay documentos con este socio",
+    "emptyDescription": "Aquí aparecen las entradas y entregas que nombran a este socio.",
+    "showAll": "Todos los documentos"
   }
 }

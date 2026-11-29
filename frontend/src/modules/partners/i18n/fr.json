@@ -6,8 +6,7 @@
     "createdAt": "Créé",
     "updatedAt": "Mis à jour",
     "related": "Liens",
-    "relatedDocuments": "Documents d'entrepôt",
-    "relatedOrders": "Commandes d'achat"
+    "openPage": "Ouvrir la page du partenaire"
   },
   "newPartner": "Nouveau partenaire",
   "searchPlaceholder": "Rechercher par nom, code, ID fiscal, e-mail…",
@@ -128,5 +127,12 @@
     "created": "Partenaire créé",
     "activated": "Partenaire activé",
     "deactivated": "Partenaire désactivé"
+  },
+  "page": {
+    "notFound": "Partenaire introuvable",
+    "back": "Retour aux partenaires",
+    "tabs": {
+      "data": "Informations"
+    }
   }
 }

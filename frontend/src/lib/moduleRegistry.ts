@@ -17,6 +17,7 @@ export type {
   ModuleNavItem,
   ModuleRoute,
   NavOverride,
+  PartnerTab,
   SearchProvider,
   SearchResult,
   SettingsSection,

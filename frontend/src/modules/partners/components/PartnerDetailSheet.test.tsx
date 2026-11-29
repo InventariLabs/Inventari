@@ -4,6 +4,9 @@ import { render, screen } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { PartnerDetailSheet } from "./PartnerDetailSheet";
 import type { Partner } from "@/types";
+// The two modules whose tabs the sheet links to, as they register them.
+import "@/modules/warehouse/module";
+import "@/modules/purchase_orders/module";
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartner: () => ({ data: undefined }),
@@ -14,14 +17,22 @@ vi.mock("@/contexts/ModulesContext", async (importOriginal) => {
     await importOriginal<typeof import("@/contexts/ModulesContext")>();
   return {
     ...actual,
-    // The related links render only where their module is on; both link
-    // targets are enabled here so the counts can be asserted.
+    // A module's tab is linked only where the module is on; both are
+    // enabled here so the counts can be asserted.
     useModules: () => ({
+      enabledModules: ["warehouse", "purchase_orders"],
       isModuleEnabled: (m: string) =>
         m === "warehouse" || m === "purchase_orders",
     }),
   };
 });
+
+const auth = { user: { role: "admin", permissions: [] as string[] } };
+
+vi.mock("@/store/authStore", () => ({
+  useAuthStore: (selector?: (s: typeof auth) => unknown) =>
+    selector ? selector(auth) : auth,
+}));
 
 const makePartner = (overrides: Partial<Partner> = {}): Partner => ({
   id: "p1",
@@ -179,31 +190,39 @@ describe("PartnerDetailSheet", () => {
     ).toBeInTheDocument();
   });
 
-  it("counts the purchase orders behind the related link, like the documents link", () => {
-    // The orders link carried a hard "not counted" where the documents link
-    // showed its number, so the reader could not tell zero from unknown.
+  it("opens the partner's page", () => {
+    render(<PartnerDetailSheet {...makeProps()} />);
+
+    expect(
+      screen.getByRole("link", { name: "Open the partner's page" }),
+    ).toHaveAttribute("href", "/partners/p1");
+  });
+
+  it("links to each module's tab on the partner's page, with the count the list row shows", () => {
     render(
       <PartnerDetailSheet
         {...makeProps({ document_count: 2, purchase_order_count: 3 })}
       />,
     );
 
-    const ordersLink = screen.getByRole("link", { name: /purchase orders/i });
-    expect(ordersLink).toHaveAttribute(
-      "href",
-      "/purchase-orders?partner_id=p1",
+    const purchases = screen.getByRole("link", { name: /purchases/i });
+    expect(purchases).toHaveAttribute("href", "/partners/p1?tab=purchases");
+    expect(purchases).toHaveTextContent("3");
+    const documents = screen.getByRole("link", { name: /^documents/i });
+    expect(documents).toHaveAttribute("href", "/partners/p1?tab=documents");
+    expect(documents).toHaveTextContent("2");
+    // The order of the page's tabs: the orders lead to the documents.
+    const links = screen.getAllByRole("link").map((a) => a.textContent);
+    expect(links.indexOf("Purchases3")).toBeLessThan(
+      links.indexOf("Documents2"),
     );
-    expect(ordersLink).toHaveTextContent("3");
-    expect(
-      screen.getByRole("link", { name: /warehouse documents/i }),
-    ).toHaveTextContent("2");
   });
 
   it("states a counted zero for a partner with no purchase orders", () => {
     render(<PartnerDetailSheet {...makeProps({ purchase_order_count: 0 })} />);
 
-    const ordersLink = screen.getByRole("link", { name: /purchase orders/i });
-    expect(ordersLink).toHaveTextContent("0");
+    const purchases = screen.getByRole("link", { name: /purchases/i });
+    expect(purchases).toHaveTextContent("0");
   });
 
   it("renders a single-currency turnover without claiming a currency", () => {

@@ -1299,6 +1299,12 @@
                       "literal": "items_page_header_extra"
                     },
                     {
+                      "literal": "partner_header_actions"
+                    },
+                    {
+                      "literal": "partner_tab"
+                    },
+                    {
                       "literal": "quick_action_extra"
                     },
                     {
@@ -1333,6 +1339,74 @@
                     },
                     {
                       "literal": "storage_warehouse_strip"
+                    }
+                  ]
+                }
+              },
+              "tab": {
+                "optional": true,
+                "type": {
+                  "union": [
+                    "undefined",
+                    {
+                      "obj": {
+                        "count": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "fn": {
+                                  "params": [
+                                    {
+                                      "name": "partner",
+                                      "optional": false,
+                                      "type": {
+                                        "schema": "PartnerListItem"
+                                      }
+                                    }
+                                  ],
+                                  "returns": {
+                                    "union": [
+                                      "null",
+                                      "number",
+                                      "undefined"
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "icon": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "ext": "LucideIcon"
+                              }
+                            ]
+                          }
+                        },
+                        "key": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "label": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "permission": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "string",
+                              "undefined"
+                            ]
+                          }
+                        }
+                      }
                     }
                   ]
                 }
@@ -1713,6 +1787,12 @@
               "literal": "items_page_header_extra"
             },
             {
+              "literal": "partner_header_actions"
+            },
+            {
+              "literal": "partner_tab"
+            },
+            {
               "literal": "quick_action_extra"
             },
             {
@@ -1749,6 +1829,69 @@
               "literal": "storage_warehouse_strip"
             }
           ]
+        }
+      },
+      "tab": {
+        "optional": true,
+        "type": {
+          "obj": {
+            "count": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "undefined",
+                  {
+                    "fn": {
+                      "params": [
+                        {
+                          "name": "partner",
+                          "optional": false,
+                          "type": {
+                            "schema": "PartnerListItem"
+                          }
+                        }
+                      ],
+                      "returns": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "icon": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "undefined",
+                  {
+                    "ext": "LucideIcon"
+                  }
+                ]
+              }
+            },
+            "key": {
+              "optional": false,
+              "type": "string"
+            },
+            "label": {
+              "optional": false,
+              "type": "string"
+            },
+            "permission": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "string",
+                  "undefined"
+                ]
+              }
+            }
+          }
         }
       }
     }
@@ -3295,6 +3438,26 @@
           "never"
         ],
         "ext": "Record"
+      },
+      "partner_header_actions": {
+        "obj": {
+          "partner": {
+            "optional": false,
+            "type": {
+              "schema": "PartnerListItem"
+            }
+          }
+        }
+      },
+      "partner_tab": {
+        "obj": {
+          "partner": {
+            "optional": false,
+            "type": {
+              "schema": "PartnerListItem"
+            }
+          }
+        }
       },
       "quick_action_extra": {
         "obj": {

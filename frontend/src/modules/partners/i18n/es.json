@@ -6,8 +6,7 @@
     "createdAt": "Creado",
     "updatedAt": "Actualizado",
     "related": "Relacionado",
-    "relatedDocuments": "Documentos de almacén",
-    "relatedOrders": "Pedidos de compra"
+    "openPage": "Abrir la página del socio"
   },
   "newPartner": "Nuevo socio",
   "searchPlaceholder": "Buscar por nombre, código, ID fiscal, correo…",
@@ -128,5 +127,12 @@
     "created": "Socio creado",
     "activated": "Socio activado",
     "deactivated": "Socio desactivado"
+  },
+  "page": {
+    "notFound": "Socio no encontrado",
+    "back": "Volver a socios",
+    "tabs": {
+      "data": "Datos"
+    }
   }
 }
