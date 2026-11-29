@@ -1211,6 +1211,10 @@ async def set_line_target_async(
         )
     old_target = line.target_location_id
     line.target_location_id = target_location_id
+    # The line is a row of its own: the header is written too, so the
+    # document's version moves and an edit form opened before this is
+    # refused rather than saving over the shelf.
+    doc.updated_at = datetime.now(UTC)
     # Naming the shelf is a planning decision somebody made: the log keeps
     # both shelves, because the answer "somewhere else" is not one.
     await core_api.audit_log.log_action_async(
@@ -1283,6 +1287,9 @@ async def set_module_meta_data_async(
     # A new dict, not the old one changed in place: the column is plain
     # JSONB, so only an assignment marks it as changed.
     target.meta_data = meta or None
+    # A line's fields leave the header untouched; writing it moves the
+    # document's version, as every other change of the document does.
+    doc.updated_at = datetime.now(UTC)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

@@ -5,7 +5,8 @@ the ETag. An edit naming the copy it was made on (``If-Match``) is refused
 with 409 ``EDIT_CONFLICT`` once somebody else has saved; an edit naming no
 copy is applied as it always was. Every edit moves the version, the lines
 alone too: they live in rows of their own, and a form opened before an edit
-of the lines must not save over it.
+of the lines must not save over it. That holds for a line's shelf and a
+module's fields on a line as much as for the edit form's own save.
 """
 
 from __future__ import annotations
@@ -115,6 +116,55 @@ def test_an_edit_of_the_lines_alone_moves_the_version(
 
     assert edited.status_code == status.HTTP_200_OK, edited.text
     assert edited.json()['version'] > draft['version']
+    assert late.status_code == status.HTTP_409_CONFLICT, late.text
+
+
+def test_a_line_s_shelf_named_after_the_copy_was_read_refuses_its_save(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    draft: dict[str, Any],
+    doc_target_location: StorageLocation,
+) -> None:
+    line_id = draft['lines'][0]['id']
+
+    named = client.patch(
+        f'{DOCUMENTS}/{draft["id"]}/lines/{line_id}',
+        headers=doc_auth_headers,
+        json={'target_location_id': str(doc_target_location.id)},
+    )
+    late = _put(
+        client,
+        doc_auth_headers,
+        draft['id'],
+        {'notes': 'late'},
+        f'"{draft["version"]}"',
+    )
+
+    assert named.status_code == status.HTTP_200_OK, named.text
+    assert named.json()['version'] > draft['version']
+    assert late.status_code == status.HTTP_409_CONFLICT, late.text
+
+
+def test_a_module_s_line_fields_written_after_the_copy_was_read_refuse_its_save(
+    client: TestClient, doc_auth_headers: dict[str, str], draft: dict[str, Any]
+) -> None:
+    line_id = draft['lines'][0]['id']
+
+    written = client.put(
+        f'{DOCUMENTS}/{draft["id"]}/lines/{line_id}/meta-data/lot_certificates',
+        headers=doc_auth_headers,
+        json={'certificate': 'C-1'},
+    )
+    late = _put(
+        client,
+        doc_auth_headers,
+        draft['id'],
+        {'notes': 'late'},
+        f'"{draft["version"]}"',
+    )
+
+    assert written.status_code == status.HTTP_200_OK, written.text
+    assert written.json()['version'] > draft['version']
     assert late.status_code == status.HTTP_409_CONFLICT, late.text
 
 
