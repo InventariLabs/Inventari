@@ -1457,8 +1457,12 @@ already written:
 ```bash
 sudo apt-get install -y age      # once: Ubuntu's age package
 sudo crontab -e
-# 17 4 * * * cd /opt/inventari && set -a && . ./.env && set +a && ./scripts/export-logs.sh
+# 17 4 * * * cd /opt/inventari && ./scripts/export-logs.sh
 ```
+
+The script reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from `.env` as text.
+Do not source that file in a crontab line (`. ./.env`): it is written for
+Compose, and a shell would run parts of its values as commands, as root.
 
 It refuses to run without `AGE_RECIPIENT`: the journal holds visitors' network
 addresses, so the copy leaves the host encrypted or not at all.

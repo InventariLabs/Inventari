@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import gzip
 import os
+import re
 import shutil
 import subprocess
 from datetime import UTC, datetime, timedelta
@@ -87,6 +88,16 @@ def _start(days_ago: int) -> str:
     return str(int(midnight.timestamp()))
 
 
+def _checkout(stubs: Path) -> Path:
+    """The script in a checkout of its own: it reads the `.env` beside it, and
+    the one these tests run in holds somebody's real settings."""
+    script = stubs / 'scripts' / 'export-logs.sh'
+    if not script.exists():
+        script.parent.mkdir()
+        shutil.copy(_SCRIPT, script)
+    return script
+
+
 def _run(
     stubs: Path,
     *,
@@ -95,12 +106,12 @@ def _run(
     days: str | None = None,
     **env: str,
 ) -> subprocess.CompletedProcess[str]:
-    command = [_BASH, str(_SCRIPT)]
+    command = [_BASH, str(_checkout(stubs))]
     if days is not None:
         command.append(days)
     return subprocess.run(
         command,
-        cwd=_REPO_ROOT,
+        cwd=stubs,
         env={
             'PATH': f'{stubs / "bin"}:{os.environ.get("PATH", "")}',
             'STUB_DIR': str(stubs),
@@ -233,6 +244,99 @@ class TestWhatTheScriptRefuses:
         assert result.returncode == 2
         assert 'LOG_RETENTION_DAYS' in result.stderr
         assert _files(stubs) == []
+
+
+_CRON_LINE = re.compile(r'^# +17 4 \* \* \* (.+)$', re.M)
+
+
+def _run_cron_line(
+    stubs: Path, source: str, env_file: str
+) -> subprocess.CompletedProcess[str]:
+    """The crontab line `source` documents, run against an `.env` as root's cron
+    would: through sh, with none of the file's names already in the environment.
+    """
+    match = _CRON_LINE.search((_REPO_ROOT / source).read_text(encoding='utf-8'))
+    assert match, f'{source} documents no daily cron line'
+    command = match.group(1)
+    assert '/opt/inventari' in command
+    _checkout(stubs)
+    (stubs / '.env').write_text(env_file, encoding='utf-8')
+    return subprocess.run(
+        [
+            shutil.which('sh') or '/bin/sh',
+            '-c',
+            command.replace('/opt/inventari', str(stubs)),
+        ],
+        cwd=stubs,
+        env={
+            'PATH': f'{stubs / "bin"}:{os.environ.get("PATH", "")}',
+            'STUB_DIR': str(stubs),
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+class TestTheCronLine:
+    @pytest.mark.parametrize('source', ['DEPLOYMENT.md', 'scripts/export-logs.sh'])
+    def test_it_reads_the_env_file_without_running_any_of_it(
+        self, stubs: Path, source: str
+    ) -> None:
+        """`.env` is written for Compose: an unquoted value may hold spaces or
+        shell syntax, and none of it is a command."""
+        result = _run_cron_line(
+            stubs,
+            source,
+            'OPERATOR_NAME=Jane touch second-word\n'
+            'OPERATOR_CONTACT=$(touch substituted)\n'
+            f'AGE_RECIPIENT={_KEY}\n'
+            'LOG_RETENTION_DAYS=2\n',
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert not (stubs / 'second-word').exists()
+        assert not (stubs / 'substituted').exists()
+        assert (stubs / 'recipient').read_text() == _KEY
+        assert _files(stubs) == [
+            f'journal-{_day(2)}.log.gz.age',
+            f'journal-{_day(1)}.log.gz.age',
+        ]
+
+    def test_a_value_is_read_the_way_compose_reads_it(self, stubs: Path) -> None:
+        """Quotes, a trailing comment and a Windows line ending are not part of
+        a value, and of two lines for one name the last wins."""
+        result = _run_cron_line(
+            stubs,
+            'DEPLOYMENT.md',
+            'AGE_RECIPIENT=age1replaced\n'
+            f'AGE_RECIPIENT="{_KEY}"  # the backup key\r\n'
+            "LOG_RETENTION_DAYS='1'\r\n"
+            'LOG_DIR=/app/logs\n',
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert (stubs / 'recipient').read_text() == _KEY
+        # LOG_DIR in `.env` is the backend's, inside its container.
+        assert _files(stubs) == [f'journal-{_day(1)}.log.gz.age']
+
+    def test_without_the_lines_the_defaults_stand(self, stubs: Path) -> None:
+        result = _run_cron_line(stubs, 'DEPLOYMENT.md', f'AGE_RECIPIENT={_KEY}\n')
+
+        assert result.returncode == 0, result.stderr
+        assert len(_files(stubs)) == 30
+
+    def test_the_environment_wins_over_the_file(self, stubs: Path) -> None:
+        _checkout(stubs)
+        (stubs / '.env').write_text(
+            'AGE_RECIPIENT=age1fromthefile\nLOG_RETENTION_DAYS=9\n', encoding='utf-8'
+        )
+
+        assert _run(stubs, keep='1').returncode == 0
+
+        assert (stubs / 'recipient').read_text() == _KEY
+        assert _files(stubs) == [f'journal-{_day(1)}.log.gz.age']
 
 
 def _compose(name: str = 'docker-compose.prod.yml') -> dict:
