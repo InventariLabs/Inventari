@@ -137,7 +137,7 @@ describe("closing a draft with what each ingredient really used", () => {
     expect(data.used).toEqual([{ template_id: "tomatoes", qty: "6.0000" }]);
     expect(data.confirm_difference).toBe(true);
     // The draw planned for 5 kg is not what 6 kg takes: the removal order
-    // takes it instead of a choice that no longer adds up.
+    // takes it instead of a choice that does not add up to 6 kg.
     expect(data.ingredient_lots).toBeUndefined();
   });
 

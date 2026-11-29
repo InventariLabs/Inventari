@@ -89,7 +89,7 @@ export function shortChoices(
 /**
  * The batch choice with each ingredient's need at what it really used
  * (`amounts`, from the closing's fields): a chosen batch gives that, the
- * default plan of a changed ingredient is no longer sent — the removal order
+ * default plan of a changed ingredient is left out — the removal order
  * takes what was used — and a batch is short against it.
  */
 export function withUsedAmounts<
