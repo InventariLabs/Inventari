@@ -24,6 +24,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -532,6 +533,72 @@ async def consumption(
 
 def stored(stated: list[StatedIngredient]) -> list[dict[str, object]]:
     return [asdict(each) for each in stated]
+
+
+async def restate(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    recipe: MakerRecipe | None,
+    changed: dict[UUID, tuple[Decimal, Decimal]],
+) -> None:
+    """Keep what went into a run from ingredients in step with what it used.
+
+    *changed* maps an ingredient to what the run took of it and what it
+    really used, in its stock unit. Each stated line of such an ingredient
+    moves by the difference, in the line's own unit, and the batches put in
+    are estimated again by the run's method, so the yield and the loss the
+    closed run reads are measured against what really went in. The planned
+    quantity stays the estimate the run was planned with. A run planned by
+    its output, or a statement nothing can estimate any more, is left as it
+    is.
+    """
+    stated = stated_of(order)
+    if (
+        recipe is None
+        or order.estimate_method is None
+        or not any(each.template in changed for each in stated)
+    ):
+        return
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, [each.template for each in stated]
+    )
+    converter = _Converter(await labelling.units_async(db, organization_id))
+    inputs: list[IngredientInput] = []
+    for each in stated:
+        line_uom_id = UUID(each.line_uom_id) if each.line_uom_id else None
+        template = templates.get(each.template)
+        moved = (
+            converter.convert(
+                changed[each.template][1] - changed[each.template][0],
+                template.uom_id if template else None,
+                line_uom_id,
+                template,
+            )
+            if each.template in changed
+            else None
+        )
+        # A line nothing changed keeps the unit the person wrote it in.
+        inputs.append(
+            IngredientInput.model_construct(
+                template_id=each.template,
+                qty=max(Decimal('0'), Decimal(each.line_qty) + moved),
+                uom_id=line_uom_id,
+            )
+            if moved is not None
+            else IngredientInput.model_construct(
+                template_id=each.template,
+                qty=Decimal(each.qty),
+                uom_id=UUID(each.uom_id) if each.uom_id else None,
+            )
+        )
+    result = await estimate(
+        db, organization_id, recipe, cast(EstimateMethod, order.estimate_method), inputs
+    )
+    if result.read.batches is None:
+        return
+    order.batches_put_in = result.read.batches
+    order.ingredient_inputs = stored(result.stated)
 
 
 async def _ingredient_reads(

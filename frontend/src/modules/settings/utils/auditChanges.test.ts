@@ -1604,6 +1604,27 @@ describe("formatAuditValue statuses", () => {
       );
     },
   );
+
+  it.each([...Object.entries(CATALOGUES), ["pt", ptCommon] as const])(
+    "%s names a recipe's rule for different quantities as its BOM card does",
+    (language, common) => {
+      const { fields, values } = (
+        common as {
+          settings: { audit: { fields: unknown; values: unknown } };
+        }
+      ).settings.audit;
+      const card = wordMap(
+        moduleBundle("maker", language).consumptionRule as Record<
+          string,
+          unknown
+        >,
+      );
+      expect(wordMap(fields).consumption_rule, language).toBe(card.label);
+      expect(wordMap(values).consumption_rule_ALLOW, language).toBe(card.allow);
+      expect(wordMap(values).consumption_rule_WARN, language).toBe(card.warn);
+      expect(wordMap(values).consumption_rule_BLOCK, language).toBe(card.block);
+    },
+  );
 });
 
 describe("auditChanges category field definitions", () => {

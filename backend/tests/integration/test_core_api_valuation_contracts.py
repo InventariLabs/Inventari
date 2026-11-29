@@ -278,6 +278,61 @@ class TestCoreValuationAddValueContract:
         assert layer.unit_cost == Decimal('2.5000')
         assert layer.unit_cost_before == Decimal('2.0000')
 
+    async def test_a_cost_found_lower_takes_value_off_and_never_below_zero(
+        self, real_async_db_session: AsyncSession, async_test_household, async_test_user
+    ):
+        from app.core.contracts import UserContextDTO
+        from app.models.stock_valuation_layer import StockValuationLayer
+
+        template = await real_async_db_session.run_sync(
+            lambda db: _make_valuation_template(db, async_test_household.id)
+        )
+        user = UserContextDTO(
+            id=async_test_user.id, organization_id=async_test_household.id
+        )
+
+        async def received_at(unit_cost: str) -> UUID:
+            layer_id = await core_api.valuation.record_receipt_async(
+                db=real_async_db_session,
+                organization_id=async_test_household.id,
+                product_template_id=template.id,
+                quantity=Decimal('4'),
+                unit_cost=Decimal(unit_cost),
+            )
+            assert layer_id is not None
+            return layer_id
+
+        # -4.00 is for the four units received; one has left, so three give
+        # up 3.00 of the 6.00 they carry.
+        first = await received_at('2.00')
+        await core_api.valuation.record_delivery_async(
+            real_async_db_session, async_test_household.id, template.id, Decimal('1')
+        )
+        placed = await core_api.valuation.add_value_to_layer_async(
+            real_async_db_session,
+            async_test_household.id,
+            first,
+            Decimal('-4.00'),
+            user=user,
+        )
+        assert placed == Decimal('-3.00')
+        layer = await real_async_db_session.get(StockValuationLayer, first)
+        assert layer.unit_cost == Decimal('1.0000')
+        assert layer.unit_cost_before == Decimal('2.0000')
+
+        # A layer gives up no more than its units still carry.
+        second = await received_at('1.00')
+        placed = await core_api.valuation.add_value_to_layer_async(
+            real_async_db_session,
+            async_test_household.id,
+            second,
+            Decimal('-9.00'),
+            user=user,
+        )
+        assert placed == Decimal('-4.00')
+        layer = await real_async_db_session.get(StockValuationLayer, second)
+        assert layer.unit_cost == Decimal('0.0000')
+
     async def test_a_layer_nobody_priced_has_a_stated_cost_once_it_takes_one(
         self, real_async_db_session: AsyncSession, async_test_household, async_test_user
     ):

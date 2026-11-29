@@ -65,6 +65,7 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
         'reference_price': quantise_or_none(recipe.reference_price, 2),
         'is_default': recipe.is_default,
         'process_steps': recipe.process_steps,
+        'consumption_rule': recipe.consumption_rule,
     }
 
 
@@ -247,6 +248,7 @@ async def create_recipe(
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
+        consumption_rule=data.consumption_rule,
         source_recipe_id=data.source_recipe_id,
         # Any creation stamped with a culinary source is a frozen
         # snapshot — record when it was taken (the source itself is a
@@ -505,6 +507,8 @@ async def update_recipe(
         recipe.process_steps = _normalise_process_steps(data.process_steps)
     if data.reference_price is not None:
         recipe.reference_price = data.reference_price
+    if data.consumption_rule is not None:
+        recipe.consumption_rule = data.consumption_rule
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two

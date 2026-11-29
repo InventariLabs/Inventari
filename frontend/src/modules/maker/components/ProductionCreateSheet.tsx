@@ -149,7 +149,13 @@ export function ProductionCreateSheet({
             )}
             <Button
               onClick={() => save(false)}
-              disabled={!form.canPreview || isSaving || !!blockedReason}
+              disabled={
+                !form.canPreview ||
+                isSaving ||
+                !!blockedReason ||
+                (form.mode === "made" &&
+                  (form.used.invalid || form.used.blocked))
+              }
               aria-describedby={
                 blockedReason ? "maker-create-submit-reason" : undefined
               }

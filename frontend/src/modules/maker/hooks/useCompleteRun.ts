@@ -4,6 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useCompleteProduction } from "@/modules/maker/hooks/useProduction";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
+import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
+import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { todayIso } from "@/utils/formatters";
 import {
@@ -54,7 +57,14 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
         : null,
     [showConfirm, order],
   );
-  const batches = useBatchChoice(batchQuery);
+  const plannedBatches = useBatchChoice(batchQuery);
+  // What each ingredient really used: its field starts at the batch plan's
+  // need, and the batches chosen add up to what was typed.
+  const used = useUsedIngredients(
+    useMemo(() => rowsFromPlans(plannedBatches.plans), [plannedBatches.plans]),
+    order?.consumption_rule,
+  );
+  const batches = withUsedAmounts(plannedBatches, used.amounts);
 
   function setShowConfirm(open: boolean) {
     if (open) {
@@ -64,6 +74,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       setActualQty("");
       setMadeOn(todayIso());
       proposed.reset();
+      used.reset();
     }
     setShowConfirmState(open);
   }
@@ -85,6 +96,10 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       ...(madeOn && { made_on: madeOn }),
       ...(bestBefore && { best_before: bestBefore }),
       ...(batches.payload.length > 0 && { ingredient_lots: batches.payload }),
+      ...(used.payload.length > 0 && {
+        used: used.payload,
+        confirm_difference: used.confirmDifference,
+      }),
     };
 
     try {
@@ -138,6 +153,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     bestBefore,
     setBestBefore,
     batches,
+    used,
     shortages,
     setShortages,
     shortAtCreate,

@@ -11,6 +11,7 @@ import { useFormGuard } from "@/module-sdk";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { SelectedProductCard } from "@/modules/maker/components/SelectedProductCard";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
+import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import { IngredientRunFields } from "@/modules/maker/components/IngredientRunFields";
 import { useIsHomeProfile } from "@/modules/maker/hooks/useIsHomeProfile";
 import { todayIso } from "@/utils/formatters";
@@ -185,7 +186,12 @@ export function ProductionRunFields({
         </Button>
       </div>
 
-      {form.mode === "made" && <IngredientBatchPicker choice={form.batches} />}
+      {form.mode === "made" && (
+        <>
+          <UsedIngredientsFields used={form.used} />
+          <IngredientBatchPicker choice={form.batches} />
+        </>
+      )}
 
       <Textarea
         wrapperClassName="space-y-2"

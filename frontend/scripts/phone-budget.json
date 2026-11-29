@@ -34,7 +34,7 @@
     "start": {
       "chunks": ["DocumentsTodoPage"],
       "budget": {
-        "jsKiB": 705,
+        "jsKiB": 710,
         "loadMs": 8000
       },
       "measured": {

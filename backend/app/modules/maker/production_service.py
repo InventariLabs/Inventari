@@ -53,8 +53,10 @@ from . import (
     ingredient_batches,
     ingredient_run,
     output_batch,
+    production_reversal,
     recipe_service,
     stock_consumption,
+    used_ingredients,
 )
 from ._schemas_batches import IngredientLotChoice
 from ._schemas_ingredient_run import (
@@ -69,8 +71,10 @@ from ._schemas_production import (
     ProductionPreviewRequest,
     ProductionPreviewResponse,
     ShortageShoppingListResponse,
+    UsedAtClosing,
 )
 from ._schemas_recipes import (
+    ConsumptionRule,
     IngredientAvailabilityItem,
     ShortagePurchaseOrderResponse,
 )
@@ -742,6 +746,7 @@ async def _assert_stock_is_available(
     check_location_id: UUID | None,
     *,
     record_shortfall: bool = False,
+    used: dict[UUID, Decimal] | None = None,
 ) -> None:
     """pre-check for shortages BEFORE consuming anything.
 
@@ -751,11 +756,15 @@ async def _assert_stock_is_available(
     shortage list instead of letting consume_across_locations fail
     mid-transaction. Legacy orders without a recipe snapshot (recipe_id=None,
     pre-0a) skip the pre-check and keep the historical behaviour.
+
+    *used* holds the ingredients a person said were used in another quantity
+    than the run takes, in their stock units: each is judged on that quantity
+    instead of on the formula's.
     """
     if order.recipe_id is None:
         return
 
-    from .availability_service import compute_shortage_list
+    from .availability_service import compute_shortage_list, shortages_in_stock_units
     from .exceptions import InsufficientStockError
 
     shortages = await compute_shortage_list(
@@ -766,6 +775,14 @@ async def _assert_stock_is_available(
         location_id=check_location_id,
         formula=ingredient_run.entered_formula(order),
     )
+    if used:
+        shortages = [
+            item
+            for item in shortages
+            if item.child_template_id not in used or item.shortage is None
+        ] + await shortages_in_stock_units(
+            db, organization_id, used, location_id=check_location_id
+        )
     if record_shortfall:
         # A run that already happened used the goods, so a shortage is the
         # records being wrong, not a reason to refuse. A line nobody can
@@ -1106,10 +1123,11 @@ async def _receive_output(
     they opened. *cost_comes_at_the_finish* is for a portion: when nothing it
     was made of carried a price, its layer is posted as not yet known instead
     of at the rate of the product's older stock, and the finish states it.
-    *a_zero_cost_is_stated* is for goods whose share of a run that did cost
-    something is nothing — the portions already carry all of it: the layer is
-    posted at a stated zero, not as "nobody named a price", which Core would
-    answer with the rate of the older stock.
+    *a_zero_cost_is_stated* is for goods whose cost is known to be nothing:
+    a run every consumed ingredient of which carried a price (one that used
+    none of them included), or a share of a run whose portions already carry
+    all of its cost. The layer is posted at a stated zero, not as "nobody
+    named a price", which Core would answer with the rate of the older stock.
     """
     await _refuse_a_held_back_output(
         db, organization_id, order.output_storage_location_id
@@ -1124,9 +1142,9 @@ async def _receive_output(
     # organization without cost layers — the same field the receipt path
     # fills when it opens a record. The layer posted below stays what the
     # stock is worth; this is what the run cost, kept where a person will
-    # look for it. A zero means the run named no price at all (nothing it
-    # consumed carried one), and the layer then reads unknown — the record
-    # stays silent for the same reason. No currency question here: the cost
+    # look for it. A zero leaves the record silent: the run either named no
+    # price at all or came to cost nothing, and the layer posted below says
+    # which (*a_zero_cost_is_stated*). No currency question here: the cost
     # is what the organization's own cost ledger gave up for the run, so it
     # is already in the organization's money.
     #
@@ -1321,6 +1339,7 @@ async def _take_for_run(
     estimate_qty: Decimal,
     record_shortfall: bool,
     ingredient_lots: list[IngredientLotChoice] | None = None,
+    used: UsedAtClosing | None = None,
 ) -> _Taken:
     """Take a run's ingredients off the records and write its lines.
 
@@ -1357,6 +1376,24 @@ async def _take_for_run(
             estimate_qty / order.planned_qty if order.planned_qty > 0 else Decimal('0')
         )
         standards = [qty * ratio for _child, qty, _unit in flat]
+    found: list[used_ingredients.Difference] = []
+    if used is not None and used.used:
+        found = await used_ingredients.differences(
+            db,
+            organization_id,
+            ingredient_batches.needs_per_ingredient(flat),
+            used_ingredients.stated(used.used),
+        )
+        await used_ingredients.ask_the_rule(
+            db,
+            organization_id,
+            used_ingredients.rule_of(
+                await _recipe_for_order(db, organization_id, order)
+            ),
+            found,
+            confirmed=used.confirm_difference,
+        )
+        flat, standards = used_ingredients.apply(flat, standards, found)
     # The formula's answer is read before anything leaves the shelf: it is
     # the promise this run is measured against, and the rates behind it do
     # not move because the run consumed the layers they described.
@@ -1369,6 +1406,7 @@ async def _take_for_run(
         order,
         check_location_id,
         record_shortfall=record_shortfall,
+        used={each.template_id: each.used for each in found},
     )
     chosen = await ingredient_batches.resolve_choices(
         db,
@@ -1398,6 +1436,13 @@ async def _take_for_run(
         chosen=chosen,
     )
     _write_order_lines(db, order, flat, consumption, line_estimates)
+    await ingredient_run.restate(
+        db,
+        organization_id,
+        order,
+        await _recipe_for_order(db, organization_id, order),
+        {each.template_id: (each.taken, each.used) for each in found},
+    )
     return _Taken(flat, consumption, estimated_material_cost)
 
 
@@ -1428,6 +1473,7 @@ async def complete_production(
     best_before: date | None = None,
     ingredient_lots: list[IngredientLotChoice] | None = None,
     made_on: date | None = None,
+    used: UsedAtClosing | None = None,
 ) -> ProductionOrder:
     """Execute the full atomic production pipeline (see module docstring).
 
@@ -1453,6 +1499,9 @@ async def complete_production(
       product's shelf life (``output_batch.best_before_for_run``).
     - ``ingredient_lots``: the batches the person chose for ingredients;
       the run takes exactly those (``ingredient_batches.resolve_choices``).
+    - ``used``: what ingredients really used, where it differs from what the
+      run takes; the run takes that instead, under the recipe's rule
+      (``used_ingredients``), and the batches chosen add up to it.
     """
     order = await _lock_order(db, organization_id, order_id)
     run_day = await _run_day(db, organization_id, made_on)
@@ -1470,6 +1519,7 @@ async def complete_production(
         estimate_qty=actual_qty,
         record_shortfall=record_shortfall,
         ingredient_lots=ingredient_lots,
+        used=used,
     )
     total_material_cost = taken.consumption.cost
     total_fixed_cost, total_labour_cost, recipe = await _batch_overheads_and_recipe(
@@ -1502,6 +1552,7 @@ async def complete_production(
         user,
         run_day=run_day,
         best_before=output_best_before,
+        a_zero_cost_is_stated=not uncosted,
     )
     # The layer this run put on the shelf, kept so undoing the run takes its
     # output off at what the run put in rather than at the product's oldest.
@@ -1765,27 +1816,201 @@ async def _place_the_rest_of_the_cost(
 
     The rest is spread over the portions by quantity, and each share goes on
     the layer its portion opened, for the units of it still on the shelf.
-    Shares are whole cents and add up to the rest: each portion takes its
-    part of what is left, so the cent a division leaves over lands on the
-    last portion, the one most likely to still be on the shelf. Answers what
-    could not be placed — only what belongs to units sold or used before the
-    run closed, which took their share of the cost with them. Nothing here
-    refuses the finish, whatever else is in the product's cost history.
+    A negative rest — the run came to cost less than the portions were booked
+    at — is spread by what each portion was booked at instead, so no layer
+    gives up more than it holds. Shares are whole cents and add up to the
+    rest: each portion takes its part of what is left, so the cent a division
+    leaves over lands on the last portion, the one most likely to still be on
+    the shelf. Answers what could not be placed — only what belongs to units
+    sold or used before the run closed, which left at the cost they had then.
+    Nothing here refuses the finish, whatever else is in the product's cost
+    history.
     """
     rest = quantise(rest)
+    weights = [
+        portion.qty if rest > 0 else portion.qty * (portion.unit_cost or Decimal('0'))
+        for portion in portions
+    ]
     left = rest
-    units_left = sum((portion.qty for portion in portions), Decimal('0'))
+    weight_left = sum(weights, Decimal('0'))
     placed = Decimal('0')
-    for portion in portions:
-        share = quantise(left * portion.qty / units_left)
+    for portion, weight in zip(portions, weights, strict=True):
+        share = quantise(left * weight / weight_left) if weight else Decimal('0')
         left -= share
-        units_left -= portion.qty
-        if portion.layer_id is None:
+        weight_left -= weight
+        if portion.layer_id is None or not share:
             continue
         placed += await core_api.valuation.add_value_to_layer_async(
             db, organization_id, portion.layer_id, share, user=user
         )
-    return max(Decimal('0'), rest - placed)
+    return rest - placed
+
+
+async def _take_what_was_used(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    user: UserContextDTO,
+    used: UsedAtClosing,
+) -> None:
+    """Bring what a started run took to what its ingredients really used.
+
+    The start took what the run takes; at the finish the person says what
+    went in. An ingredient used beyond that is taken off the records now,
+    from the same scope the start drew on; one used less goes back to the
+    records the run took it from, the latest draw first, at what it cost the
+    run. The ingredient's lines become one at what it really used, its
+    standard kept, and the run's material cost follows.
+    """
+    from .availability_service import resolve_check_location, shortages_in_stock_units
+    from .exceptions import InsufficientStockError
+
+    lines = await list_lines(db, organization_id, order.id)
+    taken = ingredient_batches.needs_per_ingredient(
+        [(line.child_template_id, line.consumed_qty, line.unit) for line in lines]
+    )
+    found = await used_ingredients.differences(
+        db, organization_id, taken, used_ingredients.stated(used.used)
+    )
+    await used_ingredients.ask_the_rule(
+        db,
+        organization_id,
+        used_ingredients.rule_of(await _recipe_for_order(db, organization_id, order)),
+        found,
+        confirmed=used.confirm_difference,
+    )
+    if not found:
+        return
+    scope = await resolve_check_location(
+        db, organization_id, context_location_id=order.output_storage_location_id
+    )
+    shortages = await shortages_in_stock_units(
+        db,
+        organization_id,
+        {
+            each.template_id: each.used - each.taken
+            for each in found
+            if each.used > each.taken
+        },
+        location_id=scope,
+    )
+    if shortages:
+        raise InsufficientStockError(shortages)
+    await core_api.stock.lock_async(
+        db,
+        organization_id,
+        keys=sorted(
+            {(each.template_id, None) for each in found}
+            | {(order.output_template_id, None)}
+        ),
+    )
+    for each in found:
+        child_lines = [
+            line for line in lines if line.child_template_id == each.template_id
+        ]
+        change = await _draw_or_give_back(
+            db, organization_id, order, user, each, child_lines[0].unit, scope
+        )
+        await _one_line_at_what_was_used(db, child_lines, each.used, change)
+        order.material_cost = quantise(
+            (order.material_cost or Decimal('0')) + change.value, 2
+        )
+    await ingredient_run.restate(
+        db,
+        organization_id,
+        order,
+        await _recipe_for_order(db, organization_id, order),
+        {each.template_id: (each.taken, each.used) for each in found},
+    )
+    await db.flush()
+
+
+@dataclass(frozen=True)
+class _Change:
+    """What a correction moved: the value it added (negative: gave back) and
+    whether that value is known."""
+
+    value: Decimal
+    priced: bool
+
+
+async def _draw_or_give_back(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    user: UserContextDTO,
+    difference: used_ingredients.Difference,
+    unit: str,
+    scope: UUID | None,
+) -> _Change:
+    """Take the extra an ingredient used off the records, or return what it did not."""
+    if difference.used > difference.taken:
+        drawn = await _consume_ingredients(
+            db,
+            organization_id,
+            order,
+            [(difference.template_id, difference.used - difference.taken, unit)],
+            user,
+            location_id=scope,
+        )
+        return _Change(drawn.cost, difference.template_id in drawn.unit_costs)
+    returned = await production_reversal.give_back(
+        db,
+        organization_id,
+        order,
+        user,
+        difference.template_id,
+        difference.taken - difference.used,
+    )
+    return _Change(-returned, True)
+
+
+async def _one_line_at_what_was_used(
+    db: AsyncSession,
+    lines: list[ProductionOrderLine],
+    used: Decimal,
+    change: _Change,
+) -> None:
+    """The ingredient's lines as one, at what it used and what that cost the run.
+
+    The lines are replaced by one written as the run writes its lines: what
+    was used, at the rate it cost the run (the old lines' value plus what the
+    correction moved), beside the standards added up. An ingredient any part
+    of which nobody priced stays unpriced.
+    """
+    first = lines[0]
+    value = (
+        sum(
+            (
+                (line.unit_cost_snapshot or Decimal('0')) * line.consumed_qty
+                for line in lines
+            ),
+            Decimal('0'),
+        )
+        + change.value
+    )
+    rate: Decimal | None = None
+    if change.priced and all(
+        line.unit_cost_snapshot is not None for line in lines if line.consumed_qty > 0
+    ):
+        rate = quantise(value / used, 4) if used > 0 else first.unit_cost_snapshot
+    standards = [line.estimated_qty for line in lines if line.estimated_qty is not None]
+    db.add(
+        ProductionOrderLine(
+            production_order_id=first.production_order_id,
+            child_template_id=first.child_template_id,
+            consumed_qty=used,
+            unit=first.unit,
+            source_storage_location_id=first.source_storage_location_id,
+            unit_cost_snapshot=rate,
+            cost_source='fifo' if rate is not None else 'none',
+            shortfall_qty=first.shortfall_qty,
+            estimated_qty=sum(standards, Decimal('0')) if standards else None,
+            estimated_unit_cost_snapshot=first.estimated_unit_cost_snapshot,
+        )
+    )
+    for line in lines:
+        await db.delete(line)
 
 
 async def finish_production(
@@ -1798,6 +2023,7 @@ async def finish_production(
     finished_on: date | None = None,
     lot_name: str | None = None,
     best_before: date | None = None,
+    used: UsedAtClosing | None = None,
 ) -> ProductionOrder:
     """Close an in-progress run: the output and the cost it ended up with.
 
@@ -1808,7 +2034,8 @@ async def finish_production(
     and its unit cost divides that by everything that came out. The closing
     quantity carries the part of the cost the portions did not.
     ``best_before`` dates that closing quantity (the shelf life answers when
-    it is left out), as it dates a portion.
+    it is left out), as it dates a portion. ``used`` brings what the start
+    took to what the ingredients really used (:func:`_take_what_was_used`).
     """
     order = await _lock_order(
         db,
@@ -1831,6 +2058,8 @@ async def finish_production(
             made=await _stated_with_unit(db, organization_id, order, made),
         )
     await _refuse_overproduction(db, organization_id, order, total_actual)
+    if used is not None and used.used:
+        await _take_what_was_used(db, organization_id, order, user, used)
 
     lines = await list_lines(db, organization_id, order.id)
     material_cost = order.material_cost or Decimal('0')
@@ -1856,25 +2085,25 @@ async def finish_production(
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
     )
-    _snapshot_financial_result(
-        order,
-        recipe,
-        unit_cost,
-        uncosted=any(
-            line.unit_cost_snapshot is None for line in lines if line.consumed_qty > 0
-        ),
+    uncosted = any(
+        line.unit_cost_snapshot is None for line in lines if line.consumed_qty > 0
     )
+    _snapshot_financial_result(order, recipe, unit_cost, uncosted=uncosted)
 
     closing_qty = total_actual - made
     booked = sum(
         (portion.qty * (portion.unit_cost or Decimal('0')) for portion in portions),
         Decimal('0'),
     )
-    if closing_qty <= 0 and total_cost - booked >= Decimal('0.01'):
+    rest = total_cost - booked
+    if (closing_qty <= 0 and rest >= Decimal('0.01')) or rest <= Decimal('-0.01'):
         # The portions already hold everything that came out, yet they were
         # booked at what the ingredients cost per unit planned: a yield
         # shortfall, fixed costs, labour or a rounding cent are still to be
-        # put on the shelf, on the layers the portions opened.
+        # put on the shelf, on the layers the portions opened. A run that
+        # came to cost less than the portions hold — the finish said much
+        # less went in — takes the difference off those layers, and the
+        # closing quantity comes out at a stated zero.
         await core_api.stock.lock_async(
             db,
             organization_id,
@@ -1882,12 +2111,12 @@ async def finish_production(
         )
         order.unshelved_cost = quantise(
             await _place_the_rest_of_the_cost(
-                db, organization_id, portions, total_cost - booked, user
+                db, organization_id, portions, rest, user
             ),
             2,
         )
     if closing_qty > 0:
-        closing_unit_cost = max(Decimal('0'), (total_cost - booked) / closing_qty)
+        closing_unit_cost = max(Decimal('0'), rest / closing_qty)
         item_id, layer_id = await _receive_output(
             db,
             organization_id,
@@ -1900,7 +2129,7 @@ async def finish_production(
                 db, organization_id, order.output_template_id, day, best_before
             ),
             lot_name=lot_name,
-            a_zero_cost_is_stated=total_cost > 0,
+            a_zero_cost_is_stated=total_cost > 0 or booked > 0 or not uncosted,
         )
         db.add(
             ProductionPortion(
@@ -2003,6 +2232,7 @@ async def record_made(
         best_before=data.best_before,
         ingredient_lots=data.ingredient_lots,
         made_on=data.production_date,
+        used=data,
     )
 
 
@@ -2049,6 +2279,7 @@ async def preview_production(
     recipe = await bom_service.resolve_recipe(db, organization_id, breakdown.recipe_id)
     preview.batch_yield_qty = recipe.batch_yield_qty
     preview.reference_price = recipe.reference_price
+    preview.consumption_rule = cast(ConsumptionRule, recipe.consumption_rule)
     if not recipe.batch_yield_qty:
         return preview
     check_location_id = await resolve_check_location(
@@ -2475,10 +2706,12 @@ async def update_order(
     data: ProductionOrderUpdate,
     user: UserContextDTO,
 ) -> ProductionOrder:
-    """Update editable fields of a DRAFT order.
+    """Update editable fields of an order.
 
-    Only DRAFT orders are editable. ``planned_qty``, ``production_date``
-    and ``notes`` may be patched; everything else is immutable.
+    ``planned_qty`` and ``production_date`` move a DRAFT's plan only. The
+    ``notes`` stay writable while the run is in progress and after it closed
+    — the work is when there is something to note — and moving them moves no
+    stock; every change is journalled with both sides.
     """
     order = await get_order(db, organization_id, order_id)
     if order is None:
@@ -2490,7 +2723,11 @@ async def update_order(
     # An edit arriving while another is saved waits the same way, and
     # journals what it changes from what that one left.
     await db.refresh(order, with_for_update=True)
-    if order.status != 'DRAFT':
+    # A date sent as null clears it, so naming the field is what moves the plan.
+    moves_the_plan = (
+        data.planned_qty is not None or 'production_date' in data.model_fields_set
+    )
+    if order.status != 'DRAFT' and moves_the_plan:
         raise ServiceRejectionError('production_update_not_draft', status=order.status)
     before = _plan_shape(order)
     planned_qty_changed = (

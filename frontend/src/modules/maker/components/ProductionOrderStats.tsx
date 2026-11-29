@@ -295,17 +295,21 @@ function VarianceTiles({ order }: { order: ProductionOrder }) {
   );
 }
 
-/** The part of a closed run's cost whose output left the shelf before it closed. */
+/**
+ * The part of a closed run's cost whose output left the shelf before it
+ * closed — or, when the finish lowered the cost, what that output took above it.
+ */
 function UnshelvedCostNote({ order }: { order: ProductionOrder }) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   const amount = Number(order.unshelved_cost ?? 0);
-  if (amount <= 0) return null;
+  if (amount === 0) return null;
+  const shown = formatMoney(Math.abs(amount), currency, i18n.language);
   return (
     <p className="text-sm text-amber-700 dark:text-amber-400">
-      {t("detail.card.unshelvedCost", {
-        amount: formatMoney(amount, currency, i18n.language),
-      })}
+      {amount > 0
+        ? t("detail.card.unshelvedCost", { amount: shown })
+        : t("detail.card.unshelvedValue", { amount: shown })}
     </p>
   );
 }
