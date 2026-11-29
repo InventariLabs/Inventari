@@ -13,7 +13,7 @@ import type {
   GeneratedItem,
   ShoppingListGenerationResult,
 } from "@/modules/recipes/types/mealplans";
-import { dateFnsLocale } from "@/utils/formatters";
+import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";

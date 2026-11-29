@@ -97,21 +97,27 @@ installer made; one made by hand types them as
 
 ## Updating
 
-Updates start with a backup — the only way back if the update fails. Take one
-before anything else is touched:
+Read the section of every release after yours in
+[CHANGELOG.md](CHANGELOG.md) first: a change marked **Breaking** says there
+what to do. Then, on the server, run:
 
 ```bash
-cd /opt/inventari
-docker compose run --rm -e BACKUP_ONCE=true db-backup
-sudo cp -a backups/last backups/before-update
+curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
 ```
 
-Everything after it — the release's section in the changelog, the next tag,
-the variables the example gained, the new images, the recreate and the
-migrations — is *Updating* in [DEPLOYMENT.md](DEPLOYMENT.md#updating), step by
-step, with the changes its *Pulling the published images* paragraph names, and
-*When an update fails* in the same guide goes back to the tag you came from
-with the backup above put back.
+It asks nothing. It fetches the newest release into `/opt/inventari`, stops if
+that release needs a value your `.env` lacks, downloads its images, takes a
+backup and sets it aside as `backups/before-update-<your release>-<time>` —
+the way back if the update fails — then recreates the services, migrates the
+database and waits for the address to answer. No service changes before the
+backup is set aside.
+
+When a step fails, it says which one and what to check; run the line again once
+that is fixed, and it continues. On an installation already at the newest
+release it changes nothing and says so.
+
+The same update by hand, the build from source and going back from a failed
+update are *Updating* in [DEPLOYMENT.md](DEPLOYMENT.md#updating).
 
 ---
 

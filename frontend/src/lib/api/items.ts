@@ -251,8 +251,11 @@ export const itemsApi = {
     });
   },
 
-  updateQuantity: (id: string, quantity: number): Promise<Item> =>
-    writeOnce.patch<Item>(`/items/${id}/quantity`, { quantity }),
+  /** Adds `quantity` to the record's own: a step, as `consume` takes one off.
+   * The server adds it to the number it reads under the record's lock, so two
+   * devices adding one each leave the record two higher. */
+  addQuantity: (id: string, quantity: number = 1): Promise<Item> =>
+    writeOnce.patch<Item>(`/items/${id}/add`, { quantity }),
 
   consume: async (
     id: string,

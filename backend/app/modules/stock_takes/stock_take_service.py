@@ -101,6 +101,38 @@ def _rows_over_tolerance(
     ]
 
 
+#: How many records one read of a place asks for. A place holding more is read
+#: page after page, so a count never stops at the size of one read.
+_RECORDS_PER_READ = 5000
+
+
+async def records_on(
+    db: AsyncSession,
+    organization_id: UUID,
+    location_id: UUID,
+    *,
+    category_id: UUID | None = None,
+) -> list[ItemDTO]:
+    """Every record standing on one place, however many: a page at a time.
+
+    A count a schedule generates over one category asks for that
+    category's records alone.
+    """
+    records: list[ItemDTO] = []
+    while True:
+        page = await core_api.items.list_async(
+            db,
+            organization_id,
+            storage_location_id=location_id,
+            category_id=category_id,
+            limit=_RECORDS_PER_READ,
+            offset=len(records),
+        )
+        records.extend(page)
+        if len(page) < _RECORDS_PER_READ:
+            return records
+
+
 async def _the_shelf_today(
     db: AsyncSession,
     organization_id: UUID,
@@ -123,9 +155,7 @@ async def _the_shelf_today(
     )
     standing: dict[UUID, ItemDTO] = {}
     for location_id in tree_ids:
-        for item in await core_api.items.list_async(
-            db, organization_id, storage_location_id=location_id, limit=5000
-        ):
+        for item in await records_on(db, organization_id, location_id):
             standing[item.id] = item
     return standing
 
@@ -492,13 +522,7 @@ async def create_stock_take_from_storage(
 
     snapshot_entries: list[tuple[Any, str]] = []
     for location_id in tree_ids:
-        items = await core_api.items.list_async(
-            db,
-            org_id,
-            storage_location_id=location_id,
-            limit=5000,
-        )
-        for item in items:
+        for item in await records_on(db, org_id, location_id):
             snapshot_entries.append((item, location_paths[location_id]))
 
     stock_take = StockTake(
@@ -992,6 +1016,50 @@ async def _refuse_a_count_that_cannot_be_posted(
     return standing, over_tolerance_accepted, over_cap_accepted
 
 
+def _posting_keys(postings: list[_ShelfPosting]) -> list[tuple[UUID, UUID]]:
+    return sorted((posting.template_id, posting.location_id) for posting in postings)
+
+
+async def _lock_the_shelf_and_read_it_again(
+    db: AsyncSession,
+    organization_id: UUID,
+    stock_take: StockTake,
+    items: list[StockTakeItem],
+    standing: dict[UUID, ItemDTO],
+) -> tuple[dict[UUID, ItemDTO], list[_ShelfPosting]]:
+    """Lock every group the count settles, then read the shelf again under it.
+
+    The refusals read the shelf before anything was locked, and the posting
+    writes the counted number as it stands: a movement committed between
+    that read and the lock is the one it would write over. So the shelf is
+    read again once nobody else can move it, and a row whose record moved
+    is sent back to be counted again here too.
+
+    The counted records are taken first, which reads their rows into the
+    session again: the shelf read lists records this session already holds,
+    and would hand them back with the numbers from before the lock. A record
+    that changed shelves in between settles a group the first read did not
+    name, so the groups of the second read are locked as well (the held ones
+    are skipped).
+    """
+    postings = _shelf_postings(items, standing)
+    await core_api.stock.lock_async(db, organization_id, keys=_posting_keys(postings))
+    await core_api.items.lock_records_async(
+        db,
+        organization_id,
+        [
+            row.item_id
+            for row in items
+            if row.item_id is not None and row.counted_quantity is not None
+        ],
+    )
+    standing = await _the_shelf_today(db, organization_id, stock_take)
+    await _refuse_if_the_stock_moved(db, organization_id, stock_take, items, standing)
+    postings = _shelf_postings(items, standing)
+    await core_api.stock.lock_async(db, organization_id, keys=_posting_keys(postings))
+    return standing, postings
+
+
 async def finalize_stock_take(
     db: AsyncSession,
     stock_take: StockTake,
@@ -1060,18 +1128,13 @@ async def finalize_stock_take(
         # What every shelf this count touched has to hold, worked out before
         # anything is written: the difference is settled on those numbers,
         # and the holds left without stock behind them give way first.
-        postings = _shelf_postings(items, standing)
         # Every group this count settles is locked first, in one order: the
         # anchors those groups stand on, before the first write. The record
         # writes below carry their deltas into the movement ledger through
         # their own posting, and an operation that writes more than one group
         # locks them all first (AGENTS.md, Stock Posting Rules).
-        await core_api.stock.lock_async(
-            db,
-            organization_id,
-            keys=sorted(
-                (posting.template_id, posting.location_id) for posting in postings
-            ),
+        standing, postings = await _lock_the_shelf_and_read_it_again(
+            db, organization_id, locked_stock_take, items, standing
         )
         for posting in postings:
             await _release_what_the_shelf_no_longer_covers(

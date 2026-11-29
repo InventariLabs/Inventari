@@ -2914,6 +2914,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/{item_id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Add To Item Quantity
+         * @description Add to a product's quantity: the step, as consume takes one off.
+         *
+         *     "+1 unit" sends the one it adds, and the number it is added to is read
+         *     under the record's lock, so two devices adding one each leave the record
+         *     two higher.
+         *
+         *     ``Idempotency-Key`` names the step: sent again, it is answered with the
+         *     first answer instead of adding a second time.
+         */
+        patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
+        trace?: never;
+    };
     "/api/v1/items/{item_id}/attachments": {
         parameters: {
             query?: never;
@@ -19056,6 +19083,18 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * ItemQuantityAdd
+         * @description A step added to a record's quantity, not the figure it ends at.
+         *
+         *     The door adds it to the number read under the record's lock, so two
+         *     hands adding one each to the same record leave it two higher — the
+         *     counterpart of ``ItemConsumeRequest``, which takes a step off.
+         */
+        ItemQuantityAdd: {
+            /** Quantity */
+            quantity: number | string;
+        };
         /** ItemQuantityUpdate */
         ItemQuantityUpdate: {
             /** Quantity */
@@ -27110,6 +27149,10 @@ export interface components {
             date: string;
             /** Partner Name */
             partner_name: string | null;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Target Location Id */
+            target_location_id: string | null;
             /** Source Location Name */
             source_location_name: string | null;
             /** Target Location Name */
@@ -37895,6 +37938,45 @@ export interface operations {
             };
         };
     };
+    add_to_item_quantity_api_v1_items__item_id__add_patch: {
+        parameters: {
+            query?: {
+                source_document_id?: string | null;
+            };
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemQuantityAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_item_attachments_api_v1_items__item_id__attachments_get: {
         parameters: {
             query?: {
@@ -42824,7 +42906,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartnerSchema"];
+                    "application/json": components["schemas"]["PartnerListItem"];
                 };
             };
             /** @description Validation Error */

@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { dateFnsLocale } from "@/utils/formatters";
+import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { DND_LABEL } from "@/lib/dndA11y";
 import { MealPlanEntryCard } from "./MealPlanEntryCard";
 import type {

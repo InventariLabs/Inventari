@@ -8,7 +8,7 @@ import type { LabelScanView } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import {
   useScanUsePartially,
-  useScanUpdateQuantity,
+  useScanAddQuantity,
   useScanAddToShoppingList,
 } from "@/modules/inventory/hooks/useScanActions";
 import { useScanStockConsume } from "@/modules/inventory/hooks/useScanStockConsume";
@@ -122,7 +122,7 @@ export default function ScanPage() {
   const canAddToShoppingList =
     useCanWrite("shopping_lists") && shoppingListsEnabled;
 
-  const updateQuantityMutation = useScanUpdateQuantity();
+  const addQuantityMutation = useScanAddQuantity();
   const addToShoppingListMutation = useScanAddToShoppingList();
   // Stable ref for useCallback deps — the mutation result object is
   // recreated every render.
@@ -255,21 +255,18 @@ export default function ScanPage() {
   const handleStockAddOne = useCallback(
     async (itemId: string) => {
       try {
-        const currentItem = scannedLabelData?.stock_summary?.items.find(
+        const listed = scannedLabelData?.stock_summary?.items.some(
           (it) => it.id === itemId,
         );
-        if (!currentItem) return;
-        await updateQuantityMutation.mutateAsync({
-          itemId,
-          quantity: currentItem.quantity + 1,
-        });
+        if (!listed) return;
+        await addQuantityMutation.mutateAsync({ itemId, quantity: 1 });
 
         await refreshStockSheet();
       } catch (error) {
         toast.error(extractApiError(error, tScan("errorAdding")));
       }
     },
-    [scannedLabelData, updateQuantityMutation, refreshStockSheet, tScan],
+    [scannedLabelData, addQuantityMutation, refreshStockSheet, tScan],
   );
 
   const handleStockAdd = () => {

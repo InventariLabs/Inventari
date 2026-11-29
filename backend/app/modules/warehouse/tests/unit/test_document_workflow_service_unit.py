@@ -471,7 +471,7 @@ class TestDeleteDocument:
         mock_core.audit_log.log_action_async = AsyncMock()
         with (
             patch(
-                'app.modules.warehouse.document_query_service.get_document',
+                'app.modules.warehouse._document_workflow_crud._get_doc_for_update',
                 new_callable=AsyncMock,
                 return_value=doc,
             ),
@@ -493,7 +493,7 @@ class TestDeleteDocument:
         db = MagicMock()
         doc = _make_doc(status=DocumentStatus.CONFIRMED.value)
         with patch(
-            'app.modules.warehouse.document_query_service.get_document',
+            'app.modules.warehouse._document_workflow_crud._get_doc_for_update',
             new_callable=AsyncMock,
             return_value=doc,
         ):
@@ -631,7 +631,7 @@ class TestConfirmAfterApproval:
                 mock_core,
             ),
             patch(
-                'app.modules.warehouse._document_workflow_transitions.get_or_raise',
+                'app.modules.warehouse._document_workflow_transitions._get_doc_for_update',
                 new_callable=AsyncMock,
                 return_value=doc,
             ),

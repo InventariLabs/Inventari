@@ -341,8 +341,10 @@ It needs an AI connection for *Read a product from a photo*
 
 **From a barcode.** Scan it (chapter 4). When the nutrition module is on and
 your administrator has installed the Open Food Facts product database, an
-unknown barcode fills in the name, brand, photo and nutrition from it. That nutrition comes from a community
-database: check it against the label, and see the note on allergens and nutrition in chapter 8.
+unknown barcode fills in the name, brand and nutrition from it. That nutrition comes from a community
+database: check it against the label, and see the note on allergens and nutrition in chapter 8. The
+product's photo is not taken from it — that picture lives on Open Food Facts' own server, and showing it
+would have your browser tell that server what you scanned — so add your own in the form if you want one.
 
 ### 3.2 The product list
 
@@ -2091,13 +2093,27 @@ deactivated rather than deleted. The API can also delete one outright
 (`DELETE /partners/{id}`) while no open purchase order names it: the products,
 documents and orders that named it then name no partner, a document already
 confirmed keeps the details it copied, and the audit log keeps who the partner
-was. Its details link to its warehouse documents and purchase
-orders. Warehouse documents copy the partner's details when they are confirmed, so later
+was. Warehouse documents copy the partner's details when they are confirmed, so later
 changes to the partner do not rewrite them.
 
+A click on a partner in the list opens a quick look at its details, with the
+number of its documents, its turnover and its last activity. **Open the
+partner's page** leads to a page of its own: its header names the partner and
+holds **Edit** and the actions the modules add, and its tabs start with
+**Details** — the partner's fields, switched off or back on there — followed by
+one tab for each module that keeps the partner's records: **Purchases** with the
+purchase orders placed with it, **Documents** with its warehouse documents.
+A module's tab carries the number the partners list shows (documents without
+drafts, purchase orders of every status) and lists the latest ten, newest first,
+with a button to the full list filtered to the partner. The quick look links to
+each tab by the same name and number, and a tab's address
+(`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
+while its module is on, and only to a role that may read that module's
+records.
+
 A partner who holds your goods at one of their locations (chapter 2, *A
-location at a partner*) shows them on their sheet under **Goods at this
-partner**: each product with its quantity and its value at your own cost. With
+location at a partner*) shows them on their sheet, and on the **Details** tab
+of their page, under **Goods at this partner**: each product with its quantity and its value at your own cost. With
 the **Warehouse** module on, **Sold at this partner** lists what sold there
 over the dates you choose, each delivery on the date the document register
 files it under, and **Settle** books what the partner reports: pick

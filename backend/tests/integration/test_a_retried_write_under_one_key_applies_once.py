@@ -135,6 +135,24 @@ class TestTheSameRequestUnderOneKeyAppliesOnce:
         assert second.json() == first.json()
         assert _quantity(db_session, item_id) == Decimal('6')
 
+    def test_an_add_sent_twice_raises_the_record_once(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        item_id = _create(client, auth_headers, test_storage_location).json()['id']
+        headers = _keyed(auth_headers, uuid.uuid4().hex)
+        url = f'/api/v1/items/{item_id}/add'
+
+        first = client.patch(url, headers=headers, json={'quantity': 1})
+        second = client.patch(url, headers=headers, json={'quantity': 1})
+
+        assert first.status_code == 200, first.text
+        assert second.json() == first.json()
+        assert _quantity(db_session, item_id) == Decimal('6')
+
 
 class TestTwoKeysAreTwoWrites:
     def test_identical_consumes_under_two_keys_both_apply(
