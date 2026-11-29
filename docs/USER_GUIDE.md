@@ -341,8 +341,10 @@ It needs an AI connection for *Read a product from a photo*
 
 **From a barcode.** Scan it (chapter 4). When the nutrition module is on and
 your administrator has installed the Open Food Facts product database, an
-unknown barcode fills in the name, brand, photo and nutrition from it. That nutrition comes from a community
-database: check it against the label, and see the note on allergens and nutrition in chapter 8.
+unknown barcode fills in the name, brand and nutrition from it. That nutrition comes from a community
+database: check it against the label, and see the note on allergens and nutrition in chapter 8. The
+product's photo is not taken from it — that picture lives on Open Food Facts' own server, and showing it
+would have your browser tell that server what you scanned — so add your own in the form if you want one.
 
 ### 3.2 The product list
 

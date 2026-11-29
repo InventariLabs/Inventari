@@ -357,13 +357,16 @@ def _shelf_records(api: Api, shelf: str, keep, wanted: int) -> list[dict]:
     return found
 
 
-def _wait_for_job(api: Api, job: dict, began: float, poll: float = 2.0, give_up: float = 4 * 3600) -> dict:
-    """Read an import's background job until it is done or failed; its last answer."""
+def _wait_for_job(
+    api: Api, job: dict, began: float, poll: float = 2.0, give_up: float = 4 * 3600,
+    jobs: str = '/api/v1/items/import/jobs',
+) -> dict:
+    """Read a background job (an import's, or under ``jobs`` an export's) until it is done or failed; its last answer."""
     while job.get('status') == 'running':
         if time.perf_counter() - began > give_up:
             return {**job, 'status': 'timeout'}
         time.sleep(poll)
-        status, answer, _, _ = api.call('GET', f'/api/v1/items/import/jobs/{job["id"]}')
+        status, answer, _, _ = api.call('GET', f'{jobs}/{job["id"]}')
         if status != 200 or not isinstance(answer, dict):
             return {**job, 'status': 'failed', 'error': f'job read: {status}'}
         job = answer
@@ -377,6 +380,35 @@ def _write(results, name, cls, api, method, path, payload=None, **kw):
         results[name]['error'] = str(data)[:400]
     print(f'  {name:<44} {status}  {ms:9.1f} ms  {results[name].get("error", "")[:160]}', flush=True)
     return status, data
+
+
+def _export(results, name, cls, api, path) -> int:
+    """An export, timed to the workbook in hand.
+
+    Past ``INLINE_ROW_LIMIT`` records (backend/app/services/items/_export_job.py)
+    the request only queues a job and answers 202 at once: the workbook is ready
+    when the job says so, and is read from the job's file. The time recorded is
+    to the end of that read; the 202 is kept as ``queued_ms``.
+    """
+    status, queued = _write(results, name, cls, api, 'GET', path)
+    if status != 202 or not isinstance(queued, dict):
+        return status
+    entry = results[name]
+    entry['queued_ms'] = entry['ms']
+    began = time.perf_counter() - entry['ms'] / 1000
+    job = _wait_for_job(api, queued, began, jobs='/api/v1/items/export/jobs')
+    entry['job'] = job.get('status')
+    if job.get('status') == 'done':
+        status, data, _, entry['bytes'] = api.call('GET', f'/api/v1/items/export/jobs/{job["id"]}/file')
+        if status >= 400:
+            entry['error'] = f'file read: {status} {str(data)[:200]}'
+    else:
+        status = 500
+        entry['error'] = f'job {job.get("status")}: {job.get("error")}'
+    entry['ms'] = round((time.perf_counter() - began) * 1000, 1)
+    entry['status'] = status
+    print(f'  {"":<44} {status}  {entry["ms"]:9.1f} ms to the workbook  {entry.get("error", "")[:160]}', flush=True)
+    return status
 
 
 def writes(api: Api, f: dict, import_rows: int) -> dict:
@@ -490,8 +522,8 @@ def writes(api: Api, f: dict, import_rows: int) -> dict:
         _write(results, 'stock take: complete', 'write', api, 'POST', f'/api/v1/stock-takes/{take["id"]}/complete', {'apply_adjustments': True})
 
     # The spreadsheet export, of one zone and of everything.
-    _write(results, 'export: one zone (xlsx)', 'report', api, 'GET', f'/api/v1/items/export/xlsx?location_id={f["zone"]}')
-    _write(results, 'export: every record (xlsx)', 'bulk', api, 'GET', '/api/v1/items/export/xlsx')
+    _export(results, 'export: one zone (xlsx)', 'report', api, f'/api/v1/items/export/xlsx?location_id={f["zone"]}')
+    _export(results, 'export: every record (xlsx)', 'bulk', api, '/api/v1/items/export/xlsx')
 
     # An import of new records into one shelf, in files of at most
     # MAX_IMPORT_ROWS (backend/app/core/upload_validation.py) — the most one

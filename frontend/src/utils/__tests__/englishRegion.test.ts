@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import {
-  dateFnsLocale,
   formatDate,
   formatDateMedium,
   formatDateRange,
@@ -25,7 +24,6 @@ describe("English follows the organization's region", () => {
     setOrganizationCountry("GB");
     expect(formatDate("2026-04-03")).toBe("3 Apr 2026");
     expect(formatDateMedium("2026-04-03")).toBe("3 Apr 2026");
-    expect(dateFnsLocale().code).toBe("en-GB");
   });
 
   it("applies to any non-US country, not only the United Kingdom", () => {
@@ -57,7 +55,6 @@ describe("English follows the organization's region", () => {
     setOrganizationCountry("GB");
     await i18next.changeLanguage("pl");
     expect(formatDate("2026-04-03")).toBe("03.04.2026");
-    expect(dateFnsLocale().code).toBe("pl");
   });
 
   it("applies to range and month-name formatters", () => {

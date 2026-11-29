@@ -27,9 +27,11 @@ log = get_logger(__name__)
 
 _DATA_DIR = Path(__file__).parent / 'data'
 
+#: Every file the module ships, keyed by the language its name carries
+#: (``defaults_<lang>.json``): a language gets its defaults by having a file.
 _SEED_FILES: dict[str, Path] = {
-    'pl': _DATA_DIR / 'defaults_pl.json',
-    'en': _DATA_DIR / 'defaults_en.json',
+    path.stem.removeprefix('defaults_'): path
+    for path in sorted(_DATA_DIR.glob('defaults_*.json'))
 }
 
 
@@ -41,10 +43,6 @@ async def seed_system_defaults(db: AsyncSession) -> int:
     """
     new_objects: list[IngredientNutritionDefault] = []
     for lang, path in _SEED_FILES.items():
-        if not path.exists():
-            log.warning('seed_system_defaults: file not found %s', path)
-            continue
-
         with path.open(encoding='utf-8') as fh:
             entries: list[dict[str, Any]] = json.load(fh)
 

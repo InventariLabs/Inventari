@@ -27,6 +27,8 @@ import pytest
 
 from app.i18n._types import MAINTAINED_LANGUAGES
 
+from ._markdown_anchors import anchors
+
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(
@@ -98,23 +100,6 @@ def _short_language_lists(markdown: str) -> list[str]:
     return short
 
 
-def _anchors(markdown: str) -> set[str]:
-    """GitHub's heading slugs: lower case, punctuation dropped, spaces to dashes."""
-    prose = re.sub(r'^```.*?^```', '', markdown, flags=re.M | re.S)
-    slugs: set[str] = set()
-    for heading in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', prose, flags=re.M):
-        plain = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', heading)
-        plain = re.sub(r'[`*]', '', plain).strip().lower()
-        slug = re.sub(r'\s', '-', re.sub(r'[^\w\s-]', '', plain))
-        # A repeated heading takes a numbered slug.
-        candidate, number = slug, 0
-        while candidate in slugs:
-            number += 1
-            candidate = f'{slug}-{number}'
-        slugs.add(candidate)
-    return slugs
-
-
 def _broken_links(document: Path, markdown: str) -> list[str]:
     prose = re.sub(r'^```.*?^```', '', markdown, flags=re.M | re.S)
     broken = []
@@ -126,7 +111,7 @@ def _broken_links(document: Path, markdown: str) -> list[str]:
         if not target.exists():
             broken.append(link)
         elif anchor and target.suffix == '.md':
-            if anchor not in _anchors(target.read_text(encoding='utf-8')):
+            if anchor not in anchors(target.read_text(encoding='utf-8')):
                 broken.append(link)
     return broken
 

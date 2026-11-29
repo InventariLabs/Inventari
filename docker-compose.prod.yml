@@ -564,6 +564,13 @@ services:
         required: false
     networks:
       - app-network
+    # The address the AI provider picker fills in for a local model (Ollama,
+    # LM Studio, vLLM) is host.docker.internal. Docker on Linux does not
+    # provide that name on its own; this maps it to the host. Reaching it is
+    # still refused until LLM_ALLOW_PRIVATE_NETWORKS is on (VISION_AI.md,
+    # "Running a local model").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/ready"]
       interval: 30s

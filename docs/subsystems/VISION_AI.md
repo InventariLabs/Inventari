@@ -133,7 +133,8 @@ three are one-time.
 **1. The address is the host, not the container.** The backend runs in a
 container, so `http://localhost:11434` points at the container itself. Use
 `http://host.docker.internal:11434/v1` — which is what the provider picker
-already fills in — and note that `docker-compose.yml` gives the backend
+already fills in — and note that `docker-compose.yml` and
+`docker-compose.prod.yml` both give the backend
 `extra_hosts: host.docker.internal:host-gateway`, so the name resolves on
 Linux too, where Docker does not provide it by default.
 

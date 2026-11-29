@@ -77,6 +77,31 @@ class TestOpenFoodFactsServiceFetchProduct:
         assert result['energy_kcal'] == 200
         assert result['source'] == 'local_off_db'
 
+    def test_the_picture_on_open_food_facts_server_is_not_handed_on(
+        self, service: OpenFoodFactsService, mock_db: MagicMock
+    ) -> None:
+        """The product's picture address names Open Food Facts' image server.
+
+        A browser that showed it would ask that server for the picture of the
+        product the reader scanned, every time the product is shown. The
+        lookup hands on what the local copy holds, and the picture is not in
+        it.
+        """
+        from app.modules.nutrition.models import OFFProductLocal
+
+        mock_product = MagicMock(spec=OFFProductLocal)
+        mock_product.name = 'Test Product'
+        mock_product.brand = None
+        mock_product.image_url = 'https://images.openfoodfacts.org/images/products/590/123/412/3457/front.jpg'
+        mock_product.data = {}
+        mock_db.scalars.return_value.first.return_value = mock_product
+
+        result = service.fetch_product('5901234123457', mock_db)
+
+        assert result is not None
+        assert result['name'] == 'Test Product'
+        assert 'image_url' not in result
+
     @pytest.mark.asyncio
     def test_fetch_unknown_product_returns_none(
         self, service: OpenFoodFactsService, mock_db: MagicMock
