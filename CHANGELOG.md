@@ -25,6 +25,18 @@ says what the release does rather than what changed since them.
   yield beside the BOM's and the loss in percent and in money; the BOM lists the
   yields of its recent runs and can take their average as its own. Runs planned
   by their output behave as before.
+- Closing a production run records what each ingredient really used.
+  Completing a run, finishing one in progress and saving one as already made
+  list every ingredient, filled in with what the run takes; change any line to
+  what went in, and that is what leaves stock, what the run costs and what the
+  chosen batches add up to, with the BOM's standard for the actual output
+  beside it. A run in progress takes the extra at its finish, or puts what it
+  did not use back where it came from; undoing a run returns what it really
+  took. Each BOM has a rule for such differences: allowed, allowed after a
+  warning that lists every changed line and amount (the default), or refused.
+  A run's notes can be written while it runs and after it closes, each change
+  in the audit log, and the guide shows one batch of jam packed into jars of
+  several sizes through a bulk product and a packing BOM per size.
 - A Rentals module promises equipment for a window and follows it to the
   desk and back. A booking names a borrower (a partner, a member, or somebody
   outside the system with a name and an e-mail), a pickup and a return, and
@@ -156,6 +168,9 @@ says what the release does rather than what changed since them.
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job
   failed. Such a value arrives in its column as JSON text.
+- Before a production run closes, its ingredient batches name an ingredient
+  made by a BOM of its own as the run takes it — from its stock first — so a
+  packing run lists the bulk jam on the shelf, not the fruit it was made of.
 - A control character in a name, a description or any other text — the kind
   that comes along with text pasted from a PDF — no longer makes a
   spreadsheet export fail. The XLSX files leave out the characters a
