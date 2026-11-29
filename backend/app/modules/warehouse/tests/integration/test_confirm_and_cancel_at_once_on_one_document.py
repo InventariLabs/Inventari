@@ -40,9 +40,11 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse import _document_workflow_crud as crud
 from app.modules.warehouse import _document_workflow_transitions as transitions
 from app.modules.warehouse.document_profile_service import get_or_create_profile
 from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.warehouse.schemas import DocumentComplete, DocumentUpdate
 from tests.integration._shelf import put_on_shelf
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -220,21 +222,17 @@ async def test_cancel_and_complete_at_once_never_cancel_issued_stock(
     cancel_read = asyncio.Event()
     doc_locked = asyncio.Event()
 
-    real_get_or_raise = transitions.get_or_raise
     real_for_update = transitions._get_doc_for_update
     real_wms_check = transitions._check_no_active_wms_sessions
-
-    async def get_or_raise_marking_the_read(
-        db: AsyncSession, org_id: uuid.UUID, doc_id_: uuid.UUID
-    ) -> Any:
-        doc = await real_get_or_raise(db, org_id, doc_id_)
-        if _WHO.get(None) == 'cancel':
-            cancel_read.set()
-        return doc
 
     async def for_update_marking_the_lock(
         db: AsyncSession, org_id: uuid.UUID, doc_id_: uuid.UUID
     ) -> Any:
+        if _WHO.get(None) == 'cancel':
+            if order == 'complete_locks_first':
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(doc_locked.wait(), timeout=2)
+            cancel_read.set()
         doc = await real_for_update(db, org_id, doc_id_)
         if _WHO.get(None) == 'complete':
             doc_locked.set()
@@ -248,29 +246,16 @@ async def test_cancel_and_complete_at_once_never_cancel_issued_stock(
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(cancel_read.wait(), timeout=2)
 
-    async def read_then_wait_for_the_lock(
-        db: AsyncSession, org_id: uuid.UUID, doc_id_: uuid.UUID
-    ) -> Any:
-        doc = await real_get_or_raise(db, org_id, doc_id_)
-        if _WHO.get(None) == 'cancel':
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(doc_locked.wait(), timeout=2)
-        return doc
-
-    # 'cancel_reads_first' stages the quiet theft: the cancel reads
-    # CONFIRMED and stands down its guard before the completion has even
-    # locked the row. 'complete_locks_first' stages the deadlock: the
-    # completion holds the row while the cancel picks up the anchors, and
-    # each waits for what the other holds.
-    monkeypatch.setattr(transitions, 'get_or_raise', get_or_raise_marking_the_read)
+    # 'cancel_reads_first' sends the cancel for the document before the
+    # completion has passed its checks. 'complete_locks_first' stages the
+    # deadlock: the completion holds the row while the cancel goes for it
+    # and the anchors, and each could wait for what the other holds.
     monkeypatch.setattr(transitions, '_get_doc_for_update', for_update_marking_the_lock)
     monkeypatch.setattr(
         transitions,
         '_check_no_active_wms_sessions',
         wms_check_letting_the_cancel_read_first,
     )
-    if order == 'complete_locks_first':
-        monkeypatch.setattr(transitions, 'get_or_raise', read_then_wait_for_the_lock)
 
     async def go_cancel(session: AsyncSession) -> None:
         _WHO.set('cancel')
@@ -417,3 +402,213 @@ async def test_confirm_and_cancel_on_a_draft_leave_no_reservation_behind(
     )
     quant = await _quant(db, shelf)
     assert quant.reserved_quantity == 0, quant.reserved_quantity
+
+
+def _hold_the_transition_until_the_other_door_reads(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Let the transition take the row first, and only then the other door read.
+
+    The transition (the task named ``transition``) is held at its row lock
+    until the other door (``reader``) has gone to read the document; the
+    reader waits for that lock before it reads. Whichever loader the reader
+    uses, it reads while the transition has decided and not yet committed:
+    a plain read sees the status from before, a locking read waits for the
+    commit and sees the one after.
+    """
+    transition_locked = asyncio.Event()
+    reader_went = asyncio.Event()
+    real_lock = transitions._get_doc_for_update
+
+    async def lock_then_let_the_reader_go(
+        db: AsyncSession, org_id: uuid.UUID, doc_id_: uuid.UUID
+    ) -> Any:
+        doc = await real_lock(db, org_id, doc_id_)
+        if _WHO.get(None) == 'transition' and not transition_locked.is_set():
+            transition_locked.set()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(reader_went.wait(), timeout=2)
+        return doc
+
+    def read_once_the_row_is_taken(real: Any) -> Any:
+        async def read(db: AsyncSession, org_id: uuid.UUID, doc_id_: uuid.UUID) -> Any:
+            if _WHO.get(None) == 'reader' and not reader_went.is_set():
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(transition_locked.wait(), timeout=2)
+                reader_went.set()
+            return await real(db, org_id, doc_id_)
+
+        return read
+
+    monkeypatch.setattr(transitions, '_get_doc_for_update', lock_then_let_the_reader_go)
+    for loader in ('get_or_raise', '_get_doc_for_update'):
+        monkeypatch.setattr(
+            crud, loader, read_once_the_row_is_taken(getattr(crud, loader))
+        )
+
+
+async def _confirm(session: AsyncSession, shelf: _Shelf, doc_id: uuid.UUID) -> Any:
+    _WHO.set('transition')
+    return await transitions.confirm_document(
+        session, shelf.org_id, doc_id, shelf.user_id
+    )
+
+
+async def test_an_edit_racing_a_confirm_decides_on_the_confirmed_status(
+    real_async_db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = real_async_db_session
+    shelf = await _shelf_with_one_product(db)
+    doc_id = await _dispatch(db, shelf, DocumentStatus.DRAFT)
+    _hold_the_transition_until_the_other_door_reads(monkeypatch)
+
+    async def go_edit(session: AsyncSession) -> Any:
+        _WHO.set('reader')
+        return await crud.update_document(
+            session,
+            shelf.org_id,
+            doc_id,
+            DocumentUpdate(notes='written after the confirmation'),
+            shelf.user_id,
+        )
+
+    async def go_confirm(session: AsyncSession) -> Any:
+        return await _confirm(session, shelf, doc_id)
+
+    edit, _confirmed = await _run_two(go_edit, go_confirm)
+
+    assert isinstance(edit, ValueError), edit
+    assert await _document_status(db, doc_id) == DocumentStatus.CONFIRMED.value
+    notes = await db.scalar(
+        select(Document.notes)
+        .where(Document.id == doc_id)
+        .execution_options(populate_existing=True)
+    )
+    assert notes is None, f'a confirmed document took the edit: {notes!r}'
+
+
+async def test_a_delete_racing_a_confirm_leaves_the_confirmed_document(
+    real_async_db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = real_async_db_session
+    shelf = await _shelf_with_one_product(db)
+    doc_id = await _dispatch(db, shelf, DocumentStatus.DRAFT)
+    _hold_the_transition_until_the_other_door_reads(monkeypatch)
+
+    async def go_delete(session: AsyncSession) -> None:
+        _WHO.set('reader')
+        await crud.delete_document(session, shelf.org_id, doc_id, shelf.user_id)
+
+    async def go_confirm(session: AsyncSession) -> Any:
+        return await _confirm(session, shelf, doc_id)
+
+    deleted, _confirmed = await _run_two(go_delete, go_confirm)
+
+    assert isinstance(deleted, ValueError), deleted
+    assert await _document_status(db, doc_id) == DocumentStatus.CONFIRMED.value
+    assert await _reservation_count(db, doc_id) == 1
+
+
+async def test_a_line_shelf_named_while_the_receipt_posts_is_refused(
+    real_async_db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db = real_async_db_session
+    shelf = await _shelf_with_one_product(db)
+    back_store = StorageLocation(
+        organization_id=shelf.org_id, created_by=shelf.user_id, name='Back store'
+    )
+    db.add(back_store)
+    receipt = Document(
+        organization_id=shelf.org_id,
+        type='IN',
+        number=f'IN/T/{uuid.uuid4().hex[:6]}',
+        status=DocumentStatus.CONFIRMED.value,
+        target_location_id=shelf.shelf_id,
+        created_by=shelf.user_id,
+    )
+    db.add(receipt)
+    await db.flush()
+    line = DocumentLine(
+        document_id=receipt.id,
+        line_number=1,
+        name='Rice',
+        product_template_id=shelf.template_id,
+        quantity=_TAKEN,
+        expected_quantity=_TAKEN,
+        done_quantity=_TAKEN,
+    )
+    db.add(line)
+    await db.commit()
+    doc_id, line_id, back_store_id = receipt.id, line.id, back_store.id
+    _hold_the_transition_until_the_other_door_reads(monkeypatch)
+
+    async def go_name_the_shelf(session: AsyncSession) -> Any:
+        _WHO.set('reader')
+        return await crud.set_line_target_async(
+            session, shelf.org_id, doc_id, line_id, back_store_id, shelf.user_id
+        )
+
+    async def go_post(session: AsyncSession) -> Any:
+        _WHO.set('transition')
+        return await transitions.complete_document(
+            session,
+            shelf.org_id,
+            doc_id,
+            shelf.user_id,
+            DocumentComplete(complete_as_planned=True),
+        )
+
+    named, posted = await _run_two(go_name_the_shelf, go_post)
+
+    assert not isinstance(posted, BaseException), posted
+    assert isinstance(named, ValueError), named
+    assert await _document_status(db, doc_id) == DocumentStatus.COMPLETED.value
+    target = await db.scalar(
+        select(DocumentLine.target_location_id)
+        .where(DocumentLine.id == line_id)
+        .execution_options(populate_existing=True)
+    )
+    assert target is None, 'a posted line was re-aimed at another shelf'
+
+
+async def test_an_approval_released_after_a_cancel_leaves_the_document_cancelled(
+    real_async_db_session: AsyncSession,
+) -> None:
+    """The release decides on the status a cancel committed, not on its own read.
+
+    The approvals gate reads the document's state in its session and then
+    releases it. A cancel committed between the two is what the release must
+    decide on: the session already holds the document, so the lock has to
+    read the row again, not hand back the instance with the old status.
+    """
+    db = real_async_db_session
+    shelf = await _shelf_with_one_product(db)
+    doc_id = await _dispatch(db, shelf, DocumentStatus.PENDING_APPROVAL)
+
+    engine = create_async_engine(_async_test_url(), echo=False, poolclass=NullPool)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    try:
+        async with factory() as gate:
+            held = await gate.scalar(
+                select(Document).where(
+                    Document.organization_id == shelf.org_id, Document.id == doc_id
+                )
+            )
+            assert held is not None
+            assert held.status == DocumentStatus.PENDING_APPROVAL.value
+            async with factory() as other:
+                await transitions.cancel_document(
+                    other, shelf.org_id, doc_id, shelf.user_id
+                )
+                await other.commit()
+            await transitions.confirm_after_approval(
+                gate, shelf.org_id, doc_id, 'approvals', user_id=shelf.user_id
+            )
+            await gate.commit()
+    finally:
+        await engine.dispose()
+
+    assert await _document_status(db, doc_id) == DocumentStatus.CANCELLED.value

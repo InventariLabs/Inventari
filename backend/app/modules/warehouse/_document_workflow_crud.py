@@ -86,6 +86,11 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
     the row first, the stock after — so two doors meeting on one document
     serialize here, and each decides on the status the other left behind
     rather than on one that is already gone.
+
+    The row is read into the object again, not only locked: a session that
+    had read the document earlier (the approvals gate reads its state before
+    it releases it) would otherwise get back the instance it holds, with the
+    status from before the lock was granted.
     """
     from .models import Document as DocModel
 
@@ -93,12 +98,25 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
         select(DocModel)
         .where(DocModel.id == doc_id, DocModel.organization_id == org_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     doc = result.scalars().first()
     if not doc:
         raise ServiceRejectionError('document_not_found')
     await db.refresh(doc, attribute_names=['lines'])
     return doc
+
+
+async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
+    """The document as the page shows it, read under its row lock.
+
+    For a door that decides on the status and then writes: an edit or a
+    line's shelf takes the row the way a transition does, so it waits for a
+    confirm or a post in flight and decides on the status that one left.
+    The whole document follows, because the answer is the page's document.
+    """
+    await _get_doc_for_update(db, org_id, doc_id)
+    return await get_or_raise(db, org_id, doc_id)
 
 
 async def _record_stands_elsewhere(
@@ -955,7 +973,7 @@ async def update_document(
     data: DocumentUpdate,
     user_id: UUID,
 ) -> Document:
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_to_change(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_update_status')
@@ -1117,7 +1135,7 @@ async def set_line_target_async(
     """
     from . import document_types as dt
 
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_to_change(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if not dt.is_receipt(doc.type):
         raise ServiceRejectionError('line_target_receipt_only')
@@ -1239,7 +1257,9 @@ async def delete_document(
     doc_id: UUID,
     user_id: UUID | None = None,
 ) -> None:
-    doc = await get_or_raise(db, org_id, doc_id)
+    # Under the row's lock, as a confirm takes it: a delete that read DRAFT
+    # before a confirm committed would remove the confirmed document.
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     # A draft is a plan nobody confirmed: nothing was promised, no number
     # was given out, and throwing it away leaves the register whole. A
     # cancelled document is the opposite — it is an act that happened, with
