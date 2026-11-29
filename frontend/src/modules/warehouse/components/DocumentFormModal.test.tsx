@@ -16,6 +16,7 @@ import type * as RealEditorModule from "@/modules/warehouse/components/DocumentL
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
+import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import { rememberLastUsedLocations } from "@/modules/warehouse/lib/lastUsedLocations";
 import * as itemHooks from "@/modules/inventory/hooks/useItems";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -1388,29 +1389,19 @@ describe("DocumentFormModal", () => {
   });
   it("names the copy it saves, and refreshes into the newer one when refused", async () => {
     const onClose = vi.fn();
-    const existing = {
-      id: "doc-1",
-      organization_id: "org-1",
-      type: "IN",
-      number: "IN/2026/001",
-      status: "DRAFT",
+    const existing = warehouseDocument({
       partner_id: "partner-1",
-      source_location_id: null,
       target_location_id: "loc-1",
-      scheduled_date: null,
       notes: "Dock 2",
-      external_reference: null,
-      currency: null,
       version: 7,
       lines: [
-        {
-          id: "line-1",
+        documentLine({
           product_template_id: "tpl-1",
           name: "Widget",
           quantity: "10",
-        },
+        }),
       ],
-    } as unknown as React.ComponentProps<typeof DocumentFormModal>["document"];
+    });
     const savedOver = new AxiosError(
       "Conflict",
       "ERR_BAD_REQUEST",
