@@ -259,6 +259,16 @@ moduleRegistry.register({
 ```
 Without `launcher` the module has no tile and is reachable only by its address. Modules are auto-discovered by Vite via `import.meta.glob`. No manual import in `App.tsx` is needed.
 
+**Page addresses the edge keeps for itself.** The production web server answers scanner probes with its own `404` before the application sees the request, so a page route of one of these shapes is never reachable there, although it works on the dev server:
+
+- any path under `/vendor/`, `/cgi-bin`, `/wordpress` or `/phpmyadmin` (`/phpmyadmin-export` too), at any depth;
+- a top-level `/wp`, `/wp/…` or `/wp-…` (`/wp-reports`);
+- a segment ending `.php`, `.asp`, `.aspx`, `.jsp` or `.cgi` (`/tools/export.php`, `/x.cgi/run`);
+- a path ending `.bak`, `.old`, `.orig`, `.save`, `.swp` or `~`;
+- a segment starting with a dot (`/.reports`), and `/security.txt`, which redirects to `/.well-known/security.txt`.
+
+The rules ignore case. They apply to the value in a route's variable segment too: `/my-feature/:sku` opened with `BOLT.OLD` is answered `404`. `/api/…` is not affected. `npm run check:edge-probes` (part of `make check-frontend`) reads the rules from `frontend/nginx.conf` and fails for a module present in the tree whose route matches one, or whose variable segment is neither an id nor given an example value in `TEXT_VALUES` (`frontend/scripts/check-edge-probes.mjs`); a module installed from outside the tree is not measured, so pick its addresses from outside these shapes.
+
 ### 3. Backend Module Definition: `define_module()` vs `BaseModule`
 
 Every backend module needs a `module.py` that exports a module object. There are **two ways** to create it:

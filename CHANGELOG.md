@@ -185,7 +185,10 @@ says what the release does rather than what changed since them.
   file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
-  leaves the operator's file alone.
+  leaves the operator's file alone. The legacy address `/security.txt`
+  redirects there rather than answering with the start page. A backup that
+  has to bring the installation back takes `security-txt/` along, as
+  DEPLOYMENT.md now lists.
 - The frontend module SDK hands a module `useLocalStorage`, the state form of
   `readJson` / `writeJson`: a value a screen renders and remembers in the
   browser between visits.
@@ -392,7 +395,8 @@ says what the release does rather than what changed since them.
   start page with a 200, so a scanner no longer reports the instance as
   running WordPress or PHP. A label or document code that reads like one of
   those (`RACK-7.OLD`, `PALLET~`) still opens the scan screen at the address
-  its QR prints.
+  its QR prints. A module's page cannot live at those addresses either;
+  MODULES_GUIDE.md lists the shapes the Web server keeps for itself.
 - Buttons that mark a choice by colour (category chips, a document's type and
   grouping, label sizes, name suggestions, who borrows and in what condition a
   unit came back) say to a screen reader which one is chosen, the buttons that

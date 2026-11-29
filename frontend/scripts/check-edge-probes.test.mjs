@@ -159,6 +159,36 @@ describe("check-edge-probes", () => {
     expect(stderr).toContain("no example");
   });
 
+  it("fails when a new param is neither an id nor given an example value", () => {
+    // A SKU or a document number is typed by a person, so `BOLT.OLD` is a
+    // value the route accepts; its name says nothing the gate could read.
+    const { status, stderr } = run({
+      "frontend/src/App.tsx": APP_TSX.replace(
+        '        <Route path="login" element={<Login />} />',
+        '        <Route path="login" element={<Login />} />\n' +
+          '        <Route path="parts/:sku" element={<Part />} />\n' +
+          '        <Route path="documents/:number?" element={<Documents />} />',
+      ),
+    });
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("/parts/:sku");
+    expect(stderr).toContain("/documents/:number?");
+    expect(stderr).toContain("not an id");
+  });
+
+  it("passes a route whose only variable segment is an id", () => {
+    const { status } = run({
+      "frontend/src/App.tsx": APP_TSX.replace(
+        '        <Route path="login" element={<Login />} />',
+        '        <Route path="login" element={<Login />} />\n' +
+          '        <Route path="items/:id/edit" element={<Item />} />',
+      ),
+    });
+
+    expect(status).toBe(0);
+  });
+
   it("fails when an example value names a route the app no longer serves", () => {
     const { status, stderr } = run({
       "frontend/src/lib/legacyRedirects.tsx":

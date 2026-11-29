@@ -20,8 +20,9 @@
  * label's or a document number's own text, and a code can end in `.old` or
  * hold a `~`; a pattern check alone would call that address clear while the
  * scanner rule answers the printed label with 404. `TEXT_VALUES` gives every
- * such route an example value, and the gate refuses a route that carries a
- * person's text with none.
+ * such route an example value, and `ID_PARAMS` names the params that only ever
+ * hold an id; the gate refuses a route with a variable segment on neither list,
+ * so a new param is measured before it ships.
  *
  * Usage: node scripts/check-edge-probes.mjs [--dist <dir>]
  */
@@ -56,11 +57,40 @@ export const TEXT_VALUES = [
   { route: "/labels/scan/:code", value: "PALLET~" },
 ];
 
-/** Whether a route's variable part holds a person's text, not an id. */
+/**
+ * Route params whose value is generated, never typed: none can end in `.old`,
+ * hold a `~` or a `.php`, so no edge rule can take the address.
+ *
+ * A param is listed here only when every route that uses the name holds such a
+ * value. A param whose value a person types (a code, a SKU, a document number)
+ * belongs in `TEXT_VALUES` with an example instead.
+ */
+export const ID_PARAMS = [
+  // A UUID, or an integer primary key.
+  "id",
+  "orderId",
+  "recipeId",
+  "zoneId",
+  // A minted token: secrets.token_urlsafe for /join (letters, digits, `-`,
+  // `_`), a signed JWT for /reset-password (the same, with a `.` before each
+  // fixed-length part).
+  "token",
+  // A module's name, `^[a-z][a-z0-9_]*$` (backend module_manifest_schema.py).
+  "name",
+];
+
+/**
+ * Whether a route has a variable segment that is not known to hold an id.
+ *
+ * A `*` splat carries the rest of the address and is never an id; a `:param`
+ * (optional or not) is one only when `ID_PARAMS` names it.
+ */
 export function carriesText(route) {
-  return route
-    .split("/")
-    .some((segment) => /^(?:\*|:\w*[Cc]ode)$/.test(segment));
+  return route.split("/").some((segment) => {
+    if (segment === "*") return true;
+    const param = /^:(\w+)\??$/.exec(segment);
+    return param !== null && !ID_PARAMS.includes(param[1]);
+  });
 }
 
 /** The address a `TEXT_VALUES` row serves, its variable part set to the value. */
@@ -217,13 +247,14 @@ function main() {
   }
   if (missing.length > 0) {
     console.error(
-      `\n✗ route(s) whose segment is a person's text and that have no example ` +
-        `value (${missing.length}):`,
+      `\n✗ route(s) with a variable segment that is not an id and that have ` +
+        `no example value (${missing.length}):`,
     );
     for (const route of missing) console.error(`  - ${route}`);
     console.error(
       "\nAdd a row to TEXT_VALUES in scripts/check-edge-probes.mjs: an address " +
-        "the application prints is not measured until its value is known.",
+        "the application prints is not measured until its value is known. Only " +
+        "a param that holds a generated id belongs in ID_PARAMS instead.",
     );
   }
   if (stale.length > 0) {
