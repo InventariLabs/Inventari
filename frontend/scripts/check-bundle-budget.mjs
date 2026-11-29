@@ -774,15 +774,15 @@ const dist = join(root, "dist");
  *
  * Re-measured 2026-11-29 on the branch that answers a write sent again under
  * its Idempotency-Key: the development line alone measures the products screen
- * at 684.9 KiB gz against its 685, and the branch at 685.0. What the branch
+ * at 684.9 KiB gz against its 685, and the branch at 685.1. What the branch
  * adds is the client's key: one module in the items API client that every
  * screen writing stock loads, its parked-key map and the module SDK's export
  * of it. No outside import walked into the screen and the App chunk stays at
- * 58.4. A tenth of a KiB has nowhere to go against the line's tenth of
+ * 58.5. Two tenths of a KiB have nowhere to go against the line's tenth of
  * headroom, so that phone budget moves a step of five, to 690; the others
- * stand under theirs (app first paint 419.4 of 420, login 424.3 of 425,
- * launcher 439.2 of 440, start 704.9 of 710, receive 497.4 of 500, issue
- * 651.2 of 655, history 676.1 of 680, initial 196.6 of 245).
+ * stand under theirs (app first paint 419.4 of 420, login 424.4 of 425,
+ * launcher 439.3 of 440, start 705.0 of 710, receive 497.4 of 500, issue
+ * 651.2 of 655, history 676.2 of 680, initial 196.6 of 245).
  */
 const BUDGETS = {
   initial: 245,
