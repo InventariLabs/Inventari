@@ -79,13 +79,19 @@ function DetailRow({
       <span className="text-xs font-medium uppercase tracking-wide text-on-muted shrink-0">
         {label}
       </span>
-      <span className="text-sm text-on text-right break-words">{children}</span>
+      {/* The value is a flex item, so `min-w-0` lets it shrink below its
+          longest word. `overflow-wrap:anywhere` lowers the min-content width
+          the text hands the row; `break-words` alone leaves it at the longest
+          word, which pushes a long e-mail or address past the sheet's edge. */}
+      <span className="text-sm text-on text-right min-w-0 [overflow-wrap:anywhere]">
+        {children}
+      </span>
     </div>
   );
 }
 
-const LINK_CLASS =
-  "inline-flex items-center gap-1 text-on-primary hover:underline";
+const LINK_CLASS = "text-on-primary hover:underline";
+const ICON_CLASS = "mr-1 inline align-middle";
 
 /** The partner's own fields, one row each; an empty field has no row. */
 export function PartnerDetailRows({ partner }: { partner: Partner }) {
@@ -112,14 +118,14 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
       {email && (
         <DetailRow label={t("fields.email")}>
           <a href={`mailto:${email}`} className={LINK_CLASS}>
-            <Mail size={13} /> {email}
+            <Mail size={13} className={ICON_CLASS} /> {email}
           </a>
         </DetailRow>
       )}
       {phone && (
         <DetailRow label={t("fields.phone")}>
           <a href={`tel:${phone}`} className={LINK_CLASS}>
-            <Phone size={13} /> {phone}
+            <Phone size={13} className={ICON_CLASS} /> {phone}
           </a>
         </DetailRow>
       )}
@@ -131,7 +137,7 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
             rel="noopener noreferrer"
             className={LINK_CLASS}
           >
-            <Globe size={13} /> {website}
+            <Globe size={13} className={ICON_CLASS} /> {website}
           </a>
         </DetailRow>
       )}
@@ -142,9 +148,7 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
       )}
       {addressText && (
         <DetailRow label={t("fields.address")}>
-          <span className="inline-flex items-start gap-1">
-            <MapPin size={13} className="mt-0.5 shrink-0" /> {addressText}
-          </span>
+          <MapPin size={13} className={ICON_CLASS} /> {addressText}
         </DetailRow>
       )}
       {notes && (
