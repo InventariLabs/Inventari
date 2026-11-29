@@ -361,78 +361,79 @@ export default memo(function ItemMobileCard({
   const partial = usePartialPackage()(item);
   const badge = badgeQuantity(t, item, partial);
 
-  return (
-    <>
-      <div
-        ref={cardRef}
-        data-testid="item-row"
-        className="relative overflow-hidden rounded-xl"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
-        {/* Background actions */}
-        <div className="absolute inset-0 flex items-center justify-between px-6">
-          <div
-            className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
-          >
-            <CheckCircle size={24} className="text-accent-600" />
-            <span className="font-semibold text-accent-600">
-              {t("items:actions.consume")}
-            </span>
-          </div>
-          <div
-            className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
-          >
-            <span className="font-semibold text-red-600">
-              {t("items:swipeExit.hint")}
-            </span>
-            <PackageMinus size={24} className="text-red-600" />
-          </div>
-        </div>
-
-        {/* Main card */}
-        <Card
-          hoverable
-          className={`p-3 flex items-center gap-3 transition-all ${
-            isSelected
-              ? "bg-primary-50 border-primary-200"
-              : "bg-surface-card border-border"
-          }`}
-          style={{
-            transform: `translateX(${swipeX}px)`,
-            transition: isSwiping
-              ? "none"
-              : `transform ${hinting ? "0.2s" : "0.3s"} ease-out`,
-            backgroundColor: isSwiping ? backgroundColor : undefined,
-          }}
+  // The question renders beside the card, not inside it: the card's touch
+  // handlers would otherwise read a tap on the sheet as the start of a swipe.
+  const card = (
+    <div
+      ref={cardRef}
+      data-testid="item-row"
+      className="relative overflow-hidden rounded-xl"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Background actions */}
+      <div className="absolute inset-0 flex items-center justify-between px-6">
+        <div
+          className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
         >
-          {/* Left column: the selection checkbox in selection mode, the
+          <CheckCircle size={24} className="text-accent-600" />
+          <span className="font-semibold text-accent-600">
+            {t("items:actions.consume")}
+          </span>
+        </div>
+        <div
+          className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
+        >
+          <span className="font-semibold text-red-600">
+            {t("items:swipeExit.hint")}
+          </span>
+          <PackageMinus size={24} className="text-red-600" />
+        </div>
+      </div>
+
+      {/* Main card */}
+      <Card
+        hoverable
+        className={`p-3 flex items-center gap-3 transition-all ${
+          isSelected
+            ? "bg-primary-50 border-primary-200"
+            : "bg-surface-card border-border"
+        }`}
+        style={{
+          transform: `translateX(${swipeX}px)`,
+          transition: isSwiping
+            ? "none"
+            : `transform ${hinting ? "0.2s" : "0.3s"} ease-out`,
+          backgroundColor: isSwiping ? backgroundColor : undefined,
+        }}
+      >
+        {/* Left column: the selection checkbox in selection mode, the
             quantity badge otherwise — the control costs 0px at rest, which
             matters on a 390px card. */}
-          {selectionMode ? (
-            <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
-              <Checkbox
-                touchTarget
-                checked={isSelected}
-                onChange={() => onToggleSelect(item.id)}
-                aria-label={t("items:actions.select", {
-                  defaultValue: "Select {{name}}",
-                  name: item.name,
-                })}
-              />
-            </div>
-          ) : (
-            /* Product Image or Quantity */
-            <QuantityBadge
-              item={item}
-              badge={badge}
-              canWrite={canWrite}
-              onSetThreshold={onSetThreshold}
+        {selectionMode ? (
+          <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
+            <Checkbox
+              touchTarget
+              checked={isSelected}
+              onChange={() => onToggleSelect(item.id)}
+              aria-label={t("items:actions.select", {
+                defaultValue: "Select {{name}}",
+                name: item.name,
+              })}
             />
-          )}
+          </div>
+        ) : (
+          /* Product Image or Quantity */
+          <QuantityBadge
+            item={item}
+            badge={badge}
+            canWrite={canWrite}
+            onSetThreshold={onSetThreshold}
+          />
+        )}
 
-          {/* Main Info — the row's primary target is a real button, so the
+        {/* Main Info — the row's primary target is a real button, so the
             product is reachable by keyboard. Its accessible name is computed
             from the content — name, location, expiry, "Low" — because a fixed
             aria-label would silence every metadata line the eye can see.
@@ -440,76 +441,81 @@ export default memo(function ItemMobileCard({
             own column to the left.
             Left at 228x38 below `md` on purpose: a row is aimed at, a control
             is hit — see UI_GUIDELINES §14.1b before padding it to 44. */}
-          {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-          <button
-            type="button"
-            // The focus ring is the app's, not Chrome's default outline — the
-            // same token set `<Button>` uses.
-            className="flex-1 min-w-0 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            onClick={() =>
-              // Two interaction models must never share one target: while the
-              // list is in selection mode the row tap selects, it never opens.
-              selectionMode ? onToggleSelect(item.id) : onItemClick(item)
-            }
-          >
-            <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
-              {item.name}
-            </h3>
+        {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
+        <button
+          type="button"
+          // The focus ring is the app's, not Chrome's default outline — the
+          // same token set `<Button>` uses.
+          className="flex-1 min-w-0 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          onClick={() =>
+            // Two interaction models must never share one target: while the
+            // list is in selection mode the row tap selects, it never opens.
+            selectionMode ? onToggleSelect(item.id) : onItemClick(item)
+          }
+        >
+          <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
+            {item.name}
+          </h3>
 
-            <ItemIdentifiers item={item} t={t} />
+          <ItemIdentifiers item={item} t={t} />
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <div className="flex items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-                <MapPin size={10} className="text-on-muted" />
-                <span
-                  className="truncate max-w-[140px]"
-                  title={getStorageName(item.location_id, item.shelf_location)}
-                >
-                  {getStorageName(item.location_id, item.shelf_location)}
-                </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+              <MapPin size={10} className="text-on-muted" />
+              <span
+                className="truncate max-w-[140px]"
+                title={getStorageName(item.location_id, item.shelf_location)}
+              >
+                {getStorageName(item.location_id, item.shelf_location)}
+              </span>
+            </div>
+
+            {partial && (
+              <span className="text-xs font-medium text-on-secondary">
+                {partialPackageSentence(t, partial)}
+              </span>
+            )}
+
+            {getCategoryName(item.category_id) && (
+              <div className="flex items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
+                <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
+                <span>{getCategoryName(item.category_id)}</span>
               </div>
+            )}
 
-              {partial && (
-                <span className="text-xs font-medium text-on-secondary">
-                  {partialPackageSentence(t, partial)}
-                </span>
-              )}
+            <ExpiryChip item={item} compact />
 
-              {getCategoryName(item.category_id) && (
-                <div className="flex items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
-                  <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
-                  <span>{getCategoryName(item.category_id)}</span>
-                </div>
-              )}
-
-              <ExpiryChip item={item} compact />
-
-              {/* Low stock speaks in a word, not in a 4px shade of amber
+            {/* Low stock speaks in a word, not in a 4px shade of amber
 . "Has a threshold but is fine" carries no signal at
                 all — that is a product setting, not list information. */}
-              {isLow && (
-                <Badge variant="warning" className="gap-1 px-1.5 py-0">
-                  <TrendingDown size={10} />
-                  <span>{t("items:stock.lowStock")}</span>
-                </Badge>
-              )}
-            </div>
-          </button>
+            {isLow && (
+              <Badge variant="warning" className="gap-1 px-1.5 py-0">
+                <TrendingDown size={10} />
+                <span>{t("items:stock.lowStock")}</span>
+              </Badge>
+            )}
+          </div>
+        </button>
 
-          {/* Quick Action Buttons — stood down in selection mode, so the two
+        {/* Quick Action Buttons — stood down in selection mode, so the two
             interaction models never share the card, and for a reader, since
             every action in the sheet writes; the card itself opens the
             product page for everyone. */}
-          {!selectionMode && canWrite && (
-            <ItemCardQuickActions
-              item={item}
-              consumingId={consumingId}
-              onConsume={onConsume}
-              onOpenActions={onOpenActions}
-            />
-          )}
-        </Card>
-      </div>
+        {!selectionMode && canWrite && (
+          <ItemCardQuickActions
+            item={item}
+            consumingId={consumingId}
+            onConsume={onConsume}
+            onOpenActions={onOpenActions}
+          />
+        )}
+      </Card>
+    </div>
+  );
+
+  return (
+    <>
+      {card}
       {swipeExit.question}
     </>
   );
@@ -517,8 +523,8 @@ export default memo(function ItemMobileCard({
 
 /**
  * The card's two quick actions, in their own component so the card stays
- * inside its frozen length. Each icon's words are one variable shared by its accessible
- * name and its tooltip, so the two cannot drift.
+ * inside its frozen length. Each icon's words are one variable shared by its
+ * accessible name and its tooltip, so the two cannot drift.
  */
 function ItemCardQuickActions({
   item,
