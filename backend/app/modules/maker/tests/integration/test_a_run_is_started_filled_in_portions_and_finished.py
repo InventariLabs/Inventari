@@ -919,12 +919,8 @@ def test_a_portion_and_the_finish_take_the_best_before_they_are_given(
 def test_a_portion_left_without_a_best_before_takes_the_shelf_life(
     winery: _Winery,
 ) -> None:
-    shelf_life = winery.client.put(
-        f'{API}/shelf-lives/{winery.wine.id}',
-        headers=winery.headers,
-        json={'shelf_life_days': 100},
-    )
-    assert shelf_life.status_code == 200, shelf_life.text
+    winery.wine.shelf_life_days = 100
+    winery.db.commit()
     order_id = winery.draft('2')
     winery.post(order_id, 'start')
 

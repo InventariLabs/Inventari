@@ -740,7 +740,7 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
     await screen.findByDisplayValue(/Test Item/i);
 
     expect(
-      await screen.findByText(/comes from the shared catalogue/),
+      await screen.findByText(/the order its stock leaves in is the catalogue/),
     ).toBeInTheDocument();
     expect(screen.getByText("FIFO")).toBeInTheDocument();
     expect(
@@ -773,6 +773,89 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sent).toMatchObject({ removal_strategy: "FEFO" });
+  });
+});
+
+describe("ItemEditModal — how long the product keeps", () => {
+  const card = (days: Record<string, number | null>) => ({
+    id: "1",
+    name: "Test Item",
+    quantity: 10,
+    location_id: "1",
+    template_id: "t1",
+    template: { id: "t1", name: "Test Item", ...days },
+    added_date: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+
+  beforeEach(() => {
+    server.use(
+      http.get("/api/v1/items/product-templates/:id", () =>
+        HttpResponse.json({ id: "t1", name: "Test Item" }),
+      ),
+    );
+  });
+
+  it("shows the card's days and saves a changed and a cleared one", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json(
+          card({
+            shelf_life_days: 21,
+            opened_shelf_life_days: null,
+            frozen_shelf_life_days: 90,
+          }),
+        ),
+      ),
+      http.put("/api/v1/items/:id", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(card({ shelf_life_days: 21 }));
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+
+    const sealed = await screen.findByLabelText("Keeps for");
+    expect(sealed).toHaveValue(21);
+    expect(screen.getByLabelText("Frozen")).toHaveValue(90);
+    fireEvent.change(screen.getByLabelText("After opening"), {
+      target: { value: "4" },
+    });
+    fireEvent.change(screen.getByLabelText("Frozen"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toMatchObject({
+      shelf_life_days: "21",
+      opened_shelf_life_days: "4",
+      frozen_shelf_life_days: null,
+    });
+  });
+
+  it("shows a shared product's days without offering to change them", async () => {
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          ...card({ shelf_life_days: 30 }),
+          template: {
+            id: "t1",
+            name: "Test Item",
+            shelf_life_days: 30,
+            organization_id: null,
+          },
+        }),
+      ),
+    );
+    render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
+
+    expect(await screen.findByLabelText("Keeps for")).toBeDisabled();
+    expect(
+      screen.getByText(/how long it keeps is the catalogue/),
+    ).toBeInTheDocument();
   });
 });
 

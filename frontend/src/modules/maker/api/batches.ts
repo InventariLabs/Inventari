@@ -6,7 +6,6 @@ import type {
   OutputBatch,
   ProductionAttachment,
   ProductionPreviewResponse,
-  ShelfLife,
 } from "@/modules/maker/types/maker";
 
 /**
@@ -24,8 +23,8 @@ export interface IngredientBatchQuery {
 }
 
 /**
- * A run's batches: the output's shelf life, hold and record, the batches its
- * ingredients are taken from, and the files filed under it.
+ * A run's batches: the output's hold and record, the batches its ingredients
+ * are taken from, and the files filed under it.
  */
 export const batchesApi = {
   ingredientBatches: async (
@@ -45,24 +44,6 @@ export const batchesApi = {
     const response = await api.get<IngredientBatchPlanResponse>(
       "/maker/production/ingredient-batches",
       { params: named },
-    );
-    return response.data;
-  },
-
-  shelfLife: async (templateId: string): Promise<ShelfLife> => {
-    const response = await api.get<ShelfLife>(
-      `/maker/production/shelf-lives/${templateId}`,
-    );
-    return response.data;
-  },
-
-  setShelfLife: async (
-    templateId: string,
-    days: number | null,
-  ): Promise<ShelfLife> => {
-    const response = await api.put<ShelfLife>(
-      `/maker/production/shelf-lives/${templateId}`,
-      { shelf_life_days: days },
     );
     return response.data;
   },

@@ -26,6 +26,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.exceptions import ServiceRejectionError
+from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
 from app.core.upload_validation import MAX_IMPORT_ROWS
 
 #: The first sixteen bytes of every SQLite database file.
@@ -116,7 +117,14 @@ class GrocyProduct:
     barcodes: tuple[str, ...]
     has_picture: bool
     has_parent: bool
-    has_default_days: bool
+    #: How many days the product keeps sealed, once opened and frozen —
+    #: Grocy's default best-before days. None where Grocy names none, or
+    #: says "never expires" (-1).
+    sealed_days: int | None
+    opened_days: int | None
+    frozen_days: int | None
+    #: Grocy's days after thawing: a number nothing here stands for.
+    has_thawing_days: bool
 
 
 @dataclass(frozen=True)
@@ -352,15 +360,11 @@ def _products(tables: _Tables) -> dict[int, GrocyProduct]:
             barcodes=tuple(own + barcodes.get(row['id'], [])),
             has_picture=bool(_text(row['picture_file_name'])),
             has_parent=row['parent_product_id'] is not None,
-            has_default_days=any(
-                (_decimal(row[k]) or 0) > 0
-                for k in (
-                    'default_best_before_days',
-                    'default_best_before_days_after_open',
-                    'default_best_before_days_after_freezing',
-                    'default_best_before_days_after_thawing',
-                )
-            ),
+            sealed_days=_days(row['default_best_before_days']),
+            opened_days=_days(row['default_best_before_days_after_open']),
+            frozen_days=_days(row['default_best_before_days_after_freezing']),
+            has_thawing_days=_days(row['default_best_before_days_after_thawing'])
+            is not None,
         )
     return products
 
@@ -427,6 +431,19 @@ def _decimal(value: object) -> Decimal | None:
     except InvalidOperation:
         return None
     return number if number.is_finite() else None
+
+
+def _days(value: object) -> int | None:
+    """A number of days a product keeps, or None for none.
+
+    Grocy writes 0 for no number and -1 for "never expires"; neither is a
+    number of days, and nor is anything past a hundred years.
+    """
+    number = _decimal(value)
+    if number is None or number != number.to_integral_value():
+        return None
+    days = int(number)
+    return days if 1 <= days <= SHELF_LIFE_MAX_DAYS else None
 
 
 def _date(value: object) -> date | None:

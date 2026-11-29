@@ -16262,120 +16262,6 @@
         }
       }
     },
-    "/api/v1/maker/production/shelf-lives/{template_id}": {
-      "get": {
-        "tags": [
-          "Production",
-          "maker"
-        ],
-        "summary": "Get Shelf Life",
-        "description": "How many days the product keeps once made (None: nobody said).",
-        "operationId": "get_shelf_life_api_v1_maker_production_shelf_lives__template_id__get",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Template Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShelfLifeRead"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Production",
-          "maker"
-        ],
-        "summary": "Set Shelf Life",
-        "description": "Set the product's shelf life in days, or clear it with ``null``.\n\nA fact about the product, so it lands in the organization journal with\nboth sides, as a typed price does.",
-        "operationId": "set_shelf_life_api_v1_maker_production_shelf_lives__template_id__put",
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Template Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ShelfLifeUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShelfLifeRead"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/maker/recipes": {
       "get": {
         "tags": [
@@ -60710,7 +60596,7 @@
               "unit_conversions",
               "units_as_pieces",
               "prices_below_a_cent",
-              "default_best_before_days",
+              "days_after_thawing",
               "pictures",
               "parent_products",
               "own_field_values",
@@ -63457,6 +63343,45 @@
               }
             ],
             "title": "Sku"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "opened_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
           }
         },
         "type": "object",
@@ -63914,6 +63839,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
           }
         },
         "type": "object",
@@ -64225,6 +64162,45 @@
               }
             ],
             "title": "Sku"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "opened_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
           }
         },
         "type": "object",
@@ -77513,6 +77489,45 @@
             ],
             "title": "Min Quantity"
           },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "opened_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -77768,6 +77783,45 @@
             ],
             "title": "Min Quantity"
           },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "opened_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
+          },
           "meta_data": {
             "anyOf": [
               {
@@ -77902,6 +77956,42 @@
             ],
             "title": "Min Quantity",
             "description": "Minimum stock threshold for low-stock alerts"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days",
+            "description": "Days the goods keep sealed; None names no number"
+          },
+          "opened_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Shelf Life Days",
+            "description": "Days the goods keep once opened; None names no number"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days",
+            "description": "Days the goods keep frozen; None names no number"
           },
           "meta_data": {
             "anyOf": [
@@ -78099,6 +78189,28 @@
               }
             ],
             "title": "Weight Value"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "frozen_shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Shelf Life Days"
           },
           "source": {
             "type": "string",
@@ -88527,53 +88639,6 @@
         ],
         "title": "ShelfClosed",
         "description": "The answer to closing a shelf: how many rows it counted as none."
-      },
-      "ShelfLifeRead": {
-        "properties": {
-          "product_template_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Template Id"
-          },
-          "shelf_life_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shelf Life Days"
-          }
-        },
-        "type": "object",
-        "required": [
-          "product_template_id",
-          "shelf_life_days"
-        ],
-        "title": "ShelfLifeRead",
-        "description": "A product's shelf life in days, ``None`` when nobody named one."
-      },
-      "ShelfLifeUpdate": {
-        "properties": {
-          "shelf_life_days": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 36500.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shelf Life Days"
-          }
-        },
-        "type": "object",
-        "title": "ShelfLifeUpdate",
-        "description": "Input for PUT /production/shelf-lives/{template_id}; ``None`` clears it."
       },
       "ShipmentCreate": {
         "properties": {
