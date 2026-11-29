@@ -414,15 +414,18 @@ async def cancel_purchase_order(
     # Best-effort cancel of any active approval request so the queue
     # does not show a PENDING/IN_PROGRESS request for a CANCELLED PO.
     try:
-        active = await approvals_api.find_active_request(
-            db, org_id, 'purchase_order', po.id
-        )
-        if active:
-            await approvals_api.cancel_request(
-                db, org_id, active.id, user_id, cascade=True
+        # A savepoint, so that a database error undoes the cleanup alone and
+        # leaves the transaction the cancel commits in usable.
+        async with db.begin_nested():
+            active = await approvals_api.find_active_request(
+                db, org_id, 'purchase_order', po_id
             )
+            if active:
+                await approvals_api.cancel_request(
+                    db, org_id, active.id, user_id, cascade=True
+                )
     except Exception:  # noqa: BLE001 — best-effort; the cancel itself succeeds
-        logger.warning('Failed to cancel approval request for PO %s', po.id)
+        logger.warning('Failed to cancel approval request for PO %s', po_id)
 
     await db.flush()
     await db.refresh(po)

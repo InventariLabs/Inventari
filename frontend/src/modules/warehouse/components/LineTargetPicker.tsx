@@ -5,6 +5,7 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useLocationsById } from "@/module-sdk";
 import {
   locationOption,
+  useAtPartnerName,
   useLocationPicker,
   type LocationOption,
 } from "@/module-sdk";
@@ -103,6 +104,7 @@ export function ShelfSelect({
   const { t } = useTranslation("warehouse");
   const [typed, setTyped] = useState("");
   const picker = useLocationPicker({ purpose: "stock" }, value);
+  const atPartner = useAtPartnerName();
   const planned = useLocationsById(
     plannedId && plannedId !== value ? [plannedId] : [],
   );
@@ -121,7 +123,7 @@ export function ShelfSelect({
     id
       ? (offered.find((option) => option.id === id) ??
         (plannedLocation?.id === id
-          ? locationOption(plannedLocation)
+          ? locationOption(plannedLocation, atPartner)
           : undefined))
       : undefined;
   // Nothing typed: the line's own two shelves lead, marked, the rest behind

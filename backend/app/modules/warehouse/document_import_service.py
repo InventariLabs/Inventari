@@ -195,6 +195,7 @@ async def _name_the_stock_record(
     org_id: UUID,
     line: DocumentLine,
     source_location_id: UUID | None,
+    partner_id: UUID | None = None,
 ) -> bool:
     """Give a line that takes goods off a shelf the record it will take from.
 
@@ -204,21 +205,20 @@ async def _name_the_stock_record(
     draw would take: on the document's source shelf (every shelf when it
     names none), in the product's removal strategy's order, among the stock
     nobody has reserved, whoever owns it — the scope the dispatch itself
-    takes in. Returns False when there is nothing free to name.
+    takes in, a zone's places at a partner other than *partner_id* left out.
+    Returns False when there is nothing free to name.
     """
     if line.product_template_id is None:
         return False
     # A zone names the shelves under it as the place to draw from.
-    below = (
-        await core_api.locations.descendant_ids_async(db, org_id, source_location_id)
+    shelves = (
+        await core_api.locations.zone_shelves_async(
+            db, org_id, source_location_id, serving_partner_id=partner_id
+        )
         if source_location_id is not None
         else []
     )
-    among = (
-        [source_location_id, *below]
-        if source_location_id is not None and below
-        else None
-    )
+    among = shelves if len(shelves) > 1 else None
     plan = await core_api.stock.plan_draw_async(
         db,
         org_id,
@@ -315,6 +315,7 @@ async def _lines_from_rows(
     *,
     doc_type: str,
     source_location_id: UUID | None,
+    partner_id: UUID | None = None,
     doc_id: UUID | None,
     first_line_number: int,
     create_stubs_for_unmatched: bool,
@@ -380,7 +381,7 @@ async def _lines_from_rows(
                     )
                 if needs_stock_row:
                     without_stock = not await _name_the_stock_record(
-                        db, org_id, line, source_location_id
+                        db, org_id, line, source_location_id, partner_id
                     )
             created_lines.append(line)
             imported += 1
@@ -461,6 +462,7 @@ async def import_lines_from_dataframe(
         column_mapping,
         doc_type=doc.type,
         source_location_id=doc.source_location_id,
+        partner_id=doc.partner_id,
         doc_id=doc_id,
         first_line_number=len(doc.lines) + 1,
         create_stubs_for_unmatched=create_stubs_for_unmatched,

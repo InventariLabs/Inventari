@@ -5733,6 +5733,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{partner_id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Partner Stock
+         * @description What stands at the partner's places, per product, in quantity and value.
+         */
+        get: operations["get_partner_stock_api_v1_partners__partner_id__stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/printing/agent/jobs/{job_id}/image": {
         parameters: {
             query?: never;
@@ -10621,6 +10641,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/partner-settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle With Partner
+         * @description Post what sold at a partner's place as one dispatch to that partner.
+         *
+         *     Each line gives what sold or what is left on the shelf; what is left is
+         *     taken off what the records say is there. What sold leaves the place at
+         *     the price given, posted in one press; the rest stays. ``Idempotency-Key``
+         *     names the press, as on ``POST /documents/post``.
+         */
+        post: operations["settle_with_partner_api_v1_warehouse_partner_settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/partner-settlements/sold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sold At Partner
+         * @description What sold at a partner's places from ``date_from`` to ``date_to``, both included.
+         */
+        get: operations["sold_at_partner_api_v1_warehouse_partner_settlements_sold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/periods": {
         parameters: {
             query?: never;
@@ -12862,6 +12927,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
             /** Full Path */
             full_path?: string | null;
             /** Archived At */
@@ -23021,6 +23090,21 @@ export interface components {
             purchase_order_count: number;
         };
         /**
+         * PartnerPlace
+         * @description A place that stands at the partner: it names them, or a place above it does.
+         */
+        PartnerPlace: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Full Path */
+            full_path?: string | null;
+        };
+        /**
          * PartnerPricelistCreate
          * @description Create a new supplier price list entry.
          */
@@ -23181,6 +23265,43 @@ export interface components {
             updated_at: string;
             address?: components["schemas"]["PartnerAddressOut"] | null;
         };
+        /**
+         * PartnerSettlementCreate
+         * @description A partner's report for one of their places.
+         */
+        PartnerSettlementCreate: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Lines */
+            lines: components["schemas"]["PartnerSettlementLine"][];
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * PartnerSettlementLine
+         * @description One product of the settlement: what sold, or what is left on the shelf.
+         */
+        PartnerSettlementLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Sold Quantity */
+            sold_quantity?: number | string | null;
+            /** Left Quantity */
+            left_quantity?: number | string | null;
+            /** Unit Price */
+            unit_price?: number | string | null;
+        };
         /** PartnerSnapshot */
         PartnerSnapshot: {
             /** Name */
@@ -23197,6 +23318,84 @@ export interface components {
             email?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /**
+         * PartnerSold
+         * @description What sold at the partner's places from ``date_from`` to ``date_to``.
+         */
+        PartnerSold: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PartnerSoldLine"][];
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * PartnerSoldLine
+         * @description One product sold at the partner's places over the period.
+         */
+        PartnerSoldLine: {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Value */
+            value?: string | null;
+        };
+        /**
+         * PartnerStock
+         * @description What stands at a partner's places: still the organization's stock and value.
+         */
+        PartnerStock: {
+            /**
+             * Places
+             * @default []
+             */
+            places: components["schemas"]["PartnerPlace"][];
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PartnerStockLine"][];
+            /** Total Value */
+            total_value?: string | null;
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * PartnerStockLine
+         * @description One product at the partner's places, summed across them.
+         */
+        PartnerStockLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Value */
+            value?: string | null;
         };
         /**
          * PartnerUpdate
@@ -23920,6 +24119,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
             /** Name */
             name: string;
             /** Sku */
@@ -28704,6 +28905,8 @@ export interface components {
             lot_status?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
         };
         /**
          * StockTakeComplete
@@ -29566,6 +29769,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
         };
         /** StorageLocationBreadcrumb */
         StorageLocationBreadcrumb: {
@@ -29607,6 +29814,8 @@ export interface components {
             context_schema?: string[] | null;
             /** Field Definitions */
             field_definitions?: components["schemas"]["CategoryFieldDefinitionInput"][] | null;
+            /** Partner Id */
+            partner_id?: string | null;
         };
         /**
          * StorageLocationNode
@@ -29632,6 +29841,8 @@ export interface components {
             sequence?: number | null;
             /** Context Tag */
             context_tag?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
             /**
              * Items Count
              * @default 0
@@ -29705,6 +29916,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
             /** Items Count */
             items_count: number;
             /**
@@ -29766,6 +29981,8 @@ export interface components {
             location_type_id?: string | null;
             /** Sequence */
             sequence?: number | null;
+            /** Partner Id */
+            partner_id?: string | null;
             /** Usage */
             usage?: ("internal" | "customer" | "inventory" | "production") | null;
             /** Relocation */
@@ -42762,6 +42979,37 @@ export interface operations {
             };
         };
     };
+    get_partner_stock_api_v1_partners__partner_id__stock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStock"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     job_image_api_v1_printing_agent_jobs__job_id__image_get: {
         parameters: {
             query?: {
@@ -52681,6 +52929,74 @@ export interface operations {
             };
         };
     };
+    settle_with_partner_api_v1_warehouse_partner_settlements_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerSettlementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sold_at_partner_api_v1_warehouse_partner_settlements_sold_get: {
+        parameters: {
+            query: {
+                partner_id: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSold"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_inventory_periods_api_v1_warehouse_periods_get: {
         parameters: {
             query?: {
@@ -52933,6 +53249,8 @@ export interface operations {
                 stock?: boolean;
                 /** @description Fold records nothing on a row can tell apart into one hit carrying the shelf total. Only for documents whose executor pulls across records — a transfer moves a single record and needs the rows one by one. */
                 merge?: boolean;
+                /** @description The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only. */
+                partner_id?: string | null;
             };
             header?: never;
             path?: never;

@@ -8,7 +8,21 @@ import { StorageEditFields } from "./StorageEditFields";
 import { tFor } from "@/test/mocks/i18n";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { serveLocations } from "@/test/serveLocations";
+import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
+import { http, HttpResponse } from "msw";
 import type { StorageEditFormData } from "@/modules/spaces/hooks/useStorageEditForm";
+
+const modules = vi.hoisted(() => ({ enabled: [] as string[] }));
+
+vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/ModulesContext")>()),
+  useEnabledModulesOptional: () => modules.enabled,
+  useModules: () => ({
+    enabledModules: modules.enabled,
+    isModuleEnabled: (name: string) => modules.enabled.includes(name),
+  }),
+}));
 
 const storageTypesData: StorageType[] = [];
 
@@ -23,6 +37,7 @@ const formData: StorageEditFormData = {
   short_code: "KS1",
   label_show_description: true,
   is_reserve: false,
+  partner_id: null,
 };
 
 function renderFields(
@@ -376,5 +391,29 @@ describe("StorageEditFields — each control hands its change to the form", () =
       ...formData,
       parent_id: null,
     });
+  });
+});
+
+describe("StorageEditFields — the partner a location stands at", () => {
+  afterEach(() => {
+    modules.enabled = [];
+  });
+
+  it("offers it where partners are on, and says what it means", async () => {
+    modules.enabled = ["partners"];
+    server.use(
+      http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+    );
+    renderFields();
+
+    expect(await screen.findByText("At a partner")).toBeInTheDocument();
+    expect(
+      screen.getByText(/not offered for picking, reservations or dispatches/),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves it out where partners are off", () => {
+    renderFields();
+    expect(screen.queryByText("At a partner")).not.toBeInTheDocument();
   });
 });

@@ -710,7 +710,8 @@
         "response_id": "Resposta",
         "sku_schema": "Formato de SKU",
         "order_lines": "Linhas",
-        "purpose_label_key": "Finalidade"
+        "purpose_label_key": "Finalidade",
+        "partner_name": "Parceiro"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",

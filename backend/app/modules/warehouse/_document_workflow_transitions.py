@@ -36,6 +36,7 @@ from ._document_workflow_helpers import (
 )
 from ._order_side import order_side_async
 from ._stock_executor_deltas import require_correction_fits_records
+from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
 from ._wms_session_close import (
     destination_awaited,
@@ -400,6 +401,9 @@ async def confirm_document(
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)
+    # Asked before anything is held, so a dispatch from a partner's place to
+    # someone else is refused at the press rather than at completion.
+    await refuse_another_partners_place(db, doc, doc.source_location_id)
     await _require_products_on_receipt_lines(db, doc, posting=False)
     if precheck_correction_records and doc.type == dt.CORRECTION:
         await require_correction_fits_records(db, doc)
