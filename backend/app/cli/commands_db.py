@@ -503,6 +503,7 @@ _ADDED_AFTER_BASELINE_INDEXES = {
     'ix_notifications_user_read_created',
     'uq_storage_locations_org_parent_name',
     'uq_storage_locations_org_root_name',
+    'ix_storage_locations_partner_id',
 }
 
 #: The same for the columns those revisions add, as ``(table, column)`` pairs.
@@ -511,7 +512,11 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('stock_valuation_layers', 'unit_cost_before'),
     ('stock_valuation_layers', 'cost_basis_before'),
     ('stock_valuation_layers', 'internal'),
+    ('storage_locations', 'partner_id'),
 }
+
+#: The foreign keys those revisions put on the columns they add, by name.
+_ADDED_AFTER_BASELINE_FOREIGN_KEYS = {'fk_storage_locations_partner_id'}
 
 #: The columns those revisions give another type, as ``(table, column)`` pairs.
 _RETYPED_AFTER_BASELINE_COLUMNS = {('ai_usage_logs', 'estimated_cost_usd')}
@@ -522,6 +527,9 @@ def _added_after_baseline(gap) -> bool:
     entries = gap if isinstance(gap, list) else [gap]
     return all(
         (entry[0] == 'add_index' and entry[1].name in _ADDED_AFTER_BASELINE_INDEXES)
+        or (
+            entry[0] == 'add_fk' and entry[1].name in _ADDED_AFTER_BASELINE_FOREIGN_KEYS
+        )
         or (
             entry[0] == 'add_column'
             and (entry[2], entry[3].name) in _ADDED_AFTER_BASELINE_COLUMNS

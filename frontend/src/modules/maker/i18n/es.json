@@ -180,7 +180,7 @@
       "description": "Consume los ingredientes indicados y fabrica el producto. Mientras no se haya usado nada de lo fabricado, «Deshacer producción» la revierte.",
       "actualQtyLabel": "Cantidad real producida (opcional)",
       "madeOnLabel": "Día de fabricación",
-      "actualQtyHint": "Dejar vacío para usar la cantidad planificada. Menos para merma, más para sobreproducción. Los ingredientes se consumen según lo planificado, sea cual sea la cantidad real."
+      "actualQtyHint": "Dejar vacío para usar la cantidad planificada. Menos para merma, más para sobreproducción. Los ingredientes usados se indican abajo."
     },
     "cancelConfirm": {
       "title": "¿Cancelar la orden?",
@@ -209,6 +209,7 @@
       "totalCostAfterClosing": "Coste total tras el cierre",
       "unitCost": "{{amount}} por {{unit}}",
       "unshelvedCost": "{{amount}} del coste de esta orden no está en el almacén: la producción se vendió o se usó antes de cerrar la orden.",
+      "unshelvedValue": "La producción vendida o usada antes de cerrar esta orden salió del almacén con {{amount}} más de lo que la orden terminó costando.",
       "totalCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
       "totalCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
       "estimatedAtCompletion": "Estimado al cerrar",
@@ -908,7 +909,7 @@
     }
   },
   "overproduction": {
-    "warning": "Son {{extra}} más de los {{planned}} previstos. Los ingredientes se quedan como en el plan, así que el coste por unidad saldrá mucho más bajo que el de un lote real.",
+    "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",
     "confirm": "Sí, la producción dio esa cantidad"
   },
   "fromIngredients": {
@@ -939,7 +940,7 @@
     "badUnit": "La unidad indicada para {{names}} no se puede convertir a la de la fórmula.",
     "fraction": "La cantidad de {{names}} es más fina de lo que admite su unidad de almacén: lo que se cuenta en piezas enteras sale en piezas enteras.",
     "nothing": "Todavía no entra nada.",
-    "completeHint": "Déjelo vacío para usar la estimación. Del almacén sale lo que indicó como empleado, salga lo que salga.",
+    "completeHint": "Déjelo vacío para usar la estimación. Del almacén sale lo que indicó como empleado, salga lo que salga, salvo que lo cambie abajo.",
     "finishHint": "Las porciones ya en el almacén cuentan. Déjelo vacío para usar la estimación.",
     "quantityFixed": "La cantidad se estima a partir de los ingredientes. Para cambiar lo que entra, planifique una orden nueva.",
     "plannedHint": "Lo que consumirá esta orden, según lo indicado. Nada ha salido aún del almacén.",
@@ -962,5 +963,30 @@
     "cameOut": "Salió: {{qty}}",
     "confirmTitle": "¿Cambiar el rendimiento de la fórmula?",
     "confirmMessage": "El rendimiento de un lote pasa de {{from}} a {{to}}, y el cambio queda anotado en el registro de auditoría."
+  },
+  "used": {
+    "heading": "Ingredientes usados",
+    "hint": "Cada uno parte de lo que consume la producción. Cámbialo por lo que realmente se usó: eso sale del almacén.",
+    "hintFinish": "Cada uno parte de lo que tomó el inicio. Lo que falta se toma ahora, lo que sobra vuelve.",
+    "blocked": "Esta fórmula consume sus ingredientes tal como están escritos. Su regla está en la pestaña Composición.",
+    "difference": "{{change}} respecto a la producción",
+    "warning": "Estos ingredientes difieren de lo que consume la producción:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Cerrar la producción con estas cantidades",
+    "invalid": "Introduce una cantidad de 0 o más."
+  },
+  "consumptionRule": {
+    "label": "Otras cantidades al cerrar una producción",
+    "allow": "Permitidas",
+    "warn": "Permitidas tras un aviso",
+    "block": "Rechazadas",
+    "hint": "Para una producción cerrada con otras cantidades de ingredientes que las de la fórmula.",
+    "saved": "Regla guardada",
+    "saveFailed": "Regla no guardada"
+  },
+  "notes": {
+    "add": "Añadir una nota",
+    "edit": "Editar notas",
+    "hint": "Editables durante la producción y después de cerrarla; cada cambio queda en el registro de auditoría."
   }
 }

@@ -30,6 +30,8 @@ export interface StorageEditFormData {
   /** Stock here fills pick faces; nothing replenishes it from another shelf. */
   is_reserve: boolean;
   location_type_id: string | null;
+  /** The partner the location stands at; its goods are offered to nobody else. */
+  partner_id: string | null;
 }
 
 function buildInitialFormData(storage: StorageLocation): StorageEditFormData {
@@ -45,6 +47,7 @@ function buildInitialFormData(storage: StorageLocation): StorageEditFormData {
       (storage.settings?.label_show_description as boolean) ?? true,
     is_reserve: storage.settings?.is_reserve === true,
     location_type_id: storage.location_type_id || null,
+    partner_id: storage.partner_id ?? null,
   };
 }
 

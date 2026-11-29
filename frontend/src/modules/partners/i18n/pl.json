@@ -134,5 +134,13 @@
     "created": "Partner utworzony",
     "activated": "Partner aktywowany",
     "deactivated": "Partner dezaktywowany"
+  },
+  "goods": {
+    "title": "Towar u partnera",
+    "empty": "W jego miejscach nic teraz nie ma.",
+    "product": "Produkt",
+    "quantity": "Ilość",
+    "value": "Wartość",
+    "total": "Wartość razem"
   }
 }

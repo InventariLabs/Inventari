@@ -2355,5 +2355,25 @@
       "saveFailed": "Não foi possível salvar a alíquota de imposto"
     },
     "countryLoadFailed": "Não foi possível carregar as alíquotas do país; ainda dá para adicionar alíquotas à mão."
+  },
+  "partnerSettlement": {
+    "soldTitle": "Vendido neste parceiro",
+    "settle": "Acertar",
+    "noneSold": "Nada vendido neste período.",
+    "title": "Acerto com {{partner}}",
+    "place": "Local",
+    "modeLabel": "O parceiro informa",
+    "modeLeft": "O que resta",
+    "modeSold": "O que vendeu",
+    "onRecord": "Segundo o estoque: {{quantity}}",
+    "onRecordHeldBack": "Segundo o estoque: {{quantity}} · não contados: {{held}} retidos ou vencidos",
+    "onRecordSold": "{{onRecord}} · vendido: {{quantity}}",
+    "soldQuantity": "Vendido",
+    "leftQuantity": "Resta",
+    "unitPrice": "Preço unitário",
+    "nothingThere": "Não há mercadoria sua neste local.",
+    "submit": "Lançar a venda",
+    "settled": "Venda lançada como {{number}}",
+    "failed": "Não foi possível lançar o acerto"
   }
 }

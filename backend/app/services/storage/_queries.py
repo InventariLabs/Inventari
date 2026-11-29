@@ -731,6 +731,7 @@ def build_tree(
             # the default does not omit the tag, it asserts the opposite of
             # it. The flat list carries it; the tree has to agree.
             context_tag=loc.context_tag,
+            partner_name=loc.partner_name,
             items_count=item_counts.get(loc.id, 0),
             children_count=below.get(loc.id, 0),
             children=[],

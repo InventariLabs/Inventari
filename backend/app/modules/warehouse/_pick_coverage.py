@@ -86,12 +86,9 @@ async def _free_for_async(
     shelf = line_source_shelf(line, doc, line.item)
     among = None
     if shelf is not None:
-        among = [
-            shelf,
-            *await core_api.locations.descendant_ids_async(
-                db, doc.organization_id, shelf
-            ),
-        ]
+        among = await core_api.locations.zone_shelves_async(
+            db, doc.organization_id, shelf, serving_partner_id=doc.partner_id
+        )
     draws = await core_api.stock.plan_draw_async(
         db,
         doc.organization_id,

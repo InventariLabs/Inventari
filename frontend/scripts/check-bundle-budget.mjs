@@ -759,6 +759,18 @@ const dist = join(root, "dist");
  * 196.3 of 245). Merged with the development line at dbb29d0f99, issue
  * measures 650.7, history 676.1, receive 497.3 and products 683.6, still
  * inside those.
+ *
+ * Re-measured 2026-11-29 on the branch that records what each ingredient of a
+ * production run really used: with the development line's sources at
+ * 89bcbe13c1 the tree measures start at 704.6 KiB gz, and the branch's copy —
+ * the closing dialogs' ingredients-used fields and warning, the BOM's rule for
+ * different quantities, a run's notes and their words in the audit log, in six
+ * languages, already cut to fewer words once — adds 0.5 through the language
+ * chunk each first paint loads, to 705.1. No import walked into the startup
+ * path: the App chunk stays at 58.4. The start phone budget moves a step of
+ * five, to 710; the others stand under theirs (app first paint 418.5 of 420,
+ * login 423.5 of 425, launcher 438.4 of 440, receive 497.7 of 500, issue 651.1
+ * of 655, history 676.5 of 680, products 684.0 of 685, initial 196.3 of 245).
  */
 const BUDGETS = {
   initial: 245,

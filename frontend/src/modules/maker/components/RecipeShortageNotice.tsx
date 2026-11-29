@@ -242,13 +242,19 @@ function AddIngredientStockSheet({
   // A general picker: the stock goes on the shelves the organization keeps
   // things in, not on a module's virtual counterparts.
   const {
-    data: locations = [],
+    data: listed,
     isLoading: locationsLoading,
     isError: locationsFailed,
   } = useStorages(undefined, {
     excludeModuleContexts: true,
     excludeHeldBack: true,
   });
+  // Nor on a place at a partner: production does not draw from there, so
+  // stock entered at a café would leave the shortage standing.
+  const locations = useMemo(
+    () => (listed ?? []).filter((location) => !location.at_partner_name),
+    [listed],
+  );
   const addStock = useAddIngredientStock();
   const [locationId, setLocationId] = useState("");
   const [rows, setRows] = useState<Record<string, StockRow>>({});

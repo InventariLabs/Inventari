@@ -23,6 +23,7 @@ import {
 import { BomTreeEditor } from "@/modules/maker/components/BomTreeEditor";
 import { RemoveIngredientDialog } from "@/modules/maker/components/RemoveIngredientDialog";
 import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
+import { ConsumptionRuleCard } from "@/modules/maker/components/ConsumptionRuleCard";
 import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredientForm";
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
 import { UnitMismatchNote } from "@/modules/maker/components/UnitMismatchNote";
@@ -346,6 +347,8 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       )}
 
       <RecipeProcessSteps recipe={recipe} />
+
+      <ConsumptionRuleCard recipe={recipe} canManage={canManage} />
 
       <RemoveIngredientDialog
         recipe={recipe}

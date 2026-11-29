@@ -146,11 +146,93 @@ async def put_ingredients_back(
         moves = await _lock_the_run_cards(db, organization_id, order)
     history = _history(order)
     rates = await _ingredient_rates(db, order.id)
+    for move in still_out(moves, order.output_template_id):
+        await _put_the_ingredient_back(
+            db, organization_id, order, move, user, history, rates
+        )
+
+
+def still_out(
+    moves: list[StockMoveDTO], output_template_id: UUID
+) -> list[StockMoveDTO]:
+    """The run's draws of its ingredients, less what it has put back since.
+
+    A run in progress that used less than it took gives the rest back when it
+    finishes (:func:`give_back`): that return is a move onto the shelf it came
+    from, and the draw it answers is out only for what is left of it. Matched
+    by product, shelf, batch and owner.
+    """
+    back: dict[tuple[UUID, UUID | None, UUID | None, UUID | None], Decimal] = {}
     for move in moves:
-        if move.from_location_id is not None and move.to_location_id is None:
-            await _put_the_ingredient_back(
-                db, organization_id, order, move, user, history, rates
-            )
+        if (
+            move.to_location_id is not None
+            and move.from_location_id is None
+            and move.product_template_id != output_template_id
+        ):
+            key = _grain(move, move.to_location_id)
+            back[key] = back.get(key, Decimal('0')) + move.quantity
+    out: list[StockMoveDTO] = []
+    for move in moves:
+        if (
+            move.from_location_id is None
+            or move.to_location_id is not None
+            or move.product_template_id == output_template_id
+        ):
+            continue
+        key = _grain(move, move.from_location_id)
+        returned = min(back.get(key, Decimal('0')), move.quantity)
+        if returned:
+            back[key] -= returned
+        if move.quantity > returned:
+            out.append(move.model_copy(update={'quantity': move.quantity - returned}))
+    return out
+
+
+def _grain(
+    move: StockMoveDTO, shelf: UUID
+) -> tuple[UUID, UUID | None, UUID | None, UUID | None]:
+    return (move.product_template_id, shelf, move.lot_id, move.owner_id)
+
+
+async def give_back(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    user: UserContextDTO,
+    template_id: UUID,
+    qty: Decimal,
+) -> Decimal:
+    """Return *qty* of an ingredient the run took to the records it came from.
+
+    The latest draw first, each part to the shelf, batch and date it left,
+    at what it cost the run. The caller holds the locks. Answers the value
+    that went back to the books.
+    """
+    moves = await core_api.stock_moves.list_by_reference_async(
+        db, organization_id, _REFERENCE_TYPE, order.id, limit=10_000
+    )
+    history = _history(order, 'production_run_unused')
+    rates = await _ingredient_rates(db, order.id)
+    rate = rates.get(template_id)
+    left = qty
+    for move in reversed(still_out(moves, order.output_template_id)):
+        if left <= 0:
+            break
+        if move.product_template_id != template_id:
+            continue
+        part = min(left, move.quantity)
+        await _put_the_ingredient_back(
+            db,
+            organization_id,
+            order,
+            move.model_copy(update={'quantity': part}),
+            user,
+            history,
+            rates,
+        )
+        left -= part
+    returned = qty - left
+    return returned * rate if rate is not None else Decimal('0')
 
 
 async def _take_the_outputs_off(
@@ -208,9 +290,11 @@ async def _take_the_outputs_off(
         )
 
 
-def _history(order: ProductionOrder) -> dict[str, str]:
+def _history(
+    order: ProductionOrder, reason: str = 'production_run_reversed'
+) -> dict[str, str]:
     return {
-        'reason': 'production_run_reversed',
+        'reason': reason,
         'production_order_id': str(order.id),
         'production_order_number': order.number or str(order.id),
     }

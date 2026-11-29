@@ -194,3 +194,35 @@ class PartnerImportResponse(BaseModel):
     errors: list[dict[str, Any]] = []
     #: Every refused row, to correct and upload alone.
     refused_file: RefusedRowsFile | None = None
+
+
+class PartnerPlace(BaseModel):
+    """A place that stands at the partner: it names them, or a place above it does."""
+
+    id: uuid.UUID
+    name: str
+    #: The places above it and its own name, e.g. "Café Lipowa › Counter".
+    full_path: str | None = None
+
+
+class PartnerStockLine(BaseModel):
+    """One product at the partner's places, summed across them."""
+
+    product_template_id: uuid.UUID
+    product_name: str
+    uom_symbol: str | None = None
+    quantity: Decimal
+    #: The quantity at the organization's average cost; None while the
+    #: product has no cost to value it by.
+    value: Decimal | None = None
+
+
+class PartnerStock(BaseModel):
+    """What stands at a partner's places: still the organization's stock and value."""
+
+    places: list[PartnerPlace] = []
+    lines: list[PartnerStockLine] = []
+    #: The sum of the values that are known; None when no line has one.
+    total_value: Decimal | None = None
+    #: The currency the values are in — the organization's own.
+    currency: str | None = None

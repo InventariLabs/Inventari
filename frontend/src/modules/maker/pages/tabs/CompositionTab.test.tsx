@@ -158,6 +158,7 @@ const recipe: MakerRecipe = {
   ],
   reference_price: null,
   is_default: true,
+  consumption_rule: "WARN",
   source_recipe_id: null,
   source_snapshot_at: null,
   created_at: "2026-01-01T00:00:00Z",
@@ -475,7 +476,12 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const pickers = screen.getAllByRole("button", { name: /^Unit\b/ });
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    // The rule card's own select lists its options; the unit picker none.
+    expect(
+      screen
+        .queryAllByRole("option")
+        .filter((o) => !o.closest('[data-testid="maker-consumption-rule"]')),
+    ).toHaveLength(0);
     expect(
       screen.getAllByRole("button", { name: "Unit kg" }).length,
     ).toBeGreaterThan(0);

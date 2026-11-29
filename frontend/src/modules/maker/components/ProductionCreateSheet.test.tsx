@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
 import { todayIso } from "@/utils/formatters";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
@@ -625,6 +627,40 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(payload.recipe_id).toBe("recipe-1");
     expect(payload).not.toHaveProperty("production_date");
     expect(mocks.navigate).toHaveBeenCalledWith("/maker/production/order-9");
+  });
+
+  it("lists what each ingredient used and records the amount typed", async () => {
+    server.use(
+      http.get("*/api/v1/maker/production/ingredient-batches", () =>
+        HttpResponse.json({
+          ingredients: [
+            {
+              template_id: "tpl-sugar",
+              template_name: "Cane Sugar",
+              uom_symbol: "kg",
+              needed: "9.0000",
+              plan: [],
+              batches: [],
+            },
+          ],
+        }),
+      ),
+    );
+    mocks.preview.data = { ...PLUM_PREVIEW, consumption_rule: "ALLOW" };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    const sugar = (await screen.findByTestId(
+      "maker-used-tpl-sugar",
+    )) as HTMLInputElement;
+    expect(sugar.value).toBe("9");
+    fireEvent.change(sugar, { target: { value: "8.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
+
+    expect(mocks.madeMutate.mock.calls[0][0].used).toEqual([
+      { template_id: "tpl-sugar", qty: "8.5000" },
+    ]);
   });
 
   it("writes the unit as the interface language does, with one full stop after the batch", () => {

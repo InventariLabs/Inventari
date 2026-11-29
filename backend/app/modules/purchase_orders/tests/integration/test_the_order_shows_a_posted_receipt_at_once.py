@@ -16,8 +16,10 @@ from typing import Any, cast
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.core.events import event_bus
+from app.core.public_api import core_api
 
 
 @pytest.fixture
@@ -158,6 +160,64 @@ class TestTheOrderShowsAPostedReceiptAtOnce:
         assert detail.status_code == status.HTTP_200_OK, detail.text
         assert float(detail.json()['lines'][0]['quantity_received']) == 8
         assert detail.json()['status'] == 'COMPLETED'
+
+    @pytest.mark.parametrize(
+        'step', ['notify_org_admins_async', 'create_async', 'publish_async']
+    )
+    def test_a_database_error_in_a_notice_leaves_the_completion_standing(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template: Any,
+        po_location: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        step: str,
+    ) -> None:
+        order = _confirmed_order(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template.id,
+            quantity=8,
+        )
+        original = getattr(core_api.notifications, step)
+        failed: list[str] = []
+
+        async def _fails(db: Any, *args: Any, **kwargs: Any) -> Any:
+            failed.append(step)
+            await db.execute(text('SELECT 1 / 0'))
+            return await original(db, *args, **kwargs)
+
+        # The order's own raiser administers it, so the second notice goes out
+        # only when the administrators' one names nobody.
+        if step == 'create_async':
+
+            async def _nobody(*_args: Any, **_kwargs: Any) -> list[Any]:
+                return []
+
+            monkeypatch.setattr(
+                core_api.notifications, 'notify_org_admins_async', _nobody
+            )
+        monkeypatch.setattr(core_api.notifications, step, _fails)
+
+        _post_receipt(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template.id,
+            location_id=po_location.id,
+            order_line_id=order['lines'][0]['id'],
+            quantity=8,
+        )
+
+        assert failed
+        detail = client.get(
+            f'/api/v1/purchase-orders/{order["id"]}', headers=po_auth_headers
+        )
+        assert detail.status_code == status.HTTP_200_OK, detail.text
+        assert detail.json()['status'] == 'COMPLETED'
+        assert float(detail.json()['lines'][0]['quantity_received']) == 8
 
     @pytest.mark.parametrize('arrived', [5, 8])
     def test_held_goods_are_not_asked_for_again_on_a_draft_of_their_own(

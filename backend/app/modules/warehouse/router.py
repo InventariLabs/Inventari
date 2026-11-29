@@ -48,6 +48,7 @@ from ._receipt_planning import attach_receipt_plans
 from ._router_capacity import router as capacity_router
 from ._router_home_shelf import router as home_shelf_router
 from ._router_occupancy import router as occupancy_router
+from ._router_partner_settlement import router as partner_settlement_router
 from ._router_putaway import router as putaway_router
 from ._work_items_router import router as work_items_router
 from .cost_variance_router import router as cost_variance_router
@@ -115,6 +116,7 @@ router.include_router(import_router)
 router.include_router(putaway_router)
 router.include_router(capacity_router)
 router.include_router(home_shelf_router)
+router.include_router(partner_settlement_router)
 router.include_router(occupancy_router)
 
 
