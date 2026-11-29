@@ -762,7 +762,7 @@ describe("WorkflowSettingsPage", () => {
       /decides who approves/i,
     );
     expect(screen.getByTestId("workflow-gates-documents")).toHaveTextContent(
-      /only while the document settings name nothing/i,
+      /only while Warehouse → Configuration names nothing/i,
     );
   });
 

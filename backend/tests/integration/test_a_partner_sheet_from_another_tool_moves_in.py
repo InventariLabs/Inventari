@@ -241,6 +241,7 @@ class TestAContactPersonRow:
             'A contact person of "Unlisted": there is no partner of that name here, '
             'and this file adds none'
         )
+        assert result['errors'][0]['code'] == 'PARTNER_IMPORT_COMPANY_MISSING'
         assert 'Ola' not in _partners(db_session)
 
     def test_a_company_naming_itself_is_a_partner(

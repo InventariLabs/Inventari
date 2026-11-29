@@ -28,7 +28,7 @@ request_scope_baseline.txt 26
 services_public_api_import_baseline.txt 0
 sync_async_twin_baseline.txt 12
 test_skip_baseline.txt 0
-toctou_risk_baseline.txt 21
+toctou_risk_baseline.txt 6
 transaction_ownership_baseline.txt 0
 transaction_rollback_baseline.txt 0
 unread_org_parameter_baseline.txt 1

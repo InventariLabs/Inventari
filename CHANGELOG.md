@@ -305,6 +305,38 @@ says what the release does rather than what changed since them.
   pinches, cubes and sheets in your language. A refused save names the field,
   and the refusal of a duplicate names the conversion that already holds the
   ingredient and unit.
+- A row refused by the product, partner, equipment or Grocy import carries the
+  refusal's `code` beside its sentence wherever the message catalogue has one,
+  as the document and purchase order imports do, so a client tells one reason
+  from another without reading the text.
+- The refusals for a partner without a tax ID and for a damaged receipt with no
+  quarantine location, and the offer to renumber locations after a change of
+  workspace mode, name the screens and controls as the app shows them, in all
+  six languages.
+- A product or partner import row that a module refuses is reported with the
+  module's own sentence and `code`, as the form answers it, instead of "The row
+  could not be imported".
+- The note under the print templates, the explanation on an approval workflow
+  for documents and the description of the permission for administrative
+  document operations send the reader to Warehouse → Configuration, as the menu
+  calls it, in all six languages.
+- The Production module's description in onboarding and on the Modules page says
+  what the module does: bills of materials, weekly planning, runs over several
+  days, batch labels, the recall trace and costs.
+- The instructions `module new-community` writes for AI coding agents list
+  `Sheet` and `DateInput` among the components a package may use, which the
+  module SDK exports.
+- A cancel or a second press arriving at the same moment is respected outside
+  documents too. Launching, completing, cancelling, deleting and reminding an
+  attestation campaign, a holder confirming or reporting through their link,
+  sending a failed print job again, confirming a purchase order or releasing it
+  from an approval, and completing a pick or receive session each wait for a
+  change in flight and act on what it left, instead of writing over it; so do
+  the other steps of a session, which refuse one completed in the meantime. An
+  export or import that finishes just as its progress is read is shown as
+  finished, not as interrupted.
+- A count a schedule generates for a place with places below it lists their
+  records too, each with where it stands, as a count opened by hand does.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

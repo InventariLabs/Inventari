@@ -207,10 +207,20 @@ async def read_job_async(
         or job.user_id != user.id
     ):
         raise NotFoundException('import_job', get_current_lang())
-    if job.status == 'running' and datetime.now(UTC) - job.updated_at > STALE_AFTER:
-        job.status = 'failed'
-        job.error = _JOB_INTERRUPTED
-        await db.flush()
+    lost_before = datetime.now(UTC) - STALE_AFTER
+    if job.status == 'running' and job.updated_at < lost_before:
+        # The statement decides again under the row's lock: a worker that is
+        # committing its outcome right now is waited for, and its word stands.
+        await db.execute(
+            update(ItemImportJob)
+            .where(
+                ItemImportJob.id == job_id,
+                ItemImportJob.status == 'running',
+                ItemImportJob.updated_at < lost_before,
+            )
+            .values(status='failed', error=_JOB_INTERRUPTED)
+        )
+        await db.refresh(job)
     return job
 
 

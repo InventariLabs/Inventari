@@ -92,6 +92,16 @@ describe("the retired words", () => {
     expect(broken("Warehouse")).toEqual(["warehouse"]);
   });
 
+  it("leaves the module's name at the head of a menu path alone", () => {
+    expect(broken("Set it under Warehouse → Configuration.")).toEqual([]);
+    // A place written as a step of a path, and the name anywhere else, stay
+    // findings.
+    expect(broken("Move it: warehouse → site")).toEqual(["warehouse"]);
+    expect(broken("Warehouse → Configuration of your warehouse")).toEqual([
+      "warehouse",
+    ]);
+  });
+
   it("leaves the starter names offered for a new location alone", () => {
     expect(broken("Living room", "suggestions.zones[4]")).toEqual([]);
   });

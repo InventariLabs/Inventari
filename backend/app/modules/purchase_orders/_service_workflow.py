@@ -256,7 +256,9 @@ async def confirm_purchase_order(
     po_id: UUID,
     user_id: UUID,
 ) -> PurchaseOrder:
-    po = await get_purchase_order(db, org_id, po_id)
+    # Under the row's lock, like cancel: a confirmation decides on the status
+    # a cancel or an edit in flight left.
+    po = await get_purchase_order(db, org_id, po_id, for_update=True)
     if not po:
         raise ServiceRejectionError('purchase_order_not_found')
 

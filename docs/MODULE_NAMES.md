@@ -51,7 +51,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `warehouse` | Warehouse | Magazyn | Lager | Entrepôt | Almacén | Armazém | Scan with your phone's camera or a scanner to receive, issue, move and count stock; the numbered documents are written in the background, with putaway rules. |
 | `equipment` | Equipment Tracking | Śledzenie sprzętu | Geräteverfolgung | Suivi des équipements | Seguimiento de equipos | Controle de equipamentos | Track IT and physical assets with lifecycle management. |
 | `example_widgets` | Example Widgets | Przykładowe widżety | Beispiel-Widgets | Widgets d'exemple | Widgets de ejemplo | Widgets de exemplo | Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity. Hidden from the store. |
-| `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | Production runs, bills of materials (BOM), and cost rollup. |
+| `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | Bills of materials (BOM), weekly planning, multi-day runs, batch labels, recall trace and costs. |
 | `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this workspace over the Model Context Protocol, with a key that sees only what it may. |
 | `nutrition` | Nutrition Info | Wartości odżywcze | Nährwertinformationen | Informations nutritionnelles | Información nutricional | Informações nutricionais | Display nutritional data and ingredients from Open Food Facts. |
 | `partners` (virtual) | Partners | Partnerzy | Partner | Partenaires | Socios | Parceiros | Manage suppliers, customers, and service providers for B2B workflows. |
@@ -231,7 +231,8 @@ What the table does not claim:
   re-parented" are idiom, not the container; the gate exempts both.
 - **Warehouse** is the name of the `warehouse` module, and "warehouse documents" names its
   family of documents; the vocabulary gate exempts that compound, the workspace-mode name
-  "Equipment & Warehouse" and the module's own name in the curated keys of that rule, and only those: a
+  "Equipment & Warehouse", the module's own name in the curated keys of that rule and at the head of a
+  menu path ("Warehouse → Configuration"), and only those: a
   bare "warehouse" meaning a place is still flagged. A field that picks a place is
   **Location** ("From location" / "To location"; pl "Z miejsca" / "Do miejsca"), never
   "storage location", "source location" or "target location" as a label. "Poland — warehouse", a numbering preset of the `warehouse` module, and the

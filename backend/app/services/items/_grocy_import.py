@@ -38,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import GrocyFile, GrocyProduct, GrocyStockEntry
-from app.core.import_sheet import explain
+from app.core.import_sheet import explained_row
 from app.core.logging import get_logger
 from app.core.move_contributors import (
     MoveMatches,
@@ -632,12 +632,12 @@ class _Run:
         try:
             async with self.db.begin_nested():
                 return await work()
-        except Exception as exc:  # noqa: BLE001 — a refused step is reported (explain() logs the unforeseen) and the move goes on
+        except Exception as exc:  # noqa: BLE001 — a refused step is reported (explained_row() logs the unforeseen) and the move goes on
             self.templates = known
             self.failed += 1
-            self.errors.append(
-                {'row': step, 'error': f'{product.name}: {explain(exc, {})}'}
-            )
+            row = explained_row(exc, {}, row=step)
+            row['error'] = f'{product.name}: {row["error"]}'
+            self.errors.append(row)
             return None
 
     def _whole_and_part(

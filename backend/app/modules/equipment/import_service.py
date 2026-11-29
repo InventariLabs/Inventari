@@ -27,7 +27,7 @@ from app.core.file_import import (
 )
 from app.core.import_sheet import (
     SheetColumns,
-    explain,
+    explained_row,
     read_rows,
     row_text,
 )
@@ -414,7 +414,7 @@ async def execute_equipment_import(
             if isinstance(exc, AppException):
                 # A name an archived place still holds, a limit reached: the
                 # sentence the form would answer with.
-                errors.append({'row': row_num, 'error': explain(exc, mapping)})
+                errors.append(explained_row(exc, mapping, row=row_num))
             elif isinstance(exc, InterceptorError) or (
                 isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
             ):
