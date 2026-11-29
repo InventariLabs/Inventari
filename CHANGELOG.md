@@ -153,15 +153,22 @@ says what the release does rather than what changed since them.
 ### Fixed
 
 - Two hands on one document at once no longer leave it in a state neither of
-  them chose. Editing or deleting a draft, and naming the shelf of a receipt
-  line, wait for a confirmation or a posting in flight and are refused when
-  the document has moved on, instead of changing a confirmed document or
-  deleting it. An approval given or withdrawn on a document cancelled in the
-  meantime leaves it cancelled, and a refusal does not send it back to draft.
+  them chose. Editing or deleting a draft, pasting or importing lines into
+  it, and naming the shelf of a receipt line wait for a confirmation or a
+  posting in flight and are refused when the document has moved on, instead
+  of changing a confirmed document or deleting it. Starting a pick or a
+  receipt waits for a cancel in flight and opens no session on a cancelled
+  document, nor lifts a hold over one. Confirming or undoing a line of a
+  session, taking a skipped line back and cancelling the session leave a
+  document completed or cancelled in the meantime as it was. An approval
+  given or withdrawn on a document cancelled in the meantime leaves it
+  cancelled, and a refusal does not send it back to draft.
 - A stock take of a place holding more than 5 000 records counts every one
-  of them. Finalizing a count reads the shelf again once it has locked it, so
-  a delivery or a pick made in the moment before the posting sends its rows
-  back to be counted again instead of being written over.
+  of them, and a count a schedule generates holds every record of its place
+  instead of the first hundred. Finalizing a count reads the shelf again
+  once it has locked it, so a delivery or a pick made in the moment before
+  the posting sends its rows back to be counted again instead of being
+  written over.
 - Two records created at the same moment with one serial number, or with one
   barcode of their own, end with one record and a refusal that names the
   code ("Serial number already exists", "Barcode already in use") instead of
