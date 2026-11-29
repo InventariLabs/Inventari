@@ -41,6 +41,7 @@ import type {
 } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
 import { TrackingLink } from "@/modules/warehouse/components/shipping/TrackingLink";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 type GroupByOption = "type" | "partner" | "location" | "month";
 
@@ -150,6 +151,27 @@ function firstOfMonth(): string {
   return `${d.getFullYear()}-${month}-01`;
 }
 
+/** The place a row is named by: where the goods went, else where they left. */
+function rowPlace(doc: RegisterDocumentRow) {
+  return doc.target_location_name
+    ? { id: doc.target_location_id, name: doc.target_location_name }
+    : { id: doc.source_location_id, name: doc.source_location_name };
+}
+
+/**
+ * What names a row beside its number: the partner, else the place by its path.
+ * Only the places of the rows no partner names are looked up.
+ */
+function useRowSubject(rows: RegisterDocumentRow[]) {
+  const placeName = useStorageLocationLabels(
+    rows.map((doc) => (doc.partner_name ? null : rowPlace(doc).id)),
+  );
+  return (doc: RegisterDocumentRow) => {
+    const place = rowPlace(doc);
+    return doc.partner_name || placeName(place.id, place.name) || "—";
+  };
+}
+
 interface GroupRowProps {
   group: RegisterGroup;
   /** What the rendered rows are grouped by — read off the response, not the
@@ -229,6 +251,7 @@ function GroupRow({
   );
   // Only fetch when open — a closed group needs no rows.
   const rows = open ? (rowsPage?.items ?? []) : [];
+  const rowSubject = useRowSubject(rows);
 
   return (
     <div className="rounded-lg border border-border overflow-hidden">
@@ -292,11 +315,9 @@ function GroupRow({
               <span className="font-mono text-xs text-on-secondary sm:w-36 shrink-0 truncate">
                 {doc.number}
               </span>
-              <span className="text-sm text-on basis-full order-5 truncate min-w-0 sm:order-none sm:basis-auto sm:flex-1">
-                {doc.partner_name ||
-                  doc.target_location_name ||
-                  doc.source_location_name ||
-                  "—"}
+              {/* Wraps: a path ends with the shelf's own name. */}
+              <span className="text-sm text-on basis-full order-5 break-words min-w-0 sm:order-none sm:basis-auto sm:flex-1">
+                {rowSubject(doc)}
               </span>
               <span className="text-xs text-on-secondary shrink-0 ml-auto sm:ml-0">
                 {formatDate(doc.date)}
@@ -489,6 +510,7 @@ function GroupTableBody({
   );
   // A closed group needs no rows; only an open one shows what arrived.
   const rows = open ? (rowsPage?.items ?? []) : [];
+  const rowSubject = useRowSubject(rows);
   const pageCount = Math.max(
     1,
     Math.ceil(group.document_count / ROWS_PER_PAGE),
@@ -565,12 +587,7 @@ function GroupTableBody({
                 {doc.number}
               </Link>
             </td>
-            <td className={`${cell} text-sm text-on`}>
-              {doc.partner_name ||
-                doc.target_location_name ||
-                doc.source_location_name ||
-                "—"}
-            </td>
+            <td className={`${cell} text-sm text-on`}>{rowSubject(doc)}</td>
             <td
               className={`${cell} text-xs text-on-secondary whitespace-nowrap`}
             >

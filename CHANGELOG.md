@@ -273,6 +273,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The stock-take list, the rows of the documents list and of the document
+  register, and the question whether a location should become a product's home
+  now name a place by its path, so two shelves called alike in different rooms
+  read apart. The rows of `GET /warehouse/register/rows` carry
+  `source_location_id` and `target_location_id` beside the names.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal

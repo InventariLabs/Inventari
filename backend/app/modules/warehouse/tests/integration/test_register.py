@@ -532,6 +532,31 @@ class TestDocumentRegisterRows:
         assert (page['limit'], page['offset']) == (2, 0)
         assert page['has_more'] is True
 
+    def test_rows_carry_the_ids_of_their_places(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A row says which places it moves between, not only their names.
+
+        Two places may share a name; the id is what a reader names the
+        one meant by. A side the document has no place on stays empty.
+        """
+        self._make_three(
+            client, doc_auth_headers, doc_target_location, doc_template, doc_partner
+        )
+        today = date.today()
+        page = client.get(
+            _rows_url(today, today, 'IN'), headers=doc_auth_headers
+        ).json()
+        assert page['items'], 'expected rows in the IN group'
+        for row in page['items']:
+            assert row['target_location_id'] == str(doc_target_location.id)
+            assert row['source_location_id'] is None
+
 
 @pytest.mark.integration
 class TestDocumentRegisterTotals:
