@@ -160,6 +160,11 @@ name (`production_used_not_in_run`).
   the closing quantity comes out at a stated zero: the output on the shelf is
   worth what the run cost. What units sold or used before the finish took
   above that stays on the run as a negative `unshelved_cost`.
+- **A run that cost nothing** — every door states the run's cost when each
+  ingredient it consumed carried a price, a zero included: a run that used
+  none of them puts its output on at a stated zero, never at the rate of the
+  product's older stock, which Core gives a layer nobody named a price for.
+  An ingredient the ledger could not price leaves the cost unstated.
 - **The rule** — the recipe's `consumption_rule` decides on a difference:
   `ALLOW` takes it; `WARN` refuses it (`production_used_differs`, every line
   as "name taken → used unit (±change)") until the request carries

@@ -33,6 +33,7 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
+from app.modules.maker.models import ProductionOrder, ProductionPortion
 from tests.integration._shelf import post_on_shelf, put_on_shelf, run_in_async_session
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -201,6 +202,22 @@ class Kitchen:
             ),
             Decimal('0'),
         )
+
+    def sauce_worth(self) -> Decimal:
+        """What the sauce on the shelf is worth: its open layers added up."""
+        self.db.expire_all()
+        return sum(
+            (
+                layer.remaining_qty * layer.unit_cost
+                for layer in self.db.scalars(
+                    select(StockValuationLayer).where(
+                        StockValuationLayer.product_template_id == self.sauce.id,
+                        StockValuationLayer.direction == 'IN',
+                    )
+                )
+            ),
+            Decimal('0'),
+        ).quantize(Decimal('0.01'))
 
     def detail(self, order_id: str) -> dict[str, Any]:
         return self.get(f'{ORDERS}/{order_id}')
@@ -524,24 +541,8 @@ class TestAFinishThatUsedLessThanThePortionsCarry:
         order_id = kitchen.plan()
         kitchen.post(f'{ORDERS}/{order_id}/start')
         kitchen.post(f'{ORDERS}/{order_id}/portions', {'qty': '4'}, expect=201)
-        assert self._sauce_worth(kitchen) == Decimal('5.05')
+        assert kitchen.sauce_worth() == Decimal('5.05')
         return order_id
-
-    @staticmethod
-    def _sauce_worth(kitchen: Kitchen) -> Decimal:
-        kitchen.db.expire_all()
-        return sum(
-            (
-                layer.remaining_qty * layer.unit_cost
-                for layer in kitchen.db.scalars(
-                    select(StockValuationLayer).where(
-                        StockValuationLayer.product_template_id == kitchen.sauce.id,
-                        StockValuationLayer.direction == 'IN',
-                    )
-                )
-            ),
-            Decimal('0'),
-        ).quantize(Decimal('0.01'))
 
     def test_a_run_that_used_nothing_leaves_its_output_worth_nothing(
         self, kitchen: Kitchen
@@ -559,7 +560,7 @@ class TestAFinishThatUsedLessThanThePortionsCarry:
         assert _dec(done['total_cost']) == Decimal('0')
         # The closing jars are a stated zero, not the rate of the jars already
         # out; the jars already out give up what they were booked at.
-        assert self._sauce_worth(kitchen) == Decimal('0.00')
+        assert kitchen.sauce_worth() == Decimal('0.00')
 
     def test_the_portions_give_up_what_the_run_no_longer_cost(
         self, kitchen: Kitchen
@@ -573,7 +574,7 @@ class TestAFinishThatUsedLessThanThePortionsCarry:
 
         # 1 kg of tomatoes and 0.1 kg of salt: 2.10, all of the eight jars.
         assert _dec(done['total_cost']) == Decimal('2.10')
-        assert self._sauce_worth(kitchen) == Decimal('2.10')
+        assert kitchen.sauce_worth() == Decimal('2.10')
         assert _dec(done['unshelved_cost']) == Decimal('0')
 
     def test_jars_gone_before_the_finish_keep_what_they_left_at(
@@ -596,8 +597,116 @@ class TestAFinishThatUsedLessThanThePortionsCarry:
 
         # The two jars still on the shelf give up their 2.53; the two that
         # left took 2.52 more than the run came to cost, and the run says so.
-        assert self._sauce_worth(kitchen) == Decimal('0.00')
+        assert kitchen.sauce_worth() == Decimal('0.00')
         assert _dec(done['unshelved_cost']) == Decimal('-2.52')
+
+
+class TestARunThatCostNothingWithoutPortions:
+    """A run whose ingredients all carried a price states its cost, zero too.
+
+    Nothing of them used, the run cost nothing, and its output goes on the
+    shelf at a stated zero — not as "nobody named a price", which the cost
+    ledger answers with the rate of the product's older stock: the 1.2625 a
+    jar of the first run here.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _older_jars(self, kitchen: Kitchen) -> None:
+        kitchen.rule('ALLOW')
+        kitchen.post(f'{ORDERS}/{kitchen.plan()}/complete')
+        assert kitchen.sauce_worth() == Decimal('10.10')
+
+    @staticmethod
+    def _nothing(kitchen: Kitchen) -> list[dict[str, str]]:
+        return kitchen.used((kitchen.tomatoes, '0'), (kitchen.salt, '0'))
+
+    @staticmethod
+    def _output_layer(kitchen: Kitchen, order_id: str) -> StockValuationLayer:
+        kitchen.db.expire_all()
+        order = kitchen.db.get(ProductionOrder, uuid.UUID(order_id))
+        assert order is not None
+        layer_id = (
+            order.output_layer_id
+            or kitchen.db.scalars(
+                select(ProductionPortion.layer_id).where(
+                    ProductionPortion.production_order_id == order.id
+                )
+            ).one()
+        )
+        layer = kitchen.db.get(StockValuationLayer, layer_id)
+        assert layer is not None
+        return layer
+
+    def _assert_posted_at_a_stated_zero(
+        self, kitchen: Kitchen, order_id: str, run: dict[str, Any]
+    ) -> None:
+        assert _dec(run['total_cost']) == Decimal('0')
+        layer = self._output_layer(kitchen, order_id)
+        assert (layer.quantity, layer.unit_cost, layer.cost_basis) == (
+            Decimal('8'),
+            Decimal('0'),
+            'stated',
+        )
+        # Sixteen jars, worth what the two runs cost: 10.10 and nothing.
+        assert kitchen.sauce_worth() == Decimal('10.10')
+
+    def test_a_draft_completed_with_nothing_used(self, kitchen: Kitchen) -> None:
+        order_id = kitchen.plan()
+
+        done = kitchen.post(
+            f'{ORDERS}/{order_id}/complete', {'used': self._nothing(kitchen)}
+        )
+
+        self._assert_posted_at_a_stated_zero(kitchen, order_id, done)
+
+    def test_a_run_recorded_as_made_with_nothing_used(self, kitchen: Kitchen) -> None:
+        made = kitchen.post(
+            f'{ORDERS}/made',
+            {
+                'output_template_id': str(kitchen.sauce.id),
+                'planned_qty': '8',
+                'output_location_id': str(kitchen.pantry.id),
+                'used': self._nothing(kitchen),
+            },
+            expect=201,
+        )
+
+        self._assert_posted_at_a_stated_zero(kitchen, made['id'], made)
+
+    def test_a_finish_with_no_portions_and_nothing_used(self, kitchen: Kitchen) -> None:
+        order_id = kitchen.plan()
+        kitchen.post(f'{ORDERS}/{order_id}/start')
+
+        done = kitchen.post(
+            f'{ORDERS}/{order_id}/finish', {'used': self._nothing(kitchen)}
+        )
+
+        self._assert_posted_at_a_stated_zero(kitchen, order_id, done)
+
+    def test_an_ingredient_nobody_priced_still_borrows_the_older_rate(
+        self, kitchen: Kitchen
+    ) -> None:
+        """The zero is stated only when the run's cost is known."""
+        herbs = kitchen.template('Herbs', kitchen.kg)
+        post_on_shelf(kitchen.client, kitchen.headers, herbs, kitchen.pantry.id, '1')
+        recipe_id = kitchen.recipe(
+            kitchen.sauce, 'Herb sauce', '8', [(herbs, '0.5')], is_default=False
+        )
+        order_id = kitchen.post(
+            ORDERS,
+            {
+                'output_template_id': str(kitchen.sauce.id),
+                'recipe_id': recipe_id,
+                'planned_qty': '8',
+                'output_location_id': str(kitchen.pantry.id),
+            },
+            expect=201,
+        )['id']
+
+        done = kitchen.post(f'{ORDERS}/{order_id}/complete')
+
+        assert _dec(done['total_cost']) == Decimal('0')
+        assert self._output_layer(kitchen, order_id).cost_basis == 'average'
 
 
 class TestTheRecipesRuleForDifferences:

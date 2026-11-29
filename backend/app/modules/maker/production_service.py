@@ -1123,10 +1123,11 @@ async def _receive_output(
     they opened. *cost_comes_at_the_finish* is for a portion: when nothing it
     was made of carried a price, its layer is posted as not yet known instead
     of at the rate of the product's older stock, and the finish states it.
-    *a_zero_cost_is_stated* is for goods whose share of a run that did cost
-    something is nothing — the portions already carry all of it: the layer is
-    posted at a stated zero, not as "nobody named a price", which Core would
-    answer with the rate of the older stock.
+    *a_zero_cost_is_stated* is for goods whose cost is known to be nothing:
+    a run every consumed ingredient of which carried a price (one that used
+    none of them included), or a share of a run whose portions already carry
+    all of its cost. The layer is posted at a stated zero, not as "nobody
+    named a price", which Core would answer with the rate of the older stock.
     """
     await _refuse_a_held_back_output(
         db, organization_id, order.output_storage_location_id
@@ -1141,9 +1142,9 @@ async def _receive_output(
     # organization without cost layers — the same field the receipt path
     # fills when it opens a record. The layer posted below stays what the
     # stock is worth; this is what the run cost, kept where a person will
-    # look for it. A zero means the run named no price at all (nothing it
-    # consumed carried one), and the layer then reads unknown — the record
-    # stays silent for the same reason. No currency question here: the cost
+    # look for it. A zero leaves the record silent: the run either named no
+    # price at all or came to cost nothing, and the layer posted below says
+    # which (*a_zero_cost_is_stated*). No currency question here: the cost
     # is what the organization's own cost ledger gave up for the run, so it
     # is already in the organization's money.
     #
@@ -1551,6 +1552,7 @@ async def complete_production(
         user,
         run_day=run_day,
         best_before=output_best_before,
+        a_zero_cost_is_stated=not uncosted,
     )
     # The layer this run put on the shelf, kept so undoing the run takes its
     # output off at what the run put in rather than at the product's oldest.
@@ -2083,14 +2085,10 @@ async def finish_production(
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
     )
-    _snapshot_financial_result(
-        order,
-        recipe,
-        unit_cost,
-        uncosted=any(
-            line.unit_cost_snapshot is None for line in lines if line.consumed_qty > 0
-        ),
+    uncosted = any(
+        line.unit_cost_snapshot is None for line in lines if line.consumed_qty > 0
     )
+    _snapshot_financial_result(order, recipe, unit_cost, uncosted=uncosted)
 
     closing_qty = total_actual - made
     booked = sum(
@@ -2131,7 +2129,7 @@ async def finish_production(
                 db, organization_id, order.output_template_id, day, best_before
             ),
             lot_name=lot_name,
-            a_zero_cost_is_stated=total_cost > 0 or booked > 0,
+            a_zero_cost_is_stated=total_cost > 0 or booked > 0 or not uncosted,
         )
         db.add(
             ProductionPortion(

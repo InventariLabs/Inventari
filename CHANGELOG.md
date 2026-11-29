@@ -31,9 +31,9 @@ says what the release does rather than what changed since them.
   what went in, and that is what leaves stock, what the run costs and what the
   chosen batches add up to, with the BOM's standard for the actual output
   beside it. A run in progress takes the extra at its finish, or puts what it
-  did not use back where it came from, and the output it already put on the
-  shelf in portions is worth what the run came to cost; undoing a run returns
-  what it really took. Each BOM has a rule for such differences: allowed,
+  did not use back where it came from. However a run closes, its output on the
+  shelf, portions included, is worth what the run came to cost, even when that
+  is nothing; undoing a run returns what it really took. Each BOM has a rule for such differences: allowed,
   allowed after a warning that lists every changed line and amount (the
   default), or refused. A run's notes can be written while it runs and after
   it closes, each change in the audit log, and the guide shows one batch of
