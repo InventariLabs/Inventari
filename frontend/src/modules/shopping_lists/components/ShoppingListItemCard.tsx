@@ -79,13 +79,14 @@ function noteParts(
   }
   const cs = data.check_stock;
   if (cs) {
-    const available = [cs.available_qty, unitLabel(cs.available_uom_id)]
-      .filter(Boolean)
-      .join(" ");
-    const required = [cs.required_qty, unitLabel(cs.required_uom_id)]
-      .filter(Boolean)
-      .join(" ");
-    parts.push(t("shopping_lists:notes.checkStock", { available, required }));
+    const stated = (qty: number | string, uomId: string | null) =>
+      [formatQuantityValue(qty), unitLabel(uomId)].filter(Boolean).join(" ");
+    parts.push(
+      t("shopping_lists:notes.checkStock", {
+        available: stated(cs.available_qty, cs.available_uom_id),
+        required: stated(cs.required_qty, cs.required_uom_id),
+      }),
+    );
   }
   if (data.for_recipe) {
     parts.push(
