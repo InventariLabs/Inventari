@@ -41,9 +41,8 @@ const TEST_MODIFIERS = new Set(["only", "skip", "fixme", "fail"]);
 const isFunction = (node) =>
   node !== undefined &&
   (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
-const isTitle = (node) =>
-  node !== undefined &&
-  (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node));
+/** A title written out or held in a name; a skip condition is a function. */
+const isTitle = (node) => node !== undefined && !isFunction(node);
 
 /** Each node under `root`, `root` first. */
 function descend(root, visit) {
@@ -145,7 +144,7 @@ function usesPage(callback, kept) {
   return used;
 }
 
-/** The tests of one spec that never open a page, by their full title. */
+/** The tests of one file that never open a page, by their full title. */
 export function testsWithoutPage(source, fileName) {
   // Parents are needed to tell a use of `page` from a property of that name.
   const file = parse(source, fileName, { parents: true });
@@ -197,10 +196,11 @@ export function testsWithoutPage(source, fileName) {
       }
     }
   };
-  const text = (title) =>
-    ts.isStringLiteralLike(title)
-      ? title.text
-      : title.getText(file).slice(1, -1);
+  const text = (title) => {
+    if (ts.isStringLiteralLike(title)) return title.text;
+    const written = title.getText(file);
+    return ts.isTemplateExpression(title) ? written.slice(1, -1) : written;
+  };
 
   block(file.statements, [], false);
   return found;
@@ -247,7 +247,8 @@ export function shrink(found, { limit, entries }) {
 
 function main(argv) {
   const found = walk(E2E)
-    .filter((full) => full.endsWith(".spec.ts"))
+    // A helper may declare tests for the specs that call it.
+    .filter((full) => /\.tsx?$/.test(full))
     .sort()
     .flatMap((full) => {
       const file = relative(ROOT, full);

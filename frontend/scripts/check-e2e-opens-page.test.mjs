@@ -104,6 +104,15 @@ describe("testsWithoutPage", () => {
     expect(testsWithoutPage(source, "a.spec.ts")).toEqual(["alone"]);
   });
 
+  it("reads a title held in a name, inside a loop or a helper", () => {
+    const source = spec(`
+      export function declare(names) {
+        for (const name of names) test(name, async ({ request }) => {});
+      }
+    `);
+    expect(testsWithoutPage(source, "helpers/a.ts")).toEqual(["name"]);
+  });
+
   it("follows an extended test object and a page kept by hand", () => {
     const source = spec(`
       const phone = test.extend({});
