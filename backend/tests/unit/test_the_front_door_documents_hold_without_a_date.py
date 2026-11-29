@@ -1,7 +1,7 @@
 """The README and the documents it links to read true after the next release.
 
 GitHub shows these documents from the development line, so a reader meets them
-between releases. Two things keep them true there:
+between releases. This keeps them true there:
 
 * no sentence calls the platform or a release an alpha, sends the reader to
   wait for 1.0, or pins today's behaviour to a release ("in 0.11", "new in
@@ -9,7 +9,10 @@ between releases. Two things keep them true there:
   0.x, a minor release goes out every two weeks, a breaking change is marked.
   The date a promise began ("stable from 0.11.0") and a fact of history stay;
 * every relative link resolves, and a link's ``#anchor`` is a heading of its
-  target, so a renamed heading takes its links with it.
+  target, so a renamed heading takes its links with it;
+* a run of language codes that lists the maintained languages lists all of
+  them;
+* the unreleased CHANGELOG section holds one heading per group.
 
 Released CHANGELOG sections are history and are not read here.
 """
@@ -21,6 +24,8 @@ import re
 from pathlib import Path
 
 import pytest
+
+from app.i18n._types import MAINTAINED_LANGUAGES
 
 pytestmark = pytest.mark.unit
 
@@ -36,7 +41,12 @@ _DATED = (
     re.compile(r'\b(?:wait for|until|by) v?1\.0\b', re.IGNORECASE),
     re.compile(r'\b(?:new )?in 0\.\d+', re.IGNORECASE),
     re.compile(r'\bcurrently\b[^.\n]{0,30}\bv?\d+\.\d+', re.IGNORECASE),
+    re.compile(r'\bgit checkout v\d+\.\d+'),
 )
+
+_CODE = r'`?\b(?:en|pl|de|fr|es|pt|EN|PL|DE|FR|ES|PT)\b`?'
+#: Codes written as a list: separated by commas, dots, slashes, "or" and "and".
+_CODE_RUN = re.compile(rf'{_CODE}(?:(?:\s*[,·/]\s*|\s+(?:or|and)\s+){_CODE}){{2,}}')
 
 
 def _text(relative: str) -> str:
@@ -70,6 +80,22 @@ def _dated_phrases(markdown: str) -> list[str]:
         for pattern in _DATED
         for match in pattern.finditer(flat)
     ]
+
+
+def _short_language_lists(markdown: str) -> list[str]:
+    """Runs naming the maintained languages with some of them left out.
+
+    A run that names ``pl``, ``de``, ``fr`` and ``es`` is a list of what the
+    platform maintains; English may be its unwritten default.
+    """
+    short = []
+    for run in _CODE_RUN.findall(markdown):
+        named = {code.lower() for code in re.findall(r'[A-Za-z]{2}', run)}
+        if {'pl', 'de', 'fr', 'es'} <= named and not set(MAINTAINED_LANGUAGES) - {
+            'en'
+        } <= named:
+            short.append(' '.join(run.split()))
+    return short
 
 
 def _anchors(markdown: str) -> set[str]:
@@ -120,6 +146,39 @@ def test_a_front_door_document_links_to_what_exists(doc: str) -> None:
     assert not broken, f'{doc} links to a file or a heading that is not there: {broken}'
 
 
+@pytest.mark.parametrize('doc', _front_door())
+def test_a_list_of_languages_lists_every_maintained_one(doc: str) -> None:
+    short = _short_language_lists(_text(doc))
+    assert not short, f'{doc} lists the maintained languages short: {short}'
+
+
+def test_the_unreleased_changelog_holds_one_heading_per_group() -> None:
+    """A merge that keeps both sides leaves a group twice in the notes."""
+    unreleased = _text('CHANGELOG.md')
+    headings = re.findall(r'^### (.+)$', unreleased, flags=re.M)
+    assert len(headings) == len(set(headings)), headings
+
+
+@pytest.mark.parametrize(
+    'markdown',
+    [
+        '`pl`, `de`, `fr` or `es`',
+        'six maintained languages (EN · PL · DE · FR · ES)',
+        '(en, pl,\nde, fr, es)',
+    ],
+)
+def test_a_planted_short_language_list_is_found(markdown: str) -> None:
+    assert _short_language_lists(markdown), markdown
+
+
+@pytest.mark.parametrize(
+    'markdown',
+    ['`pl`, `de`, `fr`, `es` or `pt`', 'en, pl, de, fr, es, pt', 'DE, FR and ES'],
+)
+def test_a_whole_or_partial_language_list_passes(markdown: str) -> None:
+    assert not _short_language_lists(markdown), markdown
+
+
 @pytest.mark.parametrize(
     'sentence',
     [
@@ -130,6 +189,7 @@ def test_a_front_door_document_links_to_what_exists(doc: str) -> None:
         'shelf capacity is new in 0.11',
         'the platform version (currently **v0.13.0**)',
         'experimental\nin\n0.11',
+        'git checkout v0.13.0   # the one you install',
     ],
 )
 def test_a_planted_dated_sentence_is_found(sentence: str) -> None:
