@@ -326,6 +326,15 @@ says what the release does rather than what changed since them.
   item list, the record's actions and the scan page send the unit to
   `PATCH /api/v1/items/{id}/add`, which adds it to the number the server
   holds, as "Remove 1 unit" does with its own.
+- `make deploy` rebuilds an installation that builds from source and names its
+  files in `COMPOSE_FILE`, as the Tailscale route does; it pulls only when the
+  list includes `docker-compose.images.yml`. Such an installation was
+  recreated on its old images.
+- The daily log export reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from
+  `.env` by itself. **Administrators:** change root's crontab line to
+  `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
+  sourced `.env`, which runs the second word of an unquoted value such as
+  `OPERATOR_NAME=Jane Doe` as a command, as root.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
