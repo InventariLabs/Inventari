@@ -152,6 +152,24 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Two hands on one document at once no longer leave it in a state neither of
+  them chose. Editing or deleting a draft, and naming the shelf of a receipt
+  line, wait for a confirmation or a posting in flight and are refused when
+  the document has moved on, instead of changing a confirmed document or
+  deleting it. An approval given or withdrawn on a document cancelled in the
+  meantime leaves it cancelled, and a refusal does not send it back to draft.
+- A stock take of a place holding more than 5 000 records counts every one
+  of them. Finalizing a count reads the shelf again once it has locked it, so
+  a delivery or a pick made in the moment before the posting sends its rows
+  back to be counted again instead of being written over.
+- Two records created at the same moment with one serial number, or with one
+  barcode of their own, end with one record and a refusal that names the
+  code ("Serial number already exists", "Barcode already in use") instead of
+  an internal error.
+- "Add 1 unit" pressed for one record on two devices at once adds two. The
+  item list, the record's actions and the scan page send the unit to
+  `PATCH /api/v1/items/{id}/add`, which adds it to the number the server
+  holds, as "Remove 1 unit" does with its own.
 - The spreadsheet export of products is written when a record carries more
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job
