@@ -125,7 +125,7 @@ async def _load_draft_document_or_raise(
 
     The document is read under its row lock, the one a confirm takes:
     lines pasted while a confirm is in flight wait for it, and are refused
-    once the document is no longer a draft.
+    once the document has left draft.
     """
     doc = (
         await db.execute(
