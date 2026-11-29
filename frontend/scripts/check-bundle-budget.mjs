@@ -735,6 +735,17 @@ const dist = join(root, "dist");
  * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
  * products 682.5 of 685).
  *
+ * Re-measured 2026-11-28 on the receive sheet that reads a decimal comma and
+ * marks a refused value on its field: the development line at 20fd523c9b
+ * measures history 674.9, app first paint 417.1 and receive 495.1 KiB gz, the
+ * branch 675.1, 417.2 and 496.4. History pays 0.2 for shared code (the typed
+ * number helper in the formatters, which the first paint loads, and three
+ * more line fields in the refusal parser), not for an import that walked into
+ * it. That one phone budget moves a step of five, to 680; the others stand
+ * under theirs (initial 196.3 of 245, login 422.1 of 425, launcher 437.1 of
+ * 440, start 703.7 of 705, receive 496.4 of 500, issue 649.8 of 650, products
+ * 682.6 of 685).
+ *
  * Re-measured 2026-11-28 on the branch that starts a production run from the
  * ingredients put in: with the development line's sources the tree measures
  * issue at 649.7 and history at 674.9 KiB gz, and the branch's copy — the
@@ -745,7 +756,9 @@ const dist = join(root, "dist");
  * budgets move a step of five, to 655 and 680; the others stand under theirs
  * (app first paint 418.1 of 420, login 423.1 of 425, launcher 438.0 of 440,
  * start 704.4 of 705, receive 496.1 of 500, products 683.5 of 685, initial
- * 196.3 of 245).
+ * 196.3 of 245). Merged with the development line at dbb29d0f99, issue
+ * measures 650.7, history 676.1, receive 497.3 and products 683.6, still
+ * inside those.
  */
 const BUDGETS = {
   initial: 245,

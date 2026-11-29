@@ -1016,6 +1016,7 @@ ERRORS_DE: ErrorMessages = {
     'validation_decimal_whole_digits': 'Darf höchstens {whole_digits} Stellen vor dem Komma haben',
     'validation_decimal_max_digits': 'Darf insgesamt höchstens {max_digits} Stellen haben',
     'validation_decimal_max_places': 'Darf höchstens {decimal_places} Nachkommastellen haben',
+    'validation_decimal_max_places_one': 'Darf höchstens {decimal_places} Nachkommastelle haben',
     'validation_boolean': 'Muss wahr oder falsch sein',
     'validation_identifier': 'Muss eine gültige Kennung sein',
     'validation_date': 'Muss ein gültiges Datum sein',

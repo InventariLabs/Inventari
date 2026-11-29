@@ -112,6 +112,43 @@ def test_an_english_limit_of_one_uses_the_singular_noun():
 
 
 @pytest.mark.parametrize(
+    ('lang', 'places', 'expected'),
+    [
+        ('en', 1, 'Must have no more than 1 decimal place'),
+        ('en', 2, 'Must have no more than 2 decimal places'),
+        ('pl', 1, 'Może mieć co najwyżej 1 miejsce po przecinku'),
+        ('pl', 2, 'Może mieć co najwyżej 2 miejsca po przecinku'),
+        ('pl', 4, 'Może mieć co najwyżej 4 miejsca po przecinku'),
+        ('pl', 6, 'Może mieć co najwyżej 6 miejsc po przecinku'),
+        ('de', 1, 'Darf höchstens 1 Nachkommastelle haben'),
+        ('de', 2, 'Darf höchstens 2 Nachkommastellen haben'),
+        ('fr', 1, 'Doit comporter au plus 1 décimale'),
+        ('fr', 2, 'Doit comporter au plus 2 décimales'),
+        ('es', 1, 'Debe tener como máximo 1 decimal'),
+        ('es', 2, 'Debe tener como máximo 2 decimales'),
+        ('pt', 1, 'Deve ter no máximo 1 casa decimal'),
+        ('pt', 2, 'Deve ter no máximo 2 casas decimais'),
+    ],
+)
+def test_a_decimal_places_limit_agrees_with_its_number(
+    lang: str, places: int, expected: str
+) -> None:
+    """The counted noun follows the limit: 1 miejsce, 2 miejsca, 6 miejsc."""
+    from app.i18n._validation import translate_validation_error
+
+    message = translate_validation_error(
+        {
+            'type': 'decimal_max_places',
+            'msg': 'Decimal input should have no more than ... decimal places',
+            'ctx': {'decimal_places': places},
+        },
+        lang=lang,
+    )
+
+    assert message == expected
+
+
+@pytest.mark.parametrize(
     ('kind', 'param_name'),
     [
         ('greater_than_equal', 'ge'),

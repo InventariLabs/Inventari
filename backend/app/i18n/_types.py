@@ -797,6 +797,8 @@ class ErrorMessages(TypedDict):
     validation_decimal_whole_digits: str
     validation_decimal_max_digits: str
     validation_decimal_max_places: str
+    validation_decimal_max_places_one: NotRequired[str]
+    validation_decimal_max_places_few: NotRequired[str]
     validation_boolean: str
     validation_identifier: str
     validation_date: str
