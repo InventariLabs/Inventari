@@ -37,10 +37,11 @@ describe("what sold at a partner, and settling it", () => {
   it("lists what sold over the period", async () => {
     signInWith(["warehouse:read"]);
     server.use(
-      http.get("/api/v1/warehouse/partner-settlements/sold", () =>
+      http.get("/api/v1/warehouse/partner-settlements/sold", ({ request }) =>
         HttpResponse.json({
-          date_from: "2026-10-30",
-          date_to: "2026-11-29",
+          // The period the slot asked for, whatever today is.
+          date_from: new URL(request.url).searchParams.get("date_from") ?? "",
+          date_to: new URL(request.url).searchParams.get("date_to") ?? "",
           lines: [
             {
               product_template_id: "jam",
