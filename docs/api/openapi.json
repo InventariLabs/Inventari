@@ -7699,7 +7699,7 @@
           "Items"
         ],
         "summary": "Create Item",
-        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):\na unit that differs from the matched product template's is a deliberate\nchoice, and the request has to say so before the record is written.\n\nRefusals are answered by the canonical mapping: the item limit\n(``QuotaExceededError``) in the same envelope the scan door gives it, and\nnothing else that travels this chain as a ``PermissionError`` borrows the\nlimit's words.",
+        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):\na unit that differs from the matched product template's is a deliberate\nchoice, and the request has to say so before the record is written.\n\nRefusals are answered by the canonical mapping: the item limit\n(``QuotaExceededError``) in the same envelope the scan door gives it, and\nnothing else that travels this chain as a ``PermissionError`` borrows the\nlimit's words.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made instead of a second one.",
         "operationId": "create_item_api_v1_items_post",
         "security": [
           {
@@ -7707,6 +7707,26 @@
           },
           {
             "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -10074,6 +10094,24 @@
               ],
               "title": "Source Document Id"
             }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -10152,6 +10190,24 @@
                 }
               ],
               "title": "Source Document Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -10421,6 +10477,24 @@
               ],
               "title": "Source Document Id"
             }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -10525,7 +10599,7 @@
           "Items"
         ],
         "summary": "Update Item Quantity",
-        "description": "Change product quantity.",
+        "description": "Change product quantity.\n\n``Idempotency-Key`` names the change: sent again, it is answered with the\nfirst answer instead of changing the stock a second time.",
         "operationId": "update_item_quantity_api_v1_items__item_id__quantity_patch",
         "security": [
           {
@@ -10561,6 +10635,24 @@
                 }
               ],
               "title": "Source Document Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -10718,7 +10810,7 @@
           "Items"
         ],
         "summary": "Use Item Partially",
-        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when\nit held a single unit, a new one split off when it held several.",
+        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when\nit held a single unit, a new one split off when it held several.\nSent again under the same ``Idempotency-Key``, it is answered with the\nrecord the first request opened rather than opening another unit.",
         "operationId": "use_item_partially_api_v1_items__item_id__use_partially_post",
         "security": [
           {
@@ -10737,6 +10829,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Item Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -36619,7 +36729,7 @@
           "Warehouse"
         ],
         "summary": "Scan Into Package",
-        "description": "Put one more of the scanned product into the package.",
+        "description": "Put one more of the scanned product into the package.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of packing the unit twice.",
         "operationId": "scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post",
         "security": [
           {
@@ -36648,6 +36758,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Package Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -37460,6 +37588,7 @@
           "Warehouse"
         ],
         "summary": "Scan Picking",
+        "description": "Pick what one scan counted.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of picking the units twice.",
         "operationId": "scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post",
         "security": [
           {
@@ -37488,6 +37617,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Session Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -38214,6 +38361,7 @@
           "Warehouse"
         ],
         "summary": "Scan Receiving",
+        "description": "Receive what one scan counted.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of counting the units twice. Two\nscans of the same code are two keys and count twice.",
         "operationId": "scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post",
         "security": [
           {
@@ -38252,6 +38400,24 @@
               "type": "boolean",
               "default": false,
               "title": "Confirm Surplus"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],

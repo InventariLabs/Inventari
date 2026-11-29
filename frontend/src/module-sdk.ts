@@ -28,6 +28,8 @@ export { TypedSlot } from "@/components/Slot";
 // and the reader that follows a paged list to its end.
 export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
+// A write that a lost answer must not apply twice: a scan, a count.
+export { writeOnce } from "@/lib/api/idempotency";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";

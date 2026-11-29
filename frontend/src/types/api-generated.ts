@@ -2276,6 +2276,9 @@ export interface paths {
          *     (``QuotaExceededError``) in the same envelope the scan door gives it, and
          *     nothing else that travels this chain as a ``PermissionError`` borrows the
          *     limit's words.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made instead of a second one.
          */
         post: operations["create_item_api_v1_items_post"];
         delete?: never;
@@ -3075,6 +3078,9 @@ export interface paths {
         /**
          * Update Item Quantity
          * @description Change product quantity.
+         *
+         *     ``Idempotency-Key`` names the change: sent again, it is answered with the
+         *     first answer instead of changing the stock a second time.
          */
         patch: operations["update_item_quantity_api_v1_items__item_id__quantity_patch"];
         trace?: never;
@@ -3134,6 +3140,8 @@ export interface paths {
          *
          *     Answers with the record that is now the open package: the same one when
          *     it held a single unit, a new one split off when it held several.
+         *     Sent again under the same ``Idempotency-Key``, it is answered with the
+         *     record the first request opened rather than opening another unit.
          */
         post: operations["use_item_partially_api_v1_items__item_id__use_partially_post"];
         delete?: never;
@@ -9930,6 +9938,9 @@ export interface paths {
         /**
          * Scan Into Package
          * @description Put one more of the scanned product into the package.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of packing the unit twice.
          */
         post: operations["scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post"];
         delete?: never;
@@ -10197,7 +10208,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking */
+        /**
+         * Scan Picking
+         * @description Pick what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of picking the units twice.
+         */
         post: operations["scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -10401,7 +10418,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Receiving */
+        /**
+         * Scan Receiving
+         * @description Receive what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of counting the units twice. Two
+         *     scans of the same code are two keys and count twice.
+         */
         post: operations["scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -36558,7 +36582,9 @@ export interface operations {
     create_item_api_v1_items_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -37670,7 +37696,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37707,7 +37735,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37844,7 +37874,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37912,7 +37944,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38013,7 +38047,9 @@ export interface operations {
     use_item_partially_api_v1_items__item_id__use_partially_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -51398,7 +51434,9 @@ export interface operations {
     scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 doc_id: string;
                 package_id: string;
@@ -51844,7 +51882,9 @@ export interface operations {
     scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;
@@ -52237,7 +52277,9 @@ export interface operations {
             query?: {
                 confirm_surplus?: boolean;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;

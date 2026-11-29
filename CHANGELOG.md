@@ -152,6 +152,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A write repeated after its answer was lost on a weak connection is applied
+  once. Adding a product, changing, using, discarding or moving a quantity,
+  opening one unit of several, and a receiving, picking or packing scan take an
+  `Idempotency-Key` header: the same request sent again under the key within a
+  day gets the first answer instead of writing a second time, and the key with
+  a different request is refused with 422 `IDEMPOTENCY_KEY_REUSED`. The web app
+  sends a new key with every action and reuses it only for the same request
+  repeated after the connection dropped, so two identical scans still count
+  twice. API clients that send no key behave as before.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
