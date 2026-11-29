@@ -137,6 +137,7 @@ export const API_ROUTES = [
   "/api/v1/items/product-templates/{template_id}/nutrition",
   "/api/v1/items/product-templates/{template_id}/stock",
   "/api/v1/items/{item_id}",
+  "/api/v1/items/{item_id}/add",
   "/api/v1/items/{item_id}/attachments",
   "/api/v1/items/{item_id}/consume",
   "/api/v1/items/{item_id}/discard",

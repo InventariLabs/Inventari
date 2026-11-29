@@ -29,9 +29,14 @@ from app.schemas.item import (
     ItemConsumeRequest,
     ItemDiscardRequest,
     ItemMove,
+    ItemQuantityAdd,
     ItemQuantityUpdate,
     ItemUseByRequest,
     ItemUsePartiallyRequest,
+)
+from app.services.items import (
+    add_to_quantity,
+    update_quantity,
 )
 from app.services.items import (
     consume_item as consume_item_service,
@@ -42,13 +47,33 @@ from app.services.items import (
 from app.services.items import (
     move_item as move_item_service,
 )
-from app.services.items import (
-    update_quantity,
-)
 from app.services.items._open_package import set_use_by_async, use_partially_async
 from app.services.items._query_special import get_item_or_404_async
 
 router = APIRouter()
+
+
+async def _refuse_a_raise_in_a_virtual_place(
+    db: AsyncSession, current_user: UserContextDTO, item: Any
+) -> None:
+    """Refuse to raise a record that stands where stock is not counted.
+
+    A used-up record stands in the virtual Consumed place, and "+1 unit" on
+    its row would land the unit there: a record with a quantity that no
+    list, search or counter shows. The place is named in the refusal.
+    """
+    if not current_user.organization_id:
+        return
+    place = await core_api.locations.get_async(
+        db, current_user.organization_id, item.storage_location_id
+    )
+    # 'internal' is LocationUsage.INTERNAL as the CoreAPI DTO spells it:
+    # the virtual counterparts (consumed, loss, production) are where a
+    # raise would book stock nobody counts.
+    if place is not None and place.usage != 'internal':
+        raise ServiceRejectionError(
+            'item_quantity_raise_in_virtual_location', location=place.name
+        )
 
 
 @router.patch('/{item_id}/quantity', response_model=ItemSchema)
@@ -63,22 +88,9 @@ async def update_item_quantity(
 ) -> Any:
     """Change product quantity."""
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    # A used-up record stands in the virtual Consumed place, where stock is
-    # not counted. "+1 unit" on its row sends the stored figure plus one
-    # through here, and the unit would land in that place: a record with a
-    # quantity that no list, search or counter shows. Raising it is refused
-    # with the place named; lowering it, or anything on a real shelf, passes.
-    if quantity_update.quantity > item.quantity and current_user.organization_id:
-        place = await core_api.locations.get_async(
-            db, current_user.organization_id, item.storage_location_id
-        )
-        # 'internal' is LocationUsage.INTERNAL as the CoreAPI DTO spells it:
-        # the virtual counterparts (consumed, loss, production) are where a
-        # raise would book stock nobody counts.
-        if place is not None and place.usage != 'internal':
-            raise ServiceRejectionError(
-                'item_quantity_raise_in_virtual_location', location=place.name
-            )
+    # Lowering a record, or anything on a real shelf, passes.
+    if quantity_update.quantity > item.quantity:
+        await _refuse_a_raise_in_a_virtual_place(db, current_user, item)
     # The unit says the smallest step it is counted in, and a piece says one.
     # Asked here rather than in the service, for the same reason the stock
     # take asks who somebody is at its own door: this is a rule about a
@@ -97,6 +109,43 @@ async def update_item_quantity(
             db=db,
             item=item,
             quantity_update=quantity_update,
+            user_id=current_user.id,
+            source_document_id=source_document_id,
+        )
+    except PeriodClosedError as exc:
+        raise ConflictException('PERIOD_CLOSED', str(exc)) from exc
+
+
+@router.patch('/{item_id}/add', response_model=ItemSchema)
+async def add_to_item_quantity(
+    item_id: UUID,
+    quantity_add: ItemQuantityAdd,
+    source_document_id: UUID | None = Query(None),
+    user_storage_ids: list[UUID] = Depends(get_user_storage_ids),
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    _: object = require_permission(SystemPermission.ITEMS_WRITE),
+) -> Any:
+    """Add to a product's quantity: the step, as consume takes one off.
+
+    "+1 unit" sends the one it adds, and the number it is added to is read
+    under the record's lock, so two devices adding one each leave the record
+    two higher.
+    """
+    item = await get_item_or_404_async(db, item_id, user_storage_ids)
+    await _refuse_a_raise_in_a_virtual_place(db, current_user, item)
+    if item.uom_id is not None:
+        await core_api.uoms.validate_quantity_precision_async(
+            db,
+            item.uom_id,
+            quantity_add.quantity_as_named or quantity_add.quantity,
+            item.organization_id,
+        )
+    try:
+        return await add_to_quantity(
+            db,
+            item,
+            quantity_add,
             user_id=current_user.id,
             source_document_id=source_document_id,
         )

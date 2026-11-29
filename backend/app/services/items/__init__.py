@@ -25,12 +25,13 @@ from ._query_lookup import (
     list_existing_serials_async,
 )
 from ._stock_quant import post_opening_balance_async
-from ._update import update_item, update_quantity
+from ._update import add_to_quantity, update_item, update_quantity
 from .history import log_async, log_history_async
 from .move_service import consume_item, discard_item, move_item
 from .scan_service import assign_label_or_barcode
 
 __all__ = [
+    'add_to_quantity',
     'bind_item_to_template_async',
     'distinct_uom_ids_for_template_async',
     'existing_item_ids_async',

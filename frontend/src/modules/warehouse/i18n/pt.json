@@ -2355,6 +2355,12 @@
     },
     "countryLoadFailed": "Não foi possível carregar as alíquotas do país; ainda dá para adicionar alíquotas à mão."
   },
+  "partnerTab": {
+    "label": "Documentos",
+    "emptyTitle": "Ainda não há documentos com este parceiro",
+    "emptyDescription": "Aqui aparecem as entradas e entregas que indicam este parceiro.",
+    "showAll": "Todos os documentos"
+  },
   "partnerSettlement": {
     "soldTitle": "Vendido neste parceiro",
     "settle": "Acertar",
