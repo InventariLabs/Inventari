@@ -341,9 +341,14 @@ class TheChangedFiles(unittest.TestCase):
     def setUp(self):
         # The repository below is the test's own: a caller's `GIT_DIR` would
         # point these commands at another one, and the machine's configuration
-        # could sign its commits, run hooks or ignore its files.
+        # could sign its commits, run hooks or ignore its files. Git reads the
+        # per-user ignore file under `XDG_CONFIG_HOME` with no configuration.
         own = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-        own.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        own.update(
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM='1',
+            XDG_CONFIG_HOME=os.devnull,
+        )
         environment = mock.patch.dict(os.environ, own, clear=True)
         environment.start()
         self.addCleanup(environment.stop)
