@@ -422,6 +422,7 @@ apart.
 | `IMPORT_WARRANTY_MONTHS_WITHOUT_PURCHASE_DATE` | Column "{column}": "{value}" counts months and the row has no purchase date. Map the purchase date, or a column with the date the warranty ends |
 | `INGREDIENT_DEFAULTS_UNREADABLE_FILE` | The file could not be read. The import expects a .json or .csv file with one row per ingredient. |
 | `INGREDIENT_DEFAULT_NAME_HAS_NO_KEY` | A name made only of invisible characters cannot be saved. |
+| `INGREDIENT_DEFAULT_VALUE_ABOVE_CEILING` | A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling} |
 | `INSUFFICIENT_QUANTITY` | Not enough stock to perform this action |
 | `INTERNAL_ERROR` | An internal error occurred |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
@@ -776,6 +777,7 @@ apart.
 | `TRANSFER_CANNOT_SPLIT_SERIALIZED_RECORD` | A transfer cannot split the serialized record {serial_number}; transfer the whole record. |
 | `TRANSFER_MORE_THAN_THE_RECORD_HOLDS` | The record "{item_name}" holds {available} and the line moves {requested}. Lower the line, or move the rest from another record. |
 | `TRANSFER_NEEDS_TARGET_LOCATION` | The transfer document has no target location. |
+| `UNIT_CONVERSION_QUANTITY_ABOVE_CEILING` | The metric amount is past what a unit conversion holds — the largest is {ceiling} |
 | `UNIT_WEIGHT_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so the weight of one piece is the catalogue's and cannot be changed for one organization. |
 | `UNKNOWN_BULK_ACTION` | Unknown bulk action: {action} |
 | `UNSUPPORTED_EXPORT_FORMAT` | Unsupported export format: {format} |

@@ -1105,6 +1105,8 @@ ERRORS_FR: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "Le prix de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Les calories de l'ingrédient '{ingredient}' dépassent ce qu'une recette accepte — au maximum {ceiling}",
     'picking_quantity_above_ceiling': "La quantité recalculée de l'ingrédient '{ingredient}' dépasse ce qu'une session de prélèvement accepte — au maximum {ceiling}. Choisissez moins de portions",
+    'ingredient_default_value_above_ceiling': "Une valeur nutritionnelle de l'ingrédient '{ingredient}' dépasse ce qui peut être enregistré — au maximum {ceiling}",
+    'unit_conversion_quantity_above_ceiling': "La quantité métrique dépasse ce qu'une conversion d'unités accepte — au maximum {ceiling}",
     'recipe_import_url_required': "L'import par URL requiert une URL",
     'recipe_scrape_fetch_failed': "Jina Reader n'a pas pu récupérer {url} : {error}",
     'recipe_scrape_encoding_unsupported': "Jina Reader a renvoyé un contenu compressé qui ne peut pas être lu en toute sécurité. Essayez une autre méthode d'import.",

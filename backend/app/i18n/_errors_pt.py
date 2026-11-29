@@ -898,6 +898,8 @@ ERRORS_PT: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "O preço do ingrediente '{ingredient}' ultrapassa o que uma receita comporta — no máximo {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "As calorias do ingrediente '{ingredient}' ultrapassam o que uma receita comporta — no máximo {ceiling}",
     'picking_quantity_above_ceiling': "A quantidade recalculada do ingrediente '{ingredient}' ultrapassa o que uma sessão de separação comporta — no máximo {ceiling}. Escolha menos porções",
+    'ingredient_default_value_above_ceiling': "Um valor nutricional do ingrediente '{ingredient}' ultrapassa o que pode ser salvo — no máximo {ceiling}",
+    'unit_conversion_quantity_above_ceiling': 'A quantidade métrica ultrapassa o que uma conversão de unidades comporta — no máximo {ceiling}',
     'recipe_import_url_required': 'url é obrigatório para importação por url',
     'recipe_scrape_fetch_failed': 'Falha ao buscar no Jina Reader para {url}: {error}',
     'recipe_scrape_encoding_unsupported': 'O Jina Reader retornou conteúdo comprimido que não pode ser lido com segurança. Tente outro método de importação.',
