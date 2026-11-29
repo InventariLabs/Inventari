@@ -486,6 +486,9 @@ class TestPartnersGet:
         assert data['id'] == created['id']
         assert data['name'] == 'Hurtownia ABC'
         assert data['tax_id'] == 'PL1234567890'
+        # The partner page reads its tab counts from here, not from a list row.
+        assert data['document_count'] == 0
+        assert data['purchase_order_count'] == 0
 
     def test_get_nonexistent_returns_404(self, client: TestClient, auth_headers: dict):
         """GET /api/v1/partners/{random_uuid} → 404"""

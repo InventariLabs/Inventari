@@ -123,7 +123,7 @@ const ROUTES: ListRoute[] = [
     record: css("main li"),
   },
   {
-    name: "warehouse documents",
+    name: "warehouse document list",
     path: "/warehouse/all",
     record: firstDocument,
   },

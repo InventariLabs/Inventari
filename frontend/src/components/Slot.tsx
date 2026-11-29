@@ -1,7 +1,9 @@
 import React, { useMemo } from "react";
 import { moduleRegistry } from "../lib/moduleRegistry";
 import { useModules } from "../contexts/ModulesContext";
-import type { SlotDataMap } from "../lib/moduleRegistry";
+import { holdsPermission } from "../hooks/useHasPermission";
+import { useAuthStore } from "../store/authStore";
+import type { SlotContribution, SlotDataMap } from "../lib/moduleRegistry";
 import ErrorBoundary from "./ErrorBoundary";
 
 interface SlotProps {
@@ -40,16 +42,63 @@ export const Slot: React.FC<SlotProps> = ({
 
   return (
     <div className={`slot-container slot-${name} ${className || ""}`}>
-      <React.Suspense fallback={null}>
-        {components.map((Component, index) => (
-          <ErrorBoundary key={`${name}-${index}`} variant="mini">
-            <Component data={data} />
-          </ErrorBoundary>
-        ))}
-      </React.Suspense>
+      {components.map((component, index) => (
+        <SlotContent
+          key={`${name}-${index}`}
+          component={component}
+          data={data}
+        />
+      ))}
     </div>
   );
 };
+
+/**
+ * One module's component in a slot. A failure stays inside it, and a lazy one
+ * loads without holding up the page around it.
+ */
+export function SlotContent({
+  component: Component,
+  data,
+  fallback = null,
+}: {
+  component: SlotComponent | SlotContribution["component"];
+  data: unknown;
+  /** Shown while a lazy component loads. */
+  fallback?: React.ReactNode;
+}) {
+  return (
+    <ErrorBoundary variant="mini">
+      <React.Suspense fallback={fallback}>
+        <Component data={data} />
+      </React.Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/**
+ * The enabled modules' contributions to a slot, in priority order, for a
+ * page that lays them out itself — each one a tab, with the name its `tab`
+ * gives it. A contribution whose tab names a read the signed-in role does not
+ * hold is left out: its content would open on a refusal. Render each with
+ * `SlotContent`.
+ */
+export function useSlotContributions(
+  name: keyof SlotDataMap,
+): SlotContribution[] {
+  const { enabledModules } = useModules();
+  const user = useAuthStore((s) => s.user);
+  return useMemo(
+    () =>
+      moduleRegistry
+        .getSlotContributions(name, enabledModules)
+        .filter(
+          ({ tab }) =>
+            !tab?.permission || holdsPermission(user, tab.permission),
+        ),
+    [name, enabledModules, user],
+  );
+}
 
 // ---------------------------------------------------------------------------
 // TypedSlot — type-safe variant using SlotDataMap contracts

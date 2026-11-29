@@ -772,6 +772,20 @@ const dist = join(root, "dist");
  * login 423.5 of 425, launcher 438.4 of 440, receive 497.7 of 500, issue 651.1
  * of 655, history 676.5 of 680, products 684.0 of 685, initial 196.3 of 245).
  *
+ * Re-measured 2026-11-29 on the branch that gives a partner a page of its own
+ * with tabs modules fill: the development line alone at 117693ba45 measures
+ * receive 497.2, issue 651.0 and products 684.9 KiB gz, and the branch 504.0,
+ * 657.9 and 685.5. The page's tabs come to modules through @/module-sdk, and
+ * the bundler keeps that barrel as one chunk that statically loads everything
+ * it re-exports, so the receive and issue screens, which load the barrel,
+ * now fetch the Tabs component and its Radix package (3.4 and 3.0 KiB) they
+ * never draw — the only door the module boundary leaves the partners module.
+ * The rest is the tabs' words in six languages and the slot's lookup, 0.4 to
+ * 0.7 on every screen, which takes products over by 0.5. Those three phone
+ * budgets move a step of five, to 505, 660 and 690; the others stand under
+ * theirs (app first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of
+ * 440, start 705.2 of 710, history 676.5 of 680, initial 196.4 of 245).
+ *
  * Re-measured 2026-11-29 on the branch that lets a product card say how long
  * its goods keep: with the development line's sources at ee7226be82 the tree
  * measures products at 684.9 KiB gz, and the branch takes it to 686.0. The
@@ -780,10 +794,12 @@ const dist = join(root, "dist");
  * the move dialog's date for a freezer and the shared date helper — with
  * their words in six languages, which add 0.2 to every screen through the
  * language chunk. No import walked into the startup path: the App chunk stays
- * at 58.4. That one phone budget moves a step of five, to 690; the others
- * stand under theirs (app first paint 419.2 of 420, login 424.2 of 425,
- * launcher 439.1 of 440, start 704.8 of 710, receive 497.4 of 500, issue 651.3
- * of 655, history 676.2 of 680, initial 196.3 of 245).
+ * at 58.4. That phone budget moves a step of five, to 690 — the step the
+ * partner page's branch took for its own 0.5. Merged with the development
+ * line at c3141d7d6c, the screens measure app first paint 419.6 of 420, login
+ * 424.6 of 425, launcher 439.6 of 440, start 705.5 of 710, receive 504.3 of
+ * 505, issue 658.2 of 660, history 676.7 of 680, products 686.5 of 690 and
+ * initial 196.4 of 245.
  */
 const BUDGETS = {
   initial: 245,

@@ -224,6 +224,20 @@ says what the release does rather than what changed since them.
   `keeps_until` in the module SDK (and `keepsUntil` in the frontend's) turns
   a day and a number of days into the date.
 
+- A partner has a page of its own, `/partners/<id>`, opened from the quick
+  look in the partners list. Its header names the partner with **Edit** and the
+  actions modules add; its first tab, **Details**, holds the partner's fields,
+  and each enabled module that keeps the partner's records adds a tab after it:
+  **Purchases** lists the purchase orders placed with the partner and
+  **Documents** its warehouse documents, each tab with the count the partners
+  list shows, the latest ten and the way to the whole filtered list. The quick
+  look's links to the documents
+  and the purchase orders now lead to those tabs, with the same counts, and a
+  tab's address opens it directly. For a module author, two slots fill the page:
+  `partner_tab`, whose contribution names its tab with the new `tab` field of
+  `SlotContribution` (a key, a label, an icon, a count read from the partner,
+  and the read the tab needs), and `partner_header_actions`. `GET
+  /partners/{id}` answers with the counts the list carries.
 ### Changed
 
 - An opened pack is taken before a sealed one wherever stock is drawn —
@@ -316,6 +330,40 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Two hands on one document at once no longer leave it in a state neither of
+  them chose. Editing or deleting a draft, pasting or importing lines into
+  it, and naming the shelf of a receipt line wait for a confirmation or a
+  posting in flight and are refused when the document has moved on, instead
+  of changing a confirmed document or deleting it. Starting a pick or a
+  receipt waits for a cancel in flight and opens no session on a cancelled
+  document, nor lifts a hold over one. Confirming, undoing or skipping a
+  line of a session, taking a skipped line back and cancelling the session
+  leave a document completed or cancelled in the meantime as it was. An approval
+  given or withdrawn on a document cancelled in the meantime leaves it
+  cancelled, and a refusal does not send it back to draft.
+- A stock take of a place holding more than 5 000 records counts every one
+  of them, and a count a schedule generates holds every record of its place
+  instead of the first hundred. Finalizing a count reads the shelf again
+  once it has locked it, so a delivery or a pick made in the moment before
+  the posting sends its rows back to be counted again instead of being
+  written over.
+- Two records created at the same moment with one serial number, or with one
+  barcode of their own, end with one record and a refusal that names the
+  code ("Serial number already exists", "Barcode already in use") instead of
+  an internal error.
+- "Add 1 unit" pressed for one record on two devices at once adds two. The
+  item list, the record's actions and the scan page send the unit to
+  `PATCH /api/v1/items/{id}/add`, which adds it to the number the server
+  holds, as "Remove 1 unit" does with its own.
+- `make deploy` rebuilds an installation that builds from source and names its
+  files in `COMPOSE_FILE`, as the Tailscale route does; it pulls only when the
+  list includes `docker-compose.images.yml`. Such an installation was
+  recreated on its old images.
+- The daily log export reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from
+  `.env` by itself. **Administrators:** change root's crontab line to
+  `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
+  sourced `.env`, which runs the second word of an unquoted value such as
+  `OPERATOR_NAME=Jane Doe` as a command, as root.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal

@@ -234,14 +234,14 @@ describe("reading items", () => {
 });
 
 describe("changing stock of an item", () => {
-  it("patches the quantity on its own route, so a count does not go through a move", async () => {
-    const seen = stub("patch", "/items/:id/quantity", { id: "i1" });
+  it("adds a step on its own route, so two adds of one end two higher", async () => {
+    const seen = stub("patch", "/items/:id/add", { id: "i1" });
 
-    expect(await itemsApi.updateQuantity("i1", 7)).toEqual({ id: "i1" });
+    expect(await itemsApi.addQuantity("i1")).toEqual({ id: "i1" });
     expect(seen[0]).toMatchObject({
       method: "PATCH",
-      path: "/api/v1/items/i1/quantity",
-      body: { quantity: 7 },
+      path: "/api/v1/items/i1/add",
+      body: { quantity: 1 },
     });
   });
 

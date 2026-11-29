@@ -244,6 +244,7 @@ class TestStaleCheckRunsForEveryKeyMatchedBaseline:
         # handed another collector's answer shows in what it was checked against.
         collectors = {
             'collect_toctou_risks': {'toctou': ()},
+            'collect_status_decisions_without_lock': {'status_lock': ()},
             'collect_bare_emits': {'bare_emit': ()},
             'collect_audit_gaps': {'audit': ()},
             '_collect_raw_http_exceptions': [found(key='raw_http', op='')],
@@ -268,7 +269,8 @@ class TestStaleCheckRunsForEveryKeyMatchedBaseline:
 
         assert _main._stale_baseline_errors() == []
         assert seen == {
-            'toctou_risk_baseline.txt': {'toctou'},
+            # Both TOCTOU detectors share one list.
+            'toctou_risk_baseline.txt': {'toctou', 'status_lock'},
             'bare_emit_baseline.txt': {'bare_emit'},
             'audit_coverage_allowlist.txt': {'audit'},
             'audit_coverage_baseline.txt': {'audit'},

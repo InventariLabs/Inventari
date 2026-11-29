@@ -2,9 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Building2, Plus, Upload } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
@@ -13,13 +11,8 @@ import Pagination from "@/components/ui/Pagination";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { extractApiError } from "@/lib/errors";
-import {
-  usePartners,
-  useDeactivatePartner,
-  useActivatePartner,
-  usePartner,
-} from "@/modules/partners/hooks/usePartners";
+import { usePartners, usePartner } from "@/modules/partners/hooks/usePartners";
+import { usePartnerToggleActive } from "@/modules/partners/hooks/usePartnerToggleActive";
 import type { Partner } from "@/types";
 import PartnerFormModal from "@/modules/partners/components/PartnerFormModal";
 import { PartnerList } from "@/modules/partners/components/PartnerList";
@@ -68,9 +61,8 @@ export default function PartnersPage() {
     setPage(1);
   }, [search, filter]);
 
-  const deactivate = useDeactivatePartner();
-  const activate = useActivatePartner();
-  const { confirm, confirmDialogProps } = useConfirm();
+  const { toggleActive: handleToggleActive, confirmDialogProps } =
+    usePartnerToggleActive();
 
   useEffect(() => {
     setHeader({
@@ -93,29 +85,6 @@ export default function PartnersPage() {
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);
-
-  const handleToggleActive = async (partner: Partner) => {
-    if (partner.is_active) {
-      const ok = await confirm({
-        title: t("confirmDeactivateTitle"),
-        message: t("confirmDeactivate"),
-        variant: "danger",
-        confirmLabel: t("actions.deactivate"),
-      });
-      if (!ok) return;
-      deactivate.mutate(partner.id, {
-        onSuccess: () => toast.success(t("toasts.deactivated")),
-        onError: (err) =>
-          toast.error(extractApiError(err, t("errors.deactivateFailed"))),
-      });
-    } else {
-      activate.mutate(partner.id, {
-        onSuccess: () => toast.success(t("toasts.activated")),
-        onError: (err) =>
-          toast.error(extractApiError(err, t("errors.activateFailed"))),
-      });
-    }
-  };
 
   const partners = data?.items ?? [];
 

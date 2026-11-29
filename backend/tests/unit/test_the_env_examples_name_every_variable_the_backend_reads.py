@@ -33,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from app.config import Settings
+from app.i18n import SUPPORTED_LANGUAGES
 
 pytestmark = pytest.mark.unit
 
@@ -274,6 +275,37 @@ def test_an_example_shows_the_default_of_every_setting_it_names(example: str) ->
         'operator learns a default. Either show the default, or add the name to '
         '_NOT_THE_DEFAULT with the reason it is not one.'
     )
+
+
+@pytest.mark.parametrize('example', _EXAMPLES)
+def test_a_name_said_to_be_forwarded_nowhere_is_interpolated_nowhere(
+    example: str,
+) -> None:
+    """An operator told that Docker ignores a line leaves it alone, so a name
+    under that note must be one no compose file substitutes."""
+    under_note: set[str] = set()
+    noted = False
+    for line in (_REPO_ROOT / example).read_text(encoding='utf-8').splitlines():
+        if 'Ignored under Docker: no compose file forwards' in line:
+            noted = True
+        elif not line.strip():
+            noted = False
+        elif noted and (match := _ENTRY.match(line)):
+            under_note.add(match.group(1))
+
+    forwarded = sorted(under_note & _interpolated_by_compose())
+    assert not forwarded, (
+        f'{example} says no compose file forwards {forwarded}, and one does'
+    )
+
+
+@pytest.mark.parametrize('example', ('.env.example', '.env.production.example'))
+def test_the_default_language_comment_names_every_language(example: str) -> None:
+    text = (_REPO_ROOT / example).read_text(encoding='utf-8')
+    comment = text.split('\nDEFAULT_LANGUAGE=')[0].rsplit('\n\n', 1)[-1]
+
+    missing = [code for code in SUPPORTED_LANGUAGES if f'`{code}`' not in comment]
+    assert not missing, f'{example} does not offer {missing} as DEFAULT_LANGUAGE'
 
 
 def test_the_test_only_switches_live_in_the_marked_section() -> None:

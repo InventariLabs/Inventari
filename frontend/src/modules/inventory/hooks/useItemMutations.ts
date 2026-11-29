@@ -111,10 +111,11 @@ export function useMoveItem() {
   );
 }
 
-export function useUpdateItemQuantity() {
+/** Adds `quantity` units to a record (the step, not the figure it ends at). */
+export function useAddItemQuantity() {
   return useAppMutation(
     ({ itemId, quantity }: { itemId: string; quantity: number }) =>
-      itemsApi.updateQuantity(itemId, quantity),
+      itemsApi.addQuantity(itemId, quantity),
     (qc, _result, { itemId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(itemId) });
       invalidation.items(qc);
