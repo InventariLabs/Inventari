@@ -231,7 +231,8 @@ What the table does not claim:
   re-parented" are idiom, not the container; the gate exempts both.
 - **Warehouse** is the name of the `warehouse` module, and "warehouse documents" names its
   family of documents; the vocabulary gate exempts that compound, the workspace-mode name
-  "Equipment & Warehouse" and the module's own name in the curated keys of that rule, and only those: a
+  "Equipment & Warehouse", the module's own name in the curated keys of that rule and at the head of a
+  menu path ("Warehouse → Configuration"), and only those: a
   bare "warehouse" meaning a place is still flagged. A field that picks a place is
   **Location** ("From location" / "To location"; pl "Z miejsca" / "Do miejsca"), never
   "storage location", "source location" or "target location" as a label. "Poland — warehouse", a numbering preset of the `warehouse` module, and the
