@@ -307,6 +307,10 @@ says what the release does rather than what changed since them.
   went out at full size — the English catalog at 438 kB instead of 166 kB —
   and the first open of the app took that much longer on a slow connection.
   The fix is in the frontend image: rebuild it.
+- When no translation arrives — a connection cut while the app was loading —
+  the start screen says the application did not load and offers to reload the
+  page, in the reader's language, instead of showing raw keys such as
+  `demo.button`.
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason
