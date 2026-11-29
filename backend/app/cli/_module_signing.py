@@ -18,9 +18,10 @@ installer verifies that signature against keys the deployment trusts.
   the field were made with it, and nothing else can tell them apart from
   a package modified after signing.
 - Trusted keys come from ``MODULE_SIGNING_PUBLIC_KEYS`` — entries
-  separated by commas or newlines, each ``key_id=<base64 public key>``
-  or a bare base64 key. Nothing configured means nothing is trusted:
-  every install is unsigned and needs the explicit switch.
+  separated by commas or newlines, each ``key_id=<base64 public key>``;
+  an entry without a key id is skipped with a warning. Nothing configured
+  means nothing is trusted: every install is unsigned and needs the
+  explicit switch.
 
 Verification never mutates anything; the installer decides what an
 unverified or unsigned package means for the flow.
