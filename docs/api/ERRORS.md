@@ -608,7 +608,10 @@ apart.
 | `PRODUCTION_START_NOT_DRAFT` | This production order already has status {status} — only a draft can be started. |
 | `PRODUCTION_STEP_NOT_FOUND` | This run has no such step. |
 | `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The run costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the run cost before finishing. |
-| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can be edited. |
+| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
+| `PRODUCTION_USED_DIFFERS` | What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities. |
+| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this run takes. |
+| `PRODUCTION_USED_REFUSED` | This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
 | `PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT` | The ingredient list does not fit a label {width} × {height} mm at the smallest letter the law allows on a package. Choose a larger label size |
 | `PRODUCT_LABEL_NO_CODE` | Nothing to print: none of the chosen products has a code. Generate one on the product form |
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |

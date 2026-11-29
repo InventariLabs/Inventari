@@ -141,16 +141,19 @@ class CoreValuationAPI:
         *,
         user: UserContextDTO,
     ) -> Decimal:
-        """Put more value on a receipt layer that is already on the books.
+        """Change the value of a receipt layer that is already on the books.
 
         For a cost that is only known after the goods were received — the
         corks and labour of a production run whose bottles were put on the
         shelf before it closed. *amount* is the value of the whole receipt;
         only the part that belongs to the units still on the layer goes on
-        it, because the units that left took their cost with them. Answers
-        what was placed — zero when nothing of the layer is left, it was
-        already given a cost this way (a receipt's cost is closed once), or
-        the layer is not this organization's.
+        it, because the units that left took their cost with them. A
+        negative *amount* is a cost found lower — the run that turned out to
+        use less than its bottles were booked at: the units still there give
+        up their part, never more than they carry. Answers what was placed
+        (negative when taken off) — zero when nothing of the layer is left,
+        it was already given a cost this way (a receipt's cost is closed
+        once), or the layer is not this organization's.
 
         The cost dates from now: a report about an earlier instant reads the
         layer as it was. A layer that carried no cost, because nobody priced
@@ -163,8 +166,8 @@ class CoreValuationAPI:
         placed, template_id = await ValuationService.add_value_to_layer_async(
             db, organization_id, layer_id, amount
         )
-        if template_id is not None and placed > 0:
-            # The cost of the product's stock went up by an act nobody can read
+        if template_id is not None and placed != 0:
+            # The cost of the product's stock changed by an act nobody can read
             # off a receipt: say what was added, and on whose word.
             await core_api.audit_log.log_action_async(
                 db,

@@ -13,6 +13,7 @@ import { FinishRunAction } from "./FinishRunAction";
 import { StartRunAction } from "./StartRunAction";
 import { todayIso } from "@/utils/formatters";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -263,7 +264,7 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("49");
-    expect(notice.textContent).toContain("ingredients stay as planned");
+    expect(notice.textContent).toContain("Unless you change the ingredients");
     expect(finishButton.disabled).toBe(true);
 
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
@@ -272,6 +273,46 @@ describe("FinishRunAction", () => {
       fireEvent.click(finishButton);
     });
     expect(mocks.finish.mock.calls[0][0].data.actual_qty).toBe("59");
+  });
+
+  it("says what each ingredient really used, starting at what the start took", async () => {
+    const started = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "10",
+      output_uom_symbol: "L",
+      consumption_rule: "WARN",
+      lines: [
+        productionOrderLine({
+          child_template_id: "tomatoes",
+          child_template_name: "Tomatoes",
+          unit: "kg",
+          consumed_qty: "5.0000",
+        }),
+      ],
+    });
+    render(<FinishRunAction order={started} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const field = screen.getByTestId("maker-used-tomatoes") as HTMLInputElement;
+    expect(field.value).toBe("5");
+
+    fireEvent.change(field, { target: { value: "4" } });
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(screen.getByTestId("maker-used-warning").textContent).toContain(
+      "−1",
+    );
+    expect(finishButton.disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+    await act(async () => {
+      fireEvent.click(finishButton);
+    });
+
+    expect(mocks.finish.mock.calls[0][0].data).toMatchObject({
+      used: [{ template_id: "tomatoes", qty: "4.0000" }],
+      confirm_difference: true,
+    });
   });
 
   it("does not ask for a quantity within a quarter of the plan", async () => {

@@ -37,6 +37,7 @@ from ._schemas_batches import (
     IngredientLotChoice,
 )
 from .models import MakerRecipe
+from .stock_first import StockPool
 
 #: The places a quantity is compared to: the precision the run's lines keep.
 _PLACES = 4
@@ -85,7 +86,10 @@ async def plan_ingredient_batches(
 
     *location_id* is the resolved scope the run draws under (None: every
     shelf). *formula* is what a run from ingredients takes, in the recipe's
-    place. A recipe with no ingredients plans nothing.
+    place. A recipe with no ingredients plans nothing. An ingredient made by
+    a recipe of its own is taken from its stock first, as the run takes it
+    (``stock_first``): the plan names the bulk on the shelf a packing run
+    takes, not what the bulk was made of.
     """
     flat = await bom_service.explode_in_stock_units(
         db,
@@ -93,6 +97,7 @@ async def plan_ingredient_batches(
         output_template_id,
         planned_qty,
         recipe_id=recipe_id,
+        pool=StockPool(db, organization_id, location_id),
         formula=formula,
     )
     needs = needs_per_ingredient(flat)

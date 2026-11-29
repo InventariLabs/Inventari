@@ -711,7 +711,8 @@
         "occurred_on": "Day it belongs to",
         "order_lines": "Lines",
         "purpose_label_key": "Purpose",
-        "partner_name": "Partner"
+        "partner_name": "Partner",
+        "consumption_rule": "Different quantities when a run closes"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -738,6 +739,7 @@
         "stock_take_adjustment": "Stock take correction",
         "production_run": "Production run",
         "production_run_reversed": "Production run taken back",
+        "production_run_unused": "Production run — not used, put back",
         "package_opened": "Package opened",
         "circuit_breaker": "Disabled by the circuit breaker after repeated delivery failures",
         "workflow deactivated": "Workflow deactivated",
@@ -845,7 +847,10 @@
         "approval_approved": "Approved",
         "approval_rejected": "Rejected",
         "estimate_method_LIMITING": "By the limiting ingredient",
-        "estimate_method_WEIGHT": "By weight"
+        "estimate_method_WEIGHT": "By weight",
+        "consumption_rule_ALLOW": "Allowed",
+        "consumption_rule_WARN": "Allowed after a warning",
+        "consumption_rule_BLOCK": "Refused"
       },
       "reactivatedAfterBreaker": "Reactivated after the circuit breaker cut it off",
       "removedCollections": "Sub-collections removed: {{names}}",

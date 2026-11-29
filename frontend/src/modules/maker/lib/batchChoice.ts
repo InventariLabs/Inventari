@@ -85,3 +85,31 @@ export function shortChoices(
   }
   return short;
 }
+
+/**
+ * The batch choice with each ingredient's need at what it really used
+ * (`amounts`, from the closing's fields): a chosen batch gives that, the
+ * default plan of a changed ingredient is left out — the removal order
+ * takes what was used — and a batch is short against it.
+ */
+export function withUsedAmounts<
+  C extends {
+    plans: IngredientBatchPlan[];
+    choices: BatchChoices;
+    short: Set<string>;
+    payload: IngredientLotChoice[];
+  },
+>(choice: C, amounts: Record<string, number>): C {
+  if (Object.keys(amounts).length === 0) return choice;
+  const plans = choice.plans.map((plan) =>
+    plan.template_id in amounts
+      ? { ...plan, needed: amounts[plan.template_id].toFixed(PLACES) }
+      : plan,
+  );
+  return {
+    ...choice,
+    plans,
+    short: shortChoices(plans, choice.choices),
+    payload: lotChoicesPayload(plans, choice.choices),
+  };
+}

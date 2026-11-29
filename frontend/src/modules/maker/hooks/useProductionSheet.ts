@@ -16,6 +16,9 @@ import {
 import { parseShortageError } from "@/modules/maker/lib/shortageError";
 import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
+import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
+import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
 import type { IngredientBatchQuery } from "@/modules/maker/api/batches";
 import type { ProductOption } from "@/modules/maker/api/products";
@@ -339,9 +342,19 @@ export function useProductionForm(
   );
   // A run already made says which batches it took; a plan decides that when
   // it closes.
-  const batches = useBatchChoice(
+  const plannedBatches = useBatchChoice(
     open && mode === "made" ? batchQueryOf(previewPayload) : null,
   );
+  // What each ingredient really used, starting at what the run takes. A run
+  // from ingredients states that already, in the fields above.
+  const used = useUsedIngredients(
+    useMemo(
+      () => (fromIngredients ? [] : rowsFromPlans(plannedBatches.plans)),
+      [fromIngredients, plannedBatches.plans],
+    ),
+    preview.data?.consumption_rule,
+  );
+  const batches = withUsedAmounts(plannedBatches, used.amounts);
   const bestBefore =
     typedBestBefore ??
     defaultBestBefore(todayIso(), preview.data?.shelf_life_days);
@@ -379,6 +392,7 @@ export function useProductionForm(
     setBestBefore,
     shelfLifeDays: preview.data?.shelf_life_days ?? null,
     batches,
+    used,
     requirements,
     canPreview: requirements.length === 0,
     payload,
@@ -455,6 +469,10 @@ export function useProductionSave(
         }),
         best_before: form.bestBefore || null,
         ingredient_lots: form.batches.payload,
+        ...(form.used.payload.length > 0 && {
+          used: form.used.payload,
+          confirm_difference: form.used.confirmDifference,
+        }),
       };
       madeMutation.mutate(made, {
         onSuccess: (order) => finish(order.id, t("create.successMade")),
