@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -71,6 +72,31 @@ function useProductsAtPlace(placeId: string) {
     return [...byId.values()].filter((product) => product.onHand > 0);
   }, [query.data, query.isError]);
   return { query, products };
+}
+
+/**
+ * What the records hold of the product, and — when the reader enters what is
+ * left — what that leaves sold, so the sale is seen before it is booked. A
+ * figure past what the records hold shows no sale: the server refuses it in
+ * words.
+ */
+function recordLine(
+  t: TFunction,
+  product: ProductAtPlace,
+  left: string | undefined,
+): string {
+  const amount = (value: number) =>
+    formatQuantityLocalized(t, formatDecimalQty(value), product.uom);
+  const onRecord = t("warehouse:partnerSettlement.onRecord", {
+    quantity: amount(product.onHand),
+  });
+  const typed = (left ?? "").trim();
+  const remaining = typed === "" ? Number.NaN : Number(typedDecimal(typed));
+  if (!(remaining >= 0 && remaining <= product.onHand)) return onRecord;
+  return t("warehouse:partnerSettlement.onRecordSold", {
+    onRecord,
+    quantity: amount(product.onHand - remaining),
+  });
 }
 
 /**
@@ -194,13 +220,11 @@ export function PartnerSettlementSheet({
                       {product.name}
                     </span>
                     <span className="shrink-0 text-xs text-on-muted">
-                      {t("warehouse:partnerSettlement.onRecord", {
-                        quantity: formatQuantityLocalized(
-                          t,
-                          formatDecimalQty(product.onHand),
-                          product.uom,
-                        ),
-                      })}
+                      {recordLine(
+                        t,
+                        product,
+                        mode === "left" ? quantities[product.id] : undefined,
+                      )}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 items-end gap-2">

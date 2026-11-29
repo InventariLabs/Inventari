@@ -47,6 +47,7 @@ describe("what sold at a partner, and settling it", () => {
               product_template_id: "jam",
               product_name: "Plum jam",
               quantity: "6.000",
+              uom_symbol: "kg",
               value: "72.00",
             },
           ],
@@ -58,7 +59,7 @@ describe("what sold at a partner, and settling it", () => {
     render(<PartnerSettlementSlot data={data} />);
 
     expect(await screen.findByText("Plum jam")).toBeVisible();
-    expect(screen.getByText(/6 · €72\.00/)).toBeVisible();
+    expect(screen.getByText(/6 kg · €72\.00/)).toBeVisible();
     // Reading is not settling: a reader without write access is not offered it.
     expect(screen.queryByRole("button", { name: "Settle" })).toBeNull();
   });
@@ -78,6 +79,8 @@ describe("what sold at a partner, and settling it", () => {
     await user.click(await screen.findByRole("button", { name: "Settle" }));
     expect(await screen.findByText("On record: 10")).toBeVisible();
     await user.type(screen.getByLabelText("Still there"), "4");
+    // What is left is entered; what that leaves sold is shown before the press.
+    expect(screen.getByText("On record: 10 · sold: 6")).toBeVisible();
     await user.type(screen.getByLabelText("Unit price"), "12.50");
     await user.click(screen.getByRole("button", { name: "Book the sale" }));
 

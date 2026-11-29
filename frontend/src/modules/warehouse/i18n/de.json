@@ -2365,6 +2365,7 @@
     "modeLeft": "Was übrig ist",
     "modeSold": "Was verkauft wurde",
     "onRecord": "Laut Bestand: {{quantity}}",
+    "onRecordSold": "{{onRecord}} · verkauft: {{quantity}}",
     "soldQuantity": "Verkauft",
     "leftQuantity": "Noch da",
     "unitPrice": "Stückpreis",

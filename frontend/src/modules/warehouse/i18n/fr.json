@@ -2365,6 +2365,7 @@
     "modeLeft": "Ce qui reste",
     "modeSold": "Ce qui s'est vendu",
     "onRecord": "Selon le stock : {{quantity}}",
+    "onRecordSold": "{{onRecord}} · vendu : {{quantity}}",
     "soldQuantity": "Vendu",
     "leftQuantity": "Restant",
     "unitPrice": "Prix unitaire",

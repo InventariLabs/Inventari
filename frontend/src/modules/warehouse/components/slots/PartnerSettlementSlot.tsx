@@ -7,6 +7,7 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { queryKeys } from "@/hooks/queries/keys";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { formatDecimalQty, formatMoney, todayIso } from "@/utils/formatters";
 import { partnerSettlementsApi } from "@/modules/warehouse/api/partnerSettlements";
@@ -112,7 +113,11 @@ export default function PartnerSettlementSlot({
                 {line.product_name}
               </span>
               <span className="shrink-0 tabular-nums text-on-secondary">
-                {formatDecimalQty(line.quantity)}
+                {formatQuantityLocalized(
+                  t,
+                  formatDecimalQty(line.quantity),
+                  line.uom_symbol,
+                )}
                 {line.value != null &&
                   ` · ${formatMoney(line.value, sold.data?.currency, lang)}`}
               </span>

@@ -2549,6 +2549,7 @@
     "modeLeft": "Ile zostało",
     "modeSold": "Ile poszło",
     "onRecord": "Według stanu: {{quantity}}",
+    "onRecordSold": "{{onRecord}} · poszło: {{quantity}}",
     "soldQuantity": "Poszło",
     "leftQuantity": "Zostało",
     "unitPrice": "Cena jednostkowa",
