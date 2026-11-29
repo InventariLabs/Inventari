@@ -65,15 +65,6 @@ def not_at_a_partner(
     )
 
 
-async def partner_by_place_async(
-    db: AsyncSession, organization_id: UUID
-) -> dict[UUID, UUID]:
-    """Place -> the partner it stands at, for every place at a partner."""
-    places = places_at_partners(organization_id)
-    rows = await db.execute(select(places.c.location_id, places.c.partner_id))
-    return dict(rows.tuples().all())
-
-
 async def places_of_partner_async(
     db: AsyncSession, organization_id: UUID, partner_id: UUID
 ) -> list[UUID]:
