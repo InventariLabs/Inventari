@@ -127,7 +127,7 @@ async def list_unit_conversions_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> Any:
-    conversions = await list_conversions(db, org_id)
+    conversions = await list_conversions(db, org_id, lang=lang)
     return PaginatedResponse.from_full_list(conversions, offset=offset, limit=limit)
 
 

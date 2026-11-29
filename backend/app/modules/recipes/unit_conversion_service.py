@@ -7,9 +7,10 @@ System defaults (org_id=NULL) are seeded once; org overrides take precedence.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -263,19 +264,25 @@ def render_conversion_table(conversions: list[UnitConversion]) -> str | None:
 
 async def list_conversions(
     db: AsyncSession,
-    organization_id: UUID | None = None,
-    lang: str = 'en',
+    organization_id: UUID,
+    lang: str,
 ) -> list[UnitConversion]:
-    """Return all conversions visible to an organization for a given language.
+    """Return one conversion per (ingredient, unit) for a reader of *lang*.
 
-    System defaults + org overrides, with org overrides winning (deduplicated).
+    System defaults come in *lang*, or in English when *lang* has none seeded.
+    The organization's own rows are listed whatever language they were written
+    in and win over a system default; among several of them the one in *lang*
+    wins, then the English one.
     """
+    system_lang = lang if lang in _SYSTEM_CONVERSIONS_BY_LANG else 'en'
     result = await db.execute(
         select(UnitConversion)
         .where(
-            UnitConversion.lang == lang,
             or_(
-                UnitConversion.organization_id.is_(None),
+                and_(
+                    UnitConversion.organization_id.is_(None),
+                    UnitConversion.lang == system_lang,
+                ),
                 UnitConversion.organization_id == organization_id,
             ),
         )
@@ -283,16 +290,17 @@ async def list_conversions(
             UnitConversion.category,
             UnitConversion.ingredient_key,
             UnitConversion.source_unit,
+            UnitConversion.lang,
         )
     )
-    rows = list(result.scalars().all())
+
+    def preference(row: UnitConversion) -> tuple[bool, bool, bool]:
+        return (row.organization_id is not None, row.lang == lang, row.lang == 'en')
 
     seen: dict[tuple[str, str], UnitConversion] = {}
-    for row in rows:
+    for row in result.scalars():
         k = (row.ingredient_key, row.source_unit)
-        if k not in seen:
-            seen[k] = row
-        elif row.organization_id is not None and seen[k].organization_id is None:
+        if k not in seen or preference(row) > preference(seen[k]):
             seen[k] = row
     return list(seen.values())
 
@@ -309,6 +317,22 @@ async def get_conversion(
     if conv.organization_id is not None and conv.organization_id != organization_id:
         return None
     return conv
+
+
+def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
+    """The spelling a conversion is stored in, on a create and on an edit.
+
+    Text is stripped, and everything but the display name is lower-cased, so a
+    case variant of a taken (ingredient, unit) meets the unique index.
+    """
+    stored: dict[str, Any] = {}
+    for field, value in fields.items():
+        if isinstance(value, str):
+            value = value.strip()
+            if field != 'ingredient_name':
+                value = value.lower()
+        stored[field] = value
+    return stored
 
 
 async def create_conversion(
@@ -330,18 +354,21 @@ async def create_conversion(
     a twin. The savepoint keeps that refusal from poisoning the request's
     transaction — without it the constraint surfaced as a bare 500.
     """
-    ingredient_key = ingredient_key.lower().strip()
-    source_unit = source_unit.lower().strip()
+    text = _normalized(
+        {
+            'ingredient_key': ingredient_key,
+            'ingredient_name': ingredient_name,
+            'source_unit': source_unit,
+            'metric_unit': metric_unit,
+            'category': category,
+        }
+    )
     conv = UnitConversion(
         organization_id=organization_id,
         lang=lang,
-        ingredient_key=ingredient_key,
-        ingredient_name=ingredient_name.strip(),
-        source_unit=source_unit,
         metric_quantity=metric_quantity,
-        metric_unit=metric_unit.lower().strip(),
-        category=category.lower().strip(),
         is_system=False,
+        **text,
     )
     try:
         async with db.begin_nested():
@@ -350,7 +377,11 @@ async def create_conversion(
     except IntegrityError as exc:
         if hit_constraint(exc, _CONVERSION_UNIQUE):
             raise await _conversion_exists(
-                db, organization_id, ingredient_key, source_unit, lang
+                db,
+                organization_id,
+                text['ingredient_key'],
+                text['source_unit'],
+                lang,
             ) from exc
         raise
     await db.flush()
@@ -384,7 +415,7 @@ async def update_conversion(
 
     changes = {
         key: value
-        for key, value in updates.items()
+        for key, value in _normalized(updates).items()
         if hasattr(conv, key) and value is not None
     }
     # The key the edit asks for, read before the savepoint: rolling it back

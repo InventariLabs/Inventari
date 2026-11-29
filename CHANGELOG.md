@@ -346,6 +346,15 @@ says what the release does rather than what changed since them.
   conversion holds the same rules as adding one, so an amount of zero or less
   is refused there too. The nutrition dictionary refuses a negative value,
   typed or imported.
+- The unit conversion table of the Recipes module answers in your language.
+  A Polish reader sees the Polish system conversions instead of the English
+  ones, and a language without its own set still gets the English one. Your
+  organization's own conversions are listed in every language and stand for
+  the system row of the same ingredient and unit; one added while the screen
+  showed another language appears too. The AI recipe import reads the same
+  table. Editing a conversion through the API stores its key, units and
+  category the way creating one does, so `CUP` can no longer sit beside
+  `cup` as a second row.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a
