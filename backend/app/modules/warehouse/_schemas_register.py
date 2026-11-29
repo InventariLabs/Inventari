@@ -22,6 +22,10 @@ class RegisterDocumentRow(BaseModel):
     status: str
     date: date
     partner_name: str | None
+    # The id beside each name: two places may share a name, and a reader
+    # looks the one meant up by id to print its path.
+    source_location_id: UUID | None
+    target_location_id: UUID | None
     source_location_name: str | None
     target_location_name: str | None
     total_net: Decimal | None

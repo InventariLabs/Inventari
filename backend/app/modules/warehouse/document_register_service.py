@@ -430,6 +430,8 @@ def _row(
         # the window that returned it.
         date=doc.scheduled_date or doc.created_at.date(),
         partner_name=partner_name,
+        source_location_id=doc.source_location_id,
+        target_location_id=doc.target_location_id,
         source_location_name=(
             location_names.get(doc.source_location_id)
             if doc.source_location_id

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { useCanManage } from "@/hooks/useCanWrite";
+import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
@@ -39,6 +40,9 @@ import {
 
 interface DocumentListItemProps {
   doc: WarehouseDocumentRow;
+  /** Names the row's places by their paths. The list reads them for the whole
+   *  page at once and hands the answer to every row. */
+  placeName: ReturnType<typeof useStorageLocationLabels>;
   /** Columns enabled modules add, narrowed by the list to the ones some row
    *  on the page fills. */
   columns?: FromModule<DocumentColumnContributor>[];
@@ -285,6 +289,29 @@ function ModuleValues({
   );
 }
 
+/** Where the goods go from and to; nothing where the document names neither. */
+function Route({
+  doc,
+  placeName,
+}: Pick<DocumentListItemProps, "doc" | "placeName">) {
+  const source = placeName(doc.source_location_id, doc.source_location_name);
+  const target = placeName(doc.target_location_id, doc.target_location_name);
+  if (!source && !target) return null;
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0">
+      <MapPin size={13} className="text-on-muted shrink-0" />
+      {/* Wraps rather than truncates: a path ends with the shelf's own name. */}
+      <span className="min-w-0 break-words">
+        {source}
+        {source && target && (
+          <ArrowRight size={11} className="inline text-on-muted mx-0.5" />
+        )}
+        {target}
+      </span>
+    </span>
+  );
+}
+
 /**
  * one row implementation for every viewport. The row answers
  * "from whom, where to, for how much" inline (partner, route, value — all
@@ -308,6 +335,7 @@ function ReferenceText({ reference }: { reference: string }) {
 
 const DocumentListItem = memo(function DocumentListItem({
   doc,
+  placeName,
   columns,
   formattedDate,
   onOpenDetails,
@@ -329,9 +357,6 @@ const DocumentListItem = memo(function DocumentListItem({
   const canManage = useCanManage("warehouse");
 
   const partnerName = doc.partner_snapshot?.name ?? null;
-  const route = [doc.source_location_name, doc.target_location_name].filter(
-    Boolean,
-  );
   // A row quotes what the document was worth only where the organization
   // tracks value and the document carries a price at all — one question
   // about the amount, answered once.
@@ -478,21 +503,7 @@ const DocumentListItem = memo(function DocumentListItem({
                 <span className="truncate">{partnerName}</span>
               </span>
             )}
-            {route.length > 0 && (
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <MapPin size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">
-                  {doc.source_location_name}
-                  {doc.source_location_name && doc.target_location_name && (
-                    <ArrowRight
-                      size={11}
-                      className="inline text-on-muted mx-0.5"
-                    />
-                  )}
-                  {doc.target_location_name}
-                </span>
-              </span>
-            )}
+            <Route doc={doc} placeName={placeName} />
             {doc.external_reference && (
               <ReferenceText reference={doc.external_reference} />
             )}

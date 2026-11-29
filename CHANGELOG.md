@@ -106,6 +106,15 @@ says what the release does rather than what changed since them.
   anything else why the camera and staying signed in need HTTPS, and the
   steps by hand live in DEPLOYMENT.md. Every published release carries the
   installer as a download of its own.
+- An installation on the published images updates with one command too:
+  `curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update`.
+  It moves to the newest release, stops if that release needs a value `.env`
+  does not give and lists the settings the example has that `.env` lacks, and
+  takes a backup and sets it aside before it changes any service. After a step
+  that failed it says what failed and, once the services were recreated, where
+  that backup is and how to go back; run again, it continues. An installation
+  that builds from source updates by hand as before (DEPLOYMENT.md,
+  *Updating*).
 - Every release now publishes its container images — the backend, the
   frontend and the backup sidecar — to the GitHub Container Registry, for amd64
   and arm64, so a server or a Raspberry Pi can download the stack instead of
@@ -311,6 +320,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The stock-take list, the rows of the documents list and of the document
+  register, and the question whether a location should become a product's home
+  now name a place by its path, so two shelves called alike in different rooms
+  read apart. The rows of `GET /warehouse/register/rows` carry
+  `source_location_id` and `target_location_id` beside the names.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a
@@ -345,6 +359,8 @@ says what the release does rather than what changed since them.
   `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
   sourced `.env`, which runs the second word of an unquoted value such as
   `OPERATOR_NAME=Jane Doe` as a command, as root.
+- The label code shown on a labelled record in the products list is readable
+  in both themes: its green text was too light on its tint.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
@@ -409,7 +425,9 @@ says what the release does rather than what changed since them.
   without surrounding spaces, and the sign-in page waits to know whether it is
   a demo before showing the account form.
 - A partner's detail sheet shows notes with their line breaks, so the contact
-  people a partner import writes there are a line each.
+  people a partner import writes there are a line each. A note, e-mail address
+  or website longer than the sheet wraps inside it on a phone instead of
+  widening the sheet and being cut at its edge.
 - A code scanned while the one before it is still being looked up is no longer
   dropped without a word: on the put-away sheet, phone receiving and every
   other screen that looks codes up this way, codes are answered one at a time

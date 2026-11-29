@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { HomeShelvesSheet } from "./HomeShelvesSheet";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 
 vi.mock("sonner", () => ({
@@ -41,6 +43,43 @@ describe("HomeShelvesSheet", () => {
     expect(
       screen.getByText(/Rice usually goes elsewhere.*Dry Store/),
     ).toBeInTheDocument();
+  });
+
+  it("names each product's shelf by its path, read once for the sheet", async () => {
+    const requests = serveLocations(SAME_NAMED_SHELVES);
+    const onShelf = { location_name: "Shelf A" };
+    render(
+      <HomeShelvesSheet
+        offers={[
+          { ...flour, ...onShelf, location_id: "shelf-1" },
+          { ...rice, ...onShelf, location_id: "shelf-2" },
+        ]}
+        onDone={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /Flour has no home location yet.*Main Store › Room 1 › Shelf A/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Rice usually goes elsewhere.*Main Store › Room 2 › Shelf A/,
+      ),
+    ).toBeInTheDocument();
+
+    // An answered row leaves; the places already named are not read again.
+    await userEvent.click(screen.getByRole("button", { name: "No: Flour" }));
+    expect(
+      screen.getByText(/Main Store › Room 2 › Shelf A/),
+    ).toBeInTheDocument();
+    // An earlier test's read may still be arriving; only these shelves count.
+    expect(
+      requests.filter((query) =>
+        query.getAll("ids").some((id) => id.startsWith("shelf-")),
+      ),
+    ).toHaveLength(1);
   });
 
   it("makes the answered product's shelf its home and keeps asking about the rest", async () => {

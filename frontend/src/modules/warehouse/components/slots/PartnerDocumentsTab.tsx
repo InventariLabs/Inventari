@@ -6,13 +6,40 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { formatDate } from "@/utils/formatters";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { DocumentListItem } from "@/modules/warehouse/components/DocumentListItem";
 import { useDocuments } from "@/modules/warehouse/hooks/useDocuments";
+import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
 
 /** The most recent documents the tab shows; the list holds the rest. */
 const RECENT = 10;
 
 const nothing = () => {};
+
+/** The tab's loaded rows, their places named by path in one read. */
+function PartnerDocumentRows({
+  docs,
+  onOpenDetails,
+}: {
+  docs: WarehouseDocumentRow[];
+  onOpenDetails: (id: string) => void;
+}) {
+  const placeName = useStorageLocationLabels(
+    docs.flatMap((doc) => [doc.source_location_id, doc.target_location_id]),
+  );
+  return docs.map((doc) => (
+    <DocumentListItem
+      key={doc.id}
+      doc={doc}
+      placeName={placeName}
+      formattedDate={formatDate(doc.scheduled_date ?? doc.created_at)}
+      onOpenDetails={onOpenDetails}
+      onEdit={nothing}
+      onRequestAction={nothing}
+      canWrite={false}
+    />
+  ));
+}
 
 /**
  * The partner page's Documents tab: the partner's latest warehouse
@@ -48,17 +75,10 @@ export default function PartnerDocumentsTab({
           />
         ) : (
           <div className="space-y-3">
-            {page.items.map((doc) => (
-              <DocumentListItem
-                key={doc.id}
-                doc={doc}
-                formattedDate={formatDate(doc.scheduled_date ?? doc.created_at)}
-                onOpenDetails={(id) => navigate(`/warehouse/documents/${id}`)}
-                onEdit={nothing}
-                onRequestAction={nothing}
-                canWrite={false}
-              />
-            ))}
+            <PartnerDocumentRows
+              docs={page.items}
+              onOpenDetails={(id) => navigate(`/warehouse/documents/${id}`)}
+            />
             <div className="flex justify-end">
               <Link to={all} className={buttonVariants({ variant: "outline" })}>
                 {t("partnerTab.showAll")}
