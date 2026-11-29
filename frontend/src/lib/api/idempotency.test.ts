@@ -113,7 +113,11 @@ describe("writeOnce", () => {
 
 describe("the item writes that change stock", () => {
   it.each([
-    ["create", "/items", () => itemsApi.create({ name: "Cable" } as never)],
+    [
+      "create",
+      "/items",
+      () => itemsApi.create({ name: "Cable", location_id: "s1" }),
+    ],
     ["quantity", "/items/i1/quantity", () => itemsApi.updateQuantity("i1", 3)],
     ["consume", "/items/i1/consume", () => itemsApi.consume("i1")],
     ["discard", "/items/i1/discard", () => itemsApi.discard("i1")],
