@@ -118,7 +118,9 @@ async def start_pick_session_over_documents_async(
     # names the first held document, in the order the caller listed them.
     held: list[tuple[Document, WmsPickSession]] = []
     for document_id in ordered:
-        doc = await load_document_async(db, org_id, document_id, confirmed_only=False)
+        doc = await load_document_async(
+            db, org_id, document_id, confirmed_only=False, for_update=True
+        )
         if doc is None:
             raise ServiceRejectionError(
                 'wms_pick_document_not_found', document=str(document_id)

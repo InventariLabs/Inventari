@@ -7,8 +7,6 @@
  * many existing `from "@/utils/helpers"` imports keep working; the dependency
  * runs one way only, helpers → formatters, so there is no import cycle.
  */
-import { enGB, enUS, pl, de, fr, es } from "date-fns/locale";
-import type { Locale } from "date-fns";
 import i18next from "i18next";
 import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 
@@ -304,26 +302,6 @@ export function formatMonthName(year: number, month: number): string {
     monthFormatterCache.set(`${locale}::${zoneSignature()}`, formatter);
   }
   return formatter.format(new Date(year, month - 1, 1));
-}
-
-const DATE_FNS_LOCALES: Record<string, Locale> = {
-  en: enUS,
-  pl,
-  de,
-  fr,
-  es,
-};
-
-/**
- * The date-fns Locale matching the current i18n language, so weekday and
- * month names ("Fri 14 Aug") follow the interface language, and English its
- * region (`formatLocale`).
- * Falls back to enUS for unknown languages.
- */
-export function dateFnsLocale(): Locale {
-  const lang = (i18next.language || "en").split("-")[0];
-  if (lang === "en") return formatLocale() === "en-US" ? enUS : enGB;
-  return DATE_FNS_LOCALES[lang] ?? enUS;
 }
 
 /**

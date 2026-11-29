@@ -3,44 +3,42 @@
 **Status:** active
 **Enforcement:** DTO, `core_api` signature and module SDK snapshots in `backend/app/core/`, checked by `python manage.py arch lint`; other surface-specific guards are listed below.
 
-This is the compatibility policy for Inventari's public surfaces at **0.11.0**,
-including the Core contract layer (`app/core/contracts`). A surface's class,
-rather than its presence in the repository or OpenAPI, defines what consumers
-can build on.
+This is the compatibility policy for Inventari's public surfaces, including the
+Core contract layer (`app/core/contracts`). A surface's class, rather than its
+presence in the repository or OpenAPI, defines what consumers can build on.
 
-## 0. Public surfaces in 0.11.0
+## 0. Public surfaces
 
-### The alpha release
+### Versions and releases
 
-0.11.0 is an alpha release so that people can get to know the product. The
-weeks after the release are given to paying down technical debt rather than
-to new features. That is the intended course of the project.
+Inventari is at version 0.x. A minor release goes out every two weeks, on a
+Monday. A change that breaks a client, a module or an installation ships only in
+a minor release and is marked **Breaking** in
+[CHANGELOG.md](../../CHANGELOG.md) with what the affected party must do; a stable
+surface also takes the deprecation window of §2.
 
-Three debts were named for those weeks, and all three were paid before 0.11.0
-was cut, so the release ships them as part of its contract and no change to
-them is planned:
+Three parts of the REST API are stable from 0.11.0, each with a guard:
 
 - **Lists.** Every route that returns a collection answers with a pagination
   envelope (`items`, `total`, `limit`, `offset`, `has_more`, or `next_cursor`
   for the cursor feeds), described in [PAGINATION.md](PAGINATION.md). A route
-  that deliberately returns a plain array (a fixed vocabulary, the six expiry
-  buckets, the newest-N activity feed — 27 routes today) says why beside the
-  route with `# list-envelope-exception: <reason>`. The cursor feeds (item
-  history, webhook deliveries, the stock movement ledger, the audit journal)
-  keep `next_cursor`. The exceptions and the cursor feeds are part of the
-  contract, not gaps in it.
+  that deliberately returns a plain array (a fixed vocabulary, the expiry
+  buckets, the newest-N activity feed) says why beside the route with
+  `# list-envelope-exception: <reason>`. The cursor feeds (item history, webhook
+  deliveries, the stock movement ledger, the audit journal) keep `next_cursor`.
+  The exceptions and the cursor feeds are part of the contract, not gaps in it.
 - **Refusals.** A business refusal answers with its own code, the upper-cased
   catalogue key, listed in [ERRORS.md](../api/ERRORS.md#refusal-codes).
 - **API keys.** A key has its own header, its own permission list and
   permission-bound scopes (the table below).
 
-The rest of the REST API is **experimental** in 0.11: the routes and bodies
-that are not lists, errors or keys follow the screens they serve and are still
-being shaped (the experimental namespaces in §4 and the frontend module
-interface are the clearest examples), and the OpenAPI artifact is checked
-against the current code, not against the last release. Consumers should pin
-the platform version and read the release notes on upgrade. Module authors can
-build on the contract DTOs, stable `core_api` namespaces, manifest and webhook
+The rest of the REST API is **experimental**: the routes and bodies that are not
+lists, errors or keys follow the screens they serve and are still being shaped
+(the experimental namespaces in §4 and the frontend module interface are the
+clearest examples), and the OpenAPI artifact is checked against the current
+code, not against the last release. Consumers should pin the platform version
+and read the release notes on upgrade. Module authors can build on the contract
+DTOs, stable `core_api` namespaces, the module SDK, the manifest and the webhook
 envelope: these have validation, snapshots or contract tests.
 
 ### What the classes promise
@@ -57,7 +55,7 @@ entry and migration instructions, without a deprecation window. Its current
 schema describes the current release; it is not a compatibility guarantee.
 Consumers should pin the platform version and review release notes on upgrade.
 
-| Public surface | Class in 0.11.0 | Promise and current guard |
+| Public surface | Class | Promise and current guard |
 |---|---|---|
 | Core contract DTOs and enums (`app/core/contracts`) | Stable | Additive-only shapes (§1); `contracts_snapshot.json` and architecture lint (§3, §5). |
 | Backend `core_api` facade | Stable, except the experimental namespaces in §4 | Additive-only call signatures; `core_api_snapshot.json` and architecture lint (§5). DTO stability does not automatically extend to REST responses. |
@@ -67,13 +65,13 @@ Consumers should pin the platform version and review release notes on upgrade.
 | Administrator CLI (`python manage.py` documented commands and options) | Stable | Existing documented invocations continue to work; compatible additions are allowed. Human-readable output is not a parsing contract; use a documented structured output where available. |
 | Documented environment variable names | Stable | Existing names continue to be accepted. Defaults and operational behaviour can evolve with release notes; secrets and values are not fixed by this promise. |
 | Database upgrade path | Stable | Forward migrations preserve existing data from supported released versions. Core and per-module Alembic chains, ownership and round-trip tests guard upgrades; see [MIGRATION_OWNERSHIP.md](MIGRATION_OWNERSHIP.md). This promises an upgrade path, not direct SQL compatibility or a lossless downgrade. Back up before upgrading. |
-| REST API, outside the rows below | Experimental | The [OpenAPI artifact](../api/openapi.json) and generated frontend types are checked against the current code, not against the last release. `/api/v1` does not override this alpha classification. |
+| REST API, outside the rows below | Experimental | The [OpenAPI artifact](../api/openapi.json) and generated frontend types are checked against the current code, not against the last release. `/api/v1` does not override this classification. |
 | REST error shape and refusal codes | Stable from 0.11.0 | An error body is `{"detail": ...}` in one of the three shapes on [ERRORS.md](../api/ERRORS.md); a client reads the object, the list or the string in that order. The string is only the framework's own 404 for a path no route matches and 405 for a method a route does not take; every refusal the application answers, a request with no credential at all included (`NOT_AUTHENTICATED`), is the coded object. A documented `code` keeps its meaning and a body may gain fields. A refusal's code is the upper-cased catalogue key. Guarded by the generated refusal-code table, which the test suite checks against the message catalogue, and by the architecture lint's baseline of routes that still answer a bare sentence. |
-| REST list and pagination envelopes | Stable from 0.11.0 | A route that returns a collection answers with `PaginatedResponse` (`items`, `total`, `limit`, `offset`, `has_more`), `KeysetPaginatedResponse` (the same plus `next_cursor`) or `CursorPaginatedResponse` (`items`, `next_cursor`, `has_more`), described in [PAGINATION.md](PAGINATION.md). Fields are added, never renamed, removed or repurposed, and a list does not return to a bare array. A dashboard section (`{items, total}`) and the result of an action are documented shapes of their own, not lists. The 27 routes marked `# list-envelope-exception` and the cursor feeds (item history, webhook deliveries, the stock movement ledger, the audit journal) are part of the contract as they stand. Guarded by the architecture lint (`app/core/architecture_lint/_quality_checks_list_envelopes.py`), which refuses a route whose list is `response_model=list[...]`, an optional list or a `-> list[...]` return annotation unless it carries `# list-envelope-exception: <reason>`, and by `make check-openapi-fresh` and `make check-api-types`, which fail when `docs/api/openapi.json` or the generated frontend types drift from the code. |
-| API key format, authentication and scopes | Stable from 0.11.0 | A key is `inv_live_` followed by 32 hex characters, sent in the `X-API-Key` header (`API_KEY_HEADER`, `API_KEY_PREFIX` in `app.core.contracts`). It carries its own permission list, chosen when it is issued from what its creator holds; `API_KEY_WITHHELD_PERMISSIONS` can never be on it. A scope is a name a module registers with `register_api_key_scope` and binds to permissions: a scoped key reaches only the endpoints that guard one of them. `Authorization: Bearer <key>` is still accepted through 0.11.x, and every answer to it carries a `Deprecation` header; 0.12 drops it. A new scope, a new permission or a wider default is an addition; renaming or removing a scope, or narrowing what existing keys carry, needs the window in §2 and a migration that keeps issued keys working. Guarded by the api_keys module's tests and its migration test over keys issued before the lists existed. |
+| REST list and pagination envelopes | Stable from 0.11.0 | A route that returns a collection answers with `PaginatedResponse` (`items`, `total`, `limit`, `offset`, `has_more`), `KeysetPaginatedResponse` (the same plus `next_cursor`) or `CursorPaginatedResponse` (`items`, `next_cursor`, `has_more`), described in [PAGINATION.md](PAGINATION.md). Fields are added, never renamed, removed or repurposed, and a list does not return to a bare array. A dashboard section (`{items, total}`) and the result of an action are documented shapes of their own, not lists. The routes marked `# list-envelope-exception` and the cursor feeds (item history, webhook deliveries, the stock movement ledger, the audit journal) are part of the contract as they stand. Guarded by the architecture lint (`app/core/architecture_lint/_quality_checks_list_envelopes.py`), which refuses a route whose list is `response_model=list[...]`, an optional list or a `-> list[...]` return annotation unless it carries `# list-envelope-exception: <reason>`, and by `make check-openapi-fresh` and `make check-api-types`, which fail when `docs/api/openapi.json` or the generated frontend types drift from the code. |
+| API key format, authentication and scopes | Stable from 0.11.0 | A key is `inv_live_` followed by 32 hex characters, sent in the `X-API-Key` header (`API_KEY_HEADER`, `API_KEY_PREFIX` in `app.core.contracts`). It carries its own permission list, chosen when it is issued from what its creator holds; `API_KEY_WITHHELD_PERMISSIONS` can never be on it. A scope is a name a module registers with `register_api_key_scope` and binds to permissions: a scoped key reaches only the endpoints that guard one of them. The older form `Authorization: Bearer <key>` is still accepted and is deprecated: every answer to it carries a `Deprecation` header, so a client sends `X-API-Key`. A new scope, a new permission or a wider default is an addition; renaming or removing a scope, or narrowing what existing keys carry, needs the window in §2 and a migration that keeps issued keys working. Guarded by the api_keys module's tests and its migration test over keys issued before the lists existed. |
 | Frontend module interface | Experimental | Module registration, routes, slots, hooks and shared component interfaces may change between minor releases, with release notes. Guarded by the module-contract gate (`frontend/scripts/check-module-contract.mjs`, part of `make check-frontend`), which compares the `FrontendModule` and slot shapes with the snapshot in `frontend/scripts/module-contract.json` and fails on a removed or renamed slot or field, a changed type or a new required field; additions pass. A deliberate break is made by refreshing that snapshot in the same change, so the release notes can name it. |
 | Print agent protocol | Stable from 0.11.0 | The registration names the agent's release and the protocol it speaks, and the server refuses a protocol outside `PROTOCOL_MIN_VERSION`–`PROTOCOL_VERSION` (`app.modules.printing.schemas`) with a reason the agent prints; the rule for raising the version is in [PRINTING.md](PRINTING.md). |
-| Module package signature format | Stable from 0.11.0 | `module.sig` names its format (`SIGNATURE_FORMAT` in `app/cli/_module_signing.py`, 1 today). A later format is added beside format 1, never in its place, and the verifier keeps reading format 1, so signatures already issued stay valid; a signature in a format this installation does not read is refused at install with the format named. |
+| Module package signature format | Stable from 0.11.0 | `module.sig` names its format (`SIGNATURE_FORMAT` in `app/cli/_module_signing.py`; the first format is 1). A later format is added beside format 1, never in its place, and the verifier keeps reading format 1, so signatures already issued stay valid; a signature in a format this installation does not read is refused at install with the format named. |
 | Module settings validator keywords | Experimental | The supported validation vocabulary can change. This is separate from the stable manifest format; current settings schema checks do not promise keyword compatibility across releases. |
 | Import/export column headers and file layouts | Experimental | Columns, names and layouts may change with release notes; do not treat a current CSV/XLSX file as a versioned interchange contract. |
 
@@ -99,11 +97,10 @@ When deprecating a REST route, its author must:
    routes may change or be removed in a minor release without that
    window, with the change and migration instructions in the changelog.
 
-This is the author/reviewer rule, not an existing automatic HTTP deprecation
-mechanism: 0.11 has no general `Deprecation`/`Sunset` header middleware, and the
-published schema currently marks no routes deprecated. Implement the marker
-and header when a route is actually deprecated. A change to an experimental route
-uses the experimental exception.
+This is the author/reviewer rule, not an automatic HTTP deprecation mechanism:
+there is no general `Deprecation`/`Sunset` header middleware. Implement the
+marker and header on the route when it is deprecated. A change to an
+experimental route uses the experimental exception.
 
 ### Diagnostic, demo and reference routes in OpenAPI
 
@@ -164,7 +161,7 @@ deliberate step. A removal that lands after 0.11.0 takes the window above.
 
 ## 4. Stability classes
 
-Namespaces of `app/core/public_api` are classified by how strong the stability promise is. **Stable** namespaces follow the additive-only rule strictly from 0.11.0. **Experimental** namespaces may still change shape with a changelog note but without the full deprecation window; they are expected to graduate to stable by 1.0.
+Namespaces of `app/core/public_api` are classified by how strong the stability promise is. **Stable** namespaces follow the additive-only rule strictly from 0.11.0. **Experimental** namespaces may still change shape with a changelog note but without the full deprecation window.
 
 ### Stable
 
@@ -196,6 +193,14 @@ Namespaces of `app/core/public_api` are classified by how strong the stability p
 | `llm`, `pdf`, `scheduler`, `templates` | newer integration namespaces; not yet graduated to stable |
 
 New namespaces start as **experimental** and graduate by maintainer decision recorded here.
+
+### Module APIs
+
+A shipped module's door for other modules is its `app.modules.<m>.<m>_api`
+(`app.modules.<m>.<m>_api.<m>_api`). A module installed from outside may import
+it when its manifest lists `<m>` under `requires`. The two APIs classified below
+are the ones with stable methods; every other module API is experimental, by the
+rule above that a new public surface starts experimental.
 
 ### Module APIs: `warehouse_api`
 
@@ -234,9 +239,12 @@ when one is missing.
 | `in_flight_inbound_map_async` | experimental | per shelf, what confirmed or approval-held transfers have promised into it, in the product's stock unit; a move waiting for a signature is already on its way |
 | `list_po_line_ids_with_confirmed_receipt_async` | stable | order lines a confirmed receipt is waiting to receive |
 | `search_document_ids_by_number_async` | stable | find documents by their number |
-| `putaway_capacity_for_pair_async` | experimental | a shelf's limit for one product; shelf capacity is new in 0.11 |
+| `putaway_capacity_for_pair_async` | experimental | a shelf's limit for one product |
 | `putaway_capacity_map_async` | experimental | the same for many pairs in one read |
-| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row |
+| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row; `module=` records your module as the one that created it |
+| `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
+| `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
+| `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
 | `create_document_draft_async` | experimental | the same, left as a draft |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
@@ -255,8 +263,10 @@ it as `DocumentLineToPostDTO.source_po_line_id`, and weighs the line against
 its own ordering module (the purchase orders module's over-order check is the
 example: `DocumentToPostDTO.may_exceed_over_receipt` carries the posting
 person's `warehouse:receive_over_tolerance`). A module that orders by some
-other record of its own puts that record's id in the same column; the warehouse
-does not read what it points at.
+other record of its own keeps that record's id under its own name in the
+line's `meta_data`, and claims the line's unshipped rest with
+`register_line_remainder_owner`, as the purchase orders module claims the
+lines this column names.
 
 A stable method follows the additive-only rule of §1 for its parameters and
 for the contracts it takes and returns (new optional parameters are fine,
@@ -287,11 +297,11 @@ follows its screens.
 
 ## 5. Scope & limits
 
-- Covered today: the DTO/enum surface of `app/core/contracts` (DTOs and enums), plus two enums that live outside `contracts.__all__` but that an out-of-repo module names: `SystemEvent` (the event names it subscribes to — dropping one silences the subscription without an exception) and `LlmCapability` (declared per LLM purpose).
+- Covered: the DTO/enum surface of `app/core/contracts` (DTOs and enums), plus two enums that live outside `contracts.__all__` but that an out-of-repo module names: `SystemEvent` (the event names it subscribes to — dropping one silences the subscription without an exception) and `LlmCapability` (declared per LLM purpose).
 - Public enums deliberately **not** snapshotted: `ManifestCapability` (a vocabulary validated against `manifest.json` at load, never imported by a module), `LlmProvider` / `LlmProtocol` (configured by the operator in the admin UI and stored as strings; no module names them), and every module's own event enum (owned and snapshotted by its module).
 - **Event names** — the core table plus every name an in-tree module registers with `register_payload` — are frozen in `backend/app/core/event_names_snapshot.json` by `backend/tests/unit/test_event_names_snapshot.py`: a name may be added, never removed or renamed without a reviewed regeneration (`UPDATE_EVENT_NAMES_SNAPSHOT=1`). A module outside the tree owns the snapshot of its own names.
 - Covered by other guards, not by this snapshot: import boundaries (AST lint), ORM leaks in `public_api` (model-leak guard), ORM imports inside `contracts/` (abstraction guard).
-- The **module SDK** (`app.core.module_sdk`) is snapshotted in `backend/app/core/module_sdk_snapshot.json` by `app/core/architecture_lint/_module_sdk_snapshot.py`: every exported name, a function's parameters, a class's constructor, bases, methods and properties (with their parameters and abstractness). The diff rejects a removed name, a removed or renamed parameter, a new required parameter, a removed hook, a concrete hook becoming abstract, a new abstract hook, and a changed base class; new names, new optional parameters and new concrete methods pass. Regenerate deliberately with `python manage.py arch lint --update-module-sdk-snapshot` and review the diff. There is no deprecation registry: 0.11.0 is the first release an external module can build against, so a removal before it breaks nobody and after it the snapshot diff is the reviewed decision.
+- The **module SDK** (`app.core.module_sdk`) is snapshotted in `backend/app/core/module_sdk_snapshot.json` by `app/core/architecture_lint/_module_sdk_snapshot.py`: every exported name, a function's parameters, a class's constructor, bases, methods and properties (with their parameters and abstractness). The diff rejects a removed name, a removed or renamed parameter, a new required parameter, a removed hook, a concrete hook becoming abstract, a new abstract hook, and a changed base class; new names, new optional parameters and new concrete methods pass. Regenerate deliberately with `python manage.py arch lint --update-module-sdk-snapshot` and review the diff. The SDK has no deprecation registry of its own: a removal is a reviewed snapshot diff, made after the window of §2.
 - Method **signatures** of `core_api.*` are snapshotted in `backend/app/core/core_api_snapshot.json` by `app/core/architecture_lint/_core_api_snapshot.py`, alongside the DTO snapshot on every architecture lint run. The guard detects removed namespaces/methods, removed/renamed/reordered parameters, optional parameters becoming required, and new required parameters; additive changes pass. It records parameter names, kinds and requiredness, not annotations, defaults' values or runtime semantics. Regenerate deliberately with `python manage.py arch lint --update-core-api-snapshot` and review the diff. Registered method deprecations in `app/core/_core_api_deprecations.py` allow removal; their deadlines and registration are checked by `backend/tests/unit/test_core_api_deprecations.py`. The snapshot is a guard, not a substitute for the window or review (including the experimental exceptions in §4).
 - Event payload DTOs exported by `app/core/contracts` are already in `contracts_snapshot.json` (for example `ItemCreatedPayload`); the event registry lives in `app/core/contracts/events/_registry.py`. The experimental class of the `core_api.events` registration/dispatch interface does not weaken those exported DTO contracts.
 
@@ -305,7 +315,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 |---|---|---|
 | Module manifest | declares name, version, permissions, capabilities, `requires` and `optional_requires`, module type and category, and whether it has settings (`has_settings_schema`); navigation and slots are declared by the frontend module, not the manifest | `backend/app/core/module_manifest_schema.py`; `docs/MODULE_CAPABILITIES.md` |
 | Module APIs | reaches another module's one public door, listed with its stability classes above, rather than importing its models, services or helpers | `backend/app/modules/<module>/<module>_api.py` (`warehouse_api`, `equipment_api`); `docs/subsystems/CROSS_MODULE_EXTENSION.md` |
-| Module lifecycle | runs code at startup, install, upgrade and uninstall, and registers the module's services, contributions, routes, interceptors and scheduled tasks | `backend/app/core/_base_module.py` (`BaseModule`) and `backend/app/core/define_module.py` (`define_module`); [MODULES_GUIDE.md](../../MODULES_GUIDE.md), "Creating a New Module" |
+| Module lifecycle | runs code at startup, shutdown, install, upgrade and uninstall, and registers the module's services, contributions, routes, interceptors and scheduled tasks | `backend/app/core/_base_module.py` (`BaseModule`) and `backend/app/core/define_module.py` (`define_module`); [MODULES_GUIDE.md](../../MODULES_GUIDE.md), "Creating a New Module" |
 | Events | subscribes to or emits `<module>.<event>`, with payload DTOs from `app.core.contracts`, and registers the payload model of its own events with `core_api.events.register_payload` | `backend/app/core/public_api/events.py`, `backend/app/core/contracts/events/_registry.py`; [EVENTS.md](EVENTS.md) |
 | Interceptors | runs before or after an item, storage-location or category write, inside the write's transaction; a `before_*` hook may amend the data or refuse the write with `InterceptorError` | `backend/app/core/_interceptor_base.py` (`ItemInterceptor`, `StorageInterceptor`, `CategoryInterceptor`, `InterceptorError`) and `backend/app/core/_interceptor_pipeline.py`; declared with `define_module(interceptors=[...])` or the `item_interceptors`, `storage_interceptors` and `category_interceptors` contribution points; [ADR-007](../adr/ADR-007-interceptors-and-eventbus.md) |
 | Scheduled tasks | runs a periodic task under `<module>.<name>` | `backend/app/core/public_api/scheduler.py` (`core_api.scheduler.register_task`); `schedules=[ModuleScheduledTask(...)]` in `define_module` (`backend/app/core/define_module.py`) |
@@ -314,6 +324,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Scan providers | answers "what is this code?" at a chosen priority | `backend/app/core/scan_registry.py`; [SCAN.md](SCAN.md) |
 | Work-item providers | adds tasks to To do and the work board | `backend/app/modules/warehouse/work_item_providers.py` (`warehouse_api.register_work_item_provider`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 5 |
 | Pre-post checks | stops a posting, or parks the document for the module | `backend/app/modules/warehouse/pre_post_checks.py` (`warehouse_api.register_pre_post_check`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 6 |
+| Line remainder owners | keeps the unshipped rest of a module's lines on its own order when a document completes short, instead of a backorder | `backend/app/modules/warehouse/line_remainder_owners.py` (`warehouse_api.register_line_remainder_owner`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 9 |
 | Document filters | narrows the documents list (History) by the module's own line fields, on the server | `backend/app/modules/warehouse/document_filters.py` (`warehouse_api.register_document_filter`); the frontend half is `documentFilterContributors` in `docs/FRONTEND_MODULE_GUIDE.md` |
 | Document metadata | keeps a module's fields on a document or line under its own key | `backend/app/modules/warehouse/warehouse_api.py` (`set_module_meta_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
 | Document columns and actions | adds columns to the documents list or buttons to a document's action row | `documentColumnContributors` and `documentActionContributors` in `frontend/src/lib/moduleRegistry/moduleInterfaces.ts` |

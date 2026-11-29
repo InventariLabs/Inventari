@@ -772,6 +772,20 @@ const dist = join(root, "dist");
  * login 423.5 of 425, launcher 438.4 of 440, receive 497.7 of 500, issue 651.1
  * of 655, history 676.5 of 680, products 684.0 of 685, initial 196.3 of 245).
  *
+ * Re-measured 2026-11-29 on the branch that gives a partner a page of its own
+ * with tabs modules fill: the development line alone at 117693ba45 measures
+ * receive 497.2, issue 651.0 and products 684.9 KiB gz, and the branch 504.0,
+ * 657.9 and 685.5. The page's tabs come to modules through @/module-sdk, and
+ * the bundler keeps that barrel as one chunk that statically loads everything
+ * it re-exports, so the receive and issue screens, which load the barrel,
+ * now fetch the Tabs component and its Radix package (3.4 and 3.0 KiB) they
+ * never draw — the only door the module boundary leaves the partners module.
+ * The rest is the tabs' words in six languages and the slot's lookup, 0.4 to
+ * 0.7 on every screen, which takes products over by 0.5. Those three phone
+ * budgets move a step of five, to 505, 660 and 690; the others stand under
+ * theirs (app first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of
+ * 440, start 705.2 of 710, history 676.5 of 680, initial 196.4 of 245).
+ *
  * Re-measured 2026-11-29 on the branch that refuses an edit of a product or a
  * document made on a copy somebody has saved over: with the development line's
  * sources at 117693ba45 the tree measures products at 684.9 KiB gz, the branch

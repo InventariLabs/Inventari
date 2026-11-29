@@ -465,7 +465,23 @@ async def rollback_session_lines_async(
     Returns what was dropped, per document, as ``"<product>: <quantity>"``
     for every line that had something scanned, so the journal can say what a
     discard cost.
+
+    Which documents are still open is read under their row locks, taken in
+    one order before the lines: a completion or a cancel in flight finishes
+    first, and a document it closed keeps its lines.
     """
+    await db.execute(
+        select(Document.id)
+        .where(
+            Document.id.in_(
+                select(DocumentLine.document_id)
+                .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
+                .where(WmsPickLine.session_id == session_id)
+            )
+        )
+        .order_by(Document.id)
+        .with_for_update()
+    )
     touched = (
         await db.scalars(
             select(WmsPickLine)

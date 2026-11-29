@@ -26,7 +26,12 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
-from app.schemas.item import ItemQuantityUpdate, ItemUpdate, _take_unit_confirmation
+from app.schemas.item import (
+    ItemQuantityAdd,
+    ItemQuantityUpdate,
+    ItemUpdate,
+    _take_unit_confirmation,
+)
 from app.services.audit_service import audit_key, audit_value, log_action_async
 
 from ._consumed_place import (
@@ -883,3 +888,27 @@ async def update_quantity(
     await settle_category(db, item)
     await interceptor_pipeline.run_after_item_update(item.id, changes, context)
     return item
+
+
+async def add_to_quantity(
+    db: AsyncSession,
+    item: Item,
+    quantity_add: ItemQuantityAdd,
+    user_id: UUID | None = None,
+    source_document_id: UUID | None = None,
+) -> Item:
+    """Raise a record's quantity by a step, measured from the number under the lock.
+
+    The step, not the figure: two hands adding one to the same five each
+    read five before anybody locked, and a figure of six from each left six.
+    The record is locked and read again first, and the rest is the quantity
+    change every door goes through.
+    """
+    await lock_record_stock_async(db, item)
+    return await update_quantity(
+        db,
+        item,
+        ItemQuantityUpdate(quantity=item.quantity + quantity_add.quantity),
+        user_id=user_id,
+        source_document_id=source_document_id,
+    )

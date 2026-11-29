@@ -1,7 +1,7 @@
 """add version to documents, so an edit made on an old copy is refused.
 
 Revision ID: doc_version01
-Revises: doc_cost_variance01
+Revises: doc_created_by_module01
 Create Date: 2026-11-29
 
 ``version`` goes up by one with every update of the row; the ORM puts the
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'doc_version01'
-down_revision: str | None = 'doc_cost_variance01'
+down_revision: str | None = 'doc_created_by_module01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

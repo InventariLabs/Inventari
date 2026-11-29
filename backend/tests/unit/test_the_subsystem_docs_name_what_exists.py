@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from ._markdown_anchors import anchors
+
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(
@@ -67,15 +69,6 @@ def _text(relative: str) -> str:
     return path.read_text(encoding='utf-8')
 
 
-def _anchors(markdown: str) -> set[str]:
-    """GitHub's heading slugs: lower case, punctuation dropped, spaces to dashes."""
-    slugs = set()
-    for heading in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', markdown, flags=re.M):
-        plain = re.sub(r'[`*_]', '', heading).strip().lower()
-        slugs.add(re.sub(r'\s', '-', re.sub(r'[^\w\s-]', '', plain)))
-    return slugs
-
-
 @pytest.mark.parametrize('doc', _SUBSYSTEM_DOCS)
 def test_every_repository_path_a_document_names_exists(doc: str) -> None:
     missing = sorted(
@@ -116,7 +109,7 @@ def test_every_relative_link_resolves_and_its_anchor_is_a_heading(doc: str) -> N
         if not resolved.exists():
             broken.append(target)
         elif anchor and resolved.suffix == '.md':
-            if anchor not in _anchors(resolved.read_text(encoding='utf-8')):
+            if anchor not in anchors(resolved.read_text(encoding='utf-8')):
                 broken.append(target)
 
     assert not broken, f'{doc} links to places that are not there: {broken}'

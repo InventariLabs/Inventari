@@ -2356,6 +2356,12 @@
     "stockTake": "Inventaire",
     "recipeProduction": "Production de recette"
   },
+  "partnerTab": {
+    "label": "Documents",
+    "emptyTitle": "Aucun document avec ce partenaire",
+    "emptyDescription": "Les réceptions et livraisons qui nomment ce partenaire apparaissent ici.",
+    "showAll": "Tous les documents"
+  },
   "partnerSettlement": {
     "soldTitle": "Vendu chez ce partenaire",
     "settle": "Régler",

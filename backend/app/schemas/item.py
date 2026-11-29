@@ -321,6 +321,17 @@ class ItemQuantityUpdate(_QuantityAsNamed):
         return quantize_quantity(v)
 
 
+class ItemQuantityAdd(ItemQuantityUpdate):
+    """A step added to a record's quantity, not the figure it ends at.
+
+    The door adds it to the number read under the record's lock, so two
+    hands adding one each to the same record leave it two higher — the
+    counterpart of ``ItemConsumeRequest``, which takes a step off.
+    """
+
+    quantity: Decimal = Field(gt=0)
+
+
 class ItemImportMapping(BaseModel):
     name: str
     brand: str | None = None

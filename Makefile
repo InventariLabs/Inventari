@@ -7,13 +7,15 @@
 DOCKER_COMPOSE := docker compose
 
 # The production stack, by the route the installation runs. A `.env` that names
-# COMPOSE_FILE (the published images: docker-compose.prod.yml plus
-# docker-compose.images.yml) already says which files make the stack, and
-# `-f docker-compose.prod.yml` would override it with the build file alone —
-# these targets would then build the images on the server. Without the line the
-# installation builds from source and the flag names the one file.
-PROD_ON_IMAGES := $(shell grep -qs '^COMPOSE_FILE=' .env && echo yes)
-PROD_COMPOSE := docker compose $(if $(PROD_ON_IMAGES),,-f docker-compose.prod.yml)
+# COMPOSE_FILE already says which files make the stack, and
+# `-f docker-compose.prod.yml` would override it with the build file alone, so
+# the flag is for an installation without the line. Only a list that names
+# docker-compose.images.yml runs the published images; any other (Tailscale
+# beside the build file, say) is built on the server. As in Compose, the last
+# COMPOSE_FILE line wins.
+PROD_NAMES_FILES := $(shell grep -qs '^COMPOSE_FILE=' .env && echo yes)
+PROD_ON_IMAGES := $(shell grep -s '^COMPOSE_FILE=' .env | tail -n 1 | grep -q 'docker-compose\.images\.yml' && echo yes)
+PROD_COMPOSE := docker compose $(if $(PROD_NAMES_FILES),,-f docker-compose.prod.yml)
 
 # One source of truth for the development admin account. `dev-up`, the isolated
 # dev2 stack and the E2E suite all read it, and the password must satisfy the
@@ -836,9 +838,9 @@ db-shell: ## Run interactive PostgreSQL shell
 print-dev-admin: ## Print the development admin credentials (email then password)
 	@echo "$(DEV_ADMIN_EMAIL) $(DEV_ADMIN_PASSWORD)"
 
-create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [ALLOW_WEAK_PASSWORD=--allow-weak-password])
+create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [name="Full Name"] [ALLOW_WEAK_PASSWORD=--allow-weak-password])
 	@echo "$(BLUE)[INFO]$(NC) Creating admin user..."
-	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" --name "$(name)" $(ALLOW_WEAK_PASSWORD)
+	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" $(if $(name),--name "$(name)") $(ALLOW_WEAK_PASSWORD)
 
 # A one-off container of its own, not `exec` into the running backend: the
 # import holds about 1 GB for the whole run, and in the backend's container an

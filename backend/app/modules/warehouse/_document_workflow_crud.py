@@ -88,6 +88,11 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
     the row first, the stock after — so two doors meeting on one document
     serialize here, and each decides on the status the other left behind
     rather than on one that is already gone.
+
+    The row is read into the object again, not only locked: a session that
+    had read the document earlier (the approvals gate reads its state before
+    it releases it) would otherwise get back the instance it holds, with the
+    status from before the lock was granted.
     """
     from .models import Document as DocModel
 
@@ -95,12 +100,25 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
         select(DocModel)
         .where(DocModel.id == doc_id, DocModel.organization_id == org_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     doc = result.scalars().first()
     if not doc:
         raise ServiceRejectionError('document_not_found')
     await db.refresh(doc, attribute_names=['lines'])
     return doc
+
+
+async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
+    """The document as the page shows it, read under its row lock.
+
+    For a door that decides on the status and then writes: an edit or a
+    line's shelf takes the row the way a transition does, so it waits for a
+    confirm or a post in flight and decides on the status that one left.
+    The whole document follows, because the answer is the page's document.
+    """
+    await _get_doc_for_update(db, org_id, doc_id)
+    return await get_or_raise(db, org_id, doc_id)
 
 
 async def _record_stands_elsewhere(
@@ -232,9 +250,19 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     it, because a receipt's hold is on batchless goods.
     """
     await lock_document_stock_async(db, doc)
+    await _reserve_lines_async(db, doc, list(doc.lines))
+
+
+async def _reserve_lines_async(
+    db: AsyncSession, doc: Document, lines: list[DocumentLine]
+) -> None:
+    """Hold what *lines* of *doc* still expect, as confirmation holds a line.
+
+    The caller has locked the document's stock (``lock_document_stock_async``).
+    """
     below = await _shelves_below_the_source(db, doc)
     receipt_hold_left: dict[tuple[UUID, UUID], Decimal] = {}
-    for line in list(doc.lines):
+    for line in lines:
         item = (
             await core_api.items.get_async(db, doc.organization_id, line.item_id)
             if line.item_id
@@ -572,6 +600,7 @@ async def create_document(
     currency: str | None = None,
     stock_already_applied: bool = False,
     post_key: str | None = None,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -589,6 +618,10 @@ async def create_document(
     ``stock_already_applied`` is the same kind of keyword: it marks a document
     that only records a movement another module already made, so confirming and
     completing it leave the shelves alone.
+
+    ``created_by_module`` names the module creating the document through
+    ``warehouse_api``; the document keeps it, and only that module may later
+    change its lines or cancel it through the module API.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -677,6 +710,7 @@ async def create_document(
         currency=currency,
         stock_already_applied=stock_already_applied,
         post_key=post_key,
+        created_by_module=created_by_module,
     )
     for i, line_data in enumerate(data.lines, 1):
         doc.lines.append(
@@ -713,6 +747,7 @@ async def create_document(
             # Who the goods come from, in the word the register prints: an id
             # is not an answer to that question months later.
             'partner_name': partner.name if partner else None,
+            **({'module': created_by_module} if created_by_module else {}),
         },
     )
     await db.flush()
@@ -975,7 +1010,7 @@ async def update_document(
     carries the version read here in its WHERE clause, so a save landing
     between this read and that write is refused by the write itself.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_to_change(db, org_id, doc_id)
     if not if_match_holds(if_match, doc.version):
         last = await core_api.audit_log.list_for_target_async(
             db, org_id, AuditTargetType.DOCUMENT, doc.id, limit=1
@@ -1151,7 +1186,7 @@ async def set_line_target_async(
     """
     from . import document_types as dt
 
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_to_change(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if not dt.is_receipt(doc.type):
         raise ServiceRejectionError('line_target_receipt_only')
@@ -1273,7 +1308,9 @@ async def delete_document(
     doc_id: UUID,
     user_id: UUID | None = None,
 ) -> None:
-    doc = await get_or_raise(db, org_id, doc_id)
+    # Under the row's lock, as a confirm takes it: a delete that read DRAFT
+    # before a confirm committed would remove the confirmed document.
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     # A draft is a plan nobody confirmed: nothing was promised, no number
     # was given out, and throwing it away leaves the register whole. A
     # cancelled document is the opposite — it is an act that happened, with

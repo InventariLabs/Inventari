@@ -1,8 +1,8 @@
 # CLI Reference
 
 Inventari ships with a unified management CLI — `backend/manage.py` — built on
-[Typer](https://typer.tiangolo.com/). It replaces the old scattered scripts
-with a single, documented entry point.
+[Typer](https://typer.tiangolo.com/): one documented entry point for
+administration and development commands.
 
 ```bash
 docker compose exec backend uv run python manage.py --help
@@ -19,7 +19,7 @@ as `DEPLOYMENT.md` writes it. Every command below is given without that prefix.
 |---------|-------------|
 | `manage.py db upgrade [revision]` | Apply core Alembic migrations (default: `head`); upgrading to `head` also applies the per-module migrations, as `upgrade-modules` does; waits for the migration lock the backend's entrypoint holds, so it is safe beside a container's first start |
 | `manage.py db upgrade-modules` | Apply per-module Alembic migrations (`alembic_version_<module>` chains) |
-| `manage.py db doctor` | Check every module's version table against its migration chain (exit 1 on drift) |
+| `manage.py db doctor` | Check every module's version table against its migration chain (exit 1 on drift). It also lists constraints waiting for validation, columns whose type differs from the models (with the migrations still to be applied) and rejected modules; none of these fails the check |
 | `manage.py db stamp-module <module> <revision> [--yes] [--force]` | Record a revision in a module's version table without running its migrations. It asks first (`--yes`/`-y` skips the question) and refuses when the revision's tables are missing (`--force` stamps anyway) |
 | `manage.py db stamp-baseline` | Stamp a database created before v0.11.0 onto the flattened core chain, after checking its schema against the models (see `DEPLOYMENT.md`) |
 | `manage.py db downgrade <revision>` | Roll back to a revision (development, test or staging installs only — see below) |
@@ -53,11 +53,11 @@ The password must be at least 8 characters with an uppercase letter, a lowercase
 | Command | Description |
 |---------|-------------|
 | `manage.py module create <name>` | Scaffold a new in-tree module directory |
-| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned` |
-| `manage.py module upgrade <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--force]` | Upgrade an installed community module to a newer package — files replaced, its migrations run, data left alone |
+| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned`. Refused on an installation that runs the published images, which carry no module trees (see *Community modules* in `DEPLOYMENT.md`) |
+| `manage.py module upgrade <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--force]` | Upgrade an installed community module to a newer package — files replaced, its migrations run, data left alone. Refused on the published images, as `install` is |
 | `manage.py module sign <source> --key <file> --key-id <id>` | Sign a community module package (Ed25519) so installers can verify it |
 | `manage.py module uninstall <name> [--force] [--drop-data]` | Remove a previously installed community module. Its data is kept unless `--drop-data` (which asks you to type `data`, unless `--force`) |
-| `manage.py module new-community <name> [-o DIR] [-l pl -l de]` | Scaffold a standalone community module package for distribution in `DIR` (default: the current directory); English catalogs only unless `-l` asks for more of the core's languages (`pl`, `de`, `fr`, `es`) |
+| `manage.py module new-community <name> [-o DIR] [-l pl -l de]` | Scaffold a standalone community module package for distribution in `DIR` (default: the current directory); English catalogs only unless `-l` asks for more of the core's languages (`pl`, `de`, `fr`, `es`, `pt`) |
 | `manage.py module validate [--module NAME] [--base-path DIR] [--allow-core]` | AST-validate manifests and import safety |
 | `manage.py module smoke <name> [--base-path DIR]` | Run comprehensive smoke test on a single module (manifest, i18n, frontend hookup) |
 | `manage.py module schema` | Print the manifest.json JSON Schema (for IDE config) |
@@ -96,8 +96,8 @@ The password must be at least 8 characters with an uppercase letter, a lowercase
 
 | Command | Description |
 |---------|-------------|
-| `manage.py demo reset [--items N] [--email E] [--password P]` | Rebuild the demo instance from scratch — **destructive**, refused anywhere that is not a demo instance: `INVENTARI_DEMO=true` must be set and the install must not say `production` (see [DEMO.md](DEMO.md)) |
-| `manage.py demo fill-pool [--items N] [--size N]` | Seed visitors' sandboxes until the pool holds enough; run by the demo-reset loop |
+| `manage.py demo reset [--items N] [--email E] [--password P]` | Rebuild the demo instance from scratch — **destructive**, refused anywhere that is not a demo instance: `INVENTARI_DEMO=true` must be set and the install must pass the check `db reset` makes, which for the `demo` commands also accepts `INVENTARI_ENV=demo` (see [DEMO.md](DEMO.md)) |
+| `manage.py demo fill-pool [--items N] [--size N]` | Seed visitors' sandboxes until the pool holds enough; run by the demo-reset loop, behind the same guard as `demo reset` |
 
 ### `qa` — QA Fixtures
 
@@ -123,6 +123,7 @@ Opens an IPython REPL (falls back to the standard Python console) with:
 These `make` targets wrap `manage.py` (the exceptions are marked); `make help` lists every target, including the ones that run tests and linters rather than this CLI:
 
 ```bash
+make dev-up                      # bootstrap; among its steps db upgrade, db seed and user create-admin
 make shell                       # manage.py shell
 make db-upgrade                  # manage.py db upgrade (core, then modules)
 make db-migrate m="description"  # manage.py db migrate "description"
@@ -138,6 +139,7 @@ make module-smoke name=<module>  # manage.py module smoke <module>
 make new-module                  # manage.py module create, then the frontend scaffold and the catalog/API snapshot sync
 make new-community-module        # manage.py module new-community
 make create-admin email=… password=… name=…  # manage.py user create-admin
+make release-db-snapshot         # scripts/release-db-snapshot.sh: demo reset into a scratch database, then a dump of it
 ```
 
 ---

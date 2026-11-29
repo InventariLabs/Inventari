@@ -34,6 +34,12 @@ class OpenFoodFactsService:
         circulation number (GTIN-13 prefixes 02, 04 and 20–29; a GTIN-8
         beginning with 0 or 2), which is not globally unique and so is never
         looked up in a shared catalogue.
+
+        The product's picture is not handed on. Its address names Open Food
+        Facts' image server, so a form or a product page that showed it would
+        have the reader's browser ask that server for the picture of the
+        product just scanned, every time it is shown — a request the privacy
+        page does not allow for. Everything returned comes from the local copy.
         """
         if is_restricted_circulation(barcode):
             # Each company mints these for its own shelves, so the same digits
@@ -56,7 +62,6 @@ class OpenFoodFactsService:
                 return {
                     'name': local_product.name,
                     'brand': local_product.brand,
-                    'image_url': local_product.image_url,
                     'nutriscore': local_product.data.get('nutriscore'),
                     'ingredients': strip_html(local_product.data.get('ingredients')),
                     'energy_kcal': local_product.data.get('energy_kcal'),

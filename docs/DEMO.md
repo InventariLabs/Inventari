@@ -43,10 +43,8 @@ install gets.
 ## Starting one
 
 ```bash
-cp .env.production.example .env
-# edit .env: SECRET_KEY, FERNET_SALT, DB_PASSWORD, DB_APP_PASSWORD, REDIS_PASSWORD,
-#            DOMAIN, ACME_EMAIL, and add DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD
-#            (your own account, not published)
+./scripts/init-env.sh        # writes .env: asks for the domain and an e-mail address, generates the secrets
+# add to .env: DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD (your own account, not published)
 
 COMPOSE_FILE=docker-compose.prod.yml:docker-compose.demo.yml \
   docker compose --profile demo up -d
@@ -70,7 +68,7 @@ seeding.
 | `DEMO_RESET_HOUR` | `3` | Hour (UTC) of the daily rebuild. Pick the quiet part of your audience's day. |
 | `DEMO_ADMIN_EMAIL` | *(required)* | **Your own** account on the demo: an organization admin over the organization the rebuild seeds first. Visitors never need it — they get organizations of their own — so do not publish it. No default: compose refuses to start until you choose one. |
 | `DEMO_ADMIN_PASSWORD` | *(required)* | Its password. No default; keep it to yourself. |
-| `DEMO_ITEMS` | `500` | How many stock rows to seed, into your organization and into each visitor's. |
+| `DEMO_ITEMS` | `500` | How many food stock rows to seed, into your organization and into each visitor's; the equipment records come on top. |
 | `DEMO_SANDBOX_POOL_SIZE` | `3` | Visitors' organizations kept seeded in advance, so a click does not wait for a seed. |
 | `DEMO_SANDBOX_DAILY_CAP` | `100` | Organizations handed out between two rebuilds. Past it, the next visitor is told to come back tomorrow, and no more are seeded. Raise it together with `DEMO_UPLOAD_TOTAL_MB` — see the limits below. |
 | `DEMO_AI_REQUESTS_MONTHLY` | `20` | AI requests each organization may make between two rebuilds — see [AI on the demo](#ai-on-the-demo). |
@@ -92,7 +90,8 @@ stack's Caddy is the front door for both names:
 1. Create a DNS A record for `demo.<domain>` pointing at the server.
 2. In the **production** stack's `.env`, set `DEMO_DOMAIN=demo.<domain>` and
    `docker compose -f docker-compose.prod.yml up -d caddy` (run in the
-   production checkout). Caddy orders a certificate for that name,
+   production checkout; without the `-f` flag where that installation runs the
+   published images, see `DEPLOYMENT.md`). Caddy orders a certificate for that name,
    sends HSTS and forwards the traffic to the demo stack.
 3. Start the demo as above, from its own checkout or directory with its own
    `.env`, where `DOMAIN=demo.<domain>`, adding `docker-compose.demo-shared.yml`
@@ -102,8 +101,8 @@ stack's Caddy is the front door for both names:
    upstream is `DEMO_UPSTREAM=<host>:<port>` in the production `.env`.
 
 `/mailpit/` and the visitor's real address (for the sandbox rate limit) pass
-through the front door unchanged. Further names would be further blocks like
-this one; the demo is the only one wanted today.
+through the front door unchanged. Another site of your own on the same server
+goes into a `*.caddy` file in `caddy-extra/` (`DEPLOYMENT.md`).
 
 ## No email leaves the demo
 
@@ -221,10 +220,10 @@ nothing but that sandbox.
    reason and the key's prefix, and **Warehouse** holds one completed
    adjustment document for the correction.
 
-Walked on a stack running in demo mode on 2026-11-17, with the rate limiter
-at the production default: from **Try the demo** to the agent's answer took
-about two and a half minutes, and the correction was registered as
-`ADJ/2026/001`. The tools, the permission each needs and how a correction is
+On a stack running in demo mode with the rate limiter at the production
+default, the walk from **Try the demo** to the agent's answer takes about two
+and a half minutes, and the correction is registered as an adjustment document.
+The tools, the permission each needs and how a correction is
 posted are in the MCP Server module's
 [README](../backend/app/modules/mcp_server/README.md#tools).
 
@@ -334,7 +333,8 @@ make demo-reset          # or: manage.py demo reset
 In order: empties the Mailpit inbox, drops the schema, empties the uploaded
 files, re-applies the core and per-module migrations, seeds the installation-wide
 data, creates your administrator account, answers the setup wizard (the
-Equipment & Warehouse profile, with production and the kitchen modules switched on), seeds the demo rows,
+Equipment & Warehouse profile, with production, the kitchen modules, Rentals,
+API Keys and MCP Server switched on), seeds the demo rows,
 and dresses them for visitors. It ends at
 the same place whether it found an empty database or yesterday's demo, which is
 what lets a timer call it without knowing which it found.
@@ -448,8 +448,8 @@ unless its owner adds one.
 
 ## Where it refuses to run
 
-`demo reset` is the most destructive command in the CLI and the only one meant
-to run unattended. `db reset` protects itself by asking the operator to type
+`demo reset` is the most destructive command in the CLI and it is meant to run
+unattended. `db reset` protects itself by asking the operator to type
 the database name; a timer at three in the morning cannot be asked anything, so
 this command's protection is a property of the instance instead:
 
@@ -461,7 +461,7 @@ this command's protection is a property of the instance instead:
 The first is the check `db reset`, `db downgrade` and the `qa` commands make,
 with `demo` added: the `demo-reset` service runs on the production compose with
 `DEBUG` off, so `docker-compose.demo.yml` sets `INVENTARI_ENV=demo` on it. Only
-this command accepts that name. The production compose sets no `INVENTARI_ENV`
+the `demo` commands accept that name. The production compose sets no `INVENTARI_ENV`
 at all, which is why the check asks for a positive answer instead of looking for
 the word "production".
 
@@ -478,8 +478,9 @@ still allowed to run, because a guard which refuses everything is an outage
 rather than a safeguard.
 
 The install check is one function, `check_disposable_install` in
-`backend/app/cli/__init__.py`, shared by every destructive command. Its refusal
-prints the three values it read (`DEBUG`, `TESTING`, `INVENTARI_ENV`) and
+`backend/app/cli/__init__.py`, shared by `db reset`, `db downgrade`, the `demo`
+commands and the `qa` commands. Its refusal says what it read (`DEBUG`,
+`TESTING` and `INVENTARI_ENV`, or that the install says it is production) and
 touches nothing. Covered for `db reset`, `db downgrade` and `demo reset` by
 `backend/tests/unit/test_the_destructive_commands_refuse_an_install_that_is_not_disposable.py`,
 and for the `qa` commands by
@@ -511,9 +512,11 @@ The seed is written to be read, not just to be large. It is described in
   partially received purchase order (its received count comes from a completed
   receipt the seed writes, so the first real receipt adds to it instead of
   replacing it), a finished production run, a closed stock
-  take with three discrepancies, three assets checked out to named people, one
+  take with three discrepancies, three laptops checked out to named people, one
   asset in for repair and one with a service history, and a fleet with purchase
   dates and warranties spread so a few have run out and a few are about to.
+  Rentals opens on a lending week: a late loan, a pickup and a return due
+  today, a loan that came back and a unit in service.
   The showcase step adds a purchase order half-way through a two-stage
   approval that the administrator decides, an attestation campaign with a
   confirmed and a disputed answer, a printed label batch, putaway rules,

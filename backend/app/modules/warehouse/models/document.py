@@ -213,6 +213,12 @@ class Document(CoreModelBase):
     #: organization. Empty on every document nothing holds.
     held_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
+    #: The module that created this document through ``warehouse_api``,
+    #: written once when it is created. Only that module may change the
+    #: document's lines or cancel it through the module API
+    #: (``_module_documents``). Empty on a document a person created.
+    created_by_module: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
     #: The key the screen sent with the press that created and posted this
     #: document. A repeat of the same press (a double click, a retry after the
     #: answer was lost) finds the document by it and is answered with it

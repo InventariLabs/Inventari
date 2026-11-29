@@ -2356,6 +2356,12 @@
     "stockTake": "Stock take",
     "recipeProduction": "Recipe production"
   },
+  "partnerTab": {
+    "label": "Documents",
+    "emptyTitle": "No documents with this partner yet",
+    "emptyDescription": "Receipts and deliveries that name this partner appear here.",
+    "showAll": "All documents"
+  },
   "partnerSettlement": {
     "soldTitle": "Sold at this partner",
     "settle": "Settle",

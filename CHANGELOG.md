@@ -69,6 +69,8 @@ says what the release does rather than what changed since them.
   in service, and overdue is read from the window rather than stored. The
   module needs the equipment register and is switched off on its own; it ships
   in the six maintained languages with demo data and a guide page.
+  **Breaking** for a community module named `rentals`: the name is now the
+  shipped module's, so rename yours before you update.
 - Moving in from another tool: the product import suggests the columns of the
   exports of Odoo (products and stock), Sortly, inFlow, Zoho, Katana, BoxHero
   and Homebox, and maps the SKU, the description, the stock alert and a
@@ -125,9 +127,9 @@ says what the release does rather than what changed since them.
 - A warehouse that receives in one step now asks the home-location question
   too. When a receipt is posted, one sheet lists each product whose line was
   put on a location other than the suggested one and offers to make it the
-  product's home, with the same refusals and *Don't ask about this product
-  again* as a put-away. The *Each product has its own location* setting shows
-  for every warehouse, so one that keeps no fixed places can turn the question
+  product's home, with the same refusals and *Don't ask about … again* as a
+  put-away. The *Each product has its own location in …* setting shows for
+  every warehouse, so one that keeps no fixed places can turn the question
   off.
 - A Grocy household moves in from Grocy's own database file. Grocy writes no
   export, so **Import from Grocy** in the products' import dialog takes
@@ -150,17 +152,54 @@ says what the release does rather than what changed since them.
   `useReturnTarget`, which reads where a screen entered from another module
   sends its back arrow (`state={{ backTo }}` on the link), and `listedFields`,
   which tells a category's fields apart from the flags stored beside them.
+- Module authors: more of the shared parts are exported. The backend module
+  SDK gains `register_move_contributor` with `MoveContributor`, `MoveMatches`,
+  `GrocyFile` and `GrocyShoppingListEntry`, `refused_rows_file` with
+  `RefusedRowsFile`, `UnitPrice` with `PRICE_MAX`, `format_date_for`,
+  `get_error_message` and `get_context_tags_of`. The frontend SDK
+  (`@/module-sdk`) gains a side sheet (`Sheet` and its parts), `DateInput`,
+  `ScrollRow`, `placeListPanel`, `buttonVariants`, `ImportFoundedList`,
+  `RefusedRows`, `RecordNotFound`, `QueryError`, `isNotFoundError`,
+  `LoadingSpinner`, `useBackToScreen`, `useOrganizationTimezone`,
+  `categoryLabel` and the date, organization-clock and quantity formatters.
 - Module authors: the backend module SDK exports `SheetColumns`, which reads
   a cell's number or date by what its whole column says — the decimal mark,
   the thousands grouping, a day-first order, and for a price (`money=True`) a
   currency code — so a module's own import door reads a sheet the way every
   other door does.
+- Module authors: a module can own the warehouse documents it creates.
+  `warehouse_api.create_and_confirm_document_async(..., module=...)` records
+  the module on the document, and only that module can then change the lines
+  of the confirmed document (`change_document_lines_async`: lowering a line
+  releases what it held, raising it holds more or is refused naming the
+  record, lines can be removed and added) or cancel it
+  (`cancel_document_async`). A document being picked or packed, a picked
+  line, and a document a person or another module created are refused with a
+  sentence the module can show and a `reason` it can branch on, and a refusal
+  changes nothing. Each change and cancellation is in the document's journal
+  with the module and the user. With `register_line_remainder_owner` a module
+  keeps the unshipped rest of its lines on its own order when a document
+  completes short, instead of a backorder; purchase orders use it for the
+  lines that name an order line, with no change in what they do.
 - An instance can publish `/.well-known/security.txt` (RFC 9116). The image
   ships none, because the address belongs to whoever runs the instance: put a
   file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
   leaves the operator's file alone.
+- The frontend module SDK hands a module `useLocalStorage`, the state form of
+  `readJson` / `writeJson`: a value a screen renders and remembers in the
+  browser between visits.
+- An equipment protocol copy that no longer matches its built-in layout can be
+  reset to it from the Templates screen, as a warehouse document template
+  already could.
+- A purchase order template copy that no longer matches its built-in layout is
+  marked as changed or outdated on the Templates screen, and can be reset to
+  the built-in or have the current built-in copied alongside it — also when
+  the copy was made in another language than the one the screen is read in,
+  on the equipment Templates screen too.
+- The frontend module SDK hands a module `useQueuedSearchParams`, which edits
+  the address without undoing a write the screen has not rendered yet.
 - A location can stand at a partner: a café selling your jars, a gallery, a
   client's site. **At a partner** in the location's settings names them, and
   the link reaches every location inside it. The goods there stay in your stock
@@ -183,6 +222,20 @@ says what the release does rather than what changed since them.
   `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
   slot `partner_goods_extra`.
 
+- A partner has a page of its own, `/partners/<id>`, opened from the quick
+  look in the partners list. Its header names the partner with **Edit** and the
+  actions modules add; its first tab, **Details**, holds the partner's fields,
+  and each enabled module that keeps the partner's records adds a tab after it:
+  **Purchases** lists the purchase orders placed with the partner and
+  **Documents** its warehouse documents, each tab with the count the partners
+  list shows, the latest ten and the way to the whole filtered list. The quick
+  look's links to the documents
+  and the purchase orders now lead to those tabs, with the same counts, and a
+  tab's address opens it directly. For a module author, two slots fill the page:
+  `partner_tab`, whose contribution names its tab with the new `tab` field of
+  `SlotContribution` (a key, a label, an icon, a count read from the partner,
+  and the read the tab needs), and `partner_header_actions`. `GET
+  /partners/{id}` answers with the counts the list carries.
 ### Changed
 
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
@@ -191,9 +244,66 @@ says what the release does rather than what changed since them.
   `"en.my_module"` throws), and `Trans` always decodes HTML entities, in the
   translation as in the values, which still render as text. An empty
   translation still renders as nothing.
+- **Breaking** for a module's frontend: a module's translation overrides take
+  effect only in the namespace named after the module. A key of another
+  namespace (a key with no prefix belongs to `common`) is ignored unless the
+  module lists it in the new optional `adoptedI18nKeys` field, so a module
+  that renames core wording lists each such key there (MODULES_GUIDE.md). The
+  development console names an ignored key and a key two modules both
+  override.
 - In French, Spanish, Portuguese and Polish, a sentence whose catalog lacks
   the plural form a count calls for — an exact million, in most — reads in
   that language instead of in English.
+- **Breaking** for API clients of `POST /items/import`: a sheet whose mapping
+  names no quantity column adds products without stock instead of one record of
+  each; send `count_as_one=true` to keep a record per row. A "/" in a location
+  cell now reads as a path unless `location_slash=name` is sent.
+- The purchase order template editor's placeholder list says *Supplier name*,
+  *Supplier tax ID* and *Supplier address*, as the rest of the screens do.
+- A reorder alert no longer proposes again what is already on its way. What
+  open purchase orders still expect of a bought product, drafts included, and
+  what unfinished production runs will still make of a made one now cover the
+  shortage after reserve: *Create draft POs* orders only the rest, so pressing
+  it twice no longer writes two orders, and the To do production task asks
+  only for what nobody planned. The alert says how much is already ordered or
+  planned (`on_its_way_quantity` in the API; `remaining_to_buy` nets it), and
+  a rule covered by orders is skipped as `already_on_order`.
+- Purchase patterns count what each purchase brought in. Opening a unit, using
+  some of it or moving part of it to another shelf no longer lowers *Total
+  spent* and the average price, and a purchase used up to nothing still
+  counts. A record whose journal names no quantity at its birth is read at
+  what it holds. The *Seasonal products* card shows the five most seasonal
+  products, ranked, instead of the first five the database returned.
+- A back-dated stock aging report leaves out the receipts made after its date,
+  as it already left out the issues.
+- The archived products stop counting at 10,000, as the product list and the
+  journals do, and say "of more than" past it.
+- The freight, duty and insurance of a receipt, and the unit costs they lead
+  to, are shown in the receipt's currency rather than the organization's.
+- Changing a purchase order's currency clears a line price that was proposed
+  from the product's last cost; a price typed on the line stays.
+- *Order what is missing* names the product's stock unit on the order line
+  when the supplier's price names no unit of its own: 5 kg of oats is ordered
+  and received as kilograms, not as "units".
+- The application answers `/robots.txt` with a file that disallows every
+  crawler, instead of its own HTML page, so a search engine is told to stay
+  away from an instance and the sign-in behind it.
+- A spreadsheet export of more than 5,000 product or equipment records is
+  prepared in the background instead of inside one request. The notice says
+  how far it has got and the file downloads by itself when it is ready, so a
+  phone or a proxy that gives up on a long request no longer loses it, and the
+  rest of the application answers at its usual speed meanwhile; while the
+  sheet of every record of 100,000 products was written inside a request
+  (about two minutes), the product list answered ten times slower. A shorter
+  export downloads at once, as before. The prepared file is kept for a day.
+  **Breaking** for scripts that call the API: past that size
+  `GET /items/export/xlsx` answers `202` with a job instead of the file;
+  read the job at `GET /items/export/jobs/{id}` until its `status` is
+  `done`, then fetch the workbook from `GET /items/export/jobs/{id}/file`.
+  A job that ends `failed` says why in `error`.
+- A recipe card remembers the shopping list picked last in its *Add to list*
+  picker and starts the next recipe on it, in the same browser; it falls back
+  to the newest open list once that one is completed or archived.
 - For a module: `core_api.valuation.add_value_to_layer_async` takes a
   negative amount, a cost found lower than the receipt was booked at. The
   units still on the layer give up their share, never more than they carry,
@@ -201,6 +311,40 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Two hands on one document at once no longer leave it in a state neither of
+  them chose. Editing or deleting a draft, pasting or importing lines into
+  it, and naming the shelf of a receipt line wait for a confirmation or a
+  posting in flight and are refused when the document has moved on, instead
+  of changing a confirmed document or deleting it. Starting a pick or a
+  receipt waits for a cancel in flight and opens no session on a cancelled
+  document, nor lifts a hold over one. Confirming, undoing or skipping a
+  line of a session, taking a skipped line back and cancelling the session
+  leave a document completed or cancelled in the meantime as it was. An approval
+  given or withdrawn on a document cancelled in the meantime leaves it
+  cancelled, and a refusal does not send it back to draft.
+- A stock take of a place holding more than 5 000 records counts every one
+  of them, and a count a schedule generates holds every record of its place
+  instead of the first hundred. Finalizing a count reads the shelf again
+  once it has locked it, so a delivery or a pick made in the moment before
+  the posting sends its rows back to be counted again instead of being
+  written over.
+- Two records created at the same moment with one serial number, or with one
+  barcode of their own, end with one record and a refusal that names the
+  code ("Serial number already exists", "Barcode already in use") instead of
+  an internal error.
+- "Add 1 unit" pressed for one record on two devices at once adds two. The
+  item list, the record's actions and the scan page send the unit to
+  `PATCH /api/v1/items/{id}/add`, which adds it to the number the server
+  holds, as "Remove 1 unit" does with its own.
+- `make deploy` rebuilds an installation that builds from source and names its
+  files in `COMPOSE_FILE`, as the Tailscale route does; it pulls only when the
+  list includes `docker-compose.images.yml`. Such an installation was
+  recreated on its old images.
+- The daily log export reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from
+  `.env` by itself. **Administrators:** change root's crontab line to
+  `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
+  sourced `.env`, which runs the second word of an unquoted value such as
+  `OPERATOR_NAME=Jane Doe` as a command, as root.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
@@ -264,8 +408,6 @@ says what the release does rather than what changed since them.
   replaced by the one from the approved request, a partner's name is saved
   without surrounding spaces, and the sign-in page waits to know whether it is
   a demo before showing the account form.
-- The frontend module SDK hands a module `useQueuedSearchParams`, which edits
-  the address without undoing a write the screen has not rendered yet.
 - A partner's detail sheet shows notes with their line breaks, so the contact
   people a partner import writes there are a line each.
 - A code scanned while the one before it is still being looked up is no longer
@@ -327,9 +469,6 @@ says what the release does rather than what changed since them.
   with a quantity column per location, **Leave alone** adds the quantities for
   the locations where the product has no record, and **Overwrite** writes no
   stock.
-
-### Fixed
-
 - A document or opening-stock row refused while its product was being founded
   leaves no line on the draft and is not counted as imported.
 - The equipment import reads Shelf's `Asset ID` as the asset tag and
@@ -348,33 +487,39 @@ says what the release does rather than what changed since them.
   organization has not got is created, under a switch of its own for each, as
   in the product import, and the result lists what was created; with the
   switch off the row is refused by that name — a category is no longer dropped
-  in silence. Creating them takes the `locations:write` and `categories:write`
-  permissions: an account or an API key without them sends
-  `create_missing_locations=false` and `create_missing_categories=false`, or
-  is refused. The status words of both tools are read, a warranty given in
+  in silence. The status words of both tools are read, a warranty given in
   months ends that long after the purchase date, and the "Cost", "Purchase
   Cost", "Value", "Purchased", "Warranty Expires" and "Warranty ends" columns
-  are recognised.
-- A product's unit weight or volume that is negative, or 100,000,000 and up,
-  is refused with a validation error wherever a request writes it: creating a
+  are recognised. **Breaking** for API clients of the equipment import: both
+  switches are on unless sent as `false`, and creating takes the
+  `locations:write` and `categories:write` permissions. An account or an API
+  key without one of them, whose mapping names that column, sends
+  `create_missing_locations=false` or `create_missing_categories=false` for
+  it, or the import is refused.
+- A product's unit weight or volume that is negative, or above 99,999,999, is
+  refused with a validation error wherever a request writes it: creating a
   product, creating or editing a stock record, and the quick add after a scan.
   An oversized value no longer ends in a server error. The product forms say
-  which field a refused value belongs to, and the weight field states the range
-  it accepts and refuses a value outside it before anything is sent.
+  which field a refused value belongs to, and the weight field states the
+  range it accepts and refuses a value outside it before anything is sent.
+  **Breaking** for API clients that send such a value: send one from 0 to
+  99,999,999, or none.
 - A purchase price that is negative, or 100,000,000 and up, is refused with a
   validation error when a product is created, edited, scanned in or added as
   equipment, and when it grows past that ceiling on being restated into the
   product's unit. An oversized value no longer ends in a server error, and the
-  equipment import names the cell. While a product holds stock, its edit form
+  equipment import names the cell. **Breaking** for API clients that send such
+  a price: send one from 0 to below 100,000,000, or none. While a product holds stock, its edit form
   keeps the unit fixed and says why, and the refusal of a unit change writes
   the quantity with the reader's decimal mark and unit names.
 - A line of a stock document or a purchase order takes a unit price from 0 to
-  99,999,999.99 — typed, imported, or ordered by another module, which must
-  pass a price in that range. A price outside it is refused when the line is
-  written: an oversized one no longer ends in a server error when the receipt
-  is completed, and a negative one no longer opens a stock record priced below
-  zero. A quantity that grows past what a record keeps on being restated into
-  the product's unit is refused with that limit named, not with a server error.
+  99,999,999.99, typed or imported. **Breaking** for modules and API clients
+  that write such lines: pass a price in that range, or none. A price outside
+  it is refused when the line is written: an oversized one no longer ends in a
+  server error when the receipt is completed, and a negative one no longer
+  opens a stock record priced below zero. A quantity that grows past what a
+  record keeps on being restated into the product's unit is refused with that
+  limit named, not with a server error.
 - Taking back a recipe pick, or cancelling a cooking session, no longer loses
   what was used from the same record at the same moment, and picking an
   ingredient no longer fails when that record, or a document of the same
@@ -428,14 +573,14 @@ says what the release does rather than what changed since them.
   shows the module start once, and the posted result's *Back to start* no
   longer leaves the finished form behind it. A product opened from the list
   adds a history entry, so Back closes its dialog and leaves the list as it
-  was; the scan sheet's total follows the decimal comma. In the product
-  picker the focus stays on the field after a pick, Tab reaches *Add as
-  new*, and a list that opens upward no longer covers its own input. The
-  row menu of a warehouse document keeps and returns the focus around the
-  sheet it opens, as does any sheet whose field takes the focus as it opens.
-  Community homepage links and *Free label* meet the phone touch-target
-  size, and the tab keeps naming the not-found sentence after a language
-  switch.
+  was; the scan sheet's total follows the decimal comma. In the product picker
+  the focus stays on the field after a pick, Tab reaches the button that adds
+  the typed name as a new product, and a list that opens upward no longer
+  covers its own input. The row menu of a warehouse document keeps and returns
+  the focus around the sheet it opens, as does any sheet whose field takes the
+  focus as it opens. Community homepage links and *Free label* meet the phone
+  touch-target size, and the tab keeps naming the not-found sentence after a
+  language switch.
 - A refused export of the products, from the list, the equipment screen or
   *Settings*, says why: the message shows the server's sentence instead of the
   generic "export failed" one.
@@ -457,10 +602,6 @@ says what the release does rather than what changed since them.
   instead of being saved or answered with a server error, an opened amount
   sent without its unit reads in the record's own unit, and the recipe price
   placeholder follows the reader's decimal mark.
-- The product list's filter chips stay where they are while the page loads, so
-  a tap on *Running low* is not lost when the date filters arrive. *Only
-  expiring soon* and *Expired* now stand at the end of the row instead of in
-  front of *Running low*.
 - The products' import dialog no longer offers a Grocy CSV preset: Grocy has
   no CSV export, so the preset mapped columns of a file nobody could produce.
 - Back returns a list to where it stood when you tapped away from it, also
@@ -490,23 +631,25 @@ says what the release does rather than what changed since them.
   upload over the server's size limit is answered in the interface language,
   with the limit, in the same envelope as every other refusal (code
   `REQUEST_BODY_TOO_LARGE`), instead of a bare English "Request body too
-  large". An asset's attachment refused for its type, size or content says
-  so in the reader's language and names the kinds of file an asset takes or
-  its own 20 MB limit, never a MIME type, and answers with the status and code
-  a product's attachment does (415 `FILE_TYPE_NOT_ALLOWED`, 413
+  large". An asset's attachment refused for its type, size or content says so
+  in the reader's language and names the kinds of file an asset takes or its
+  own 20 MB limit, never a MIME type, and answers with the status and code a
+  product's attachment does (415 `FILE_TYPE_NOT_ALLOWED`, 413
   `FILE_TOO_LARGE`, 400 `FILE_SIGNATURE_MISMATCH`) instead of 400
-  `VALIDATION_ERROR`. A stock adjustment that would go below zero names the
-  product, not its record id; building a production recipe from a culinary
-  one names the ingredient whose unit its stock cannot be read in; a stock
-  value statement whose chosen first day is on or before the ledger's first
-  day names the day a statement can start on. An ingredient or exclusion name
-  written only in characters with no Latin spelling is asked for one instead
-  of being called invisible. Tagging selected recipes says that one Apply adds
-  up to 20 tags and refuses more before sending, in the reader's language.
-  German approval refusals say *Genehmigung*, as the screens do; template
-  refusals call the warehouse module by its launcher name in every language;
-  and the import's refusal for missing permissions agrees with how many it
-  names to the end of the sentence.
+  `VALIDATION_ERROR`. **Breaking** for API clients that read the refusal of an
+  asset attachment: handle those three statuses and codes. A stock adjustment
+  that would go below zero names the product, not its record id; building a
+  production recipe from a culinary one names the ingredient whose unit its
+  stock cannot be read in; a stock value statement whose chosen first day is
+  on or before the ledger's first day names the day a statement can start on.
+  An ingredient or exclusion name written only in characters with no Latin
+  spelling is asked for one instead of being called invisible. Tagging
+  selected recipes says that one Apply adds up to 20 tags and refuses more
+  before sending, in the reader's language. German approval refusals say
+  *Genehmigung*, as the screens do; template refusals call the warehouse
+  module by its launcher name in every language; and the import's refusal for
+  missing permissions agrees with how many it names to the end of the
+  sentence.
 - The MCP endpoint answers arguments that break a tool's input schema with
   `ARGUMENT_REQUIRED` or `ARGUMENT_INVALID`, naming the argument, its type and
   its description, instead of the server library's validation text; every
@@ -563,10 +706,6 @@ says what the release does rather than what changed since them.
 - An enabled module whose code fails to load after an update no longer answers
   every one of its addresses with "Page not found": the application says that
   part of it did not load and offers a reload.
-- A module's translation overrides take effect only in the namespace named
-  after the module; a key of another namespace needs the module to list it in
-  the new optional `adoptedI18nKeys` field (MODULES_GUIDE.md), and the
-  development console names an ignored key and a key two modules both override.
 - A failed webhook delivery explains itself in the reader's language — an
   unreadable signing secret, a timeout, a refused or broken connection, an
   address the server will not call (it names the host, the address it resolved
@@ -595,7 +734,9 @@ says what the release does rather than what changed since them.
 - Permissions now hold across the screens and doors that only half reached
   them. A completed shopping list refuses ticks, line edits and deletions from
   a stale tab, and a finished batch trace and its spreadsheet ask for the
-  partner read that the supplier and customer names on them need; the sheet's
+  partner read that the supplier and customer names on them need
+  (**Breaking** for an account or an API key that traces a batch without
+  `partners:read`: give it that permission); the sheet's
   Source column says "Production" rather than the ledger's `maker_production`.
   A print job is listed and resent to a module reader only when its labels are
   assigned to that module's records, an equipment address opened on an
@@ -669,19 +810,22 @@ says what the release does rather than what changed since them.
   reference and without the receipt's supplier box and driver signature. A
   print whose stored layout does not render now words the issuer's address in
   the language of the layout that prints instead.
-- Production costs read the same everywhere. `maker_api.compute_total_cost_async`
-  answers the whole batch cost, as `compute_unit_cost_async` already answers
-  the whole cost per unit, so a module that multiplies one by the quantity gets
-  the other; a formula's estimated cost includes its fixed cost lines as well
-  as the ingredients and the labour. The production preview heads the fixed
-  costs and labour under their own heading, so they no longer read as two more
-  ingredients. A run that cost more or less than its estimate says which way
-  in words, the hourly rate in production settings names its currency and "per
-  hour", and the card of a cancelled run no longer explains a total it does not
-  have. Run cards and rows show the day a draft is planned for and the day a
-  run in progress was started, not the day it was created.
-  *Cook a batch for stock*, opened again after an abandoned attempt, no longer
-  draws the discarded production recipe while its lookup is still answering.
+- Production costs read the same everywhere. **Breaking** for modules:
+  `maker_api.compute_total_cost_async` answers the whole batch cost —
+  ingredients, fixed costs and labour — where it answered the ingredients
+  alone, so that it matches `compute_unit_cost_async` times the quantity; a
+  module that wants the ingredients alone reads `ingredients_cost` from
+  `maker_api.get_breakdown_async`. A formula's estimated cost includes its
+  fixed cost lines as well as the ingredients and the labour. The production
+  preview heads the fixed costs and labour under their own heading, so they no
+  longer read as two more ingredients. A run that cost more or less than its
+  estimate says which way in words, the hourly rate in production settings
+  names its currency and "per hour", and the card of a cancelled run no longer
+  explains a total it does not have. Run cards and rows show the day a draft
+  is planned for and the day a run in progress was started, not the day it was
+  created. *Cook a batch for stock*, opened again after an abandoned attempt,
+  no longer draws the discarded production recipe while its lookup is still
+  answering.
 - An instance hosting organizations of very different sizes — a demo beside a
   warehouse of a hundred thousand products, or several companies on one
   server — no longer reads the lists of its largest organization in 9 to 40
@@ -730,76 +874,25 @@ says what the release does rather than what changed since them.
 - A page title with a long word and no space in it — a recipe or product
   name of up to 200 characters — wraps instead of running off the screen
   over the page's buttons, and so does the line under it.
-
-### Added
-
-- The frontend module SDK hands a module `useLocalStorage`, the state form of
-  `readJson` / `writeJson`: a value a screen renders and remembers in the
-  browser between visits.
-- An equipment protocol copy that no longer matches its built-in layout can be
-  reset to it from the Templates screen, as a warehouse document template
-  already could.
-- A purchase order template copy that no longer matches its built-in layout is
-  marked as changed or outdated on the Templates screen, and can be reset to
-  the built-in or have the current built-in copied alongside it — also when
-  the copy was made in another language than the one the screen is read in,
-  on the equipment Templates screen too.
-
-### Changed
-
-- **Breaking** for API clients of `POST /items/import`: a sheet whose mapping
-  names no quantity column adds products without stock instead of one record of
-  each; send `count_as_one=true` to keep a record per row. A "/" in a location
-  cell now reads as a path unless `location_slash=name` is sent.
-- The purchase order template editor's placeholder list says *Supplier name*,
-  *Supplier tax ID* and *Supplier address*, as the rest of the screens do.
-- The Equipment & Warehouse profile is teal instead of blue: the application's
-  own colour, so the demo, the README and a new installation look alike. An
-  organization on that profile sees its buttons, links and tabs in teal after
-  the upgrade; Food & Home stays emerald and Custom amber.
-- A reorder alert no longer proposes again what is already on its way. What
-  open purchase orders still expect of a bought product, drafts included, and
-  what unfinished production runs will still make of a made one now cover the
-  shortage after reserve: *Create draft POs* orders only the rest, so pressing
-  it twice no longer writes two orders, and the To do production task asks
-  only for what nobody planned. The alert says how much is already ordered or
-  planned (`on_its_way_quantity` in the API; `remaining_to_buy` nets it), and
-  a rule covered by orders is skipped as `already_on_order`.
-- Purchase patterns count what each purchase brought in. Opening a unit,
-  using some of it or moving part of it to another shelf no longer lowers
-  *Total spent* and the average price, and a purchase used up to nothing
-  still counts. A record whose journal names no quantity at its birth is read
-  at what it holds. The *Seasonal patterns* card shows the five most seasonal
-  products, ranked, instead of the first five the database returned.
-- A back-dated stock aging report leaves out the receipts made after its date,
-  as it already left out the issues.
-- The archived products stop counting at 10,000, as the product list and the
-  journals do, and say "of more than" past it.
-- The freight, duty and insurance of a receipt, and the unit costs they lead
-  to, are shown in the receipt's currency rather than the organization's.
-- Changing a purchase order's currency clears a line price that was proposed
-  from the product's last cost; a price typed on the line stays.
-- *Order what is missing* names the product's stock unit on the order line
-  when the supplier's price names no unit of its own: 5 kg of oats is ordered
-  and received as kilograms, not as "units".
-- The application answers `/robots.txt` with a file that disallows every
-  crawler, instead of its own HTML page, so a search engine is told to stay
-  away from an instance and the sign-in behind it.
-- An export of more than 5,000 records to a spreadsheet is prepared in the
-  background instead of inside one request. The notice says how far it has
-  got and the file downloads by itself when it is ready, so a phone or a
-  proxy that gives up on a long request no longer loses it, and the rest of
-  the application answers at its usual speed meanwhile; while the sheet of
-  every record of 100,000 products was written inside a request (about two
-  minutes), the product list answered ten times slower. A shorter export
-  downloads at once, as before. The prepared file is kept for a day.
-  **Breaking** for scripts that call the API: past that size
-  `GET /items/export/xlsx` answers `202` with a job instead of the file;
-  read the job at `GET /items/export/jobs/{id}` until its `status` is
-  `done`, then fetch the workbook from `GET /items/export/jobs/{id}/file`.
-- A recipe card remembers the shopping list picked last in its *Add to list*
-  picker and starts the next recipe on it, in the same browser; it falls back
-  to the newest open list once that one is completed or archived.
+- The meal planner, the shopping list preview and the daily nutrition card
+  write weekday and month names in Portuguese on the Portuguese interface,
+  where they were in English.
+- A recipe falls back to the generic nutrition values in German, French,
+  Spanish and Portuguese, as it did in English and Polish: the values were
+  shipped, but only those two languages were loaded. An installation loads
+  the rest at its next start.
+- The address the AI settings fill in for a local model (Ollama, LM Studio,
+  vLLM) resolves on a production install on Linux, as it did on the
+  development stack. Allowing private network targets
+  (`LLM_ALLOW_PRIVATE_NETWORKS`) is still the operator's step.
+- `make create-admin` without `name=` names the account "Administrator", as
+  the command does, instead of leaving the name empty.
+- A product filled in from the Open Food Facts database, by a scan or by its
+  barcode, starts without a picture. The picture it took was an address on
+  Open Food Facts' own server, so the browser of everyone who opened the
+  product asked that server for it, which the privacy page does not allow
+  for. Add your own photo in the form; a product saved before keeps its
+  address until a photo replaces it.
 
 ## v0.13.0 - 2026-11-23
 
