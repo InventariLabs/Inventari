@@ -346,7 +346,9 @@ rather than a narrowed table.
 - **Stock** — a tree of locations of any depth, records with expiry and freeze
   dates, batches with a state (active, quarantined, recalled…), stock takes, a
   journal of every movement, stock as it stood on a past date and a statement
-  of what it was worth over a period, and QR labels for products and locations.
+  of what it was worth over a period, goods left at a partner that stay yours
+  and, with the warehouse, are settled by what sold, and QR labels for products
+  and locations.
 - **Moving in** — products, stock, locations and partners imported from a
   spreadsheet, with columns suggested for the exports of Odoo, Sortly, inFlow,
   Zoho, Katana, BoxHero and Homebox, and a Grocy household moved from Grocy's
