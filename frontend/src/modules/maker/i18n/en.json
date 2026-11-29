@@ -180,7 +180,7 @@
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
       "actualQtyLabel": "Actual quantity produced (optional)",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Below, each ingredient starts at what the run takes; change it to what really went in."
+      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients used are entered below."
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -903,7 +903,7 @@
     }
   },
   "overproduction": {
-    "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients used below, they stay as planned, so the cost per unit will come out much lower than a real batch.",
+    "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",
     "confirm": "Yes, this run made that much"
   },
   "fromIngredients": {
@@ -960,10 +960,10 @@
   },
   "used": {
     "heading": "Ingredients used",
-    "hint": "Each ingredient starts at what the run takes. Change it to what really went in: that is what leaves stock and what the run costs.",
-    "hintFinish": "Each ingredient starts at what the run took when it started. Change it to what really went in: more is taken from stock now, less goes back.",
-    "blocked": "This BOM takes its ingredients as written, so the quantities cannot be changed here. Its rule for different quantities is on the BOM’s Composition tab.",
-    "difference": "{{change}} against what the run takes",
+    "hint": "Each starts at what the run takes. Change it to what really went in: that leaves stock.",
+    "hintFinish": "Each starts at what the start took. More is taken from stock now, less goes back.",
+    "blocked": "This BOM takes its ingredients as written. Its rule is on its Composition tab.",
+    "difference": "{{change}} against the run",
     "warning": "These ingredients differ from what the run takes:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
     "confirm": "Close the run with these quantities",
@@ -973,14 +973,14 @@
     "label": "Different quantities when a run closes",
     "allow": "Allowed",
     "warn": "Allowed after a warning",
-    "block": "Refused — always the BOM’s quantities",
-    "hint": "What happens when a run of this BOM is closed with other ingredient quantities than the BOM’s: taken as entered, taken once the differences are confirmed, or refused.",
-    "saved": "Rule for different quantities saved",
-    "saveFailed": "The rule could not be saved"
+    "block": "Refused",
+    "hint": "For a run closed with other ingredient quantities than the BOM’s.",
+    "saved": "Rule saved",
+    "saveFailed": "Rule not saved"
   },
   "notes": {
     "add": "Add a note",
     "edit": "Edit notes",
-    "hint": "Notes can be written while the run is in progress and after it closes. Each change is recorded in the audit log and moves no stock."
+    "hint": "Writable while the run is in progress and after it closes; each change is in the audit log."
   }
 }

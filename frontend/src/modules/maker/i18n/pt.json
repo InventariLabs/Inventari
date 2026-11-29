@@ -180,7 +180,7 @@
       "description": "Isso consome os ingredientes listados e gera o produto final. Enquanto nada do que foi produzido tiver sido usado, \"Desfazer produção\" reverte tudo.",
       "actualQtyLabel": "Quantidade realmente produzida (opcional)",
       "madeOnLabel": "Dia de fabricação",
-      "actualQtyHint": "Deixe em branco para usar a quantidade planejada. Informe menos em caso de perda, mais em caso de superprodução. Abaixo, cada ingrediente começa no que a produção consome; troque pelo que realmente foi usado."
+      "actualQtyHint": "Deixe em branco para usar a quantidade planejada. Informe menos em caso de perda, mais em caso de superprodução. Os ingredientes usados são informados abaixo."
     },
     "cancelConfirm": {
       "title": "Cancelar a produção?",
@@ -606,7 +606,7 @@
     }
   },
   "overproduction": {
-    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Se você não mudar abaixo os ingredientes usados, eles ficam como no plano, por isso o custo por unidade sairá muito mais baixo do que o de um lote real.",
+    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Se você não mudar abaixo os ingredientes, o custo por unidade sairá muito mais baixo do que o de um lote real.",
     "confirm": "Sim, a produção rendeu essa quantidade"
   },
   "batches": {
@@ -960,10 +960,10 @@
   },
   "used": {
     "heading": "Ingredientes usados",
-    "hint": "Cada ingrediente começa no que a produção consome. Troque pelo que realmente foi usado: é isso que sai do estoque e o que a produção custa.",
-    "hintFinish": "Cada ingrediente começa no que a produção pegou ao começar. Troque pelo que realmente foi usado: o que faltar sai do estoque agora, o que sobrar volta.",
-    "blocked": "Esta lista de materiais consome os ingredientes como estão escritos, por isso as quantidades não podem ser mudadas aqui. A regra dela para outras quantidades está na aba Composição da lista de materiais.",
-    "difference": "{{change}} em relação ao que a produção consome",
+    "hint": "Cada um começa no que a produção consome. Troque pelo que realmente foi usado: é isso que sai do estoque.",
+    "hintFinish": "Cada um começa no que o início pegou. O que faltar sai do estoque agora, o que sobrar volta.",
+    "blocked": "Esta lista de materiais consome os ingredientes como estão escritos. A regra dela está na aba Composição.",
+    "difference": "{{change}} em relação à produção",
     "warning": "Estes ingredientes diferem do que a produção consome:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
     "confirm": "Fechar a produção com estas quantidades",
@@ -973,14 +973,14 @@
     "label": "Outras quantidades ao fechar uma produção",
     "allow": "Permitidas",
     "warn": "Permitidas após um aviso",
-    "block": "Recusadas — sempre as quantidades da lista de materiais",
-    "hint": "O que acontece quando uma produção desta lista de materiais é fechada com outras quantidades de ingredientes que as da lista: aceitas como informadas, aceitas depois de confirmadas as diferenças, ou recusadas.",
-    "saved": "Regra para outras quantidades salva",
-    "saveFailed": "Não foi possível salvar a regra"
+    "block": "Recusadas",
+    "hint": "Para uma produção fechada com outras quantidades de ingredientes que as da lista de materiais.",
+    "saved": "Regra salva",
+    "saveFailed": "Regra não salva"
   },
   "notes": {
     "add": "Adicionar uma nota",
     "edit": "Editar notas",
-    "hint": "As notas podem ser escritas enquanto a produção está em andamento e depois de fechada. Cada mudança fica no registro de auditoria e não move estoque."
+    "hint": "Editáveis durante a produção e depois de fechada; cada mudança fica no registro de auditoria."
   }
 }

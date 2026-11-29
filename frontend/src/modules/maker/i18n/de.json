@@ -180,7 +180,7 @@
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
       "actualQtyLabel": "Tatsächliche Produktionsmenge (optional)",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Unten steht jede Zutat zunächst auf dem, was der Lauf verbraucht; ändere sie auf das, was wirklich hineinging."
+      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Verbrauchte Zutaten trägst du unten ein."
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -903,7 +903,7 @@
     }
   },
   "overproduction": {
-    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn du die verbrauchten Zutaten unten nicht änderst, bleiben sie wie geplant, daher fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
+    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn du die Zutaten unten nicht änderst, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
     "confirm": "Ja, der Lauf hat so viel ergeben"
   },
   "fromIngredients": {
@@ -960,10 +960,10 @@
   },
   "used": {
     "heading": "Verbrauchte Zutaten",
-    "hint": "Jede Zutat steht zunächst auf dem, was der Lauf verbraucht. Ändere sie auf das, was wirklich hineinging: so viel geht vom Bestand ab und so viel kostet der Lauf.",
-    "hintFinish": "Jede Zutat steht zunächst auf dem, was der Lauf beim Start genommen hat. Ändere sie auf das, was wirklich hineinging: Mehr wird jetzt vom Bestand genommen, weniger geht zurück.",
-    "blocked": "Diese Formel verbraucht ihre Zutaten wie angegeben, daher lassen sich die Mengen hier nicht ändern. Ihre Regel für andere Mengen steht auf dem Reiter Zusammensetzung der Formel.",
-    "difference": "{{change}} gegenüber dem, was der Lauf verbraucht",
+    "hint": "Jede steht zunächst auf dem, was der Lauf verbraucht. Ändere sie auf das, was wirklich hineinging: so viel geht ab.",
+    "hintFinish": "Jede steht zunächst auf dem, was der Start nahm. Mehr wird jetzt genommen, weniger geht zurück.",
+    "blocked": "Diese Formel verbraucht ihre Zutaten wie angegeben. Ihre Regel steht auf dem Reiter Zusammensetzung.",
+    "difference": "{{change}} gegenüber dem Lauf",
     "warning": "Diese Zutaten weichen von dem ab, was der Lauf verbraucht:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
     "confirm": "Lauf mit diesen Mengen abschließen",
@@ -973,14 +973,14 @@
     "label": "Andere Mengen beim Abschluss eines Laufs",
     "allow": "Erlaubt",
     "warn": "Erlaubt nach einer Warnung",
-    "block": "Abgelehnt — immer die Mengen der Formel",
-    "hint": "Was passiert, wenn ein Lauf dieser Formel mit anderen Zutatenmengen als in der Formel abgeschlossen wird: wie eingegeben übernommen, nach Bestätigung der Abweichungen übernommen oder abgelehnt.",
-    "saved": "Regel für andere Mengen gespeichert",
-    "saveFailed": "Die Regel konnte nicht gespeichert werden"
+    "block": "Abgelehnt",
+    "hint": "Für einen Lauf, der mit anderen Zutatenmengen als in der Formel abgeschlossen wird.",
+    "saved": "Regel gespeichert",
+    "saveFailed": "Regel nicht gespeichert"
   },
   "notes": {
     "add": "Notiz hinzufügen",
     "edit": "Notizen bearbeiten",
-    "hint": "Notizen lassen sich während des Laufs und nach seinem Abschluss schreiben. Jede Änderung wird im Audit-Protokoll festgehalten und bewegt keinen Bestand."
+    "hint": "Während des Laufs und nach dem Abschluss bearbeitbar; jede Änderung steht im Audit-Protokoll."
   }
 }

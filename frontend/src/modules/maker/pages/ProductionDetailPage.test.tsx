@@ -807,7 +807,7 @@ describe("ProductionDetailPage — the draft says when its quantities are read",
 
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     expect(
-      screen.getByText(/change it to what really went in/i),
+      screen.getByText(/Ingredients used are entered below/i),
     ).toBeInTheDocument();
     currentPlanned = undefined;
   });

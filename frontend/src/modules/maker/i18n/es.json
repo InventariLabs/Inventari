@@ -180,7 +180,7 @@
       "description": "Consume los ingredientes indicados y fabrica el producto. Mientras no se haya usado nada de lo fabricado, «Deshacer producción» la revierte.",
       "actualQtyLabel": "Cantidad real producida (opcional)",
       "madeOnLabel": "Día de fabricación",
-      "actualQtyHint": "Dejar vacío para usar la cantidad planificada. Menos para merma, más para sobreproducción. Abajo, cada ingrediente parte de lo que consume la producción; cámbialo por lo que realmente se usó."
+      "actualQtyHint": "Dejar vacío para usar la cantidad planificada. Menos para merma, más para sobreproducción. Los ingredientes usados se indican abajo."
     },
     "cancelConfirm": {
       "title": "¿Cancelar la orden?",
@@ -908,7 +908,7 @@
     }
   },
   "overproduction": {
-    "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes usados, se quedan como en el plan, así que el coste por unidad saldrá mucho más bajo que el de un lote real.",
+    "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",
     "confirm": "Sí, la producción dio esa cantidad"
   },
   "fromIngredients": {
@@ -965,10 +965,10 @@
   },
   "used": {
     "heading": "Ingredientes usados",
-    "hint": "Cada ingrediente parte de lo que consume la producción. Cámbialo por lo que realmente se usó: eso es lo que sale del almacén y lo que cuesta la producción.",
-    "hintFinish": "Cada ingrediente parte de lo que la producción tomó al empezar. Cámbialo por lo que realmente se usó: lo que falta se toma ahora del almacén y lo que sobra vuelve.",
-    "blocked": "Esta fórmula consume sus ingredientes tal como están escritos, así que las cantidades no se pueden cambiar aquí. Su regla para otras cantidades está en la pestaña Composición de la fórmula.",
-    "difference": "{{change}} respecto a lo que consume la producción",
+    "hint": "Cada uno parte de lo que consume la producción. Cámbialo por lo que realmente se usó: eso sale del almacén.",
+    "hintFinish": "Cada uno parte de lo que tomó el inicio. Lo que falta se toma ahora, lo que sobra vuelve.",
+    "blocked": "Esta fórmula consume sus ingredientes tal como están escritos. Su regla está en la pestaña Composición.",
+    "difference": "{{change}} respecto a la producción",
     "warning": "Estos ingredientes difieren de lo que consume la producción:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
     "confirm": "Cerrar la producción con estas cantidades",
@@ -978,14 +978,14 @@
     "label": "Otras cantidades al cerrar una producción",
     "allow": "Permitidas",
     "warn": "Permitidas tras un aviso",
-    "block": "Rechazadas — siempre las cantidades de la fórmula",
-    "hint": "Qué ocurre cuando una producción de esta fórmula se cierra con otras cantidades de ingredientes que las de la fórmula: se toman tal como se introdujeron, se toman una vez confirmadas las diferencias, o se rechazan.",
-    "saved": "Regla para otras cantidades guardada",
-    "saveFailed": "No se pudo guardar la regla"
+    "block": "Rechazadas",
+    "hint": "Para una producción cerrada con otras cantidades de ingredientes que las de la fórmula.",
+    "saved": "Regla guardada",
+    "saveFailed": "Regla no guardada"
   },
   "notes": {
     "add": "Añadir una nota",
     "edit": "Editar notas",
-    "hint": "Las notas se pueden escribir mientras la producción está en curso y después de cerrarla. Cada cambio queda en el registro de auditoría y no mueve stock."
+    "hint": "Editables durante la producción y después de cerrarla; cada cambio queda en el registro de auditoría."
   }
 }

@@ -180,7 +180,7 @@
       "description": "Consomme les ingrédients listés et fabrique le produit. Tant que rien de ce qu'elle a fabriqué n'a été utilisé, « Annuler la production » la reprend.",
       "actualQtyLabel": "Quantité réelle produite (facultatif)",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Plus bas, chaque ingrédient part de ce que la fabrication consomme ; remplacez-le par ce qui a vraiment été utilisé."
+      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Les ingrédients utilisés se saisissent plus bas."
     },
     "cancelConfirm": {
       "title": "Annuler l'ordre ?",
@@ -908,7 +908,7 @@
     }
   },
   "overproduction": {
-    "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients utilisés plus bas, ils restent ceux du plan, donc le coût unitaire sera bien plus bas que celui d’un vrai lot.",
+    "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",
     "confirm": "Oui, la production a donné cette quantité"
   },
   "fromIngredients": {
@@ -965,10 +965,10 @@
   },
   "used": {
     "heading": "Ingrédients utilisés",
-    "hint": "Chaque ingrédient part de ce que la fabrication consomme. Remplacez-le par ce qui a vraiment été utilisé : c’est ce qui sort du stock et ce que coûte la fabrication.",
-    "hintFinish": "Chaque ingrédient part de ce que la fabrication a pris à son démarrage. Remplacez-le par ce qui a vraiment été utilisé : le surplus est pris dans le stock maintenant, le reste y retourne.",
-    "blocked": "Cette formule consomme ses ingrédients tels qu’écrits, les quantités ne peuvent donc pas être modifiées ici. Sa règle pour les autres quantités se trouve dans l’onglet Composition de la formule.",
-    "difference": "{{change}} par rapport à ce que la fabrication consomme",
+    "hint": "Chacun part de ce que la fabrication consomme. Remplacez-le par ce qui a vraiment été utilisé : c’est ce qui sort du stock.",
+    "hintFinish": "Chacun part de ce que le démarrage a pris. Le surplus est pris maintenant, le reste retourne au stock.",
+    "blocked": "Cette formule consomme ses ingrédients tels qu’écrits. Sa règle est dans l’onglet Composition.",
+    "difference": "{{change}} par rapport à la fabrication",
     "warning": "Ces ingrédients diffèrent de ce que la fabrication consomme :",
     "warningLine": "{{name}} : {{taken}} → {{used}} ({{change}})",
     "confirm": "Clôturer la fabrication avec ces quantités",
@@ -978,14 +978,14 @@
     "label": "Autres quantités à la clôture d’une fabrication",
     "allow": "Autorisées",
     "warn": "Autorisées après un avertissement",
-    "block": "Refusées — toujours les quantités de la formule",
-    "hint": "Ce qui se passe quand une fabrication de cette formule est clôturée avec d’autres quantités d’ingrédients que celles de la formule : prises telles que saisies, prises une fois les écarts confirmés, ou refusées.",
-    "saved": "Règle pour les autres quantités enregistrée",
-    "saveFailed": "La règle n’a pas pu être enregistrée"
+    "block": "Refusées",
+    "hint": "Pour une fabrication clôturée avec d’autres quantités d’ingrédients que celles de la formule.",
+    "saved": "Règle enregistrée",
+    "saveFailed": "Règle non enregistrée"
   },
   "notes": {
     "add": "Ajouter une note",
     "edit": "Modifier les notes",
-    "hint": "Les notes peuvent être écrites pendant la fabrication et après sa clôture. Chaque modification est consignée dans le journal d’audit et ne déplace aucun stock."
+    "hint": "Modifiables pendant la fabrication et après sa clôture ; chaque modification est dans le journal d’audit."
   }
 }

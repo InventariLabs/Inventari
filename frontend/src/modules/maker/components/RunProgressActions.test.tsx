@@ -263,7 +263,7 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("49");
-    expect(notice.textContent).toContain("they stay as planned");
+    expect(notice.textContent).toContain("Unless you change the ingredients");
     expect(finishButton.disabled).toBe(true);
 
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
