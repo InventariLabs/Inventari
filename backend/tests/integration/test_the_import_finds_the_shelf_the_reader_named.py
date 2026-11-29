@@ -223,6 +223,10 @@ class TestTheImportFindsTheShelfTheReaderNamed:
 
         assert result['imported'] == 0
         assert result['errors'] == [
-            {'row': 1, 'error': 'Column "Storage": location "Attic → Box 3" not found'}
+            {
+                'row': 1,
+                'error': 'Column "Storage": location "Attic → Box 3" not found',
+                'code': 'IMPORT_COLUMN_LOCATION_NOT_FOUND',
+            }
         ]
         assert await _location_count(db, org_id) == before

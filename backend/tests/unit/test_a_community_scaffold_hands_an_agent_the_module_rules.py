@@ -79,13 +79,28 @@ class TestTheScaffoldWritesInstructionsForAnAgent:
                 f'the generated AGENTS.md no longer says {sentence!r}'
             )
 
-    def test_agents_md_names_the_components_the_sdk_does_not_export(self, package):
+    def test_agents_md_calls_unexported_only_what_the_sdk_does_not_export(
+        self, package
+    ):
+        root = Path(os.environ.get('INVENTARI_REPO_ROOT', Path(__file__).parents[3]))
+        source = root / 'frontend' / 'src'
+        sdk = (source / 'module-sdk.ts').read_text(encoding='utf-8')
+        exported = {
+            name.split(' as ')[-1].removeprefix('type ').strip()
+            for braces in re.findall(r'^export (?:type )?\{([^}]*)\}', sdk, re.M)
+            for name in braces.split(',')
+        }
         text = (package / 'AGENTS.md').read_text(encoding='utf-8')
+        warning = re.search(r'the\s+SDK\s+does\s+not\s+export\s+\(([^)]*)\)', text)
+        assert warning, 'the generated AGENTS.md names no component the SDK lacks'
+        named = re.findall(r'`(\w+)`', warning.group(1))
 
-        for component in ('`Sheet`', '`ListControlBar`', '`DateInput`'):
-            assert component in text, (
-                f'the generated AGENTS.md does not warn that {component} is not in '
-                f'@/module-sdk'
+        assert {'Button', 'Sheet'} <= exported, 'the SDK exports were not read'
+        assert named
+        for component in named:
+            assert component not in exported, f'@/module-sdk exports {component}'
+            assert (source / 'components' / 'ui' / f'{component}.tsx').is_file(), (
+                f'there is no component called {component}'
             )
 
     def test_agents_md_says_what_the_first_version_is(self, package):

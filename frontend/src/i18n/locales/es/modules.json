@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Fabricación",
-      "description": "Gestión de fabricación y listas de materiales (BOM)."
+      "description": "Fórmulas (BOM), plan semanal, órdenes de varios días, etiquetas, trazabilidad y costes."
     },
     "items": {
       "name": "Inventario"

@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import read_grocy_file
 from app.core.open_package import opened_at
 from app.models.category import Category
@@ -526,6 +527,36 @@ class TestACategoryTheScreenRecognised:
         assert result['created_categories'] == ['Sery']
         (record,) = await _records(db, 'Mleko')
         assert record.category_id == dairy.id
+
+
+class TestARefusedStep:
+    async def test_it_is_reported_with_its_refusals_code(
+        self,
+        real_async_db_session,
+        async_test_user,
+        async_test_storage_location,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        async def refuse(*_args, **_kwargs):
+            raise ServiceRejectionError('import_line_name_missing')
+
+        monkeypatch.setattr(
+            'app.services.items._grocy_import.create_item_async', refuse
+        )
+        g = GrocyDb()
+        shelf = g.location('Grocy pantry')
+        piece = g.unit('Piece', 'Pieces')
+        flour = g.product('Grocy flour', location=shelf, unit=piece)
+        g.stock(flour, 1, location=shelf)
+
+        result = await import_grocy_file_async(
+            real_async_db_session,
+            read_grocy_file(g.content()),
+            _ctx(async_test_user),
+        )
+
+        assert result['errors'][0]['code'] == 'IMPORT_LINE_NAME_MISSING'
+        assert result['errors'][0]['error'].startswith('Grocy flour: ')
 
 
 class TestAPriceARecordCannotHold:
