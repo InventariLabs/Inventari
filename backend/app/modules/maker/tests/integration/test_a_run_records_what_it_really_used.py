@@ -835,7 +835,9 @@ class TestNotesWhileItRunsAndAfter:
         entries = [
             entry.snapshot or {}
             for entry in db_session.scalars(
-                select(AuditLog).where(AuditLog.target_id == uuid.UUID(order_id))
+                select(AuditLog)
+                .where(AuditLog.target_id == uuid.UUID(order_id))
+                .order_by(AuditLog.created_at)
             ).all()
         ]
         notes = [
