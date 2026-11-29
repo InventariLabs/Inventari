@@ -5,11 +5,13 @@ from typing import Any
 from uuid import UUID
 
 import pandas as pd
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db_utils import acquire_advisory_lock, get_org_owned_or_404_async
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
+    NotFoundException,
     ServiceRejectionError,
     is_reader_facing_value_error,
     refusal_row,
@@ -27,7 +29,6 @@ from app.core.logging import get_logger
 from app.core.module_sdk import refused_rows_file
 from app.core.public_api import core_api
 from app.core.uom_resolver import UomResolverAsync
-from app.i18n.service import get_current_lang
 
 from . import document_types as dt
 from ._import_line_builder import _build_document_line, _extract_string
@@ -120,9 +121,22 @@ async def _acquire_document_import_lock(db: AsyncSession, doc_id: UUID) -> None:
 async def _load_draft_document_or_raise(
     db: AsyncSession, doc_id: UUID, org_id: UUID
 ) -> Document:
-    """Fetch the document, or raise 404/400 when not found or not in DRAFT status."""
-    lang = get_current_lang()
-    doc = await get_org_owned_or_404_async(db, Document, doc_id, org_id, lang=lang)
+    """Fetch the document, or raise 404/400 when not found or not in DRAFT status.
+
+    The document is read under its row lock, the one a confirm takes:
+    lines pasted while a confirm is in flight wait for it, and are refused
+    once the document is no longer a draft.
+    """
+    doc = (
+        await db.execute(
+            select(Document)
+            .where(Document.id == doc_id, Document.organization_id == org_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if doc is None:
+        raise NotFoundException('document')
     if doc.status != 'DRAFT':
         raise ServiceRejectionError('import_only_draft')
     return doc
