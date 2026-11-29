@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
+import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
 import { RunSteps } from "@/modules/maker/components/RunSteps";
 import { OrderEditForm } from "@/modules/maker/components/OrderEditForm";
@@ -205,17 +206,7 @@ export default function ProductionDetailPage() {
         <>
           <ProductionOrderStats order={order} />
           <OutputBatchCard order={order} />
-
-          {order.notes && (
-            <Card className="p-4">
-              <div className="text-xs uppercase tracking-widest text-on-muted font-medium mb-2">
-                {t("detail.card.notes", { defaultValue: "Notes" })}
-              </div>
-              <p className="text-sm text-on whitespace-pre-wrap">
-                {order.notes}
-              </p>
-            </Card>
-          )}
+          <RunNotesCard order={order} canWrite={canWrite} />
         </>
       )}
 

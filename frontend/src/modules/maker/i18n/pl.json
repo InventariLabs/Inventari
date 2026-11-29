@@ -182,7 +182,7 @@
       "description": "Zużyje wymienione składniki i wytworzy produkt. Dopóki nikt nie ruszył tego, co wytworzył, „Cofnij przebieg” go wycofa.",
       "actualQtyLabel": "Rzeczywista ilość produktu (opcjonalnie)",
       "madeOnLabel": "Dzień wykonania",
-      "actualQtyHint": "Pozostaw puste, aby użyć ilości planowanej. Wpisz mniej dla odpadu, więcej dla nadprodukcji. Składniki zużywane są według planu niezależnie od ilości faktycznej."
+      "actualQtyHint": "Pozostaw puste, aby użyć ilości planowanej. Wpisz mniej dla odpadu, więcej dla nadprodukcji. Niżej każdy składnik startuje od tego, co bierze zlecenie; zmień go na to, co naprawdę weszło."
     },
     "cancelConfirm": {
       "title": "Anulować zlecenie?",
@@ -943,7 +943,7 @@
     }
   },
   "overproduction": {
-    "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Składniki zostają takie, jak w planie, więc koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
+    "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz niżej zużytych składników, zostaną takie, jak w planie, więc koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
     "confirm": "Tak, zlecenie dało tyle"
   },
   "fromIngredients": {
@@ -974,7 +974,7 @@
     "badUnit": "Jednostki podanej dla: {{names}} nie da się przeliczyć na jednostkę z receptury.",
     "fraction": "Ilość: {{names}} jest drobniejsza, niż pozwala jednostka magazynowa. Rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.",
     "nothing": "Nic jeszcze nie wchodzi.",
-    "completeHint": "Zostaw puste, aby przyjąć szacunek. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku.",
+    "completeHint": "Zostaw puste, aby przyjąć szacunek. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku, chyba że zmienisz to niżej.",
     "finishHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć szacunek.",
     "quantityFixed": "Ilość jest szacowana ze składników. Aby zmienić wsad, zaplanuj nową produkcję.",
     "plannedHint": "Co zejdzie ze stanu, zgodnie z wpisem. Nic jeszcze nie zeszło.",
@@ -997,5 +997,30 @@
     "cameOut": "Wyszło: {{qty}}",
     "confirmTitle": "Zmienić wydajność receptury?",
     "confirmMessage": "Wydajność jednej partii zmieni się z {{from}} na {{to}}, a zmiana zostanie zapisana w dzienniku audytu."
+  },
+  "used": {
+    "heading": "Zużyte składniki",
+    "hint": "Każdy składnik startuje od tego, co bierze zlecenie. Zmień go na to, co naprawdę weszło: tyle zejdzie ze stanu i tyle będzie kosztować partia.",
+    "hintFinish": "Każdy składnik startuje od tego, co zlecenie wzięło przy starcie. Zmień go na to, co naprawdę weszło: więcej zejdzie ze stanu teraz, mniej wróci na półkę.",
+    "blocked": "Ta receptura zużywa składniki tak, jak są zapisane, więc ilości nie da się tu zmienić. Jej reguła dla innych ilości jest na zakładce Skład receptury.",
+    "difference": "{{change}} względem tego, co bierze zlecenie",
+    "warning": "Te składniki różnią się od tego, co bierze zlecenie:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Zamknij zlecenie z tymi ilościami",
+    "invalid": "Wpisz ilość 0 lub większą."
+  },
+  "consumptionRule": {
+    "label": "Inne ilości przy zamknięciu zlecenia",
+    "allow": "Dozwolone",
+    "warn": "Dozwolone po ostrzeżeniu",
+    "block": "Zablokowane — zawsze ilości z receptury",
+    "hint": "Co się dzieje, gdy zlecenie tej receptury jest zamykane z innymi ilościami składników niż w recepturze: przyjęte jak wpisano, przyjęte po potwierdzeniu różnic albo odrzucone.",
+    "saved": "Reguła dla innych ilości zapisana",
+    "saveFailed": "Nie udało się zapisać reguły"
+  },
+  "notes": {
+    "add": "Dodaj notatkę",
+    "edit": "Edytuj notatki",
+    "hint": "Notatki można pisać w trakcie zlecenia i po jego zamknięciu. Każda zmiana trafia do dziennika zdarzeń i nie rusza stanu."
   }
 }

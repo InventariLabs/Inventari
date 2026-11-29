@@ -4328,7 +4328,7 @@ export interface paths {
         head?: never;
         /**
          * Update Production Order
-         * @description Patch editable fields of a DRAFT order (qty, date, notes).
+         * @description Patch a DRAFT's plan (qty, date), or the notes of a run at any stage.
          */
         patch: operations["update_production_order_api_v1_maker_production_orders__order_id__patch"];
         trace?: never;
@@ -4459,7 +4459,9 @@ export interface paths {
          * Finish Production Order
          * @description Finish an in-progress order: the rest of its output, its final cost.
          *
-         *     ``actual_qty`` is what the whole run made, portions included.
+         *     ``actual_qty`` is what the whole run made, portions included. ``used``
+         *     says what ingredients really used where it differs from what the start
+         *     took; 422 ``insufficient_stock`` when the records lack the extra.
          */
         post: operations["finish_production_order_api_v1_maker_production_orders__order_id__finish_post"];
         delete?: never;
@@ -24182,10 +24184,15 @@ export interface components {
          *
          *     Besides the run, what closing it decides: the output batch's
          *     best-before (the run's day plus the product's shelf life when left
-         *     out) and, per ingredient, the batches it was taken from (the removal
-         *     order when left out).
+         *     out), per ingredient, the batches it was taken from (the removal
+         *     order when left out), and what it really used where that differs from
+         *     what the run takes.
          */
         ProductionMadeCreate: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /**
              * Output Template Id
              * Format: uuid
@@ -24233,9 +24240,14 @@ export interface components {
          *     ``actual_qty`` is the real output quantity. When omitted, defaults to
          *     ``planned_qty`` (backward compatible). Must be > 0. When
          *     ``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting
-         *     gates acceptance.
+         *     gates acceptance. ``used`` is what ingredients really used where it
+         *     differs from what the run takes; the chosen batches add up to it.
          */
         ProductionOrderComplete: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
             /** Made On */
@@ -24285,9 +24297,14 @@ export interface components {
          *     ``actual_qty`` is what the whole run made, portions already put on the
          *     shelf included; the rest of it is put on the shelf now. ``finished_on``
          *     is the day it closed and ``output_lot_name`` the batch of that closing
-         *     quantity.
+         *     quantity. ``used`` is what ingredients really used where it differs from
+         *     what the start took: the extra is taken now, the rest goes back.
          */
         ProductionOrderFinish: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
             /** Finished On */
@@ -24485,6 +24502,8 @@ export interface components {
             /** Portions */
             portions?: components["schemas"]["ProductionPortionRead"][];
             from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
         };
         /**
          * ProductionOrderStart
@@ -24655,6 +24674,8 @@ export interface components {
             shelf_life_days?: number | null;
             /** Ingredient Batches */
             ingredient_batches?: components["schemas"]["IngredientBatchPlan"][] | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
         };
         /**
          * ProductionStepRead
@@ -26025,6 +26046,12 @@ export interface components {
             process_steps: components["schemas"]["ProcessStep-Output"][] | null;
             /** Reference Price */
             reference_price: string | null;
+            /**
+             * Consumption Rule
+             * @default WARN
+             * @enum {string}
+             */
+            consumption_rule: "ALLOW" | "WARN" | "BLOCK";
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -26657,6 +26684,12 @@ export interface components {
             process_steps: components["schemas"]["ProcessStep-Output"][] | null;
             /** Reference Price */
             reference_price: string | null;
+            /**
+             * Consumption Rule
+             * @default WARN
+             * @enum {string}
+             */
+            consumption_rule: "ALLOW" | "WARN" | "BLOCK";
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -30625,6 +30658,22 @@ export interface components {
              */
             category_name: string;
         };
+        /**
+         * UsedIngredient
+         * @description What one ingredient really used, in its stock unit.
+         *
+         *     The unit the batch plan and the run's lines answer in; ``0`` says none
+         *     of it was used.
+         */
+        UsedIngredient: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Qty */
+            qty: number | string;
+        };
         /** User */
         User: {
             /** Email */
@@ -32107,6 +32156,11 @@ export interface components {
             is_default?: boolean;
             /** Source Recipe Id */
             source_recipe_id?: string | null;
+            /**
+             * Consumption Rule
+             * @enum {string}
+             */
+            consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
         };
         /**
          * RecipeUpdate
@@ -32125,6 +32179,8 @@ export interface components {
             reference_price?: number | string | null;
             /** Is Default */
             is_default?: boolean | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
         };
         /** RecipeCreate */
         app__modules__recipes___schemas_recipe__RecipeCreate: {

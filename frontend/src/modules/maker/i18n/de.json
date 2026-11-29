@@ -180,7 +180,7 @@
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
       "actualQtyLabel": "Tatsächliche Produktionsmenge (optional)",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Zutaten werden wie geplant verbraucht, unabhängig von der tatsächlichen Menge."
+      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Unten steht jede Zutat zunächst auf dem, was der Lauf verbraucht; ändere sie auf das, was wirklich hineinging."
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -903,7 +903,7 @@
     }
   },
   "overproduction": {
-    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Die Zutaten bleiben wie geplant, daher fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
+    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn du die verbrauchten Zutaten unten nicht änderst, bleiben sie wie geplant, daher fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
     "confirm": "Ja, der Lauf hat so viel ergeben"
   },
   "fromIngredients": {
@@ -934,7 +934,7 @@
     "badUnit": "Die für {{names}} gewählte Einheit lässt sich nicht in die Einheit der Formel umrechnen.",
     "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
     "nothing": "Noch ist nichts eingesetzt.",
-    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis.",
+    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis, außer du änderst es unten.",
     "finishHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die Schätzung zu übernehmen.",
     "quantityFixed": "Die Menge wird aus den Zutaten geschätzt. Planen Sie einen neuen Lauf, um die Zutaten zu ändern.",
     "plannedHint": "Was dieser Lauf laut Eingabe verbraucht. Noch ist nichts abgebucht.",
@@ -957,5 +957,30 @@
     "cameOut": "Ergeben: {{qty}}",
     "confirmTitle": "Ausbeute der Formel ändern?",
     "confirmMessage": "Die Ausbeute einer Charge ändert sich von {{from}} auf {{to}}, und die Änderung wird im Auditprotokoll festgehalten."
+  },
+  "used": {
+    "heading": "Verbrauchte Zutaten",
+    "hint": "Jede Zutat steht zunächst auf dem, was der Lauf verbraucht. Ändere sie auf das, was wirklich hineinging: so viel geht vom Bestand ab und so viel kostet der Lauf.",
+    "hintFinish": "Jede Zutat steht zunächst auf dem, was der Lauf beim Start genommen hat. Ändere sie auf das, was wirklich hineinging: Mehr wird jetzt vom Bestand genommen, weniger geht zurück.",
+    "blocked": "Diese Formel verbraucht ihre Zutaten wie angegeben, daher lassen sich die Mengen hier nicht ändern. Ihre Regel für andere Mengen steht auf dem Reiter Zusammensetzung der Formel.",
+    "difference": "{{change}} gegenüber dem, was der Lauf verbraucht",
+    "warning": "Diese Zutaten weichen von dem ab, was der Lauf verbraucht:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Lauf mit diesen Mengen abschließen",
+    "invalid": "Gib eine Menge von 0 oder mehr ein."
+  },
+  "consumptionRule": {
+    "label": "Andere Mengen beim Abschluss eines Laufs",
+    "allow": "Erlaubt",
+    "warn": "Erlaubt nach einer Warnung",
+    "block": "Abgelehnt — immer die Mengen der Formel",
+    "hint": "Was passiert, wenn ein Lauf dieser Formel mit anderen Zutatenmengen als in der Formel abgeschlossen wird: wie eingegeben übernommen, nach Bestätigung der Abweichungen übernommen oder abgelehnt.",
+    "saved": "Regel für andere Mengen gespeichert",
+    "saveFailed": "Die Regel konnte nicht gespeichert werden"
+  },
+  "notes": {
+    "add": "Notiz hinzufügen",
+    "edit": "Notizen bearbeiten",
+    "hint": "Notizen lassen sich während des Laufs und nach seinem Abschluss schreiben. Jede Änderung wird im Audit-Protokoll festgehalten und bewegt keinen Bestand."
   }
 }

@@ -15188,7 +15188,7 @@
           "maker"
         ],
         "summary": "Update Production Order",
-        "description": "Patch editable fields of a DRAFT order (qty, date, notes).",
+        "description": "Patch a DRAFT's plan (qty, date), or the notes of a run at any stage.",
         "operationId": "update_production_order_api_v1_maker_production_orders__order_id__patch",
         "security": [
           {
@@ -15534,6 +15534,8 @@
               "schema": {
                 "$ref": "#/components/schemas/ProductionOrderComplete",
                 "default": {
+                  "used": [],
+                  "confirm_difference": false,
                   "ingredient_lots": []
                 }
               }
@@ -15624,7 +15626,7 @@
           "maker"
         ],
         "summary": "Finish Production Order",
-        "description": "Finish an in-progress order: the rest of its output, its final cost.\n\n``actual_qty`` is what the whole run made, portions included.",
+        "description": "Finish an in-progress order: the rest of its output, its final cost.\n\n``actual_qty`` is what the whole run made, portions included. ``used``\nsays what ingredients really used where it differs from what the start\ntook; 422 ``insufficient_stock`` when the records lack the extra.",
         "operationId": "finish_production_order_api_v1_maker_production_orders__order_id__finish_post",
         "security": [
           {
@@ -15651,7 +15653,10 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProductionOrderFinish",
-                "default": {}
+                "default": {
+                  "used": [],
+                  "confirm_difference": false
+                }
               }
             }
           }
@@ -77556,6 +77561,19 @@
       },
       "ProductionMadeCreate": {
         "properties": {
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
+          },
+          "confirm_difference": {
+            "type": "boolean",
+            "title": "Confirm Difference",
+            "default": false
+          },
           "output_template_id": {
             "type": "string",
             "format": "uuid",
@@ -77686,7 +77704,7 @@
           "output_location_id"
         ],
         "title": "ProductionMadeCreate",
-        "description": "Input for POST /production/orders/made \u2014 a run that already happened.\n\nBesides the run, what closing it decides: the output batch's\nbest-before (the run's day plus the product's shelf life when left\nout) and, per ingredient, the batches it was taken from (the removal\norder when left out)."
+        "description": "Input for POST /production/orders/made \u2014 a run that already happened.\n\nBesides the run, what closing it decides: the output batch's\nbest-before (the run's day plus the product's shelf life when left\nout), per ingredient, the batches it was taken from (the removal\norder when left out), and what it really used where that differs from\nwhat the run takes."
       },
       "ProductionOrderCancel": {
         "properties": {
@@ -77709,6 +77727,19 @@
       },
       "ProductionOrderComplete": {
         "properties": {
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
+          },
+          "confirm_difference": {
+            "type": "boolean",
+            "title": "Confirm Difference",
+            "default": false
+          },
           "actual_qty": {
             "anyOf": [
               {
@@ -77759,7 +77790,7 @@
         },
         "type": "object",
         "title": "ProductionOrderComplete",
-        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output quantity. When omitted, defaults to\n``planned_qty`` (backward compatible). Must be > 0. When\n``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting\ngates acceptance."
+        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output quantity. When omitted, defaults to\n``planned_qty`` (backward compatible). Must be > 0. When\n``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting\ngates acceptance. ``used`` is what ingredients really used where it\ndiffers from what the run takes; the chosen batches add up to it."
       },
       "ProductionOrderCreate": {
         "properties": {
@@ -77862,6 +77893,19 @@
       },
       "ProductionOrderFinish": {
         "properties": {
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
+          },
+          "confirm_difference": {
+            "type": "boolean",
+            "title": "Confirm Difference",
+            "default": false
+          },
           "actual_qty": {
             "anyOf": [
               {
@@ -77916,7 +77960,7 @@
         },
         "type": "object",
         "title": "ProductionOrderFinish",
-        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. ``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity."
+        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. ``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
       },
       "ProductionOrderLineRead": {
         "properties": {
@@ -78571,6 +78615,22 @@
                 "type": "null"
               }
             ]
+          },
+          "consumption_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ALLOW",
+                  "WARN",
+                  "BLOCK"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Rule"
           }
         },
         "type": "object",
@@ -79059,6 +79119,22 @@
               }
             ],
             "title": "Ingredient Batches"
+          },
+          "consumption_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ALLOW",
+                  "WARN",
+                  "BLOCK"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Rule"
           }
         },
         "type": "object",
@@ -83079,6 +83155,16 @@
             ],
             "title": "Reference Price"
           },
+          "consumption_rule": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "WARN",
+              "BLOCK"
+            ],
+            "title": "Consumption Rule",
+            "default": "WARN"
+          },
           "is_default": {
             "type": "boolean",
             "title": "Is Default"
@@ -84891,6 +84977,16 @@
               }
             ],
             "title": "Reference Price"
+          },
+          "consumption_rule": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "WARN",
+              "BLOCK"
+            ],
+            "title": "Consumption Rule",
+            "default": "WARN"
           },
           "is_default": {
             "type": "boolean",
@@ -94980,6 +95076,34 @@
         "title": "UomInfoWithCategory",
         "description": "The embedded UoM plus the category name, as item responses carry it."
       },
+      "UsedIngredient": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Qty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "qty"
+        ],
+        "title": "UsedIngredient",
+        "description": "What one ingredient really used, in its stock unit.\n\nThe unit the batch plan and the run's lines answer in; ``0`` says none\nof it was used."
+      },
       "User": {
         "properties": {
           "email": {
@@ -99043,6 +99167,16 @@
               }
             ],
             "title": "Source Recipe Id"
+          },
+          "consumption_rule": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "WARN",
+              "BLOCK"
+            ],
+            "title": "Consumption Rule",
+            "default": "WARN"
           }
         },
         "type": "object",
@@ -99141,6 +99275,22 @@
               }
             ],
             "title": "Is Default"
+          },
+          "consumption_rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ALLOW",
+                  "WARN",
+                  "BLOCK"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Rule"
           }
         },
         "type": "object",

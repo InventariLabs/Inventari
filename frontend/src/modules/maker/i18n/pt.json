@@ -180,7 +180,7 @@
       "description": "Isso consome os ingredientes listados e gera o produto final. Enquanto nada do que foi produzido tiver sido usado, \"Desfazer produção\" reverte tudo.",
       "actualQtyLabel": "Quantidade realmente produzida (opcional)",
       "madeOnLabel": "Dia de fabricação",
-      "actualQtyHint": "Deixe em branco para usar a quantidade planejada. Informe menos em caso de perda, mais em caso de superprodução. Os ingredientes são consumidos conforme o planejado, independentemente da quantidade real."
+      "actualQtyHint": "Deixe em branco para usar a quantidade planejada. Informe menos em caso de perda, mais em caso de superprodução. Abaixo, cada ingrediente começa no que a produção consome; troque pelo que realmente foi usado."
     },
     "cancelConfirm": {
       "title": "Cancelar a produção?",
@@ -606,7 +606,7 @@
     }
   },
   "overproduction": {
-    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Os ingredientes ficam como no plano, por isso o custo por unidade sairá muito mais baixo do que o de um lote real.",
+    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Se você não mudar abaixo os ingredientes usados, eles ficam como no plano, por isso o custo por unidade sairá muito mais baixo do que o de um lote real.",
     "confirm": "Sim, a produção rendeu essa quantidade"
   },
   "batches": {
@@ -934,7 +934,7 @@
     "badUnit": "A unidade informada para {{names}} não pode ser convertida na da lista de materiais.",
     "fraction": "A quantidade de {{names}} é mais fina do que a unidade de estoque permite: o que é contado em peças inteiras sai em peças inteiras.",
     "nothing": "Nada entra ainda.",
-    "completeHint": "Deixe vazio para usar a estimativa. Sai do estoque o que foi informado como usado, seja qual for o resultado.",
+    "completeHint": "Deixe vazio para usar a estimativa. Sai do estoque o que foi informado como usado, seja qual for o resultado, a menos que você mude abaixo.",
     "finishHint": "As partes já adicionadas contam. Deixe vazio para usar a estimativa.",
     "quantityFixed": "A quantidade é estimada a partir dos ingredientes. Para mudar o que entra, planeje uma nova ordem.",
     "plannedHint": "O que esta ordem vai consumir, conforme informado. Nada saiu do estoque ainda.",
@@ -957,5 +957,30 @@
     "cameOut": "Saiu: {{qty}}",
     "confirmTitle": "Mudar o rendimento da lista de materiais?",
     "confirmMessage": "O rendimento de um lote passa de {{from}} para {{to}}, e a alteração fica registrada no registro de auditoria."
+  },
+  "used": {
+    "heading": "Ingredientes usados",
+    "hint": "Cada ingrediente começa no que a produção consome. Troque pelo que realmente foi usado: é isso que sai do estoque e o que a produção custa.",
+    "hintFinish": "Cada ingrediente começa no que a produção pegou ao começar. Troque pelo que realmente foi usado: o que faltar sai do estoque agora, o que sobrar volta.",
+    "blocked": "Esta lista de materiais consome os ingredientes como estão escritos, por isso as quantidades não podem ser mudadas aqui. A regra dela para outras quantidades está na aba Composição da lista de materiais.",
+    "difference": "{{change}} em relação ao que a produção consome",
+    "warning": "Estes ingredientes diferem do que a produção consome:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Fechar a produção com estas quantidades",
+    "invalid": "Informe uma quantidade de 0 ou mais."
+  },
+  "consumptionRule": {
+    "label": "Outras quantidades ao fechar uma produção",
+    "allow": "Permitidas",
+    "warn": "Permitidas após um aviso",
+    "block": "Recusadas — sempre as quantidades da lista de materiais",
+    "hint": "O que acontece quando uma produção desta lista de materiais é fechada com outras quantidades de ingredientes que as da lista: aceitas como informadas, aceitas depois de confirmadas as diferenças, ou recusadas.",
+    "saved": "Regra para outras quantidades salva",
+    "saveFailed": "Não foi possível salvar a regra"
+  },
+  "notes": {
+    "add": "Adicionar uma nota",
+    "edit": "Editar notas",
+    "hint": "As notas podem ser escritas enquanto a produção está em andamento e depois de fechada. Cada mudança fica no registro de auditoria e não move estoque."
   }
 }

@@ -180,7 +180,7 @@
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
       "actualQtyLabel": "Actual quantity produced (optional)",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients are consumed as planned regardless of the actual quantity."
+      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Below, each ingredient starts at what the run takes; change it to what really went in."
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -903,7 +903,7 @@
     }
   },
   "overproduction": {
-    "warning": "That is {{extra}} more than the {{planned}} planned. The ingredients stay as planned, so the cost per unit will come out much lower than a real batch.",
+    "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients used below, they stay as planned, so the cost per unit will come out much lower than a real batch.",
     "confirm": "Yes, this run made that much"
   },
   "fromIngredients": {
@@ -934,7 +934,7 @@
     "badUnit": "The unit entered for {{names}} cannot be converted to the unit of the BOM.",
     "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
     "nothing": "Nothing is put in yet.",
-    "completeHint": "Leave empty to use the estimate. What you entered as put in is taken from stock, whatever came out.",
+    "completeHint": "Leave empty to use the estimate. What you entered as put in is taken from stock, whatever came out, unless you change it below.",
     "finishHint": "Portions already added count. Leave empty to use the estimate.",
     "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new run.",
     "plannedHint": "What this run will take, as entered. Nothing has left stock yet.",
@@ -957,5 +957,30 @@
     "cameOut": "Came out: {{qty}}",
     "confirmTitle": "Change the yield of the BOM?",
     "confirmMessage": "The yield of one batch changes from {{from}} to {{to}}, and the change is recorded in the audit log."
+  },
+  "used": {
+    "heading": "Ingredients used",
+    "hint": "Each ingredient starts at what the run takes. Change it to what really went in: that is what leaves stock and what the run costs.",
+    "hintFinish": "Each ingredient starts at what the run took when it started. Change it to what really went in: more is taken from stock now, less goes back.",
+    "blocked": "This BOM takes its ingredients as written, so the quantities cannot be changed here. Its rule for different quantities is on the BOM’s Composition tab.",
+    "difference": "{{change}} against what the run takes",
+    "warning": "These ingredients differ from what the run takes:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Close the run with these quantities",
+    "invalid": "Enter a quantity of 0 or more."
+  },
+  "consumptionRule": {
+    "label": "Different quantities when a run closes",
+    "allow": "Allowed",
+    "warn": "Allowed after a warning",
+    "block": "Refused — always the BOM’s quantities",
+    "hint": "What happens when a run of this BOM is closed with other ingredient quantities than the BOM’s: taken as entered, taken once the differences are confirmed, or refused.",
+    "saved": "Rule for different quantities saved",
+    "saveFailed": "The rule could not be saved"
+  },
+  "notes": {
+    "add": "Add a note",
+    "edit": "Edit notes",
+    "hint": "Notes can be written while the run is in progress and after it closes. Each change is recorded in the audit log and moves no stock."
   }
 }
