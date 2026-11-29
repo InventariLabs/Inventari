@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n/config";
 import { renderWithProviders } from "@/test/utils";
 import { DocumentExtraCostsSection } from "./DocumentExtraCostsSection";
 
@@ -52,6 +53,10 @@ describe("DocumentExtraCostsSection", () => {
     removeMutate.mockClear();
   });
 
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("en"));
+  });
+
   it("says what the unit cost becomes before anybody posts", () => {
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
 
@@ -77,6 +82,33 @@ describe("DocumentExtraCostsSection", () => {
       expect.anything(),
     );
   });
+
+  it.each([
+    ["pl", "12,5", "12.5"],
+    ["en", "1,250", "1,250"],
+  ])(
+    "reads a comma in the amount as %s writes it",
+    async (language, typed, sent) => {
+      await act(() => i18n.changeLanguage(language));
+      const user = userEvent.setup();
+      renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+      const box = screen.getByLabelText(
+        i18n.t("warehouse:extraCosts.amountLabel"),
+      );
+      await user.type(box, typed);
+      await user.click(
+        screen.getByRole("button", { name: i18n.t("common:actions.add") }),
+      );
+
+      // The field keeps what the reader typed.
+      expect(box).toHaveValue(typed);
+      expect(addMutate).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: sent }),
+        expect.anything(),
+      );
+    },
+  );
 
   it("stops offering the form once the receipt is posted", () => {
     view = { ...(view as object), editable: false };

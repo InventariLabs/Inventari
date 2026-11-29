@@ -111,6 +111,27 @@ class TestAttachmentsGoThroughStorage:
 
 
 @pytest.mark.integration
+class TestTheBytesAreCheckedAgainstTheDeclaredType:
+    @pytest.mark.parametrize(
+        'content',
+        [b'plain text, not an image', b'\xff\xd8\xff\xe0' + b'\x00' * 200],
+        ids=['text', 'jpeg'],
+    )
+    def test_bytes_that_are_not_the_declared_image_are_refused(
+        self, client, auth_headers, test_item, bucket, content
+    ):
+        response = client.post(
+            f'/api/v1/items/{test_item.id}/attachments',
+            files={'file': ('photo.png', content, 'image/png')},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()['detail']['code'] == 'FILE_SIGNATURE_MISMATCH'
+        assert bucket.objects == {}
+
+
+@pytest.mark.integration
 @pytest.mark.asyncio
 class TestTheResolverReadsTheOrganizationSegment:
     async def test_a_path_under_another_organization_is_not_resolved(self, monkeypatch):

@@ -450,6 +450,22 @@ class TestShoppingListItems:
         assert Decimal(str(data['quantity'])) == 5
         assert data['notes'] == 'Updated note'
 
+    def test_an_item_is_renamed(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_shopping_list_item: ShoppingListItem,
+    ) -> None:
+        response = client.put(
+            f'/api/v1/shopping-lists/{test_shopping_list_item.shopping_list_id}/items/{test_shopping_list_item.id}',
+            headers=auth_headers,
+            json={'name': 'Oat milk', 'quantity': 5},
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()['name'] == 'Oat milk'
+        assert Decimal(str(response.json()['quantity'])) == 5
+
 
 @pytest.mark.integration
 class TestShoppingListItemPurchase:
@@ -550,6 +566,26 @@ class TestShoppingListItemPurchase:
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         assert data['is_purchased'] == False
+        assert data['purchased_at'] is None
+
+    def test_unticking_a_row_never_bought_leaves_it_pending(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_shopping_list_item: ShoppingListItem,
+    ) -> None:
+        """Unticking is idempotent: a row still pending answers 200, not 404."""
+        assert test_shopping_list_item.is_purchased is False
+
+        response = client.patch(
+            f'/api/v1/shopping-lists/{test_shopping_list_item.shopping_list_id}/items/{test_shopping_list_item.id}/unpurchase',
+            headers=auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        data = response.json()
+        assert data['id'] == str(test_shopping_list_item.id)
+        assert data['is_purchased'] is False
         assert data['purchased_at'] is None
 
     def test_mark_missing_item_as_unpurchased_returns_404(

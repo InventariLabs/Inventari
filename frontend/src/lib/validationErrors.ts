@@ -17,7 +17,8 @@
  *   - top-level: `partner_id`, `source_location_id`, `target_location_id`,
  *     `notes`, `external_reference`, `scheduled_date`
  *   - per-line: `line.<stableKey>.name`, `line.<stableKey>.quantity`,
- *     `line.<stableKey>.unit_price`
+ *     `line.<stableKey>.unit_price` (likewise `tax_rate`, `held_quantity`
+ *     and `batch_number`)
  *   - fallback: `_form` (rendered by the caller as a form-level message)
  *
  * Line indices from the backend are translated to the frontend's stable
@@ -37,6 +38,13 @@ const BODY_FIELD_KEYS = new Set([
 
 const LINE_QUANTITY_FIELDS = new Set(["quantity", "expected_quantity"]);
 const LINE_NAME_FIELDS = new Set(["name", "item_id", "product_template_id"]);
+/** Line fields that keep their own name in the key. */
+const LINE_OWN_FIELDS = new Set([
+  "unit_price",
+  "tax_rate",
+  "held_quantity",
+  "batch_number",
+]);
 
 type LineIndexToKey = (lineIndex: number) => string | undefined;
 
@@ -102,8 +110,8 @@ function mapLocToKey(
     if (LINE_NAME_FIELDS.has(field)) {
       return `line.${stableKey}.name`;
     }
-    if (field === "unit_price") {
-      return `line.${stableKey}.unit_price`;
+    if (LINE_OWN_FIELDS.has(field)) {
+      return `line.${stableKey}.${field}`;
     }
     return "_form";
   }

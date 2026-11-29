@@ -68,9 +68,12 @@ _EMAIL_REASONS: tuple[tuple[str, str], ...] = (
     ('invalid characters', 'validation_email_characters'),
 )
 
-#: Types whose sentence counts characters; the count is the one ctx parameter
-#: and the catalogue carries the plural forms the language needs.
-_COUNTED_ERROR_TYPES = frozenset({'string_too_long', 'string_too_short'})
+#: Types whose sentence counts a noun (characters, decimal places); the count is
+#: the one ctx parameter and the catalogue carries the plural forms the language
+#: needs.
+_COUNTED_ERROR_TYPES = frozenset(
+    {'string_too_long', 'string_too_short', 'decimal_max_places'}
+)
 
 #: Templates whose one parameter is a numeric bound pydantic hands over as a
 #: number. The sentence is read beside the screen's own numbers, so the bound

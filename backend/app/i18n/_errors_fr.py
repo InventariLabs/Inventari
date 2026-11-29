@@ -1003,6 +1003,7 @@ ERRORS_FR: ErrorMessages = {
     'validation_decimal_whole_digits': 'Doit comporter au plus {whole_digits} chiffres avant la virgule',
     'validation_decimal_max_digits': 'Doit comporter au plus {max_digits} chiffres au total',
     'validation_decimal_max_places': 'Doit comporter au plus {decimal_places} décimales',
+    'validation_decimal_max_places_one': 'Doit comporter au plus {decimal_places} décimale',
     'validation_boolean': 'Doit être vrai ou faux',
     'validation_identifier': 'Doit être un identifiant valide',
     'validation_date': 'Doit être une date valide',

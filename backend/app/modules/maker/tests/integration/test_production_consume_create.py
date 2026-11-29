@@ -175,6 +175,9 @@ class TestProductionConsumeAndCreate:
         assert create_resp.status_code == 201, create_resp.text
         order_id = create_resp.json()['id']
         assert create_resp.json()['status'] == 'DRAFT'
+        # A draft carries no cost until it is completed, and no note nobody wrote.
+        assert create_resp.json()['total_cost'] is None
+        assert create_resp.json()['notes'] is None
 
         # Complete the order.
         complete_resp = client.post(

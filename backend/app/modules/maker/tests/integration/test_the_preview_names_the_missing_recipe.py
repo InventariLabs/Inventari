@@ -232,8 +232,8 @@ class TestPricingNamesTheMissingRecipeToo:
             headers=mk_auth_headers,
             json={
                 'template_id': str(orphan.id),
-                'produced_qty': '1.000',
-                'target_margin_pct': '30',
+                'produced_qty': '10.000',
+                'target_margin_pct': '25',
             },
         )
 
@@ -242,6 +242,12 @@ class TestPricingNamesTheMissingRecipeToo:
         assert body['recipe_state'] == 'no_recipe'
         assert body['recipe_id'] is None
         assert body['ingredient_count'] == 0
+        # The request comes back as asked, priced at nothing.
+        assert body['template_id'] == str(orphan.id)
+        assert Decimal(body['produced_qty']) == Decimal('10')
+        assert Decimal(body['target_margin_pct']) == Decimal('25')
+        for price in ('total_cost', 'unit_cost', 'unit_sale_price'):
+            assert Decimal(body[price]) == 0, price
 
     def test_pricing_for_an_empty_recipe_is_empty_and_is_named(
         self,

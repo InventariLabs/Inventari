@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -208,6 +209,67 @@ class TestCostRollupAndBreakdown:
         assert entry['percentage_of_total'] is None
         assert entry['cost_source'] == 'none'
         assert entry['child_template_name'] == 'Carrots'
+
+    def test_the_preview_of_a_run_costs_what_the_breakdown_of_its_quantity_costs(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """The run form's preview and the catalogue's breakdown read one costing.
+
+        Same product, same quantity: the same total and, per ingredient, the
+        same quantity taken.
+        """
+        soup = _make_template(db_session, mk_org, name='Soup')
+        carrot = _make_template(db_session, mk_org, name='Carrots')
+        potato = _make_template(db_session, mk_org, name='Potatoes')
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=carrot.id,
+            qty='50.00',
+            unit_cost='2.00',
+        )
+        _make_bom_line(
+            db_session, mk_org, parent_id=soup.id, child_id=carrot.id, qty='2.0'
+        )
+        _make_bom_line(
+            db_session, mk_org, parent_id=soup.id, child_id=potato.id, qty='0.5'
+        )
+
+        breakdown = client.get(
+            f'/api/v1/maker/breakdown/{soup.id}?qty=5', headers=mk_auth_headers
+        )
+        preview = client.post(
+            '/api/v1/maker/production/orders/preview',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(soup.id),
+                'planned_qty': '5.000',
+                'output_location_id': str(mk_output_loc.id),
+            },
+        )
+
+        assert breakdown.status_code == 200, breakdown.text
+        assert preview.status_code == 200, preview.text
+
+        def taken(body: dict[str, Any]) -> dict[str, Decimal]:
+            return {
+                entry['child_template_id']: Decimal(entry['consumed_qty'])
+                for entry in body['entries']
+            }
+
+        assert taken(preview.json()) == taken(breakdown.json())
+        assert taken(breakdown.json()) == {
+            str(carrot.id): Decimal('10'),
+            str(potato.id): Decimal('2.5'),
+        }
+        assert Decimal(preview.json()['total_cost']) == Decimal(
+            breakdown.json()['total_cost']
+        )
 
     def test_preview_endpoint_returns_no_state_change(
         self,

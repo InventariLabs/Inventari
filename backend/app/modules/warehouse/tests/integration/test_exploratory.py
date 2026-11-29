@@ -959,6 +959,30 @@ class TestExploratoryEdgeCases:
             )
             assert doc['lines'][0]['name'] == name
 
+    def test_notes_keep_every_character_they_were_written_with(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+    ) -> None:
+        notes = 'Ümlauts: äöü & special: <tag> \'quotes\' "double"'
+        doc = _create_doc(
+            client,
+            doc_auth_headers,
+            type='IN',
+            partner_id=str(doc_partner.id),
+            target_location_id=str(doc_target_location.id),
+            notes=notes,
+            lines=[{'name': 'Widget', 'expected_quantity': 1}],
+        )
+
+        assert doc['notes'] == notes
+        read = client.get(
+            f'/api/v1/warehouse/documents/{doc["id"]}', headers=doc_auth_headers
+        )
+        assert read.json()['notes'] == notes
+
     def test_batch_and_serial_numbers(
         self,
         client: TestClient,

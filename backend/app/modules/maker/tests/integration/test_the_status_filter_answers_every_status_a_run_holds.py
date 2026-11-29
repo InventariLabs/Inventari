@@ -4,7 +4,8 @@ The list's In progress tab asks for ``status=IN_PROGRESS``; a filter that
 accepts every other status but that one answers 422, and the screen a run
 under way is read from says "Failed to load production orders". Each
 status a run can hold is a filter, and each one answers only the runs
-holding it.
+holding it. The product filter narrows the list the same way, to the runs
+making one product.
 """
 
 from decimal import Decimal
@@ -75,3 +76,30 @@ class TestTheStatusFilter:
         items = listed.json()['items']
         assert [item['id'] for item in items] == [str(by_status[status].id)]
         assert items[0]['status'] == status
+
+
+class TestTheProductFilter:
+    def test_the_runs_of_one_product_are_listed_without_the_others(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        jam = _template(db_session, mk_org, 'Jam')
+        bread = _template(db_session, mk_org, 'Bread')
+        jam_runs = {
+            str(_order(db_session, mk_org, jam, mk_output_loc, status).id)
+            for status in ('DRAFT', 'COMPLETED')
+        }
+        _order(db_session, mk_org, bread, mk_output_loc, 'DRAFT')
+
+        listed = client.get(
+            '/api/v1/maker/production/orders',
+            params={'output_template_id': str(jam.id)},
+            headers=mk_auth_headers,
+        )
+
+        assert listed.status_code == 200, listed.text
+        assert {item['id'] for item in listed.json()['items']} == jam_runs

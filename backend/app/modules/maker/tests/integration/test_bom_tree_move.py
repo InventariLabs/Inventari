@@ -235,6 +235,36 @@ class TestBomTree:
         )
         assert response.status_code == 400
 
+    def test_move_under_its_ingredients_ingredient_is_refused(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """Moving the P→A line under B, where A→B, would make A contain itself.
+
+        B is not the moved line's child, so the refusal is the cycle walk's,
+        not the self-reference check's; the line stays where it was.
+        """
+        p = _make_template(db_session, mk_org, name='P')
+        a = _make_template(db_session, mk_org, name='A')
+        b = _make_template(db_session, mk_org, name='B')
+        pa = _make_line(db_session, mk_org, parent_id=p.id, child_id=a.id)
+        _make_line(db_session, mk_org, parent_id=a.id, child_id=b.id)
+
+        response = client.post(
+            self.URL_MOVE.format(line_id=pa.id),
+            headers=mk_auth_headers,
+            json={'new_parent_template_id': str(b.id)},
+        )
+
+        assert response.status_code == 400, response.text
+        db_session.expire_all()
+        reloaded = db_session.get(BoMLine, pa.id)
+        assert reloaded is not None
+        assert reloaded.parent_template_id == p.id
+
     def test_move_rejects_duplicate_pair(
         self,
         client: TestClient,
