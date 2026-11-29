@@ -5,6 +5,7 @@ import {
   type ProductSearchResult,
 } from "@/modules/warehouse/api/documents";
 import { extractApiError } from "@/lib/errors";
+import { useAtPartnerName } from "@/module-sdk";
 
 interface UseProductSearchOptions {
   onSelect?: (product: ProductSearchResult) => void;
@@ -23,18 +24,40 @@ interface UseProductSearchOptions {
    * dispatch and scrap, never for a transfer.
    */
   merge?: boolean;
+  /**
+   * The partner the document serves. The stock at places that stand at any
+   * other partner is not offered: those goods go to that partner only.
+   */
+  partnerId?: string | null;
 }
 
 /** How many places-it-stands hints the picker shows for a missing product. */
 const ELSEWHERE_LIMIT = 5;
+
+/** A row at a partner's place names the partner beside the shelf. */
+function namingPartners(
+  rows: ProductSearchResult[],
+  atPartner: ReturnType<typeof useAtPartnerName>,
+): ProductSearchResult[] {
+  return rows.map((row) =>
+    row.at_partner_name && row.location_name
+      ? {
+          ...row,
+          location_name: atPartner(row.location_name, row.at_partner_name),
+        }
+      : row,
+  );
+}
 
 export function useProductSearch({
   onSelect,
   locationId,
   stockOnly = false,
   merge = false,
+  partnerId,
 }: UseProductSearchOptions = {}) {
   const { t } = useTranslation("warehouse");
+  const atPartner = useAtPartnerName();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ProductSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -68,18 +91,20 @@ export function useProductSearch({
                 locationId,
                 undefined,
                 merge,
+                partnerId,
               )
             : await documentsApi.productSearch(searchQuery);
         if (request !== latestRequest.current) return;
-        setResults(data);
+        setResults(namingPartners(data, atPartner));
         if (locationId && data.length === 0) {
           // A product stocked only in another place is not "not found": the
           // picker says where it stands. A failure here costs the hint, not
           // the search.
           const found = await documentsApi
-            .stockSearch(searchQuery, null, ELSEWHERE_LIMIT, merge)
+            .stockSearch(searchQuery, null, ELSEWHERE_LIMIT, merge, partnerId)
             .catch(() => []);
-          if (request === latestRequest.current) setElsewhere(found);
+          if (request === latestRequest.current)
+            setElsewhere(namingPartners(found, atPartner));
         }
       } catch (e) {
         if (request !== latestRequest.current) return;
@@ -89,7 +114,7 @@ export function useProductSearch({
         if (request === latestRequest.current) setIsLoading(false);
       }
     },
-    [locationId, merge, stockOnly, t],
+    [locationId, merge, stockOnly, partnerId, atPartner, t],
   );
 
   const selectResult = useCallback(

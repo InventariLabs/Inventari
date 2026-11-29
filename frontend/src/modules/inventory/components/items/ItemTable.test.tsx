@@ -611,6 +611,30 @@ describe("ItemTable — the storage cell is one click target", () => {
     );
   });
 
+  it("names the partner a place stands at beside its leaf", () => {
+    // The goods at a café's place are counted, but offered to nobody else:
+    // a bare path would read as one's own shelf.
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={
+          [
+            { id: "site", name: "Magazyn", parent_id: null },
+            {
+              id: "stall",
+              name: "Stoisko",
+              parent_id: "site",
+              at_partner_name: "Lipowa",
+            },
+          ] as never
+        }
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
+  });
+
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {
     // Twelve records of one product on twelve shelves differ only in the
     // last segment. Cutting the path at its end printed twelve identical rows.

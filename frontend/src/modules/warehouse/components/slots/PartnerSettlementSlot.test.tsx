@@ -107,4 +107,42 @@ describe("what sold at a partner, and settling it", () => {
       ],
     });
   });
+
+  it("counts only the partner's places, and says what it leaves out", async () => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+    recordRequests((request) => {
+      if (request.path === "/stock-quants") {
+        return onePage([
+          { ...jamAtTheCafe, quantity: "5.000" },
+          // A batch past its date at the café: it may not leave.
+          {
+            ...jamAtTheCafe,
+            id: "q2",
+            lot_id: "old",
+            quantity: "4.000",
+            lot_status: "expired",
+          },
+          // A gallery's shelf inside the café holds the gallery's goods.
+          {
+            ...jamAtTheCafe,
+            id: "q3",
+            location_id: "gallery",
+            location_name: "Gallery shelf",
+            at_partner_name: "Galeria",
+          },
+        ]);
+      }
+      return { date_from: "", date_to: "", lines: [], currency: null };
+    });
+    const user = userEvent.setup();
+
+    render(<PartnerSettlementSlot data={data} />);
+    await user.click(await screen.findByRole("button", { name: "Settle" }));
+
+    expect(
+      await screen.findByText(
+        "On record: 5, leaving out 4 held or past its date",
+      ),
+    ).toBeVisible();
+  });
 });

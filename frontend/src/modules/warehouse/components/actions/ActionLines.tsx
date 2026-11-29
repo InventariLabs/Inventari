@@ -139,6 +139,7 @@ export function ActionLines({
     <PhoneLineByLine
       lines={draft.entered}
       stockLocationId={workspace.sourceLocationId || null}
+      partnerId={workspace.partnerId}
       merge={workspace.splitsAcrossRecords}
       wholeRecord={wholeRecord}
       lineErrors={lineFieldErrors(draft.errors, workspace.lines, t)}

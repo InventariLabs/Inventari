@@ -2365,6 +2365,7 @@
     "modeLeft": "What is left",
     "modeSold": "What sold",
     "onRecord": "On record: {{quantity}}",
+    "onRecordHeldBack": "On record: {{quantity}}, leaving out {{held}} held or past its date",
     "onRecordSold": "{{onRecord}} · sold: {{quantity}}",
     "soldQuantity": "Sold",
     "leftQuantity": "Still there",

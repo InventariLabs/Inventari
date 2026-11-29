@@ -628,3 +628,19 @@ describe("ItemMobileCard — the places are still on their way", () => {
     expect(screen.getByText("Unknown")).toBeInTheDocument();
   });
 });
+
+describe("ItemMobileCard — a place at a partner", () => {
+  it("names the partner beside the place", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({ location_id: "stall" } as Partial<Item>)}
+        {...baseProps()}
+        storages={
+          [{ id: "stall", name: "Stoisko", at_partner_name: "Lipowa" }] as never
+        }
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeInTheDocument();
+  });
+});

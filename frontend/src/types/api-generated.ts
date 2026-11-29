@@ -24083,6 +24083,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
             /** Name */
             name: string;
             /** Sku */
@@ -53174,6 +53176,8 @@ export interface operations {
                 stock?: boolean;
                 /** @description Fold records nothing on a row can tell apart into one hit carrying the shelf total. Only for documents whose executor pulls across records — a transfer moves a single record and needs the rows one by one. */
                 merge?: boolean;
+                /** @description The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only. */
+                partner_id?: string | null;
             };
             header?: never;
             path?: never;

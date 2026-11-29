@@ -39676,6 +39676,25 @@
               "title": "Merge"
             },
             "description": "Fold records nothing on a row can tell apart into one hit carrying the shelf total. Only for documents whose executor pulls across records \u2014 a transfer moves a single record and needs the rows one by one."
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only.",
+              "title": "Partner Id"
+            },
+            "description": "The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only."
           }
         ],
         "responses": {
@@ -77107,6 +77126,17 @@
               }
             ],
             "title": "Location Name"
+          },
+          "at_partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Partner Name"
           },
           "name": {
             "type": "string",

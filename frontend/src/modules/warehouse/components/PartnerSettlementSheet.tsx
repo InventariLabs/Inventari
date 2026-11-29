@@ -40,13 +40,20 @@ interface ProductAtPlace {
   name: string;
   uom: string | null;
   onHand: number;
+  /** In a batch that may not leave — held or past its date — and not counted. */
+  heldBack: number;
 }
 
 /** Enough rows for any one partner's shelf; the read is not paged further. */
 const PLACE_PAGE = 500;
 
-/** What the records hold at the place and below it, per product, in a batch that may leave. */
-function useProductsAtPlace(placeId: string) {
+/**
+ * What the records hold at the place and below it, per product, in a batch
+ * that may leave — on the places at this partner only: a shelf below that
+ * stands at another partner holds that partner's goods, and the server
+ * settles without it.
+ */
+function useProductsAtPlace(placeId: string, partnerPlaces: Set<string>) {
   const query = useQuery({
     queryKey: queryKeys.stockQuants.list({
       location_id: placeId,
@@ -60,17 +67,19 @@ function useProductsAtPlace(placeId: string) {
     // A failed or pending read lists nothing; the sheet says which it is.
     if (query.isError || !query.data) return [];
     for (const row of query.data.items) {
-      if (row.lot_status && row.lot_status !== "active") continue;
+      if (!partnerPlaces.has(row.location_id)) continue;
+      const held = !!row.lot_status && row.lot_status !== "active";
       const known = byId.get(row.product_template_id);
       byId.set(row.product_template_id, {
         id: row.product_template_id,
         name: row.product_name ?? "—",
         uom: row.uom_symbol ?? null,
-        onHand: (known?.onHand ?? 0) + Number(row.quantity),
+        onHand: (known?.onHand ?? 0) + (held ? 0 : Number(row.quantity)),
+        heldBack: (known?.heldBack ?? 0) + (held ? Number(row.quantity) : 0),
       });
     }
     return [...byId.values()].filter((product) => product.onHand > 0);
-  }, [query.data, query.isError]);
+  }, [query.data, query.isError, partnerPlaces]);
   return { query, products };
 }
 
@@ -78,7 +87,8 @@ function useProductsAtPlace(placeId: string) {
  * What the records hold of the product, and — when the reader enters what is
  * left — what that leaves sold, so the sale is seen before it is booked. A
  * figure past what the records hold shows no sale: the server refuses it in
- * words.
+ * words. A batch held or past its date is named beside the figure, not in
+ * it: the goods table counts it, the settlement cannot sell it.
  */
 function recordLine(
   t: TFunction,
@@ -87,9 +97,15 @@ function recordLine(
 ): string {
   const amount = (value: number) =>
     formatQuantityLocalized(t, formatDecimalQty(value), product.uom);
-  const onRecord = t("warehouse:partnerSettlement.onRecord", {
-    quantity: amount(product.onHand),
-  });
+  const onRecord =
+    product.heldBack > 0
+      ? t("warehouse:partnerSettlement.onRecordHeldBack", {
+          quantity: amount(product.onHand),
+          held: amount(product.heldBack),
+        })
+      : t("warehouse:partnerSettlement.onRecord", {
+          quantity: amount(product.onHand),
+        });
   const typed = (left ?? "").trim();
   const remaining = typed === "" ? Number.NaN : Number(typedDecimal(typed));
   if (!(remaining >= 0 && remaining <= product.onHand)) return onRecord;
@@ -118,7 +134,11 @@ export function PartnerSettlementSheet({
   const [prices, setPrices] = useState<Record<string, string>>({});
   // One press, one key: a retry of the same press settles once.
   const press = useRef<string | null>(null);
-  const { query, products } = useProductsAtPlace(placeId);
+  const partnerPlaces = useMemo(
+    () => new Set(places.map((place) => place.id)),
+    [places],
+  );
+  const { query, products } = useProductsAtPlace(placeId, partnerPlaces);
 
   const settle = useAppMutation(
     (body: PartnerSettlementCreate) => {

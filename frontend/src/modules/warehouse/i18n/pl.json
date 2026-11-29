@@ -2549,6 +2549,7 @@
     "modeLeft": "Ile zostało",
     "modeSold": "Ile poszło",
     "onRecord": "Według stanu: {{quantity}}",
+    "onRecordHeldBack": "Według stanu: {{quantity}}, bez {{held}} wstrzymanych lub po terminie",
     "onRecordSold": "{{onRecord}} · poszło: {{quantity}}",
     "soldQuantity": "Poszło",
     "leftQuantity": "Zostało",

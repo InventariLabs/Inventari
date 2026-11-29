@@ -37,6 +37,7 @@ describe("useProductSearch", () => {
       "loc-1",
       undefined,
       false,
+      undefined,
     );
     expect(documentsApi.productSearch).not.toHaveBeenCalled();
   });
@@ -55,8 +56,38 @@ describe("useProductSearch", () => {
       undefined,
       undefined,
       false,
+      undefined,
     );
     expect(documentsApi.productSearch).not.toHaveBeenCalled();
+  });
+
+  it("asks for the document's partner and names a partner's place", async () => {
+    // The goods at a café's place go to the café only: the search is told
+    // whom the document serves, and a row at a partner's place says whose.
+    vi.mocked(documentsApi.stockSearch).mockResolvedValueOnce([
+      {
+        name: "Plum jam",
+        location_name: "Café Lipowa",
+        at_partner_name: "Lipowa",
+        is_stub: false,
+      },
+    ] as never);
+    const { result } = renderHook(() =>
+      useProductSearch({ locationId: "zone", partnerId: "p1" }),
+    );
+    await act(async () => {
+      await result.current.search("plum");
+    });
+    expect(documentsApi.stockSearch).toHaveBeenCalledWith(
+      "plum",
+      "zone",
+      undefined,
+      false,
+      "p1",
+    );
+    expect(result.current.results[0]?.location_name).toBe(
+      "Café Lipowa · at Lipowa",
+    );
   });
 
   it("keeps an empty query away from the network", async () => {
@@ -85,6 +116,7 @@ describe("useProductSearch — the merge flag rides only where it was set", () =
       undefined,
       undefined,
       true,
+      undefined,
     );
   });
 
@@ -100,6 +132,7 @@ describe("useProductSearch — the merge flag rides only where it was set", () =
       "loc-1",
       undefined,
       false,
+      undefined,
     );
   });
 
@@ -125,6 +158,7 @@ describe("useProductSearch — the merge flag rides only where it was set", () =
         null,
         5,
         false,
+        undefined,
       );
       expect(result.current.results).toEqual([]);
       expect(result.current.elsewhere).toEqual([gouda]);

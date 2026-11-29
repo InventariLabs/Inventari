@@ -2365,6 +2365,7 @@
     "modeLeft": "Was übrig ist",
     "modeSold": "Was verkauft wurde",
     "onRecord": "Laut Bestand: {{quantity}}",
+    "onRecordHeldBack": "Laut Bestand: {{quantity}}, ohne {{held}} gesperrt oder abgelaufen",
     "onRecordSold": "{{onRecord}} · verkauft: {{quantity}}",
     "soldQuantity": "Verkauft",
     "leftQuantity": "Noch da",
