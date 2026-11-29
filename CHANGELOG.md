@@ -337,6 +337,15 @@ says what the release does rather than what changed since them.
   finished, not as interrupted.
 - A count a schedule generates for a place with places below it lists their
   records too, each with where it stands, as a count opened by hand does.
+- A price or calorie value of 0 typed for an ingredient in the recipe editor
+  is saved as 0 instead of an empty field, and a stored calorie value reads
+  with your language's decimal mark ("304,5 kcal/100g" in Polish).
+- A unit conversion with a text too long for it, or a blank one, and a
+  nutrition entry with a language code over five characters are refused with a
+  message saying what is wrong, instead of an internal error. Editing a
+  conversion holds the same rules as adding one, so an amount of zero or less
+  is refused there too. The nutrition dictionary refuses a negative value,
+  typed or imported.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

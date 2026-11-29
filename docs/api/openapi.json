@@ -61310,13 +61310,15 @@
           },
           "lang": {
             "type": "string",
+            "maxLength": 5,
             "title": "Lang",
             "default": "en"
           },
           "calories_kcal": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61327,7 +61329,8 @@
           "protein_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61341,7 +61344,8 @@
           "fat_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61355,7 +61359,8 @@
           "carbs_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61369,7 +61374,8 @@
           "fiber_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61383,7 +61389,8 @@
           "sugar_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61397,7 +61404,8 @@
           "salt_g": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": 0.0
               },
               {
                 "type": "string"
@@ -61415,7 +61423,7 @@
           "calories_kcal"
         ],
         "title": "IngredientDefaultCreate",
-        "description": "A row the form or the import writes.\n\nThe same schema validates both doors. The name is what the row is keyed\nby, and the column holds 255 characters: a blank name normalizes to ''\nand matches every other nameless row, while a longer one fails the\nINSERT. Refusing both here keeps the write away from the database. The\nresponse schema stays permissive, because rows written before this rule\nstill have to be listed."
+        "description": "A row the form or the import writes.\n\nThe same schema validates both doors. The name is what the row is keyed\nby, and the column holds 255 characters: a blank name normalizes to ''\nand matches every other nameless row, while a longer one fails the\nINSERT, as does a language code over 5 characters. A nutrition value is\nnever negative. Refusing all of this here keeps the write away from the\ndatabase. The response schema stays permissive, because rows written\nbefore these rules still have to be listed."
       },
       "IngredientDefaultLookupResponse": {
         "properties": {
@@ -95174,16 +95182,19 @@
         "properties": {
           "ingredient_key": {
             "type": "string",
+            "maxLength": 100,
             "minLength": 1,
             "title": "Ingredient Key"
           },
           "ingredient_name": {
             "type": "string",
+            "maxLength": 200,
             "minLength": 1,
             "title": "Ingredient Name"
           },
           "source_unit": {
             "type": "string",
+            "maxLength": 50,
             "minLength": 1,
             "title": "Source Unit"
           },
@@ -95201,16 +95212,19 @@
           },
           "metric_unit": {
             "type": "string",
+            "maxLength": 10,
             "minLength": 1,
             "title": "Metric Unit"
           },
           "category": {
             "type": "string",
+            "maxLength": 50,
             "title": "Category",
             "default": "other"
           },
           "lang": {
             "type": "string",
+            "maxLength": 5,
             "title": "Lang",
             "default": "en"
           }
@@ -95300,7 +95314,9 @@
           "ingredient_key": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -95311,7 +95327,9 @@
           "ingredient_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -95322,7 +95340,9 @@
           "source_unit": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -95333,7 +95353,8 @@
           "metric_quantity": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "exclusiveMinimum": 0.0
               },
               {
                 "type": "string"
@@ -95347,7 +95368,9 @@
           "metric_unit": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 10,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -95358,7 +95381,8 @@
           "category": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 50
               },
               {
                 "type": "null"
@@ -95368,7 +95392,8 @@
           }
         },
         "type": "object",
-        "title": "UnitConversionUpdate"
+        "title": "UnitConversionUpdate",
+        "description": "An edit holds the create's rules for every value it sends."
       },
       "UnitMismatch": {
         "properties": {

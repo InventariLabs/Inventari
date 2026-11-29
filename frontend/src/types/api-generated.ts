@@ -18081,9 +18081,10 @@ export interface components {
          *     The same schema validates both doors. The name is what the row is keyed
          *     by, and the column holds 255 characters: a blank name normalizes to ''
          *     and matches every other nameless row, while a longer one fails the
-         *     INSERT. Refusing both here keeps the write away from the database. The
-         *     response schema stays permissive, because rows written before this rule
-         *     still have to be listed.
+         *     INSERT, as does a language code over 5 characters. A nutrition value is
+         *     never negative. Refusing all of this here keeps the write away from the
+         *     database. The response schema stays permissive, because rows written
+         *     before these rules still have to be listed.
          */
         IngredientDefaultCreate: {
             /** Name */
@@ -30654,7 +30655,10 @@ export interface components {
             /** Is System */
             is_system: boolean;
         };
-        /** UnitConversionUpdate */
+        /**
+         * UnitConversionUpdate
+         * @description An edit holds the create's rules for every value it sends.
+         */
         UnitConversionUpdate: {
             /** Ingredient Key */
             ingredient_key?: string | null;

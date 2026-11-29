@@ -521,6 +521,60 @@ describe("RecipeForm — clearing a field saves it as empty", () => {
   });
 });
 
+describe("RecipeForm — zero is a value", () => {
+  it("saves a typed price and calorie value of 0 as 0", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderForm(
+      {
+        initial: {
+          id: "r1",
+          name: "Tea",
+          servings: 1,
+          ingredients: [
+            {
+              id: "ing-water",
+              recipe_id: "r1",
+              // One letter: too short for the defaults lookup.
+              name: "W",
+              template_id: null,
+              ingredient_group_name: null,
+              quantity: "1",
+              uom_id: "gram",
+              uom_symbol: "g",
+              is_optional: false,
+              is_spice: false,
+              picking_skip: null,
+              sort_order: 0,
+              calories_kcal_per_100g: null,
+              display_text: null,
+              original_quantity: null,
+              original_unit_text: null,
+              price: null,
+              price_uom_id: null,
+              price_currency: null,
+              allergens: [],
+            },
+          ],
+        },
+        onSubmit,
+        onCancel: vi.fn(),
+      },
+      { seedUoms: true },
+    );
+
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.type(screen.getByLabelText("kcal/100g"), "0");
+    await user.type(screen.getByLabelText("Price"), "0");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [saved] = onSubmit.mock.calls[0][0].ingredients;
+    expect(saved.calories_kcal_per_100g).toBe(0);
+    expect(saved.price).toBe(0);
+  });
+});
+
 describe("RecipeForm — ingredient defaults are looked up once", () => {
   // Autofill looks each ingredient up once. A lookup that answers with allergens
   // but no kcal leaves the ingredient in `missing`, and the effect does not depend
