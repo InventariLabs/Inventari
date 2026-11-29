@@ -1,39 +1,54 @@
 # Error responses
 
-Every error the API answers is JSON. This page is the contract a client
+The API answers its errors as JSON. Two kinds of refusal are plain text: a CORS
+preflight for an origin, method or request header the installation does not
+allow (400), and the MCP transport's refusal of a `Content-Type`, `Host` or
+`Origin` (see [the envelope](#the-envelope)). This page is the contract a client
 programs against: the shapes a body can take, the machine codes to branch on,
 and where the per-endpoint additions are. The prose is written by hand and
-changes with the code; the table of refusal codes below is generated from the
-message catalogue (see [Refusal codes](#refusal-codes)). The [OpenAPI artifact](openapi.json) lists the routes and their
-request/response bodies, and the list shape of a 422, but not the coded error
-bodies, so this page is the reference for those.
+changes with the code; the table of refusal codes below is
+generated from the message catalogue (see [Refusal codes](#refusal-codes)). The
+[OpenAPI artifact](openapi.json) lists the routes and their request/response
+bodies, and the list shape of a 422, but not the coded error bodies, so this page
+is the reference for those.
 
-The error shape and the refusal codes are stable from 0.11.0 — see the
-[compatibility policy](../subsystems/CONTRACTS_STABILITY.md); the rest of the
-REST API is experimental in 0.11. Error bodies may gain fields; a documented
+The error shape and the refusal codes are stable from 0.11.0. The
+[compatibility policy](../subsystems/CONTRACTS_STABILITY.md) names the other
+stable parts of the REST API; what it does not name as stable is experimental
+and may change in a minor release. Error bodies may gain fields; a documented
 `code` keeps its meaning, and a client should ignore fields it does not know.
 
 ## The envelope
 
-An error body always has one top-level key, `detail`. Its value is one of
-three shapes:
+A JSON error body has one top-level key, `detail` — the MCP endpoint's protocol
+errors, described below, are the exception. Its value is one of three shapes:
 
 | Shape | When | Example |
 |---|---|---|
-| **Coded object** | Every refusal the current code raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
+| **Coded object** | Every refusal the application raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
 | **List of field errors** | A 422 from request validation (a malformed body, query or path) | `{"detail": [{"loc": ["body", "name"], "msg": "Field required", "type": "missing"}]}` |
-| **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`) and a method the route does not take (405, `Method Not Allowed`, with `Allow`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
+| **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`), a method the route does not take (405, `Method Not Allowed`, with `Allow`) and a body it cannot decode, such as a broken multipart upload (400, `Missing boundary in multipart.`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
 
 A client should read the object when `detail` is an object, the list when it
 is an array, and fall back to the string when it is a string — that order is
 the stable contract.
 
+The MCP endpoint (`/api/v1/mcp-server/mcp`) answers part of its refusals in its
+own protocol. A refused key gets the coded object. A refused tool call is an MCP
+result marked `isError` whose text is `CODE: sentence`
+([the module's README](../../backend/app/modules/mcp_server/README.md)). A
+message the transport cannot take — an `Accept` header without
+`application/json`, a body that is not a JSON-RPC message — gets a JSON-RPC
+`error` object in place of `detail`. A POST whose `Content-Type` is not
+`application/json` (400), and a `Host` (421) or `Origin` (403) the organization
+has not allowed, are refused with a plain-text body.
+
 The production-order refusals of the Maker module keep a lower-case `code`
-and repeat it as `error`. Creating an order, completing one and recording a run
-already made answer a 422 with `shortage_blocked`, `shortage_warning`,
-`insufficient_stock` or `empty_bom`, and with the shortage list (`shortages`,
-plus `short_at_create` for `insufficient_stock`) or the recipe (`recipe_id`,
-`recipe_name`) next to it.
+and repeat it as `error`. Creating or duplicating an order, starting or
+completing one and recording a run already made can answer a 422 with
+`shortage_blocked`, `shortage_warning`, `insufficient_stock` or `empty_bom`,
+and with the shortage list (`shortages`, plus `short_at_create` for
+`insufficient_stock`) or the recipe (`recipe_id`, `recipe_name`) next to it.
 
 ## The coded object
 
@@ -71,10 +86,10 @@ sentence:
 | Code | Extra fields |
 |---|---|
 | `AI_USAGE_LIMIT_EXCEEDED` | `limit_key`, `used`, `limit`, `period_start`, `period_end` (a 429; the organization spent its AI budget). The code is the same for both ceilings; `limit_key` says which. The `AI_USAGE_LIMIT_EXCEEDED_REQUESTS` and `_SCANS` rows of the table below are the keys of the two sentences behind it, not separate codes on this response |
-| `PERIOD_CLOSED` | none today; the sentence names the period |
-| `STOCK_STATE_IMPOSSIBLE` | none today; the message says which stock guard refused the write |
+| `PERIOD_CLOSED` | none; the sentence names the period |
+| `STOCK_STATE_IMPOSSIBLE` | none; the message says which stock guard refused the write |
 | `RATE_LIMIT_EXCEEDED` | `limit` — the ceiling that was hit, e.g. `10 per 1 minute` (see below) |
-| `LLM_PROVIDER_*` | none today; the message names the connection and model when both are known. A 503, except from the connection test (`POST /ai-connections/test`), which answers the same code as a 400 |
+| `LLM_PROVIDER_*` | none; the message names the connection and model when both are known. A 503, except from the connection test (`POST /ai-connections/test`), which answers the same code as a 400 |
 
 The list is not exhaustive: other refusals attach the rows they are about, for
 example the stock take completion refusals (`moved_items`,
@@ -91,7 +106,7 @@ The status says what class of thing went wrong; the code says which one.
 |---|---|
 | 400 | The refusal's own code — `STORAGE_NOT_FOUND`, `ITEM_ALREADY_DELETED`, … (see [Refusal codes](#refusal-codes)). `VALIDATION_ERROR` only where a refusal names no catalogue key. `TEXT_HAS_A_NULL_CHARACTER` for text that holds U+0000 (`%00` in an address), in any field of any request: the database stores no such character |
 | 401 | `INVALID_CREDENTIALS` (login), `TOKEN_REVOKED` and `TOKEN_ABSOLUTE_EXPIRY` (token refresh), `TOKEN_INVALID`, `INVALID_API_KEY`, `API_KEY_OWNER_INACTIVE`, and `NOT_AUTHENTICATED` — a request that carries no credential at all to an authenticated route, and a media file under `/uploads` asked for with neither a bearer token nor the sign-in cookie. The last four carry `WWW-Authenticate: Bearer`; the first three do not |
-| 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED`, `API_KEY_CANNOT_CREATE` and its siblings |
+| 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED` |
 | 404 | `NOT_FOUND`, and one code per resource: `ITEM_NOT_FOUND`, `STORAGE_NOT_FOUND`, `STOCK_TAKE_NOT_FOUND`, `STOCK_LOT_NOT_FOUND`, `RECIPE_NOT_FOUND`, `MEAL_PLAN_NOT_FOUND`, `USER_NOT_FOUND`, `AI_CONNECTION_NOT_FOUND`, … |
 | 409 | `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
 | 413 | `FILE_TOO_LARGE`, `DEMO_UPLOAD_FILE_LIMIT`, `DEMO_UPLOAD_TOTAL_LIMIT`, and `REQUEST_BODY_TOO_LARGE` — any request whose body is over the server's ceiling, answered before a route is reached |
@@ -116,27 +131,32 @@ missing from this table — the table names the families, not every member.
 
 ## Per-row refusals in a batch
 
-A batch endpoint — a bulk edit, retire, archive, return or purge of assets, an
-asset import, an import of order lines — answers 200 when the batch ran, and
-lists the rows it refused under `errors`. Each entry says which row (`item_id`,
-`row` or `index`, as the endpoint numbers them), the sentence in `error`, and
-the refusal's `code` from the table below:
+A batch endpoint — a bulk add, edit, retire, archive, return or purge of
+assets, or a sheet import of products, partners, assets, document lines, opening
+stock or purchase order lines — answers 200 when the batch ran (201 for the bulk
+add; a long product import answers 202 with a job that carries the result), and
+lists the rows it refused under `errors`. Each entry says which row
+(`item_id`, `row` or `index`, as the endpoint numbers them) and the sentence in
+`error`. The asset operations and the imports of assets, document lines, opening
+stock and purchase order lines add the refusal's `code` from the table below:
 
 ```json
 {
   "updated": 1,
   "errors": [
-    {"item_id": "…", "error": "The asset is still checked out to someone. Check it in first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
+    {"item_id": "…", "error": "The asset is still checked out to someone. Return it first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
   ]
 }
 ```
 
-`code` is absent or `null` only for a sentence raised without a catalogue key. Branch on
-it, as on the envelope's.
+`code` can be absent or `null` — the product and partner imports send none —
+and a client that finds it branches on it, as on the envelope's.
 
-The two imports (assets and order lines) list at most the first 20 refused
-rows in `errors`; the full count is `failed` for assets and `total_errors` for
-order lines.
+An import lists only the first refused rows in `errors`: 20 for assets and
+purchase order lines, 10 for products, partners, document lines and opening
+stock. The full count is `total_errors` for purchase order lines and `failed`
+for the others, and `refused_file` (`filename`, `content_base64`) holds every
+refused row of the sheet with its reason, in the uploaded format.
 
 ## Refusal codes
 
@@ -276,6 +296,14 @@ apart.
 | `DOCUMENT_ADJUSTMENT_LINES_REFERENCE_ITEMS` | Adjustment document lines must reference existing items |
 | `DOCUMENT_ADJUSTMENT_WOULD_GO_NEGATIVE` | The adjustment would take {item} below zero: current {current}, change {delta}, result {result}. |
 | `DOCUMENT_CANCEL_INVALID_STATUS` | Only DRAFT, PENDING_APPROVAL or CONFIRMED documents can be cancelled |
+| `DOCUMENT_CHANGE_AWAITING_APPROVAL` | Document {number} is waiting for approval; it can be changed once the approval is decided |
+| `DOCUMENT_CHANGE_CANNOT_HOLD` | Cannot hold {name} for document {number}: {detail} |
+| `DOCUMENT_CHANGE_IN_SESSION` | Document {number} is being picked or received in the warehouse right now; nothing was changed |
+| `DOCUMENT_CHANGE_LINE_PICKED` | Line {line} of document {number} ({name}) is already picked, so its quantity cannot change |
+| `DOCUMENT_CHANGE_NOT_CONFIRMED` | Document {number} can be changed only while it is confirmed and not completed |
+| `DOCUMENT_CHANGE_NOT_CREATED_BY_MODULE` | Document {number} was not created by the {module} module, so it cannot change or cancel it |
+| `DOCUMENT_CHANGE_PACKED` | Document {number} is being packed; nothing was changed |
+| `DOCUMENT_CHANGE_UNKNOWN_LINE` | The change names a line that is not on document {number} |
 | `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in {status} status |
 | `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them |
 | `DOCUMENT_COMPLETE_UNANSWERED_LINES` | Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered lines: {lines}. Send their quantities, or set complete_as_planned=true to book them as planned |
@@ -334,6 +362,7 @@ apart.
 | `DOCUMENT_SCRAP_LINES_REFERENCE_ITEMS` | Scrap document lines must reference existing items |
 | `DOCUMENT_SCRAP_REASON_REQUIRED` | A scrap document says why the goods are written off: choose a reason, and with Other write it in the notes |
 | `DOCUMENT_SHIPMENT_DISPATCH_ONLY` | Only a dispatch records a shipment: a carrier takes goods that leave the warehouse. |
+| `DOCUMENT_SOURCE_AT_ANOTHER_PARTNER` | "{place}" stands at {partner}: its goods go out to {partner} only. Take them back home with a transfer first, or dispatch them to {partner} |
 | `DOCUMENT_TEMPLATE_WRONG_MODULE` | A document template belongs to the warehouse module |
 | `DOCUMENT_TRACKING_TEMPLATE_INVALID` | The tracking link for "{carrier}" must be a web address starting with https:// or http:// and containing {{tracking_number}} where the number goes. |
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
@@ -421,6 +450,7 @@ apart.
 | `IMPORT_WARRANTY_MONTHS_WITHOUT_PURCHASE_DATE` | Column "{column}": "{value}" counts months and the row has no purchase date. Map the purchase date, or a column with the date the warranty ends |
 | `INGREDIENT_DEFAULTS_UNREADABLE_FILE` | The file could not be read. The import expects a .json or .csv file with one row per ingredient. |
 | `INGREDIENT_DEFAULT_NAME_HAS_NO_KEY` | A name made only of invisible characters cannot be saved. |
+| `INGREDIENT_DEFAULT_VALUE_ABOVE_CEILING` | A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling} |
 | `INSUFFICIENT_QUANTITY` | Not enough stock to perform this action |
 | `INTERNAL_ERROR` | An internal error occurred |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
@@ -516,6 +546,10 @@ apart.
 | `PARTNER_HAS_NO_EMAIL` | The partner has no email address. |
 | `PARTNER_NAME_EXISTS` | Partner with name "{name}" and type "{partner_type}" already exists. |
 | `PARTNER_NOT_FOUND` | Partner not found |
+| `PARTNER_SETTLEMENT_MORE_LEFT_THAN_THERE` | {left} of {product} left is more than the {there} the records say are there |
+| `PARTNER_SETTLEMENT_NOTHING_SOLD` | Nothing sold: every product is still all there, so there is nothing to settle |
+| `PARTNER_SETTLEMENT_PLACE_NOT_AT_PARTNER` | "{place}" does not stand at {partner} |
+| `PARTNER_SETTLEMENT_SOLD_OR_LEFT` | Give either what sold or what is left for each product, not both |
 | `PASSWORD_NEEDS_DIGIT` | Password must contain at least one digit |
 | `PASSWORD_NEEDS_LOWERCASE` | Password must contain at least one lowercase letter |
 | `PASSWORD_NEEDS_UPPERCASE` | Password must contain at least one uppercase letter |
@@ -594,7 +628,10 @@ apart.
 | `PRODUCTION_START_NOT_DRAFT` | This production order already has status {status} — only a draft can be started. |
 | `PRODUCTION_STEP_NOT_FOUND` | This run has no such step. |
 | `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The run costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the run cost before finishing. |
-| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can be edited. |
+| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
+| `PRODUCTION_USED_DIFFERS` | What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities. |
+| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this run takes. |
+| `PRODUCTION_USED_REFUSED` | This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
 | `PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT` | The ingredient list does not fit a label {width} × {height} mm at the smallest letter the law allows on a package. Choose a larger label size |
 | `PRODUCT_LABEL_NO_CODE` | Nothing to print: none of the chosen products has a code. Generate one on the product form |
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |
@@ -751,6 +788,7 @@ apart.
 | `STORAGE_NOT_FOUND` | Storage location not found |
 | `STORAGE_NO_SHORT_CODE` | Storage has no short code. Generate one first. |
 | `STORAGE_OWN_PARENT` | A location cannot be its own parent. |
+| `STORAGE_PARTNER_INTERNAL_ONLY` | Only a place of your own can stand at a partner; this one is set by the system. |
 | `STORAGE_RESTORE_PARENT_ARCHIVED` | Cannot restore into an archived parent location. Restore the parent first. |
 | `STORAGE_TYPE_EXISTS` | A storage location type with this code already exists |
 | `STORAGE_TYPE_IN_USE` | Storage location type is in use by {count} locations |
@@ -770,6 +808,7 @@ apart.
 | `TRANSFER_CANNOT_SPLIT_SERIALIZED_RECORD` | A transfer cannot split the serialized record {serial_number}; transfer the whole record. |
 | `TRANSFER_MORE_THAN_THE_RECORD_HOLDS` | The record "{item_name}" holds {available} and the line moves {requested}. Lower the line, or move the rest from another record. |
 | `TRANSFER_NEEDS_TARGET_LOCATION` | The transfer document has no target location. |
+| `UNIT_CONVERSION_QUANTITY_ABOVE_CEILING` | The metric amount is past what a unit conversion holds — the largest is {ceiling} |
 | `UNIT_WEIGHT_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so the weight of one piece is the catalogue's and cannot be changed for one organization. |
 | `UNKNOWN_BULK_ACTION` | Unknown bulk action: {action} |
 | `UNSUPPORTED_EXPORT_FORMAT` | Unsupported export format: {format} |
@@ -850,7 +889,7 @@ Rate limits answer with the same coded object as everything else:
 The response carries the `limit` that was hit in the body. The `message` is in
 the request's language whichever limit refused it — a route's own or the
 default one, which refuses before the route is reached. The limiter does
-not add `X-RateLimit-*` or `Retry-After` headers today; wait before retrying,
+not add `X-RateLimit-*` or `Retry-After` headers; wait before retrying,
 because a request retried inside the same window is refused again.
 
 `AI_USAGE_LIMIT_EXCEEDED` is a different 429: the request is not rate-limited,
@@ -880,7 +919,8 @@ FastAPI's validation envelope is a list, one entry per bad field:
 list), `msg` is the translated sentence where the catalogue carries one, and
 `lang` and `code` are added to an entry whose refusal came from a validator
 (`ServiceRejectionError`). The frontend's `extractApiError` reads the `msg` of
-the first entry, prefixed with the last segment of its `loc`.
+the first entry, and prefixes it with the field's name where the caller gives
+one for the last segment of its `loc`.
 
 ## Where the code is written
 

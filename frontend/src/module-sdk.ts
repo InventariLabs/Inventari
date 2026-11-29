@@ -21,8 +21,14 @@
 // The registry and every type a `FrontendModule` declaration may mention.
 export * from "@/lib/moduleRegistry";
 export type * from "@/lib/moduleRegistry/moduleInterfaces";
-// Where a screen offers a place other modules fill, typed by `SlotDataMap`.
-export { TypedSlot } from "@/components/Slot";
+// Where a screen offers a place other modules fill, typed by `SlotDataMap`;
+// a page that lays the contributions out itself (one tab each) reads them and
+// renders each with `SlotContent`.
+export {
+  SlotContent,
+  TypedSlot,
+  useSlotContributions,
+} from "@/components/Slot";
 
 // The pre-configured client, with base URL, auth header and refresh handling,
 // and the reader that follows a paged list to its end.
@@ -120,7 +126,11 @@ export {
 
 // The partner role sets, so a supplier field and the server's validation name
 // the same partners.
-export { SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+export { PARTNER_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+// The partner field of a form: a page of partners looked up as the reader types.
+export { usePartnerPicker } from "@/hooks/usePartnerPicker";
+// A quantity with its unit, in the reader's language.
+export { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.
@@ -147,6 +157,7 @@ export {
   useUomPrecision,
 } from "@/hooks/useUomPrecision";
 export { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 export { EmptyState } from "@/components/ui/EmptyState";
 export { QueryResult } from "@/components/ui/QueryResult";
 export { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -182,7 +193,11 @@ export {
 } from "@/hooks/queries/useLocations";
 export { locationScopeParams } from "@/hooks/queries/useLocations";
 export type { LocationScope } from "@/hooks/queries/useLocations";
-export { locationOption, useLocationPicker } from "@/hooks/useLocationPicker";
+export {
+  locationOption,
+  useAtPartnerName,
+  useLocationPicker,
+} from "@/hooks/useLocationPicker";
 export { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 export type { LocationOption } from "@/hooks/useLocationPicker";
 export { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";

@@ -215,6 +215,7 @@ export function DocumentLinesEditor({
       locationId: stockLocationId,
       stockOnly: needsStockRow,
       merge: mergeStockRows,
+      partnerId,
     });
 
   const lineItems = useMemo<LineItem[]>(

@@ -1,4 +1,4 @@
-import type { Item, ScannedTemplate, StorageType } from "@/types";
+import type { Item, Partner, ScannedTemplate, StorageType } from "@/types";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 
 /**
@@ -205,6 +205,17 @@ export interface SlotDataMap {
    * only its own module's facts. A module that is off renders nothing, and the
    * page has no empty section to explain.
    */
+  /**
+   * Slot under the goods that stand at a partner's places, in the partner's
+   * sheet. Rendered only when the partner has a place. A module that sells
+   * the goods says here what sold and settles what the partner reports.
+   */
+  partner_goods_extra: {
+    partnerId: string;
+    partnerName: string;
+    /** The places at the partner, the one that names them first. */
+    places: { id: string; name: string; fullPath: string | null }[];
+  };
   storage_warehouse_strip: {
     storageId: string;
     storageName: string;
@@ -394,6 +405,24 @@ export interface SlotDataMap {
   approval_parked_requests: {
     targetType: string;
     targetHref: (targetId: string) => string;
+  };
+  /**
+   * A tab of the partner page (`/partners/:id`), after the core's own data.
+   * Each contribution is one tab, drawn only while its module is enabled, in
+   * `priority` order; its `tab` names it (`PartnerTab`), and the component is
+   * the tab's content. The partner carries the counts its list row carries.
+   * The partner's quick-view sheet links to each tab by its `key`.
+   */
+  partner_tab: {
+    partner: Partner;
+  };
+  /**
+   * The partner page's header, after the core's own actions: a module's
+   * buttons for this partner (a new order for them). Shown on every tab; a
+   * page-level action is a default-size button, the primary one last.
+   */
+  partner_header_actions: {
+    partner: Partner;
   };
   /**
    * Slot rendered on the document approval settings: what the configured

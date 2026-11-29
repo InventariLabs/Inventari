@@ -11,6 +11,8 @@ import type {
   RegisterResponse,
   RegisterRowsResponse,
 } from "@/modules/warehouse/types";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -108,6 +110,8 @@ function rowsResponse(): RegisterRowsResponse {
         status: "COMPLETED",
         date: "2026-04-05",
         partner_name: "Acme",
+        source_location_id: null,
+        target_location_id: null,
         source_location_name: null,
         target_location_name: "Main",
         total_net: "20.00",
@@ -117,6 +121,16 @@ function rowsResponse(): RegisterRowsResponse {
       },
     ],
   };
+}
+
+/** The open group's rows query answers with this page. */
+function serveRows(data: RegisterRowsResponse) {
+  vi.mocked(documentsHooks.useDocumentRegisterRows).mockReturnValue({
+    data,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof documentsHooks.useDocumentRegisterRows>);
 }
 
 function lastRegisterParams() {
@@ -147,16 +161,51 @@ describe.each([
       isLoading: false,
       isError: false,
     } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
-    vi.mocked(documentsHooks.useDocumentRegisterRows).mockReturnValue({
-      data: rowsResponse(),
-      isLoading: false,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegisterRows>);
+    serveRows(rowsResponse());
   });
 
   afterEach(() => {
     desktop.value = false;
+  });
+
+  it("names a row's place by its path where no partner names the row", async () => {
+    const requests = serveLocations(SAME_NAMED_SHELVES);
+    const [row] = rowsResponse().items;
+    const onShelf = {
+      ...row,
+      partner_name: null,
+      target_location_name: "Shelf A",
+    };
+    serveRows({
+      ...rowsResponse(),
+      items: [
+        { ...onShelf, target_location_id: "shelf-1" },
+        // Nothing arrived anywhere: the row is named by where it left from.
+        {
+          ...onShelf,
+          id: "doc-2",
+          target_location_id: null,
+          target_location_name: null,
+          source_location_id: "shelf-2",
+          source_location_name: "Shelf A",
+        },
+        // A partner's name leads, so this row's shelf is not looked up.
+        { ...row, id: "doc-3", target_location_id: "room-1" },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<DocumentRegisterPage />);
+    await user.click(screen.getByTestId("register-group-IN"));
+
+    expect(
+      await screen.findByText("Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].getAll("ids").sort()).toEqual(["shelf-1", "shelf-2"]);
   });
 
   it("narrows the register to the type chip pressed, and back to all", async () => {

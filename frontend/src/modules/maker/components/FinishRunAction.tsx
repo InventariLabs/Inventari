@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,13 +14,18 @@ import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
+import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
+import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
  * "Finish run" on a run in progress: the quantity the whole run made — the
- * portions already on the shelf included — and the day it closed. What is
- * still to come out of it is put on the shelf now, and the run takes the cost
- * it ended up with.
+ * portions already on the shelf included — the day it closed, and what each
+ * ingredient really used, starting at what the start took. What is still to
+ * come out of it is put on the shelf now, an ingredient used beyond the
+ * start is taken and one used less goes back, and the run takes the cost it
+ * ended up with.
  */
 export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -31,6 +36,10 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const [lot, setLot] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
   const overproduction = useOverproductionGuard(order, qty);
+  const used = useUsedIngredients(
+    useMemo(() => rowsFromLines(order.lines), [order.lines]),
+    order.consumption_rule,
+  );
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
@@ -39,6 +48,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     setDay(todayIso());
     setLot("");
     bestBefore.reset();
+    used.reset();
     setAsking(true);
   }
 
@@ -52,6 +62,10 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         finished_on: day || undefined,
         output_lot_name: lot.trim() || undefined,
         best_before: bestBefore.value || undefined,
+        ...(used.payload.length > 0 && {
+          used: used.payload,
+          confirm_difference: used.confirmDifference,
+        }),
       },
     });
     setAsking(false);
@@ -75,12 +89,12 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         confirmLabel={t("progress.finish")}
         cancelLabel={t("create.cancel")}
         variant="default"
-        confirmDisabled={overproduction.blocked}
+        confirmDisabled={overproduction.blocked || used.invalid || used.blocked}
         errorFallback={t("progress.finishFailed")}
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
       >
-        <div className="space-y-3 py-2">
+        <div className="space-y-3 py-2 max-h-[55vh] overflow-y-auto pr-1">
           <Input
             label={t("progress.finishQty")}
             suffix={unitLabel(t, order.output_uom_symbol) || undefined}
@@ -124,6 +138,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             min={day || undefined}
             shelfLifeDays={order.shelf_life_days}
           />
+          <UsedIngredientsFields used={used} finishing />
         </div>
       </ConfirmDialog>
     </>

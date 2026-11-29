@@ -2354,5 +2354,31 @@
   "references": {
     "stockTake": "Inventur",
     "recipeProduction": "Rezeptproduktion"
+  },
+  "partnerTab": {
+    "label": "Dokumente",
+    "emptyTitle": "Noch keine Dokumente mit diesem Partner",
+    "emptyDescription": "Hier erscheinen Eingänge und Lieferungen, die diesen Partner nennen.",
+    "showAll": "Alle Dokumente"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Bei diesem Partner verkauft",
+    "settle": "Abrechnen",
+    "noneSold": "In diesem Zeitraum nichts verkauft.",
+    "title": "Abrechnung mit {{partner}}",
+    "place": "Lagerort",
+    "modeLabel": "Der Partner meldet",
+    "modeLeft": "Was übrig ist",
+    "modeSold": "Was verkauft wurde",
+    "onRecord": "Laut Bestand: {{quantity}}",
+    "onRecordHeldBack": "Laut Bestand: {{quantity}} · nicht gezählt: {{held}} gesperrt oder abgelaufen",
+    "onRecordSold": "{{onRecord}} · verkauft: {{quantity}}",
+    "soldQuantity": "Verkauft",
+    "leftQuantity": "Noch da",
+    "unitPrice": "Stückpreis",
+    "nothingThere": "An diesem Lagerort steht keine Ware von Ihnen.",
+    "submit": "Verkauf buchen",
+    "settled": "Verkauf als {{number}} gebucht",
+    "failed": "Die Abrechnung konnte nicht gebucht werden"
   }
 }

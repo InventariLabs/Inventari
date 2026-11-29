@@ -37,8 +37,9 @@ through `post_movement_async`), but a few write on their own and the campaign
 does not cover them: `post_opening_balance_async` and
 `adopt_card_with_opening_async` (`app/services/items/_stock_quant.py`, the
 opening balance of a record that joins the register),
-`release_for_document_async` and `release_unbacked_async`
-(`app/services/_stock_reservation.py`, the release side of a hold) and the
+`release_for_document_async`, `release_for_document_line_async` and
+`release_unbacked_async` (`app/services/_stock_reservation.py`, the release
+side of a hold) and the
 movement writers in `app/services/stock_moves_service.py`.
 
 Test selection (in `[tool.mutmut]` of `backend/pyproject.toml`): the property

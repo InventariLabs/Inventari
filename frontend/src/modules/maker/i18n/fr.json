@@ -180,7 +180,7 @@
       "description": "Consomme les ingrédients listés et fabrique le produit. Tant que rien de ce qu'elle a fabriqué n'a été utilisé, « Annuler la production » la reprend.",
       "actualQtyLabel": "Quantité réelle produite (facultatif)",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Les ingrédients sont consommés comme prévu, quelle que soit la quantité réelle."
+      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Les ingrédients utilisés se saisissent plus bas."
     },
     "cancelConfirm": {
       "title": "Annuler l'ordre ?",
@@ -209,6 +209,7 @@
       "totalCostAfterClosing": "Coût total après clôture",
       "unitCost": "{{amount}} / {{unit}}",
       "unshelvedCost": "{{amount}} du coût de cet ordre ne figure pas en stock : la production a été vendue ou utilisée avant la clôture de l'ordre.",
+      "unshelvedValue": "La production vendue ou utilisée avant la clôture de cet ordre est sortie du stock à {{amount}} de plus que ce que l'ordre a finalement coûté.",
       "totalCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
       "totalCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
       "estimatedAtCompletion": "Estimation à la clôture",
@@ -908,7 +909,7 @@
     }
   },
   "overproduction": {
-    "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Les ingrédients restent ceux du plan, donc le coût unitaire sera bien plus bas que celui d’un vrai lot.",
+    "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",
     "confirm": "Oui, la production a donné cette quantité"
   },
   "fromIngredients": {
@@ -939,7 +940,7 @@
     "badUnit": "L’unité saisie pour {{names}} ne peut pas être convertie dans celle de la formule.",
     "fraction": "La quantité de {{names}} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort en pièces entières.",
     "nothing": "Rien n’entre encore.",
-    "completeHint": "Laissez vide pour reprendre l’estimation. Ce que vous avez indiqué comme utilisé sort du stock, quel que soit le résultat.",
+    "completeHint": "Laissez vide pour reprendre l’estimation. Ce que vous avez indiqué comme utilisé sort du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
     "finishHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre l’estimation.",
     "quantityFixed": "La quantité est estimée à partir des ingrédients. Pour changer ce qui entre, planifiez un nouvel ordre.",
     "plannedHint": "Ce que cet ordre prendra, tel que saisi. Rien n’est encore sorti du stock.",
@@ -962,5 +963,30 @@
     "cameOut": "Obtenu : {{qty}}",
     "confirmTitle": "Changer le rendement de la formule ?",
     "confirmMessage": "Le rendement d’un lot passe de {{from}} à {{to}}, et la modification est inscrite dans le journal d’audit."
+  },
+  "used": {
+    "heading": "Ingrédients utilisés",
+    "hint": "Chacun part de ce que la fabrication consomme. Remplacez-le par ce qui a vraiment été utilisé : c’est ce qui sort du stock.",
+    "hintFinish": "Chacun part de ce que le démarrage a pris. Le surplus est pris maintenant, le reste retourne au stock.",
+    "blocked": "Cette formule consomme ses ingrédients tels qu’écrits. Sa règle est dans l’onglet Composition.",
+    "difference": "{{change}} par rapport à la fabrication",
+    "warning": "Ces ingrédients diffèrent de ce que la fabrication consomme :",
+    "warningLine": "{{name}} : {{taken}} → {{used}} ({{change}})",
+    "confirm": "Clôturer la fabrication avec ces quantités",
+    "invalid": "Saisissez une quantité de 0 ou plus."
+  },
+  "consumptionRule": {
+    "label": "Autres quantités à la clôture d’une fabrication",
+    "allow": "Autorisées",
+    "warn": "Autorisées après un avertissement",
+    "block": "Refusées",
+    "hint": "Pour une fabrication clôturée avec d’autres quantités d’ingrédients que celles de la formule.",
+    "saved": "Règle enregistrée",
+    "saveFailed": "Règle non enregistrée"
+  },
+  "notes": {
+    "add": "Ajouter une note",
+    "edit": "Modifier les notes",
+    "hint": "Modifiables pendant la fabrication et après sa clôture ; chaque modification est dans le journal d’audit."
   }
 }

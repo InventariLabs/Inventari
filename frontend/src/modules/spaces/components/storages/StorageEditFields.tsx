@@ -8,6 +8,7 @@ import FieldBuilder, {
 } from "@/components/ui/FieldBuilder";
 import { StorageTrackingFields } from "@/modules/spaces/components/StorageTrackingFields";
 import { LocationTargetPicker } from "./LocationTargetPicker";
+import { StoragePartnerField } from "./StoragePartnerField";
 import { StorageQrCodeField } from "./StorageQrCodeField";
 import type { StorageEditFormData } from "@/modules/spaces/hooks/useStorageEditForm";
 import type { StorageLocationSummary, StorageType } from "@/types";
@@ -129,6 +130,13 @@ export function StorageEditFields({
           searchPlaceholder={t("common:search")}
           emptyMessage={t("common:noResults")}
           title={t("locations:settings.liesIn")}
+        />
+
+        <StoragePartnerField
+          value={formData.partner_id}
+          onChange={(partnerId) =>
+            setFormData({ ...formData, partner_id: partnerId })
+          }
         />
 
         <div>

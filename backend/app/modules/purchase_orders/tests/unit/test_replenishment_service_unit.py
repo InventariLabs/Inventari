@@ -33,12 +33,16 @@ def _no_reserve_shelves() -> Any:
     Here there is no tree, no batch and nothing in flight or on order: every
     quantity stands on the rule's
     own shelf, which is where the reserve proposal has nothing to offer
-    anyway.
+    anyway. No place stands at a partner either.
     """
     with (
         patch(
             'app.core.public_api.core_api.locations.list_async',
             AsyncMock(return_value=[]),
+        ),
+        patch(
+            'app.core.public_api.core_api.locations.partner_by_place_async',
+            AsyncMock(return_value={}),
         ),
         patch(
             'app.core.public_api.core_api.stock.list_lots_async',

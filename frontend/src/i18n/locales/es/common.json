@@ -710,7 +710,9 @@
         "reset_to_builtin": "Restablecida a la plantilla integrada",
         "occurred_on": "Día al que pertenece",
         "order_lines": "Líneas",
-        "purpose_label_key": "Finalidad"
+        "purpose_label_key": "Finalidad",
+        "partner_name": "Socio",
+        "consumption_rule": "Otras cantidades al cerrar una producción"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -730,12 +732,14 @@
         "document_execution": "Ejecución del documento",
         "document_completed": "Documento cerrado",
         "document_cancelled": "Documento cancelado",
+        "document_lines_changed": "Líneas modificadas por un módulo",
         "recipe_picking": "Cocina — ingredientes retirados",
         "recipe_picking_undo": "Cocina — ingrediente devuelto",
         "recipe_picking_cancelled": "Cocina cancelada — existencias devueltas",
         "stock_take_adjustment": "Corrección de inventario",
         "production_run": "Orden de producción",
         "production_run_reversed": "Orden de producción revertida",
+        "production_run_unused": "Orden de producción — no usado, devuelto",
         "package_opened": "Envase abierto",
         "circuit_breaker": "Desactivado por el fusible tras fallos de entrega repetidos",
         "workflow deactivated": "Flujo desactivado",
@@ -843,7 +847,10 @@
         "approval_approved": "Aprobada",
         "approval_rejected": "Rechazada",
         "estimate_method_LIMITING": "Por el ingrediente limitante",
-        "estimate_method_WEIGHT": "Por peso"
+        "estimate_method_WEIGHT": "Por peso",
+        "consumption_rule_ALLOW": "Permitidas",
+        "consumption_rule_WARN": "Permitidas tras un aviso",
+        "consumption_rule_BLOCK": "Rechazadas"
       },
       "reactivatedAfterBreaker": "Reactivado tras el corte del fusible",
       "removedCollections": "Subcolecciones eliminadas: {{names}}",

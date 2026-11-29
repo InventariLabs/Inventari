@@ -21,6 +21,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.core.public_api import core_api
 
+from . import document_types as dt
 from ._stock_executor_helpers import (
     _adopt_card_async,
     _apply_qty_change,
@@ -36,6 +37,35 @@ from ._stock_executor_helpers import (
 )
 from .document_line_split import date_line_by_goods_taken_async
 from .models import Document, DocumentLine
+
+
+async def refuse_another_partners_place(
+    db: AsyncSession, doc: Document, location_id: UUID | None
+) -> None:
+    """A dispatch from a place at a partner goes to that partner, and to nobody else.
+
+    The goods at a partner's place are the organization's stock held back
+    for that partner (``core_api.locations.partner_of_place_async``): a draw
+    that names no place already passes over them, and this is the same rule
+    for a dispatch that names the place. Taking them back home is a
+    transfer, and an internal issue sends them to no one, so only a
+    dispatch is asked.
+    """
+    if location_id is None or dt.normalize(doc.type) != dt.OUT:
+        return
+    org_id = doc.organization_id
+    partner_id = await core_api.locations.partner_of_place_async(
+        db, org_id, location_id
+    )
+    if partner_id is None or partner_id == doc.partner_id:
+        return
+    place = await core_api.locations.get_async(db, org_id, location_id)
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    raise ServiceRejectionError(
+        'document_source_at_another_partner',
+        place=place.name if place is not None else '',
+        partner=partner.name if partner is not None else '',
+    )
 
 
 async def _take_the_line_off_the_records(
@@ -174,6 +204,7 @@ async def dispatch_item(
     # The two orders would disagree only with both shelves named and
     # different, and confirmation refuses that document before it gets here.
     dispatch_location = line_source_shelf(line, doc, item)
+    await refuse_another_partners_place(db, doc, dispatch_location)
     await _require_stock_at(
         db,
         doc,

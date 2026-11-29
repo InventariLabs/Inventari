@@ -27,7 +27,8 @@ It also fits every photograph into 1200 × 1200 px (turned upright by its EXIF
 orientation, re-encoded as JPEG) before Core sends it on, on the label path
 and on a module's own field group alike: the browser shrinks to 1024 px
 already, an API client may not, and a provider bills — some refuse — by the
-size of an image. The endpoint takes up to 10 MB per photograph.
+size of an image. The endpoint takes up to 10 MB per photograph, and refuses a
+picture of more than 60 million pixels as unreadable.
 
 ## Modules contribute their own fields
 
@@ -85,11 +86,14 @@ carton in this person's hand) stays as read. Failure is silence — an
 unrecognised code, an unavailable source, a provider that raises — because
 enrichment that can block a save is worse than no enrichment.
 
-**Data egress:** none. `OFFScanProvider` reads a local Open Food Facts table
-imported from the parquet dump (`app/modules/nutrition/services.py` →
-`OFFProductLocal`); no barcode and no organization data leaves the
-installation. A resolver that *does* call an external service must document
-what it sends before it ships.
+**Data egress:** the server sends nothing. `OFFScanProvider` reads a local Open
+Food Facts table imported from the parquet dump
+(`app/modules/nutrition/services.py` → `OFFProductLocal`); no barcode and no
+organization data leaves the server. The product it returns carries the address
+of the front picture on `images.openfoodfacts.org`: a screen that shows that
+picture, such as the add form a scan opens, makes the reader's browser fetch it
+from there, and the address contains the barcode. A resolver that *does* call an
+external service must document what it sends before it ships.
 
 ## What is deliberately absent
 
@@ -129,7 +133,8 @@ three are one-time.
 **1. The address is the host, not the container.** The backend runs in a
 container, so `http://localhost:11434` points at the container itself. Use
 `http://host.docker.internal:11434/v1` — which is what the provider picker
-already fills in — and note that `docker-compose.yml` gives the backend
+already fills in — and note that `docker-compose.yml` and
+`docker-compose.prod.yml` both give the backend
 `extra_hosts: host.docker.internal:host-gateway`, so the name resolves on
 Linux too, where Docker does not provide it by default.
 
@@ -179,11 +184,10 @@ hosted provider, `LLM_LOCAL_REQUEST_TIMEOUT_SECONDS`, 300 s by default, for
 Ollama, LM Studio and vLLM). The measurements below were taken when every
 provider had a fixed 60 s, which is the timeout their rows name. On modest
 hardware raising the window trades truncated answers for
-`LlmTransportError: ReadTimeout` — which reads like a network fault and is not
-one. Model weights are pulled outside the application (`ollama pull
-qwen2.5vl:7b`), and `qwen3-vl` additionally needs Ollama 0.12.7 or newer; an
-older daemon reports it as a missing model, which reads like a typo rather
-than a version floor.
+`LlmTimeoutError`, a call that ran out of time. Model weights are pulled outside
+the application (`ollama pull qwen2.5vl:7b`), and `qwen3-vl` additionally needs
+Ollama 0.12.7 or newer; an older daemon reports it as a missing model, which
+reads like a typo rather than a version floor.
 
 ## Which model — measured on photographs, 2026-09-05
 
@@ -348,14 +352,13 @@ fields off photographs.
 
 Both of those measurements describe the probe as it stood that day; both
 have since been fixed. The brand left the scored set (nothing on the drawn
-label establishes a maker), and the name comparison now accepts a reading
+label establishes a maker), and the name comparison accepts a reading
 fuller than the expected line while refusing one that stops short of it
 ('OAT' for 'OAT DRINK' is a fragment, not a reading) — the counts of "2 of
-4" above belong to the four-field report, and the report scores three fields
-today.
+4" above belong to the four-field report; the report scores three fields.
 
 Two conclusions, and the second is the reason this file has a table in it:
-the settings screen's reading column understates good models — a known
+the settings screen's reading column of that day understated good models — a
 limitation of the probe's scoring, not of the models — and **a synthetic
 label cannot choose a model for you.**
 
@@ -381,19 +384,18 @@ model name, `capabilities: ["vision"]`), on an otherwise idle machine:
 that list reads labels — `gemma3` gets 30 of 32 fields off photographs,
 `qwen3-vl` 29 — and six of the eight both passed and failed the same probe.
 Naming a model makes Ollama load its weights, evicting whatever was resident,
-and the client's fixed sixty seconds covers that load and the answer together.
-So the verdict reports how long the first call took as much as it reports the
-model, and `qwen3-vl` failing and then passing on an immediate retry is the
-clearest single measurement of it.
+and the client's timeout, then a fixed sixty seconds, covered that load and the
+answer together. So the verdict reported how long the first call took as much as
+it reported the model, and `qwen3-vl` failing and then passing on an immediate
+retry is the clearest single measurement of it.
 
-For somebody installing this, that means a working model can fail its first
-Test after being selected, and the message it fails with — "Could not reach
-the model provider" — points at the URL and the key rather than at the wait.
-That was the wording at the time of this run (today: a call that runs out of
-time arrives as `LlmTimeoutError`, whose message names the wait, and local
-runtimes get 300 s by default — `app/core/llm/timeouts.py`). A failed first
-Test after selecting a model still deserves one retry before the URL or the
-key are suspected.
+For somebody installing this, a working model can fail its first Test after
+being selected, while its weights load. In this run the message it failed with —
+"Could not reach the model provider" — pointed at the URL and the key rather
+than at the wait; a call that runs out of time arrives as `LlmTimeoutError`,
+whose message names the wait, and local runtimes get 300 s by default
+(`app/core/llm/timeouts.py`). A failed first Test after selecting a model still
+deserves one retry before the URL or the key are suspected.
 
 The reading column repeats the hosted lesson in a harsher form. `gemma3`, the
 best local reader in the corpus, matched none of the checked fields on the
@@ -521,7 +523,7 @@ LlmContractError: LLM did not return JSON. Answer began:
   'Nestle\nNesquik\n\nOUVEAU\nOpti-Déj™\nVit D Fer Zinc\nComplète les'
 ```
 
-**This reverses the recommendation this file carried before.** On the drawn
+**The photographs reverse what the drawn label suggests.** On the drawn
 label `qwen2.5vl:7b` looked like the clear pick and `qwen3-vl:8b` looked
 broken — it was being truncated by a context window, not failing to read.
 Fourteen photographs and a bigger window put them the other way round, which
@@ -529,11 +531,11 @@ is the whole argument for measuring on photographs.
 
 #### The same eight, a day later, on the wording that ships
 
-The table above was measured on the field description this release replaces.
-Repeating the whole local pass on the shipped wording, with the harness
-exactly as it stands in the repository, gives the table below — the tags are
-the local `num_ctx 8192` variants, which is what the models were served as
-both times:
+The table above was measured on the earlier field description, the "before" of
+the wording comparison above. Repeating the whole local pass on the shipped
+wording, with the harness exactly as it stands in the repository, gives the table
+below — the tags are the local `num_ctx 8192` variants, which is what the models
+were served as both times:
 
 | model | answered | read | accuracy | invented | misfiled | median | tokens |
 |---|---|---|---|---|---|---|---|
@@ -621,7 +623,7 @@ exception type rather than as a generic 500:
 |---|---|---|
 | provider stopped at the token limit, nothing written | `LlmEmptyAnswerError`, one call, no retry | `qwen3-vl:8b`, `gemma3:12b` |
 | answer arrived but is not the agreed shape | `LlmContractError`, after one retry | `minicpm-v4.6:1b`, `glm-ocr` |
-| model still computing when the client timeout expired (then a fixed 60 s) | `LlmTransportError` (today `LlmTimeoutError`, a subclass) | `qwen3-vl` at `num_ctx 8192` |
+| model still computing when the client timeout expired (then a fixed 60 s) | `LlmTransportError` (its subclass `LlmTimeoutError` names this case) | `qwen3-vl` at `num_ctx 8192` |
 
 The first row is worth reading twice, because one message distinguishes two
 things that look identical from outside:
@@ -636,10 +638,9 @@ nothing because it spent the window thinking; the second wrote 7 603 characters
 of prose that were never going to parse. `raw_length` is what separates them —
 the client logs it alongside the token counts for exactly this distinction.
 
-The last row is a misnomer worth knowing about: `LlmTransportError` reads as
-"could not reach the provider", and the provider was reached and was working —
-it just needed longer than the client's fixed sixty seconds. (Today it arrives
-as `LlmTimeoutError`, which says so, and the local default is 300 s.)
+In the last row the provider was reached and was working — it just needed longer
+than the sixty seconds the client allowed in this run. Such a call arrives as
+`LlmTimeoutError`, which says so, and the local default is 300 s.
 
 ### Asking a provider to skip the chain of thought is mostly not honoured
 
@@ -678,15 +679,15 @@ through and a test holds it — so the comparison can now be re-run with
 `--keep-reasoning` and its opposite, and the numbers above are what the
 one-off measurement gave.
 
-So the flag buys nothing here and cost a wasted round trip per photograph (today
-the client remembers a refusal for an hour, so it is paid once an hour per
-worker rather than per photograph). It
-does **not** follow that reasoning should be left on — that question is still
-unanswered, because in the arm meant to disable it, it was never disabled.
+So the flag bought nothing here and cost a wasted round trip per photograph. The
+client remembers a refusal for an hour, so that trip is paid once an hour per
+worker rather than per photograph. It does **not** follow that reasoning should
+be left on — that question is still unanswered, because in the arm meant to
+disable it, it was never disabled.
 
 ## Structured output & the output contract
 
-The Core LLM layer now enforces and repairs the answer's shape — a shared JSON
+The Core LLM layer enforces and repairs the answer's shape — a shared JSON
 parser, one retry with parse feedback, and provider-specific structured output.
 The full contract, including the per-provider support table and the "what to do
 when the model returns garbage" guidance, lives in

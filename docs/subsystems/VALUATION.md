@@ -146,12 +146,19 @@ screen says the value is hidden and the spreadsheet is refused
 ## A cost added after the receipt
 
 A cost that is only known after goods were received — the corks and labour of a
-production run whose bottles went on the shelf before the run closed — is put
-on the receipt's layer with `core_api.valuation.add_value_to_layer_async`.
-*amount* is for the whole receipt; the units already drained left at the cost
-they had, so only the units still on the layer carry their share. A layer takes
-such a cost once (a second call places nothing), and a layer nobody priced
-(`unknown`) that takes one has a `stated` cost from then on. A receipt that will be given its cost this way is posted with `unpriced_stays_unknown` on `record_receipt_async`: with no price it is `unknown` instead of taking the rate of the product's older stock, which the added cost would otherwise sit on top of.
+production run whose bottles went on the shelf before the run closed — is put on
+the receipt's layer with `core_api.valuation.add_value_to_layer_async`. *amount*
+is for the whole receipt; the units already drained left at the cost they had,
+so only the units still on the layer carry their share. A negative *amount* is a
+cost found lower — a production run that turned out to use less than its
+portions were booked at: the units still on the layer give up their share, never
+more than they carry, and the call answers what it took off as a negative
+figure. A layer takes such a cost once (a second call places nothing), and a
+layer nobody priced (`unknown`) that takes one has a `stated` cost from then on.
+A receipt that will be given its cost this way is posted with
+`unpriced_stays_unknown` on `record_receipt_async`: with no price it is
+`unknown` instead of taking the rate of the product's older stock, which the
+added cost would otherwise sit on top of.
 
 The layer reads what it is worth now, which is what the stock value, the
 rates and the next drain need. A report about an earlier instant must not read
@@ -160,7 +167,8 @@ the layer read just before (`unit_cost_before`, `cost_basis_before`); the as-of
 valuation takes those for an instant before `revalued_at`. The report about an
 instant therefore says the same on the day it is asked and in a month: the added
 cost belongs to the day it became known, not to the day the goods came in. The
-journal says what was added on the product (`cost_added`).
+journal says what was added on the product (`cost_added`, negative when value
+was taken off).
 
 ## Cost basis
 

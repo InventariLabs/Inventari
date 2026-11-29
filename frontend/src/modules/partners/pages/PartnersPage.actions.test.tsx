@@ -25,6 +25,7 @@ const calls = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
+  usePartnerStock: () => ({ data: undefined, isError: false }),
   usePartners: (params: Record<string, unknown>) => {
     calls.list.push(params);
     return {

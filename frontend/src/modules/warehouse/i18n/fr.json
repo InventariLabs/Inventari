@@ -2354,5 +2354,31 @@
   "references": {
     "stockTake": "Inventaire",
     "recipeProduction": "Production de recette"
+  },
+  "partnerTab": {
+    "label": "Documents",
+    "emptyTitle": "Aucun document avec ce partenaire",
+    "emptyDescription": "Les réceptions et livraisons qui nomment ce partenaire apparaissent ici.",
+    "showAll": "Tous les documents"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Vendu chez ce partenaire",
+    "settle": "Régler",
+    "noneSold": "Rien de vendu sur cette période.",
+    "title": "Règlement avec {{partner}}",
+    "place": "Emplacement",
+    "modeLabel": "Le partenaire indique",
+    "modeLeft": "Ce qui reste",
+    "modeSold": "Ce qui s'est vendu",
+    "onRecord": "Selon le stock : {{quantity}}",
+    "onRecordHeldBack": "Selon le stock : {{quantity}} · non comptés : {{held}} bloqués ou périmés",
+    "onRecordSold": "{{onRecord}} · vendu : {{quantity}}",
+    "soldQuantity": "Vendu",
+    "leftQuantity": "Restant",
+    "unitPrice": "Prix unitaire",
+    "nothingThere": "Aucune marchandise à vous dans cet emplacement.",
+    "submit": "Enregistrer la vente",
+    "settled": "Vente enregistrée sous {{number}}",
+    "failed": "Le règlement n'a pas pu être enregistré"
   }
 }

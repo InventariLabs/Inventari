@@ -10,9 +10,9 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from ._document_workflow_crud import (
+    _get_doc_for_update,
     _release_quants_for_doc,
     _unpin_the_lines,
-    get_or_raise,
 )
 from ._document_workflow_helpers import build_document_event_payload
 from .events import DocumentEvent
@@ -45,8 +45,11 @@ async def rework_to_draft_after_reject(
     The document's own journal carries the step, as the release does: who
     sent it back (``user_id``) and why (``reason``), so its history does not
     end at "Waiting for approval" while the document is a draft again.
+
+    Decided under the row's lock, as every transition is: a document posted
+    or cancelled while the refusal was given is not sent back to draft.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_for_update(db, org_id, doc_id)
 
     if doc.status == DocumentStatus.DRAFT.value:
         return doc

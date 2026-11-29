@@ -113,6 +113,7 @@ ERRORS_ES: ErrorMessages = {
     'storage_type_no_access': 'No tiene acceso a este tipo de ubicación',
     'storage_type_in_use': 'El tipo de ubicación está siendo usado por {count} ubicaciones',
     'storage_usage_immutable': 'El propósito de una ubicación lo establece el sistema y no se puede cambiar.',
+    'storage_partner_internal_only': 'Solo una ubicación propia puede estar en un socio; esta la establece el sistema.',
     'storage_type_system_modify': 'Los tipos de ubicación del sistema no se pueden modificar',
     'storage_type_system_delete': 'Los tipos de ubicación del sistema no se pueden eliminar',
     'category_not_found': 'Categoría no encontrada',
@@ -538,11 +539,14 @@ ERRORS_ES: ErrorMessages = {
     'production_run_one_size': 'El tamaño de la orden se indica de una sola forma: la cantidad a producir o los ingredientes empleados.',
     'production_actual_without_ingredients': 'La cantidad obtenida acompaña a una orden iniciada a partir de sus ingredientes; en otro caso es la cantidad a producir.',
     'production_estimate_ingredient_twice': 'Un ingrediente aparece más de una vez.',
+    'production_used_not_in_run': '{ingredient} no es un ingrediente que consuma esta producción.',
+    'production_used_refused': 'Esta fórmula consume sus ingredientes tal como están escritos, así que se rechaza otra cantidad: {lines}. Cambia su regla para las diferencias para registrar lo que realmente se usó.',
+    'production_used_differs': 'Lo usado difiere de lo que consume la producción: {lines}. Confirma para cerrar la producción con estas cantidades.',
     'production_cancel_has_portions': 'Esta orden ya ha puesto producción en el almacén en porciones, así que no se puede cancelar — termínela en su lugar.',
     'production_step_not_found': 'Esta orden no tiene ese paso.',
     'production_update_not_draft': (
-        'Esta orden de producción ya tiene el estado {status} — solo se puede '
-        'editar un borrador.'
+        'Esta orden de producción ya tiene el estado {status} — solo un '
+        'borrador puede cambiar su cantidad o su día; las notas siguen editables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La cantidad producida debe ser mayor que cero.'
@@ -755,6 +759,11 @@ ERRORS_ES: ErrorMessages = {
     'document_insufficient_stock': 'Stock insuficiente para confirmar: {available} de {needed} disponibles, faltan {missing}',
     'document_zone_split_needs_stock_unit': 'La línea de "{item_name}" está escrita en una unidad distinta de la unidad de stock del producto y no puede repartirse entre varias estanterías; escríbala en la unidad de stock o sáquela de una sola estantería',
     'document_record_stands_elsewhere': 'El registro «{item_name}» está en «{record_shelf}», pero el documento retira de «{document_shelf}»: apunte el documento a «{record_shelf}» o mueva primero el registro',
+    'document_source_at_another_partner': '«{place}» está en {partner}: sus mercancías solo salen para {partner}. Tráigalas primero con un traslado o despáchelas a {partner}',
+    'partner_settlement_sold_or_left': 'Indique para cada producto lo vendido o lo que queda, no ambos',
+    'partner_settlement_place_not_at_partner': '«{place}» no está en {partner}',
+    'partner_settlement_more_left_than_there': 'Quedan {left} de {product}, más que las {there} que según el stock hay allí',
+    'partner_settlement_nothing_sold': 'No se vendió nada: cada producto sigue completo, no hay nada que liquidar',
     'document_insufficient_stock_record_elsewhere': 'Stock insuficiente para confirmar: {available} de {needed} disponibles en «{document_shelf}», faltan {missing}; el registro «{item_name}» está en «{record_shelf}»: apunte el documento a esa ubicación o mueva primero el registro',
     'stock_would_go_negative': 'Eso dejaría el stock por debajo de cero. Mientras tanto alguien ha movido esta mercancía: recarga e inténtalo de nuevo.',
     'stock_reserved_over_quantity': 'Eso reservaría más mercancía de la que hay en la estantería. Libera una reserva o vuelve a contar.',
@@ -796,6 +805,14 @@ ERRORS_ES: ErrorMessages = {
     'picking_lot_no_longer_available': 'No se puede cerrar la preparación: el lote {lot} ya no puede dar las {quantity} unidades recogidas de él',
     'document_active_approval_request': 'Existe una solicitud de aprobación activa para este documento',
     'document_cancel_invalid_status': 'Solo se pueden cancelar los documentos en borrador, pendientes de aprobación o confirmados',
+    'document_change_not_created_by_module': 'El documento {number} no lo creó el módulo {module}, así que no puede modificarlo ni cancelarlo',
+    'document_change_not_confirmed': 'El documento {number} solo se puede modificar mientras está confirmado y sin completar',
+    'document_change_awaiting_approval': 'El documento {number} está pendiente de aprobación; se podrá modificar cuando se decida',
+    'document_change_in_session': 'El documento {number} se está preparando o recibiendo en el almacén ahora mismo; no se ha cambiado nada',
+    'document_change_packed': 'El documento {number} se está embalando; no se ha cambiado nada',
+    'document_change_line_picked': 'La línea {line} del documento {number} ({name}) ya está preparada, así que su cantidad no puede cambiar',
+    'document_change_unknown_line': 'El cambio indica una línea que no está en el documento {number}',
+    'document_change_cannot_hold': 'No se puede reservar {name} para el documento {number}: {detail}',
     'document_fields_closed': 'Los campos de un documento completado o cancelado ya no se pueden cambiar',
     'approval_workflow_not_found': 'Flujo de aprobación no encontrado',
     'po_pdf_invalid_status': 'El PDF solo se puede generar para órdenes de compra confirmadas o completadas. Estado actual: {status}',
@@ -1097,6 +1114,8 @@ ERRORS_ES: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "El precio del ingrediente '{ingredient}' supera lo que admite una receta: el máximo es {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Las calorías del ingrediente '{ingredient}' superan lo que admite una receta: el máximo es {ceiling}",
     'picking_quantity_above_ceiling': "La cantidad escalada del ingrediente '{ingredient}' supera lo que admite una sesión de recolección: el máximo es {ceiling}. Elige menos raciones",
+    'ingredient_default_value_above_ceiling': "Un valor nutricional del ingrediente '{ingredient}' supera lo que se puede guardar: el máximo es {ceiling}",
+    'unit_conversion_quantity_above_ceiling': 'La cantidad métrica supera lo que admite una conversión de unidades: el máximo es {ceiling}',
     'recipe_import_url_required': 'La importación por URL requiere una URL',
     'recipe_scrape_fetch_failed': 'Jina Reader no pudo obtener {url}: {error}',
     'recipe_scrape_encoding_unsupported': 'Jina Reader devolvió contenido comprimido que no se puede leer de forma segura. Prueba otro método de importación.',

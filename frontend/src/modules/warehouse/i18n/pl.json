@@ -2538,5 +2538,31 @@
   "references": {
     "stockTake": "Inwentaryzacja",
     "recipeProduction": "Produkcja z receptury"
+  },
+  "partnerTab": {
+    "label": "Dokumenty",
+    "emptyTitle": "Brak dokumentów z tym partnerem",
+    "emptyDescription": "Tu pojawią się przyjęcia i wydania, na których jest ten partner.",
+    "showAll": "Wszystkie dokumenty"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Sprzedane u partnera",
+    "settle": "Rozlicz",
+    "noneSold": "W tym okresie nic nie poszło.",
+    "title": "Rozliczenie: {{partner}}",
+    "place": "Miejsce",
+    "modeLabel": "Partner podaje",
+    "modeLeft": "Ile zostało",
+    "modeSold": "Ile poszło",
+    "onRecord": "Według stanu: {{quantity}}",
+    "onRecordHeldBack": "Według stanu: {{quantity}} · nie liczone: {{held}} wstrzymane lub po terminie",
+    "onRecordSold": "{{onRecord}} · poszło: {{quantity}}",
+    "soldQuantity": "Poszło",
+    "leftQuantity": "Zostało",
+    "unitPrice": "Cena jednostkowa",
+    "nothingThere": "W tym miejscu nie ma twojego towaru.",
+    "submit": "Zaksięguj sprzedaż",
+    "settled": "Sprzedaż zaksięgowana jako {{number}}",
+    "failed": "Nie udało się zaksięgować rozliczenia"
   }
 }

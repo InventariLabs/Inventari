@@ -63,6 +63,13 @@ export type ProductionMadeCreate =
 /** One batch an ingredient is taken from, and how much — the person's choice. */
 export type IngredientLotChoice = components["schemas"]["IngredientLotChoice"];
 
+/** What one ingredient really used, in its stock unit, as a closing states it. */
+export type UsedIngredient = components["schemas"]["UsedIngredient"];
+
+/** A recipe's rule for closing a run with other ingredient quantities. */
+export type ConsumptionRule =
+  components["schemas"]["RecipeRead"]["consumption_rule"];
+
 /** Per ingredient: what the run needs, the draw it makes, the batches on offer. */
 export type IngredientBatchPlan = components["schemas"]["IngredientBatchPlan"];
 

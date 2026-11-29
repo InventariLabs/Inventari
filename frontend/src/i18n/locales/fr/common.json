@@ -710,7 +710,9 @@
         "reset_to_builtin": "Rétabli au modèle intégré",
         "occurred_on": "Jour concerné",
         "order_lines": "Lignes",
-        "purpose_label_key": "Usage"
+        "purpose_label_key": "Usage",
+        "partner_name": "Partenaire",
+        "consumption_rule": "Autres quantités à la clôture d’une fabrication"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -730,12 +732,14 @@
         "document_execution": "Exécution du document",
         "document_completed": "Document clôturé",
         "document_cancelled": "Document annulé",
+        "document_lines_changed": "Lignes modifiées par un module",
         "recipe_picking": "Cuisine — ingrédients prélevés",
         "recipe_picking_undo": "Cuisine — ingrédient remis",
         "recipe_picking_cancelled": "Cuisine annulée — stock remis",
         "stock_take_adjustment": "Correction d'inventaire",
         "production_run": "Ordre de fabrication",
         "production_run_reversed": "Ordre de fabrication annulé",
+        "production_run_unused": "Ordre de fabrication — non utilisé, remis en stock",
         "package_opened": "Emballage ouvert",
         "circuit_breaker": "Désactivé par le disjoncteur après des échecs de livraison répétés",
         "workflow deactivated": "Flux désactivé",
@@ -843,7 +847,10 @@
         "approval_approved": "Approuvée",
         "approval_rejected": "Rejetée",
         "estimate_method_LIMITING": "D’après l’ingrédient limitant",
-        "estimate_method_WEIGHT": "Au poids"
+        "estimate_method_WEIGHT": "Au poids",
+        "consumption_rule_ALLOW": "Autorisées",
+        "consumption_rule_WARN": "Autorisées après un avertissement",
+        "consumption_rule_BLOCK": "Refusées"
       },
       "reactivatedAfterBreaker": "Réactivé après la coupure du disjoncteur",
       "removedCollections": "Sous-collections supprimées : {{names}}",

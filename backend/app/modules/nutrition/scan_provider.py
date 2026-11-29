@@ -125,7 +125,6 @@ class OFFScanProvider(ScanProvider):
         template = {
             'name': off_data.get('name'),
             'brand': off_data.get('brand'),
-            'image_url': off_data.get('image_url'),
             'metadata': {
                 'off_enriched': True,
                 'nutriscore': off_data.get('nutriscore'),

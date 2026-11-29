@@ -458,6 +458,95 @@ you.
 
 ---
 
+## Pattern 9: Documents your module owns (change, cancel, keep the rest)
+
+**When:** Your module keeps orders of its own and holds their goods through
+a warehouse document: a customer order confirms a dispatch, which holds the
+stock its lines name. The order changes later and is cancelled sometimes,
+and the document has to follow; when the document completes short, the
+order, not a backorder, waits for the rest.
+
+**How:**
+
+```python
+from decimal import Decimal
+
+from app.modules.warehouse.warehouse_api import (
+    DocumentChangeRefusedError,
+    warehouse_api,
+)
+
+MODULE = 'my_orders'
+
+# Created by your module: only your module may change or cancel it.
+doc = await warehouse_api.create_and_confirm_document_async(
+    db, org_id, dispatch, user_id, module=MODULE
+)
+
+try:
+    await warehouse_api.change_document_lines_async(
+        db,
+        org_id,
+        doc.id,
+        MODULE,
+        user_id,
+        quantities={line_id: Decimal('8')},  # in the line's own unit
+        remove=[other_line_id],
+        add=[new_line],                      # DocumentLineCreate
+    )
+except DocumentChangeRefusedError as refusal:
+    # Nothing changed; your transaction goes on.
+    order_line.warehouse_note = str(refusal)   # a sentence in the reader's language
+    order_line.waits_because = refusal.reason  # 'picking', 'packing', 'short', ...
+
+await warehouse_api.cancel_document_async(db, org_id, doc.id, MODULE, user_id)
+
+
+def owns_its_rest(line) -> bool:  # a DocumentLineToPostDTO
+    return MODULE in line.meta_data
+
+
+# At import time, like a pre-post check.
+warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
+```
+
+**Rules:**
+
+- **Who may.** `create_and_confirm_document_async(..., module=...)` records
+  your module on the document when it is created. Only that module changes
+  or cancels it through these calls; a document a person or another module
+  created is refused (`reason='not_yours'`). A person keeps the screens.
+- **Changing.** Only a confirmed document changes: a draft, one waiting for
+  approval (`approval`), a completed or a cancelled one is refused
+  (`status`). Lowering a line releases the difference of what it holds;
+  raising it holds the extra on the shelf the line takes from, or is refused
+  (`short`) with a sentence naming the record; an added line is held as
+  confirmation holds one. A removed line gives its hold back. The lines are
+  numbered again from one.
+- **The warehouse's hands.** A document with a scanning session open on it
+  (`picking`) or with packages (`packing`) refuses every change and the
+  cancellation; a line with goods picked keeps its quantity and cannot be
+  removed (`picked`), and the document cannot be cancelled. A quantity
+  already shipped belongs to a completed document, which nothing changes.
+- **A refusal changes nothing.** Each call runs in a savepoint of your
+  transaction, so you may catch `DocumentChangeRefusedError` and go on; its
+  message is for your screen, `reason` the word to branch on, and `line_id`
+  the document line it is about. A rule every document keeps (a line
+  naming a product the organization does not have) refuses the call the
+  same way, as `invalid`.
+- **Not a confirmation.** The pre-post checks are not asked again when a
+  document changes; they see it as it then stands when it is posted.
+- **The journal.** Each change and each cancellation is in the document's
+  journal with your module and the user you pass.
+- **The rest of a line.** A line `register_line_remainder_owner`'s claim
+  answers True for gets no backorder when its document completes short:
+  your order still owes the rest. The claim is shown the line as
+  `DocumentLineToPostDTO`, reads nothing else, and holds whether or not
+  your module is switched on for the organization. The purchase orders
+  module claims the lines that name an order line (`source_po_line_id`).
+
+---
+
 ## Decision Matrix
 
 | Need | Pattern | Example |
@@ -472,6 +561,7 @@ you.
 | Refuse a document's posting with your own rule | **Pre-post check** | `warehouse_api.register_pre_post_check(...)` |
 | Walk the warehouse in your own order while picking | **Pick-order strategy** | `warehouse_api.register_pick_order_strategy(...)` |
 | Keep goods off shelves that are wrong for them when they are put away | **Putaway criterion** | `warehouse_api.register_putaway_criterion(...)` |
+| Change or cancel a document your module created, and keep its lines' rest on your order | **Documents your module owns** | `warehouse_api.change_document_lines_async(...)`, `warehouse_api.register_line_remainder_owner(...)` |
 | Add a column to another module's table | **Not supported** — use Sidecar or meta_data | — |
 
 ---

@@ -30,6 +30,8 @@ interface PhoneLineByLineProps {
   /** Drawn under a line; return null for a line with nothing to add. */
   renderLineExtra?: (line: ReceiptDraftLine) => ReactNode;
   stockLocationId: string | null;
+  /** The partner the document serves: other partners' places are not offered. */
+  partnerId?: string | null;
   /** The search may fold identical records into one row per shelf. */
   merge: boolean;
   /** A record picked from the search starts at all it holds (a move). */
@@ -174,6 +176,7 @@ function CandidateCard({
 export function PhoneLineByLine({
   lines,
   stockLocationId,
+  partnerId,
   merge,
   wholeRecord,
   lineErrors,
@@ -210,6 +213,7 @@ export function PhoneLineByLine({
     locationId: stockLocationId,
     stockOnly: true,
     merge,
+    partnerId,
   });
 
   const choose = (result: ProductSearchResult) => {

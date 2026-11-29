@@ -712,7 +712,9 @@
         "reset_to_builtin": "Zresetowany do szablonu wbudowanego",
         "occurred_on": "Dzień, którego dotyczy",
         "order_lines": "Wiersze",
-        "purpose_label_key": "Przeznaczenie"
+        "purpose_label_key": "Przeznaczenie",
+        "partner_name": "Partner",
+        "consumption_rule": "Inne ilości przy zamknięciu zlecenia"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -732,12 +734,14 @@
         "document_execution": "Wykonanie dokumentu",
         "document_completed": "Zamknięcie dokumentu",
         "document_cancelled": "Anulowanie dokumentu",
+        "document_lines_changed": "Pozycje zmienione przez moduł",
         "recipe_picking": "Gotowanie — pobranie składników",
         "recipe_picking_undo": "Gotowanie — zwrot składnika",
         "recipe_picking_cancelled": "Gotowanie przerwane — zwrot stanu",
         "stock_take_adjustment": "Korekta z inwentaryzacji",
         "production_run": "Zlecenie produkcyjne",
         "production_run_reversed": "Zlecenie produkcyjne cofnięte",
+        "production_run_unused": "Zlecenie produkcyjne — niezużyte, odłożone",
         "package_opened": "Otwarcie opakowania",
         "circuit_breaker": "Odłączone przez bezpiecznik po powtarzających się niepowodzeniach dostawy",
         "workflow deactivated": "Przepływ wyłączony",
@@ -845,7 +849,10 @@
         "approval_approved": "Zaakceptowano",
         "approval_rejected": "Odrzucono",
         "estimate_method_LIMITING": "Według składnika, którego jest najmniej",
-        "estimate_method_WEIGHT": "Wagowo"
+        "estimate_method_WEIGHT": "Wagowo",
+        "consumption_rule_ALLOW": "Dozwolone",
+        "consumption_rule_WARN": "Dozwolone po ostrzeżeniu",
+        "consumption_rule_BLOCK": "Zablokowane"
       },
       "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
       "removedCollections": "Usunięte podkolekcje: {{names}}",

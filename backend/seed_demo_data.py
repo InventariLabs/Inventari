@@ -3828,10 +3828,10 @@ DEMO_MAINTENANCE = [
 #: Who the demo lends to. A school and a foundation are the two lenders'
 #: customers a visitor recognizes; the other two are people outside the system.
 DEMO_RENTAL_BORROWERS = [
-    ('Szkoła Podstawowa nr 3', 'sekretariat@sp3.example.com'),
-    ('Fundacja Ogród', 'kontakt@ogrod.example.com'),
-    ('Jan Wiśniewski', 'jan.wisniewski@example.com'),
-    ('Studio Foto', 'studio@foto.example.com'),
+    ('Riverside Primary School', 'office@riverside-school.example.com'),
+    ('Green Garden Foundation', 'hello@greengarden.example.com'),
+    ('James Walker', 'james.walker@example.com'),
+    ('Northlight Photo Studio', 'studio@northlight.example.com'),
 ]
 
 

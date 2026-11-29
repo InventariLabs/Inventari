@@ -32,6 +32,7 @@ import {
 } from "@/modules/shared/hooks/usePartialPackage";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import { getStorageLocationPath } from "@/utils/helpers";
+import { useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
 import {
   isVirtualUsage,
@@ -182,11 +183,15 @@ function RecordLocation({
   usedUp: boolean;
 }) {
   const { t } = useTranslation(["items", "locations"]);
+  const atPartner = useAtPartnerName();
   if (usedUp) return <>{t("items:usedUpPlace")}</>;
   if (!storage) return null;
+  const path = getStorageLocationPath(storage, shelfLocation);
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {getStorageLocationPath(storage, shelfLocation)}
+      {storage.at_partner_name
+        ? atPartner(path, storage.at_partner_name)
+        : path}
       {isVirtualUsage(storage.usage) && storage.usage && (
         <span className="px-1.5 py-0.5 rounded-md bg-surface-inset text-on-secondary text-[10px] font-medium uppercase tracking-wide">
           {virtualUsageLabel(t, storage.usage)}

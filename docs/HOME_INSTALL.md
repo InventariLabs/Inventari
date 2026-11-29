@@ -12,6 +12,12 @@ On that computer, run:
 curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- home
 ```
 
+This command, the ready-made images and the Tailscale route come with releases
+from 0.14.0 on; an earlier release is installed by hand, with Caddy's own
+authority, as *At home, without a domain* in
+[DEPLOYMENT.md](../DEPLOYMENT.md#at-home-without-a-domain) and the steps after
+it say.
+
 It asks for the administrator's e-mail address and password — 8 characters
 or more, with a lowercase letter, an uppercase letter and a digit. Then it
 puts the computer on [Tailscale](https://tailscale.com), a private network
@@ -22,7 +28,7 @@ Tailscale's admin page, and says where. Then it works on its own for a few
 minutes, and ends with the address:
 
 ```text
-Inventari 0.14.0 is running at
+Inventari <version> is running at
 
     https://box.tail1234.ts.net
 ```

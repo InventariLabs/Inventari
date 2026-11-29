@@ -6,8 +6,7 @@
     "createdAt": "Criado em",
     "updatedAt": "Atualizado em",
     "related": "Relacionados",
-    "relatedDocuments": "Documentos de armazém",
-    "relatedOrders": "Pedidos de compra"
+    "openPage": "Abrir a página do parceiro"
   },
   "newPartner": "Novo parceiro",
   "searchPlaceholder": "Buscar por nome, código, CNPJ/CPF, e-mail…",
@@ -130,5 +129,20 @@
     "created": "Parceiro criado",
     "activated": "Parceiro ativado",
     "deactivated": "Parceiro desativado"
+  },
+  "page": {
+    "notFound": "Parceiro não encontrado",
+    "back": "Voltar aos parceiros",
+    "tabs": {
+      "data": "Dados"
+    }
+  },
+  "goods": {
+    "title": "Mercadorias neste parceiro",
+    "empty": "Agora não há nada nos locais dele.",
+    "product": "Produto",
+    "quantity": "Quantidade",
+    "value": "Valor",
+    "total": "Valor total"
   }
 }

@@ -23,7 +23,7 @@ from .models import (
     StockTakeItem,
     StockTakeStatus,
 )
-from .stock_take_service import claim_location_for_counting
+from .stock_take_service import claim_location_for_counting, records_on
 
 
 async def create_schedule(
@@ -196,13 +196,7 @@ async def generate_cycle_count(
         if category_id:
             cat_uuid = uuid.UUID(category_id)
 
-    items = await core_api.items.list_async(
-        db,
-        org_id,
-        storage_location_id=location_uuid,
-        category_id=cat_uuid,
-    )
-    item_list = list(items)
+    item_list = await records_on(db, org_id, location_uuid, category_id=cat_uuid)
 
     if schedule.sample_size and len(item_list) > schedule.sample_size:
         item_list = random.sample(item_list, schedule.sample_size)

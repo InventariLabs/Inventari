@@ -38,7 +38,7 @@ vi.mock("./useItemMutations", () => ({
     mutateAsync: mocks.discardMutateAsync,
     isPending: false,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     isPending: false,
   }),
@@ -243,7 +243,7 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     const { action, onDone } = render(item());
     act(() => action("add_one")!.onClick());
     expect(mocks.quantityMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", quantity: 3 },
+      { itemId: "item-1", quantity: 1 },
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });

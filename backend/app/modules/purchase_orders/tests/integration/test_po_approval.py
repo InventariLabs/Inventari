@@ -13,12 +13,14 @@ from typing import Any
 
 import pytest
 from fastapi import status
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.user import User
+from app.modules.approvals.approvals_api import approvals_api
 
 PO_URL = '/api/v1/purchase-orders'
 
@@ -727,6 +729,39 @@ class TestPOApprovalFlow:
 
         approval = _approval_of(client, approval_headers, po['id'])
         assert approval['status'] == 'CANCELLED'
+
+    @pytest.mark.parametrize('step', ['find_active_request', 'cancel_request'])
+    def test_a_database_error_in_the_request_cleanup_leaves_the_cancel_standing(
+        self,
+        client: TestClient,
+        approval_headers: dict[str, str],
+        approval_partner: Any,
+        approval_template: Any,
+        approval_workflow: None,
+        monkeypatch: pytest.MonkeyPatch,
+        step: str,
+    ) -> None:
+        _set_settings(client, approval_headers, approval_required=True)
+        po = _create_po(client, approval_headers, approval_partner, approval_template)
+        client.post(f'{PO_URL}/{po["id"]}/confirm', headers=approval_headers)
+        original = getattr(approvals_api, step)
+
+        async def _fails_after(db: Any, *args: Any, **kwargs: Any) -> None:
+            await original(db, *args, **kwargs)
+            await db.execute(text('SELECT 1 / 0'))
+
+        with monkeypatch.context() as patched:
+            patched.setattr(approvals_api, step, _fails_after)
+            cancel = client.post(
+                f'{PO_URL}/{po["id"]}/cancel', headers=approval_headers
+            )
+
+        assert cancel.status_code == 200, cancel.text
+        detail = client.get(f'{PO_URL}/{po["id"]}', headers=approval_headers)
+        assert detail.json()['status'] == 'CANCELLED'
+        # The cleanup is undone whole: the request is open, not half withdrawn.
+        approval = _approval_of(client, approval_headers, po['id'])
+        assert approval['status'] == 'PENDING'
 
     def test_withdrawn_request_leaves_the_po_a_way_out(
         self,

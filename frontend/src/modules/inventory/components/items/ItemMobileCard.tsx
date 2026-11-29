@@ -24,6 +24,7 @@ import { toast } from "sonner";
 
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
+import { useAtPartnerName } from "@/module-sdk";
 import {
   badgeQuantity,
   usePartialPackage,
@@ -296,6 +297,7 @@ export default memo(function ItemMobileCard({
   canWrite = true,
 }: ItemMobileCardProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
+  const atPartner = useAtPartnerName();
   // The card's swipe gestures write, and two different things stand them
   // down: selection mode, where a drag must scroll, and an account that may
   // not write at all. One name for both, because the swipes behave
@@ -411,8 +413,14 @@ export default memo(function ItemMobileCard({
     // A used-up record is filed under a system place: its name says nothing.
     if (isVirtualUsage(storage.usage)) return t("items:usedUpPlace");
 
-    // Show leaf name only (+ shelf if present)
-    return shelfLocation ? `${storage.name} · ${shelfLocation}` : storage.name;
+    // Show leaf name only (+ shelf if present), and the partner a place
+    // stands at: its goods are offered to nobody else.
+    const name = shelfLocation
+      ? `${storage.name} · ${shelfLocation}`
+      : storage.name;
+    return storage.at_partner_name
+      ? atPartner(name, storage.at_partner_name)
+      : name;
   };
 
   const getCategoryName = (categoryId: string | null | undefined) => {

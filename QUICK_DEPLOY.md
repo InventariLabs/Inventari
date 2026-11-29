@@ -15,13 +15,17 @@ Log in to the server and run:
 curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- vps
 ```
 
+This command and the ready-made images it downloads come with releases from
+0.14.0 on; an earlier release is installed by hand, as
+[DEPLOYMENT.md](DEPLOYMENT.md) says.
+
 It asks four things: the domain, the e-mail address Let's Encrypt writes to
 about the certificate, and the administrator's e-mail address and password —
 8 characters or more, with a lowercase letter, an uppercase letter and a
 digit. Then it works on its own for a few minutes, and ends with the address:
 
 ```text
-Inventari 0.14.0 is running at
+Inventari <version> is running at
 
     https://inventari.example.com
 ```
@@ -77,14 +81,17 @@ SMTP server you set in **Settings → Email**; without one an invitation is
 still created, and you pass its link on yourself.
 
 **Before the instance goes public**, fill in `OPERATOR_NAME` and
-`OPERATOR_CONTACT` in `.env`, which the public privacy page shows. The comment
-above each variable in `.env` says what it does; *Step 4* of
+`OPERATOR_CONTACT` in `.env`, which the public privacy page shows, and run
+`docker compose up -d` so the backend reads them. The comment above each
+variable in `.env` says what it does; *Step 4* of
 [DEPLOYMENT.md](DEPLOYMENT.md) goes through the ones most installations meet,
 and *Sizing the services to the host* the memory settings.
 
 Later commands run in `/opt/inventari`. When the installer added your account
 to the `docker` group, log out and back in once before using them; until then,
-put `sudo` in front.
+put `sudo` in front. The commands on this page are for an installation the
+installer made; one made by hand types them as
+[DEPLOYMENT.md](DEPLOYMENT.md) does.
 
 ---
 

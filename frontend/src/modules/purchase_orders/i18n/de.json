@@ -347,5 +347,11 @@
   "grossSuffix": "brutto",
   "confirmOrderUnpriced": "Einige Positionen haben noch keinen Preis, daher ist der Wert nicht bekannt und die Bestellung geht zur Genehmigung. Bis {{threshold}} ist keine nötig: Ergänzen Sie zuerst die Preise.",
   "confirmOrderDeadEndWaits": "Die Bestätigung schickt diese Bestellung auf die Stufe „{{stage}}“, wo sie wartet, bis die Anfrage zurückgezogen wird oder jemand sie entscheiden kann.",
-  "requestApprovalDeadEndWaits": "Die Anfrage schickt Bestellung {{number}} auf die Stufe „{{stage}}“, wo sie wartet, bis die Anfrage zurückgezogen wird oder jemand sie entscheiden kann."
+  "requestApprovalDeadEndWaits": "Die Anfrage schickt Bestellung {{number}} auf die Stufe „{{stage}}“, wo sie wartet, bis die Anfrage zurückgezogen wird oder jemand sie entscheiden kann.",
+  "partnerTab": {
+    "label": "Einkäufe",
+    "emptyTitle": "Noch keine Bestellungen bei diesem Partner",
+    "emptyDescription": "Hier erscheinen die Bestellungen bei diesem Partner.",
+    "showAll": "Alle Bestellungen"
+  }
 }

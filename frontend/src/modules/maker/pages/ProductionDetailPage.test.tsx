@@ -797,18 +797,17 @@ describe("ProductionDetailPage — the draft says when its quantities are read",
     currentPlanned = undefined;
   });
 
-  it("says the ingredients go as planned whatever the actual quantity", () => {
-    // Under-production consumes the full planned ingredients — recorded
-    // decision (consumption against planned, output against actual). The
-    // completion dialog is the last place to say so before the
-    // irreversible click, and its hint covers scrap and overproduction too.
+  it("says each ingredient starts at what the run takes and can be changed", () => {
+    // The ingredients leave stock as entered in the completion dialog, which
+    // starts each at what the run takes; its hint says so before the click,
+    // and covers scrap and overproduction too.
     currentOrder = { ...draftOrder, recipe_id: "rec-1" };
     currentPlanned = { entries: [] };
     renderPage();
 
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     expect(
-      screen.getByText(/consumed as planned regardless/i),
+      screen.getByText(/Ingredients used are entered below/i),
     ).toBeInTheDocument();
     currentPlanned = undefined;
   });
