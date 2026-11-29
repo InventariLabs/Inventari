@@ -111,6 +111,17 @@ describe("RecipeIngredientRow — the unit beside a number", () => {
     expect(screen.getAllByText(/kcal\/100g/)).toHaveLength(1);
   });
 
+  it("reads a stored calorie value with the reader's decimal separator", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      await renderExpanded({ calories_kcal_per_100g: "304.50" });
+
+      expect(screen.getByText("304,5 kcal/100g")).toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
+  });
+
   it("says just 'Price' for an ingredient with no unit chosen yet", async () => {
     await renderExpanded();
 
