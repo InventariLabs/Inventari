@@ -2360,5 +2360,25 @@
     "emptyTitle": "Aún no hay documentos con este socio",
     "emptyDescription": "Aquí aparecen las entradas y entregas que nombran a este socio.",
     "showAll": "Todos los documentos"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Vendido en este socio",
+    "settle": "Liquidar",
+    "noneSold": "Nada vendido en este periodo.",
+    "title": "Liquidación con {{partner}}",
+    "place": "Ubicación",
+    "modeLabel": "El socio informa",
+    "modeLeft": "Lo que queda",
+    "modeSold": "Lo vendido",
+    "onRecord": "Según el stock: {{quantity}}",
+    "onRecordHeldBack": "Según el stock: {{quantity}} · sin contar: {{held}} retenidos o caducados",
+    "onRecordSold": "{{onRecord}} · vendido: {{quantity}}",
+    "soldQuantity": "Vendido",
+    "leftQuantity": "Queda",
+    "unitPrice": "Precio unitario",
+    "nothingThere": "No hay mercancía suya en esta ubicación.",
+    "submit": "Registrar la venta",
+    "settled": "Venta registrada como {{number}}",
+    "failed": "No se pudo registrar la liquidación"
   }
 }

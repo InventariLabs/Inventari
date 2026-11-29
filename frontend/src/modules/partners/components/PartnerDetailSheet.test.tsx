@@ -10,6 +10,7 @@ import "@/modules/purchase_orders/module";
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartner: () => ({ data: undefined }),
+  usePartnerStock: () => ({ data: undefined, isError: false }),
 }));
 
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => {

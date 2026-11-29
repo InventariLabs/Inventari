@@ -704,6 +704,10 @@ export const handlers = [
   }),
 
   // ── Storages ───────────────────────────────────────────────────
+  // The partner pickers (a document's partner, the partner a location stands
+  // at) ask for a page of partners; a test that is not about them gets none.
+  http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+
   http.get("/api/v1/locations", () => {
     return HttpResponse.json(
       onePage([

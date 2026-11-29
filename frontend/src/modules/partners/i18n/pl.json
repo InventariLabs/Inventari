@@ -140,5 +140,13 @@
     "tabs": {
       "data": "Dane"
     }
+  },
+  "goods": {
+    "title": "Towar u partnera",
+    "empty": "W jego miejscach nic teraz nie ma.",
+    "product": "Produkt",
+    "quantity": "Ilość",
+    "value": "Wartość",
+    "total": "Wartość razem"
   }
 }

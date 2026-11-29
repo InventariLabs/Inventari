@@ -169,6 +169,10 @@ beforeEach(() => {
   enabled.value = [];
   auth.user.permissions = ["partners:read", "partners:write"];
   server.use(
+    // No place stands at the partner: the goods section stays away.
+    http.get("/api/v1/partners/:id/stock", () =>
+      HttpResponse.json({ places: [], lines: [], currency: null }),
+    ),
     http.get("/api/v1/partners/:id", ({ params }) =>
       params.id === "p1"
         ? HttpResponse.json(partner)

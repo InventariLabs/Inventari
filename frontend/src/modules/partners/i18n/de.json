@@ -134,5 +134,13 @@
     "tabs": {
       "data": "Daten"
     }
+  },
+  "goods": {
+    "title": "Ware bei diesem Partner",
+    "empty": "An seinen Lagerorten steht gerade nichts.",
+    "product": "Produkt",
+    "quantity": "Menge",
+    "value": "Wert",
+    "total": "Gesamtwert"
   }
 }

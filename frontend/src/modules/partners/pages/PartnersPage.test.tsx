@@ -71,6 +71,7 @@ vi.mock("react-router-dom", async () => ({
 }));
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
+  usePartnerStock: () => ({ data: undefined, isError: false }),
   usePartners: (params?: Record<string, unknown>) => {
     mockListParams = params;
     const offset = Number(params?.offset ?? 0);

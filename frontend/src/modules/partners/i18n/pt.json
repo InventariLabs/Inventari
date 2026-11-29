@@ -136,5 +136,13 @@
     "tabs": {
       "data": "Dados"
     }
+  },
+  "goods": {
+    "title": "Mercadorias neste parceiro",
+    "empty": "Agora não há nada nos locais dele.",
+    "product": "Produto",
+    "quantity": "Quantidade",
+    "value": "Valor",
+    "total": "Valor total"
   }
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -83,6 +84,12 @@ def register_stock_tools(server: MCPServer) -> None:
                 product_template_id=product_template_id,
                 storage_location_id=shelf_id,
             )
+            # Goods at a partner's place are counted, but offered to nobody
+            # else: the stock list answers nothing available there, and so
+            # does this.
+            at_partner = await core_api.locations.partner_by_place_async(
+                db, identity.organization_id
+            )
         return StockLevelsResult(
             rows=[
                 StockLevelRow(
@@ -92,7 +99,11 @@ def register_stock_tools(server: MCPServer) -> None:
                     owner_id=quant.owner_id,
                     quantity=quant.quantity,
                     reserved_quantity=quant.reserved_quantity,
-                    available_quantity=quant.available_quantity,
+                    available_quantity=(
+                        Decimal('0')
+                        if quant.location_id in at_partner
+                        else quant.available_quantity
+                    ),
                 )
                 for quant in quants[:limit]
             ],

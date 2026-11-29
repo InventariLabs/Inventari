@@ -134,5 +134,13 @@
     "tabs": {
       "data": "Informations"
     }
+  },
+  "goods": {
+    "title": "Marchandises chez ce partenaire",
+    "empty": "Rien ne se trouve dans ses emplacements pour l'instant.",
+    "product": "Produit",
+    "quantity": "Quantité",
+    "value": "Valeur",
+    "total": "Valeur totale"
   }
 }

@@ -15,6 +15,7 @@ import {
   PartnerDetailRows,
   PartnerStats,
 } from "@/modules/partners/components/PartnerDetails";
+import { PartnerGoodsSection } from "@/modules/partners/components/PartnerGoodsSection";
 import { usePartner } from "@/modules/partners/hooks/usePartners";
 import { usePartnerTabs } from "@/modules/partners/hooks/usePartnerTabs";
 import type { Partner } from "@/types";
@@ -70,6 +71,7 @@ export function PartnerDetailSheet({
         <div className="mt-5">
           <PartnerStats partner={p} />
         </div>
+        <PartnerGoodsSection partnerId={p.id} partnerName={p.name} />
         <PartnerPageLinks partner={p} />
       </div>
 

@@ -56,6 +56,9 @@ const PutawayCapacityOnItemSlot = lazy(
 const ProductTaxRateSlot = lazy(
   () => import("./components/slots/ProductTaxRateSlot"),
 );
+const PartnerSettlementSlot = lazy(
+  () => import("./components/slots/PartnerSettlementSlot"),
+);
 const StorageWarehouseStripSlot = lazy(
   () => import("./components/slots/StorageWarehouseStripSlot"),
 );
@@ -260,6 +263,10 @@ moduleRegistry.register({
     {
       slot: "storage_warehouse_strip",
       component: slotComponent(StorageWarehouseStripSlot),
+    },
+    {
+      slot: "partner_goods_extra",
+      component: slotComponent(PartnerSettlementSlot),
     },
     {
       // After the purchases: a partner's orders lead to the documents.

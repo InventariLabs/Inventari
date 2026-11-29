@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { storagesApi } from "@/lib/api/storages";
 import { queryKeys } from "@/hooks/queries/keys";
@@ -29,16 +30,40 @@ export interface LocationOption {
   contextTag?: string | null;
 }
 
-/** A place as a picker row: its own name first, the way to it as the caption. */
+/** Names a place that stands at a partner: "Café Lipowa · at Lipowa". */
+export type AtPartnerName = (place: string, partner: string) => string;
+
+/** The `AtPartnerName` a screen prints, in the reader's language. */
+export function useAtPartnerName(): AtPartnerName {
+  const { t } = useTranslation("locations");
+  return useCallback(
+    (place: string, partner: string) =>
+      t("locations:atPartnerLabel", { location: place, partner }),
+    [t],
+  );
+}
+
+/** A place as a picker row: its own name first, the way to it as the caption.
+ *  A place at a partner says so beside its name, given `atPartner`: its goods
+ *  are offered to nobody else, and a bare name would read as one's own shelf. */
 export function locationOption(
   location: Pick<StorageLocationSummary, "id" | "name" | "full_path"> &
-    Partial<Pick<StorageLocationSummary, "location_type" | "context_tag">>,
+    Partial<
+      Pick<
+        StorageLocationSummary,
+        "location_type" | "context_tag" | "at_partner_name"
+      >
+    >,
+  atPartner?: AtPartnerName,
 ): LocationOption {
   const parts = (location.full_path ?? "").split(LOCATION_PATH_SEPARATOR);
   const above = parts.length > 1 ? parts.slice(0, -1) : [];
   return {
     id: location.id,
-    name: location.name,
+    name:
+      location.at_partner_name && atPartner
+        ? atPartner(location.name, location.at_partner_name)
+        : location.name,
     path: above.length > 0 ? above.join(LOCATION_PATH_SEPARATOR) : undefined,
     icon: location.location_type?.icon || undefined,
     contextTag: location.context_tag,
@@ -61,6 +86,7 @@ export function useLocationPicker(
   options?: { enabled?: boolean },
 ) {
   const showModuleData = useShowModuleData();
+  const atPartner = useAtPartnerName();
   const [search, setSearch] = useState("");
   const typed = search.trim();
   const debounced = useDebounce(typed, SEARCH_DEBOUNCE_MS);
@@ -80,11 +106,13 @@ export function useLocationPicker(
   const named = useLocationsById(!selectedId || onPage ? [] : [selectedId]);
   const selected = named.byId.get(selectedId ?? "");
 
-  const rows: LocationOption[] = (listed ?? []).map(locationOption);
+  const rows: LocationOption[] = (listed ?? []).map((row) =>
+    locationOption(row, atPartner),
+  );
   // The chosen place leads the list while nothing is typed, so the field can
   // name it. Under a typed query it would be an answer to nothing.
   const pinned =
-    !onPage && !search && selected ? [locationOption(selected)] : [];
+    !onPage && !search && selected ? [locationOption(selected, atPartner)] : [];
 
   return {
     options: [...pinned, ...rows],

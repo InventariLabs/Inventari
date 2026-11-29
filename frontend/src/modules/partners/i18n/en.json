@@ -136,5 +136,13 @@
     "tabs": {
       "data": "Details"
     }
+  },
+  "goods": {
+    "title": "Goods at this partner",
+    "empty": "Nothing stands at their locations now.",
+    "product": "Product",
+    "quantity": "Quantity",
+    "value": "Value",
+    "total": "Total value"
   }
 }

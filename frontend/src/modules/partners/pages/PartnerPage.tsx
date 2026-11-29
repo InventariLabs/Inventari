@@ -26,6 +26,7 @@ import {
   PartnerDetailRows,
   PartnerStats,
 } from "@/modules/partners/components/PartnerDetails";
+import { PartnerGoodsSection } from "@/modules/partners/components/PartnerGoodsSection";
 import { usePartner } from "@/modules/partners/hooks/usePartners";
 import {
   usePartnerTabs,
@@ -166,7 +167,10 @@ function ModuleTabTrigger({
   );
 }
 
-/** The core's data: the partner's fields, its numbers, and switching it off. */
+/**
+ * The core's data: the partner's fields, its numbers, the goods standing at
+ * its places, and switching it off.
+ */
 function PartnerDataTab({
   partner,
   canWrite,
@@ -181,6 +185,7 @@ function PartnerDataTab({
     <Card className="p-5 space-y-5 max-w-3xl">
       <PartnerDetailRows partner={partner} />
       <PartnerStats partner={partner} />
+      <PartnerGoodsSection partnerId={partner.id} partnerName={partner.name} />
       {canWrite && (
         <div className="flex justify-end">
           <Button

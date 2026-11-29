@@ -81,6 +81,9 @@ class StockQuantRowDTO(BaseModel):
     #: The earliest date by which the goods of this row should be used: what
     #: its records say (an opened package's use-by included), else its batch's.
     expiry_date: date | None = None
+    #: The partner whose place the row stands at. Its goods are counted in
+    #: ``quantity`` and offered to nobody else, so ``available_quantity`` is 0.
+    at_partner_name: str | None = None
 
 
 class PickGroupDTO(BaseModel):
