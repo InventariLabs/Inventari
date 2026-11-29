@@ -64,6 +64,7 @@ def _make_item_with_price(
 class TestAssetValuationEndpoint:
     """Tests for GET /equipment/{item_id}/valuation."""
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_an_asset_priced_on_the_form_depreciates_from_that_price(
         self,
         client: TestClient,

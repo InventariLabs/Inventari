@@ -212,6 +212,8 @@ lint: ## Check code style with ruff
 	@python3 backend/scripts/check_time_bombs.py
 	@echo "$(BLUE)[INFO]$(NC) Checking tests for copies of the shared test helpers..."
 	@python3 backend/scripts/check_test_helper_copies.py
+	@echo "$(BLUE)[INFO]$(NC) Checking that backend tests read the held clock (baseline)..."
+	@python3 backend/scripts/check_wall_clock_reads.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that refusals do not print a stored status or type (baseline)..."
 	@python3 backend/scripts/check_raw_stored_values_in_refusals.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that backend comments describe the code as it is (baseline)..."
@@ -316,6 +318,10 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:primary-tabs
 	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
 	docker compose exec frontend npm run check:test-casts
+	@echo "$(BLUE)[INFO]$(NC) Checking unit tests wait on a real timer no more than they did (baseline)..."
+	docker compose exec frontend npm run check:test-real-timers
+	@echo "$(BLUE)[INFO]$(NC) Checking every E2E test opens a page..."
+	docker compose exec frontend npm run check:e2e-opens-page
 	@echo "$(BLUE)[INFO]$(NC) Checking E2E specs do not sleep more than they did (baseline)..."
 	docker compose exec frontend npm run check:e2e-waits
 	@echo "$(BLUE)[INFO]$(NC) Checking no E2E spec still looks for a catalog text the branch removed..."
@@ -365,7 +371,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	@$(MAKE) --no-print-directory perf-phone
 
 # ─── frontend/package.json targets NO make target calls ───────────────────
-# Measured: 86 scripts, 53 called above/here, the rest are deliberate and
+# Measured: 92 scripts, 56 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
 #   dev / preview                    — interactive sessions, not gates.
 #   test / test:run                  — the Makefile drives vitest inside the
@@ -419,6 +425,8 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #   check:api-types-mirror:baseline /
 #   check:e2e-waits:baseline /
 #   check:test-casts:baseline /
+#   check:test-real-timers:baseline /
+#   check:e2e-opens-page:baseline /
 #   check:raw-machine-values:baseline /
 #   check:title-case:baseline /
 #   check:vocabulary:baseline /

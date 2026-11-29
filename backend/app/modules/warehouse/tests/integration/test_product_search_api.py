@@ -986,6 +986,7 @@ class TestStockSearchTellsRowsApart:
         assert len(data) == 1
         assert Decimal(str(data[0]['available_quantity'])) == Decimal('7')
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_merged_row_stands_where_its_newest_record_stands(
         self,
         client: TestClient,

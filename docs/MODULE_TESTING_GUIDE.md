@@ -185,7 +185,9 @@ asserts the day the code wrote; a file whose tests all do takes it once with
 `pytestmark = pytest.mark.usefixtures('frozen_clock')`. Code that orders
 moments it stamps itself (a newest-first journal, FIFO layers) needs the clock
 to move between its steps: shift the traveller there, or leave the file on the
-moving clock.
+moving clock. `make lint` counts the reads made without the held clock
+(`backend/scripts/check_wall_clock_reads.py`) and refuses a new one unless
+`backend/scripts/wall-clock-baseline.json` records the file with its reason.
 
 ### Module-Specific Fixtures
 

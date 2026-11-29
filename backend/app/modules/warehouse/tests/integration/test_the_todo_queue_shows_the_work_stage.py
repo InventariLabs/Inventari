@@ -583,6 +583,7 @@ class TestTheTodoQueueShowsTheWorkStage:
         assert row['next_action'] == 'pick'
         assert doc_id not in [r['id'] for r in todo['inbound']['items']]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_each_count_is_the_server_total_beyond_the_first_page(
         self,
         client: TestClient,

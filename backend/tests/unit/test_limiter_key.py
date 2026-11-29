@@ -190,6 +190,7 @@ class TestGetClientKey:
         request = _request(headers=bearer(token))
         assert get_client_key(request) == 'user:11111111-1111-1111-1111-111111111111'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_expired_jwt_still_identifies_user(self):
         import time
 
