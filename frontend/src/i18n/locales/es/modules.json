@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Fabricación",
-      "description": "Gestión de fabricación y listas de materiales (BOM)."
+      "description": "Listas de materiales (BOM), órdenes de producción planificadas por semana y realizadas en uno o varios días, lotes fechados con etiquetas y trazabilidad para retiradas, y cálculo de costes."
     },
     "items": {
       "name": "Inventario"

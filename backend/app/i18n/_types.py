@@ -519,9 +519,6 @@ class ErrorMessages(TypedDict):
     equipment_bulk_scope_too_large: str
     equipment_assignment_already_active: str
     equipment_assignment_already_checked_in: str
-    api_key_cannot_manage: str
-    api_key_cannot_create: str
-    api_key_cannot_revoke: str
     api_key_scope_refused: str
     api_key_scope_unknown: str
     api_key_permission_not_grantable: str

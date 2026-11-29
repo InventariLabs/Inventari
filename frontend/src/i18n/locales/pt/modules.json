@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produção",
-      "description": "Ordens de produção, listas de materiais (BOM) e consolidação de custos."
+      "description": "Listas de materiais (BOM), produções planejadas por semana e feitas em um ou vários dias, lotes datados com etiquetas e rastreabilidade para recolhimento, e consolidação de custos."
     },
     "items": {
       "name": "Estoque"

@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Production",
-      "description": "Production runs, bills of materials (BOM), and cost rollup."
+      "description": "Bills of materials (BOM), production runs planned by the week and filled over one day or several, dated batches with labels and a recall trace, and cost rollup."
     },
     "items": {
       "name": "Inventory"

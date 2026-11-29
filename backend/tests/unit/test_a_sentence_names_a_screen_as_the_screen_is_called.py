@@ -1,0 +1,63 @@
+"""A sentence that sends the reader to a screen names it as the menu does.
+
+In each maintained language the path is the module's name and the tab's label,
+and a button or a field the sentence quotes carries the label it has there. The
+labels live in the frontend catalogs, so they are read from the checkout.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from app.i18n.service import SUPPORTED_LANGUAGES, get_error_message
+
+pytestmark = pytest.mark.unit
+
+SOURCE = Path(os.environ.get('INVENTARI_REPO_ROOT', Path(__file__).parents[3]))
+SOURCE = SOURCE / 'frontend' / 'src'
+
+
+def _label(catalog: str, lang: str, key: str) -> str:
+    path = SOURCE / catalog.format(lang=lang)
+    node = json.loads(path.read_text(encoding='utf-8'))
+    for part in key.split('.'):
+        node = node[part]
+    return str(node)
+
+
+def _warehouse(lang: str, key: str) -> str:
+    return _label('modules/warehouse/i18n/{lang}.json', lang, key)
+
+
+def _screen(lang: str, tab: str) -> str:
+    module = _label('i18n/locales/{lang}/modules.json', lang, 'modules.warehouse.name')
+    return f'{module} → {_warehouse(lang, f"navigation.{tab}")}'
+
+
+@pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
+def test_the_tax_id_refusal_names_the_screen_and_the_switch(lang):
+    sentence = get_error_message('document_partner_tax_id_required', lang, name='Acme')
+
+    assert _screen(lang, 'configuration') in sentence
+    assert _warehouse(lang, 'profile.requirePartnerTaxId') in sentence
+
+
+@pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
+def test_the_quarantine_refusal_names_the_screen(lang):
+    sentence = get_error_message('receipt_needs_quarantine_location', lang)
+
+    assert _screen(lang, 'configuration') in sentence
+
+
+@pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
+def test_the_renumbering_offer_names_the_screen_and_the_button(lang):
+    sentence = _label(
+        'modules/launcher/i18n/{lang}.json', lang, 'workspace.renumberOffer'
+    )
+
+    assert _screen(lang, 'codesAndLabels') in sentence
+    assert _warehouse(lang, 'putaway.locations.codes.renumber') in sentence
