@@ -457,6 +457,7 @@
         "encryption": "Szyfrowanie",
         "ends_at": "Koniec",
         "equipment_status": "Status",
+        "estimate_method": "Jak szacować wynik",
         "event_types": "Subskrybowane zdarzenia",
         "expected_return_at": "Planowany zwrot",
         "expires_at": "Data ważności",
@@ -843,7 +844,9 @@
         "QUALITY_HOLD": "Blokada jakościowa",
         "approval_requested": "Wysłano do akceptacji",
         "approval_approved": "Zaakceptowano",
-        "approval_rejected": "Odrzucono"
+        "approval_rejected": "Odrzucono",
+        "estimate_method_LIMITING": "Według składnika, którego jest najmniej",
+        "estimate_method_WEIGHT": "Wagowo"
       },
       "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
       "removedCollections": "Usunięte podkolekcje: {{names}}",

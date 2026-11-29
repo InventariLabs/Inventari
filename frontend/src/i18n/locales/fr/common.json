@@ -455,6 +455,7 @@
         "encryption": "Chiffrement",
         "ends_at": "Fin",
         "equipment_status": "Statut",
+        "estimate_method": "Estimer la sortie",
         "event_types": "Événements suivis",
         "expected_return_at": "Retour prévu",
         "expires_at": "Date d'expiration",
@@ -841,7 +842,9 @@
         "QUALITY_HOLD": "Blocage qualité",
         "approval_requested": "Demandée",
         "approval_approved": "Approuvée",
-        "approval_rejected": "Rejetée"
+        "approval_rejected": "Rejetée",
+        "estimate_method_LIMITING": "D’après l’ingrédient limitant",
+        "estimate_method_WEIGHT": "Au poids"
       },
       "reactivatedAfterBreaker": "Réactivé après la coupure du disjoncteur",
       "removedCollections": "Sous-collections supprimées : {{names}}",

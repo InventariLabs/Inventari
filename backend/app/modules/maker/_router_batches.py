@@ -40,8 +40,10 @@ from app.core.public_api import core_api
 from . import (
     batch_record,
     ingredient_batches,
+    ingredient_run,
     output_batch,
     production_attachments,
+    production_service,
 )
 from ._schemas_batches import (
     BatchRecordRead,
@@ -119,6 +121,9 @@ async def plan_ingredient_batches(
     planned_qty: Decimal = Query(..., gt=0, max_digits=12, decimal_places=3),
     output_location_id: UUID = Query(...),
     recipe_id: UUID | None = Query(None),
+    order_id: UUID | None = Query(
+        None, description='The draft asked about; a run from ingredients takes its own'
+    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
@@ -133,6 +138,11 @@ async def plan_ingredient_batches(
     scope = await resolve_check_location(
         db, org_id, context_location_id=output_location_id
     )
+    order = (
+        await production_service.get_order(db, org_id, order_id)
+        if order_id is not None
+        else None
+    )
     return IngredientBatchPlanResponse(
         ingredients=await ingredient_batches.plan_ingredient_batches(
             db,
@@ -141,6 +151,7 @@ async def plan_ingredient_batches(
             planned_qty,
             recipe_id=recipe_id,
             location_id=scope,
+            formula=ingredient_run.entered_formula(order) if order else None,
         )
     )
 

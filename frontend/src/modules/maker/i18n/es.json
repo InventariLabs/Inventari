@@ -910,5 +910,57 @@
   "overproduction": {
     "warning": "Son {{extra}} más de los {{planned}} previstos. Los ingredientes se quedan como en el plan, así que el coste por unidad saldrá mucho más bajo que el de un lote real.",
     "confirm": "Sí, la producción dio esa cantidad"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Dimensionar la orden por",
+      "output": "La salida",
+      "ingredients": "Lo que entra"
+    },
+    "wentIn": "Lo que entra",
+    "wentInHint": "Empieza con un lote de la fórmula. Cámbielo por lo usado; escriba 0 en lo omitido.",
+    "unitOf": "Unidad de {{name}}",
+    "method": {
+      "label": "Estimar la salida",
+      "weight": "Por peso",
+      "weightHint": "Peso total empleado por lo que rinde un lote en peso. Para conservas, sopas y salsas.",
+      "limiting": "Por el ingrediente limitante",
+      "limitingHint": "El ingrediente más escaso fija el número de lotes. Para repostería y piezas contadas."
+    },
+    "estimating": "Estimando…",
+    "incomplete": "Escriba una cantidad para cada ingrediente; 0 para el omitido.",
+    "requirement": "Indique lo que entra para poder estimar la salida.",
+    "estimate": "Salida estimada: {{qty}}",
+    "byWeight": "{{putIn}} empleados ÷ {{batch}} por lote = {{batches}} × lote de {{yield}}",
+    "byLimiting": "Limita {{name}}: {{batches}} × lote de {{yield}}",
+    "skipped": "Omitidos, no cuentan: {{names}}",
+    "noWeight": "No se sabe cuánto pesa {{names}}, así que no se puede estimar por peso. Indique en el producto un peso por unidad o estime por el ingrediente limitante.",
+    "useLimiting": "Estimar por el ingrediente limitante",
+    "badUnit": "La unidad indicada para {{names}} no se puede convertir a la de la fórmula.",
+    "fraction": "La cantidad de {{names}} es más fina de lo que admite su unidad de almacén: lo que se cuenta en piezas enteras sale en piezas enteras.",
+    "nothing": "Todavía no entra nada.",
+    "completeHint": "Déjelo vacío para usar la estimación. Del almacén sale lo que indicó como empleado, salga lo que salga.",
+    "finishHint": "Las porciones ya en el almacén cuentan. Déjelo vacío para usar la estimación.",
+    "quantityFixed": "La cantidad se estima a partir de los ingredientes. Para cambiar lo que entra, planifique una orden nueva.",
+    "plannedHint": "Lo que consumirá esta orden, según lo indicado. Nada ha salido aún del almacén.",
+    "estimateSummary": "Estimado: {{qty}}",
+    "estimateSuffix": "estimado: {{qty}}",
+    "batchYield": "Rendimiento de esta orden",
+    "perBatch": "{{qty}} por lote",
+    "recipeYield": "Fórmula: {{qty}} por lote",
+    "loss": "Merma",
+    "aboveYield": "Por encima del rendimiento de la fórmula",
+    "percent": "{{value}} %",
+    "lostMoney": "{{amount}} del coste de la orden se fue en lo que falta",
+    "gainedMoney": "Vale {{amount}} al coste de la orden"
+  },
+  "yields": {
+    "title": "Lo que dieron las últimas órdenes",
+    "average": "De media {{qty}} por lote · fórmula: {{current}}",
+    "adopt": "Usar la media",
+    "wentIn": "Entró: {{ingredients}}",
+    "cameOut": "Salió: {{qty}}",
+    "confirmTitle": "¿Cambiar el rendimiento de la fórmula?",
+    "confirmMessage": "El rendimiento de un lote pasa de {{from}} a {{to}}, y el cambio queda anotado en el registro de auditoría."
   }
 }

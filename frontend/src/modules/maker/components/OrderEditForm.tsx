@@ -9,7 +9,8 @@ import { useUpdateProductionOrder } from "@/modules/maker/hooks/useProduction";
 interface OrderEditFormProps {
   orderId: string;
   initial: {
-    planned_qty: string;
+    /** Null for a run from ingredients, whose quantity is their estimate. */
+    planned_qty: string | null;
     production_date: string | null;
     notes: string | null;
   };
@@ -36,7 +37,7 @@ export function OrderEditForm({
       {
         orderId,
         data: {
-          planned_qty: plannedQty,
+          ...(plannedQty !== null && { planned_qty: plannedQty }),
           production_date: productionDate || null,
           notes: notes || null,
         },
@@ -52,14 +53,20 @@ export function OrderEditForm({
         className="space-y-3"
         data-testid="maker-order-edit-form"
       >
-        <Input
-          label={t("detail.plannedQty")}
-          type="number"
-          step="any"
-          value={plannedQty}
-          onChange={(e) => setPlannedQty(e.target.value)}
-          data-testid="maker-edit-planned-qty"
-        />
+        {plannedQty === null ? (
+          <p className="text-sm text-on-secondary">
+            {t("fromIngredients.quantityFixed")}
+          </p>
+        ) : (
+          <Input
+            label={t("detail.plannedQty")}
+            type="number"
+            step="any"
+            value={plannedQty}
+            onChange={(e) => setPlannedQty(e.target.value)}
+            data-testid="maker-edit-planned-qty"
+          />
+        )}
         <DateInput
           label={t("detail.productionDate")}
           value={productionDate}

@@ -561,6 +561,7 @@ apart.
 | `PRINT_JOB_ONE_TARGET` | Send exactly one kind of label: pool labels by id, pool labels by code, or storage locations. |
 | `PRINT_JOB_TOO_MANY_COPIES` | Up to {limit} copies of a label at once. |
 | `PRODUCTION_ACTUAL_QTY_MUST_BE_POSITIVE` | The produced quantity must be greater than zero. |
+| `PRODUCTION_ACTUAL_WITHOUT_INGREDIENTS` | The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make. |
 | `PRODUCTION_BATCH_CHOICE_MISMATCH` | The batches chosen for {ingredient} give {chosen}, but the run takes {needed}. |
 | `PRODUCTION_BATCH_NOT_AN_INGREDIENT` | {ingredient} is not an ingredient of this run. |
 | `PRODUCTION_BATCH_OF_ANOTHER_PRODUCT` | Batch {batch} is not a batch of {ingredient}. |
@@ -569,6 +570,14 @@ apart.
 | `PRODUCTION_CANCEL_HAS_PORTIONS` | This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead. |
 | `PRODUCTION_CANCEL_NOT_DRAFT` | This production order already has status {status} — only a draft or a run in progress can be cancelled. |
 | `PRODUCTION_COMPLETE_NOT_DRAFT` | This production order already has status {status} — only a draft can be completed. |
+| `PRODUCTION_ESTIMATE_FRACTION` | The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces. |
+| `PRODUCTION_ESTIMATE_INGREDIENT_MISSING` | Say how much of {ingredient} went in; enter 0 if none did. |
+| `PRODUCTION_ESTIMATE_INGREDIENT_TWICE` | An ingredient is listed more than once. |
+| `PRODUCTION_ESTIMATE_NOTHING` | Nothing was put in, so there is no output to estimate. |
+| `PRODUCTION_ESTIMATE_NOT_IN_RECIPE` | {ingredient} is not an ingredient of this BOM. |
+| `PRODUCTION_ESTIMATE_NO_WEIGHT` | The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient. |
+| `PRODUCTION_ESTIMATE_TOO_LARGE` | These quantities give more output than a production run can hold. |
+| `PRODUCTION_ESTIMATE_UNIT` | The unit entered for {ingredient} cannot be converted to the unit of the BOM. |
 | `PRODUCTION_FINISH_BELOW_PORTIONS` | This run has already put {made} on the shelf in portions, so it cannot finish with less than that. |
 | `PRODUCTION_NEEDS_PERIOD_REVERSED` | The period ends before it starts |
 | `PRODUCTION_NEEDS_SCOPE` | The needs of planned runs are read for one run, or for both ends of a period |
@@ -577,6 +586,7 @@ apart.
 | `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a production run makes: goods held back are not kept there. Choose the location they will be kept in. |
 | `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a production run makes: goods only wait there. Choose the location they will be kept in. |
 | `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this order cannot produce more than planned. |
+| `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in. |
 | `PRODUCTION_PORTION_ABOVE_PLAN` | A portion cannot take the run above its plan ({planned}) — what comes out beyond it is put on the shelf when the run finishes. |
 | `PRODUCTION_RECIPE_NOT_FOUND` | BOM {recipe_id} not found in this organization |
 | `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This BOM does not belong to this product |
@@ -584,6 +594,7 @@ apart.
 | `PRODUCTION_REVERSE_NOT_COMPLETED` | This production run is {status}, so there is nothing to take back — only a completed run can be undone. |
 | `PRODUCTION_REVERSE_OUTPUT_USED` | This run cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead. |
 | `PRODUCTION_RUN_NOT_IN_PROGRESS` | This production run has status {status} — only a run in progress can be filled in portions, ticked off or finished. |
+| `PRODUCTION_RUN_ONE_SIZE` | Size the run one way: give the quantity to make, or the ingredients put in. |
 | `PRODUCTION_START_NOT_DRAFT` | This production order already has status {status} — only a draft can be started. |
 | `PRODUCTION_STEP_NOT_FOUND` | This run has no such step. |
 | `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The run costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the run cost before finishing. |

@@ -455,6 +455,7 @@
         "encryption": "Cifrado",
         "ends_at": "Fin",
         "equipment_status": "Estado",
+        "estimate_method": "Estimar la salida",
         "event_types": "Eventos suscritos",
         "expected_return_at": "Devolución prevista",
         "expires_at": "Fecha de caducidad",
@@ -841,7 +842,9 @@
         "QUALITY_HOLD": "Retención de calidad",
         "approval_requested": "Solicitada",
         "approval_approved": "Aprobada",
-        "approval_rejected": "Rechazada"
+        "approval_rejected": "Rechazada",
+        "estimate_method_LIMITING": "Por el ingrediente limitante",
+        "estimate_method_WEIGHT": "Por peso"
       },
       "reactivatedAfterBreaker": "Reactivado tras el corte del fusible",
       "removedCollections": "Subcolecciones eliminadas: {{names}}",

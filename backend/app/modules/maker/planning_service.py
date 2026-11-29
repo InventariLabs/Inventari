@@ -37,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.public_api import core_api
 
-from . import bom_service, recipe_service
+from . import bom_service, ingredient_run, recipe_service
 from .availability_service import (
     ShortageItem,
     _aggregate_needs,
@@ -255,12 +255,22 @@ async def walk_plan(db: AsyncSession, organization_id: UUID) -> PlanWalk:
         )
         for o in queue
     ]
+    formulas = {
+        o.id: formula
+        for o in queue
+        if (formula := ingredient_run.entered_formula(o)) is not None
+    }
     run_needs = [
         needs or []
         for needs in await bom_service.plan_needs(
             db,
             organization_id,
-            [(o.recipe_id, o.planned_qty) for o in queue if o.recipe_id is not None],
+            [
+                (o.id if o.id in formulas else o.recipe_id, o.planned_qty)
+                for o in queue
+                if o.recipe_id is not None
+            ],
+            formulas=formulas,
         )
     ]
 

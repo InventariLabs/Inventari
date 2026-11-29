@@ -86,6 +86,11 @@ export function ProductionTable({
                 order.actual_qty !== null
                   ? Number(order.result_per_unit) * Number(order.actual_qty)
                   : null;
+              const size = formatQuantityLocalized(
+                t,
+                order.planned_qty,
+                order.output_uom_symbol,
+              );
               return (
                 <tr
                   key={order.id}
@@ -117,11 +122,9 @@ export function ProductionTable({
                     <ProductionShortageSignal count={order.shortage_count} />
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                    {formatQuantityLocalized(
-                      t,
-                      order.planned_qty,
-                      order.output_uom_symbol,
-                    )}
+                    {order.planned_is_estimate
+                      ? t("fromIngredients.estimateSummary", { qty: size })
+                      : size}
                   </td>
                   <td className="px-3 py-2.5 text-right text-on-secondary whitespace-nowrap tabular-nums">
                     {order.total_cost === null

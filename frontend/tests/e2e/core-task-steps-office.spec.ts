@@ -1,7 +1,7 @@
 import { expect } from "./fixtures/auth";
 import {
   defineStepTask,
-  openLocationField,
+  openPickerField,
   type StepEnv,
 } from "./helpers/core-task";
 
@@ -130,7 +130,7 @@ defineStepTask({
     await page.getByRole("link", { name: /^Inventory/ }).click();
     await page.getByRole("button", { name: "Add product" }).click();
     await page.getByRole("textbox", { name: /product name/i }).fill(seed.name);
-    await openLocationField(
+    await openPickerField(
       page.getByRole("combobox", { name: /location/i }),
       seed.shelfName,
       steps,
@@ -195,7 +195,7 @@ defineStepTask({
       .click();
     const sheet = page.getByRole("dialog", { name: "Record production" });
     await sheet.getByTestId("maker-create-qty-input").fill("2");
-    await openLocationField(
+    await openPickerField(
       sheet.getByRole("combobox", { name: /to location/i }),
       seed.shelfName,
       steps,

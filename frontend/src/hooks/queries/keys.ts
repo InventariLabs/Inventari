@@ -591,8 +591,25 @@ export const queryKeys = {
     /** What a recipe makes of its ingredients' label facts. */
     recipeLabel: (recipeId: string) =>
       ["maker", "label", "recipe", recipeId] as const,
-    breakdown: (templateId: string, qty: string, recipeId?: string | null) =>
-      ["maker", "breakdown", templateId, qty, recipeId ?? null] as const,
+    breakdown: (
+      templateId: string,
+      qty: string,
+      recipeId?: string | null,
+      orderId?: string,
+    ) =>
+      [
+        "maker",
+        "breakdown",
+        templateId,
+        qty,
+        recipeId ?? null,
+        orderId ?? null,
+      ] as const,
+    /** What stated ingredients would give. */
+    estimate: (request: unknown) => ["maker", "estimate", request] as const,
+    /** The yields of a recipe's recent runs from ingredients. */
+    recipeYields: (recipeId: string) =>
+      ["maker", "recipe-yields", recipeId] as const,
     /** Placeholder for a breakdown query that is disabled until a template is chosen. */
     breakdownNoop: ["maker", "breakdown", "noop"] as const,
     margin: (templateId: string) =>

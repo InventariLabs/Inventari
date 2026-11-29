@@ -4216,6 +4216,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maker/production/orders/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate Run
+         * @description What the ingredients put in would give, and how that was reached.
+         *
+         *     Read-only. Without ``ingredients`` it answers for one batch of the recipe,
+         *     which is where the form starts. An estimate that cannot be given is not
+         *     refused here: ``problem`` and the ingredients named with it say why.
+         */
+        post: operations["estimate_run_api_v1_maker_production_orders_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maker/production/orders/made": {
         parameters: {
             query?: never;
@@ -4856,6 +4880,26 @@ export interface paths {
          *     to write orders.
          */
         post: operations["order_recipe_shortages_api_v1_maker_recipes__recipe_id__shortages_purchase_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maker/recipes/{recipe_id}/yields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recipe Yields
+         * @description The yields of the recipe's recent runs from ingredients, and their average.
+         */
+        get: operations["get_recipe_yields_api_v1_maker_recipes__recipe_id__yields_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17147,6 +17191,100 @@ export interface components {
             } | null;
         };
         /**
+         * EstimateIngredientRead
+         * @description One ingredient of the recipe: what one batch takes of it.
+         *
+         *     ``batch_qty`` includes the line's yield loss and sits on the unit's step:
+         *     it is what the form starts from.
+         */
+        EstimateIngredientRead: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /** Batch Qty */
+            batch_qty: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Unit Options */
+            unit_options?: components["schemas"]["UnitOption"][];
+        };
+        /**
+         * EstimateRead
+         * @description The estimated output of a run and how it was reached.
+         *
+         *     ``planned_qty`` (on the output unit's step) and ``batches`` are null when
+         *     ``problem`` says why no estimate can be given; ``unweighed``,
+         *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
+         *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
+         *     ingredients put in as 0, which the limiting method leaves out of count.
+         */
+        EstimateRead: {
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Batch Yield Qty */
+            batch_yield_qty: string;
+            /** Output Uom Symbol */
+            output_uom_symbol?: string | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["EstimateIngredientRead"][];
+            /** Planned Qty */
+            planned_qty?: string | null;
+            /** Batches */
+            batches?: string | null;
+            /** Weight In G */
+            weight_in_g?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Limiting Template Id */
+            limiting_template_id?: string | null;
+            /** Limiting Name */
+            limiting_name?: string | null;
+            /** Skipped */
+            skipped?: string[];
+            /** Problem */
+            problem?: ("weight" | "unit" | "fraction" | "nothing") | null;
+            /** Unweighed */
+            unweighed?: string[];
+            /** Mismatched */
+            mismatched?: string[];
+            /** Fractional */
+            fractional?: string[];
+        };
+        /**
+         * EstimateRequest
+         * @description Input for POST /production/orders/estimate.
+         *
+         *     Without ``ingredients`` the answer is for one batch of the recipe, which
+         *     is where the form starts; without ``method`` it is the recipe's own.
+         */
+        EstimateRequest: {
+            /**
+             * Output Template Id
+             * Format: uuid
+             */
+            output_template_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Method */
+            method?: ("WEIGHT" | "LIMITING") | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["IngredientInput"][] | null;
+        };
+        /**
          * ExpectedDeliveryRead
          * @description An open purchase order line that will bring some of an ingredient.
          */
@@ -18019,6 +18157,21 @@ export interface components {
             updated_at: string;
         };
         /**
+         * IngredientInput
+         * @description How much of one ingredient of the recipe went in; 0 says none did.
+         */
+        IngredientInput: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Qty */
+            qty: number | string;
+            /** Uom Id */
+            uom_id?: string | null;
+        };
+        /**
          * IngredientLotChoice
          * @description One batch an ingredient is taken from, and how much of it.
          *
@@ -18098,6 +18251,50 @@ export interface components {
         IngredientPriceUpdate: {
             /** Unit Price */
             unit_price?: number | string | null;
+        };
+        /**
+         * IngredientRunInput
+         * @description What went into a run: every ingredient of the recipe, once each.
+         */
+        IngredientRunInput: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Ingredients */
+            ingredients: components["schemas"]["IngredientInput"][];
+        };
+        /**
+         * IngredientRunRead
+         * @description The ingredient side of a run started from what went in.
+         *
+         *     ``recipe_yield_qty`` is what one batch of the recipe gave on the day the
+         *     run was estimated. Once the run is closed ``batch_yield_qty`` is what a
+         *     batch's worth of these ingredients actually gave, and ``loss_percent`` and
+         *     ``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in
+         *     percent and in money. That figure is not rounded to the output's step as the
+         *     order's ``planned_qty`` is. Both are negative when more came out;
+         *     ``loss_cost`` is null when the run carries no cost.
+         */
+        IngredientRunRead: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Batches */
+            batches: string;
+            /** Ingredients */
+            ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Recipe Yield Qty */
+            recipe_yield_qty: string;
+            /** Batch Yield Qty */
+            batch_yield_qty?: string | null;
+            /** Loss Percent */
+            loss_percent?: string | null;
+            /** Loss Cost */
+            loss_cost?: string | null;
         };
         /** IngredientTemplateLink */
         IngredientTemplateLink: {
@@ -24196,7 +24393,8 @@ export interface components {
             /** Recipe Id */
             recipe_id?: string | null;
             /** Planned Qty */
-            planned_qty: number | string;
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
             /**
              * Output Location Id
              * Format: uuid
@@ -24214,6 +24412,8 @@ export interface components {
             best_before?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
+            /** Actual Qty */
+            actual_qty?: number | string | null;
         };
         /**
          * ProductionOrderCancel
@@ -24261,7 +24461,8 @@ export interface components {
             /** Recipe Id */
             recipe_id?: string | null;
             /** Planned Qty */
-            planned_qty: number | string;
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
             /**
              * Output Location Id
              * Format: uuid
@@ -24434,6 +24635,11 @@ export interface components {
             output_template_name?: string | null;
             /** Output Uom Symbol */
             output_uom_symbol?: string | null;
+            /**
+             * Planned Is Estimate
+             * @default false
+             */
+            planned_is_estimate: boolean;
             /** Cancel Reason */
             cancel_reason?: string | null;
             /** Produced Item Id */
@@ -24477,6 +24683,7 @@ export interface components {
             steps?: components["schemas"]["ProductionStepRead"][];
             /** Portions */
             portions?: components["schemas"]["ProductionPortionRead"][];
+            from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
         };
         /**
          * ProductionOrderStart
@@ -24550,6 +24757,37 @@ export interface components {
             created_at: string;
         };
         /**
+         * ProductionPreviewRequest
+         * @description Input for POST /production/orders/preview — the run as the form has it.
+         */
+        ProductionPreviewRequest: {
+            /**
+             * Output Template Id
+             * Format: uuid
+             */
+            output_template_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Planned Qty */
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Production Date */
+            production_date?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
+            /** Actual Qty */
+            actual_qty?: number | string | null;
+        };
+        /**
          * ProductionPreviewResponse
          * @description Output for POST /production/orders/preview — what a run would take and cost.
          *
@@ -24614,6 +24852,8 @@ export interface components {
             result_per_unit?: string | null;
             /** Shelf Life Days */
             shelf_life_days?: number | null;
+            /** Ingredient Batches */
+            ingredient_batches?: components["schemas"]["IngredientBatchPlan"][] | null;
         };
         /**
          * ProductionStepRead
@@ -26658,6 +26898,51 @@ export interface components {
             color?: string | null;
         };
         /**
+         * RecipeYieldRun
+         * @description One closed run of a recipe: what went in, what came out, the yield.
+         */
+        RecipeYieldRun: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number?: string | null;
+            /** Day */
+            day?: string | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Batches */
+            batches: string;
+            /** Actual Qty */
+            actual_qty: string;
+            /** Yield Qty */
+            yield_qty: string;
+        };
+        /**
+         * RecipeYields
+         * @description The yields of a recipe's recent runs from ingredients, with their average.
+         *
+         *     ``average_yield_qty`` is the mean of the listed runs' yields, to the
+         *     precision the recipe's own yield keeps; null when no run is listed.
+         */
+        RecipeYields: {
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Batch Yield Qty */
+            batch_yield_qty: string;
+            /** Output Uom Symbol */
+            output_uom_symbol?: string | null;
+            /** Average Yield Qty */
+            average_yield_qty?: string | null;
+            /** Runs */
+            runs?: components["schemas"]["RecipeYieldRun"][];
+        };
+        /**
          * ReconciliationResponse
          * @description What the pair comparisons found, as the reader gets to see it.
          *
@@ -27552,6 +27837,25 @@ export interface components {
             best_before?: string | null;
             /** Quantity */
             quantity?: string | null;
+        };
+        /**
+         * RunIngredientRead
+         * @description What went into a run, one ingredient, as the person wrote it.
+         */
+        RunIngredientRead: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name?: string | null;
+            /** Qty */
+            qty: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -30310,6 +30614,19 @@ export interface components {
             available_quantity: number;
             /** Available Uom */
             available_uom: string | null;
+        };
+        /**
+         * UnitOption
+         * @description A unit an ingredient's quantity may be written in.
+         */
+        UnitOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Symbol */
+            symbol: string;
         };
         /** UnitSchema */
         UnitSchema: {
@@ -39403,6 +39720,8 @@ export interface operations {
                 qty: number | string;
                 /** @description Formula to resolve; omit for the default one */
                 recipe_id?: string | null;
+                /** @description The draft asked about; a run from ingredients takes its own */
+                order_id?: string | null;
             };
             header?: never;
             path: {
@@ -39635,6 +39954,8 @@ export interface operations {
                 planned_qty: number | string;
                 output_location_id: string;
                 recipe_id?: string | null;
+                /** @description The draft asked about; a run from ingredients takes its own */
+                order_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -39864,6 +40185,39 @@ export interface operations {
             };
         };
     };
+    estimate_run_api_v1_maker_production_orders_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     record_made_production_api_v1_maker_production_orders_made_post: {
         parameters: {
             query?: never;
@@ -39906,7 +40260,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductionOrderCreate"];
+                "application/json": components["schemas"]["ProductionPreviewRequest"];
             };
         };
         responses: {
@@ -41084,6 +41438,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShortagePurchaseOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recipe_yields_api_v1_maker_recipes__recipe_id__yields_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeYields"];
                 };
             };
             /** @description Validation Error */

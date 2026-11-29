@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from decimal import Decimal
 from typing import Any, NamedTuple
@@ -270,6 +271,15 @@ def _meta_header(kind: str, key: str, field_labels: dict[str, str]) -> str:
     if kind == 'equipment':
         return field_labels.get(key) or key.replace('_', ' ').title()
     return f'Custom: {field_labels.get(key) or key}'
+
+
+def _meta_cell(value: object) -> object:
+    """What a ``meta_data`` column holds: a cell takes one value, so a mapping
+    or a list (an import stamp, the mark of an opened package) is written as
+    its JSON text."""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return value
 
 
 #: What the list and the product page show about a product, so the sheet
@@ -576,7 +586,7 @@ def _sheet(
                     row[column] = value
 
             for kind, key, value in _meta_entries(item.meta_data):
-                row[_meta_header(kind, key, field_labels)] = value
+                row[_meta_header(kind, key, field_labels)] = _meta_cell(value)
             yield [row.get(column) for column in columns]
 
     return _Sheet(columns, _rows(), _read_me(columns, key_map['purchase_price']))
