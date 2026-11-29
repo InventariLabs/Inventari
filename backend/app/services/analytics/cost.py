@@ -293,7 +293,9 @@ async def _compute_category_costs_async(
     window was born with, plus what the window's purchases added to records
     (:func:`_bought_onto_standing_records`), at the record's purchase price.
     It is an estimate, and need not add up to the ledger's total: a later
-    delivery at another price is read at the record's.
+    delivery at another price is read at the record's, and a quantity raised
+    by hand raises the total's receipt layer without being a purchase, so the
+    category leaves it out.
 
     The rows say so (``value_source``) and count the records that carried no
     price, which are counted as well as summed — a category of ten unpriced

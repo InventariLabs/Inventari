@@ -24,7 +24,7 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 URL = '/api/v1/stats/cost-analysis'
 
@@ -103,6 +103,12 @@ def test_a_number_typed_over_the_quantity_is_no_purchase(
     test_storage_location: StorageLocation,
     test_category: Category,
 ) -> None:
+    """A raise typed over the quantity is a correction, not a purchase.
+
+    The category keeps what was bought. The ledger's total does count the
+    receipt layer the raise posts, so the two figures part here on purpose:
+    the total is what arrived on the books, the category is what was bought.
+    """
     item_id = _buy(client, auth_headers, test_storage_location, test_category)
 
     _change(client, auth_headers, item_id, 'quantity', 10)
@@ -113,6 +119,10 @@ def test_a_number_typed_over_the_quantity_is_no_purchase(
     assert renamed.status_code == status.HTTP_200_OK, renamed.text
 
     assert _row(client, auth_headers, test_category)['total_spent'] == 120.0
+    summary = client.get(URL, headers=auth_headers)
+    assert summary.status_code == status.HTTP_200_OK, summary.text
+    # Six more units at the organization's rate join the total, not the category.
+    assert summary.json()['total_spent'] == 300.0
 
 
 def test_a_rescan_counts_on_its_own_day(
