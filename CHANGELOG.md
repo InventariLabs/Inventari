@@ -162,6 +162,11 @@ says what the release does rather than what changed since them.
   amount past what a picking holds, are refused the same way, and the same
   shopping note writes its quantities with the reader's decimal separator and
   says 0 when nothing is in stock.
+- A nutrition value or a unit conversion amount too large to store is refused
+  with a message naming the largest one instead of an internal error. A
+  database error while sending the notices of a completed purchase order, or
+  while withdrawing the approval request of a cancelled one, leaves the
+  completion or the cancellation in place.
 - The spreadsheet export of products is written when a record carries more
   than plain values with it, as everything moved in from Grocy and every opened
   package does: the whole export used to be refused, or its background job

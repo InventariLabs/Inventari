@@ -942,6 +942,8 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    ingredient_default_value_above_ceiling: str
+    unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
     recipe_scrape_fetch_failed: str
     recipe_scrape_encoding_unsupported: str

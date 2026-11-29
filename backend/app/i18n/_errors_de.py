@@ -1101,6 +1101,8 @@ ERRORS_DE: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "Der Preis der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Die Kalorien der Zutat '{ingredient}' sind mehr, als ein Rezept fasst — höchstens {ceiling}",
     'picking_quantity_above_ceiling': "Die umgerechnete Menge der Zutat '{ingredient}' ist größer, als eine Kommissionierungssitzung fasst — höchstens {ceiling}. Wähle weniger Portionen",
+    'ingredient_default_value_above_ceiling': "Ein Nährwert der Zutat '{ingredient}' ist größer, als sich speichern lässt — höchstens {ceiling}",
+    'unit_conversion_quantity_above_ceiling': 'Die metrische Menge ist größer, als eine Einheitenumrechnung fasst — höchstens {ceiling}',
     'recipe_import_url_required': 'Für den URL-Import ist eine URL erforderlich',
     'recipe_scrape_fetch_failed': 'Jina Reader konnte {url} nicht abrufen: {error}',
     'recipe_scrape_encoding_unsupported': 'Jina Reader hat komprimierte Inhalte zurückgegeben, die nicht sicher gelesen werden können. Verwenden Sie eine andere Importmethode.',
