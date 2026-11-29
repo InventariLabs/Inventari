@@ -574,20 +574,19 @@ async def test_a_line_shelf_named_while_the_receipt_posts_is_refused(
     assert target is None, 'a posted line was re-aimed at another shelf'
 
 
-async def test_an_approval_released_after_a_cancel_leaves_the_document_cancelled(
-    real_async_db_session: AsyncSession,
-) -> None:
-    """The release decides on the status a cancel committed, not on its own read.
+async def _decide_after_a_cancel(
+    db: AsyncSession, decide: Any
+) -> tuple[uuid.UUID, BaseException | None]:
+    """Read a held document as the approvals gate does, cancel it, then decide.
 
-    The approvals gate reads the document's state in its session and then
-    releases it. A cancel committed between the two is what the release must
-    decide on: the session already holds the document, so the lock has to
-    read the row again, not hand back the instance with the old status.
+    The gate reads the document's state in its session and then lets the
+    decision through; a cancel commits between the two. The session already
+    holds the document, so the lock has to read the row again, not hand back
+    the instance with the old status.
     """
-    db = real_async_db_session
     shelf = await _shelf_with_one_product(db)
     doc_id = await _dispatch(db, shelf, DocumentStatus.PENDING_APPROVAL)
-
+    refusal: BaseException | None = None
     engine = create_async_engine(_async_test_url(), echo=False, poolclass=NullPool)
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     try:
@@ -604,11 +603,40 @@ async def test_an_approval_released_after_a_cancel_leaves_the_document_cancelled
                     other, shelf.org_id, doc_id, shelf.user_id
                 )
                 await other.commit()
-            await transitions.confirm_after_approval(
-                gate, shelf.org_id, doc_id, 'approvals', user_id=shelf.user_id
-            )
+            try:
+                await decide(gate, shelf, doc_id)
+            except ValueError as exc:
+                refusal = exc
             await gate.commit()
     finally:
         await engine.dispose()
+    return doc_id, refusal
 
-    assert await _document_status(db, doc_id) == DocumentStatus.CANCELLED.value
+
+async def test_an_approval_released_after_a_cancel_leaves_the_document_cancelled(
+    real_async_db_session: AsyncSession,
+) -> None:
+    async def release(gate: AsyncSession, shelf: _Shelf, doc_id: uuid.UUID) -> None:
+        await transitions.confirm_after_approval(
+            gate, shelf.org_id, doc_id, 'approvals', user_id=shelf.user_id
+        )
+
+    doc_id, _ = await _decide_after_a_cancel(real_async_db_session, release)
+
+    status = await _document_status(real_async_db_session, doc_id)
+    assert status == DocumentStatus.CANCELLED.value
+
+
+async def test_a_refusal_given_after_a_cancel_leaves_the_document_cancelled(
+    real_async_db_session: AsyncSession,
+) -> None:
+    async def send_back(gate: AsyncSession, shelf: _Shelf, doc_id: uuid.UUID) -> None:
+        await transitions.rework_to_draft_after_reject(
+            gate, shelf.org_id, doc_id, 'approvals', user_id=shelf.user_id
+        )
+
+    doc_id, refusal = await _decide_after_a_cancel(real_async_db_session, send_back)
+
+    assert refusal is not None, 'a cancelled document was sent back to draft'
+    status = await _document_status(real_async_db_session, doc_id)
+    assert status == DocumentStatus.CANCELLED.value
