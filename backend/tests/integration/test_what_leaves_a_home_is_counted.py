@@ -182,6 +182,7 @@ class TestADeletionCountsByItsReason:
         assert _names(report['most_wasted']) == {'Cheese': 2.0}
         assert report['total_wasted_value'] == pytest.approx(6.0)
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_deletion_on_file_counts_without_any_rewrite(
         self,
         client: TestClient,
