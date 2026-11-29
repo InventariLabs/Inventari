@@ -152,6 +152,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- *Most expensive categories* in the cost analysis count what was bought.
+  Using, opening or moving some of a purchase no longer lowers its category,
+  and a purchase used up to nothing still counts. A receipt, an upward receipt
+  correction or a rescan that adds to an existing record counts in the period
+  it happened; a quantity edited by hand does not. A customer's return is no
+  longer read as a purchase, there or in purchase patterns. Returns posted
+  before this change cannot be told apart, and upward receipt corrections
+  posted before it are not counted.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal

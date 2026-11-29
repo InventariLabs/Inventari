@@ -252,6 +252,7 @@ async def execute_correction(
     history_base = {
         **_base_history(doc),
         'corrects_document_number': original.number,
+        'corrects_document_type': original.type,
     }
 
     await _lock_what_the_lines_change(db, doc, original, sign)

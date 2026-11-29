@@ -13,7 +13,7 @@ from typing import Any, cast
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import ColumnElement, Numeric, func, or_, select, true
+from sqlalchemy import ColumnElement, Numeric, and_, func, or_, select, true
 from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,8 +23,9 @@ from app.core.logging import get_logger
 from app.core.module_ownership import general_rows, outside_module_products
 from app.core.money import quantise
 from app.core.work_in_progress import work_in_progress_value_async
-from app.models import Item, Organization, StorageLocation
+from app.models import Item, ItemHistory, Organization, StorageLocation
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
+from app.models.item_history import ItemAction
 
 logger = get_logger(__name__)
 
@@ -89,6 +90,50 @@ def off_hidden_places(
             StorageLocation.organization_id == org_id,
             StorageLocation.context_tag.in_(hidden_tags),
         )
+    )
+
+
+def delivered_by_a_receipt() -> ColumnElement[bool]:
+    """True for a history row of goods a receipt brought in from a supplier.
+
+    A customer's return is a receipt by type and buys nothing; the receipt
+    marks the rows it writes for one as ``returned``.
+    """
+    changes = ItemHistory.changes
+    return and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
+    )
+
+
+def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
+    """True for a record whose birth was a purchase, not a move of goods.
+
+    A purchase is positively recognisable: it is entered by hand, imported,
+    scanned, added by an AI agent, or received on a warehouse receipt
+    (:func:`delivered_by_a_receipt`). Entered by hand, imported and scanned
+    births say nothing about why in their history; the agent's add and the
+    receipt say so and are let through by name, and so is the note that a unit
+    other than the card's was chosen, which says how the quantity was typed,
+    not why the record exists. Every other way a record comes to exist (a
+    production run's output, the remainder of a split transfer, a stock
+    count's surplus, an opened package, a reversed run's ingredient, a
+    customer's return) carries some other reason or mark, so it leaves the
+    record out and a new kind of birth stays out without being listed here.
+    """
+    reason = ItemHistory.changes['reason'].as_string()
+    return (
+        ~select(ItemHistory.id)
+        .where(
+            ItemHistory.organization_id == org_id,
+            ItemHistory.item_id == Item.id,
+            ItemHistory.action == ItemAction.CREATED.value,
+            reason.isnot(None),
+            reason.notin_(('mcp_create', 'unit_chosen_over_template')),
+            ~delivered_by_a_receipt(),
+        )
+        .exists()
     )
 
 

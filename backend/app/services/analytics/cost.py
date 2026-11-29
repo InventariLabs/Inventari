@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy import Date, Numeric, Subquery, and_, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -28,7 +28,7 @@ from app.core.module_ownership import (
     outside_module_products,
 )
 from app.models import Category, Item, ItemHistory
-from app.models.item_history import DISPOSAL_ACTIONS
+from app.models.item_history import DISPOSAL_ACTIONS, ItemAction
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.services.analytics._outflow_value import (
     wasted_value_by_item_async,
@@ -37,9 +37,13 @@ from app.services.analytics._outflow_value import (
 from app.services.storage._queries import list_storage_ids_async
 
 from ._common import (
+    born_as_a_purchase,
+    delivered_by_a_receipt,
     get_org_currency_async,
+    off_hidden_places,
     org_today_async,
     org_window_start_async,
+    quantity_born_with,
     rounded,
 )
 
@@ -224,9 +228,54 @@ async def _compute_wasted_by_product_async(
     return total_wasted, wasted_by_product
 
 
+def _bought_onto_standing_records(
+    organization_id: UUID, date_from: datetime
+) -> Subquery:
+    """``(item_id, quantity)`` — what the window's purchases added to records.
+
+    A receipt into a place that already holds the product tops its record up,
+    a correction raises a receipt afterwards, and a rescan adds to the record
+    it finds. A number typed over a record's quantity is not a purchase, and
+    neither is a customer's return.
+    """
+    changes = ItemHistory.changes
+    scanned = ItemHistory.action == ItemAction.QUANTITY_INCREASED_VIA_SCAN.value
+    receipt_corrected = and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'CORRECTION',
+        changes['corrects_document_type'].as_string() == 'IN',
+    )
+    received = and_(
+        ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
+        or_(delivered_by_a_receipt(), receipt_corrected),
+    )
+    # A CASE, so a number is only read off the rows that hold one: an edit's
+    # history keeps whole objects under ``old`` and ``new``, and the database
+    # promises no order between the conditions of a WHERE.
+    added = case(
+        (scanned, cast(changes['increment'].as_string(), Numeric)),
+        (
+            received,
+            cast(changes['new'].as_string(), Numeric)
+            - cast(changes['old'].as_string(), Numeric),
+        ),
+    )
+    return (
+        select(ItemHistory.item_id, func.sum(added).label('quantity'))
+        .where(
+            ItemHistory.organization_id == organization_id,
+            ItemHistory.created_at >= date_from,
+            or_(scanned, received),
+            added > 0,
+        )
+        .group_by(ItemHistory.item_id)
+        .subquery()
+    )
+
+
 async def _compute_category_costs_async(
     db: AsyncSession,
-    storage_ids: list[UUID],
+    organization_id: UUID,
     org_currency: str,
     date_from: datetime,
     wasted_by_product: dict[str, dict[str, Any]],
@@ -236,43 +285,55 @@ async def _compute_category_costs_async(
 
     The top-5 by total_spent is applied by the caller.
 
-    Spent is price times quantity off the records: a category is a property
-    of the record, and the cost ledger knows only the product template, so
-    there is no ledger figure per category to read. The rows say so
-    (``value_source``) and count the records that carried no price, which
-    are counted as well as summed — a category of ten unpriced records
-    reports ten records, not none.
+    Spent is read off the records: a category is a property of the record, and
+    the cost ledger knows only the product template, so there is no ledger
+    figure per category to read. What counts is what was bought, not what a
+    record holds now or where it stands: the quantity a record bought in the
+    window was born with, plus what the window's purchases added to records
+    (:func:`_bought_onto_standing_records`), at the record's purchase price.
+    It is an estimate, and need not add up to the ledger's total: a later
+    delivery at another price is read at the record's.
+
+    The rows say so (``value_source``) and count the records that carried no
+    price, which are counted as well as summed — a category of ten unpriced
+    records reports ten records, not none.
 
     Keyed by the category's id, not its name: two categories may share a
     name, and the code that names a seeded category in the reader's
     language belongs to one of them, not to the spelling.
     """
+    bought_in_window = and_(
+        Item.created_at >= date_from, born_as_a_purchase(organization_id)
+    )
+    added = _bought_onto_standing_records(organization_id, date_from)
+    bought = case(
+        (bought_in_window, quantity_born_with(organization_id)), else_=0
+    ) + func.coalesce(added.c.quantity, 0)
     category_costs_result = await db.execute(
         select(
             Category.id.label('category_id'),
             func.coalesce(Category.name, 'Other').label('category_name'),
             Category.code.label('category_code'),
             func.coalesce(
-                func.sum(
-                    func.coalesce(Item.purchase_price, 0)
-                    * func.coalesce(Item.quantity, 0)
-                ),
-                0,
+                func.sum(func.coalesce(Item.purchase_price, 0) * bought), 0
             ).label('total_spent'),
             func.count(Item.id).label('items_count'),
             func.count(Item.id)
             .filter(Item.purchase_price.is_(None))
             .label('unpriced_count'),
         )
+        .select_from(Item)
+        .outerjoin(added, added.c.item_id == Item.id)
         .outerjoin(Category, Item.category_id == Category.id)
         .where(
-            in_ids(Item.storage_location_id, storage_ids),
+            Item.organization_id == organization_id,
+            off_hidden_places(organization_id, hidden_tags),
             Item.is_deleted.is_(False),
             or_(
                 Item.currency == org_currency,
                 Item.currency.is_(None),
             ),
-            Item.created_at >= date_from,
+            or_(bought_in_window, added.c.item_id.isnot(None)),
             general_rows(hidden_tags),
         )
         .group_by(Category.id, Category.name, Category.code)
@@ -435,7 +496,7 @@ async def get_cost_summary_async(
     )
 
     category_costs = await _compute_category_costs_async(
-        db, storage_ids, org_currency, date_from, wasted_by_product, hidden
+        db, organization_id, org_currency, date_from, wasted_by_product, hidden
     )
     top_expensive_categories = [
         CategoryCostDTO(
