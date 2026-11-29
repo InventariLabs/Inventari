@@ -10,6 +10,7 @@ from app.core.public_api import core_api
 from . import document_types as dt
 from .document_numbering_service import temporary_number
 from .document_value_service import recompute_document_values
+from .line_remainder_owners import remainder_owner
 from .models import BACKORDER_CODES, Document, DocumentLine, DocumentStatus
 
 logger = get_logger(__name__)
@@ -41,12 +42,13 @@ async def maybe_create_backorder(
 
 
 def _owed_on_backorder(line: DocumentLine) -> Decimal:
-    # A line taken from a purchase order is never backordered: the order is
-    # the expectation and still owes what did not arrive. What a receipt held
-    # back did arrive — it is part of the done quantity and waits for a
-    # decision under To do — so a backorder asks only for the goods that never
-    # came, on any line.
-    if line.source_po_line_id is not None:
+    # A line whose rest a module's order owns is never backordered: the order
+    # is the expectation and still owes what did not arrive (see
+    # ``line_remainder_owners``; a purchase order's line is one). What a
+    # receipt held back did arrive — it is part of the done quantity and waits
+    # for a decision under To do — so a backorder asks only for the goods that
+    # never came, on any line.
+    if remainder_owner(line) is not None:
         return Decimal('0')
     return line.expected_quantity - line.done_quantity
 
