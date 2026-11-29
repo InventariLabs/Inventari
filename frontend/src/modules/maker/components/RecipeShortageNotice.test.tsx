@@ -170,6 +170,25 @@ describe("RecipeShortageNotice — a retry and a second order", () => {
     });
   });
 
+  it("offers no place at a partner for the stock it adds", async () => {
+    // Production does not draw from a café's place: stock entered there
+    // would leave the shortage standing.
+    useStorages.mockReturnValue({
+      data: [
+        { id: "cafe", name: "Café Lipowa", at_partner_name: "Lipowa" },
+        { id: "pantry", name: "Pantry", at_partner_name: null },
+      ],
+      isLoading: false,
+    });
+    addStock.mockResolvedValue(undefined);
+    renderNotice({ availability });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const place = screen.getByTestId("maker-add-stock-location");
+    expect(place).toHaveValue("pantry");
+    expect(screen.queryByRole("option", { name: "Café Lipowa" })).toBeNull();
+  });
+
   it("keeps only the rows that did not save when a later one fails", async () => {
     // Every row was kept after a failure, so the retry entered the stock that
     // had already been saved a second time. The saved rows leave the sheet.
