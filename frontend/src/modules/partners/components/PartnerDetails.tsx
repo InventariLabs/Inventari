@@ -19,27 +19,38 @@ import type { Partner, PartnerType } from "@/types";
  * the list row carries.
  */
 
-const TYPE_BADGES: Record<PartnerType, string> = {
-  SUPPLIER: "bg-primary-50 text-primary-700",
-  CUSTOMER: "bg-accent-50 text-accent-700",
-  BOTH: "bg-primary-50 text-primary-700",
-  SERVICE_PROVIDER: "bg-amber-50 text-amber-700",
-  MANUFACTURER: "bg-surface-raised text-on-secondary",
-  EMPLOYEE: "bg-accent-50 text-accent-700",
+/** Each partner type's badge colour and the catalogue key naming it. */
+const TYPES: Record<PartnerType, { badge: string; label: string }> = {
+  SUPPLIER: {
+    badge: "bg-primary-50 text-primary-700",
+    label: "types.SUPPLIER",
+  },
+  CUSTOMER: { badge: "bg-accent-50 text-accent-700", label: "types.CUSTOMER" },
+  BOTH: { badge: "bg-primary-50 text-primary-700", label: "types.BOTH" },
+  SERVICE_PROVIDER: {
+    badge: "bg-amber-50 text-amber-700",
+    label: "types.SERVICE_PROVIDER",
+  },
+  MANUFACTURER: {
+    badge: "bg-surface-raised text-on-secondary",
+    label: "types.MANUFACTURER",
+  },
+  EMPLOYEE: { badge: "bg-accent-50 text-accent-700", label: "types.EMPLOYEE" },
 };
 
 /** The partner's type, and whether it is a consumer or switched off. */
 export function PartnerBadges({ partner }: { partner: Partner }) {
   const { t } = useTranslation("partners");
+  const type = TYPES[partner.type as PartnerType];
   return (
     <span className="inline-flex items-center gap-2 flex-wrap">
       <span
         className={cn(
           "text-xs px-2 py-0.5 rounded-full font-medium",
-          TYPE_BADGES[partner.type as PartnerType],
+          type.badge,
         )}
       >
-        {t(`types.${partner.type}`)}
+        {t(type.label)}
       </span>
       {partner.is_consumer && (
         <span className="text-xs px-2 py-0.5 rounded-full bg-surface-raised text-on-secondary">
