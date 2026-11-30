@@ -23,7 +23,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemCreateDTO, UserContextDTO
+from app.core.contracts import ItemCreateDTO, RecordPostDTO, UserContextDTO
 from app.core.public_api import core_api
 from app.core.testing import (
     ModuleTestHelper,
@@ -286,6 +286,80 @@ async def test_purchase_patterns_count_a_module_purchase(
     )
     assert product['total_purchases_last_6_months'] == 2
     assert product['total_spent'] == 240.0
+
+
+@pytest.mark.parametrize('value', ['PO-2024-7', {'order': 7}, False])
+async def test_any_other_value_under_the_key_is_not_a_declaration(
+    real_async_db_session: AsyncSession,
+    real_async_client: AsyncClient,
+    value: object,
+) -> None:
+    """A module's own word under the key leaves the reports answering."""
+    room = await _room(real_async_db_session)
+    item_id = await _module_purchase(real_async_db_session, room, mark=False)
+    await core_api.items.create_async(
+        real_async_db_session,
+        room.org_id,
+        ItemCreateDTO(
+            name='Vinegar',
+            quantity=Decimal('2'),
+            purchase_price=Decimal('30.00'),
+            currency='USD',
+            location_id=room.shelf_id,
+            category_id=room.category_id,
+        ),
+        UserContextDTO(id=room.user_id, organization_id=room.org_id),
+        history_changes={'reason': 'supplier_invoice', 'purchase': value},
+    )
+    await core_api.items.update_quantity_async(
+        real_async_db_session,
+        room.org_id,
+        item_id,
+        quantity=Decimal('6'),
+        user_id=room.user_id,
+        history_changes={'purchase': value},
+    )
+    await real_async_db_session.commit()
+
+    analysis, forecast = await _spent(real_async_client, room)
+    assert _category_row(analysis) == {}
+    assert _forecast_row(forecast) == {}
+
+
+async def test_a_top_up_stated_beside_a_movement_counts(
+    real_async_db_session: AsyncSession,
+    real_async_client: AsyncClient,
+) -> None:
+    room = await _room(real_async_db_session)
+    item_id = await _module_purchase(real_async_db_session, room, mark=False)
+    record = await core_api.items.get_async(real_async_db_session, room.org_id, item_id)
+    assert record is not None
+    assert record.template_id is not None
+
+    await core_api.stock.post_movement_async(
+        real_async_db_session,
+        room.org_id,
+        record.template_id,
+        Decimal('6'),
+        to_location_id=room.shelf_id,
+        reference_type='supplier_invoice',
+        reference_id=uuid4(),
+        created_by=room.user_id,
+        records=[
+            RecordPostDTO(
+                item_id=item_id,
+                new_quantity=Decimal('10'),
+                history={'purchase': True},
+            )
+        ],
+    )
+    await real_async_db_session.commit()
+
+    analysis, forecast = await _spent(real_async_client, room)
+    assert _category_row(analysis)['total_spent'] == 180.0
+    assert _forecast_row(forecast)['total_spent'] == 180.0
+    # The movement leaves the cost to its caller: nothing is posted for it.
+    assert analysis['total_spent'] == 120.0
 
 
 async def test_the_marker_lands_on_the_history_row(

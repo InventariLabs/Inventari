@@ -127,11 +127,12 @@ def declared_as_a_purchase() -> ColumnElement[bool]:
     key ``purchase`` with a true value is the declaration; the other keys
     say how the goods arrived, which does not decide whether they were
     bought.
+
+    Compared as text, and never NULL: the history is the module's to write,
+    so another value under the key declares nothing, where a cast to a
+    boolean would fail every report that reads the row.
     """
-    return cast(
-        ColumnElement[bool],
-        ItemHistory.changes['purchase'].as_boolean().is_(True),
-    )
+    return func.coalesce(ItemHistory.changes['purchase'].as_string(), '') == 'true'
 
 
 def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
