@@ -52,7 +52,9 @@ class CoreItemsWritesMixin:
 
         *history_changes* travels onto the record's birth row. An inflow the
         caller bought — not one it moved or made — says ``purchase: True``
-        there, and the reports of what was spent count it as a purchase.
+        there, and the reports of what was spent count it as a purchase. A
+        birth whose history names no ``reason`` is read as one without the
+        mark, as a hand entry is.
 
         ``unit_confirmed_over_template`` is the operator's answer from the
         calling screen, for a caller whose payload was typed there — a

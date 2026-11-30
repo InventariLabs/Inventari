@@ -6,8 +6,9 @@ was bought in the window, and a module declares that by putting
 ``purchase: true`` in the history it writes: on the birth of a record the
 inflow opens, or on the change that tops up a record already standing. The
 goods then stay in their category when they are opened, used or moved, and a
-top-up counts in the window it happened. An inflow the module does not mark
-is stock, not spending.
+top-up counts in the window it happened. A top-up the module does not mark,
+and a new record it gives another reason for, is stock, not spending; a new
+record whose history names no reason is read as bought, as a hand entry is.
 """
 
 from __future__ import annotations
@@ -269,6 +270,31 @@ async def test_an_unmarked_module_inflow_is_stock_not_spending(
     assert analysis['total_spent'] == 120.0
     assert _category_row(analysis) == {}
     assert _forecast_row(forecast) == {}
+
+
+async def test_a_birth_that_names_no_reason_is_read_as_bought(
+    real_async_db_session: AsyncSession,
+    real_async_client: AsyncClient,
+) -> None:
+    room = await _room(real_async_db_session)
+    await core_api.items.create_async(
+        real_async_db_session,
+        room.org_id,
+        ItemCreateDTO(
+            name='Olive oil',
+            quantity=Decimal('4'),
+            purchase_price=Decimal('30.00'),
+            currency='USD',
+            location_id=room.shelf_id,
+            category_id=room.category_id,
+        ),
+        UserContextDTO(id=room.user_id, organization_id=room.org_id),
+    )
+    await real_async_db_session.commit()
+
+    analysis, forecast = await _spent(real_async_client, room)
+    assert _category_row(analysis)['total_spent'] == 120.0
+    assert _forecast_row(forecast)['total_spent'] == 120.0
 
 
 async def test_purchase_patterns_count_a_module_purchase(

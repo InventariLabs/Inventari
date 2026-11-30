@@ -339,8 +339,9 @@ says what the release does rather than what changed since them.
 - For a module: an inflow of your own can be declared a purchase, so the
   cost analysis and the spending forecast count the goods you bought in their
   category and in the period they arrived. Pass `purchase: True` in the
-  history written when the inflow opens or tops up a record; goods you moved
-  or made stay stock, not spending. A quantity you raise with
+  history written when the inflow opens or tops up a record. A top-up, and a
+  new record whose history names a `reason`, count only with that mark; a new
+  record that names none counts as before. A quantity you raise with
   `core_api.items.update_quantity_async` counts in the total spent with that
   mark, and without it stays a correction. The forecast's top cost-driver
   categories now count what was bought in its window, as the cost analysis

@@ -50,7 +50,9 @@ the history the write records — `history_changes` on
 `core_api.items.create_async` for a record the inflow opens, or
 `history_changes` on `core_api.items.update_quantity_async` / the `history`
 of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
-tops up. Without the mark no category counts the goods as bought.
+tops up. A top-up counts only with the mark. A new record counts without it
+when its history names no `reason`, as a hand entry does; give a `reason` for
+goods you moved or made, and leave the mark out.
 
 The organization's total and the forecast's predicted spending read the cost
 ledger instead. `create_async` posts the new record's cost layer as spending,
