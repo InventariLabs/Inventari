@@ -12,15 +12,15 @@ import statistics
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_sdk import general_rows, hidden_module_tags_async
 from app.models.category import Category
 from app.models.item import Item
-from app.models.item_history import ItemAction, ItemHistory
 from app.models.organization import Organization
 from app.services.analytics._common import (
+    born_as_a_purchase,
     off_hidden_places,
     org_window_start_async,
     quantity_born_with,
@@ -33,39 +33,6 @@ from ._purchase_analysis import (
     rounded,
 )
 from .constants import MAX_ANALYTICS_ROWS
-
-
-def _born_as_a_purchase(organization_id: UUID) -> ColumnElement[bool]:
-    """True for a record whose birth was a purchase, not a move of goods.
-
-    A purchase is positively recognisable: it is entered by hand, imported,
-    scanned, added by an AI agent, or received on a warehouse receipt (a
-    document of type ``IN``). Entered by hand, imported and scanned births say
-    nothing about why in their history; the agent's add and the receipt say so
-    and are let through by name, and so is the note that a unit other than the
-    card's was chosen, which says how the quantity was typed, not why the
-    record exists. Every other way a record comes to exist (a
-    production run's output, the remainder of a split transfer, a stock
-    count's surplus, an opened package, a reversed run's ingredient) carries
-    some other reason, so it leaves the record out and a new kind of birth
-    stays out without being listed here.
-    """
-    reason = ItemHistory.changes['reason'].as_string()
-    return (
-        ~select(ItemHistory.id)
-        .where(
-            ItemHistory.organization_id == organization_id,
-            ItemHistory.item_id == Item.id,
-            ItemHistory.action == ItemAction.CREATED.value,
-            reason.isnot(None),
-            reason.notin_(('mcp_create', 'unit_chosen_over_template')),
-            ~and_(
-                reason == 'document_execution',
-                ItemHistory.changes['document_type'].as_string() == 'IN',
-            ),
-        )
-        .exists()
-    )
 
 
 async def _batch_assess_volatility(
@@ -152,7 +119,7 @@ async def get_purchase_patterns_async(
         off_hidden_places(organization_id, hidden),
         Item.is_deleted.is_(False),
         Item.created_at >= date_from,
-        _born_as_a_purchase(organization_id),
+        born_as_a_purchase(organization_id),
         general_rows(hidden),
         or_(
             Item.currency == org_currency,
