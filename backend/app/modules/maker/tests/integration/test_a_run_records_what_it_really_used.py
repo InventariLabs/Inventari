@@ -820,35 +820,53 @@ class TestNotesWhileItRunsAndAfter:
     ) -> None:
         order_id = kitchen.plan()
         kitchen.post(f'{ORDERS}/{order_id}/start')
-        moves_before = len(db_session.scalars(select(StockMove)).all())
+
+        def run_moves() -> int:
+            """The movements this run posted, and no other test's."""
+            return len(
+                db_session.scalars(
+                    select(StockMove).where(
+                        StockMove.reference_type == 'maker_production',
+                        StockMove.reference_id == uuid.UUID(order_id),
+                    )
+                ).all()
+            )
+
+        moves_after_start = run_moves()
 
         running = kitchen.patch(f'{ORDERS}/{order_id}', {'notes': 'Brix 21 on day two'})
         assert running['notes'] == 'Brix 21 on day two'
+        assert run_moves() == moves_after_start
 
         kitchen.post(f'{ORDERS}/{order_id}/finish')
+        # The finish puts the output on the shelf: one movement, no more.
+        moves_after_finish = run_moves()
+        assert moves_after_finish == moves_after_start + 1
         closed = kitchen.patch(
             f'{ORDERS}/{order_id}', {'notes': 'Brix 21 on day two; jars sealed'}
         )
         assert closed['notes'] == 'Brix 21 on day two; jars sealed'
+        assert run_moves() == moves_after_finish
 
         db_session.expire_all()
         entries = [
             entry.snapshot or {}
             for entry in db_session.scalars(
-                select(AuditLog)
-                .where(AuditLog.target_id == uuid.UUID(order_id))
-                .order_by(AuditLog.created_at)
+                select(AuditLog).where(AuditLog.target_id == uuid.UUID(order_id))
             ).all()
         ]
+        # The file holds the clock still, so every entry carries the same
+        # stamp: each note is journalled once, whichever way the database
+        # hands the entries back.
         notes = [
             entry['after']['notes']
             for entry in entries
             if 'notes' in entry.get('after', {})
         ]
-        assert notes == ['Brix 21 on day two', 'Brix 21 on day two; jars sealed']
-        # Only the finish moved stock; neither note did.
-        finish_moves = len(db_session.scalars(select(StockMove)).all()) - moves_before
-        assert finish_moves == 1
+        assert sorted(notes) == [
+            'Brix 21 on day two',
+            'Brix 21 on day two; jars sealed',
+        ]
 
     def test_the_plan_of_a_started_run_stays_closed(self, kitchen: Kitchen) -> None:
         """The quantity of a started run is not a note: it stays refused.
