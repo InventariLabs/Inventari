@@ -280,7 +280,7 @@
     },
     "lines": {
       "receipts": "Receipts",
-      "internal_receipts": "Produced and returned to stock",
+      "internal_receipts": "Production, returns and corrections",
       "used": "Used",
       "disposed": "Disposed of",
       "dispatched": "Dispatched",

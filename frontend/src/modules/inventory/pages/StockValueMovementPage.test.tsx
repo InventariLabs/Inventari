@@ -172,9 +172,7 @@ describe("StockValueMovementPage", () => {
     mocks.state.data = { ...STATEMENT, other_changes: "0.05" };
     renderPage();
 
-    expect(
-      screen.queryByText(/^Produced and returned/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Production, returns/)).not.toBeInTheDocument();
     expect(screen.getByText(/^Other changes/)).toBeInTheDocument();
   });
 
