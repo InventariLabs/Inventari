@@ -71,24 +71,32 @@ export const ID_PARAMS = [
   "orderId",
   "recipeId",
   "zoneId",
-  // A minted token: secrets.token_urlsafe for /join (letters, digits, `-`,
-  // `_`), a signed JWT for /reset-password (the same, with a `.` before each
-  // fixed-length part).
+  // Minted by the backend: /join carries the invitation code (letters and
+  // digits, _org_membership.py), /reset-password a signed JWT (letters,
+  // digits, `-`, `_`, with a `.` before each of its last two parts, both far
+  // longer than any extension a rule names).
   "token",
   // A module's name, `^[a-z][a-z0-9_]*$` (backend module_manifest_schema.py).
   "name",
 ];
 
 /**
+ * The variable part opening a route segment: `:name`, with the `?` that makes
+ * it optional. React Router lets a name hold `-` and a segment go on after it
+ * (`:sku.pdf`), so only the start of the segment is anchored.
+ */
+const PARAM = /^:([\w-]+)\??/;
+
+/**
  * Whether a route has a variable segment that is not known to hold an id.
  *
  * A `*` splat carries the rest of the address and is never an id; a `:param`
- * (optional or not) is one only when `ID_PARAMS` names it.
+ * is one only when `ID_PARAMS` names it.
  */
 export function carriesText(route) {
   return route.split("/").some((segment) => {
     if (segment === "*") return true;
-    const param = /^:(\w+)\??$/.exec(segment);
+    const param = PARAM.exec(segment);
     return param !== null && !ID_PARAMS.includes(param[1]);
   });
 }
@@ -98,7 +106,7 @@ export function exampleAddress({ route, value }) {
   return route
     .split("/")
     .map((segment) =>
-      /^(?:\*|:[A-Za-z_][A-Za-z0-9_]*)$/.test(segment) ? value : segment,
+      segment === "*" ? value : segment.replace(PARAM, () => value),
     )
     .join("/");
 }
@@ -223,8 +231,7 @@ function main() {
   }));
   const missing = routes.filter(
     (route) =>
-      carriesText(route) &&
-      !TEXT_VALUES.some((entry) => entry.route === route),
+      carriesText(route) && !TEXT_VALUES.some((entry) => entry.route === route),
   );
   const stale = TEXT_VALUES.filter((entry) => !routes.includes(entry.route));
   const routeByAddress = new Map(

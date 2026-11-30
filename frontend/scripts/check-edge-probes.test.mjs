@@ -177,6 +177,31 @@ describe("check-edge-probes", () => {
     expect(stderr).toContain("not an id");
   });
 
+  it("reads a param with a hyphenated name or a suffix as variable", () => {
+    const { status, stderr } = run({
+      "frontend/src/App.tsx": APP_TSX.replace(
+        '        <Route path="login" element={<Login />} />',
+        '        <Route path="login" element={<Login />} />\n' +
+          '        <Route path="parts/:part-number" element={<Part />} />\n' +
+          '        <Route path="sheets/:sku.pdf" element={<Sheet />} />',
+      ),
+    });
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("/parts/:part-number");
+    expect(stderr).toContain("/sheets/:sku.pdf");
+  });
+
+  it.each([
+    ["/parts/:sku", "/parts/BOLT.OLD"],
+    ["/parts/:sku?", "/parts/BOLT.OLD"],
+    ["/parts/:part-number?/edit", "/parts/BOLT.OLD/edit"],
+    ["/sheets/:sku.pdf", "/sheets/BOLT.OLD.pdf"],
+    ["/files/*", "/files/BOLT.OLD"],
+  ])("puts the example value into %s", (route, address) => {
+    expect(exampleAddress({ route, value: "BOLT.OLD" })).toBe(address);
+  });
+
   it("passes a route whose only variable segment is an id", () => {
     const { status } = run({
       "frontend/src/App.tsx": APP_TSX.replace(
@@ -191,8 +216,10 @@ describe("check-edge-probes", () => {
 
   it("fails when an example value names a route the app no longer serves", () => {
     const { status, stderr } = run({
-      "frontend/src/lib/legacyRedirects.tsx":
-        LEGACY_REDIRECTS.replace('{ from: "s/*", to: "/inventory/scan" },', ""),
+      "frontend/src/lib/legacyRedirects.tsx": LEGACY_REDIRECTS.replace(
+        '{ from: "s/*", to: "/inventory/scan" },',
+        "",
+      ),
     });
 
     expect(status).toBe(1);
