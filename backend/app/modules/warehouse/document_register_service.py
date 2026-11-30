@@ -156,10 +156,11 @@ def _group_column(
     """The SQL expression whose value is a group's key.
 
     A location group is keyed by the place's id, since two places may share a
-    name; every other key is also the group's label. The grouping happens in the database, not in Python after every row is
-    fetched; the expression does it so the sums
-    describe the whole window while the rows stay a page. ``partner`` reads
-    the frozen snapshot first and falls back to the live partner — the same
+    name; every other key is also the group's label. The grouping happens in
+    the database, not in Python after every row is fetched; the expression
+    does it so the sums describe the whole window while the rows stay a page.
+    ``partner`` reads the frozen snapshot first and falls back to the live
+    partner — the same order ``_row`` uses for its column.
     order ``_row`` uses for its column.
     """
     if group_by == 'month':
