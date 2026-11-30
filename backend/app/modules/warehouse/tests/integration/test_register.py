@@ -288,6 +288,106 @@ class TestDocumentRegisterFilters:
 
         assert doc_target_location.name in [g['label'] for g in data['groups']]
 
+    def test_two_shelves_of_one_name_are_two_groups(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A location group is one place, whatever other place shares its name.
+
+        Its key is the place's id, which pages its rows; its label stays the
+        bare name for the reader to fall back on.
+        """
+        room = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            name='Back Room',
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(room)
+        db_session.flush()
+        namesake = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            parent_id=room.id,
+            name=doc_target_location.name,
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(namesake)
+        db_session.commit()
+        numbers = {
+            str(shelf.id): {
+                _create_and_complete_in(
+                    client,
+                    doc_auth_headers,
+                    shelf.id,
+                    doc_template.id,
+                    doc_partner.id,
+                )['number']
+                for _ in range(count)
+            }
+            for shelf, count in ((doc_target_location, 2), (namesake, 1))
+        }
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert {g['key']: g['document_count'] for g in groups} == {
+            key: len(held) for key, held in numbers.items()
+        }
+        assert [g['label'] for g in groups] == [doc_target_location.name] * 2
+        for key, held in numbers.items():
+            page = client.get(
+                _rows_url(today, today, key, group_by='location'),
+                headers=doc_auth_headers,
+            ).json()
+            assert {r['number'] for r in page['items']} == held
+            assert page['total'] == len(held)
+
+    def test_location_groups_read_in_the_order_of_their_names(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """The groups are listed by name, not by the ids that key them."""
+        # Ids in the reverse order of the names.
+        shelves = [
+            StorageLocation(
+                id=uuid.UUID(int=uuid.uuid4().int >> 4 | digit << 124),
+                organization_id=doc_target_location.organization_id,
+                name=name,
+                created_by=doc_target_location.created_by,
+            )
+            for digit, name in ((3, 'Aisle A'), (2, 'Aisle B'), (1, 'Aisle C'))
+        ]
+        db_session.add_all(shelves)
+        db_session.commit()
+        for shelf in shelves:
+            _create_and_complete_in(
+                client,
+                doc_auth_headers,
+                shelf.id,
+                doc_template.id,
+                doc_partner.id,
+            )
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert [g['label'] for g in groups] == ['Aisle A', 'Aisle B', 'Aisle C']
+
     def test_register_group_by_partner(
         self,
         client: TestClient,
