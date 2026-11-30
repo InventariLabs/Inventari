@@ -283,6 +283,8 @@ function GroupRow({
       <Button
         type="button"
         variant="ghost"
+        // As tall as its name needs: a path takes a second line on a phone.
+        size="content"
         data-testid={`register-group-${group.key}`}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"

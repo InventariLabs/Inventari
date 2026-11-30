@@ -243,6 +243,10 @@ describe.each([
     expect(screen.getByTestId("register-group-unknown")).toHaveTextContent(
       "OUT",
     );
+    // No fixed height on a header: a path that wraps would spill out of it.
+    expect(screen.getByTestId("register-group-shelf-1")).not.toHaveClass(
+      "h-11",
+    );
     // One lookup for all the groups, not one each.
     expect(requests).toHaveLength(1);
     expect(requests[0].getAll("ids").sort()).toEqual([
