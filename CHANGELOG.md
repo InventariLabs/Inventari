@@ -315,6 +315,12 @@ says what the release does rather than what changed since them.
   now name a place by its path, so two shelves called alike in different rooms
   read apart. The rows of `GET /warehouse/register/rows` carry
   `source_location_id` and `target_location_id` beside the names.
+- The document register grouped by location gives every location a group of
+  its own, headed by its path; two shelves called alike were summed into one.
+  **Breaking** for API clients that group by location: a group's `key` in
+  `GET /warehouse/register/summary` is the location's id and its `label` the
+  name, so pass that `key`, not a name, as `group_key` to
+  `GET /warehouse/register/rows`.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

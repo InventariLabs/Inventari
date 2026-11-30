@@ -208,6 +208,49 @@ describe.each([
     expect(requests[0].getAll("ids").sort()).toEqual(["shelf-1", "shelf-2"]);
   });
 
+  it("names each location group by its place's path", async () => {
+    const requests = serveLocations(SAME_NAMED_SHELVES);
+    const response = registerResponse(1);
+    const [group] = response.groups;
+    vi.mocked(documentsHooks.useDocumentRegister).mockReturnValue({
+      data: {
+        ...response,
+        group_by: "location",
+        groups: [
+          { ...group, key: "", label: null },
+          { ...group, key: "shelf-1", label: "Shelf A" },
+          { ...group, key: "shelf-2", label: "Shelf A" },
+          // A place the lookup cannot answer for keeps the name it came with,
+          // even one that reads like a document type.
+          { ...group, key: "unknown", label: "OUT" },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof documentsHooks.useDocumentRegister>);
+    render(<DocumentRegisterPage />);
+
+    expect(
+      await screen.findByText("Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("register-group-")).toHaveTextContent(
+      "No location",
+    );
+    expect(screen.getByTestId("register-group-unknown")).toHaveTextContent(
+      "OUT",
+    );
+    // One lookup for all the groups, not one each.
+    expect(requests).toHaveLength(1);
+    expect(requests[0].getAll("ids").sort()).toEqual([
+      "shelf-1",
+      "shelf-2",
+      "unknown",
+    ]);
+  });
+
   it("narrows the register to the type chip pressed, and back to all", async () => {
     const user = userEvent.setup();
     render(<DocumentRegisterPage />);

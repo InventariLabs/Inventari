@@ -60,6 +60,8 @@ class RegisterGroup(BaseModel):
     ``GET /warehouse/register/rows`` one page at a time.
     """
 
+    # What pages the group's rows. For a location grouping it is the place's
+    # id, which a reader names it by; its label is the bare name.
     key: str
     # None for the bucket of documents with no partner / no location: the
     # group has no name of its own, and inventing one here would ship an
