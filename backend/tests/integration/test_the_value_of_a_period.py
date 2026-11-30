@@ -301,6 +301,33 @@ class TestThePeriodStatement:
         assert Decimal(body['closing_value']) == Decimal('28.00')
         assert Decimal(body['other_changes']) == Decimal('0.00')
 
+    async def test_a_quantity_raised_by_hand_is_not_a_receipt_from_outside(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        record = books.sugar_record
+        await real_async_db_session.refresh(record)
+        await core_api.items.update_quantity_async(
+            real_async_db_session,
+            books.org.id,
+            record.id,
+            record.quantity + Decimal('3'),
+            user_id=books.user.id,
+        )
+        await _dated(real_async_db_session, mark, _days_ago(_INSIDE))
+        await real_async_db_session.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # The five bought stand alone; the three typed in, at the sugar's own
+        # 4.00, are on the line of what came from no purchase.
+        assert Decimal(body['receipts']) == Decimal('20.00')
+        assert Decimal(body['internal_receipts']) == Decimal('12.00')
+        assert Decimal(body['other_changes']) == Decimal('0.00')
+
     async def test_the_opening_plus_the_movements_is_the_closing_to_the_cent(
         self, real_async_client: AsyncClient, books: _Books
     ) -> None:

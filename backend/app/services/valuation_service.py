@@ -374,9 +374,11 @@ class ValuationService:
         stands.
 
         *internal* marks goods that come from the organization's own books --
-        a production run's output, ingredients put back -- so that what was
-        spent is not counted a second time. A return (*reverses_line_id*) is
-        always one.
+        a production run's output, ingredients put back -- and a receipt that
+        corrects a record rather than buying from outside (a quantity raised
+        by hand or by a count), so that what was spent is not counted a second
+        time or counted for goods nobody bought. A return
+        (*reverses_line_id*) is always one.
         """
         if quantity <= 0:
             return None

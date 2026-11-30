@@ -470,7 +470,12 @@ async def _handle_quantity_change(
         new_qty = update_data['quantity']
         if old_qty != new_qty:
             await apply_quantity_change_async(
-                db, item, new_qty, old_quantity=old_qty, user_id=user.id
+                db,
+                item,
+                new_qty,
+                old_quantity=old_qty,
+                user_id=user.id,
+                internal=True,
             )
 
 
@@ -759,6 +764,12 @@ async def update_quantity(
 ) -> Item:
     """Set a record's quantity, with its movement, history and journal entry.
 
+    A number set through this door is a correction of the record — typed by
+    hand, counted, or adjusted by an agent — not a purchase. The receipt layer
+    a raise posts is marked internal, so the spending reports leave it out;
+    goods bought from outside arrive through the create, scan and document
+    doors, which value their own receipt.
+
     *file_when_emptied* is for a door that takes stock out of the record (a
     pick, a draw, a run's reversal): a record it leaves with nothing is filed
     under the Consumed place like one used up by hand. A count or an edit
@@ -803,6 +814,10 @@ async def update_quantity(
         move_reference_type=move_reference_type,
         move_reference_id=move_reference_id,
         user_id=user_id,
+        # This door states a number; the goods were already the
+        # organization's. Purchases arrive through the create, scan and
+        # document doors, which post their own receipt layers.
+        internal=True,
     )
     if file_when_emptied and item.quantity <= 0 and (old_quantity or Decimal('0')) > 0:
         await file_under_consumed_async(db, item, user_id)
