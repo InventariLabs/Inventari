@@ -15292,6 +15292,7 @@ export interface components {
             total_wasted_value: number | null;
             /** Consumption By Category */
             consumption_by_category: components["schemas"]["CategoryConsumption"][];
+            waste: components["schemas"]["WasteReport"];
         };
         /**
          * ConvertToPORequest
@@ -31210,6 +31211,52 @@ export interface components {
             days_remaining: number;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /**
+         * WasteReport
+         * @description What was thrown away over the period, per product — see WasteReportDTO.
+         */
+        WasteReport: {
+            /** Products */
+            products: components["schemas"]["WastedProduct"][];
+            /** Product Count */
+            product_count: number;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Unmeasured Count */
+            unmeasured_count: number;
+            /** Value */
+            value: number | null;
+            /** Unpriced Count */
+            unpriced_count: number;
+        };
+        /** WastedProduct */
+        WastedProduct: {
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Quantities */
+            quantities: components["schemas"]["WastedQuantity"][];
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Value */
+            value: number | null;
+            /** Partly Unpriced */
+            partly_unpriced: boolean;
+        };
+        /** WastedQuantity */
+        WastedQuantity: {
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit?: string | null;
         };
         /** WebhookDeliveryResponse */
         WebhookDeliveryResponse: {

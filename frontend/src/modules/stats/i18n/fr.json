@@ -30,7 +30,28 @@
     "categoryUnpriced_one": "Une position n'a pas de prix sur son enregistrement et n'entre pas dans la somme.",
     "categoryUnpriced_other": "{{count}} positions n'ont pas de prix sur leur enregistrement et n'entrent pas dans la somme."
   },
+  "waste": {
+    "period": "Période",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} jours",
+    "days_other": "{{count}} jours",
+    "products": "Produits jetés",
+    "weight": "Poids",
+    "volume": "Volume",
+    "value": "Valeur",
+    "unmeasured_one": "{{count}} produit n'a ni poids ni volume connu et ne figure pas dans ces totaux.",
+    "unmeasured_many": "{{count}} produits n'ont ni poids ni volume connu et ne figurent pas dans ces totaux.",
+    "unmeasured_other": "{{count}} produits n'ont ni poids ni volume connu et ne figurent pas dans ces totaux.",
+    "unpriced_one": "{{count}} produit n'a pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "unpriced_many": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "unpriced_other": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "partlyPriced": "prix partiel",
+    "empty": "Rien de jeté",
+    "emptyDescription": "Rien n'a été enregistré comme jeté, périmé ou endommagé sur cette période.",
+    "truncated": "{{shown}} produits affichés sur {{total}}."
+  },
   "tabs": {
+    "waste": "Jeté",
     "overview": "Aperçu",
     "analytics": "Analyses",
     "reconciliation": "Rapprochement"
@@ -105,6 +126,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Impossible de charger ce qui a été jeté",
     "failedToLoadRotationAnalysis": "Échec du chargement de l'analyse de rotation",
     "failedToLoadAlerts": "Échec du chargement des alertes",
     "failedToLoadStorageDistribution": "Échec du chargement de la répartition par emplacement",

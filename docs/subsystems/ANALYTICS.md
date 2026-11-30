@@ -24,7 +24,7 @@
    today, tomorrow, this week (2–7 days), next 2 weeks (7–14), this month (14–30). Cut on
    the organization's own day, not the server's.
 4. **Activity Feed**: Recent inventory events (created, consumed, moved, discarded).
-5. **Consumption Stats**: Quantity and ledger value consumed and wasted over the last `days` days (default 30): the ten most consumed and ten most wasted products, the totals, and what was used per category (`consumption_by_category`, quantity and value, largest value first — a quantity summed over a category mixes units, so only the value ranks).
+5. **Consumption Stats**: Quantity and ledger value consumed and wasted over the last `days` days (default 30): the ten most consumed and ten most wasted products, the totals, and what was used per category (`consumption_by_category`, quantity and value, largest value first — a quantity summed over a category mixes units, so only the value ranks). `waste` lists every product thrown away (at most the 200 largest, with totals over all): quantities per unit, weight in kg or volume in litres where known, and value where priced. A use or a disposal is a `USED` / `DISPOSED` history row, or a deletion whose reason means one (`DELETION_REASON_ACTIONS`; a restored deletion counts as nothing) — every report reads this through `app.services.analytics.outflows`.
 6. **Cost Analysis**: What came in (`total_spent`, receipts priced by the valuation layers) and what was thrown away (`total_wasted`) over a `period` (day, week, month or year; the monthly trend always covers six months), with the top five categories by spend and the top five wasted products. Waste appears twice under two distinct names: `waste_event_rate` (share of outflow *events* that were disposals, in `/stats/consumption`) and `waste_value_percentage` (share of spent *value* that went to waste, in `/stats/cost-analysis`).
 7. **Rotation Analysis**: Stock age (average and median days the stock on hand has been sitting — not inventory turnover), slow movers (over 30 and up to 90 days), dead stock (over 90 days). Ages run from `Item.added_date`, and the accompanying values read `Item.purchase_price` — the same attribution gap as By-Storage / By-Category.
 8. **Smart Alerts**: Automated warnings for records nobody has touched in 60 days
@@ -59,9 +59,10 @@ All endpoints are mounted under `/api/v1/stats`:
 
 ## Frontend
 
-The `stats` module registers one page, `StatsPage`, in the inventory shell
-(see `frontend/src/modules/stats/module.ts`), with three tabs: Overview
+The `stats` module registers two pages in the inventory shell
+(see `frontend/src/modules/stats/module.ts`) under four tabs: Overview
 (`/inventory/stats`), Analytics (`/inventory/stats/analytics`, shown only while the
-`enable_analytics` setting is on) and Reconciliation (`/inventory/stats/reconciliation`),
+`enable_analytics` setting is on) and Reconciliation (`/inventory/stats/reconciliation`)
+on `StatsPage`, and Waste (`/inventory/stats/waste`) on `StatsWastePage`,
 plus a settings section for the two toggles. It contributes nothing to the
 `dashboard_widgets` slot.

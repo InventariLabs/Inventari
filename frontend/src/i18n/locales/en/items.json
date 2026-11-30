@@ -53,6 +53,14 @@
   "itemPurged": "Product permanently deleted",
   "noArchivedItems": "No archived products",
   "noArchivedItemsDesc": "Products you delete will appear here. You can restore or permanently remove them.",
+  "swipeExit": {
+    "title": "Consumed or thrown away?",
+    "used": "Consumed",
+    "thrown": "Thrown away",
+    "usedPending": "{{name}} will be marked as consumed",
+    "thrownPending": "{{name}} will be marked as thrown away",
+    "hint": "Consumed / thrown away"
+  },
   "deletionReasons": {
     "EXPIRED": "Expired",
     "DAMAGED": "Damaged",
@@ -278,7 +286,6 @@
   "selectStorage": "Select location…",
   "messages": {
     "itemDeleted": "Product deleted",
-    "deletePending": "{{name}} will be deleted",
     "addedToShoppingList": "Added to shopping list!",
     "addToShoppingListFailed": "Failed to add to the shopping list",
     "updateSuccess": "Updated successfully",

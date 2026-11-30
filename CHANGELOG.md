@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Statistics has a **Waste** tab: what was thrown away over the last 7, 30,
+  90 or 365 days, per product, with the quantity, the weight or volume where it
+  is known and the value where the goods have a price. A household that records
+  no prices sees the quantities. `GET /stats/consumption` carries the same
+  report as `waste`.
+- Modules can ask which products are used up often and held by no record
+  (`core_api.queries.list_often_used_async`).
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a
@@ -248,6 +255,17 @@ says what the release does rather than what changed since them.
   cache or a reverse proxy in front of the instance from storing them. Each
   file the server does send costs two database queries instead of eight to
   thirteen.
+- Swiping a product card to the left no longer deletes the record. It asks
+  **Consumed** or **Thrown away** and, after the same five seconds of **Undo**,
+  books the record's whole quantity that way. It needs the permission to change
+  products rather than to delete them.
+- Deleting a record with the reason **Consumed** now counts as use in the
+  statistics, and **Expired** or **Damaged** as waste, in the cost analysis, the
+  rotation report and the statement of the stock's value too. Deletions already
+  made count by their reason, so past figures can rise; restored records are
+  left out.
+- The "used often" shopping suggestion counts uses per product, across all its
+  records, and no longer counts what was thrown away.
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
   namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
@@ -333,6 +351,8 @@ says what the release does rather than what changed since them.
   a return raises the total spent. Returns posted before this change cannot
   be told apart, and upward receipt corrections posted before it are not
   counted.
+- The whole of an opened package can be removed from stock: taking all a
+  record holds is no longer refused for being a fraction of a piece.
 - The stock-take list, the rows of the documents list and of the document
   register, and the question whether a location should become a product's home
   now name a place by its path, so two shelves called alike in different rooms
