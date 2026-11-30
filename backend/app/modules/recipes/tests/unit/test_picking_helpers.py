@@ -8,7 +8,7 @@ Covers pure functions extracted from the picking service:
 """
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
@@ -197,11 +197,26 @@ class TestOpenPackFirst:
         best, _ = select_best_item([sealed, opened], today=date.today())
         assert best is opened
 
-    def test_an_earlier_sealed_date_still_comes_first(self) -> None:
+    def test_the_open_pack_comes_before_an_earlier_sealed_date(self) -> None:
         sealed = _mock_item(expiry_date=date.today() + timedelta(days=10))
         opened = _mock_item(expiry_date=date.today() + timedelta(days=20), opened=True)
+        best, _ = select_best_item([sealed, opened], today=date.today())
+        assert best is opened
+
+    def test_an_open_pack_past_its_date_is_not_the_pick(self) -> None:
+        sealed = _mock_item(expiry_date=date.today() + timedelta(days=10))
+        opened = _mock_item(expiry_date=date.today() - timedelta(days=1), opened=True)
         best, _ = select_best_item([opened, sealed], today=date.today())
         assert best is sealed
+
+    def test_on_the_same_date_the_older_record_goes_first(self) -> None:
+        day = date.today() + timedelta(days=20)
+        newer = _mock_item(quantity=5, expiry_date=day)
+        newer.created_at = datetime(2026, 3, 2, tzinfo=UTC)
+        older = _mock_item(quantity=1, expiry_date=day)
+        older.created_at = datetime(2026, 3, 1, tzinfo=UTC)
+        best, _ = select_best_item([newer, older], today=date.today())
+        assert best is older
 
     def test_a_sealed_pack_with_an_earlier_date_competes_with_the_open_one(
         self,

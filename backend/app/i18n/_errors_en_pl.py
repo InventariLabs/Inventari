@@ -941,6 +941,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             "one piece is the catalogue's and cannot be changed for one "
             'organization.'
         ),
+        'shelf_life_of_shared_product': (
+            'This product comes from the shared catalogue, so how long it '
+            "keeps is the catalogue's and cannot be changed for one "
+            'organization.'
+        ),
         'piece_unit_missing_from_catalogue': (
             "This installation's unit catalogue has no piece unit, so "
             "'a quantity of what' has no answer. Name a unit explicitly, or "
@@ -2134,6 +2139,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '
             'organizacji.'
+        ),
+        'shelf_life_of_shared_product': (
+            'Ten produkt pochodzi ze wspólnego katalogu, więc to, ile '
+            'wytrzymuje, należy do katalogu i nie da się tego zmienić dla '
+            'jednej organizacji.'
         ),
         'piece_unit_missing_from_catalogue': (
             'Katalog jednostek tej instalacji nie ma jednostki sztuki, więc '

@@ -62,7 +62,7 @@ export function useScanUsePartially(
       itemId: string;
       left?: number;
       leftUomId?: string;
-      useBy?: string;
+      useBy?: string | null;
     }) =>
       itemsApi.openPartly(itemId, {
         left,

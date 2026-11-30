@@ -47,6 +47,8 @@ from ._stock_quant import (
 )
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from ._template import (
+    SHELF_LIFE_FIELDS,
+    refuse_a_shared_shelf_life_change,
     refuse_a_shared_strategy_change,
     refuse_a_shared_weight_change,
     refuse_sku_in_use_async,
@@ -475,14 +477,15 @@ async def _handle_quantity_change(
 
 
 #: Fields that describe the *product*, not this row of stock: the low-stock
-#: threshold, the weight of a single unit (ADR-015) and the order its stock
-#: leaves in. They travel on the item payload but are written to its template.
+#: threshold, the weight of a single unit (ADR-015), the order its stock
+#: leaves in and how long it keeps. They travel on the item payload but are written to its template.
 _AUDITED_TEMPLATE_FIELDS = (
     'min_quantity',
     'weight_value',
     'weight_uom_id',
     'removal_strategy',
     'sku',
+    *SHELF_LIFE_FIELDS,
 )
 
 
@@ -559,6 +562,9 @@ async def _sync_template_fields(
                     values.get('weight_value', shared.weight_value),
                     values.get('weight_uom_id'),
                 )
+            refuse_a_shared_shelf_life_change(
+                shared, {k: v for k, v in values.items() if k in SHELF_LIFE_FIELDS}
+            )
     changed: dict[str, tuple[Any, Any]] = {}
     if template:
         if (

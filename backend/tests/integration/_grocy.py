@@ -67,6 +67,9 @@ class GrocyDb:
         picture: str | None = None,
         parent: int | None = None,
         default_days: int = 0,
+        opened_days: int = 0,
+        frozen_days: int = 0,
+        thawing_days: int = 0,
     ) -> int:
         return self._insert(
             'products',
@@ -82,6 +85,9 @@ class GrocyDb:
             qu_id_price=unit,
             min_stock_amount=min_stock,
             default_best_before_days=default_days,
+            default_best_before_days_after_open=opened_days,
+            default_best_before_days_after_freezing=frozen_days,
+            default_best_before_days_after_thawing=thawing_days,
             picture_file_name=picture,
             parent_product_id=parent,
         )

@@ -251,7 +251,7 @@
         "unit_conversions": "Przeliczniki jednostek, np. opakowanie = 6 sztuk",
         "units_as_pieces": "Jednostki liczone w sztukach",
         "prices_below_a_cent": "Ceny poniżej grosza za jednostkę, np. za gram (cena jest zapisywana z dokładnością do grosza)",
-        "default_best_before_days": "Domyślne okresy przydatności",
+        "days_after_thawing": "Dni po rozmrożeniu",
         "pictures": "Zdjęcia produktów (Grocy trzyma je poza tym plikiem)",
         "parent_products": "Produkty podpięte pod produkt nadrzędny (każdy przechodzi osobno)",
         "own_field_values": "Wartości własnych pól",
@@ -655,9 +655,24 @@
     "label": "Co wydawać najpierw",
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",
     "fefoHelp": "FEFO: najpierw wychodzi to, czemu najwcześniej kończy się termin, niezależnie od dnia przyjęcia.",
-    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić."
+    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić.",
+    "openFirstHelp": "W obu przypadkach otwarte opakowanie schodzi przed zamkniętym."
   },
   "addStorage": "Dodaj nowe miejsce",
   "restoreItemNamed": "Przywróć {{name}}",
-  "purgeItemNamed": "Usuń trwale {{name}}"
+  "purgeItemNamed": "Usuń trwale {{name}}",
+  "shelfLife": {
+    "title": "Przydatność",
+    "hint": "Jak długo produkt się przechowuje. Każda liczba podpowiada datę — przy dodaniu lub przyjęciu, po otwarciu i po włożeniu do zamrażarki — a datę zawsze możesz zmienić.",
+    "sealed": "Wytrzymuje",
+    "opened": "Po otwarciu",
+    "frozen": "Zamrożony",
+    "days": "dni",
+    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc to, ile wytrzymuje, należy do katalogu i nie da się tego tu zmienić.",
+    "frozenExpiryLabel": "Nowa data ważności",
+    "frozenExpiryHint_one": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dzień. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_few": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
+  }
 }

@@ -322,6 +322,15 @@ class ProductTemplateDTO(BaseModel):
     min_quantity: float | None = Field(
         None, description='Minimum stock threshold for low-stock alerts'
     )
+    shelf_life_days: int | None = Field(
+        None, description='Days the goods keep sealed; None names no number'
+    )
+    opened_shelf_life_days: int | None = Field(
+        None, description='Days the goods keep once opened; None names no number'
+    )
+    frozen_shelf_life_days: int | None = Field(
+        None, description='Days the goods keep frozen; None names no number'
+    )
     meta_data: dict[str, Any] | None = Field(
         None, description='Namespaced dict — modules use their own key'
     )

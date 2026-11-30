@@ -216,7 +216,6 @@ export const API_ROUTES = [
   "/api/v1/maker/production/orders/{order_id}/start",
   "/api/v1/maker/production/orders/{order_id}/steps/{index}",
   "/api/v1/maker/production/orders/{order_id}/stock-moves",
-  "/api/v1/maker/production/shelf-lives/{template_id}",
   "/api/v1/maker/recipes",
   "/api/v1/maker/recipes/from-recipe",
   "/api/v1/maker/recipes/ingredient-prices/{template_id}",

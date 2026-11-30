@@ -36,19 +36,14 @@ test.describe("Maker — a started run chooses its batches", () => {
     const syrup = await api.createProductTemplate(token, {
       name: `E2E-SR-Syrup-${stamp}`,
     });
-    const jam = await api.createProductTemplate(token, {
-      name: `E2E-SR-Jam-${stamp}`,
+    // The jam keeps for a month, on its card: a portion proposes that date.
+    const jamCard = await ctx.post("/api/v1/items/product-templates", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { name: `E2E-SR-Jam-${stamp}`, shelf_life_days: 30 },
     });
+    expect(jamCard.ok(), await jamCard.text()).toBe(true);
+    const jam = (await jamCard.json()) as { id: string };
     syrupId = syrup.id;
-    // The jam keeps for a month: a portion proposes that date.
-    const shelfLife = await ctx.put(
-      `/api/v1/maker/production/shelf-lives/${jam.id}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data: { shelf_life_days: 30 },
-      },
-    );
-    expect(shelfLife.ok(), await shelfLife.text()).toBe(true);
     const shelf = await api.createStorage(token, {
       name: `E2E-SR-Shelf-${stamp}`,
     });

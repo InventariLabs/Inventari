@@ -229,7 +229,7 @@
         "unit_conversions": "Conversões de unidades como um pacote de seis",
         "units_as_pieces": "Unidades contadas em peças",
         "prices_below_a_cent": "Preços abaixo de um centavo por unidade, como por grama (um preço é guardado ao centavo)",
-        "default_best_before_days": "Prazos de validade padrão",
+        "days_after_thawing": "Dias após descongelar",
         "pictures": "Fotos dos produtos (o Grocy as guarda fora deste arquivo)",
         "parent_products": "Produtos sob um produto pai (cada um vem separado)",
         "own_field_values": "Valores dos seus próprios campos",
@@ -606,9 +606,22 @@
     "label": "Qual estoque sai primeiro",
     "fifoHelp": "PEPS (FIFO): o que entrou primeiro sai primeiro.",
     "fefoHelp": "PVPS (FEFO): o que vence primeiro sai primeiro, não importa quando entrou.",
-    "sharedProduct": "Este produto vem do catálogo compartilhado, então a ordem de saída do estoque dele é a do catálogo e não pode ser alterada aqui."
+    "sharedProduct": "Este produto vem do catálogo compartilhado, então a ordem de saída do estoque dele é a do catálogo e não pode ser alterada aqui.",
+    "openFirstHelp": "Em ambos os casos, uma embalagem aberta sai antes de uma fechada."
   },
   "addStorage": "Adicionar novo local",
   "restoreItemNamed": "Restaurar {{name}}",
-  "purgeItemNamed": "Excluir {{name}} permanentemente"
+  "purgeItemNamed": "Excluir {{name}} permanentemente",
+  "shelfLife": {
+    "title": "Conservação",
+    "hint": "Quanto tempo o produto dura. Cada número propõe uma data — ao adicionar ou receber, ao abrir e ao congelar — e a data pode sempre ser alterada.",
+    "sealed": "Dura",
+    "opened": "Depois de aberto",
+    "frozen": "Congelado",
+    "days": "dias",
+    "sharedProduct": "Este produto vem do catálogo compartilhado, então quanto tempo ele dura é definido pelo catálogo e não pode ser alterado aqui.",
+    "frozenExpiryLabel": "Nova data de validade",
+    "frozenExpiryHint_one": "Proposta a partir de quanto tempo dura congelado: {{count}} dia. Vazio mantém a data atual.",
+    "frozenExpiryHint_other": "Proposta a partir de quanto tempo dura congelado: {{count}} dias. Vazio mantém a data atual."
+  }
 }

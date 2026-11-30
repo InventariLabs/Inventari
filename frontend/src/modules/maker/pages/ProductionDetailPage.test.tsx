@@ -12,7 +12,7 @@ import ProductionDetailPage from "./ProductionDetailPage";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { signInWith } from "@/test/auth";
 import { todayIso } from "@/utils/formatters";
-import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
+import { keepsUntil } from "@/module-sdk";
 
 const updateMutate = vi.fn();
 const duplicateMutate = vi.fn();
@@ -854,7 +854,7 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
       orderId: "ord-1",
       data: {
         made_on: todayIso(),
-        best_before: defaultBestBefore(todayIso(), 30),
+        best_before: keepsUntil(30, todayIso()),
         ingredient_lots: [
           { template_id: "tpl-honey", lot_id: "late", quantity: "6" },
         ],

@@ -16,12 +16,6 @@ export const handlers = [
   http.get("*/api/v1/maker/production/ingredient-batches", () =>
     HttpResponse.json({ ingredients: [] }),
   ),
-  http.get("*/api/v1/maker/production/shelf-lives/:templateId", ({ params }) =>
-    HttpResponse.json({
-      product_template_id: params.templateId,
-      shelf_life_days: null,
-    }),
-  ),
 
   // Stock covers every dispatch unless a test says otherwise.
   http.post("/api/v1/warehouse/picking/coverage", () =>
