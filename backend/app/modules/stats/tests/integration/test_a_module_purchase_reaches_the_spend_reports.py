@@ -35,7 +35,7 @@ from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _MODULES = ['core', 'items', 'locations', 'categories', 'stats', 'warehouse']
 
