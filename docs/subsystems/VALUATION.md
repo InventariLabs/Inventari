@@ -191,27 +191,37 @@ fallback applies. Core imports no feature module to do this.
 A record's `purchase_price` does not supply a second valuation mechanism:
 prices belong to receipt layers. A manually entered recipe ingredient price
 remains that module's final fallback, outside the shared product policy.
-Two reports are estimates from it, and say so: the stock value per category on
-the dashboard (`get_stats_by_category_async`, `app/services/analytics/dashboard.py`)
-and the spend per category in the cost report (`_compute_category_costs_async`,
-`app/services/analytics/cost.py`). Both multiply each record's purchase price by
-a quantity: the dashboard by what the record holds now, the cost report by what
-was bought (the quantity a purchased record was born with, plus what receipts,
-upward receipt corrections and rescans added to records in the period; customer
-returns and quantities edited by hand are left out, and a downward receipt
-correction takes nothing off, as it takes nothing off the total spent). Both
-mark their rows `value_source: purchase_price` and count the records that carry
-none (`unpriced_count`). A category belongs to the record, while a layer knows
-only the product, so the layers have no figure per category to give; neither
-report is read back into the cost history. A purchase is recognised by the
+Three reports are estimates from it, and say so: the stock value per category
+on the dashboard (`get_stats_by_category_async`,
+`app/services/analytics/dashboard.py`), the spend per category in the cost
+report (`_compute_category_costs_async`,
+`app/services/analytics/cost.py`) and the top cost-driver categories of the
+spending forecast (`_get_top_cost_drivers_async`,
+`app/services/analytics/forecast.py`). All three multiply each record's
+purchase price by a quantity: the dashboard by what the record holds now, the
+two spend reports by what was bought (the quantity a purchased record was born
+with, plus what receipts, upward receipt corrections, rescans and a module's
+declared purchases added to records in the period; customer returns and
+quantities edited by hand are left out, and a downward receipt correction
+takes nothing off, as it takes nothing off the total spent). They mark their
+rows `value_source: purchase_price` and count the records that carry none
+(`unpriced_count`). A category belongs to the record, while a layer knows only
+the product, so the layers have no figure per category to give; none of the
+reports is read back into the cost history. A purchase is recognised by the
 history rows of a hand entry, an import, a scan, an agent's add and a warehouse
-receipt; a module has no way yet to declare an inflow of its own a purchase.
+receipt; a module declares an inflow of its own a purchase by passing
+`purchase: true` in the record history it writes through Core, and the spend
+reports count it. Opening a unit, using part of it, moving it, discarding it
+or using it up leaves that figure alone; the purchase was the spend.
 
 Every layer of a customer's return is `internal`, so none of it counts as
 spent: the lines that reverse an outflow, lines added to the return by hand and
 later corrections of the return alike. A quantity raised by hand or by a count
 posts an `internal` layer too — a correction of the shelf, not goods bought —
 so the total spent, the monthly trend and the spending forecast leave it out.
+The one raise by number that is spending is a module's declared purchase:
+`core_api.items.update_quantity_async` with `purchase: true` in
+`history_changes` posts a layer that is not `internal`.
 Completed production still costs its consumed FIFO layers; estimates never
 write accounting cost history.
 

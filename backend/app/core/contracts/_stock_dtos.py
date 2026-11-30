@@ -183,6 +183,9 @@ class RecordPostDTO(BaseModel):
 
     item_id: UUID
     new_quantity: Decimal
+    #: The change's history row. An addition the caller bought — not one it
+    #: moved or made — says ``purchase: True`` here; the reports of what was
+    #: spent count the added quantity in the window it happened.
     history: dict[str, Any] | None = None
     source_document_id: UUID | None = None
     #: A record the movement leaves with nothing is filed under the Consumed

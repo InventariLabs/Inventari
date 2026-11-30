@@ -8,11 +8,11 @@ Domain-neutral: cost forecasting applies to any inventory vertical.
 from __future__ import annotations
 
 import statistics
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import CategoryCostDTO, ExpenseForecastDTO
@@ -26,9 +26,13 @@ from app.models.item import Item
 from app.models.stock_valuation_layer import StockValuationLayer, layer_dated_at
 
 from ._common import (
+    born_as_a_purchase,
+    bought_onto_standing_records,
     get_org_currency_async,
+    off_hidden_places,
     org_currency_filter,
     org_window_start_async,
+    quantity_born_with,
     rounded,
 )
 from ._outflow_value import wasted_value_by_item_async
@@ -70,14 +74,22 @@ async def _calculate_waste_potential_async(
 
 
 async def _get_top_cost_drivers_async(
-    db: AsyncSession, organization_id: UUID, hidden_tags: set[str] | None = None
+    db: AsyncSession,
+    organization_id: UUID,
+    date_from: datetime,
+    hidden_tags: set[str] | None = None,
 ) -> list[CategoryCostDTO]:
-    """Top 5 categories by total purchase spend.
+    """Top 5 categories by what was bought in the forecast's window.
 
     Summed in the database. Read as rows the query took an arbitrary five
     hundred priced items and ranked whatever categories happened to be
     among them, so an organization with more than that could have its
     dearest category missing from a report about where the money went.
+
+    The figure follows the cost analysis's rule: the quantity a record was
+    born with plus what purchases added to it in the window, at its purchase
+    price. Opening, using or moving the goods afterwards leaves it alone; a
+    module's own inflow counts when its history declares it a purchase.
     """
     org_currency = await get_org_currency_async(db, organization_id)
 
@@ -88,9 +100,14 @@ async def _get_top_cost_drivers_async(
     # Without it one unit at 1000 and a thousand units at 1 came to the
     # same figure, and the ranking built on top of it was ordering by how
     # many rows carried a price.
-    spent = func.sum(
-        func.coalesce(Item.purchase_price, 0) * func.coalesce(Item.quantity, 0)
+    bought_in_window = and_(
+        Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
+    added = bought_onto_standing_records(organization_id, date_from)
+    bought = case(
+        (bought_in_window, quantity_born_with(organization_id)), else_=0
+    ) + func.coalesce(added.c.quantity, 0)
+    spent = func.sum(func.coalesce(Item.purchase_price, 0) * bought)
     category_name = func.coalesce(Category.name, 'Other')
 
     rows = (
@@ -105,14 +122,17 @@ async def _get_top_cost_drivers_async(
                 .label('unpriced_count'),
             )
             .select_from(Item)
+            .outerjoin(added, added.c.item_id == Item.id)
             .outerjoin(Category, Item.category_id == Category.id)
             .where(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
+                off_hidden_places(organization_id, hidden_tags),
                 # Ours or unstated — the one policy every value report
                 # shares; an exact match dropped every record that never
                 # named a currency.
                 org_currency_filter(Item.currency, org_currency),
+                or_(bought_in_window, added.c.item_id.isnot(None)),
                 general_rows(hidden_tags),
             )
             # By the category, not its name — see the cost summary's
@@ -264,7 +284,9 @@ async def get_expense_forecast_async(
         confidence = _forecast_confidence(series)
 
     annual_savings = await _calculate_waste_potential_async(db, organization_id, hidden)
-    top_categories = await _get_top_cost_drivers_async(db, organization_id, hidden)
+    top_categories = await _get_top_cost_drivers_async(
+        db, organization_id, date_from, hidden
+    )
 
     return ExpenseForecastDTO(
         forecast_period=period,

@@ -44,6 +44,23 @@ Stock has no direct quant mutation: goods arrive, leave and move through
 (`reference_type` / `reference_id` are required keyword arguments) — and a
 draw is `take_from_the_records_async`.
 
+An inflow your module bought rather than moved or made is spending, and the
+reports of what was spent count it when you say so: pass `purchase: True` in
+the history the write records — `history_changes` on
+`core_api.items.create_async` for a record the inflow opens, or
+`history_changes` on `core_api.items.update_quantity_async` / the `history`
+of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
+tops up. A top-up counts only with the mark. A new record counts without it
+when its history names no `reason`, as a hand entry does; give a `reason` for
+goods you moved or made, and leave the mark out.
+
+The organization's total and the forecast's predicted spending read the cost
+ledger instead. `create_async` posts the new record's cost layer as spending,
+marked or not. `update_quantity_async` posts a raise as a correction, left
+out of what was spent, unless its history carries the mark.
+`post_movement_async` leaves the cost to you: post it with
+`core_api.valuation.record_receipt_async`, leaving `internal` at `False`.
+
 ---
 
 ## Contract legality (what a module may import)
