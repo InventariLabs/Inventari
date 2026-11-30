@@ -91,7 +91,9 @@ async def _compute_total_spent_async(
     Goods the organization's own books posted to themselves -- a production
     run's product, ingredients put back -- are not receipts from outside and
     are left out: the money was spent when the ingredients were bought, and
-    counting the product too counted it twice.
+    counting the product too counted it twice. A quantity raised by hand or by
+    a count is a correction of the record rather than goods that arrived, so
+    its receipt layer carries the same mark and stays out too.
 
     That last clause is a filter, not a figure of speech. The query is
     narrowed by the organization first, in the WHERE clause below: the ledger
@@ -293,9 +295,9 @@ async def _compute_category_costs_async(
     window was born with, plus what the window's purchases added to records
     (:func:`_bought_onto_standing_records`), at the record's purchase price.
     It is an estimate, and need not add up to the ledger's total: a later
-    delivery at another price is read at the record's, and a quantity raised
-    by hand raises the total's receipt layer without being a purchase, so the
-    category leaves it out.
+    delivery at another price is read at the record's. A quantity raised by
+    hand is a correction of the record, not goods bought, and its receipt
+    layer is internal, so neither this figure nor the total counts it.
 
     The rows say so (``value_source``) and count the records that carried no
     price, which are counted as well as summed — a category of ten unpriced
