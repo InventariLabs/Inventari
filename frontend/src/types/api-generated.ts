@@ -12172,6 +12172,10 @@ export interface paths {
          *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
          *     calls). Browser-native requests (``<img>``, attachment download) that can't
          *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *
+         *     Every file carries an ETag of its bytes and may be kept by the browser
+         *     only (``private``): a cover named by its digest for a year without asking
+         *     again, any other file revalidated on each use, unchanged costing a 304.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
