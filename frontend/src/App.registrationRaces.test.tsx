@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { useAuthStore } from "@/store/authStore";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -62,6 +62,7 @@ const authState = {
 describe("the module set changing before its chunks land", () => {
   let queryClient: QueryClient;
   let modules: string[];
+  let movesRequested: boolean;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -77,16 +78,21 @@ describe("the module set changing before its chunks land", () => {
       },
     });
     modules = ["core"];
+    movesRequested = false;
     server.use(
       http.get("*/api/v1/modules/my", () => HttpResponse.json(modules)),
       http.get("*/api/v1/about", () =>
         HttpResponse.json({ version: "1.0.0", source_code_url: null }),
       ),
-      // The overview the route opens asks for its journal, and may do so
-      // before the test ends.
-      http.get("*/api/v1/stock-moves", () =>
-        HttpResponse.json({ items: [], next_cursor: null }),
-      ),
+      // The overview the route opens asks for its recent moves. The answer
+      // is held for the whole test, so when it would land cannot decide the
+      // outcome: the test needs only that the request was made and answered
+      // here rather than by the catch-all.
+      http.get("*/api/v1/stock-moves", async () => {
+        movesRequested = true;
+        await delay("infinite");
+        return HttpResponse.json({ items: [], next_cursor: null });
+      }),
     );
   });
 
@@ -118,9 +124,11 @@ describe("the module set changing before its chunks land", () => {
     });
 
     // Without a reload, and with no state left stuck at "already registered".
-    // The overview's own text proves its chunk landed and its reads were sent
-    // inside the test, however long the import took.
-    await screen.findByText("No moves yet.");
+    // The overview's journal card proves its chunk landed, and its request
+    // reaching the handler above proves the read was sent inside the test,
+    // however long the import took.
+    await screen.findByText("Recent moves");
+    await waitFor(() => expect(movesRequested).toBe(true));
     expect(screen.queryByText("Module Not Enabled")).not.toBeInTheDocument();
     expect(screen.queryByText("Page Not Found")).not.toBeInTheDocument();
   });
