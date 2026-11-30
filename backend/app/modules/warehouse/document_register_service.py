@@ -161,7 +161,6 @@ def _group_column(
     does it so the sums describe the whole window while the rows stay a page.
     ``partner`` reads the frozen snapshot first and falls back to the live
     partner — the same order ``_row`` uses for its column.
-    order ``_row`` uses for its column.
     """
     if group_by == 'month':
         return func.to_char(document_date_column(), 'YYYY-MM')
