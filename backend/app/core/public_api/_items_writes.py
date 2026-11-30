@@ -50,6 +50,10 @@ class CoreItemsWritesMixin:
         the record land, unasked, in the user's. *post_the_change* is False
         for a caller that posts the new stock's movement itself.
 
+        *history_changes* travels onto the record's birth row. An inflow the
+        caller bought — not one it moved or made — says ``purchase: True``
+        there, and the reports of what was spent count it as a purchase.
+
         ``unit_confirmed_over_template`` is the operator's answer from the
         calling screen, for a caller whose payload was typed there — a
         document line naming a card in another unit stops at the create's

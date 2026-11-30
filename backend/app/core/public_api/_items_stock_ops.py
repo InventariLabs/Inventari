@@ -53,6 +53,9 @@ class CoreItemsStockOpsMixin:
         owner (see ``_post_the_change_async``). *post_the_change* is False
         for a caller that posts the movement and the cost itself — a
         document, a production run, ``core_api.stock.post_movement_async``.
+        *history_changes* travels onto the change's history row; an addition
+        the caller bought says ``purchase: True`` there, and the reports of
+        what was spent count it as a purchase in the window it happened.
         *move_reference_type* names the movement this produces, and
         *move_reference_id* what produced it — the stock take a correction
         came out of. Without the second, the ledger holds a movement
