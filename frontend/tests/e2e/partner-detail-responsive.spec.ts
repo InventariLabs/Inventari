@@ -15,6 +15,9 @@ const LONG_EMAIL = "maximilian.alexander.longname@beta-trading-company.example";
 const LONG_WEBSITE =
   "maximilian-alexander-longname.beta-trading-company.example";
 const CONTACT_LINE = `Zoe Ui, ${LONG_EMAIL}`;
+const PHONE = "+48 123 456 789";
+// A first word wider than the space the label leaves for the value.
+const LONG_STREET = "Konstantynopolitanczykowianeczkowskiego-Nadwarciańska 1";
 
 test.describe("Partners — detail sheet on a phone", () => {
   let api: ApiHelper;
@@ -32,7 +35,9 @@ test.describe("Partners — detail sheet on a phone", () => {
       name: partnerName,
       type: "supplier",
       email: LONG_EMAIL,
+      phone: PHONE,
       website: LONG_WEBSITE,
+      address: { street: LONG_STREET, city: "Warsaw" },
       contact_person: "Kim",
       // What the partner import writes for a contact person: a line of its
       // own, holding a name and an address that does not fit the sheet.
@@ -47,7 +52,7 @@ test.describe("Partners — detail sheet on a phone", () => {
     }
   });
 
-  test("a long note, e-mail and website wrap inside the sheet at 390px", async ({
+  test("long contact details wrap inside the sheet, beside their icons, at 390px", async ({
     page,
     authenticatedPage,
   }) => {
@@ -82,6 +87,7 @@ test.describe("Partners — detail sheet on a phone", () => {
       sheet.getByRole("link", { name: LONG_EMAIL }),
       sheet.getByRole("link", { name: LONG_WEBSITE }),
       sheet.getByText(CONTACT_LINE),
+      sheet.getByText(LONG_STREET),
     ];
     for (const value of values) {
       await expect(value).toBeVisible({ timeout: 10000 });
@@ -89,6 +95,33 @@ test.describe("Partners — detail sheet on a phone", () => {
       expect(box.x + box.width).toBeLessThanOrEqual(
         sheetBox.x + sheetBox.width + 1,
       );
+    }
+
+    // Each icon shares its line with the start of its value, one gap before it.
+    const contacts = [
+      sheet.getByRole("link", { name: LONG_EMAIL }),
+      sheet.getByRole("link", { name: PHONE }),
+      sheet.getByRole("link", { name: LONG_WEBSITE }),
+      sheet.locator("span:has(> svg)").filter({ hasText: LONG_STREET }),
+    ];
+    for (const contact of contacts) {
+      const { sharesLine, gap } = await contact.evaluate((el) => {
+        const icon = el.querySelector("svg")!.getBoundingClientRect();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let text = walker.nextNode()!;
+        while (!text.textContent!.trim()) text = walker.nextNode()!;
+        const start = text.textContent!.search(/\S/);
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, start + 1);
+        const first = range.getBoundingClientRect();
+        return {
+          sharesLine: first.top < icon.bottom && first.bottom > icon.top,
+          gap: first.left - icon.right,
+        };
+      });
+      expect(sharesLine).toBe(true);
+      expect(gap).toBeCloseTo(4, 0);
     }
   });
 });
