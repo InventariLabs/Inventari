@@ -437,7 +437,9 @@ says what the release does rather than what changed since them.
 - A partner's detail sheet shows notes with their line breaks, so the contact
   people a partner import writes there are a line each. A note, e-mail address
   or website longer than the sheet wraps inside it on a phone instead of
-  widening the sheet and being cut at its edge.
+  widening the sheet and being cut at its edge. The icon beside an e-mail
+  address, phone number, website or address stays next to the start of its text
+  when that text wraps, on the sheet and on the partner's page.
 - A code scanned while the one before it is still being looked up is no longer
   dropped without a word: on the put-away sheet, phone receiving and every
   other screen that looks codes up this way, codes are answered one at a time
