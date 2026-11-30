@@ -135,6 +135,12 @@ def declared_as_a_purchase() -> ColumnElement[bool]:
     return func.coalesce(ItemHistory.changes['purchase'].as_string(), '') == 'true'
 
 
+def declares_a_purchase(history_changes: dict[str, Any] | None) -> bool:
+    """:func:`declared_as_a_purchase`, asked of a history about to be written."""
+    value = (history_changes or {}).get('purchase')
+    return value is True or value == 'true'
+
+
 def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
     """True for a record whose birth was a purchase, not a move of goods.
 

@@ -52,10 +52,11 @@ the history the write records — `history_changes` on
 of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
 tops up. Without the mark no category counts the goods as bought.
 
-The mark says nothing to the cost ledger, which the organization's total and
-the forecast's predicted spending read. `create_async` and
-`update_quantity_async` post the inflow's cost layer themselves, unless you
-turn that off. `post_movement_async` leaves the cost to you: post it with
+The organization's total and the forecast's predicted spending read the cost
+ledger instead. `create_async` posts the new record's cost layer as spending,
+marked or not. `update_quantity_async` posts a raise as a correction, left
+out of what was spent, unless its history carries the mark.
+`post_movement_async` leaves the cost to you: post it with
 `core_api.valuation.record_receipt_async`, leaving `internal` at `False`.
 
 ---

@@ -221,6 +221,8 @@ async def test_a_module_top_up_counts_in_the_window_it_happened(
     analysis, forecast = await _spent(real_async_client, room)
     assert _category_row(analysis)['total_spent'] == 300.0
     assert _forecast_row(forecast)['total_spent'] == 300.0
+    # The cost ledger takes the top-up as bought, not as a number corrected.
+    assert analysis['total_spent'] == 300.0
 
 
 async def test_a_record_born_before_the_window_counts_its_top_up(
@@ -324,6 +326,8 @@ async def test_any_other_value_under_the_key_is_not_a_declaration(
     analysis, forecast = await _spent(real_async_client, room)
     assert _category_row(analysis) == {}
     assert _forecast_row(forecast) == {}
+    # The two births are receipts; the unmarked raise is a correction.
+    assert analysis['total_spent'] == 180.0
 
 
 async def test_a_top_up_stated_beside_a_movement_counts(

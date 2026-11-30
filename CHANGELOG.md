@@ -340,10 +340,12 @@ says what the release does rather than what changed since them.
   cost analysis and the spending forecast count the goods you bought in their
   category and in the period they arrived. Pass `purchase: True` in the
   history written when the inflow opens or tops up a record; goods you moved
-  or made stay stock, not spending. The forecast's top cost-driver categories
-  now count what was bought in its window, as the cost analysis does, so
-  opening, using or moving the goods afterwards no longer lowers their
-  category.
+  or made stay stock, not spending. A quantity you raise with
+  `core_api.items.update_quantity_async` counts in the total spent with that
+  mark, and without it stays a correction. The forecast's top cost-driver
+  categories now count what was bought in its window, as the cost analysis
+  does, so opening, using or moving the goods afterwards no longer lowers
+  their category.
 
 ### Fixed
 

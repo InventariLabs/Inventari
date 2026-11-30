@@ -219,6 +219,9 @@ spent: the lines that reverse an outflow, lines added to the return by hand and
 later corrections of the return alike. A quantity raised by hand or by a count
 posts an `internal` layer too — a correction of the shelf, not goods bought —
 so the total spent, the monthly trend and the spending forecast leave it out.
+The one raise by number that is spending is a module's declared purchase:
+`core_api.items.update_quantity_async` with `purchase: true` in
+`history_changes` posts a layer that is not `internal`.
 Completed production still costs its consumed FIFO layers; estimates never
 write accounting cost history.
 

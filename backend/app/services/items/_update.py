@@ -768,7 +768,9 @@ async def update_quantity(
     hand, counted, or adjusted by an agent — not a purchase. The receipt layer
     a raise posts is marked internal, so the spending reports leave it out;
     goods bought from outside arrive through the create, scan and document
-    doors, which value their own receipt.
+    doors, which value their own receipt. The one exception is a caller whose
+    *history_changes* declares the raise a purchase (:func:`declares_a_purchase`):
+    its receipt layer counts as spent.
 
     *file_when_emptied* is for a door that takes stock out of the record (a
     pick, a draw, a run's reversal): a record it leaves with nothing is filed
@@ -777,7 +779,7 @@ async def update_quantity(
     back to a record in the Consumed place returns it to its shelf.
     """
     from app.core.period_guard import check_period_not_closed
-    from app.services.analytics._common import org_today_async
+    from app.services.analytics._common import declares_a_purchase, org_today_async
 
     # Inventory period lock. Which day it is decides whether the edit passes
     # at all, so it is the organization's day, not the server's — a
@@ -815,9 +817,8 @@ async def update_quantity(
         move_reference_id=move_reference_id,
         user_id=user_id,
         # This door states a number; the goods were already the
-        # organization's. Purchases arrive through the create, scan and
-        # document doors, which post their own receipt layers.
-        internal=True,
+        # organization's, unless the caller says it bought them.
+        internal=not declares_a_purchase(history_changes),
     )
     if file_when_emptied and item.quantity <= 0 and (old_quantity or Decimal('0')) > 0:
         await file_under_consumed_async(db, item, user_id)
