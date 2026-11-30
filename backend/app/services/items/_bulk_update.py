@@ -313,6 +313,7 @@ async def _update_one_async(
             item.quantity,
             old_quantity=old_values.get('quantity'),
             user_id=user.id,
+            internal=True,
         )
     if confirmed_unit:
         await log_unit_chosen_over_template_async(

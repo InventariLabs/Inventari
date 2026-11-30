@@ -46,6 +46,7 @@ from ._common import (
     quantity_born_with,
     rounded,
 )
+from .outflows import layer_left_as, left_as
 
 
 def _empty_summary() -> CostSummaryDTO:
@@ -91,7 +92,9 @@ async def _compute_total_spent_async(
     Goods the organization's own books posted to themselves -- a production
     run's product, ingredients put back -- are not receipts from outside and
     are left out: the money was spent when the ingredients were bought, and
-    counting the product too counted it twice.
+    counting the product too counted it twice. A quantity raised by hand or by
+    a count is a correction of the record rather than goods that arrived, so
+    its receipt layer carries the same mark and stays out too.
 
     That last clause is a filter, not a figure of speech. The query is
     narrowed by the organization first, in the WHERE clause below: the ledger
@@ -193,7 +196,7 @@ async def _compute_wasted_by_product_async(
         .outerjoin(Category, Item.category_id == Category.id)
         .where(
             ItemHistory.organization_id == organization_id,
-            ItemHistory.action.in_(DISPOSAL_ACTIONS),
+            left_as(DISPOSAL_ACTIONS),
             ItemHistory.created_at >= date_from,
             in_ids(Item.storage_location_id, storage_ids),
             general_rows(hidden_tags),
@@ -251,9 +254,9 @@ async def _compute_category_costs_async(
     its own and not a second purchase. A module's own inflow counts when its
     history says ``purchase: true``, and the goods it moved or made stay out.
     It is an estimate, and need not add up to the ledger's total: a later
-    delivery at another price is read at the record's, and a quantity raised
-    by hand raises the total's receipt layer without being a purchase, so the
-    category leaves it out.
+    delivery at another price is read at the record's. A quantity raised by
+    hand is a correction of the record, not goods bought, and its receipt
+    layer is internal, so neither this figure nor the total counts it.
 
     The rows say so (``value_source``) and count the records that carried no
     price, which are counted as well as summed — a category of ten unpriced
@@ -393,7 +396,7 @@ async def _compute_monthly_trend_async(
         .where(
             *in_window,
             StockValuationLayer.direction == 'OUT',
-            StockValuationLayer.reason.in_(DISPOSAL_ACTIONS),
+            layer_left_as(organization_id, DISPOSAL_ACTIONS),
         )
         .group_by(month_label)
     )

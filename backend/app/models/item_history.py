@@ -13,7 +13,13 @@ if TYPE_CHECKING:
     from app.models.organization import Organization
     from app.models.user import User
 
-__all__ = ['ItemAction', 'ItemHistory', 'CONSUMPTION_ACTIONS', 'DISPOSAL_ACTIONS']
+__all__ = [
+    'ItemAction',
+    'ItemHistory',
+    'CONSUMPTION_ACTIONS',
+    'DISPOSAL_ACTIONS',
+    'DELETION_REASON_ACTIONS',
+]
 
 
 # Canonical action groupings for queries: what the reports count as a use and
@@ -21,6 +27,15 @@ __all__ = ['ItemAction', 'ItemHistory', 'CONSUMPTION_ACTIONS', 'DISPOSAL_ACTIONS
 # cannot drift into counting half the story.
 CONSUMPTION_ACTIONS: tuple[str, ...] = (ItemAction.USED.value,)
 DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value,)
+
+#: What a deletion's reason says happened to the goods. A reason that is not
+#: here (lost, retired, test data, other, none) is neither a use nor a disposal.
+DELETION_REASON_ACTIONS: dict[str, str] = {
+    'USED': ItemAction.USED.value,
+    'EXPIRED': ItemAction.DISPOSED.value,
+    'DAMAGED': ItemAction.DISPOSED.value,
+    'DISPOSED': ItemAction.DISPOSED.value,
+}
 
 
 class ItemHistory(Base):

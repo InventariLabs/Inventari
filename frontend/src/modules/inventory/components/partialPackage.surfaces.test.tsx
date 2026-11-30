@@ -96,7 +96,7 @@ const cardProps = {
   consumingId: null,
   isSelected: false,
   onToggleSelect: vi.fn(),
-  onSwipeDelete: vi.fn(),
+  onSwipeExit: vi.fn(),
 };
 
 describe("a partly used package, in the list", () => {

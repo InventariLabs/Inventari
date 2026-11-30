@@ -136,9 +136,10 @@ Each line is signed as it changes the value, so opening plus every line is the
 closing. The ends replay the FIFO draw while the lines read the layers as
 posted, so they can differ by a cost added after a receipt or a rounding cent;
 that difference is the `other_changes` line, and the change in the value of
-production runs under way is `work_in_progress_change`. A count's surpluses and
-shortages are not marked on their layers, so they appear as receipts and
-other issues. The statement is nothing but value, so it follows the stats
+production runs under way is `work_in_progress_change`. A count's surpluses
+carry the same `internal` mark a hand-set number does, so they appear as
+internal receipts, and shortages as other issues. The statement is nothing but
+value, so it follows the stats
 module's `show_inventory_value` switch like the other stock-value surfaces: the
 screen says the value is hidden and the spreadsheet is refused
 (`STOCK_VALUE_HIDDEN`).
@@ -215,7 +216,9 @@ or using it up leaves that figure alone; the purchase was the spend.
 
 Every layer of a customer's return is `internal`, so none of it counts as
 spent: the lines that reverse an outflow, lines added to the return by hand and
-later corrections of the return alike.
+later corrections of the return alike. A quantity raised by hand or by a count
+posts an `internal` layer too — a correction of the shelf, not goods bought —
+so the total spent, the monthly trend and the spending forecast leave it out.
 Completed production still costs its consumed FIFO layers; estimates never
 write accounting cost history.
 

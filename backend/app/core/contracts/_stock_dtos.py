@@ -563,7 +563,8 @@ class StockValueMovementDTO(BaseModel):
     #: Goods that came in from outside.
     receipts: Decimal | None = None
     #: Goods the organization's own books put back on the shelf: what a
-    #: production run made, ingredients returned, a return taken in.
+    #: production run made, ingredients returned, a return taken in, a
+    #: quantity raised by hand or by a count.
     internal_receipts: Decimal | None = None
     used: Decimal | None = None
     disposed: Decimal | None = None

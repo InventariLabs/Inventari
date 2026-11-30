@@ -30,7 +30,28 @@
     "categoryUnpriced_one": "Una posición no tiene precio en su registro y no entra en la suma.",
     "categoryUnpriced_other": "{{count}} posiciones no tienen precio en su registro y no entran en la suma."
   },
+  "waste": {
+    "period": "Periodo",
+    "days_one": "{{count}} día",
+    "days_many": "{{count}} días",
+    "days_other": "{{count}} días",
+    "products": "Productos tirados",
+    "weight": "Peso",
+    "volume": "Volumen",
+    "value": "Valor",
+    "unmeasured_one": "{{count}} producto no tiene peso ni volumen conocidos y no entra en esos totales.",
+    "unmeasured_many": "{{count}} productos no tienen peso ni volumen conocidos y no entran en esos totales.",
+    "unmeasured_other": "{{count}} productos no tienen peso ni volumen conocidos y no entran en esos totales.",
+    "unpriced_one": "{{count}} producto no tiene precio, o solo en parte; el valor cuenta lo que tiene precio.",
+    "unpriced_many": "{{count}} productos no tienen precio, o solo en parte; el valor cuenta lo que tiene precio.",
+    "unpriced_other": "{{count}} productos no tienen precio, o solo en parte; el valor cuenta lo que tiene precio.",
+    "partlyPriced": "precio parcial",
+    "empty": "No se tiró nada",
+    "emptyDescription": "En este periodo no se registró nada como tirado, caducado o dañado.",
+    "truncated": "Se muestran {{shown}} de {{total}} productos."
+  },
   "tabs": {
+    "waste": "Desperdicio",
     "overview": "Resumen",
     "analytics": "Analíticas",
     "reconciliation": "Conciliación"
@@ -105,6 +126,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "No se pudo cargar lo que se tiró",
     "failedToLoadRotationAnalysis": "Error al cargar el análisis de rotación",
     "failedToLoadAlerts": "Error al cargar las alertas",
     "failedToLoadStorageDistribution": "Error al cargar la distribución por ubicación",
