@@ -83,7 +83,7 @@ async def _attach_child_names(
 
 async def _attach_unit_mismatch(
     db: AsyncSession, org_id: UUID, lines: Sequence[BoMLine]
-) -> None:
+) -> dict[UUID, UUID | None]:
     """Set the transient ``unit_mismatch`` a line read carries to its page.
 
     A line's unit has to be readable as its ingredient's stock unit, or a run
@@ -98,9 +98,12 @@ async def _attach_unit_mismatch(
     counted in the stock unit, and text the catalogue cannot resolve is a
     mismatch. A product whose card names no stock unit has nothing to compare
     and is left alone, as it is everywhere else.
+
+    Returns each ingredient's stock unit, read here anyway, for a caller that
+    shows a price typed per that unit.
     """
     if not lines:
-        return
+        return {}
     templates = await core_api.product_templates.get_many_async(
         db, org_id, sorted({line.child_template_id for line in lines})
     )
@@ -123,6 +126,7 @@ async def _attach_unit_mismatch(
                 stock_uom,
             ),
         )
+    return {template_id: template.uom_id for template_id, template in templates.items()}
 
 
 def _collect_tree_lines(node: dict[str, Any], acc: list[BoMLine]) -> None:

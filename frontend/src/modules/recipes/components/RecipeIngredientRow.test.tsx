@@ -65,6 +65,7 @@ const draft: IngredientDraft = {
   uom_symbol: null,
   calories_kcal_per_100g: "",
   price: "",
+  price_uom_id: null,
   is_optional: false,
   is_spice: false,
   picking_skip: null,
@@ -122,18 +123,14 @@ describe("RecipeIngredientRow — the unit beside a number", () => {
     }
   });
 
-  it("says just 'Price' for an ingredient with no unit chosen yet", async () => {
+  it("asks only the price for an ingredient with no unit chosen yet", async () => {
     await renderExpanded();
 
-    // "Price per {{unit}}" has no unit to name, so the label is just "Price".
-    expect(screen.getByText("Price")).toBeInTheDocument();
+    // With no unit there is no amount of it to have paid for: the price
+    // alone is asked, and no raw key leaks into the row.
+    expect(screen.getByLabelText("Price")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Amount bought")).not.toBeInTheDocument();
     expect(screen.queryByText(/form\.unit/)).not.toBeInTheDocument();
-  });
-
-  it("names the unit in the price label once the ingredient has one", async () => {
-    await renderExpanded({ uom_symbol: "g" });
-
-    expect(screen.getByText("Price per g")).toBeInTheDocument();
   });
 
   it("keeps the disclosure at a 44px touch target below md", () => {

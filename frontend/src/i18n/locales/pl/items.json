@@ -250,7 +250,7 @@
         "extra_barcodes": "Dodatkowe kody kreskowe (produkt ma tu jeden)",
         "unit_conversions": "Przeliczniki jednostek, np. opakowanie = 6 sztuk",
         "units_as_pieces": "Jednostki liczone w sztukach",
-        "prices_below_a_cent": "Ceny poniżej grosza za jednostkę, np. za gram (cena jest zapisywana z dokładnością do grosza)",
+        "prices_below_a_cent": "Ceny poniżej setnej części grosza za jednostkę (cena jest zapisywana z dokładnością do czterech miejsc po przecinku)",
         "days_after_thawing": "Dni po rozmrożeniu",
         "pictures": "Zdjęcia produktów (Grocy trzyma je poza tym plikiem)",
         "parent_products": "Produkty podpięte pod produkt nadrzędny (każdy przechodzi osobno)",

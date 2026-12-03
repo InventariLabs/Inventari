@@ -271,8 +271,8 @@ class Item(Base):
         # same way it does for quantity — the same poisoned row, the same
         # page-killing read. Heals to NULL on read: the natural
         # "unknown" for an optional price.
-        FiniteNumeric(10, 2, nonfinite_read_default=None)
-    )  # purchase price
+        FiniteNumeric(12, 4, nonfinite_read_default=None)
+    )  # the rate per one stock unit, to a hundredth of a grosz or cent
     currency: Mapped[str | None] = mapped_column(String(3))
     # `purchase_price` above *is* the
     # per-unit rate: it opens a valuation layer at that unit cost, AVCO comes

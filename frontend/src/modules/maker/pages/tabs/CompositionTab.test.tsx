@@ -58,7 +58,8 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: toastError },
 }));
 
-vi.mock("@/modules/shared/hooks/useUoms", () => ({
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
   useFlatUoms: () => ({
     data: unitsRead.failed
       ? undefined

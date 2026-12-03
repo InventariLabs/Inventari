@@ -330,6 +330,33 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A price below a grosz or cent is kept. A product's purchase price, an
+  ingredient's own price on a recipe and a price moved in from Grocy keep four
+  decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
+  than 0.13, and curing salt at 4 a kilogram is 0.004 a gram rather than
+  nothing; the product's page, its edit form and a recipe's cost read them as
+  kept. The API answers `purchase_price` with four places (`"0.1250"`), the
+  same number as before for every price already stored. A Grocy price below a
+  hundredth of a cent per unit is still left behind and counted.
+- An ingredient's own price on a recipe, and the price typed for an
+  ingredient of a BOM, are entered for an amount in a unit of your choice:
+  4 for 1 kg, or 2.50 for a 20 g bag. A recipe keeps the price with its unit
+  and costs a line in grams by converting it, so changing the line's unit
+  later leaves the price as it was; a price saved without a unit is given the
+  line's own.
+- Add stock, on a BOM that lacks ingredients, asks how much you have and what
+  that amount cost, and works out the price of one unit from them; the
+  quantity starts empty with the shortfall named beside it, quantities read
+  without padding zeros, one sentence says what the price is for, and the
+  fields line up on a phone.
+- A step of a BOM's process is written in a field sized for an instruction,
+  growing with its text, with the formatting a cooking recipe offers (bold,
+  italics, headings, lists and a preview), and reads formatted on the BOM and
+  on the run.
+- With "Show inventory value" off, a location that tracks Price offers the
+  purchase price on the product form, and a set price shows on the product's
+  page.
+
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason

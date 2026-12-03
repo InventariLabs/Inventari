@@ -7,9 +7,10 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { useFormGuard } from "@/module-sdk";
+import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
+import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
@@ -35,9 +36,11 @@ function toDraft(steps: MakerRecipe["process_steps"]): DraftStep[] {
  *
  * The edit affordance is a labelled button, not a bare pencil icon: the
  * section must not look read-only, or nobody finds the only way to write
- * the process down. Each step carries how long it takes, because that time
- * at the production settings' hourly rate is the batch's labour cost — the
- * line the cost tab shows beside the fixed ones.
+ * the process down. A step is an instruction, so it is written in the shared
+ * Markdown editor (several lines, bold, lists, a preview) and read rendered.
+ * Each step carries how long it takes, because that time at the production
+ * settings' hourly rate is the batch's labour cost — the line the cost tab
+ * shows beside the fixed ones.
  */
 export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const { t } = useTranslation("maker");
@@ -164,7 +167,10 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                 <span className="text-on-muted font-medium w-5 flex-shrink-0">
                   {idx + 1}.
                 </span>
-                <span className="whitespace-pre-wrap flex-1">{step.text}</span>
+                <MarkdownView
+                  text={step.text}
+                  className="flex-1 min-w-0 text-on"
+                />
                 {step.minutes !== null && step.minutes !== undefined && (
                   <span
                     className="shrink-0 text-xs text-on-muted tabular-nums"
@@ -191,18 +197,15 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               </span>
               {/* Editable in place: fixing a typo in a multi-line instruction
                   does not mean deleting the step and typing the whole thing again. */}
-              <Textarea
+              <MarkdownEditor
                 value={step.text}
-                onChange={(e) =>
+                onChange={(text) =>
                   setDraft(
-                    draft.map((s, i) =>
-                      i === idx ? { ...s, text: e.target.value } : s,
-                    ),
+                    draft.map((s, i) => (i === idx ? { ...s, text } : s)),
                   )
                 }
-                rows={2}
-                wrapperClassName="flex-1 min-w-0"
-                className="text-sm min-h-16 resize-y"
+                rows={4}
+                className="flex-1"
                 aria-label={t("detail.processStepsEditStep", {
                   number: idx + 1,
                 })}
@@ -247,19 +250,18 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
             {/* A step is an instruction, not a label — it wraps, and Enter
                 inside it means a new line. Ctrl/⌘+Enter adds the step, so the
                 keyboard shortcut the single-line field had is not lost. */}
-            <Textarea
+            <MarkdownEditor
               value={newStep}
-              onChange={(e) => setNewStep(e.target.value)}
+              onChange={setNewStep}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   addStep();
                 }
               }}
-              rows={2}
+              rows={4}
               placeholder={t("detail.processStepsAddPlaceholder")}
-              wrapperClassName="flex-1"
-              className="text-sm min-h-16 resize-y"
+              className="flex-1"
               aria-label={t("detail.processStepsAdd")}
               data-testid="maker-steps-input"
             />

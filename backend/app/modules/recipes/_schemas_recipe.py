@@ -14,11 +14,11 @@ from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
 
 #: The largest size each numeric ingredient column holds: ``price`` is
-#: numeric(10, 2), the calories numeric(8, 2).
+#: numeric(12, 4), the calories numeric(8, 2).
 _COLUMN_CEILINGS = {
     'quantity': INGREDIENT_QUANTITY_MAX,
     'original_quantity': INGREDIENT_QUANTITY_MAX,
-    'price': Decimal('99999999.99'),
+    'price': Decimal('99999999.9999'),
     'calories_kcal_per_100g': Decimal('999999.99'),
 }
 _CEILING_REFUSALS = {

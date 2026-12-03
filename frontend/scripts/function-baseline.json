@@ -14,7 +14,7 @@
     },
     "src/modules/inventory/hooks/useItemForm.ts": {
       "initialFormState": [
-        33
+        32
       ]
     },
     "src/modules/nutrition/components/FoodAndHealthExtra.tsx": {

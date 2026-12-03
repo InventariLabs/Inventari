@@ -47,9 +47,11 @@ QUANTITY_MAX = Decimal(
 )
 
 #: ``items.purchase_price`` is numeric(PRICE_MAX_DIGITS, PRICE_SCALE): the
-#: ceiling is the largest value the column can hold.
-PRICE_MAX_DIGITS = 10
-PRICE_SCALE = 2
+#: ceiling is the largest value the column can hold. Four places, because the
+#: price is the rate of one stock unit, and a spice bought by the gram costs
+#: a fraction of a grosz or cent: a 20 g bag for 2.50 is 0.125 a gram.
+PRICE_MAX_DIGITS = 12
+PRICE_SCALE = 4
 PRICE_MAX = Decimal(f'{"9" * (PRICE_MAX_DIGITS - PRICE_SCALE)}.{"9" * PRICE_SCALE}')
 
 #: A record's unit price as a request names it: from zero, since nothing costs

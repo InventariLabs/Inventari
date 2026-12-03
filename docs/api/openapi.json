@@ -48640,6 +48640,18 @@
             "title": "Typed Unit Price In Use",
             "default": false
           },
+          "stock_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Uom Id"
+          },
           "stock_on_hand": {
             "anyOf": [
               {
@@ -50313,7 +50325,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -55058,7 +55070,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -63235,7 +63247,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -64086,7 +64098,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -64574,7 +64586,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -74940,7 +74952,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -80495,7 +80507,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {

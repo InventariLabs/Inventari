@@ -139,7 +139,7 @@ class RecipeIngredient(Base):
     calories_kcal_per_100g: Mapped[Decimal | None] = mapped_column(
         Numeric(8, 2), nullable=True
     )
-    price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
     price_uom_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('uoms.id', ondelete='SET NULL'), nullable=True
     )

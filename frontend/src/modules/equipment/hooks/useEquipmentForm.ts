@@ -14,6 +14,7 @@ import { useEquipmentImageUpload } from "@/modules/equipment/hooks/useEquipmentI
 import { useEquipmentBulkCreate } from "@/modules/equipment/hooks/useEquipmentBulkCreate";
 import { formatModelDisplayName } from "@/modules/equipment/components/assetUtils";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
+import { formatDecimalQty } from "@/utils/formatters";
 
 // These keys are owned by the dedicated "Purchase &
 // Warranty" card and the notes field. They must never render again as
@@ -143,8 +144,7 @@ export function useEquipmentForm(
           location_id: item.location_id,
           barcode: item.barcode ?? "",
           label_code: item.label_code ?? "",
-          purchase_price:
-            item.purchase_price != null ? String(item.purchase_price) : "",
+          purchase_price: formatDecimalQty(item.purchase_price),
           purchase_date: String(equip.purchase_date ?? ""),
           warranty_until: String(equip.warranty_until ?? ""),
           notes: String(equip.notes ?? ""),
