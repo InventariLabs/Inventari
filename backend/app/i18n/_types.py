@@ -158,6 +158,7 @@ class ErrorMessages(TypedDict):
     webhook_url_unresolved: str
     webhook_url_rebinding: str
     organization_required: str
+    idempotency_key_reused: str
     reg_request_new_title: str
     reg_request_new_content: str
     reg_request_approved_title: str

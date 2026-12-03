@@ -10,6 +10,7 @@ from app.models.category import Category
 from app.models.email_job import EmailJob  # noqa: F401
 from app.models.event_delivery import EventDelivery
 from app.models.event_outbox import EventOutbox  # noqa: F401
+from app.models.idempotency_key import IdempotencyKey
 from app.models.item import Item
 from app.models.item_attachment import ItemAttachment
 from app.models.item_export_job import ItemExportJob
@@ -50,6 +51,7 @@ __all__ = [
     'LocationRelocation',
     'ItemAttachment',
     'ItemExportJob',
+    'IdempotencyKey',
     'Notification',
     'Announcement',
     'AuditLog',

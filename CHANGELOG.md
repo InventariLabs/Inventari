@@ -416,6 +416,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A write repeated after its answer was lost on a weak connection is applied
+  once. Adding a product (in the product form, from a scanned barcode or onto
+  a blank label), changing, adding to, using, discarding or moving a
+  quantity, opening one unit of several, and a receiving, picking or packing
+  scan take an `Idempotency-Key` header: the same request sent again under the
+  key within a day gets the first answer instead of writing a second time, and
+  the key with a different request is refused with 422
+  `IDEMPOTENCY_KEY_REUSED`. The web app sends a new key with every action and
+  reuses it only for the same request repeated after the connection dropped,
+  so two identical scans still count twice. API clients that send no key
+  behave as before.
 - *Most expensive categories* in the cost analysis count what was bought.
   Using, opening or moving some of a purchase no longer lowers its category,
   and a purchase used up to nothing still counts. A receipt, an upward receipt

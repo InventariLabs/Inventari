@@ -294,6 +294,7 @@ ERRORS_ES: ErrorMessages = {
     'unauthorized': 'Autenticación requerida',
     'forbidden': 'Acceso denegado',
     'organization_required': 'Organización requerida',
+    'idempotency_key_reused': 'Esta Idempotency-Key ya se usó para otra solicitud. Envía una clave nueva para una acción nueva.',
     'not_found': 'Recurso no encontrado',
     'conflict': 'Conflicto de recursos',
     'internal_error': 'Ocurrió un error interno',

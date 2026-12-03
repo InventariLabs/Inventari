@@ -9,6 +9,7 @@ import { logger } from "@/utils/logger";
 import { isServerRefusal } from "@/lib/errors";
 import { useScanStore } from "./scanStore";
 import { clearRecentItems } from "@/lib/recentItems";
+import { forgetLostAnswers } from "@/lib/api/idempotency";
 
 let _checkAuthPromise: Promise<void> | null = null;
 
@@ -26,6 +27,7 @@ async function enterSession(accessToken: string): Promise<User> {
   // Drop any cached data from a previous session before fetching as the
   // new user — otherwise guards and pages would render stale org data.
   queryClient.clear();
+  forgetLostAnswers();
   const user = await authApi.getMe();
 
   // A language picked on the sign-in screen wins over the account's stored
@@ -187,6 +189,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
     tokenStore.clear();
     queryClient.clear();
+    forgetLostAnswers();
     // The scanner's remembered context is a convenience for the session's
     // owner, not a durable setting: the next identity on this device must
     // not scan into the previous one's shelf.

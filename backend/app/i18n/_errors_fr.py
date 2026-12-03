@@ -293,6 +293,7 @@ ERRORS_FR: ErrorMessages = {
     'unauthorized': 'Authentification requise',
     'forbidden': 'Accès refusé',
     'organization_required': 'Organisation requise',
+    'idempotency_key_reused': 'Cette Idempotency-Key a déjà servi pour une autre requête. Envoyez une nouvelle clé pour une nouvelle action.',
     'not_found': 'Ressource introuvable',
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
