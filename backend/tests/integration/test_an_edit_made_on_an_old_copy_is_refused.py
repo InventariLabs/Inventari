@@ -128,6 +128,91 @@ def test_a_refused_edit_writes_nothing_even_when_it_carries_a_quantity(
     assert float(now['quantity']) == 1
 
 
+#: Two edits of one thing the record keeps on its product card, made on one copy.
+CARD_EDITS = [
+    pytest.param({'min_quantity': 3}, {'min_quantity': 9}, id='threshold'),
+    pytest.param({'weight_value': 2}, {'weight_value': 5}, id='unit-weight'),
+    pytest.param(
+        {'removal_strategy': 'FEFO'},
+        {'removal_strategy': 'FIFO'},
+        id='removal-strategy',
+    ),
+    pytest.param({'sku': 'CARD-FIRST'}, {'sku': 'CARD-SECOND'}, id='sku'),
+    pytest.param({'shelf_life_days': 3}, {'shelf_life_days': 9}, id='shelf-life'),
+    # A code typed for a record whose card has none goes to the card.
+    pytest.param({'barcode': '5901234123457'}, {'barcode': None}, id='code'),
+]
+
+
+@pytest.mark.parametrize(('saved_first', 'saved_second'), CARD_EDITS)
+def test_an_edit_of_the_product_card_alone_moves_the_records_version(
+    client, auth_headers, test_storage_location, test_user, saved_first, saved_second
+):
+    record = _create(client, auth_headers, test_storage_location.id)
+    copy = f'"{record["version"]}"'
+
+    first = _edit(client, auth_headers, record['id'], copy, **saved_first)
+    second = _edit(client, auth_headers, record['id'], copy, **saved_second)
+
+    assert first.status_code == status.HTTP_200_OK, first.text
+    assert first.json()['version'] == record['version'] + 1
+    assert first.headers['ETag'] == f'"{record["version"] + 1}"'
+    assert second.status_code == status.HTTP_409_CONFLICT, second.text
+    detail = second.json()['detail']
+    assert detail['code'] == 'EDIT_CONFLICT'
+    assert detail['current_version'] == record['version'] + 1
+    assert detail['changed_by'] == str(test_user.id)
+    assert detail['updated_at'] == first.json()['updated_at']
+    now = client.get(f'/api/v1/items/{record["id"]}', headers=auth_headers).json()
+    assert now['template'] == first.json()['template']
+
+
+@pytest.mark.parametrize(
+    'own_field', [{'name': 'Renamed'}, {'quantity': 4}], ids=['name', 'quantity']
+)
+def test_an_edit_of_the_record_and_its_card_moves_the_version_once(
+    client, auth_headers, test_storage_location, own_field
+):
+    record = _create(client, auth_headers, test_storage_location.id)
+
+    response = _edit(client, auth_headers, record['id'], min_quantity=3, **own_field)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert response.json()['version'] == record['version'] + 1
+
+
+def test_an_edit_repeating_what_the_card_says_leaves_the_version(
+    client, auth_headers, test_storage_location
+):
+    """A form posts its whole state, so sending the card's value moves nothing."""
+    record = _create(client, auth_headers, test_storage_location.id)
+    saved = _edit(client, auth_headers, record['id'], min_quantity=3).json()
+
+    repeated = _edit(client, auth_headers, record['id'], min_quantity=3)
+
+    assert repeated.status_code == status.HTTP_200_OK, repeated.text
+    assert repeated.json()['version'] == saved['version']
+
+
+def test_a_batch_edit_of_the_card_refuses_a_copy_read_before_it(
+    client, auth_headers, test_storage_location
+):
+    record = _create(client, auth_headers, test_storage_location.id)
+    copy = f'"{record["version"]}"'
+
+    batch = client.patch(
+        '/api/v1/items/bulk',
+        headers=auth_headers,
+        json={'item_ids': [record['id']], 'update_data': {'min_quantity': 4}},
+    )
+    stale = _edit(client, auth_headers, record['id'], copy, min_quantity=8)
+
+    assert batch.status_code == status.HTTP_200_OK, batch.text
+    assert stale.status_code == status.HTTP_409_CONFLICT, stale.text
+    now = client.get(f'/api/v1/items/{record["id"]}', headers=auth_headers).json()
+    assert now['min_quantity'] == 4
+
+
 def _somebody_else_writes(db, item: Item):
     """A write the session's own copy of *item* does not see, as another's would be."""
     return db.execute(

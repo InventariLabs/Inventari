@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -148,6 +149,7 @@ async def update_item(
         await lock_shelf_change_async(db, [item], update_data['storage_location_id'])
     if 'quantity' in update_data or 'storage_location_id' in update_data:
         await lock_record_stock_async(db, item)
+    version_read = item.version
     code_change = (
         await place_edited_product_code_async(
             db, user.organization_id, item, update_data
@@ -190,6 +192,7 @@ async def update_item(
     template_changes = code_change | await _sync_template_fields(
         db, item, update_data, user
     )
+    stamp_card_change(item, template_changes, version_read=version_read)
     await _log_and_emit(
         db, item, update_data, old_values, template_changes, user, context, bulk=bulk
     )
@@ -609,6 +612,21 @@ async def _sync_template_fields(
             setattr(template, field, value)
         db.add(template)
     return changed
+
+
+def stamp_card_change(
+    item: Item, card_changes: dict[str, tuple[Any, Any]], *, version_read: int
+) -> None:
+    """Write the record's row for a change that only its product card took.
+
+    The card's fields live in the card's row, so an edit of them alone would
+    leave the record's version, the one a second open form names in
+    ``If-Match``, where it was. Nothing is stamped when nothing on the card
+    moved (a form posting its whole state changes nothing by doing so), nor
+    when the edit has already written the row since *version_read*.
+    """
+    if card_changes and item.version == version_read:
+        item.updated_at = datetime.now(UTC)
 
 
 def _changed_fields(
