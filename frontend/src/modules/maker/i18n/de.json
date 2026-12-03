@@ -755,15 +755,6 @@
     "confirmDeleteTitle": "Diese Datei entfernen?",
     "confirmDeleteMessage": "{{name}} wird vom Lauf genommen und gelöscht."
   },
-  "shelfLife": {
-    "label": "Haltbarkeit",
-    "hint": "Wie lange das Produkt nach der Herstellung hält. Ein Lauf datiert seine Charge auf seinen Tag plus diese Dauer.",
-    "hintHome": "Wie viele Tage es nach dem Herstellen hält. Daraus bekommen die Gläser ihr Mindesthaltbarkeitsdatum.",
-    "days": "Tage",
-    "saved": "Haltbarkeit gespeichert",
-    "saveFailed": "Die Haltbarkeit konnte nicht gespeichert werden.",
-    "invalid": "Geben Sie eine ganze Zahl von Tagen ein, mindestens 1."
-  },
   "labelling": {
     "contains": "Enthält",
     "mayContain": "Kann enthalten",

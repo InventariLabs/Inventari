@@ -1075,7 +1075,7 @@
     "type_pl_pz": "PL PZ (Polski)",
     "type_packing_slip": "List pakowy",
     "type_pick_list": "Lista kompletacji",
-    "builtInNote": "Szablon zastępuje wbudowany układ tylko tam, gdzie jest domyślny dla typu dokumentu albo jest układem wydruku wybranym w ustawieniach dokumentów. Pozostałe dokumenty nadal drukują się we wbudowanym układzie.",
+    "builtInNote": "Szablon zastępuje wbudowany układ tylko tam, gdzie jest domyślny dla typu dokumentu albo jest układem wydruku wybranym w Magazyn → Konfiguracja. Pozostałe dokumenty nadal drukują się we wbudowanym układzie.",
     "builtInPreviewTitle": "Wbudowany układ",
     "builtInPreviewAction": "Zobacz wbudowane układy",
     "placeholders": {
@@ -1608,7 +1608,7 @@
     "write": "Zarządzanie dokumentami",
     "writeDesc": "Może tworzyć, akceptować i realizować dokumenty — to porusza stanem magazynu",
     "manage": "Operacje administracyjne na dokumentach",
-    "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać konfigurację dokumentów",
+    "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać ustawienia w Magazyn → Konfiguracja",
     "receiveOverTolerance": "Przyjmowanie ponad tolerancję",
     "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na linii zamówienia — ponad tolerancję nadwyżki."
   },

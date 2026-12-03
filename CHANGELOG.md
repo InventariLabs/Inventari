@@ -24,6 +24,13 @@ says what the release does rather than what changed since them.
   it back as `If-Match`: an edit naming a copy the record has moved past gets
   409 `EDIT_CONFLICT` with the current version, when it was last changed and by
   whom. A request without `If-Match` is applied as before.
+- Statistics has a **Waste** tab: what was thrown away over the last 7, 30,
+  90 or 365 days, per product, with the quantity, the weight or volume where it
+  is known and the value where the goods have a price. A household that records
+  no prices sees the quantities. `GET /stats/consumption` carries the same
+  report as `waste`.
+- Modules can ask which products are used up often and held by no record
+  (`core_api.queries.list_often_used_async`).
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a
@@ -195,7 +202,10 @@ says what the release does rather than what changed since them.
   file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
-  leaves the operator's file alone.
+  leaves the operator's file alone. The legacy address `/security.txt`
+  redirects there rather than answering with the start page. A backup that
+  has to bring the installation back takes `security-txt/` along, as
+  DEPLOYMENT.md now lists.
 - The frontend module SDK hands a module `useLocalStorage`, the state form of
   `readJson` / `writeJson`: a value a screen renders and remembers in the
   browser between visits.
@@ -230,6 +240,18 @@ says what the release does rather than what changed since them.
   for a given partner may take from, `GET /partners/{id}/stock` and
   `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
   slot `partner_goods_extra`.
+- A product says how long it keeps: its **Edit product** form has a
+  **Shelf life** section with optional days sealed, after opening and frozen,
+  and the dates fill themselves in from them. Adding a product dates it from
+  today, a delivery line received without a date takes the day it arrives,
+  **Use partially** opens with the use-by filled in (a pack opened while
+  cooking gets it too), and setting a freeze date, or moving a record into a
+  freezer, proposes a new expiry date. Every such date can be changed, and a
+  product without a number gets none. A move from Grocy brings the three
+  numbers onto each product; only Grocy's days after thawing stay behind.
+  For a module: `core_api.product_templates` answers the three numbers, and
+  `keeps_until` in the module SDK (and `keepsUntil` in the frontend's) turns
+  a day and a number of days into the date.
 
 - A partner has a page of its own, `/partners/<id>`, opened from the quick
   look in the partners list. Its header names the partner with **Edit** and the
@@ -246,6 +268,42 @@ says what the release does rather than what changed since them.
   and the read the tab needs), and `partner_header_actions`. `GET
   /partners/{id}` answers with the counts the list carries.
 ### Changed
+
+- Stored pictures and files are cached by the browser. A cover whose name
+  carries a digest of its bytes answers with `Cache-Control: private,
+  max-age=31536000, immutable`, so a list of cards shown again sends no
+  request for its pictures; any other stored file answers `private, no-cache`
+  with an `ETag`, so an unchanged one costs a `304`. `private` keeps a shared
+  cache or a reverse proxy in front of the instance from storing them. Each
+  file the server does send costs two database queries instead of eight to
+  thirteen.
+- Swiping a product card to the left no longer deletes the record. It asks
+  **Consumed** or **Thrown away** and, after the same five seconds of **Undo**,
+  books the record's whole quantity that way. It needs the permission to change
+  products rather than to delete them.
+- Deleting a record with the reason **Consumed** now counts as use in the
+  statistics, and **Expired** or **Damaged** as waste, in the cost analysis, the
+  rotation report and the statement of the stock's value too. Deletions already
+  made count by their reason, so past figures can rise; restored records are
+  left out.
+- The "used often" shopping suggestion counts uses per product, across all its
+  records, and no longer counts what was thrown away.
+- An opened pack is taken before a sealed one wherever stock is drawn —
+  production runs, deliveries, reservations and recipe picking — and only
+  then the product's FIFO or FEFO order. Cooking suggested an earlier
+  sealed pack over the open one; it now suggests the open pack and still
+  lists both when the sealed one expires first.
+- A production run's best-before comes from the product's **Keeps for**
+  days on its card. The shelf life the maker module kept on its own is moved
+  onto each card when the module upgrades (on a shared catalogue product only
+  where every organization had named the same number), and the module's own
+  field on the product sheet is gone.
+- **Breaking** for API clients: `GET` and `PUT
+  /maker/production/shelf-lives/{template_id}` are removed. Read and write
+  `shelf_life_days` on the product instead — on the item payload of
+  `POST /items` and `PUT /items/{id}`, or on `POST /items/product-templates`.
+  The Grocy import's report names `days_after_thawing` where it named
+  `default_best_before_days`.
 
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
@@ -317,14 +375,106 @@ says what the release does rather than what changed since them.
   negative amount, a cost found lower than the receipt was booked at. The
   units still on the layer give up their share, never more than they carry,
   where a negative amount placed nothing before.
+- For a module: an inflow of your own can be declared a purchase, so the
+  cost analysis and the spending forecast count the goods you bought in their
+  category and in the period they arrived. Pass `purchase: True` in the
+  history written when the inflow opens or tops up a record. A top-up, and a
+  new record whose history names a `reason`, count only with that mark; a new
+  record that names none counts as before. A quantity you raise with
+  `core_api.items.update_quantity_async` counts in the total spent with that
+  mark, and without it stays a correction. The forecast's top cost-driver
+  categories now count what was bought in its window, as the cost analysis
+  does, so opening, using or moving the goods afterwards no longer lowers
+  their category.
 
 ### Fixed
 
+- *Most expensive categories* in the cost analysis count what was bought.
+  Using, opening or moving some of a purchase no longer lowers its category,
+  and a purchase used up to nothing still counts. A receipt, an upward receipt
+  correction or a rescan that adds to an existing record counts in the period
+  it happened; a quantity edited by hand does not count in a category, though
+  the total spent still counts the layer such a raise posts. A receipt
+  corrected downwards lowers neither the category nor the total spent. A
+  customer's return is no longer read as a purchase, there or in purchase
+  patterns, and neither a line added to a return by hand nor a correction of
+  a return raises the total spent. Returns posted before this change cannot
+  be told apart, and upward receipt corrections posted before it are not
+  counted.
+- The whole of an opened package can be removed from stock: taking all a
+  record holds is no longer refused for being a fraction of a piece.
+  it happened; a quantity edited by hand does not count, in a category or in
+  the total spent, and typing it back down leaves both where the purchase put
+  them. A receipt corrected downwards lowers neither the category nor the
+  total spent. A customer's return is no longer read as a purchase, there or
+  in purchase patterns, and neither a line added to a return by hand nor a
+  correction of a return raises the total spent. A quantity raised by hand or
+  by a count stays out of the monthly trend and the spending forecast too, and
+  *Value movement* lists its value on the line now named *Production, returns
+  and corrections* rather than under *Receipts*. Returns and hand-raised or
+  counted-up quantities posted before this change cannot be told apart, and
+  upward receipt corrections posted before it are not counted.
 - The stock-take list, the rows of the documents list and of the document
   register, and the question whether a location should become a product's home
   now name a place by its path, so two shelves called alike in different rooms
   read apart. The rows of `GET /warehouse/register/rows` carry
   `source_location_id` and `target_location_id` beside the names.
+- The document register grouped by location gives every location a group of
+  its own, headed by its path; two shelves called alike were summed into one.
+  **Breaking** for API clients that group by location: a group's `key` in
+  `GET /warehouse/register/summary` is the location's id and its `label` the
+  name, so pass that `key`, not a name, as `group_key` to
+  `GET /warehouse/register/rows`.
+- A row refused by the product, partner, equipment or Grocy import carries the
+  refusal's `code` beside its sentence wherever the message catalogue has one,
+  as the document and purchase order imports do, so a client tells one reason
+  from another without reading the text.
+- The refusals for a partner without a tax ID and for a damaged receipt with no
+  quarantine location, and the offer to renumber locations after a change of
+  workspace mode, name the screens and controls as the app shows them, in all
+  six languages.
+- A product or partner import row that a module refuses is reported with the
+  module's own sentence and `code`, as the form answers it, instead of "The row
+  could not be imported".
+- The note under the print templates, the explanation on an approval workflow
+  for documents and the description of the permission for administrative
+  document operations send the reader to Warehouse → Configuration, as the menu
+  calls it, in all six languages.
+- The Production module's description in onboarding and on the Modules page says
+  what the module does: bills of materials, weekly planning, runs over several
+  days, batch labels, the recall trace and costs.
+- The instructions `module new-community` writes for AI coding agents list
+  `Sheet` and `DateInput` among the components a package may use, which the
+  module SDK exports.
+- A cancel or a second press arriving at the same moment is respected outside
+  documents too. Launching, completing, cancelling, deleting and reminding an
+  attestation campaign, a holder confirming or reporting through their link,
+  sending a failed print job again, confirming a purchase order or releasing it
+  from an approval, and completing a pick or receive session each wait for a
+  change in flight and act on what it left, instead of writing over it; so do
+  the other steps of a session, which refuse one completed in the meantime. An
+  export or import that finishes just as its progress is read is shown as
+  finished, not as interrupted.
+- A count a schedule generates for a place with places below it lists their
+  records too, each with where it stands, as a count opened by hand does.
+- A price or calorie value of 0 typed for an ingredient in the recipe editor
+  is saved as 0 instead of an empty field, and a stored calorie value reads
+  with your language's decimal mark ("304,5 kcal/100g" in Polish).
+- A unit conversion with a text too long for it, or a blank one, and a
+  nutrition entry with a language code over five characters are refused with a
+  message saying what is wrong, instead of an internal error. Editing a
+  conversion holds the same rules as adding one, so an amount of zero or less
+  is refused there too. The nutrition dictionary refuses a negative value,
+  typed or imported.
+- The unit conversion table of the Recipes module answers in your language.
+  A Polish reader sees the Polish system conversions instead of the English
+  ones, and a language without its own set still gets the English one. Your
+  organization's own conversions are listed in every language and stand for
+  the system row of the same ingredient and unit; one added while the screen
+  showed another language appears too. The AI recipe import reads the same
+  table. Editing a conversion through the API stores its key, units and
+  category the way creating one does, so `CUP` can no longer sit beside
+  `cup` as a second row.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a
@@ -402,7 +552,8 @@ says what the release does rather than what changed since them.
   start page with a 200, so a scanner no longer reports the instance as
   running WordPress or PHP. A label or document code that reads like one of
   those (`RACK-7.OLD`, `PALLET~`) still opens the scan screen at the address
-  its QR prints.
+  its QR prints. A module's page cannot live at those addresses either;
+  MODULES_GUIDE.md lists the shapes the Web server keeps for itself.
 - Buttons that mark a choice by colour (category chips, a document's type and
   grouping, label sizes, name suggestions, who borrows and in what condition a
   unit came back) say to a screen reader which one is chosen, the buttons that
@@ -427,7 +578,9 @@ says what the release does rather than what changed since them.
 - A partner's detail sheet shows notes with their line breaks, so the contact
   people a partner import writes there are a line each. A note, e-mail address
   or website longer than the sheet wraps inside it on a phone instead of
-  widening the sheet and being cut at its edge.
+  widening the sheet and being cut at its edge. The icon beside an e-mail
+  address, phone number, website or address stays next to the start of its text
+  when that text wraps, on the sheet and on the partner's page.
 - A code scanned while the one before it is still being looked up is no longer
   dropped without a word: on the put-away sheet, phone receiving and every
   other screen that looks codes up this way, codes are answered one at a time

@@ -126,7 +126,7 @@ test("the button on Stock on a date opens the statement of that day's month, whi
     /^Receipts/,
     /^Used/,
     /^Disposed of/,
-    /^Produced and returned/,
+    /^Production, returns/,
     /^Dispatched/,
     /^Other issues/,
     /^Change in production/,

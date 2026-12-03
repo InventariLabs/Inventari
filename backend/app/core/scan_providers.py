@@ -279,6 +279,11 @@ def _template_payload(
         'volume_uom_id': str(source_template.volume_uom_id)
         if source_template and source_template.volume_uom_id
         else None,
+        # How long a pack keeps once opened: the sheet that opens one proposes
+        # its use-by from it.
+        'opened_shelf_life_days': source_template.opened_shelf_life_days
+        if source_template
+        else None,
         'metadata': best_item.meta_data if best_item else None,
     }
 

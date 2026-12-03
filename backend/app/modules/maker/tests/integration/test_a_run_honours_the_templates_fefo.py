@@ -182,3 +182,60 @@ class TestARunHonoursTheTemplatesFefo:
         assert _held_of_batch(db_session, ingredient, far_lot.id) == Decimal('1'), (
             'the later expiry stayed'
         )
+
+    def test_an_opened_pack_goes_before_an_earlier_sealed_batch(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        ingredient, output = _fefo_run(db_session, mk_org)
+        now = datetime.now(tz=UTC)
+        # By FEFO the near batch is first; the far batch's pack is open, and
+        # an open pack is used before a sealed one whatever the dates.
+        near_lot = _batch(
+            db_session, mk_org, ingredient, 'sealed, expires', now + timedelta(days=2)
+        )
+        far_lot = _batch(
+            db_session, mk_org, ingredient, 'opened, keeps', now + timedelta(days=90)
+        )
+        run_in_async_session(
+            async_engine_fixture,
+            lambda session: put_on_shelf(
+                session, mk_user, ingredient, mk_input_loc.id, 1, lot_id=near_lot.id
+            ),
+        )
+        run_in_async_session(
+            async_engine_fixture,
+            lambda session: put_on_shelf(
+                session, mk_user, ingredient, mk_input_loc.id, 1, lot_id=far_lot.id
+            ),
+        )
+        opened = db_session.scalars(select(Item).where(Item.lot_id == far_lot.id)).one()
+        opened.meta_data = {'opened': {'at': now.isoformat()}}
+        db_session.commit()
+
+        created = client.post(
+            '/api/v1/maker/production/orders',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(output.id),
+                'planned_qty': '1',
+                'input_storage_location_id': str(mk_input_loc.id),
+                'output_location_id': str(mk_output_loc.id),
+            },
+        )
+        assert created.status_code == 201, created.text
+        completed = client.post(
+            f'/api/v1/maker/production/orders/{created.json()["id"]}/complete',
+            headers=mk_auth_headers,
+        )
+        assert completed.status_code == 200, completed.text
+
+        assert _held_of_batch(db_session, ingredient, far_lot.id) == Decimal('0')
+        assert _held_of_batch(db_session, ingredient, near_lot.id) == Decimal('1')

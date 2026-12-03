@@ -6,6 +6,7 @@ import {
   MapPin,
   Phone,
   StickyNote,
+  type LucideIcon,
 } from "lucide-react";
 import { countryLabel } from "@/lib/countries";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,29 @@ function DetailRow({
 }
 
 const LINK_CLASS = "text-on-primary hover:underline";
-const ICON_CLASS = "mr-1 inline align-middle";
+const ICON_PAIR_CLASS = "inline-flex items-start gap-1";
+
+/**
+ * An icon and its value, the two items of an `ICON_PAIR_CLASS` box. A flex
+ * pair, because in running text a first word wider than the space beside the
+ * icon moves to the next line and leaves the icon alone above it.
+ */
+function IconPair({
+  icon: Icon,
+  textClassName,
+  children,
+}: {
+  icon: LucideIcon;
+  textClassName?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Icon size={13} className="mt-0.5 shrink-0" />
+      <span className={cn("min-w-0 text-left", textClassName)}>{children}</span>
+    </>
+  );
+}
 
 /** The partner's own fields, one row each; an empty field has no row. */
 export function PartnerDetailRows({ partner }: { partner: Partner }) {
@@ -117,15 +140,18 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
       {tax_id && <DetailRow label={t("fields.taxId")}>{tax_id}</DetailRow>}
       {email && (
         <DetailRow label={t("fields.email")}>
-          <a href={`mailto:${email}`} className={LINK_CLASS}>
-            <Mail size={13} className={ICON_CLASS} /> {email}
+          <a
+            href={`mailto:${email}`}
+            className={cn(ICON_PAIR_CLASS, LINK_CLASS)}
+          >
+            <IconPair icon={Mail}>{email}</IconPair>
           </a>
         </DetailRow>
       )}
       {phone && (
         <DetailRow label={t("fields.phone")}>
-          <a href={`tel:${phone}`} className={LINK_CLASS}>
-            <Phone size={13} className={ICON_CLASS} /> {phone}
+          <a href={`tel:${phone}`} className={cn(ICON_PAIR_CLASS, LINK_CLASS)}>
+            <IconPair icon={Phone}>{phone}</IconPair>
           </a>
         </DetailRow>
       )}
@@ -135,9 +161,9 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
             href={website.startsWith("http") ? website : `https://${website}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={LINK_CLASS}
+            className={cn(ICON_PAIR_CLASS, LINK_CLASS)}
           >
-            <Globe size={13} className={ICON_CLASS} /> {website}
+            <IconPair icon={Globe}>{website}</IconPair>
           </a>
         </DetailRow>
       )}
@@ -148,16 +174,17 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
       )}
       {addressText && (
         <DetailRow label={t("fields.address")}>
-          <MapPin size={13} className={ICON_CLASS} /> {addressText}
+          <span className={ICON_PAIR_CLASS}>
+            <IconPair icon={MapPin}>{addressText}</IconPair>
+          </span>
         </DetailRow>
       )}
       {notes && (
         <DetailRow label={t("fields.notes")}>
-          <span className="inline-flex items-start gap-1">
-            <StickyNote size={13} className="mt-0.5 shrink-0" />
-            <span className="min-w-0 text-left whitespace-pre-line">
+          <span className={ICON_PAIR_CLASS}>
+            <IconPair icon={StickyNote} textClassName="whitespace-pre-line">
               {notes}
-            </span>
+            </IconPair>
           </span>
         </DetailRow>
       )}

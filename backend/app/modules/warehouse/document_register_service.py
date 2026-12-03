@@ -153,13 +153,14 @@ def _group_column(
     partner_names: dict[UUID, str],
     location_names: dict[UUID, str],
 ) -> ColumnElement[Any]:
-    """The SQL expression a group's key and label both read from.
+    """The SQL expression whose value is a group's key.
 
-    The grouping happens in the database, not in Python after every row is
-    fetched; the expression does it so the sums
-    describe the whole window while the rows stay a page. ``partner`` reads
-    the frozen snapshot first and falls back to the live partner — the same
-    order ``_row`` uses for its column.
+    A location group is keyed by the place's id, since two places may share a
+    name; every other key is also the group's label. The grouping happens in
+    the database, not in Python after every row is fetched; the expression
+    does it so the sums describe the whole window while the rows stay a page.
+    ``partner`` reads the frozen snapshot first and falls back to the live
+    partner — the same order ``_row`` uses for its column.
     """
     if group_by == 'month':
         return func.to_char(document_date_column(), 'YYYY-MM')
@@ -169,9 +170,12 @@ def _group_column(
             _name_lookup(Document.partner_id, partner_names),
         )
     if group_by == 'location':
+        # Only the places that can be named: a document into one that cannot
+        # is filed under where it left from.
+        keys = {location_id: str(location_id) for location_id in location_names}
         return func.coalesce(
-            _name_lookup(Document.target_location_id, location_names),
-            _name_lookup(Document.source_location_id, location_names),
+            _name_lookup(Document.target_location_id, keys),
+            _name_lookup(Document.source_location_id, keys),
         )
     # An ORM column IS a column element; mypy's plugin narrows the attribute
     # to its own type and cannot see that.
@@ -279,7 +283,11 @@ async def get_register_summary_async(
         # A NULL group (no partner / no location) keeps its anonymous key so
         # the frontend can name the absence; the label stays None.
         key = row.gkey if row.gkey is not None else _NO_VALUE_KEY
-        labels[key] = row.gkey
+        labels[key] = (
+            location_names[UUID(row.gkey)]
+            if group_by == 'location' and row.gkey is not None
+            else row.gkey
+        )
         buckets_by_key.setdefault(key, []).append(
             (row.currency, row.net, row.tax, row.gross)
         )
@@ -287,7 +295,8 @@ async def get_register_summary_async(
 
     groups: list[RegisterGroup] = []
     window_buckets: list[tuple[str | None, Any, Any, Any]] = []
-    for key in sorted(buckets_by_key):
+    # By what the reader sees; the key only settles the order of namesakes.
+    for key in sorted(buckets_by_key, key=lambda k: (labels[k] or '', k)):
         buckets = buckets_by_key[key]
         net, tax, gross, currency, by_currency = _fold_currency_totals(buckets)
         groups.append(

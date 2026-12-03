@@ -83,14 +83,18 @@ async def _get_active_session_async(
 
     Every operation on a session goes through here, so this is where the
     session is marked worked on: a paused one is held again, and its idle
-    time starts over.
+    time starts over. Its row is taken for the transaction: a completion or
+    a cancel in flight finishes first, and a session it ended is refused.
     """
     session = await db.scalar(
-        select(WmsPickSession).where(
+        select(WmsPickSession)
+        .where(
             WmsPickSession.id == session_id,
             WmsPickSession.organization_id == org_id,
             WmsPickSession.status.in_(['active', 'paused']),
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if not session:
         raise ServiceRejectionError('wms_session_not_found')

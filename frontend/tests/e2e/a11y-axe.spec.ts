@@ -459,6 +459,13 @@ test.describe("Accessibility — axe scan of the first screens", () => {
           page.getByText(label.short_code).locator("visible=true").first(),
         ).toBeVisible({ timeout: 15000 });
         await scan(page, "item-list");
+
+        // The chip's colour steps resolve differently in the dark theme, and
+        // a `dark:` class paints only there, so the light scan says nothing
+        // about it. The app follows the system until a person picks a theme.
+        await page.emulateMedia({ colorScheme: "dark" });
+        await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+        await scan(page, "item-list-dark");
       } finally {
         await api.deleteItem(token, item.id).catch(() => {});
         await api.deleteLabel(token, label.id).catch(() => {});

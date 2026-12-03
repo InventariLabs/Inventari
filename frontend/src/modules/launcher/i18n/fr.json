@@ -52,7 +52,7 @@
     "diffCascadeHint": "Désactivés car ils nécessitent un module supprimé",
     "diffConfigHint": "Les valeurs par défaut du mode d’espace de travail écraseront les paramètres actuels",
     "confirmConfigHint": "Les valeurs par défaut du mode d’espace de travail écraseront les paramètres actuels, et revenir en arrière ne les rétablira pas",
-    "renumberOffer": "Vos emplacements gardent codes et étiquettes. Pour des codes d'étagère (A-02-01), choisissez Renuméroter selon le modèle dans Entrepôt → Configuration → Codes, étiquettes et ordre de passage des emplacements ; les anciennes étiquettes se scannent encore."
+    "renumberOffer": "Vos emplacements gardent codes et étiquettes. Pour des codes d'étagère (A-02-01), choisissez Renuméroter selon le modèle dans Entrepôt → Codes et étiquettes ; les anciennes étiquettes se scannent encore."
   },
   "activeProfile": {
     "change": "Changer"

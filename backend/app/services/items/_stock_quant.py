@@ -86,7 +86,7 @@ async def post_opening_balance_async(
     it holds, the way the archived ``openbal01`` migration said it for every shelf the
     register did not know: a movement marked ``opening_balance`` the shelf
     can be traced back to, and the layer the reconciliation report measures
-    the shelf against, posted the way a quantity raised by hand is: at the
+    the shelf against, valued the way a quantity raised by hand is: at the
     organization's own rate, marked ``unknown`` where there is none.
 
     Without the movement the shelf and the ledger tell different stories
@@ -228,6 +228,7 @@ async def _post_the_change_async(
     move_reference_type: str = 'item',
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
+    internal: bool = False,
 ) -> None:
     """Write the movement and the cost of a change to a record's number.
 
@@ -272,6 +273,12 @@ async def _post_the_change_async(
     must find the record's batch ACTIVE: throwing a recalled batch away is
     what a recall asks for, eating it is not. A plain quantity edit passes
     nothing: nobody said why, so the ledger must not claim to know.
+
+    *internal* marks a receipt the organization did not buy: a quantity typed
+    or counted up is a correction of the shelf, not goods arriving from
+    outside. The layer still holds the stock and its value, but the reports
+    of what was spent leave it out, so raising and lowering a number by hand
+    moves neither figure.
     """
     if item.storage_location_id is None:
         return
@@ -315,6 +322,7 @@ async def _post_the_change_async(
                 template_id,
                 delta,
                 unit_cost if unit_cost is not None and unit_cost > 0 else None,
+                internal=internal,
             )
         # The movement explains the change: analytics, FIFO/FEFO history,
         # aging and traceability read it.
@@ -471,6 +479,7 @@ async def apply_quantity_change_async(
     move_reference_type: str = 'item',
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
+    internal: bool = False,
 ) -> Decimal:
     """Atomically set item.quantity and write its movement and its cost.
 
@@ -490,6 +499,10 @@ async def apply_quantity_change_async(
 
     *lot_id*, *move_reference_type* and *move_reference_id* are forwarded to
     the posting — see ``_post_the_change_async``.
+
+    *internal* is forwarded too: a caller whose write is a correction of the
+    record rather than goods bought from outside passes True, so the receipt
+    layer it posts is left out of the spending reports.
 
     The change is written under the group's anchor, with the record read
     again under it when the caller did not name *old_quantity* (see
@@ -536,5 +549,6 @@ async def apply_quantity_change_async(
             move_reference_type=move_reference_type,
             move_reference_id=move_reference_id,
             user_id=user_id,
+            internal=internal,
         )
     return old or Decimal('0')

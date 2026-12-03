@@ -477,6 +477,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_stats_by_category_async` | `(db: AsyncSession, organization_id: UUID) -> list[CategoryStatsDTO]` | READ | Item counts and stock value aggregated per category. |
 | `get_stats_by_storage_async` | `(db: AsyncSession, organization_id: UUID) -> list[StorageStatsDTO]` | READ | Item counts and expiry aggregates per storage location. |
 | `get_storage_display_names_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]) -> dict[UUID, str]` | READ | The name of each shelf these ids name, asked in one read. |
+| `list_often_used_async` | `(db: AsyncSession, organization_id: UUID, *, days: int=30, min_uses: int=3) -> list[OftenUsedProductDTO]` | READ | Products used at least *min_uses* times in the last *days* days that no record holds any more, most used first. |
 
 ---
 
@@ -605,9 +606,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 322
+- **Total methods:** 323
 - **Namespaces:** 33
-- **Documented methods:** 322 (100%)
-- **READ methods:** 226 (70%)
+- **Documented methods:** 323 (100%)
+- **READ methods:** 227 (70%)
 - **WRITE methods:** 96 (30%)
 

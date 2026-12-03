@@ -985,7 +985,7 @@
     "type_pl_pz": "PL PZ (Polish)",
     "type_packing_slip": "Packing slip",
     "type_pick_list": "Pick list",
-    "builtInNote": "A template replaces the built-in layout only where it is the default for a document type, or the print layout chosen in the document settings. Every other document still prints with the built-in layout.",
+    "builtInNote": "A template replaces the built-in layout only where it is the default for a document type, or the print layout chosen under Warehouse → Configuration. Every other document still prints with the built-in layout.",
     "builtInPreviewTitle": "Built-in layout",
     "builtInPreviewAction": "See the built-in layouts",
     "placeholders": {
@@ -1488,7 +1488,7 @@
     "write": "Manage documents",
     "writeDesc": "Can create, confirm and complete documents — this moves stock",
     "manage": "Administrative document operations",
-    "manageDesc": "Can cancel and delete documents, close inventory periods and edit document configuration",
+    "manageDesc": "Can cancel and delete documents, close inventory periods and change the settings under Warehouse → Configuration",
     "receiveOverTolerance": "Receive over tolerance",
     "receiveOverToleranceDesc": "Can record more goods than expected — or more than is left on an order line — past the over-receipt tolerance."
   },

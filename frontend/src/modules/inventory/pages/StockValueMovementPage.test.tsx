@@ -172,10 +172,17 @@ describe("StockValueMovementPage", () => {
     mocks.state.data = { ...STATEMENT, other_changes: "0.05" };
     renderPage();
 
-    expect(
-      screen.queryByText(/^Produced and returned/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Production, returns/)).not.toBeInTheDocument();
     expect(screen.getByText(/^Other changes/)).toBeInTheDocument();
+  });
+
+  it("names the line of what came in without being bought", () => {
+    mocks.state.data = { ...STATEMENT, internal_receipts: "12.00" };
+    renderPage();
+
+    expect(
+      screen.getByText("Production, returns and corrections"),
+    ).toBeInTheDocument();
   });
 
   it("explains instead of printing zeros where no cost history is kept", () => {

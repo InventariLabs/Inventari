@@ -168,12 +168,16 @@ self-evident reading:
   application at startup — `backend/app/main.py` folds each module's router
   into `api_v1_router`, so a request a module serves runs in the same
   interpreter, with no socket or pipe at the boundary.
-- **One ORM registry.** Module models inherit the core's declarative `Base` —
-  some through the `app.core.db_facade` facade, most straight from
-  `app.database`, which is where the facade re-exports it from anyway. Module
-  tables and core tables therefore live in one metadata and one schema
-  (the one exception, the first-party `nutrition` module, keeps its product
-  catalogue in a separate database on a base of its own).
+- **One ORM, one schema.** The models of the modules in this tree inherit the
+  core's declarative `Base` — some through the `app.core.db_facade` facade,
+  most straight from `app.database`, which is where the facade re-exports it
+  from anyway — so their tables and the core's share one metadata (the one
+  exception, the first-party `nutrition` module, keeps its product catalogue
+  in a separate database on a base of its own). A module installed from
+  outside is refused that base: it declares its models on `ModuleModelBase`
+  from `app.core.contracts`, whose metadata holds only its own tables. Those
+  tables are created in the same database schema and are read through the
+  same session.
 - **One session.** A module endpoint receives its `AsyncSession` from the
   core's own request dependency (`app.core.deps.get_async_db`) — the same
   session object the core's endpoints run on, inside the same transaction.

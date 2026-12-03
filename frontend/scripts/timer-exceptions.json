@@ -22,9 +22,9 @@
       "reason": "The blur timer writes blurTimerRef, clears the previous timer before re-arming, and an unmount effect clears whatever is pending — the row's 200 ms focus window is owned by the row."
     },
     {
-      "path": "src/modules/inventory/components/items/ItemMobileCard.tsx",
+      "path": "src/modules/inventory/components/items/useSwipeExit.tsx",
       "sites": 1,
-      "reason": "scheduleUndoableDelete arms exactly one timer and hands it back as a cancel() (clears the timeout, dismisses the toast); the owning card releases the previous cancel before re-arming and holds the newest in pendingDeleteCancelRef, which an unmount effect runs — a pending delete never fires for a card that is gone."
+      "reason": "scheduleUndoableExit arms exactly one timer and hands it back as a cancel() (clears the timeout, dismisses the toast); useSwipeExit releases the previous cancel before re-arming and holds the newest in pendingCancelRef, which its unmount effect runs — a pending booking never fires for a card that is gone."
     },
     {
       "path": "src/components/ui/ConfirmDialog.tsx",

@@ -21,7 +21,14 @@ import pandas as pd
 from babel.numbers import list_currencies
 from pydantic import ValidationError
 
-from app.core.exceptions import AppException, QuotaExceededError, ServiceRejectionError
+from app.core.exceptions import (
+    AppException,
+    QuotaExceededError,
+    ServiceRejectionError,
+    keyed_refusal,
+    refusal_code_of,
+)
+from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
 from app.core.upload_validation import MAX_IMPORT_ROWS
 from app.i18n._validation import translate_validation_error
@@ -245,10 +252,6 @@ def read_csv_sheet(
     raise last_decode_error
 
 
-class RowError(ValueError):
-    """A reason the reader can act on, worded for the import result screen."""
-
-
 def read_sheet(content: bytes, filename: str, **kwargs: Any) -> pd.DataFrame:
     """The raw frame: every data row of the upload, every cell typed as the
     text it is — both branches read ``dtype=str``.
@@ -358,43 +361,56 @@ def row_get(row: pd.Series, mapping: dict[str, Any], key: str) -> Any:
     return row.get(col)
 
 
-def explain(exc: Exception, mapping: dict[str, Any]) -> str:
-    """The reason a row was refused, for the reader — never a Python repr.
+def explained_row(
+    exc: Exception, mapping: dict[str, Any], **where: Any
+) -> dict[str, Any]:
+    """One refused row of an import: *where* it is, why, and the refusal's code.
 
-    Whatever the importer did not foresee is logged with its traceback and
-    reported as just that; the repr of an exception is not a reason. What
-    the importer *does* foresee is reported as itself: a row error, a
-    validation, an application exception — and the quota gate's refusal,
-    which a reader can act on and which the form and the scan already
-    answer with this very sentence.
+    The sentence is for the reader, never a Python repr. Whatever the
+    importer did not foresee is logged with its traceback and reported as just
+    that; the repr of an exception is not a reason. What the importer *does*
+    foresee is reported as itself: a validation, an application exception, a
+    module's interceptor refusing the write — and the quota gate's refusal,
+    which a reader can act on and which the form and the scan already answer
+    with this very sentence. ``code`` is left out for a sentence raised
+    without one.
     """
-    if isinstance(exc, RowError | ValueError) and not isinstance(exc, ValidationError):
-        return str(exc)
+    code: str | None = None
     if isinstance(exc, ValidationError):
         first = exc.errors()[0]
         field_name = str(first['loc'][0]) if first.get('loc') else ''
         column = mapping.get(field_name) or field_name
-        return str(
+        sentence = str(
             ServiceRejectionError(
                 'import_column_reason',
                 column=column,
                 reason=translate_validation_error(dict(first)),
             )
         )
-    if isinstance(exc, AppException):
+        keyed = keyed_refusal(exc)
+        code = keyed.code if keyed else None
+    elif isinstance(exc, ValueError | QuotaExceededError | InterceptorError):
+        # The quota is an expected refusal, not a fault: the organization
+        # stands at its limit. It never reaches the traceback logger below, so
+        # a sheet of five hundred rows cannot bury five hundred stacks of a
+        # refusal that was decided before the row ran.
+        sentence = str(exc)
+        code = refusal_code_of(exc)
+    elif isinstance(exc, AppException):
         detail = exc.detail
         if isinstance(detail, dict) and detail.get('message'):
-            return str(detail['message'])
-        return str(detail)
-    if isinstance(exc, QuotaExceededError):
-        # An expected refusal, not a fault: the organization stands at its
-        # limit. It reaches the reader as itself — the same sentence the
-        # form and the scan give — and it never reaches the traceback
-        # logger below, so a sheet of five hundred rows cannot bury five
-        # hundred stacks of a refusal that was decided before the row ran.
-        return str(exc)
-    logger.exception('Import row failed')
-    return str(ServiceRejectionError('import_row_failed'))
+            sentence = str(detail['message'])
+        else:
+            sentence = str(detail)
+        code = refusal_code_of(exc)
+    else:
+        logger.exception('Import row failed')
+        unforeseen = ServiceRejectionError('import_row_failed')
+        sentence, code = str(unforeseen), unforeseen.code
+    row = {**where, 'error': sentence}
+    if code is not None:
+        row['code'] = code
+    return row
 
 
 # ---------------------------------------------------------------------------

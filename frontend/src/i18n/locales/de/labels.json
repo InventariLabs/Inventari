@@ -154,6 +154,7 @@
     "empty": "Leer",
     "amountLabel": "Übrig ({{unit}})",
     "useByLabel": "Verbrauchen bis nach dem Öffnen (optional)",
+    "useByProposed": "Vorgeschlagen aus der Haltbarkeit nach dem Öffnen.",
     "save": "Speichern",
     "markOpened": "Als geöffnet markieren",
     "finished": "Aufgebraucht",

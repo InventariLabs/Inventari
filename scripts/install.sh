@@ -635,13 +635,19 @@ checkout_release() {
 
 env_names() { grep -oE '^[A-Z0-9_]+' "$1" | sort -u; }
 
-# .env belongs to the installation, and a release writes none of its new
-# variables into it. Compose refuses a missing value the new files require,
-# naming it; the rest of what the example has and .env lacks is listed.
-check_env() {
+# check_compose <which files> — stop where Compose cannot use them with .env.
+# It refuses a missing value the files require, naming it.
+check_compose() {
     dc config -q \
-        || fail "docker compose cannot use the files of $version with $dir/.env (its message is above)." \
+        || fail "docker compose cannot use $1 with $dir/.env (its message is above)." \
             "A value it calls required goes into $dir/.env; $dir/.env.production.example says what it is."
+}
+
+# .env belongs to the installation, and a release writes none of its new
+# variables into it. A required one stops the update; the rest of what the
+# example has and .env lacks is listed.
+check_env() {
+    check_compose "the files of $version"
     env_names "$dir/.env" >"$tmp/env-names"
     unset_names=$(env_names "$dir/.env.production.example" | comm -13 "$tmp/env-names" -)
     [ -n "$unset_names" ] || return 0
@@ -723,9 +729,13 @@ update() {
     route=$(route_of "$domain")
     # Recreating starts the proxy, which must not happen on an installation
     # that never got as far as its administrator.
-    [ -n "$unfinished" ] || caddy_running \
-        || refuse "Inventari in $dir is not running, and an update starts from a finished, running installation." \
+    if [ -z "$unfinished" ] && ! caddy_running; then
+        # Compose lists nothing for files it cannot use, and an update stopped
+        # at a value the new files require leaves them checked out.
+        check_compose "the files in $dir"
+        refuse "Inventari in $dir is not running, and an update starts from a finished, running installation." \
             "Run the line it was installed with (vps or home): it finishes or restarts it. Then update."
+    fi
     resume_update
 
     step "Updating Inventari $from to $version"

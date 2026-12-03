@@ -131,6 +131,7 @@ from app.core.open_package import effective_expiry
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
+from app.core.shelf_life import keeps_until
 from app.core.uom_resolver import UomResolverAsync
 from app.core.upload_validation import (
     ATTACHMENT_CONTENT_TYPES,
@@ -254,6 +255,7 @@ __all__ = [
     'interceptor_pipeline',
     'join_location_path',
     'journal_config_change',
+    'keeps_until',
     'map_service_errors',
     'paginate_async',
     'pick_by_lang',

@@ -24,16 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.contracts._core_dtos import ISO_3166_ALPHA2_CODES
-from app.core.import_sheet import (
-    RowError,
-    cell_text,
-    explain,
-    read_rows,
-    row_get,
-)
+from app.core.exceptions import ServiceRejectionError, refusal_row
+from app.core.import_sheet import cell_text, explained_row, read_rows, row_get
 from app.core.refused_rows import refused_rows_file
 from app.i18n._types import Language
-from app.i18n.service import get_current_lang, get_error_message
 from app.models.partner import Partner
 from app.schemas.partner import PartnerAddress, PartnerCreate, PartnerUpdate
 from app.services import partner_service
@@ -142,9 +136,7 @@ def _build_partner(
     """One row as the create endpoint would have received it."""
     name = cell_text(row_get(row, mapping, 'name'))
     if not name:
-        raise RowError(
-            get_error_message('partner_import_name_missing', get_current_lang())
-        )
+        raise ServiceRejectionError('partner_import_name_missing')
     data: dict[str, Any] = {
         'name': name,
         'type': cell_text(row_get(row, mapping, 'type')) or default_type,
@@ -280,13 +272,7 @@ async def import_partners(
                 partner_in = _build_partner(row, mapping, default_type)
                 twin = known.match(partner_in.name, partner_in.tax_id)
                 if twin is not None:
-                    raise RowError(
-                        get_error_message(
-                            'partner_import_duplicate',
-                            get_current_lang(),
-                            twin=twin,
-                        )
-                    )
+                    raise ServiceRejectionError('partner_import_duplicate', twin=twin)
                 known.remember(partner_in.name, partner_in.tax_id)
                 persons = contacts.get(_name_key(partner_in.name), [])
                 if persons:
@@ -295,7 +281,7 @@ async def import_partners(
         except Exception as exc:  # noqa: BLE001 — per-row errors are reported so the batch can continue
             if partner_in is not None:
                 known.forget(partner_in.name, partner_in.tax_id)
-            errors.append({'row': row_num, 'error': explain(exc, mapping)})
+            errors.append(explained_row(exc, mapping, row=row_num))
             continue
         imported += 1
         folded += len(contacts.pop(_name_key(partner_in.name), []))
@@ -313,16 +299,16 @@ async def import_partners(
                     )
             except Exception as exc:  # noqa: BLE001 — per-row errors are reported so the batch can continue
                 for index, _, _ in rows:
-                    errors.append({'row': index + 1, 'error': explain(exc, mapping)})
+                    errors.append(explained_row(exc, mapping, row=index + 1))
                 continue
             if attached:
                 folded += len(rows)
                 continue
         for index, company, _ in rows:
-            reason = get_error_message(
-                'partner_import_company_missing', get_current_lang(), company=company
+            missing = ServiceRejectionError(
+                'partner_import_company_missing', company=company
             )
-            errors.append({'row': index + 1, 'error': reason})
+            errors.append(refusal_row(missing, row=index + 1))
 
     errors.sort(key=lambda e: e['row'])
     return {

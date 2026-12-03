@@ -35,6 +35,8 @@ from app.models.item_history import (
 )
 from app.models.stock_valuation_layer import StockValuationLayer
 
+from .outflows import layer_left_as, left_as
+
 
 async def outflow_value_by_item_async(
     db: AsyncSession,
@@ -43,7 +45,8 @@ async def outflow_value_by_item_async(
     reasons: tuple[str, ...],
     hidden_tags: set[str] | None = None,
 ) -> dict[UUID, Decimal]:
-    """``{item_id: value}`` for outflows since *date_from* with these reasons.
+    """``{item_id: value}`` for the outflows since *date_from* that count as
+    *reasons*.
 
     Keyed by the record the stock left rather than by its product template,
     so a report can name a product without apportioning one template's value
@@ -57,6 +60,21 @@ async def outflow_value_by_item_async(
     *hidden_tags* leaves out the records a vertical module claims, for a
     report that sums the whole answer rather than the records it lists.
     """
+    costs = await outflow_cost_by_item_async(
+        db, organization_id, date_from, reasons, hidden_tags
+    )
+    return {item_id: value for item_id, (value, _) in costs.items()}
+
+
+async def outflow_cost_by_item_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    date_from: datetime,
+    reasons: tuple[str, ...],
+    hidden_tags: set[str] | None = None,
+) -> dict[UUID, tuple[Decimal, bool]]:
+    """:func:`outflow_value_by_item_async`, each value with whether it is the
+    whole cost: False where a layer of the record carries no known cost."""
     module_records = (
         StockValuationLayer.item_id.not_in(
             select(Item.id).where(
@@ -70,11 +88,12 @@ async def outflow_value_by_item_async(
         select(
             StockValuationLayer.item_id,
             func.sum(StockValuationLayer.total_value),
+            func.bool_and(StockValuationLayer.carries_a_cost),
         )
         .where(
             StockValuationLayer.organization_id == organization_id,
             StockValuationLayer.direction == 'OUT',
-            StockValuationLayer.reason.in_(reasons),
+            layer_left_as(organization_id, reasons),
             StockValuationLayer.item_id.is_not(None),
             StockValuationLayer.created_at >= date_from,
             module_records,
@@ -82,8 +101,8 @@ async def outflow_value_by_item_async(
         .group_by(StockValuationLayer.item_id)
     )
     return {
-        item_id: total or Decimal('0')
-        for item_id, total in rows.all()
+        item_id: (total or Decimal('0'), bool(whole))
+        for item_id, total, whole in rows.all()
         if item_id is not None
     }
 
@@ -141,7 +160,7 @@ async def window_is_valued_async(
                     ItemHistory.organization_id == organization_id,
                     Item.organization_id == organization_id,
                     Item.template_id.is_not(None),
-                    ItemHistory.action.in_(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
+                    left_as(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
                     ItemHistory.created_at >= date_from,
                 )
             )

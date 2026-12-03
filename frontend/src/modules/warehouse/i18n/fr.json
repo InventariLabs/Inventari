@@ -985,7 +985,7 @@
     "type_pl_pz": "PL PZ (Polonais)",
     "type_packing_slip": "Bordereau de colisage",
     "type_pick_list": "Bon de préparation",
-    "builtInNote": "Un modèle ne remplace la mise en page intégrée que là où il est le modèle par défaut d’un type de document, ou la mise en page d’impression choisie dans les réglages des documents. Tous les autres documents s’impriment toujours avec la mise en page intégrée.",
+    "builtInNote": "Un modèle ne remplace la mise en page intégrée que là où il est le modèle par défaut d’un type de document, ou la mise en page d’impression choisie sous Entrepôt → Configuration. Tous les autres documents s’impriment toujours avec la mise en page intégrée.",
     "builtInPreviewTitle": "Mise en page intégrée",
     "builtInPreviewAction": "Voir les mises en page intégrées",
     "placeholders": {
@@ -1488,7 +1488,7 @@
     "write": "Gérer les documents",
     "writeDesc": "Peut créer, confirmer et clôturer des documents — cela modifie le stock",
     "manage": "Opérations administratives sur les documents",
-    "manageDesc": "Peut annuler et supprimer des documents, clôturer les périodes d'inventaire et modifier la configuration des documents",
+    "manageDesc": "Peut annuler et supprimer des documents, clôturer les périodes d'inventaire et modifier les réglages sous Entrepôt → Configuration",
     "receiveOverTolerance": "Réception au-delà de la tolérance",
     "receiveOverToleranceDesc": "Peut enregistrer plus de marchandises que prévu — ou plus qu'il n'en reste sur une ligne de commande — au-delà de la tolérance de sur-réception."
   },

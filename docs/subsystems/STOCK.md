@@ -169,8 +169,10 @@ used and of the owner asked for. What a
 (shelf, batch, owner) has free is its records less its reservation rows, and
 each record gives, in order, what it holds, what is still free in its grain
 and what is still wanted, whichever is least. The order is one function,
-`records_in_removal_order`: FEFO by the batch's earliest date (a record with
-no batch is read by its own expiry date) with undated stock last, FIFO by age, both ending on the record's `created_at` and `id`,
+`records_in_removal_order`: an opened pack (`meta_data.opened`, read
+through `app/core/open_package.py`) first under either strategy, then FEFO by
+the batch's earliest date (a record with no batch is read by its own expiry
+date) with undated stock last, or FIFO by age, both ending on the record's `created_at` and `id`,
 so two records written in one instant come out the same way every time. The
 plan names each record and how much it gives.
 

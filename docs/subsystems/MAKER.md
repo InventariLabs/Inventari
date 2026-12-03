@@ -25,7 +25,6 @@ I have the ingredients?").
 | `maker_production_portions` | One portion of an in-progress run's output: quantity, day, batch, the record it opened and the unit cost it was booked at. The closing quantity of `finish` is a portion too. |
 | `maker_production_order_lines` | Per-ingredient consumption audit recorded on completion: what the run took (`consumed_qty`, what was really used where the closing said so) beside the formula's standard for the actual output (`estimated_qty`). An ingredient changed at the closing is one line. |
 | `maker_module_settings` | The `*_module_settings` pattern (org_id PK, typed columns), including `labor_hourly_rate` — what an hour of the organization's own work costs. |
-| `maker_shelf_lives` | How many days a product keeps once made, one row per organization and product (a product can be a catalogue row shared by every organization, so the fact lives here, as a typed price does). |
 | `maker_label_facts` | What a product's label says of it, one row per organization and product: `label_name` (the name it goes under in an ingredient list), `allergens` (the EU keys a person confirmed; NULL until someone checked, which is not the same as an empty list) and `may_contain`. A made product's list is computed from these facts on its ingredients. |
 | `maker_production_attachments` | Photos and files filed under a run; the files live under the organization's `maker/` storage folder and `/uploads/` serves them through `ProductionAttachmentResolver`. |
 
@@ -367,8 +366,9 @@ portions), else the organization's today, and for `/orders/made` its
 `production_date`. Closing overwrites the plan's `production_date` with it
 and keeps the plan's day in `planned_for` when the two differ. The batch is
 opened with the run's day as `production_date`
-and a best-before (`expiry_date`) of that day plus the product's shelf life
-(`maker_shelf_lives`), unless the person closing the run names another
+and a best-before (`expiry_date`) of that day plus the product card's sealed
+days (`product_templates.shelf_life_days`, read through
+`core_api.product_templates`), unless the person closing the run names another
 (`best_before` on completion and on `/orders/made`); a date before the run's
 day is refused. The output record carries the same `expiry_date`, as a receipt
 writes it, so FEFO, the expiry views and To do read made goods like received
@@ -389,14 +389,17 @@ batch has and records the rest as the line's shortfall. The screen sends the
 default plan back when every part of it names a batch, so the run takes what
 the person saw.
 
-The shelf life is the maker's own fact about a product. A module that dates
-its output another way opens its batch with its own dates through
-`core_api.stock.get_or_create_lot_async` and never reads this table; the
-dates belong to the batch, not to the product card.
+The shelf life is the product card's sealed days, the one number every door
+that dates a record of the product reads; it is set where the card is edited,
+and the module keeps no copy. A module that dates its output another way opens
+its batch with its own dates through `core_api.stock.get_or_create_lot_async`;
+once a batch is open, the dates are the batch's.
+
+Which batch a run takes an ingredient from is Core's draw: an opened pack
+first, then the product's removal strategy (`records_in_removal_order`).
 
 | Endpoint | Description |
 |---|---|
-| `GET/PUT /production/shelf-lives/{template_id}` | A product's shelf life in days (`null` clears it). The write needs `maker:manage` and is journalled on the product. |
 | `GET /production/ingredient-batches?output_template_id=&planned_qty=&output_location_id=&recipe_id=` | The batch plan above, read-only. |
 | `POST /production/orders/{id}/hold` / `…/release` | Hold every batch of the run's output (`reason` required) or release those on hold — Core's quarantine and release, journalled on each batch; the answer lists them all in `batches`. A batch that is not on hold keeps its state on a release. Needs `maker:manage`; refused for a run that filed no batch. |
 | `GET /production/orders/{id}/record` | The batch record of a completed run: formula, quantities, every ingredient with the batches taken (read from the run's movements), costs, who and when, notes and files. 400 for a run that never completed. |

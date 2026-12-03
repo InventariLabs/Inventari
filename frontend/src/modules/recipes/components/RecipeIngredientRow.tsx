@@ -21,7 +21,11 @@ import {
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney, formatNumberLocale } from "@/utils/formatters";
+import {
+  formatMoney,
+  formatNumberLocale,
+  formatQuantityLocale,
+} from "@/utils/formatters";
 import IngredientTemplateCombobox from "./IngredientTemplateCombobox";
 import { AllergenPicker } from "./AllergenPicker";
 import { ExclusionToggle } from "./ExclusionToggle";
@@ -311,7 +315,8 @@ export default function RecipeIngredientRow({
             {ing.calories_kcal_per_100g !== "" && !kcalEditing.has(ing._key) ? (
               <>
                 <span className="text-xs text-on-secondary tabular-nums">
-                  {ing.calories_kcal_per_100g} {t("form.kcal_per_100g")}
+                  {formatQuantityLocale(ing.calories_kcal_per_100g)}{" "}
+                  {t("form.kcal_per_100g")}
                 </span>
                 <Button
                   type="button"

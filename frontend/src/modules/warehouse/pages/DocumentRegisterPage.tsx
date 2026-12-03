@@ -1,7 +1,13 @@
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { Link } from "react-router-dom";
-import { useState, useCallback, useMemo, useEffect } from "react";
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { downloadBlob } from "@/utils/helpers";
 import {
@@ -38,6 +44,7 @@ import type {
   RegisterGroup,
   RegisterDocumentRow,
   RegisterParams,
+  RegisterResponse,
 } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
 import { TrackingLink } from "@/modules/warehouse/components/shipping/TrackingLink";
@@ -172,12 +179,45 @@ function useRowSubject(rows: RegisterDocumentRow[]) {
   };
 }
 
+/**
+ * What each group is called. A location group is keyed by its place and named
+ * by that place's path, looked up for all the groups at once.
+ *
+ * The grouping is read off the response, not the picker, so a name describes
+ * the data on screen and not a grouping still in flight.
+ */
+function useGroupLabel(data: RegisterResponse | undefined) {
+  const { t } = useTranslation("warehouse");
+  const { data: profile } = useDocumentProfile();
+  const byLocation = data?.group_by === "location";
+  const placeName = useStorageLocationLabels(
+    byLocation ? data.groups.map((group) => group.key) : [],
+  );
+  return (group: RegisterGroup) => {
+    // A group with no label is the bucket for documents that have nothing to
+    // group by; only partner and location can produce one, and each names its
+    // own absence. Each key gets its own literal t() call: passing the choice
+    // as an argument hides both from the i18n key scanner, which then reports
+    // them as orphans.
+    if (!group.label) {
+      return byLocation
+        ? t("register.noLocationGroup")
+        : t("register.noPartnerGroup");
+    }
+    if (byLocation) return placeName(group.key, group.label);
+    // one type dictionary — profile override → translated short label →
+    // raw code. Group labels are raw type codes when grouped by type.
+    return (
+      profile?.type_labels?.[group.label] ??
+      t(`typesShort.${group.label}`, { defaultValue: group.label })
+    );
+  };
+}
+
 interface GroupRowProps {
   group: RegisterGroup;
-  /** What the rendered rows are grouped by — read off the response, not the
-   * picker, so the label describes the data on screen and not a grouping
-   * still in flight. */
-  groupBy: string;
+  /** The group's name as the reader sees it. */
+  label: ReactNode;
   /** The window the group was computed over — rows are paged inside it. */
   window: RegisterParams;
   /** Something in the window was handed to a carrier: rows show carrier
@@ -192,14 +232,13 @@ interface GroupRowProps {
  */
 function GroupRow({
   group,
-  groupBy,
+  label,
   window: windowParams,
   shipping,
 }: GroupRowProps) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const { t, i18n } = useTranslation("warehouse");
-  const { data: profile } = useDocumentProfile();
   // group totals are signed with the currency of the documents
   // they sum — never the organization currency.
   const groupBuckets = valuedBuckets(group.totals_by_currency);
@@ -208,22 +247,6 @@ function GroupRow({
   const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
   const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
     groupSole ? groupSole[field] : group[field];
-  // one type dictionary — profile override → translated short label →
-  // raw code. Group labels are raw type codes when grouped by type.
-  // A group with no label is the bucket for documents that have nothing to
-  // group by; only partner and location can produce one, and each names its
-  // own absence.
-  // Each key gets its own literal t() call: passing the choice as an argument
-  // hides both from the i18n key scanner, which then reports them as orphans.
-  const emptyGroupLabel =
-    groupBy === "location"
-      ? t("register.noLocationGroup")
-      : t("register.noPartnerGroup");
-  const groupLabel = !group.label
-    ? emptyGroupLabel
-    : (profile?.type_labels?.[group.label] ??
-      t(`typesShort.${group.label}`, { defaultValue: group.label }));
-
   const {
     data: rowsPage,
     isError: rowsFailed,
@@ -260,17 +283,22 @@ function GroupRow({
       <Button
         type="button"
         variant="ghost"
+        // As tall as its name needs: a path takes a second line on a phone.
+        size="content"
         data-testid={`register-group-${group.key}`}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
           {open ? (
             <ChevronDown size={16} className="text-on-secondary shrink-0" />
           ) : (
             <ChevronRight size={16} className="text-on-secondary shrink-0" />
           )}
-          <span className="font-medium text-on text-sm">{groupLabel}</span>
+          {/* Wraps: a path ends with the place's own name. */}
+          <span className="font-medium text-on text-sm break-words min-w-0">
+            {label}
+          </span>
           <Badge variant="outline" className="text-xs">
             {group.document_count}
           </Badge>
@@ -458,12 +486,11 @@ const MONEY_COL = {
  */
 function GroupTableBody({
   group,
-  groupBy,
+  label,
   window: windowParams,
   shipping,
 }: GroupRowProps) {
   const { t, i18n } = useTranslation("warehouse");
-  const { data: profile } = useDocumentProfile();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
 
@@ -473,15 +500,6 @@ function GroupTableBody({
   const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
   const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
     groupSole ? groupSole[field] : group[field];
-
-  const groupLabel = !group.label
-    ? t(
-        groupBy === "location"
-          ? "register.noLocationGroup"
-          : "register.noPartnerGroup",
-      )
-    : (profile?.type_labels?.[group.label] ??
-      t(`typesShort.${group.label}`, { defaultValue: group.label }));
 
   const {
     data: rowsPage,
@@ -539,7 +557,7 @@ function GroupTableBody({
             ) : (
               <ChevronRight size={16} className="text-on-secondary shrink-0" />
             )}
-            <span className="text-sm font-semibold text-on">{groupLabel}</span>
+            <span className="text-sm font-semibold text-on">{label}</span>
             <Badge variant="outline">{group.document_count}</Badge>
           </button>
         </th>
@@ -785,6 +803,7 @@ export default function DocumentRegisterPage() {
   const { data, isLoading, isError, error, refetch } =
     useDocumentRegister(params);
   const shipping = Boolean(data?.summary.has_shipments);
+  const groupLabel = useGroupLabel(data);
   const summarySole = soleValuedBucket(data?.summary.totals_by_currency);
   // the summary is signed by the currency of the documents it sums.
   const summaryCurrency =
@@ -1051,7 +1070,7 @@ export default function DocumentRegisterPage() {
                   <GroupTableBody
                     key={group.key}
                     group={group}
-                    groupBy={data.group_by}
+                    label={groupLabel(group)}
                     window={params}
                     shipping={shipping}
                   />
@@ -1064,7 +1083,7 @@ export default function DocumentRegisterPage() {
                 <GroupRow
                   key={group.key}
                   group={group}
-                  groupBy={data.group_by}
+                  label={groupLabel(group)}
                   window={params}
                   shipping={shipping}
                 />

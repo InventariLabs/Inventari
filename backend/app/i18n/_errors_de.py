@@ -66,6 +66,11 @@ ERRORS_DE: ErrorMessages = {
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '
         'nicht für eine einzelne Organisation ändern.'
     ),
+    'shelf_life_of_shared_product': (
+        'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
+        'gehört seine Haltbarkeit dem Katalog und lässt sich nicht für '
+        'eine einzelne Organisation ändern.'
+    ),
     'piece_unit_missing_from_catalogue': (
         'Der Einheitenkatalog dieser Installation enthält keine Stückeinheit, '
         'also gibt es keine Antwort auf „eine Menge wovon“. Geben Sie die '
@@ -368,7 +373,7 @@ ERRORS_DE: ErrorMessages = {
     'stock_layer_unit_cost_above_ceiling': 'Der Kostenwert von {product} beträgt {cost} je Lagereinheit, und eine Kostenebene fasst höchstens {ceiling}.',
     'stock_layer_value_above_ceiling': 'Der Wert von {product} beträgt {value}, und eine Kostenebene fasst höchstens {ceiling}.',
     'receipt_needs_target_location': 'Der Wareneingangsbeleg hat keinen Zielort.',
-    'receipt_needs_quarantine_location': 'Der Wareneingang enthält beschädigte oder qualitätsgesperrte Ware, aber im Belegprofil ist kein Quarantäneort festgelegt. Legen Sie ihn in den Belegeinstellungen fest.',
+    'receipt_needs_quarantine_location': 'Der Wareneingang enthält beschädigte oder qualitätsgesperrte Ware, aber im Belegprofil ist kein Quarantäneort festgelegt. Legen Sie ihn unter Lager → Konfiguration fest.',
     'transfer_needs_target_location': 'Der Umlagerungsbeleg hat keinen Zielort.',
     'receiving_mode_needs_a_warehouse': 'Nur ein Lagerort der obersten Ebene wählt, wie er Ware annimmt.',
     'putaway_needs_another_location': 'Die Ware steht bereits hier: wähle den Lagerort, an den sie kommt.',
@@ -668,9 +673,6 @@ ERRORS_DE: ErrorMessages = {
     'equipment_bulk_scope_too_large': '{matched} Ressourcen entsprechen den Filtern; eine Aktion umfasst höchstens {limit}. Filter eingrenzen.',
     'equipment_assignment_already_active': 'Das Gerät hat bereits eine aktive Zuweisung',
     'equipment_assignment_already_checked_in': 'Zuweisung wurde bereits zurückgegeben',
-    'api_key_cannot_manage': 'API-Schlüssel können andere API-Schlüssel nicht verwalten',
-    'api_key_cannot_create': 'API-Schlüssel können keine anderen API-Schlüssel erstellen',
-    'api_key_cannot_revoke': 'API-Schlüssel können andere API-Schlüssel nicht widerrufen',
     'api_key_scope_refused': 'Dieser API-Schlüssel ist auf {scope} beschränkt und kann hier nicht verwendet werden',
     'api_key_scope_unknown': 'Es gibt keinen API-Schlüssel-Bereich namens „{scope}“',
     'api_key_permission_not_grantable': 'Ein API-Schlüssel kann die Berechtigung {permission} nicht erhalten: Sie besitzen sie nicht, oder kein Schlüssel trägt sie',
@@ -801,7 +803,7 @@ ERRORS_DE: ErrorMessages = {
     'document_lines_need_stock_row_one': 'Ein Beleg vom Typ {type} nimmt Ware vom Lagerplatz, daher muss jede Position den Bestand nennen, von dem sie abgeht — Position {lines} nennt nur ein Produkt',
     'document_receipt_lines_need_product': 'Die Positionen {lines} nennen kein Produkt aus Ihrer Liste, und ein Wareneingang bucht nur Produkte ein — wählen Sie jede aus der Liste oder legen Sie sie als neues Produkt an',
     'document_receipt_lines_need_product_one': 'Die Position {lines} nennt kein Produkt aus Ihrer Liste, und ein Wareneingang bucht nur Produkte ein — wählen Sie es aus der Liste oder legen Sie es als neues Produkt an',
-    'document_partner_tax_id_required': 'Partner "{name}" hat keine Steuer-ID, die Belege dieser Organisation verlangen sie jedoch zur Bestätigung. Tragen Sie die Steuer-ID beim Partner ein, markieren Sie den Partner als Privatperson (Verbraucher) oder schalten Sie „Partner-Steuer-ID erforderlich“ in den Dokumenteinstellungen aus.',
+    'document_partner_tax_id_required': 'Partner "{name}" hat keine Steuer-ID, die Belege dieser Organisation verlangen sie jedoch zur Bestätigung. Tragen Sie die Steuer-ID beim Partner ein, markieren Sie den Partner als Privatperson (Verbraucher) oder schalten Sie „Partner-Steuer-ID erforderlich“ unter Lager → Konfiguration aus.',
     'document_complete_invalid_status': 'Ein Dokument im Status {status} kann nicht abgeschlossen werden',
     'document_complete_unanswered_lines': 'Der Abschluss ohne Antwort für jede Position würde die unbeantworteten Positionen als vollständig geliefert verbuchen. Unbeantwortete Positionen: {lines}. Senden Sie deren Mengen oder setzen Sie complete_as_planned=true, um sie wie geplant zu verbuchen',
     'document_complete_skipped_lines': 'Der Abschluss würde die übersprungenen Positionen als vollständig kommissioniert oder angenommen verbuchen, ohne dass jemand gesagt hätte, was daraus wird. Übersprungene Positionen: {lines}. Legen Sie jede vor dem Abschluss zurück auf die Liste oder beantworten Sie sie als Fehlmenge mit Grund — complete_as_planned deckt sie nicht ab',

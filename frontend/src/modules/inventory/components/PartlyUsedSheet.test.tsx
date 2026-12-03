@@ -14,6 +14,7 @@ import type { LabelScanView } from "@/types";
 import PartlyUsedSheet from "./PartlyUsedSheet";
 import StockActionSheet from "./StockActionSheet";
 import { onePage } from "@/test/mocks/page";
+import { keepsUntil } from "@/utils/shelfLife";
 
 /**
  * "Use partially" asks how much is LEFT, in the unit on the bag, and
@@ -345,5 +346,50 @@ describe("PartlyUsedSheet — an optional use-by date", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       useBy: format(addWeeks(new Date(), 1), "yyyy-MM-dd"),
     });
+  });
+});
+
+describe("PartlyUsedSheet — the use-by the card proposes", () => {
+  const inFiveDays = keepsUntil(5);
+
+  it("opens with the card's date in the field and sends it", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PartlyUsedSheet
+        itemName="Cream"
+        measure={null}
+        proposedUseBy={inFiveDays}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/proposed from how long the product keeps once opened/i),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /mark as opened/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ useBy: inFiveDays });
+  });
+
+  it("sends a cleared proposal as no date, so none is filled in", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PartlyUsedSheet
+        itemName="Cream"
+        measure={null}
+        proposedUseBy={inFiveDays}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByLabelText(/use by after opening/i));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getByRole("button", { name: /mark as opened/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ useBy: null });
   });
 });

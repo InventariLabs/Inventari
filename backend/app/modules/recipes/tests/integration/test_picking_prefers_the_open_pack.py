@@ -1,10 +1,9 @@
 """Picking prefers the open pack and opens the sealed one it takes from.
 
 A bag of flour that was opened last week keeps worse than the sealed bags
-beside it, so on the same date it is the one to use. When a sealed bag
-expires EARLIER than the open one, neither choice is the app's to make: the
-scan lists both with their dates and leaves the cook to pick, the earlier
-date first. Taking a part of a sealed bag opens it, the way Use partially
+beside it, so it is the one to use — the order every draw of stock takes. When
+a sealed bag expires EARLIER than the open one, the choice is still the
+cook's: the scan lists both with their dates, the open pack first. Taking a part of a sealed bag opens it, the way Use partially
 does, so the stock knows when it was opened.
 """
 
@@ -199,7 +198,7 @@ class TestPickingPrefersTheOpenPack:
         assert sealed.quantity == Decimal('3')
         assert opened.quantity == Decimal('0.5')
 
-    def test_a_sealed_pack_with_an_earlier_date_is_offered_beside_the_open_one(
+    def test_a_sealed_pack_with_an_earlier_date_is_offered_after_the_open_one(
         self,
         client: TestClient,
         auth_headers: dict[str, str],
@@ -222,10 +221,10 @@ class TestPickingPrefersTheOpenPack:
 
         assert body['status'] == 'disambiguation_required'
         first, second = body['candidates']
-        assert (first['opened'], first['recommended']) == (False, True)
-        assert (second['opened'], second['recommended']) == (True, False)
-        assert first['expiry_date'] < second['expiry_date']
-        assert second['opened_at'] == OPENED['opened']['at']
+        assert (first['opened'], first['recommended']) == (True, True)
+        assert (second['opened'], second['recommended']) == (False, False)
+        assert second['expiry_date'] < first['expiry_date']
+        assert first['opened_at'] == OPENED['opened']['at']
         # Nothing left the shelf while the cook decides.
         assert [r.quantity for r in _records(db_session, template)] == [
             Decimal('0.75'),
@@ -436,7 +435,7 @@ class TestAUseByShortensWhatCookingWaitsFor:
 
         assert start['items_to_pick'][0]['recommended_item_id'] == str(opened.id)
 
-    def test_without_a_use_by_the_earlier_batch_date_still_leads(
+    def test_without_a_use_by_the_open_pack_still_leads_an_earlier_batch(
         self,
         client: TestClient,
         auth_headers: dict[str, str],
@@ -451,11 +450,11 @@ class TestAUseByShortensWhatCookingWaitsFor:
             ('2', 10, False),
             ('0.75', 20, True),
         )
-        sealed = next(r for r in _records(db_session, template) if not r.meta_data)
+        opened = next(r for r in _records(db_session, template) if r.meta_data)
 
         _, _, start = _start(client, auth_headers, db_session, template, '0.5')
 
-        assert start['items_to_pick'][0]['recommended_item_id'] == str(sealed.id)
+        assert start['items_to_pick'][0]['recommended_item_id'] == str(opened.id)
 
     def test_a_use_by_in_the_past_puts_the_open_pack_after_a_fit_one(
         self,

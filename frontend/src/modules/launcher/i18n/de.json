@@ -52,7 +52,7 @@
     "diffCascadeHint": "Deaktiviert, weil sie ein entferntes Modul benötigen",
     "diffConfigHint": "Die Standardwerte des Arbeitsbereichs überschreiben aktuelle Einstellungen",
     "confirmConfigHint": "Die Standardwerte des Arbeitsbereichs überschreiben aktuelle Einstellungen, und ein Zurückwechseln stellt sie nicht wieder her",
-    "renumberOffer": "Ihre Lagerorte behalten Codes und Etiketten. Regalcodes (A-02-01) vergeben Sie mit Nach Vorlage neu nummerieren unter Lager → Konfiguration → Lagerortcodes, Etiketten und Laufreihenfolge; alte Etiketten scannen weiter."
+    "renumberOffer": "Ihre Lagerorte behalten Codes und Etiketten. Regalcodes (A-02-01) vergeben Sie mit Nach Vorlage neu nummerieren unter Lager → Codes und Etiketten; alte Etiketten scannen weiter."
   },
   "activeProfile": {
     "change": "Ändern"

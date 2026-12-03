@@ -3855,6 +3855,21 @@
         }
       ]
     },
+    "keeps_until": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "days",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "start",
+          "required": true
+        }
+      ]
+    },
     "map_service_errors": {
       "kind": "function",
       "params": [

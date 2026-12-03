@@ -209,15 +209,15 @@ async def get_purchase_order(
 ) -> PurchaseOrder | None:
     """Fetch a PO scoped to *org_id*; ``for_update`` locks the row.
 
-    Single getter — the _for_update twin was an identical query with
-    ``with_for_update()``.
+    The locked read also reads the row again, so a session that already holds
+    the order decides on what the last committed writer left.
     """
     stmt = select(PurchaseOrder).where(
         PurchaseOrder.id == po_id,
         PurchaseOrder.organization_id == org_id,
     )
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     result = await db.execute(stmt)
     return result.scalars().first()
 
