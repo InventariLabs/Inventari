@@ -712,7 +712,7 @@ def _smoke_frontend_half(
 
 
 @module_app.command()
-def smoke(  # noqa: PLR0915 - existing complexity/size
+def smoke(
     module_name: str = typer.Argument(..., help='Module to smoke-test'),
     base_path: str = typer.Option('app/modules', help='Path to modules directory'),
 ):

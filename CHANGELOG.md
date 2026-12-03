@@ -240,6 +240,12 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 ### Changed
 
+- A function in a module is measured by its branches only. The lint rules
+  that capped its length, 300 lines per function in the frontend
+  (`max-lines-per-function`) and 50 statements in the backend (ruff
+  `PLR0915`), are gone, with their lists of exceptions; `complexity` (25)
+  and ruff `C901` (15) stay. A component is split where it holds more than
+  one responsibility, not to fit a count.
 - An opened pack is taken before a sealed one wherever stock is drawn —
   production runs, deliveries, reservations and recipe picking — and only
   then the product's FIFO or FEFO order. Cooking suggested an earlier
