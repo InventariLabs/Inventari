@@ -522,7 +522,10 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
 _ADDED_AFTER_BASELINE_FOREIGN_KEYS = {'fk_storage_locations_partner_id'}
 
 #: The columns those revisions give another type, as ``(table, column)`` pairs.
-_RETYPED_AFTER_BASELINE_COLUMNS = {('ai_usage_logs', 'estimated_cost_usd')}
+_RETYPED_AFTER_BASELINE_COLUMNS = {
+    ('ai_usage_logs', 'estimated_cost_usd'),
+    ('items', 'purchase_price'),
+}
 
 
 def _added_after_baseline(gap) -> bool:

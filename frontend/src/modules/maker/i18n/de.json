@@ -618,7 +618,7 @@
     "ordered": "Bestellentwurf {{number}} mit {{lines}} Positionen angelegt.",
     "orderFailed": "Bestellung konnte nicht angelegt werden",
     "addStockTitle": "Vorhandenen Bestand hinzufügen",
-    "addStockHint": "Gib an, wie viel du von jeder Zutat hast und, falls bekannt, was diese Menge gekostet hat: Aus dem Preis berechnet die Produktion, was eine Charge kostet.",
+    "addStockHint": "Geben Sie an, wie viel Sie von jeder Zutat haben und, falls bekannt, was diese Menge gekostet hat: Aus dem Preis berechnet die Produktion, was eine Charge kostet.",
     "location": "Ort",
     "noLocations": "Kein Ort verfügbar",
     "quantity": "Menge",

@@ -335,8 +335,9 @@ says what the release does rather than what changed since them.
   decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
   than 0.13, and curing salt at 4 a kilogram is 0.004 a gram rather than
   nothing; the product's page, its edit form and a recipe's cost read them as
-  kept. The API answers `purchase_price` with four places (`"0.1250"`), the
-  same number as before for every price already stored. A Grocy price below a
+  kept. The API answers a product's `purchase_price` and a recipe
+  ingredient's `price` with four places (`"0.1250"`), the same number as
+  before for every price already stored. A Grocy price below a
   hundredth of a cent per unit is still left behind and counted.
 - An ingredient's own price on a recipe, and the price typed for an
   ingredient of a BOM, are entered for an amount in a unit of your choice:
