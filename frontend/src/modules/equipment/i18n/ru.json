@@ -597,7 +597,7 @@
       "NETWORK_DEVICE": "Сетевое устройство",
       "PERIPHERAL": "Периферийное устройство",
       "SERVER": "Сервер",
-      "OTHER_EQUIPMENT": "Другое оборудование"
+      "OTHER_EQUIPMENT": "Прочее оборудование"
     },
     "table": {
       "name": "Категория",
