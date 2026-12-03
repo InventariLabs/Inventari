@@ -882,7 +882,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 2. **Use `@/` imports.** Never use `../../` relative paths beyond one directory.
 3. **Never hardcode strings.** Always use `t("namespace:key")` from `react-i18next`.
 4. **Use UI components.** Import `<Button>`, `<Card>`, `<Input>`, `<Badge>` from `@/module-sdk` instead of raw HTML.
-5. **Keep functions small.** ESLint enforces `complexity` ≤ 25 and `max-lines-per-function` ≤ 300; it sets no line limit per file. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
+5. **Keep functions simple.** ESLint enforces `complexity` ≤ 25 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.

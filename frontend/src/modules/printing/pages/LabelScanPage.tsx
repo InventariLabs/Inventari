@@ -106,7 +106,7 @@ export default function LabelScanPage() {
       <div className="min-h-screen flex items-center justify-center bg-surface p-6">
         <Card className="max-w-sm w-full p-8 text-center">
           <AlertCircle className="mx-auto mb-4 text-red-500" size={48} />
-          <h2 className="text-xl font-semibold text-on tracking-tight">
+          <h2 className="text-xl font-semibold text-on">
             {t("labels:scanNotFound")}
           </h2>
           <p className="text-on-secondary mb-2 font-mono text-sm">{code}</p>

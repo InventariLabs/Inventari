@@ -493,7 +493,7 @@ and the static assets the frontend serves.
 | Package | Version | Licence | Note |
 |---|---|---|---|
 | `frontend/public/emoji` | bundled | MIT | Fluent Emoji by Microsoft (https://github.com/microsoft/fluentui-emoji); the licence ships as frontend/public/emoji/LICENSE — Copyright (c) Microsoft Corporation |
-| `frontend/public/fonts` | bundled | OFL-1.1 | Plus Jakarta Sans (https://github.com/tokotype/PlusJakartaSans); the licence ships as frontend/public/fonts/OFL.txt — Copyright 2020 The Plus Jakarta Sans Project Authors |
+| `frontend/public/fonts` | bundled | OFL-1.1 | Red Hat Text and Red Hat Display (https://github.com/RedHatOfficial/RedHatFont); the licence ships as frontend/public/fonts/OFL.txt — Copyright 2024 The Red Hat Project Authors |
 | `frontend/public/logos` | bundled | CC0-1.0 / Trademark | nine of the twelve files are icons of Simple Icons (CC0-1.0): eight identical to 16.36.0, `openai` identical to 15.5.0 (dropped upstream in 16.0.0); the other three (Groq, Together AI, GLM) are plain shapes with no upstream source (`frontend/public/logos/README.md`). The marks are trademarks of their respective owners, the AI providers named by the file names (OpenAI, Google, Anthropic, Mistral AI, xAI, Groq and others), used only to name the provider in the AI connections screen |
 
 ## Data

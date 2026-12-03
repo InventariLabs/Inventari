@@ -297,7 +297,7 @@ async def _stock_verdict(
     return _StockVerdict(covered=False, deficit=required_qty - available)
 
 
-async def generate_shopping_list_async(  # noqa: C901, PLR0915 - existing complexity/size
+async def generate_shopping_list_async(  # noqa: C901 - existing complexity
     db: AsyncSession,
     plan_id: UUID,
     org_id: UUID,

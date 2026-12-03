@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   COMPLEXITY,
-  MAX_LINES,
   bareName,
   compareRule,
   parseViolations,
@@ -52,11 +51,10 @@ describe("parseViolations", () => {
       },
     ];
 
+    // Only the rule's own messages count; another rule's finding on the same
+    // function is some other gate's business.
     expect(parseViolations(results, COMPLEXITY, "/app")).toEqual({
       "src/modules/stats/pages/StatsPage.tsx": { StatsPage: [51] },
-    });
-    expect(parseViolations(results, MAX_LINES, "/app")).toEqual({
-      "src/modules/stats/pages/StatsPage.tsx": { StatsPage: [310] },
     });
   });
 

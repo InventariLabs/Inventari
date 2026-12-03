@@ -17,6 +17,14 @@ says what the release does rather than what changed since them.
 - Russian is available as a community translation, written by a speaker of
   it: about two thirds of the interface, with the rest shown in English until
   it is translated. The language menu shows its share next to its name.
+- It is said where to ask for help and where ideas go. Questions about
+  installing or using Inventari belong in GitHub Discussions, category Q&A, and
+  are answered within a day; a feature or a module you miss goes to the Ideas
+  category, where others can upvote it. The three install guides end with that
+  invitation, the README has a *Getting help* section (bugs as issues, private
+  matters and business modules to contact@inventari.app, security reports by
+  SECURITY.md), the public demo links Q&A and Ideas from its notice, and the
+  repository's new-issue page links both categories.
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a
@@ -243,6 +251,19 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 ### Changed
 
+- A function in a module is measured by its branches only. The lint rules
+  that capped its length, 300 lines per function in the frontend
+  (`max-lines-per-function`) and 50 statements in the backend (ruff
+  `PLR0915`), are gone, with their lists of exceptions; `complexity` (25)
+  and ruff `C901` (15) stay. A component is split where it holds more than
+  one responsibility, not to fit a count.
+- The interface is set in Red Hat Text, and page and dialog titles in Red Hat
+  Display, in place of Plus Jakarta Sans. Text keeps its size: the new faces are
+  scaled to the height of the old one's lowercase letters, so every label reads
+  as large as before, and words stand clearly apart. A label can take a little
+  more room, about one character in twenty; where one did not fit before, it
+  wraps or shortens as it did. The fonts still ship with the instance, under the
+  SIL Open Font License.
 - An opened pack is taken before a sealed one wherever stock is drawn —
   production runs, deliveries, reservations and recipe picking — and only
   then the product's FIFO or FEFO order. Cooking suggested an earlier

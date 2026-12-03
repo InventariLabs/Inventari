@@ -194,3 +194,9 @@ before using them; until then, put `sudo` in front.
   choosing another home-network name — means setting `DOMAIN` in `.env` to
   the new name and running `docker compose up -d`. Caddy gets a certificate
   for it from the same source, so the devices need nothing new.
+
+**Stuck?** Ask in
+[GitHub Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+with the Inventari version, the step where it stopped and the output of the
+command. Questions are answered within a day. The page is public: leave out
+passwords, keys and the contents of `.env`.

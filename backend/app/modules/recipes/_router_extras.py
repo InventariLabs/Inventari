@@ -50,7 +50,7 @@ from .services import get_recipe, get_recipe_availability, set_recipe_image_url
 # that has to obey the same rules.
 
 
-def register_extras_routes(router: APIRouter) -> None:  # noqa: C901, PLR0915 - route registration, one block per endpoint
+def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route registration, one block per endpoint
     @router.get('/{recipe_id}/availability', response_model=RecipeAvailability)
     async def recipe_availability_endpoint(
         recipe_id: UUID,

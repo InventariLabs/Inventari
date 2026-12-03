@@ -6,10 +6,9 @@ Two checks live here:
 - ``_check_sync_async_function_pairs`` — detect module-level sync+async
   functions sharing the same name (mirror API in wrapper classes is OK).
 
-File-size checks were removed from this linter entirely: the backend branch
-was replaced by function-level ruff metrics (C901 / PLR0915) and the frontend
-branch by ESLint function-level metrics (``complexity`` /
-``max-lines-per-function``).
+This linter measures no file or function length: a line count forces splits by
+number rather than by responsibility. A function's branches are measured by
+ruff (C901) in the backend and by ESLint (``complexity``) in the frontend.
 """
 
 from __future__ import annotations

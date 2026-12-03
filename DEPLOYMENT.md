@@ -1668,3 +1668,11 @@ sudo sshd -T | grep -i '^passwordauthentication'
 
 If it still prints `yes`, set the same line in the file under
 `/etc/ssh/sshd_config.d/` that says otherwise, restart `ssh` and check again.
+
+---
+
+**Stuck?** Ask in
+[GitHub Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+with the Inventari version, the step where it stopped and the output of the
+command. Questions are answered within a day. The page is public: leave out
+passwords, keys and the contents of `.env`.
