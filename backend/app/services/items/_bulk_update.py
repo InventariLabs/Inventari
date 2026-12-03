@@ -35,6 +35,7 @@ from ._update import (
     _sync_template_fields,
     _validate_quantity_and_currency,
     keep_record_in_card_unit_async,
+    stamp_card_change,
 )
 from .history import log_history_async
 
@@ -281,6 +282,7 @@ async def _update_one_async(
     helpers. They take the fields they route off *data*, which is this
     record's own copy of the payload.
     """
+    version_read = item.version
     dates_before = {
         field: legacy_date_in_meta(item.meta_data, field)
         for field in LEGACY_DATE_FIELDS
@@ -326,6 +328,7 @@ async def _update_one_async(
             user_id=user.id,
         )
     template_changes = await _sync_template_fields(db, item, data, user)
+    stamp_card_change(item, template_changes, version_read=version_read)
     date_changes = {
         field: (before, legacy_date_in_meta(item.meta_data, field))
         for field, before in dates_before.items()

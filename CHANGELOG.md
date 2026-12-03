@@ -18,7 +18,9 @@ says what the release does rather than what changed since them.
   over each other's changes unawares. When somebody else saves first, the
   second save is refused and the edit form says the record changed in the
   meantime, with a button that loads its current state; on a product your own
-  changes stay in the fields you edited. For API clients, a product and a
+  changes stay in the fields you edited. A save that changes only what is
+  kept for the product as a whole, such as its low-stock threshold, SKU or
+  shelf life, counts like any other. For API clients, a product and a
   document are answered with an `ETag` (also as `version` in the body), and
   `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
   it back as `If-Match`: an edit naming a copy the record has moved past gets
