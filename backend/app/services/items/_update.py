@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import ModuleContext, build_module_context
@@ -192,7 +192,7 @@ async def update_item(
     template_changes = code_change | await _sync_template_fields(
         db, item, update_data, user
     )
-    stamp_card_change(item, template_changes, version_read=version_read)
+    await stamp_card_change_async(db, item, template_changes, version_read=version_read)
     await _log_and_emit(
         db, item, update_data, old_values, template_changes, user, context, bulk=bulk
     )
@@ -614,19 +614,46 @@ async def _sync_template_fields(
     return changed
 
 
-def stamp_card_change(
-    item: Item, card_changes: dict[str, tuple[Any, Any]], *, version_read: int
+async def stamp_card_change_async(
+    db: AsyncSession,
+    item: Item,
+    card_changes: dict[str, tuple[Any, Any]],
+    *,
+    version_read: int,
 ) -> None:
-    """Write the record's row for a change that only its product card took.
+    """Move the version of every record that shows a card an edit has changed.
 
-    The card's fields live in the card's row, so an edit of them alone would
-    leave the record's version, the one a second open form names in
-    ``If-Match``, where it was. Nothing is stamped when nothing on the card
-    moved (a form posting its whole state changes nothing by doing so), nor
-    when the edit has already written the row since *version_read*.
+    The card's fields live in the card's row, and the edit form of each of its
+    records posts them, so a copy of any of those records made before the
+    change would write the old value back. Their version, the one a form names
+    in ``If-Match``, therefore moves with the card. Nothing is stamped when
+    nothing on the card moved (a form posting its whole state changes nothing
+    by doing so).
+
+    *item*, the record the edit was made through, is written like any edited
+    record, once: not again when the edit has written its row since
+    *version_read*. The card's other live records only have their version
+    raised: ``updated_at`` stays their own last write, which the low-stock
+    list and the forgotten-product alert read. The session's copies of them
+    follow by the same step (``evaluate``), never by reading the row back, so
+    a copy somebody else has written since it was loaded still fails its next
+    write as a stale one.
     """
-    if card_changes and item.version == version_read:
+    if not card_changes:
+        return
+    if item.version == version_read:
         item.updated_at = datetime.now(UTC)
+    await db.execute(
+        update(Item)
+        .where(
+            Item.organization_id == item.organization_id,
+            Item.template_id == item.template_id,
+            Item.is_deleted.is_(False),
+            Item.id != item.id,
+        )
+        .values(version=Item.version + 1, updated_at=Item.updated_at)
+        .execution_options(synchronize_session='evaluate')
+    )
 
 
 def _changed_fields(
