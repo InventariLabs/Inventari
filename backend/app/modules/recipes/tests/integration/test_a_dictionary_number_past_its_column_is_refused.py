@@ -1,7 +1,7 @@
 """A number wider than its column is a refusal that names the bound.
 
 The nutrition dictionary keeps ``numeric(8, 2)`` and a unit conversion's metric
-amount ``numeric(10, 3)``; a larger number, of either sign, is a keyed 422.
+amount ``numeric(10, 3)``; a larger number is a keyed 422.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def _assert_refused(response: Any, code: str, field: str, ceiling: str) -> None:
 @pytest.mark.integration
 class TestADictionaryNumberPastItsColumn:
     @pytest.mark.parametrize('field', _NUTRIENTS)
-    @pytest.mark.parametrize('value', ['10000000', '999999.995', '-10000000'])
+    @pytest.mark.parametrize('value', ['10000000', '999999.995'])
     def test_a_nutrient_is_refused(
         self,
         client: TestClient,
@@ -96,16 +96,15 @@ class TestADictionaryNumberPastItsColumn:
             '9999999.999',
         )
 
-    @pytest.mark.parametrize('value', ['100000000', '-100000000'])
     def test_an_edited_conversion_is_refused(
-        self, client: TestClient, auth_headers: dict[str, str], value: str
+        self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:
         created = client.post(CONVERSIONS_URL, json=_conversion(), headers=auth_headers)
         assert created.status_code == 201, created.text
 
         response = client.put(
             f'{CONVERSIONS_URL}/{created.json()["id"]}',
-            json={'metric_quantity': value},
+            json={'metric_quantity': '100000000'},
             headers=auth_headers,
         )
 

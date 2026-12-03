@@ -147,7 +147,7 @@
     "allUsersSelected": "Todos los usuarios ya seleccionados",
     "roleApproverHint": "Una etapa la decide una de las personas nombradas en ella — solo necesita acceso a las aprobaciones.",
     "roleOpenHint": "Una etapa que decide cualquiera que pueda aprobar la resuelve quien tenga el permiso de aprobación.",
-    "gatesDocuments": "Un flujo activo para documentos decide quién aprueba. Solo exige aprobación para cada documento cuando los ajustes de documentos no indican nada — con un umbral o una lista de tipos, solo esperan esos documentos. Desactiva este flujo para dejar de exigir aprobación.",
+    "gatesDocuments": "Un flujo activo para documentos decide quién aprueba. Solo exige aprobación para cada documento cuando Almacén → Configuración no indica nada — con un umbral o una lista de tipos allí, solo esperan esos documentos. Desactiva este flujo para dejar de exigir aprobación.",
     "noApproverInOrganization": "Nadie en esta organización tiene el permiso de aprobar, así que una etapa abierta a «quien tenga el permiso» nunca podría decidirse. Nombra a un aprobador o concede el permiso a alguien.",
     "undecidableTitle": "Nadie podría decidir esta etapa",
     "undecidableHint": "Una solicitud que llegue a esta etapa se quedará ahí para siempre. Guárdala solo si vas a conceder el permiso o a nombrar un aprobador.",

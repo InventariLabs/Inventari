@@ -4667,33 +4667,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/maker/production/shelf-lives/{template_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Shelf Life
-         * @description How many days the product keeps once made (None: nobody said).
-         */
-        get: operations["get_shelf_life_api_v1_maker_production_shelf_lives__template_id__get"];
-        /**
-         * Set Shelf Life
-         * @description Set the product's shelf life in days, or clear it with ``null``.
-         *
-         *     A fact about the product, so it lands in the organization journal with
-         *     both sides, as a typed price does.
-         */
-        put: operations["set_shelf_life_api_v1_maker_production_shelf_lives__template_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/maker/recipes": {
         parameters: {
             query?: never;
@@ -17859,7 +17832,7 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "inactive_products" | "inactive_locations" | "inactive_product_groups" | "inactive_stores" | "extra_barcodes" | "unit_conversions" | "units_as_pieces" | "prices_below_a_cent" | "default_best_before_days" | "pictures" | "parent_products" | "own_field_values" | "shopping_list_entries" | "recipes" | "meal_plan" | "chores" | "batteries" | "tasks" | "equipment";
+            what: "inactive_products" | "inactive_locations" | "inactive_product_groups" | "inactive_stores" | "extra_barcodes" | "unit_conversions" | "units_as_pieces" | "prices_below_a_cent" | "days_after_thawing" | "pictures" | "parent_products" | "own_field_values" | "shopping_list_entries" | "recipes" | "meal_plan" | "chores" | "batteries" | "tasks" | "equipment";
             /** Count */
             count: number;
             /**
@@ -18086,9 +18059,10 @@ export interface components {
          *     The same schema validates both doors. The name is what the row is keyed
          *     by, and the column holds 255 characters: a blank name normalizes to ''
          *     and matches every other nameless row, while a longer one fails the
-         *     INSERT. Refusing both here keeps the write away from the database. The
-         *     response schema stays permissive, because rows written before this rule
-         *     still have to be listed.
+         *     INSERT, as does a language code over 5 characters. A nutrition value is
+         *     never negative. Refusing all of this here keeps the write away from the
+         *     database. The response schema stays permissive, because rows written
+         *     before these rules still have to be listed.
          */
         IngredientDefaultCreate: {
             /** Name */
@@ -18812,6 +18786,12 @@ export interface components {
             removal_strategy?: ("FIFO" | "FEFO") | null;
             /** Sku */
             sku?: string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
         };
         /** ItemDeleteRequest */
         ItemDeleteRequest: {
@@ -19060,6 +19040,8 @@ export interface components {
             to_location_id: string;
             /** Notes */
             notes?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
         };
         /**
          * ItemQuantityAdd
@@ -19126,6 +19108,12 @@ export interface components {
             removal_strategy?: ("FIFO" | "FEFO") | null;
             /** Sku */
             sku?: string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
         };
         /**
          * ItemUseByRequest
@@ -24188,6 +24176,12 @@ export interface components {
             description?: string | null;
             /** Min Quantity */
             min_quantity?: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /**
              * Id
              * Format: uuid
@@ -24266,6 +24260,12 @@ export interface components {
             description?: string | null;
             /** Min Quantity */
             min_quantity?: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /** Meta Data */
             meta_data?: {
                 [key: string]: unknown;
@@ -24307,6 +24307,21 @@ export interface components {
              * @description Minimum stock threshold for low-stock alerts
              */
             min_quantity?: number | null;
+            /**
+             * Shelf Life Days
+             * @description Days the goods keep sealed; None names no number
+             */
+            shelf_life_days?: number | null;
+            /**
+             * Opened Shelf Life Days
+             * @description Days the goods keep once opened; None names no number
+             */
+            opened_shelf_life_days?: number | null;
+            /**
+             * Frozen Shelf Life Days
+             * @description Days the goods keep frozen; None names no number
+             */
+            frozen_shelf_life_days?: number | null;
             /**
              * Meta Data
              * @description Namespaced dict — modules use their own key
@@ -24352,6 +24367,10 @@ export interface components {
             description: string | null;
             /** Weight Value */
             weight_value: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /**
              * Source
              * @default local
@@ -28075,27 +28094,6 @@ export interface components {
             counted_as_zero: number;
         };
         /**
-         * ShelfLifeRead
-         * @description A product's shelf life in days, ``None`` when nobody named one.
-         */
-        ShelfLifeRead: {
-            /**
-             * Product Template Id
-             * Format: uuid
-             */
-            product_template_id: string;
-            /** Shelf Life Days */
-            shelf_life_days: number | null;
-        };
-        /**
-         * ShelfLifeUpdate
-         * @description Input for PUT /production/shelf-lives/{template_id}; ``None`` clears it.
-         */
-        ShelfLifeUpdate: {
-            /** Shelf Life Days */
-            shelf_life_days?: number | null;
-        };
-        /**
          * ShipmentCreate
          * @description The hand-over a dispatch's completion records beside its stock.
          */
@@ -30663,7 +30661,10 @@ export interface components {
             /** Is System */
             is_system: boolean;
         };
-        /** UnitConversionUpdate */
+        /**
+         * UnitConversionUpdate
+         * @description An edit holds the create's rules for every value it sends.
+         */
         UnitConversionUpdate: {
             /** Ingredient Key */
             ingredient_key?: string | null;
@@ -41059,72 +41060,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_ProductionStockMoveRead_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_shelf_life_api_v1_maker_production_shelf_lives__template_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShelfLifeRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_shelf_life_api_v1_maker_production_shelf_lives__template_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShelfLifeUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShelfLifeRead"];
                 };
             };
             /** @description Validation Error */

@@ -582,9 +582,6 @@ export const queryKeys = {
     /** The photos and files filed under a run. */
     runAttachments: (orderId: string) =>
       ["maker", "production", orderId, "attachments"] as const,
-    /** A product's shelf life in days, as the maker keeps it. */
-    shelfLife: (templateId: string) =>
-      ["maker", "shelf-life", templateId] as const,
     /** Everything a label shows: a product's facts and every recipe's label. */
     labelAll: ["maker", "label"] as const,
     /** A product's label name, allergens and may-contain list. */

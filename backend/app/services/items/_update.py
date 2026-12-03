@@ -47,6 +47,8 @@ from ._stock_quant import (
 )
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from ._template import (
+    SHELF_LIFE_FIELDS,
+    refuse_a_shared_shelf_life_change,
     refuse_a_shared_strategy_change,
     refuse_a_shared_weight_change,
     refuse_sku_in_use_async,
@@ -480,14 +482,15 @@ async def _handle_quantity_change(
 
 
 #: Fields that describe the *product*, not this row of stock: the low-stock
-#: threshold, the weight of a single unit (ADR-015) and the order its stock
-#: leaves in. They travel on the item payload but are written to its template.
+#: threshold, the weight of a single unit (ADR-015), the order its stock
+#: leaves in and how long it keeps. They travel on the item payload but are written to its template.
 _AUDITED_TEMPLATE_FIELDS = (
     'min_quantity',
     'weight_value',
     'weight_uom_id',
     'removal_strategy',
     'sku',
+    *SHELF_LIFE_FIELDS,
 )
 
 
@@ -564,6 +567,9 @@ async def _sync_template_fields(
                     values.get('weight_value', shared.weight_value),
                     values.get('weight_uom_id'),
                 )
+            refuse_a_shared_shelf_life_change(
+                shared, {k: v for k, v in values.items() if k in SHELF_LIFE_FIELDS}
+            )
     changed: dict[str, tuple[Any, Any]] = {}
     if template:
         if (
@@ -897,6 +903,12 @@ async def add_to_quantity(
     read five before anybody locked, and a figure of six from each left six.
     The record is locked and read again first, and the rest is the quantity
     change every door goes through.
+
+    An HTTP door on purpose (``PATCH /items/{id}/add``): ``core_api.items``
+    has no counterpart. A module that changes a record by a step does it in
+    one transaction of its own: ``core_api.stock.lock_async`` for the
+    record's group, ``core_api.items.get_for_update_async`` to read the
+    number under the lock, ``update_quantity_async`` to write the figure.
     """
     await lock_record_stock_async(db, item)
     return await update_quantity(

@@ -14,7 +14,7 @@ import {
   useRecordMadeProduction,
 } from "@/modules/maker/hooks/useProduction";
 import { parseShortageError } from "@/modules/maker/lib/shortageError";
-import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
+import { keepsUntil } from "@/module-sdk";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
 import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
@@ -356,8 +356,7 @@ export function useProductionForm(
   );
   const batches = withUsedAmounts(plannedBatches, used.amounts);
   const bestBefore =
-    typedBestBefore ??
-    defaultBestBefore(todayIso(), preview.data?.shelf_life_days);
+    typedBestBefore ?? keepsUntil(preview.data?.shelf_life_days, todayIso());
 
   const { unit, batchHint } = outputWords(t, {
     mode,

@@ -533,7 +533,7 @@ class TestAPrivatePersonNeedsNoTaxId:
         message = refused.json()['detail']['message']
         assert 'Hurtownia Nowak' in message
         assert 'Osoba prywatna (konsument)' in message
-        assert 'Ustawienia' in message
+        assert 'Magazyn → Konfiguracja' in message
 
 
 @pytest.mark.integration

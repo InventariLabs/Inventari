@@ -56,12 +56,35 @@ class TestRunScheduledReminderCheck:
         db = _stub_db([], expired_rowcount=2)
         await run_scheduled_reminder_check_async(db)
         db.execute.assert_awaited_once()
-        db.commit.assert_awaited_once()
+        assert db.commit.await_count == 2
 
     async def test_zero_expired_responses_still_commits(self) -> None:
         db = _stub_db([], expired_rowcount=0)
         await run_scheduled_reminder_check_async(db)
-        db.commit.assert_awaited_once()
+        assert db.commit.await_count == 2
+
+    async def test_the_expiry_is_committed_before_a_campaign_is_locked(
+        self,
+    ) -> None:
+        """A reminder run takes its campaign's row, then writes its responses.
+
+        The rows the expiry wrote are released first, so the two never wait for
+        each other.
+        """
+        campaign = _campaign(deadline=datetime.now(UTC) + timedelta(days=1))
+        db = _stub_db([campaign], expired_rowcount=1)
+        committed_before: list[int] = []
+
+        async def remind(*args: object, **kwargs: object) -> dict[str, int]:
+            committed_before.append(db.commit.await_count)
+            return {'reminders_sent': 0}
+
+        with patch(
+            'app.modules.equipment._attestation_scheduler.send_reminders', remind
+        ):
+            await run_scheduled_reminder_check_async(db)
+
+        assert committed_before == [1]
 
     async def test_campaign_deadline_too_far_is_skipped(self) -> None:
         campaign = _campaign(deadline=datetime.now(UTC) + timedelta(days=10))
@@ -118,7 +141,7 @@ class TestRunScheduledReminderCheck:
             'https://ui.example',
             lang='pl',
         )
-        db.commit.assert_awaited_once()
+        assert db.commit.await_count == 2
 
     async def test_creator_none_defaults_lang_to_english(self) -> None:
         campaign = _campaign(deadline=datetime.now(UTC) + timedelta(days=1))
@@ -192,7 +215,7 @@ class TestRunScheduledReminderCheck:
         ):
             await run_scheduled_reminder_check_async(db)
 
-        db.commit.assert_awaited_once()
+        assert db.commit.await_count == 2
 
 
 @pytest.mark.unit

@@ -230,6 +230,18 @@ says what the release does rather than what changed since them.
   for a given partner may take from, `GET /partners/{id}/stock` and
   `POST /warehouse/partner-settlements` are new, and the partner's sheet has the
   slot `partner_goods_extra`.
+- A product says how long it keeps: its **Edit product** form has a
+  **Shelf life** section with optional days sealed, after opening and frozen,
+  and the dates fill themselves in from them. Adding a product dates it from
+  today, a delivery line received without a date takes the day it arrives,
+  **Use partially** opens with the use-by filled in (a pack opened while
+  cooking gets it too), and setting a freeze date, or moving a record into a
+  freezer, proposes a new expiry date. Every such date can be changed, and a
+  product without a number gets none. A move from Grocy brings the three
+  numbers onto each product; only Grocy's days after thawing stay behind.
+  For a module: `core_api.product_templates` answers the three numbers, and
+  `keeps_until` in the module SDK (and `keepsUntil` in the frontend's) turns
+  a day and a number of days into the date.
 
 - A partner has a page of its own, `/partners/<id>`, opened from the quick
   look in the partners list. Its header names the partner with **Edit** and the
@@ -266,6 +278,23 @@ says what the release does rather than what changed since them.
   left out.
 - The "used often" shopping suggestion counts uses per product, across all its
   records, and no longer counts what was thrown away.
+- An opened pack is taken before a sealed one wherever stock is drawn —
+  production runs, deliveries, reservations and recipe picking — and only
+  then the product's FIFO or FEFO order. Cooking suggested an earlier
+  sealed pack over the open one; it now suggests the open pack and still
+  lists both when the sealed one expires first.
+- A production run's best-before comes from the product's **Keeps for**
+  days on its card. The shelf life the maker module kept on its own is moved
+  onto each card when the module upgrades (on a shared catalogue product only
+  where every organization had named the same number), and the module's own
+  field on the product sheet is gone.
+- **Breaking** for API clients: `GET` and `PUT
+  /maker/production/shelf-lives/{template_id}` are removed. Read and write
+  `shelf_life_days` on the product instead — on the item payload of
+  `POST /items` and `PUT /items/{id}`, or on `POST /items/product-templates`.
+  The Grocy import's report names `days_after_thawing` where it named
+  `default_best_before_days`.
+
 - **Breaking** for a module's frontend: the interface runs on i18next 27 and
   react-i18next 18. A call to the resource store names the language and the
   namespace apart (`addResourceBundle("en", "my_module", …)`; the dotted
@@ -386,6 +415,56 @@ says what the release does rather than what changed since them.
   `GET /warehouse/register/summary` is the location's id and its `label` the
   name, so pass that `key`, not a name, as `group_key` to
   `GET /warehouse/register/rows`.
+- A row refused by the product, partner, equipment or Grocy import carries the
+  refusal's `code` beside its sentence wherever the message catalogue has one,
+  as the document and purchase order imports do, so a client tells one reason
+  from another without reading the text.
+- The refusals for a partner without a tax ID and for a damaged receipt with no
+  quarantine location, and the offer to renumber locations after a change of
+  workspace mode, name the screens and controls as the app shows them, in all
+  six languages.
+- A product or partner import row that a module refuses is reported with the
+  module's own sentence and `code`, as the form answers it, instead of "The row
+  could not be imported".
+- The note under the print templates, the explanation on an approval workflow
+  for documents and the description of the permission for administrative
+  document operations send the reader to Warehouse → Configuration, as the menu
+  calls it, in all six languages.
+- The Production module's description in onboarding and on the Modules page says
+  what the module does: bills of materials, weekly planning, runs over several
+  days, batch labels, the recall trace and costs.
+- The instructions `module new-community` writes for AI coding agents list
+  `Sheet` and `DateInput` among the components a package may use, which the
+  module SDK exports.
+- A cancel or a second press arriving at the same moment is respected outside
+  documents too. Launching, completing, cancelling, deleting and reminding an
+  attestation campaign, a holder confirming or reporting through their link,
+  sending a failed print job again, confirming a purchase order or releasing it
+  from an approval, and completing a pick or receive session each wait for a
+  change in flight and act on what it left, instead of writing over it; so do
+  the other steps of a session, which refuse one completed in the meantime. An
+  export or import that finishes just as its progress is read is shown as
+  finished, not as interrupted.
+- A count a schedule generates for a place with places below it lists their
+  records too, each with where it stands, as a count opened by hand does.
+- A price or calorie value of 0 typed for an ingredient in the recipe editor
+  is saved as 0 instead of an empty field, and a stored calorie value reads
+  with your language's decimal mark ("304,5 kcal/100g" in Polish).
+- A unit conversion with a text too long for it, or a blank one, and a
+  nutrition entry with a language code over five characters are refused with a
+  message saying what is wrong, instead of an internal error. Editing a
+  conversion holds the same rules as adding one, so an amount of zero or less
+  is refused there too. The nutrition dictionary refuses a negative value,
+  typed or imported.
+- The unit conversion table of the Recipes module answers in your language.
+  A Polish reader sees the Polish system conversions instead of the English
+  ones, and a language without its own set still gets the English one. Your
+  organization's own conversions are listed in every language and stand for
+  the system row of the same ingredient and unit; one added while the screen
+  showed another language appears too. The AI recipe import reads the same
+  table. Editing a conversion through the API stores its key, units and
+  category the way creating one does, so `CUP` can no longer sit beside
+  `cup` as a second row.
 - Two hands on one document at once no longer leave it in a state neither of
   them chose. Editing or deleting a draft, pasting or importing lines into
   it, and naming the shelf of a receipt line wait for a confirmation or a

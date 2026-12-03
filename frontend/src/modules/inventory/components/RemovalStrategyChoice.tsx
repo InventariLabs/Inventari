@@ -42,6 +42,9 @@ export function RemovalStrategyChoice({
       <p className="text-xs text-on-muted ml-1">
         {t("removalStrategy.fefoHelp")}
       </p>
+      <p className="text-xs text-on-muted ml-1">
+        {t("removalStrategy.openFirstHelp")}
+      </p>
     </div>
   );
 }

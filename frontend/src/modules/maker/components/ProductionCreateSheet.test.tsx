@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
-import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
+import { keepsUntil } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
@@ -722,7 +722,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
 
       const payload = mocks.madeMutate.mock.calls[0][0];
-      expect(payload.best_before).toBe(defaultBestBefore(todayIso(), 10));
+      expect(payload.best_before).toBe(keepsUntil(10, todayIso()));
       expect(payload.output_lot_name).toBeNull();
     } finally {
       activeProfile.seed_profile = "clean_core";

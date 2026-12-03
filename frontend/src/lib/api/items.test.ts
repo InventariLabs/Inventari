@@ -308,6 +308,16 @@ describe("changing stock of an item", () => {
     });
   });
 
+  it("moves an item with the new date the move gives it", async () => {
+    const seen = stub("patch", "/items/:id/move", { id: "i1" });
+
+    await itemsApi.move("i1", "loc-2", undefined, "2020-01-31");
+
+    expect(seen[0]).toMatchObject({
+      body: { to_location_id: "loc-2", expiry_date: "2020-01-31" },
+    });
+  });
+
   it("sends the same patch to every selected item in a bulk update and returns the count", async () => {
     const seen = stub("patch", "/items/bulk", { updated: 2 });
 

@@ -236,7 +236,7 @@
         "unit_conversions": "Einheitenumrechnungen wie eine Packung zu sechs",
         "units_as_pieces": "In Stück gezählte Einheiten",
         "prices_below_a_cent": "Preise unter einem Cent pro Einheit, etwa pro Gramm (ein Preis wird auf den Cent genau gespeichert)",
-        "default_best_before_days": "Standard-Haltbarkeiten",
+        "days_after_thawing": "Tage nach dem Auftauen",
         "pictures": "Produktbilder (Grocy speichert sie außerhalb dieser Datei)",
         "parent_products": "Produkte unter einem übergeordneten Produkt (jedes kommt einzeln herüber)",
         "own_field_values": "Werte eigener Felder",
@@ -612,9 +612,22 @@
     "label": "Was zuerst ausgegeben wird",
     "fifoHelp": "FIFO: Was zuerst eingegangen ist, geht zuerst hinaus.",
     "fefoHelp": "FEFO: Was zuerst abläuft, geht zuerst hinaus, egal wann es eingegangen ist.",
-    "sharedProduct": "Dieses Produkt stammt aus dem gemeinsamen Katalog, daher gehört die Ausgabereihenfolge seines Bestands dem Katalog und lässt sich hier nicht ändern."
+    "sharedProduct": "Dieses Produkt stammt aus dem gemeinsamen Katalog, daher gehört die Ausgabereihenfolge seines Bestands dem Katalog und lässt sich hier nicht ändern.",
+    "openFirstHelp": "In beiden Fällen geht eine geöffnete Packung vor einer verschlossenen raus."
   },
   "addStorage": "Neuen Lagerort hinzufügen",
   "restoreItemNamed": "{{name}} wiederherstellen",
-  "purgeItemNamed": "{{name}} endgültig löschen"
+  "purgeItemNamed": "{{name}} endgültig löschen",
+  "shelfLife": {
+    "title": "Haltbarkeit",
+    "hint": "Wie lange das Produkt hält. Jede Zahl schlägt ein Datum vor — beim Hinzufügen oder Wareneingang, beim Öffnen und beim Einfrieren — und das Datum bleibt änderbar.",
+    "sealed": "Hält",
+    "opened": "Nach dem Öffnen",
+    "frozen": "Eingefroren",
+    "days": "Tage",
+    "sharedProduct": "Dieses Produkt stammt aus dem gemeinsamen Katalog, daher gehört seine Haltbarkeit dem Katalog und lässt sich hier nicht ändern.",
+    "frozenExpiryLabel": "Neues Ablaufdatum",
+    "frozenExpiryHint_one": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tag. Leer lässt das bisherige Datum.",
+    "frozenExpiryHint_other": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tage. Leer lässt das bisherige Datum."
+  }
 }

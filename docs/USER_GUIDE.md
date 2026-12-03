@@ -305,8 +305,8 @@ optional.
 | **Shelf Location** | Free text, such as "Shelf A, rack 2" |
 | **Quantity** and **Unit** | How much, in pieces, kilograms, litres, packs… |
 | **Weight / volume per piece** | For products counted in pieces; the total is worked out for you |
-| **Expiry date** | With shortcuts for 6 months, 1 year and 3 years |
-| **Freeze date** | For your information; no rule or alert uses it |
+| **Expiry date** | With shortcuts for 6 months, 1 year and 3 years. For a product whose card says how long it keeps, filled in for you (*How long a product keeps*, 3.5) |
+| **Freeze date** | The day it went into the freezer. Set it, and a product whose card says how long it keeps frozen has its expiry date filled in from that day |
 | **Purchase price per unit** | The price of one unit, not of the whole quantity |
 | **Serial Number**, **Description / Notes** | |
 | **SKU** | The product's own stock-keeping number, letters, digits, dashes, underscores and slashes, up to 50 characters, kept in upper case. Leave it empty and the organization's numbering gives one, where it is switched on. It belongs to the product: changing it on **Edit** changes it for every record of it, and the change is in the audit log |
@@ -369,7 +369,9 @@ would have your browser tell that server what you scanned — so add your own in
   it shows what the file holds, what it would create and what stays in Grocy
   — recipes, chores, pictures, extra barcodes, whatever is switched off in
   Grocy and the like. Every batch of stock becomes a record with its
-  best-before date, price, purchase date, shelf, store and opened mark;
+  best-before date, price, purchase date, shelf, store and opened mark, and
+  each product keeps Grocy's default days sealed, after opening and frozen
+  (only the days after thawing stay behind);
   prices are read in the organization's currency. With **Shopping lists** on,
   Grocy's shopping lists come across too; if they cannot be brought, the
   summary says so and counts their entries among what stays. Running the same
@@ -503,6 +505,32 @@ restores a quantity.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
+
+**How long a product keeps.** A product's **Edit product** form has a
+**Shelf life** section with three numbers of days, each optional: **Keeps for**
+(sealed), **After opening** and **Frozen**. Each one fills in a date where you
+date the goods, and every such date stays yours to change:
+
+- **Adding.** The product form fills in the expiry date as soon as it
+  recognises the product — today plus *Keeps for* — unless you have already
+  typed a date or a photo read one off the pack.
+- **Receiving.** A delivery line that names no date takes the day the goods
+  arrive plus *Keeps for*; the document shows that date on the line. A line
+  naming a batch you already have keeps the batch's date.
+- **Opening.** **Use partially** opens with the use-by date filled in from
+  *After opening*; clear it and the pack has none. A pack opened while you
+  cook gets the same date.
+- **Freezing.** Setting a freeze date fills in the expiry date from that day
+  plus *Frozen*, and **Move** into a location whose type is a freezer offers
+  a new expiry date the same way; empty the field and the record keeps its
+  date.
+
+A product without a number gets no date from it. Production uses *Keeps for*
+too (chapter 12.3), and a move from Grocy brings all three numbers.
+
+Wherever stock is taken — cooking, a production run, a delivery — an opened
+pack goes before a sealed one, then the order the product's stock leaves in
+(chapter 6, *Batches*).
 
 ### 3.6 Units
 
@@ -656,8 +684,8 @@ same trace as a spreadsheet to hand to an inspector.
 
 Which batch leaves first is set on the product, under **Which stock leaves
 first** in its **Edit product** form: **FIFO** sends out what came in first,
-**FEFO** what expires first, whenever it came in. A product with neither set
-goes FIFO; its page shows the order under **Issue order**. A category's
+**FEFO** what expires first, whenever it came in. Either way an opened pack
+leaves before a sealed one. A product with neither set goes FIFO; its page shows the order under **Issue order**. A category's
 **Issue order for new products** (**Inventory → Categories**, in the category's
 form) is the order a product created in that category starts with; changing
 it later leaves existing products as they are.
@@ -815,8 +843,9 @@ nutrition and cost without changing the recipe.
   "Similar" shelf match buys the whole requirement: a name guess is not a
   deduction.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap
-  one. **Each pick takes the stock off the shelf at once**, suggesting the
-  batch that expires first. **Undo** puts one pick back, **Cancel picking**
+  one. **Each pick takes the stock off the shelf at once**, suggesting an
+  opened pack first, then the batch that expires first; when a sealed pack
+  expires before the open one, both are listed and you choose. **Undo** puts one pick back, **Cancel picking**
   puts them all back, and **Finish picking** finishes.
 - **Cook step by step** shows the instructions one step at a time, with timers,
   and at the end asks *Take the ingredients off your stock?*.
@@ -1934,8 +1963,9 @@ Every run puts what it made into a batch. Name it in **Batch of the output (opti
 when you start the run, or leave the field empty and the run names one itself
 from its day and a counter — `20261115-1`, then `20261115-2` for the second run
 of that product that day. The batch carries the day the run was made and a
-**Best before** date: the product's **Shelf life** — set in days on the
-product's card, for a product that has a BOM — added to that day. Closing a
+**Best before** date: the product's **Keeps for** days — set under
+**Shelf life** in the product's **Edit product** form (chapter 3.5) — added to
+that day. Closing a
 run, or saving one as already made, proposes that date; change it if this batch
 keeps for less or longer. The stock the run puts away carries the same date, so
 the expiry lists, To do and the earliest-date-first order treat it like goods

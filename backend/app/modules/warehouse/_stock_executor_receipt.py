@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -16,7 +17,7 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, keeps_until
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
@@ -54,6 +55,35 @@ async def _template_for_new_row(
     if not template:
         raise ServiceRejectionError('stock_product_not_found', product=template_id)
     return template
+
+
+async def _proposed_expiry_async(
+    db: AsyncSession, doc: Document, template_id: UUID, lot_named: str | None
+) -> date | None:
+    """The date goods that arrive today keep to, by their card's sealed days.
+
+    For a line that names no date. A batch already on record keeps the date
+    it was opened with, so a line naming one proposes nothing; a card with
+    no sealed days proposes nothing either. The date lands on the line, so
+    the document says what the goods were received with, and the record
+    can be given another one afterwards like any date.
+    """
+    card = await core_api.product_templates.get_async(
+        db, doc.organization_id, template_id
+    )
+    if card is None or not card.shelf_life_days:
+        return None
+    if lot_named and any(
+        lot.name == lot_named
+        for lot in await core_api.stock.list_lots_async(
+            db, doc.organization_id, template_id
+        )
+    ):
+        return None
+    return keeps_until(
+        card.shelf_life_days,
+        await core_api.organizations.today_async(db, doc.organization_id),
+    )
 
 
 async def _stock_row_at(
@@ -582,6 +612,10 @@ async def _receive_item(
         )
 
     lot_named = line.serial_number or line.batch_number
+    if line.expiry_date is None:
+        line.expiry_date = await _proposed_expiry_async(
+            db, doc, stock_template_id, lot_named
+        )
 
     # The document speaks the supplier's unit; the shelf speaks the
     # product's. Converted once, here, so the record, the movement and the

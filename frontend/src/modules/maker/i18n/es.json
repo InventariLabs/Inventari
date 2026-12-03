@@ -755,15 +755,6 @@
     "confirmDeleteTitle": "¿Quitar este archivo?",
     "confirmDeleteMessage": "{{name}} se quita de la producción y se elimina."
   },
-  "shelfLife": {
-    "label": "Vida útil",
-    "hint": "Cuánto se conserva el producto una vez fabricado. Una producción fecha su lote con su día más este plazo.",
-    "hintHome": "Cuántos días se conserva una vez hecho. Los tarros toman de ahí su fecha de consumo preferente.",
-    "days": "días",
-    "saved": "Vida útil guardada",
-    "saveFailed": "No se pudo guardar la vida útil.",
-    "invalid": "Escriba un número entero de días, 1 o más."
-  },
   "labelling": {
     "contains": "Contiene",
     "mayContain": "Puede contener",

@@ -19,6 +19,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import ProductFormContent from "./items/ProductFormContent";
+import { ShelfLifeSection } from "./items/ShelfLifeSection";
 import { StockThresholdSection } from "./items/StockThresholdSection";
 import { ValuationSection } from "./items/ValuationSection";
 import { DeleteReasonDialog } from "./DeleteReasonDialog";
@@ -469,6 +470,12 @@ export default function ItemEditModal({
               />
 
               <StockThresholdSection
+                formData={formData}
+                onInputChange={handleInputChange}
+                sharedProduct={item.template?.organization_id === null}
+              />
+
+              <ShelfLifeSection
                 formData={formData}
                 onInputChange={handleInputChange}
                 sharedProduct={item.template?.organization_id === null}

@@ -52,7 +52,7 @@
     "diffCascadeHint": "Desactivados porque requieren un módulo eliminado",
     "diffConfigHint": "Los valores predeterminados del modo de espacio de trabajo sobrescribirán la configuración actual",
     "confirmConfigHint": "Los valores predeterminados del modo de espacio de trabajo sobrescribirán la configuración actual, y volver atrás no la restablecerá",
-    "renumberOffer": "Sus ubicaciones conservan códigos y etiquetas. Para códigos de estante (A-02-01), elija Renumerar según la plantilla en Almacén → Configuración → Códigos, etiquetas y orden de recorrido de ubicaciones; las etiquetas antiguas se siguen escaneando."
+    "renumberOffer": "Sus ubicaciones conservan códigos y etiquetas. Para códigos de estante (A-02-01), elija Renumerar según la plantilla en Almacén → Códigos y etiquetas; las etiquetas antiguas se siguen escaneando."
   },
   "activeProfile": {
     "change": "Cambiar"

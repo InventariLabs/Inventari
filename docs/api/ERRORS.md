@@ -137,8 +137,8 @@ stock or purchase order lines — answers 200 when the batch ran (201 for the bu
 add; a long product import answers 202 with a job that carries the result), and
 lists the rows it refused under `errors`. Each entry says which row
 (`item_id`, `row` or `index`, as the endpoint numbers them) and the sentence in
-`error`. The asset operations and the imports of assets, document lines, opening
-stock and purchase order lines add the refusal's `code` from the table below:
+`error`. The asset operations and the sheet imports add the refusal's `code`
+from the table below:
 
 ```json
 {
@@ -149,8 +149,9 @@ stock and purchase order lines add the refusal's `code` from the table below:
 }
 ```
 
-`code` can be absent or `null` — the product and partner imports send none —
-and a client that finds it branches on it, as on the envelope's.
+`code` can be absent or `null` — a quota refusal and a value the row's own
+validation turned away may carry none — and a client that finds it branches on
+it, as on the envelope's.
 
 An import lists only the first refused rows in `errors`: 20 for assets and
 purchase order lines, 10 for products, partners, document lines and opening
@@ -343,7 +344,7 @@ apart.
 | `DOCUMENT_PARTIAL_NEEDS_DISCREPANCY_CODE` | A partial execution needs a discrepancy code. |
 | `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue takes a customer or a supplier as its partner |
 | `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt takes a supplier, a manufacturer or a customer as its partner |
-| `DOCUMENT_PARTNER_TAX_ID_REQUIRED` | Partner "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" in Document settings. |
+| `DOCUMENT_PARTNER_TAX_ID_REQUIRED` | Partner "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
 | `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is {status}. |
 | `DOCUMENT_POST_ALREADY_POSTED` | This document has already been posted — nothing was posted a second time. |
 | `DOCUMENT_POST_CANCELLED` | This document was cancelled, so it cannot be posted. |
@@ -544,6 +545,9 @@ apart.
 | `PARTNER_CODE_EXISTS` | Partner with code "{code}" already exists. |
 | `PARTNER_DELETE_OPEN_PURCHASE_ORDERS` | Cannot delete partner: {count} open purchase order(s) reference this partner |
 | `PARTNER_HAS_NO_EMAIL` | The partner has no email address. |
+| `PARTNER_IMPORT_COMPANY_MISSING` | A contact person of "{company}": there is no partner of that name here, and this file adds none |
+| `PARTNER_IMPORT_DUPLICATE` | Duplicate partner: "{twin}" already has this name or tax id |
+| `PARTNER_IMPORT_NAME_MISSING` | Missing partner name |
 | `PARTNER_NAME_EXISTS` | Partner with name "{name}" and type "{partner_type}" already exists. |
 | `PARTNER_NOT_FOUND` | Partner not found |
 | `PARTNER_SETTLEMENT_MORE_LEFT_THAN_THERE` | {left} of {product} left is more than the {there} the records say are there |
@@ -649,7 +653,7 @@ apart.
 | `PUTAWAY_UNKNOWN_STORAGE_TYPE` | Unknown storage type '{value}' — choose one of the organization's storage types |
 | `RATING_MUST_BE_1_TO_5` | Rating must be between 1 and 5 |
 | `REASON_BLANK` | The reason must not be blank |
-| `RECEIPT_NEEDS_QUARANTINE_LOCATION` | The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one in the document settings. |
+| `RECEIPT_NEEDS_QUARANTINE_LOCATION` | The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one under Warehouse → Configuration. |
 | `RECEIPT_NEEDS_TARGET_LOCATION` | The receipt document has no target location. |
 | `RECEIVING_MODE_NEEDS_A_WAREHOUSE` | Only a top-level location chooses how it receives. |
 | `RECIPE_COLLECTION_NOT_FOUND` | Collection not found |
@@ -727,6 +731,7 @@ apart.
 | `SETTINGS_VALUE_NOT_OBJECT` | The setting '{path}' must be an object |
 | `SETTINGS_VALUE_NOT_STRING` | The setting '{path}' must be text |
 | `SHEET_UNREADABLE` | This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again. |
+| `SHELF_LIFE_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so how long it keeps is the catalogue's and cannot be changed for one organization. |
 | `SHOPPING_EXCLUSION_NAME_HAS_NO_KEY` | An exclusion needs a name; spaces or invisible characters alone cannot be saved. |
 | `SHOPPING_LIST_ITEM_CATEGORY_UNKNOWN` | Unknown category (category_id: {category_id}) — the category does not exist |
 | `SHOPPING_LIST_ITEM_ITEM_UNKNOWN` | Unknown product (item_id: {item_id}) — the item does not exist |

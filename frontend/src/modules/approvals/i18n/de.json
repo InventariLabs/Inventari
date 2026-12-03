@@ -147,7 +147,7 @@
     "allUsersSelected": "Alle Benutzer bereits ausgewählt",
     "roleApproverHint": "Eine Stufe entscheidet eine der darauf genannten Personen — sie braucht nur Zugriff auf Genehmigungen.",
     "roleOpenHint": "Eine Stufe, die jedem überlassen bleibt, der genehmigen darf, entscheidet, wer die Genehmigungsberechtigung hat.",
-    "gatesDocuments": "Ein aktiver Workflow für Dokumente bestimmt, wer genehmigt. Er verlangt nur dann für jedes Dokument eine Genehmigung, wenn die Dokumenteinstellungen nichts benennen — mit einer Schwelle oder Typliste warten nur diese Dokumente. Deaktivieren Sie diesen Workflow, um keine Genehmigung mehr zu verlangen.",
+    "gatesDocuments": "Ein aktiver Workflow für Dokumente bestimmt, wer genehmigt. Er verlangt nur dann für jedes Dokument eine Genehmigung, wenn unter Lager → Konfiguration nichts benannt ist — mit einer Schwelle oder Typliste dort warten nur diese Dokumente. Deaktivieren Sie diesen Workflow, um keine Genehmigung mehr zu verlangen.",
     "noApproverInOrganization": "Niemand in dieser Organisation hat das Genehmigungsrecht, deshalb könnte eine für „alle mit dem Recht“ offene Stufe nie entschieden werden. Benennen Sie eine genehmigende Person oder vergeben Sie das Recht.",
     "undecidableTitle": "Diese Stufe könnte niemand entscheiden",
     "undecidableHint": "Eine Anfrage, die diese Stufe erreicht, bleibt dort dauerhaft liegen. Speichern Sie sie nur, wenn Sie gleich das Recht vergeben oder eine genehmigende Person benennen.",

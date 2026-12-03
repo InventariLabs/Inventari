@@ -299,7 +299,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'stock_layer_unit_cost_above_ceiling': 'The cost of {product} comes to {cost} per stock unit, and a cost layer keeps at most {ceiling}.',
         'stock_layer_value_above_ceiling': 'The value of {product} comes to {value}, and a cost layer keeps at most {ceiling}.',
         'receipt_needs_target_location': 'The receipt document has no target location.',
-        'receipt_needs_quarantine_location': 'The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one in the document settings.',
+        'receipt_needs_quarantine_location': 'The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one under Warehouse → Configuration.',
         'transfer_needs_target_location': 'The transfer document has no target location.',
         'receiving_mode_needs_a_warehouse': 'Only a top-level location chooses how it receives.',
         'putaway_needs_another_location': 'The goods already stand there: choose the location they go to.',
@@ -598,9 +598,6 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'equipment_bulk_scope_too_large': '{matched} assets match the filters; one action can cover at most {limit}. Narrow the filters.',
         'equipment_assignment_already_active': 'Asset already has an active assignment',
         'equipment_assignment_already_checked_in': 'Assignment already checked in',
-        'api_key_cannot_manage': 'API keys cannot manage other API keys',
-        'api_key_cannot_create': 'API keys cannot create other API keys',
-        'api_key_cannot_revoke': 'API keys cannot revoke other API keys',
         'api_key_scope_refused': 'This API key is limited to {scope} and cannot be used here',
         'api_key_scope_unknown': 'There is no API key scope called "{scope}"',
         'api_key_permission_not_grantable': 'An API key cannot be given {permission}: you do not hold it, or no key carries it',
@@ -731,7 +728,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_lines_need_stock_row_one': 'A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — line {lines} names only a product',
         'document_receipt_lines_need_product': 'Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product',
         'document_receipt_lines_need_product_one': 'Line {lines} names no product from your list, and a receipt puts only products into stock — pick it from the list or add it as a new product',
-        'document_partner_tax_id_required': 'Partner "{name}" has no tax ID, and this organization\'s documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" in Document settings.',
+        'document_partner_tax_id_required': 'Partner "{name}" has no tax ID, and this organization\'s documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration.',
         'document_complete_invalid_status': 'Cannot complete a document in {status} status',
         'document_complete_unanswered_lines': 'Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered lines: {lines}. Send their quantities, or set complete_as_planned=true to book them as planned',
         'document_complete_skipped_lines': 'Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them',
@@ -942,6 +939,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
+            'organization.'
+        ),
+        'shelf_life_of_shared_product': (
+            'This product comes from the shared catalogue, so how long it '
+            "keeps is the catalogue's and cannot be changed for one "
             'organization.'
         ),
         'piece_unit_missing_from_catalogue': (
@@ -1494,7 +1496,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'stock_layer_unit_cost_above_ceiling': 'Koszt produktu {product} wynosi {cost} za jednostkę zapasową, a warstwa kosztów mieści najwyżej {ceiling}.',
         'stock_layer_value_above_ceiling': 'Wartość produktu {product} wynosi {value}, a warstwa kosztów mieści najwyżej {ceiling}.',
         'receipt_needs_target_location': 'Dokument przyjęcia nie ma miejsca docelowego.',
-        'receipt_needs_quarantine_location': 'Przyjęcie zawiera towar uszkodzony lub wstrzymany jakościowo, a profil dokumentów nie wskazuje miejsca kwarantanny. Wskaż je w ustawieniach dokumentów.',
+        'receipt_needs_quarantine_location': 'Przyjęcie zawiera towar uszkodzony lub wstrzymany jakościowo, a profil dokumentów nie wskazuje miejsca kwarantanny. Wskaż je w Magazyn → Konfiguracja.',
         'transfer_needs_target_location': 'Dokument przesunięcia nie ma miejsca docelowego.',
         'receiving_mode_needs_a_warehouse': 'Sposób przyjmowania wybiera tylko miejsce najwyższego poziomu.',
         'putaway_needs_another_location': 'Towar już tu stoi: wybierz miejsce, na które trafia.',
@@ -1803,9 +1805,6 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'equipment_bulk_scope_too_large': 'Filtrom odpowiada {matched} zasobów; jedna akcja obejmuje najwyżej {limit}. Zawęź filtry.',
         'equipment_assignment_already_active': 'Ten zasób jest już wydany',
         'equipment_assignment_already_checked_in': 'Zasób z tego wydania został już zwrócony',
-        'api_key_cannot_manage': 'Klucze API nie mogą zarządzać innymi kluczami API',
-        'api_key_cannot_create': 'Klucze API nie mogą tworzyć innych kluczy API',
-        'api_key_cannot_revoke': 'Klucze API nie mogą unieważniać innych kluczy API',
         'api_key_scope_refused': 'Ten klucz API jest ograniczony do zakresu {scope} i nie może być tu użyty',
         'api_key_scope_unknown': 'Nie ma zakresu kluczy API o nazwie „{scope}”',
         'api_key_permission_not_grantable': 'Klucz API nie może dostać uprawnienia {permission}: nie masz go albo żaden klucz go nie nosi',
@@ -1943,7 +1942,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_receipt_lines_need_product': 'Pozycje {lines} nie wskazują produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz każdą z listy albo dodaj ją jako nowy produkt',
         'document_receipt_lines_need_product_one': 'Pozycja {lines} nie wskazuje produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz ją z listy albo dodaj jako nowy produkt',
         'document_receipt_lines_need_product_few': 'Pozycje {lines} nie wskazują produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz każdą z listy albo dodaj ją jako nowy produkt',
-        'document_partner_tax_id_required': 'Kontrahent „{name}” nie ma NIP-u, a dokumenty tej organizacji wymagają go do potwierdzenia. Dopisz mu NIP, zaznacz u niego „Osoba prywatna (konsument)” albo wyłącz „Wymagaj NIP partnera” w Ustawieniach dokumentów.',
+        'document_partner_tax_id_required': 'Kontrahent „{name}” nie ma NIP-u, a dokumenty tej organizacji wymagają go do potwierdzenia. Dopisz mu NIP, zaznacz u niego „Osoba prywatna (konsument)” albo wyłącz „Wymagaj NIP partnera” w Magazyn → Konfiguracja.',
         'document_complete_invalid_status': 'Nie można zakończyć dokumentu w stanie {status}',
         'document_complete_unanswered_lines': 'Zakończenie bez odpowiedzi dla każdej pozycji zaksięgowałoby pozycje bez odpowiedzi jako w pełni zrealizowane. Pozycje bez odpowiedzi: {lines}. Prześlij ich ilości albo ustaw complete_as_planned=true, by zaksięgować je zgodnie z planem',
         'document_complete_skipped_lines': 'Zakończenie zaksięgowałoby pominięte pozycje jako w pełni zebrane lub przyjęte, choć nikt nie powiedział, co się z nimi stało. Pominięte pozycje: {lines}. Przed zakończeniem przywróć każdą na listę albo odpowiedz, że jest niepełna, z powodem — complete_as_planned ich nie obejmuje',
@@ -2140,6 +2139,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '
             'organizacji.'
+        ),
+        'shelf_life_of_shared_product': (
+            'Ten produkt pochodzi ze wspólnego katalogu, więc to, ile '
+            'wytrzymuje, należy do katalogu i nie da się tego zmienić dla '
+            'jednej organizacji.'
         ),
         'piece_unit_missing_from_catalogue': (
             'Katalog jednostek tej instalacji nie ma jednostki sztuki, więc '
