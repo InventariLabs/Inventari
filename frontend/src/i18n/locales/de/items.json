@@ -289,6 +289,7 @@
     "addedToShoppingList": "Zur Einkaufsliste hinzugefügt!",
     "addToShoppingListFailed": "Hinzufügen zur Einkaufsliste fehlgeschlagen",
     "updateSuccess": "Erfolgreich aktualisiert",
+    "changedMeanwhile": "Jemand anderes hat dieses Produkt gespeichert, während Sie es bearbeitet haben. Aktualisieren Sie, um den gespeicherten Stand zu laden; Ihre Änderungen bleiben in den bearbeiteten Feldern.",
     "updateFailed": "Produkt konnte nicht aktualisiert werden",
     "deleteSuccess": "Erfolgreich gelöscht",
     "fileAttached": "Datei angehängt",

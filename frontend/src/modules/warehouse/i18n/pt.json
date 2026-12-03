@@ -352,6 +352,7 @@
     "lineNameRequired": "Cada linha manual exige um nome de item",
     "itemIdRequiredForDispatch": "Esta linha precisa indicar de qual estoque vem — escolha-o a partir do local de origem",
     "createFailed": "Falha ao criar o documento",
+    "changedMeanwhile": "Outra pessoa guardou este documento enquanto o editava. Atualize para abrir o que foi guardado; o que introduziu neste formulário não é guardado.",
     "updateFailed": "Falha ao atualizar o documento",
     "confirmFailed": "Falha ao confirmar o documento",
     "completeFailed": "Falha ao concluir o documento",

@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { ifMatch } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 import type { TargetApprovalRequest } from "@/lib/moduleRegistry";
 import type {
@@ -338,13 +339,16 @@ export const documentsApi = {
     return response.data;
   },
 
+  /** `version` names the copy the edit was made on (see `ifMatch`). */
   update: async (
     id: string,
     data: DocumentUpdate,
+    version?: number,
   ): Promise<WarehouseDocument> => {
     const response = await api.put<WarehouseDocument>(
       `/warehouse/documents/${id}`,
       data,
+      ifMatch(version),
     );
     return response.data;
   },

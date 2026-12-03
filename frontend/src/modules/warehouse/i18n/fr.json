@@ -352,6 +352,7 @@
     "lineNameRequired": "Chaque ligne manuelle nécessite un nom d'article",
     "itemIdRequiredForDispatch": "Cette ligne doit nommer le stock d’où elle sort — choisissez-le dans l’emplacement source",
     "createFailed": "Échec de création du document",
+    "changedMeanwhile": "Quelqu’un d’autre a enregistré ce document pendant que vous le modifiiez. Actualisez pour ouvrir sa version ; ce que vous avez saisi dans ce formulaire n’est pas enregistré.",
     "updateFailed": "Échec de mise à jour du document",
     "confirmFailed": "Échec de confirmation du document",
     "completeFailed": "Échec de finalisation du document",

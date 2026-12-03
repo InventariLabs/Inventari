@@ -290,6 +290,7 @@
     "addedToShoppingList": "Ajouté à la liste de courses !",
     "addToShoppingListFailed": "Échec de l'ajout à la liste de courses",
     "updateSuccess": "Mis à jour avec succès",
+    "changedMeanwhile": "Quelqu’un d’autre a enregistré ce produit pendant que vous le modifiiez. Actualisez pour charger sa version ; vos modifications restent dans les champs modifiés.",
     "updateFailed": "Échec de la mise à jour du produit",
     "deleteSuccess": "Supprimé avec succès",
     "fileAttached": "Fichier joint",

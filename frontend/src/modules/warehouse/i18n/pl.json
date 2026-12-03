@@ -398,6 +398,7 @@
     "lineNameRequired": "Każda ręczna pozycja wymaga nazwy",
     "itemIdRequiredForDispatch": "Ta pozycja musi wskazać stan, z którego schodzi — wybierz go z miejsca źródłowego",
     "createFailed": "Nie udało się utworzyć dokumentu",
+    "changedMeanwhile": "Ktoś inny zapisał ten dokument w trakcie Twojej edycji. Odśwież, aby otworzyć jego zapis; to, co wpisano w tym formularzu, nie zostanie zapisane.",
     "updateFailed": "Nie udało się zaktualizować dokumentu",
     "confirmFailed": "Nie udało się potwierdzić dokumentu",
     "completeFailed": "Nie udało się zakończyć dokumentu",

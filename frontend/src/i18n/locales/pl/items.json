@@ -329,6 +329,7 @@
     "addedToShoppingList": "Dodano do listy zakupów!",
     "addToShoppingListFailed": "Nie udało się dodać do listy zakupów",
     "updateSuccess": "Produkt został zaktualizowany",
+    "changedMeanwhile": "Ktoś inny zapisał ten produkt w trakcie Twojej edycji. Odśwież, aby wczytać jego zapis; Twoje zmiany zostaną w edytowanych polach.",
     "updateFailed": "Nie udało się zapisać zmian",
     "deleteSuccess": "Produkt został usunięty",
     "fileAttached": "Plik załączony",
