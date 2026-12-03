@@ -1783,13 +1783,91 @@ class TestStatusDecidedWithoutTheRowLock:
         result = self._check(
             tmp_path,
             'async def cancel(db, org_id, booking_id):\n'
-            "    await acquire_advisory_lock(db, f'booking:{booking_id}')\n"
+            '    await _lock_booking(db, org_id, booking_id)\n'
             '    booking = await _require_booking(db, org_id, booking_id)\n'
             "    if booking.status != 'RESERVED':\n"
             '        return\n'
             "    booking.status = 'CANCELLED'\n",
         )
         assert result == []
+
+    @pytest.mark.parametrize(
+        'call',
+        [
+            '_refuse_if_blocked(db, booking_id)',
+            'unlock_the_shelf(db, booking_id)',
+            "acquire_advisory_lock(db, f'rental_units:{org_id}')",
+            'first_default_lock_key(org_id)',
+        ],
+    )
+    def test_a_call_that_takes_no_row_lock_does_not_exempt(self, tmp_path, call):
+        """Neither "lock" inside another word nor an advisory lock holds a row."""
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, org_id, booking_id):\n'
+            f'    await {call}\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_helper_that_takes_only_an_advisory_lock_does_not_exempt(self, tmp_path):
+        """A function of the same file locks by what its body does, not its name."""
+        result = self._check(
+            tmp_path,
+            'async def _lock_units(db, org_id):\n'
+            "    await acquire_advisory_lock(db, f'rental_units:{org_id}')\n"
+            '\n'
+            'async def cancel(db, org_id, booking_id):\n'
+            '    await _lock_units(db, org_id)\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    @pytest.mark.parametrize(
+        'load',
+        [
+            '    po = await get_order(db, po_id, for_update=True)\n',
+            '    po = await get_order(db, po_id)\n'
+            '    await db.refresh(po, with_for_update=True)\n',
+        ],
+    )
+    def test_a_lock_asked_for_by_argument_counts(self, tmp_path, load):
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, po_id):\n'
+            f'{load}'
+            "    if po.status != 'DRAFT':\n"
+            '        return\n'
+            "    po.status = 'CANCELLED'\n",
+        )
+        assert result == []
+
+    @pytest.mark.parametrize('asked', ['', ', for_update=False'])
+    def test_a_loader_that_locks_on_request_is_unlocked_unless_asked(
+        self, tmp_path, asked
+    ):
+        """A same-file loader with a ``for_update`` switch locks only when it is on."""
+        result = self._check(
+            tmp_path,
+            'async def get_order(db, po_id, *, for_update=False):\n'
+            '    stmt = select(Order).where(Order.id == po_id)\n'
+            '    if for_update:\n'
+            '        stmt = stmt.with_for_update()\n'
+            '    return await db.scalar(stmt)\n'
+            '\n'
+            'async def cancel(db, po_id):\n'
+            f'    po = await get_order(db, po_id{asked})\n'
+            "    if po.status != 'DRAFT':\n"
+            '        return\n'
+            "    po.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
 
     def test_a_status_read_that_writes_nothing_is_not_flagged(self, tmp_path):
         result = self._check(

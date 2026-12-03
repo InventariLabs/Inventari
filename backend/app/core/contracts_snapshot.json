@@ -364,6 +364,10 @@
           "required": true,
           "type": "<class 'str'>"
         },
+        "server_default": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
         "usable": {
           "required": false,
           "type": "<class 'bool'>"
@@ -500,6 +504,7 @@
     "AuditTargetType": {
       "kind": "enum",
       "members": [
+        "AI_CONNECTION",
         "API_KEY",
         "APPROVAL_REQUEST",
         "CATEGORY",
@@ -514,16 +519,22 @@
         "INVENTORY_PERIOD",
         "INVITATION",
         "ITEM",
+        "LABEL",
         "MAKER_PRODUCTION_ORDER",
         "MAKER_RECIPE",
         "MEAL_PLAN",
         "MODULE",
         "ORGANIZATION",
         "ORG_MEMBER",
+        "PARTNER",
         "PRODUCT_PROFILE",
         "PRODUCT_TEMPLATE",
         "PURCHASE_ORDER",
         "RECIPE",
+        "RECIPE_COLLECTION",
+        "RENTAL_BLOCK",
+        "RENTAL_BOOKING",
+        "RENTAL_BUFFER_RULE",
         "ROLE",
         "SHOPPING_LIST",
         "STOCK_LOT",
@@ -898,6 +909,10 @@
           "required": true,
           "type": "float | None"
         },
+        "waste": {
+          "required": false,
+          "type": "<class 'app.core.contracts._analytics_dtos.WasteReportDTO'>"
+        },
         "waste_event_rate": {
           "required": false,
           "type": "float | None"
@@ -1064,6 +1079,10 @@
         "line_meta_data": {
           "required": false,
           "type": "list[dict[str, typing.Any]]"
+        },
+        "lots_only": {
+          "required": false,
+          "type": "<class 'bool'>"
         }
       },
       "kind": "model"
@@ -1720,6 +1739,10 @@
           "required": false,
           "type": "str | None"
         },
+        "template_barcode": {
+          "required": false,
+          "type": "str | None"
+        },
         "template_id": {
           "required": false,
           "type": "uuid.UUID | None"
@@ -2227,6 +2250,151 @@
       },
       "kind": "model"
     },
+    "LotTraceDTO": {
+      "fields": {
+        "lot_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "lots": {
+          "required": true,
+          "type": "list[app.core.contracts._stock_dtos.LotTraceLotDTO]"
+        },
+        "truncated": {
+          "required": false,
+          "type": "<class 'bool'>"
+        }
+      },
+      "kind": "model"
+    },
+    "LotTraceEntryDTO": {
+      "fields": {
+        "direction": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "label": {
+          "required": false,
+          "type": "str | None"
+        },
+        "moved_at": {
+          "required": true,
+          "type": "<class 'datetime.datetime'>"
+        },
+        "partner_address": {
+          "required": false,
+          "type": "str | None"
+        },
+        "partner_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "partner_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "produced": {
+          "required": false,
+          "type": "list[app.core.contracts._stock_dtos.LotTraceProducedLotDTO]"
+        },
+        "quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "reference_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "reference_type": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "LotTraceLotDTO": {
+      "fields": {
+        "expiry_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "lot_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "lot_name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "made_from_lot_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "product_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "received": {
+          "required": false,
+          "type": "list[app.core.contracts._stock_dtos.LotTraceEntryDTO]"
+        },
+        "sent": {
+          "required": false,
+          "type": "list[app.core.contracts._stock_dtos.LotTraceEntryDTO]"
+        },
+        "uom_symbol": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "LotTraceProducedLotDTO": {
+      "fields": {
+        "lot_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "lot_name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "product_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "uom_symbol": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "LotTraceReferenceDTO": {
+      "fields": {
+        "label": {
+          "required": false,
+          "type": "str | None"
+        },
+        "partner_address": {
+          "required": false,
+          "type": "dict[str, typing.Any] | None"
+        },
+        "partner_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "partner_name": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
     "LowStockProductDTO": {
       "fields": {
         "item_id": {
@@ -2351,6 +2519,64 @@
           "type": "<class 'str'>"
         },
         "ref_key": {
+          "required": true,
+          "type": "<class 'str'>"
+        }
+      },
+      "kind": "model"
+    },
+    "OftenUsedProductDTO": {
+      "fields": {
+        "category_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "template_id": {
+          "required": true,
+          "type": "uuid.UUID | None"
+        },
+        "unit": {
+          "required": false,
+          "type": "str | None"
+        },
+        "uom_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "uses": {
+          "required": true,
+          "type": "<class 'int'>"
+        }
+      },
+      "kind": "model"
+    },
+    "OpenOrderLineDTO": {
+      "fields": {
+        "expected_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "number": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "outstanding_quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "product_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "purchase_order_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "status": {
           "required": true,
           "type": "<class 'str'>"
         }
@@ -2565,6 +2791,18 @@
           "type": "<class 'float'>"
         },
         "tracks_expiry": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "unpriced_item_count": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "unvalued_stock_count": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "value_known": {
           "required": false,
           "type": "<class 'bool'>"
         },
@@ -3304,6 +3542,10 @@
     },
     "RecordPostDTO": {
       "fields": {
+        "file_when_emptied": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
         "history": {
           "required": false,
           "type": "dict[str, typing.Any] | None"
@@ -3374,12 +3616,20 @@
           "required": true,
           "type": "<class 'uuid.UUID'>"
         },
+        "make_instead": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
         "max_quantity": {
           "required": true,
           "type": "<class 'float'>"
         },
         "min_quantity": {
           "required": true,
+          "type": "<class 'float'>"
+        },
+        "on_its_way_quantity": {
+          "required": false,
           "type": "<class 'float'>"
         },
         "preferred_partner_id": {
@@ -3783,6 +4033,31 @@
       },
       "kind": "model"
     },
+    "ShelfContentsDTO": {
+      "fields": {
+        "location_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "only_product_template_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "only_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "products": {
+          "required": true,
+          "type": "<class 'int'>"
+        },
+        "quantities": {
+          "required": false,
+          "type": "dict[uuid.UUID, decimal.Decimal]"
+        }
+      },
+      "kind": "model"
+    },
     "ShoppingListDTO": {
       "fields": {
         "created_at": {
@@ -3870,6 +4145,10 @@
         "id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
+        },
+        "is_purchased": {
+          "required": false,
+          "type": "<class 'bool'>"
         },
         "item_id": {
           "required": false,
@@ -3994,21 +4273,45 @@
           "required": true,
           "type": "<class 'datetime.datetime'>"
         },
+        "has_more": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
         "items": {
           "required": false,
           "type": "list[app.core.contracts._stock_dtos.StockAsOfRowDTO]"
+        },
+        "limit": {
+          "required": false,
+          "type": "int | None"
+        },
+        "offset": {
+          "required": false,
+          "type": "<class 'int'>"
         },
         "organization_name": {
           "required": false,
           "type": "str | None"
         },
+        "total": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
         "total_value": {
           "required": false,
           "type": "decimal.Decimal | None"
         },
+        "unpriced": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
         "value_source": {
           "required": false,
           "type": "str | None"
+        },
+        "work_in_progress_value": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         }
       },
       "kind": "model"
@@ -4305,6 +4608,10 @@
           "required": false,
           "type": "str | None"
         },
+        "from_location_path": {
+          "required": false,
+          "type": "str | None"
+        },
         "id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
@@ -4366,6 +4673,10 @@
           "type": "uuid.UUID | None"
         },
         "to_location_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "to_location_path": {
           "required": false,
           "type": "str | None"
         },
@@ -4441,6 +4752,10 @@
     },
     "StockQuantRowDTO": {
       "fields": {
+        "at_partner_name": {
+          "required": false,
+          "type": "str | None"
+        },
         "available_quantity": {
           "required": false,
           "type": "<class 'decimal.Decimal'>"
@@ -4492,6 +4807,83 @@
         "uom_symbol": {
           "required": false,
           "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "StockValueMovementDTO": {
+      "fields": {
+        "closing_value": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "complete_from": {
+          "required": true,
+          "type": "<class 'datetime.datetime'>"
+        },
+        "currency": {
+          "required": false,
+          "type": "str | None"
+        },
+        "date_from": {
+          "required": true,
+          "type": "<class 'datetime.date'>"
+        },
+        "date_to": {
+          "required": true,
+          "type": "<class 'datetime.date'>"
+        },
+        "dispatched": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "disposed": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "excluded_currency_receipts": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "generated_at": {
+          "required": true,
+          "type": "<class 'datetime.datetime'>"
+        },
+        "internal_receipts": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "opening_value": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "organization_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "other_changes": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "other_issues": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "receipts": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "used": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "value_source": {
+          "required": false,
+          "type": "str | None"
+        },
+        "work_in_progress_change": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         }
       },
       "kind": "model"
@@ -4562,6 +4954,14 @@
         "parent_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "partner_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "partner_name": {
+          "required": false,
+          "type": "str | None"
         },
         "sequence": {
           "required": false,
@@ -5034,6 +5434,89 @@
       },
       "kind": "model"
     },
+    "WasteReportDTO": {
+      "fields": {
+        "product_count": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "products": {
+          "required": false,
+          "type": "list[app.core.contracts._analytics_dtos.WastedProductDTO]"
+        },
+        "unmeasured_count": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "unpriced_count": {
+          "required": false,
+          "type": "<class 'int'>"
+        },
+        "value": {
+          "required": false,
+          "type": "float | None"
+        },
+        "volume_l": {
+          "required": false,
+          "type": "float | None"
+        },
+        "weight_kg": {
+          "required": false,
+          "type": "float | None"
+        }
+      },
+      "kind": "model"
+    },
+    "WastedProductDTO": {
+      "fields": {
+        "category": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "category_code": {
+          "required": false,
+          "type": "str | None"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "partly_unpriced": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "quantities": {
+          "required": true,
+          "type": "list[app.core.contracts._analytics_dtos.WastedQuantityDTO]"
+        },
+        "value": {
+          "required": false,
+          "type": "float | None"
+        },
+        "volume_l": {
+          "required": false,
+          "type": "float | None"
+        },
+        "weight_kg": {
+          "required": false,
+          "type": "float | None"
+        }
+      },
+      "kind": "model"
+    },
+    "WastedQuantityDTO": {
+      "fields": {
+        "quantity": {
+          "required": true,
+          "type": "<class 'float'>"
+        },
+        "unit": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
     "WorkItemDTO": {
       "fields": {
         "action_href": {
@@ -5047,6 +5530,10 @@
         "count": {
           "required": false,
           "type": "decimal.Decimal | None"
+        },
+        "done_at": {
+          "required": false,
+          "type": "datetime.datetime | None"
         },
         "due_date": {
           "required": false,

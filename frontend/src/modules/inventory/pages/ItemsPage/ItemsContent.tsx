@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import ItemTable from "@/modules/inventory/components/items/ItemTable";
 import ItemMobileCard from "@/modules/inventory/components/items/ItemMobileCard";
+import type { SwipeExit } from "@/modules/inventory/components/items/useSwipeExit";
 import ItemActionsSheet from "@/modules/inventory/components/items/ItemActionsSheet";
 import { groupItemsByCategory } from "@/modules/inventory/components/items/groupItemsByCategory";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
@@ -61,9 +62,8 @@ interface ItemsContentProps {
   onEdit: (id: string) => void;
   /** Asks for confirmation first — the row menu and the actions sheet. */
   onDelete: (id: string) => void;
-  /** Deletes without a second question: the swipe's Undo window is the
- confirmation. */
-  onSwipeDelete: (id: string) => void;
+  /** A card's left swipe: books the record as used up or thrown away. */
+  onSwipeExit: SwipeExit;
   onToggleSelect: (id: string) => void;
   onSelectAll: (ids: string[]) => void;
   onSetThreshold: (item: Item) => void;
@@ -99,7 +99,7 @@ export default function ItemsContent({
   onAddOne,
   onEdit,
   onDelete,
-  onSwipeDelete,
+  onSwipeExit,
   onToggleSelect,
   onSelectAll,
   onSetThreshold,
@@ -228,7 +228,7 @@ export default function ItemsContent({
                       categories={categories}
                       onItemClick={onItemClick}
                       onConsume={onConsume}
-                      onSwipeDelete={canDelete ? onSwipeDelete : undefined}
+                      onSwipeExit={onSwipeExit}
                       onOpenActions={setActionsItem}
                       consumingId={consumingId}
                       isSelected={selectedItemIds.includes(item.id)}
@@ -254,7 +254,7 @@ export default function ItemsContent({
               categories={categories}
               onItemClick={onItemClick}
               onConsume={onConsume}
-              onSwipeDelete={canDelete ? onSwipeDelete : undefined}
+              onSwipeExit={onSwipeExit}
               onOpenActions={setActionsItem}
               consumingId={consumingId}
               isSelected={selectedItemIds.includes(item.id)}

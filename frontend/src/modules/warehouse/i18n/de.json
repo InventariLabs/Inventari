@@ -984,7 +984,7 @@
     "type_pl_pz": "PL PZ (Polnisch)",
     "type_packing_slip": "Packliste",
     "type_pick_list": "Kommissionierliste",
-    "builtInNote": "Eine Vorlage ersetzt das eingebaute Layout nur dort, wo sie für einen Dokumenttyp als Standard gilt oder als Druckvorlage in den Dokumenteinstellungen gewählt ist. Alle anderen Dokumente werden weiterhin im eingebauten Layout gedruckt.",
+    "builtInNote": "Eine Vorlage ersetzt das eingebaute Layout nur dort, wo sie für einen Dokumenttyp als Standard gilt oder als Druckvorlage unter Lager → Konfiguration gewählt ist. Alle anderen Dokumente werden weiterhin im eingebauten Layout gedruckt.",
     "builtInPreviewTitle": "Integriertes Layout",
     "builtInPreviewAction": "Integrierte Layouts ansehen",
     "placeholders": {
@@ -1487,7 +1487,7 @@
     "write": "Dokumente verwalten",
     "writeDesc": "Kann Dokumente anlegen, bestätigen und abschließen — das bewegt Bestand",
     "manage": "Administrative Dokumentenvorgänge",
-    "manageDesc": "Kann Dokumente stornieren und löschen, Inventurperioden schließen und die Dokumentenkonfiguration bearbeiten",
+    "manageDesc": "Kann Dokumente stornieren und löschen, Inventurperioden schließen und die Einstellungen unter Lager → Konfiguration ändern",
     "receiveOverTolerance": "Über der Toleranz erfassen",
     "receiveOverToleranceDesc": "Kann mehr Ware erfassen als erwartet — oder mehr, als auf der Bestellposition offen ist — über die Überlieferungstoleranz hinaus."
   },

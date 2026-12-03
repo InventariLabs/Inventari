@@ -73,8 +73,10 @@ export const RULES = [
     // Warehouse" is the name of a workspace mode, the same word the other four
     // languages use for it. "Warehouse" alone is the name of the documents
     // module (modules.warehouse.name and its launcher title) and of its group
-    // on a location's settings tab — a name, not a place.
+    // on a location's settings tab — a name, not a place. So is the word at
+    // the head of a menu path ("Warehouse → Configuration").
     exempt: [
+      /\bWarehouse(?= →)/g,
       /\bwarehouse operators?\b/gi,
       /\bwarehouse documents?\b/gi,
       /\bequipment & warehouse\b/gi,

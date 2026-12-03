@@ -160,7 +160,11 @@ class TestAnImportedRowIsAProductLikeAnyOther:
 
         assert result['imported'] == 1
         assert result['errors'] == [
-            {'row': 1, 'error': 'Column "Quantity": "plenty" is not a number'}
+            {
+                'row': 1,
+                'error': 'Column "Quantity": "plenty" is not a number',
+                'code': 'IMPORT_COLUMN_NOT_A_NUMBER',
+            }
         ]
 
     async def test_a_refused_row_is_numbered_as_the_preview_numbers_it(
@@ -211,3 +215,22 @@ class TestAnImportedRowIsAProductLikeAnyOther:
         assert result['failed'] == 1
         assert 'secret internals' not in result['errors'][0]['error']
         assert result['errors'][0]['error'] == 'The row could not be imported'
+        assert result['errors'][0]['code'] == 'IMPORT_ROW_FAILED'
+
+    async def test_a_row_without_a_name_carries_its_refusals_code(
+        self,
+        real_async_db_session,
+        async_test_user,
+        async_test_storage_location,
+    ):
+        result = await import_items(
+            real_async_db_session,
+            _csv([{'Name': None, 'Quantity': 1}]),
+            'stock.csv',
+            {'name': 'Name', 'quantity': 'Quantity'},
+            _ctx(async_test_user),
+            create_missing_locations=False,
+            create_missing_categories=False,
+        )
+
+        assert result['errors'][0]['code'] == 'IMPORT_LINE_NAME_MISSING'

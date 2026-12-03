@@ -73,16 +73,23 @@ if [ "$1" != compose ]; then
     exit $?
 fi
 shift
+# The value named in `required` is one the files of the later releases require:
+# without it in .env, Compose reads nothing of them.
+unreadable() {
+    [ -e "$state/required" ] && grep -q '^SETTING_OF_' .env.production.example || return 1
+    name=$(cat "$state/required")
+    ! grep -q "^$name=." .env || return 1
+    echo "required variable $name is missing a value" >&2
+}
 case "$*" in
     "version --short") echo 2.40.3 ;;
-    "ps --status running --services") cat "$state/running" 2>/dev/null || true ;;
+    "ps --status running --services")
+        ! unreadable || exit 15
+        cat "$state/running" 2>/dev/null || true ;;
     "pull --ignore-pull-failures") true ;;
     "config --images") printf 'ghcr.io/inventarilabs/inventari-backend:1\npostgres:17-alpine\n' ;;
     "up -d --pull never --scale caddy=0") printf 'db\nbackend\nfrontend\n' > "$state/running" ;;
-    "config -q")
-        [ -e "$state/required" ] || exit 0
-        name=$(cat "$state/required")
-        grep -q "^$name=." .env || { echo "required variable $name is missing a value" >&2; exit 15; } ;;
+    "config -q") ! unreadable || exit 15 ;;
     "exec -T -e BACKUP_ONCE=true db-backup /usr/local/bin/backup.sh")
         [ ! -e "$state/backup-fails" ] || exit 1
         mkdir -p backups/last && grep '^INVENTARI_VERSION=' .env > backups/last/dump ;;
@@ -574,6 +581,14 @@ class TestAnUpdateThatStops:
         assert 'run the same command again' in stopped.stderr
         assert _changed_services(installed) == []
         assert _env(installed)['INVENTARI_VERSION'] == _version()
+
+        too_soon = _update(installed, release)
+
+        assert too_soon.returncode != 0
+        assert 'required variable NEW_SECRET' in too_soon.stderr
+        assert 'run the same command again' in too_soon.stderr
+        assert 'is not running' not in too_soon.stderr
+        assert _changed_services(installed) == []
 
         with (installed.parent / 'opt-inventari/.env').open('a') as env_file:
             env_file.write('NEW_SECRET=set\n')

@@ -18,10 +18,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import ServiceRejectionError
-from app.core.import_sheet import SheetColumns, read_rows
+from app.core.exceptions import ServiceRejectionError, refusal_row
+from app.core.import_sheet import SheetColumns, explained_row, read_rows
 from app.core.import_sheet import cell_text as _cell_text
-from app.core.import_sheet import explain as _explain
 from app.core.import_sheet import row_get as _row_get
 from app.core.location_path import join_location_path
 from app.core.logging import get_logger
@@ -850,8 +849,7 @@ async def _process_import_row(
         if isinstance(e, FieldValueError):
             e = _field_value_refusal(ctx.mapping, e)
         return _RowResult(
-            outcome='failed',
-            error={'row': row_num, 'error': _explain(e, ctx.mapping)},
+            outcome='failed', error=explained_row(e, ctx.mapping, row=row_num)
         )
     return result
 
@@ -862,10 +860,9 @@ async def _import_one_row(
     if not _cell_text(_row_get(row, ctx.mapping, 'name')):
         return _RowResult(
             outcome='failed',
-            error={
-                'row': row_num,
-                'error': str(ServiceRejectionError('import_line_name_missing')),
-            },
+            error=refusal_row(
+                ServiceRejectionError('import_line_name_missing'), row=row_num
+            ),
         )
 
     identity = await row_identity(ctx.db, ctx.user.organization_id, ctx.mapping, row)

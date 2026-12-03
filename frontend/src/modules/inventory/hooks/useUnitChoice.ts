@@ -195,6 +195,14 @@ export function useUnitChoice({
     templateUnit,
     /** Its id — what the save compares the form's unit against. */
     templateUomId: hint?.uomId ?? null,
+    /** The matched product, and how long its card says it keeps. */
+    matchedTemplate: hint
+      ? {
+          id: hint.templateId,
+          shelfLifeDays: hint.shelfLifeDays,
+          frozenShelfLifeDays: hint.frozenShelfLifeDays,
+        }
+      : null,
     /** The chosen unit the template does not keep, waiting on the reader. */
     pendingUnitChoice,
     resolveUnitChoice,

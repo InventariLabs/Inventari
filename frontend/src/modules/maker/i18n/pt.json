@@ -759,15 +759,6 @@
     "confirmDeleteTitle": "Remover este arquivo?",
     "confirmDeleteMessage": "{{name}} será excluído da produção."
   },
-  "shelfLife": {
-    "label": "Validade",
-    "hint": "Por quanto tempo o produto se conserva depois de fabricado. Uma produção data o lote com validade a partir do dia dela mais este prazo.",
-    "hintHome": "Por quantos dias ele se conserva depois de fabricado. Os potes tiram a validade daí.",
-    "days": "dias",
-    "saved": "Validade salva",
-    "saveFailed": "Não foi possível salvar a validade.",
-    "invalid": "Digite um número inteiro de dias, 1 ou mais."
-  },
   "labelling": {
     "contains": "Contém",
     "mayContain": "Pode conter",

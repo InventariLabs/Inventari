@@ -53,6 +53,14 @@
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
   "noArchivedItemsDesc": "Les produits que vous supprimez apparaîtront ici. Vous pouvez les restaurer ou les supprimer définitivement.",
+  "swipeExit": {
+    "title": "Consommé ou jeté ?",
+    "used": "Consommé",
+    "thrown": "Jeté",
+    "usedPending": "« {{name}} » va être noté comme consommé",
+    "thrownPending": "« {{name}} » va être noté comme jeté",
+    "hint": "Consommé / jeté"
+  },
   "deletionReasons": {
     "EXPIRED": "Expiré",
     "DAMAGED": "Endommagé",
@@ -229,7 +237,7 @@
         "unit_conversions": "Conversions d'unités comme un paquet de six",
         "units_as_pieces": "Unités comptées en pièces",
         "prices_below_a_cent": "Prix inférieurs à un centime par unité, par exemple au gramme (un prix est gardé au centime près)",
-        "default_best_before_days": "Durées de conservation par défaut",
+        "days_after_thawing": "Jours après décongélation",
         "pictures": "Photos des produits (Grocy les garde hors de ce fichier)",
         "parent_products": "Produits rattachés à un produit parent (chacun repris séparément)",
         "own_field_values": "Valeurs de vos propres champs",
@@ -279,7 +287,6 @@
   "selectStorage": "Sélectionner l'emplacement…",
   "messages": {
     "itemDeleted": "Produit supprimé",
-    "deletePending": "« {{name}} » va être supprimé",
     "addedToShoppingList": "Ajouté à la liste de courses !",
     "addToShoppingListFailed": "Échec de l'ajout à la liste de courses",
     "updateSuccess": "Mis à jour avec succès",
@@ -606,9 +613,22 @@
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",
     "fefoHelp": "FEFO : ce qui périme en premier sort en premier, quelle que soit sa date d’entrée.",
-    "sharedProduct": "Ce produit vient du catalogue partagé : l'ordre de sortie de son stock appartient au catalogue et ne peut pas être modifié ici."
+    "sharedProduct": "Ce produit vient du catalogue partagé : l'ordre de sortie de son stock appartient au catalogue et ne peut pas être modifié ici.",
+    "openFirstHelp": "Dans les deux cas, un paquet ouvert sort avant un paquet fermé."
   },
   "addStorage": "Ajouter un emplacement",
   "restoreItemNamed": "Restaurer {{name}}",
-  "purgeItemNamed": "Supprimer {{name}} définitivement"
+  "purgeItemNamed": "Supprimer {{name}} définitivement",
+  "shelfLife": {
+    "title": "Conservation",
+    "hint": "Combien de temps le produit se conserve. Chaque nombre propose une date — à l’ajout ou à la réception, à l’ouverture et à la mise au congélateur — et la date reste modifiable.",
+    "sealed": "Se conserve",
+    "opened": "Après ouverture",
+    "frozen": "Congelé",
+    "days": "jours",
+    "sharedProduct": "Ce produit vient du catalogue partagé : sa durée de conservation appartient au catalogue et ne peut pas être modifiée ici.",
+    "frozenExpiryLabel": "Nouvelle date de péremption",
+    "frozenExpiryHint_one": "Proposée d’après la conservation au congélateur : {{count}} jour. Vide, la date actuelle reste.",
+    "frozenExpiryHint_other": "Proposée d’après la conservation au congélateur : {{count}} jours. Vide, la date actuelle reste."
+  }
 }

@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import read_grocy_file
 from app.core.open_package import opened_at
 from app.models.category import Category
@@ -226,6 +227,57 @@ class TestAHouseholdMovesIn:
             await db.execute(select(Partner).where(Partner.name == 'Grocy corner shop'))
         ).scalar_one()
         assert supplier.type == 'SUPPLIER'
+
+    async def test_how_long_a_product_keeps_lands_on_its_card(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        db = real_async_db_session
+        g, ids = _household()
+        broth = g.product(
+            'Grocy broth',
+            location=ids['pantry'],
+            unit=ids['piece'],
+            default_days=5,
+            opened_days=3,
+            frozen_days=180,
+            thawing_days=1,
+        )
+        g.stock(broth, 2, best_before=_ahead(5).isoformat(), location=ids['pantry'])
+        # -1 is Grocy's "never expires": no number of days.
+        g.product(
+            'Grocy stock cubes',
+            location=ids['pantry'],
+            unit=ids['piece'],
+            default_days=365,
+            opened_days=-1,
+        )
+
+        result = await import_grocy_file_async(
+            db, read_grocy_file(g.content()), _ctx(async_test_user)
+        )
+
+        days = {
+            card.name: (
+                card.shelf_life_days,
+                card.opened_shelf_life_days,
+                card.frozen_shelf_life_days,
+            )
+            for card in (
+                await db.execute(
+                    select(ProductTemplate).where(
+                        ProductTemplate.name.in_(['Grocy broth', 'Grocy stock cubes'])
+                    )
+                )
+            ).scalars()
+        }
+        assert days == {
+            'Grocy broth': (5, 3, 180),
+            'Grocy stock cubes': (365, None, None),
+        }
+        # The days after thawing have nothing here to land on, and say so.
+        left = {entry['what']: entry['count'] for entry in result['left_behind']}
+        assert left['days_after_thawing'] == 1
+        assert 'default_best_before_days' not in left
 
     async def test_places_groups_and_stores_switched_off_are_counted_as_staying(
         self, real_async_db_session, async_test_user, async_test_storage_location
@@ -526,6 +578,36 @@ class TestACategoryTheScreenRecognised:
         assert result['created_categories'] == ['Sery']
         (record,) = await _records(db, 'Mleko')
         assert record.category_id == dairy.id
+
+
+class TestARefusedStep:
+    async def test_it_is_reported_with_its_refusals_code(
+        self,
+        real_async_db_session,
+        async_test_user,
+        async_test_storage_location,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        async def refuse(*_args, **_kwargs):
+            raise ServiceRejectionError('import_line_name_missing')
+
+        monkeypatch.setattr(
+            'app.services.items._grocy_import.create_item_async', refuse
+        )
+        g = GrocyDb()
+        shelf = g.location('Grocy pantry')
+        piece = g.unit('Piece', 'Pieces')
+        flour = g.product('Grocy flour', location=shelf, unit=piece)
+        g.stock(flour, 1, location=shelf)
+
+        result = await import_grocy_file_async(
+            real_async_db_session,
+            read_grocy_file(g.content()),
+            _ctx(async_test_user),
+        )
+
+        assert result['errors'][0]['code'] == 'IMPORT_LINE_NAME_MISSING'
+        assert result['errors'][0]['error'].startswith('Grocy flour: ')
 
 
 class TestAPriceARecordCannotHold:

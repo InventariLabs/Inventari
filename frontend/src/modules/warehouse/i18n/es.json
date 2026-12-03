@@ -984,7 +984,7 @@
     "type_pl_pz": "PL PZ (Polaco)",
     "type_packing_slip": "Lista de embalaje",
     "type_pick_list": "Lista de picking",
-    "builtInNote": "Una plantilla sustituye el diseño integrado solo donde es la predeterminada de un tipo de documento, o el diseño de impresión elegido en los ajustes de documentos. Los demás documentos se siguen imprimiendo con el diseño integrado.",
+    "builtInNote": "Una plantilla sustituye el diseño integrado solo donde es la predeterminada de un tipo de documento, o el diseño de impresión elegido en Almacén → Configuración. Los demás documentos se siguen imprimiendo con el diseño integrado.",
     "builtInPreviewTitle": "Diseño integrado",
     "builtInPreviewAction": "Ver los diseños integrados",
     "placeholders": {
@@ -1487,7 +1487,7 @@
     "write": "Gestionar documentos",
     "writeDesc": "Puede crear, confirmar y completar documentos — esto mueve existencias",
     "manage": "Operaciones administrativas de documentos",
-    "manageDesc": "Puede cancelar y eliminar documentos, cerrar periodos de inventario y editar la configuración de documentos",
+    "manageDesc": "Puede cancelar y eliminar documentos, cerrar periodos de inventario y cambiar los ajustes en Almacén → Configuración",
     "receiveOverTolerance": "Recibir por encima de la tolerancia",
     "receiveOverToleranceDesc": "Puede registrar más mercancía de la esperada — o más de la que queda en una línea de pedido — por encima de la tolerancia de sobre-recepción."
   },

@@ -520,9 +520,6 @@ class ErrorMessages(TypedDict):
     equipment_bulk_scope_too_large: str
     equipment_assignment_already_active: str
     equipment_assignment_already_checked_in: str
-    api_key_cannot_manage: str
-    api_key_cannot_create: str
-    api_key_cannot_revoke: str
     api_key_scope_refused: str
     api_key_scope_unknown: str
     api_key_permission_not_grantable: str
@@ -760,6 +757,7 @@ class ErrorMessages(TypedDict):
     piece_unit_missing_from_catalogue: str
     removal_strategy_of_shared_product: str
     unit_weight_of_shared_product: str
+    shelf_life_of_shared_product: str
     ai_connection_not_found: str
     ai_connection_still_bound: str
     ai_connection_name_taken: str

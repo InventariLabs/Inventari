@@ -513,6 +513,9 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('stock_valuation_layers', 'cost_basis_before'),
     ('stock_valuation_layers', 'internal'),
     ('storage_locations', 'partner_id'),
+    ('product_templates', 'shelf_life_days'),
+    ('product_templates', 'opened_shelf_life_days'),
+    ('product_templates', 'frozen_shelf_life_days'),
 }
 
 #: The foreign keys those revisions put on the columns they add, by name.

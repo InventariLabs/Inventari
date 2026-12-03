@@ -984,7 +984,7 @@
     "type_pl_pz": "PL PZ (polonês)",
     "type_packing_slip": "Romaneio de embalagem",
     "type_pick_list": "Lista de separação",
-    "builtInNote": "Um modelo substitui o layout integrado apenas onde é o padrão de um tipo de documento, ou o layout de impressão escolhido nas configurações de documentos. Os demais documentos continuam sendo impressos com o layout integrado.",
+    "builtInNote": "Um modelo substitui o layout integrado apenas onde é o padrão de um tipo de documento, ou o layout de impressão escolhido em Armazém → Configuração. Os demais documentos continuam sendo impressos com o layout integrado.",
     "builtInPreviewTitle": "Layout integrado",
     "builtInPreviewAction": "Ver os layouts integrados",
     "placeholders": {
@@ -1487,7 +1487,7 @@
     "write": "Gerenciar documentos",
     "writeDesc": "Pode criar, confirmar e concluir documentos — isto movimenta o estoque",
     "manage": "Operações administrativas de documentos",
-    "manageDesc": "Pode cancelar e excluir documentos, fechar períodos de estoque e editar a configuração dos documentos",
+    "manageDesc": "Pode cancelar e excluir documentos, fechar períodos de estoque e alterar os ajustes em Armazém → Configuração",
     "receiveOverTolerance": "Receber acima da tolerância",
     "receiveOverToleranceDesc": "Pode registrar mais mercadorias que o esperado — ou mais que o restante de uma linha do pedido — além da tolerância de recebimento excedente."
   },

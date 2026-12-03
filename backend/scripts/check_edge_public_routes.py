@@ -10,7 +10,8 @@ It also refuses the quieter edge mistakes: a path naming another stack or a
 backup copy (``/wp-admin``, ``/config.php~``) or a dot-segment that the SPA
 fallback answers with the application start page and a 200, which a scanner
 reads as a hit; ``/.well-known/security.txt`` falling back to that page instead
-of serving the operator's file or answering 404; and a location that adds only
+of serving the operator's file or answering 404, and the legacy
+``/security.txt`` doing the same instead of redirecting there; and a location that adds only
 ``Cache-Control``, which answers without CSP or X-Frame-Options because nginx
 drops *all* inherited ``add_header`` directives the moment a location declares
 one of its own. Every block that sets a header must repeat the whole security
@@ -73,6 +74,10 @@ NGINX_REGEX_LOCATION = re.compile(r'^[ \t]*location ~\*? ', re.MULTILINE)
 NGINX_PREFIX_LOCATION = re.compile(r'^[ \t]*location (\^~ )?(/\S*) \{', re.MULTILINE)
 NGINX_LOCATION_HEAD = re.compile(r'^[ \t]*location[ \t]+(~[*]?)[ \t]+(\S+)[ \t]*\{')
 NGINX_SECURITY_TXT = 'location = /.well-known/security.txt {'
+NGINX_LEGACY_SECURITY_TXT = 'location = /security.txt {'
+NGINX_LEGACY_REDIRECT = re.compile(
+    r'^\s*return 30[1278] /\.well-known/security\.txt;', re.MULTILINE
+)
 
 # Requests a scanner sends at a path that names another stack, or a backup copy
 # of a file. Every one of them must reach a location that answers 404: the SPA
@@ -398,7 +403,38 @@ def check_nginx_security_txt(text: str) -> list[str]:
             'nginx.conf: the security.txt location falls back to index.html, so an '
             'instance that provided no file answers with the application start page'
         )
-    return problems
+    return problems + _check_legacy_security_txt(code)
+
+
+def _check_legacy_security_txt(code: str) -> list[str]:
+    """Refuse an nginx whose ``/security.txt`` reaches the SPA fallback.
+
+    RFC 9116 §3 lets a site keep the file at the top level or redirect there to
+    the ``/.well-known/`` one, and scanners ask for both. nginx answers an exact
+    location first and a regex one next; a request neither takes ends at the
+    fallback, which presents the start page as the policy. The exact block must
+    answer 404 or a relative redirect to the ``/.well-known/`` address: an
+    absolute one would name nginx's own port, which Caddy does not publish.
+    """
+    start = code.find(NGINX_LEGACY_SECURITY_TXT)
+    if start == -1:
+        if _first_regex_match(_regex_locations(code), '/security.txt') is True:
+            return []
+        return [
+            'nginx.conf: /security.txt reaches the SPA fallback, so the legacy '
+            'address answers with the application start page; add a '
+            '`location = /security.txt` that answers 404 or redirects to '
+            '/.well-known/security.txt'
+        ]
+    block = code[start : code.find('\n    }', start)]
+    if re.search(r'^\s*return 404;', block, re.MULTILINE):
+        return []
+    if NGINX_LEGACY_REDIRECT.search(block) and 'absolute_redirect off;' in block:
+        return []
+    return [
+        'nginx.conf: `location = /security.txt` neither answers 404 nor redirects, '
+        'with `absolute_redirect off;`, to /.well-known/security.txt'
+    ]
 
 
 def check_security_txt_mount(compose: str, directory: Path) -> list[str]:

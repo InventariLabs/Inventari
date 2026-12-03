@@ -63,6 +63,11 @@ ERRORS_FR: ErrorMessages = {
         'appartient au catalogue et ne peut pas être modifié pour une '
         'seule organisation.'
     ),
+    'shelf_life_of_shared_product': (
+        'Ce produit vient du catalogue partagé : sa durée de conservation '
+        'appartient au catalogue et ne peut pas être modifiée pour une '
+        'seule organisation.'
+    ),
     'piece_unit_missing_from_catalogue': (
         "Le catalogue d'unités de cette installation n'a pas d'unité de "
         'pièce, donc « une quantité de quoi » reste sans réponse. Indiquez '
@@ -364,7 +369,7 @@ ERRORS_FR: ErrorMessages = {
     'stock_layer_unit_cost_above_ceiling': 'Le coût de {product} atteint {cost} par unité de stock, et une couche de coût contient au plus {ceiling}.',
     'stock_layer_value_above_ceiling': 'La valeur de {product} atteint {value}, et une couche de coût contient au plus {ceiling}.',
     'receipt_needs_target_location': "Le document de réception n'a pas d'emplacement de destination.",
-    'receipt_needs_quarantine_location': "La réception contient des marchandises endommagées ou bloquées pour la qualité, mais le profil des documents n'indique aucun emplacement de quarantaine. Indiquez-en un dans les paramètres des documents.",
+    'receipt_needs_quarantine_location': "La réception contient des marchandises endommagées ou bloquées pour la qualité, mais le profil des documents n'indique aucun emplacement de quarantaine. Indiquez-en un dans Entrepôt → Configuration.",
     'transfer_needs_target_location': "Le document de transfert n'a pas d'emplacement de destination.",
     'receiving_mode_needs_a_warehouse': 'Seul un emplacement de premier niveau choisit sa façon de réceptionner.',
     'putaway_needs_another_location': "La marchandise est déjà ici : choisissez l'emplacement où elle va.",
@@ -664,9 +669,6 @@ ERRORS_FR: ErrorMessages = {
     'equipment_bulk_scope_too_large': '{matched} ressources correspondent aux filtres ; une action en couvre au plus {limit}. Affinez les filtres.',
     'equipment_assignment_already_active': "L'actif a déjà une attribution active",
     'equipment_assignment_already_checked_in': "L'attribution a déjà été retournée",
-    'api_key_cannot_manage': "Les clés API ne peuvent pas gérer d'autres clés API",
-    'api_key_cannot_create': "Les clés API ne peuvent pas créer d'autres clés API",
-    'api_key_cannot_revoke': "Les clés API ne peuvent pas révoquer d'autres clés API",
     'api_key_scope_refused': 'Cette clé API est limitée à {scope} et ne peut pas être utilisée ici',
     'api_key_scope_unknown': "Il n'existe pas de portée de clé API nommée « {scope} »",
     'api_key_permission_not_grantable': 'Une clé API ne peut pas recevoir la permission {permission} : vous ne la détenez pas, ou aucune clé ne la porte',
@@ -797,7 +799,7 @@ ERRORS_FR: ErrorMessages = {
     'document_lines_need_stock_row_one': 'Un document de type {type} sort de la marchandise d’un emplacement : chaque ligne doit donc nommer le stock d’où elle sort — la ligne {lines} ne nomme qu’un produit',
     'document_receipt_lines_need_product': 'Les lignes {lines} ne nomment aucun produit de votre liste, et une réception ne met en stock que des produits — choisissez chacune dans la liste ou ajoutez-la comme nouveau produit',
     'document_receipt_lines_need_product_one': 'La ligne {lines} ne nomme aucun produit de votre liste, et une réception ne met en stock que des produits — choisissez-le dans la liste ou ajoutez-le comme nouveau produit',
-    'document_partner_tax_id_required': "Le partenaire \"{name}\" n'a pas d'identifiant fiscal, mais les documents de cette organisation l'exigent pour la confirmation. Ajoutez l'identifiant fiscal au partenaire, indiquez qu'il s'agit d'un particulier (consommateur) ou désactivez « Exiger l'ID fiscal du partenaire » dans les Paramètres des documents.",
+    'document_partner_tax_id_required': "Le partenaire \"{name}\" n'a pas d'identifiant fiscal, mais les documents de cette organisation l'exigent pour la confirmation. Ajoutez l'identifiant fiscal au partenaire, indiquez qu'il s'agit d'un particulier (consommateur) ou désactivez « Exiger l'ID fiscal du partenaire » dans Entrepôt → Configuration.",
     'document_complete_invalid_status': 'Impossible de terminer un document au statut {status}',
     'document_complete_unanswered_lines': 'Terminer sans réponse pour chaque ligne enregistrerait les lignes sans réponse comme livrées en totalité. Lignes sans réponse : {lines}. Envoyez leurs quantités ou indiquez complete_as_planned=true pour les enregistrer comme prévu',
     'document_complete_skipped_lines': "Terminer enregistrerait les lignes ignorées comme prélevées ou réceptionnées en totalité, sans que personne n'ait dit ce qu'elles deviennent. Lignes ignorées : {lines}. Remettez chacune dans la liste, ou répondez qu'elle est incomplète avec un motif, avant de terminer — complete_as_planned ne les couvre pas",

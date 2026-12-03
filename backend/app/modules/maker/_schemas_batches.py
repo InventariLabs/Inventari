@@ -9,19 +9,6 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
-class ShelfLifeUpdate(BaseModel):
-    """Input for PUT /production/shelf-lives/{template_id}; ``None`` clears it."""
-
-    shelf_life_days: int | None = Field(None, ge=1, le=36500)
-
-
-class ShelfLifeRead(BaseModel):
-    """A product's shelf life in days, ``None`` when nobody named one."""
-
-    product_template_id: UUID
-    shelf_life_days: int | None
-
-
 class IngredientLotChoice(BaseModel):
     """One batch an ingredient is taken from, and how much of it.
 

@@ -5,7 +5,7 @@ again; the key it sends with both lets the second be answered from here
 instead of writing twice.
 
 Revision ID: idemkeys01
-Revises: locpartner01
+Revises: shelflife01
 Create Date: 2026-11-29
 """
 
@@ -16,7 +16,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'idemkeys01'
-down_revision: str | None = 'locpartner01'
+down_revision: str | None = 'shelflife01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

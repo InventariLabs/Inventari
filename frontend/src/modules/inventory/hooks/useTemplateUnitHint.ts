@@ -16,6 +16,10 @@ export interface TemplateUnitHint {
   /** The unit's symbol (`kg`), and its name (`Kilogram`). */
   uomSymbol: string;
   uomName: string;
+  /** How many days the product keeps sealed and frozen, when its card says:
+   * the form proposes the new record's dates from them. */
+  shelfLifeDays: number | null;
+  frozenShelfLifeDays: number | null;
 }
 
 /**
@@ -71,6 +75,8 @@ export function useTemplateUnitHint(
         uomId: result.uom_id,
         uomSymbol: result.uom_symbol,
         uomName: result.uom_name ?? result.uom_symbol,
+        shelfLifeDays: result.shelf_life_days ?? null,
+        frozenShelfLifeDays: result.frozen_shelf_life_days ?? null,
       } satisfies TemplateUnitHint;
     },
   });

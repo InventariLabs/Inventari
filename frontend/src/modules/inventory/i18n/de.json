@@ -280,7 +280,7 @@
     },
     "lines": {
       "receipts": "Zugänge",
-      "internal_receipts": "Produziert und zurück auf Lager",
+      "internal_receipts": "Produktion, Rückgaben und Korrekturen",
       "used": "Verbrauch",
       "disposed": "Entsorgung",
       "dispatched": "Lieferungen",

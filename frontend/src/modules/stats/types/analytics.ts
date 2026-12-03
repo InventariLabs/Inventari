@@ -9,6 +9,10 @@ import type { components } from "@/types/api-generated";
 
 type Schemas = components["schemas"];
 
+// Consumption and waste. The report's own shapes are read off this type
+// where they are used.
+export type ConsumptionStats = components["schemas"]["ConsumptionStats"];
+
 // Cost Analysis
 export type CostAnalysis = components["schemas"]["CostAnalysis"];
 export type CategoryCostItem = components["schemas"]["CategoryCostItem"];

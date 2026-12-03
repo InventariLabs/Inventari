@@ -5,14 +5,39 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { useMoveItem } from "@/modules/inventory/hooks/useItemMutations";
 import { Button } from "@/components/ui/Button";
-import { LocationCombobox } from "@/module-sdk";
+import { LocationCombobox, useLocationsById } from "@/module-sdk";
+import { DateInput } from "@/components/ui/DateInput";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
+import { keepsUntil } from "@/module-sdk";
 import type { Item } from "@/types";
 
 interface MoveItemModalProps {
   item: Item;
   onClose: () => void;
   onSuccess: () => void;
+}
+
+/**
+ * The date a record moved into a freezer keeps to: today plus the days its
+ * card says the goods keep frozen. Proposed only for a move from a place
+ * that does not freeze into one that does, and only when the card names the
+ * days; the person may change it, and an emptied field keeps the record's
+ * own date.
+ */
+function useFreezingExpiry(item: Item, targetId: string | undefined) {
+  const { byId } = useLocationsById([targetId ?? "", item.location_id ?? ""]);
+  const freezes = (id: string | undefined) =>
+    byId.get(id ?? "")?.location_type?.behavior_mode === "FREEZING";
+  const intoAFreezer = freezes(targetId) && !freezes(item.location_id);
+  const proposal = intoAFreezer
+    ? keepsUntil(item.template?.frozen_shelf_life_days)
+    : "";
+  const [typed, setTyped] = useState<string | null>(null);
+  return {
+    proposed: proposal !== "",
+    value: typed ?? proposal,
+    set: setTyped,
+  };
 }
 
 export function MoveItemModal({
@@ -23,11 +48,16 @@ export function MoveItemModal({
   const { t } = useTranslation(["common", "items", "labels"]);
   const moveItemMutation = useMoveItem();
   const [selectedStorageId, setSelectedStorageId] = useState(item.location_id);
+  const freezing = useFreezingExpiry(item, selectedStorageId);
 
   const moveMutation = {
     mutate: (storageId: string) =>
       moveItemMutation.mutate(
-        { itemId: item.id, storageLocationId: storageId },
+        {
+          itemId: item.id,
+          storageLocationId: storageId,
+          expiryDate: freezing.proposed ? freezing.value : undefined,
+        },
         {
           onSuccess: () => {
             toast.success(t("items:quickActions.moveSuccess"));
@@ -86,6 +116,22 @@ export function MoveItemModal({
           emptyMessage={t("common:noResults")}
           label={t("items:itemStorage")}
         />
+
+        {freezing.proposed && (
+          <div className="space-y-1">
+            <DateInput
+              label={t("items:shelfLife.frozenExpiryLabel")}
+              value={freezing.value}
+              onChange={freezing.set}
+              presets={["plus1Month"]}
+            />
+            <p className="text-xs text-on-muted">
+              {t("items:shelfLife.frozenExpiryHint", {
+                count: item.template?.frozen_shelf_life_days ?? 0,
+              })}
+            </p>
+          </div>
+        )}
       </div>
 
       <SheetFooter>

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -75,6 +76,20 @@ async def _refuse_a_raise_in_a_virtual_place(
     if place is not None and place.usage != 'internal':
         raise ServiceRejectionError(
             'item_quantity_raise_in_virtual_location', location=place.name
+        )
+
+
+async def _refuse_a_part_the_unit_cannot_hold(
+    db: AsyncSession, item: Any, quantity: Decimal
+) -> None:
+    """Refuse an amount to take off that the unit's smallest step cannot count.
+
+    All the record holds can always be taken: an opened package holds a
+    fraction of a piece, and finishing it takes exactly that.
+    """
+    if item.uom_id is not None and quantity != item.quantity:
+        await core_api.uoms.validate_quantity_precision_async(
+            db, item.uom_id, quantity, item.organization_id
         )
 
 
@@ -251,10 +266,7 @@ async def consume_item(
         # is asked against the unit's smallest step here, while the service
         # stays open to the conversions inside that may legitimately produce
         # a fraction.
-        if item.uom_id is not None:
-            await core_api.uoms.validate_quantity_precision_async(
-                db, item.uom_id, consume_data.quantity, item.organization_id
-            )
+        await _refuse_a_part_the_unit_cannot_hold(db, item, consume_data.quantity)
         return await consume_item_service(
             db=db,
             item=item,
@@ -331,10 +343,7 @@ async def discard_item(
 
     async def discard() -> Any:
         item = await get_item_or_404_async(db, item_id, user_storage_ids)
-        if item.uom_id is not None:
-            await core_api.uoms.validate_quantity_precision_async(
-                db, item.uom_id, discard_data.quantity, item.organization_id
-            )
+        await _refuse_a_part_the_unit_cannot_hold(db, item, discard_data.quantity)
         return await discard_item_service(
             db=db,
             item=item,

@@ -125,14 +125,20 @@ async def create_campaign(
 
 
 async def _get_campaign(
-    db: AsyncSession, campaign_id: UUID, org_id: UUID
+    db: AsyncSession, campaign_id: UUID, org_id: UUID, *, for_update: bool = False
 ) -> AuditCampaign | None:
-    result = await db.execute(
-        select(AuditCampaign).where(
-            AuditCampaign.id == campaign_id,
-            AuditCampaign.organization_id == org_id,
-        )
+    """The organization's campaign; *for_update* holds its row to the commit.
+
+    A door that decides on the campaign's state asks for the lock: it waits
+    for a launch, a close or a cancel in flight and reads what that one left.
+    """
+    query = select(AuditCampaign).where(
+        AuditCampaign.id == campaign_id,
+        AuditCampaign.organization_id == org_id,
     )
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalars().first()
 
 
@@ -328,7 +334,7 @@ async def launch_campaign(
     *,
     user_id: UUID,
 ) -> dict[str, Any]:
-    campaign = await _get_campaign(db, campaign_id, org_id)
+    campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
     if campaign.status != 'DRAFT':
@@ -470,7 +476,7 @@ async def send_reminders(
     left to ask, everyone reminded within the day — because a bare zero left
     the person who pressed the button believing the people had been chased.
     """
-    campaign = await _get_campaign(db, campaign_id, org_id)
+    campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
     if campaign.status != 'ACTIVE':
@@ -584,7 +590,7 @@ async def response_link_async(
 async def complete_campaign(
     db: AsyncSession, campaign_id: UUID, org_id: UUID, *, user_id: UUID
 ) -> AuditCampaign:
-    campaign = await _get_campaign(db, campaign_id, org_id)
+    campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
     if campaign.status not in ('ACTIVE', 'DRAFT'):
@@ -624,7 +630,7 @@ async def delete_campaign(
     attestation produces, and no mistake in a campaign's setup is worth it.
     Cancelling is the way out of a launched one.
     """
-    campaign = await _get_campaign(db, campaign_id, org_id)
+    campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
     if campaign.launched_at is not None:
@@ -655,7 +661,7 @@ async def cancel_campaign(
     Distinct from completing: a campaign that was called off did not finish,
     and its stats should not be read as though it had.
     """
-    campaign = await _get_campaign(db, campaign_id, org_id)
+    campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
     if campaign.status in ('COMPLETED', 'CANCELLED'):

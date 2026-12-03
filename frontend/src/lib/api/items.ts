@@ -273,7 +273,7 @@ export const itemsApi = {
    * only marks the package as opened; 0 says it is finished. */
   openPartly: async (
     id: string,
-    body: { left?: number; left_uom_id?: string; use_by?: string },
+    body: { left?: number; left_uom_id?: string; use_by?: string | null },
   ): Promise<Item> => writeOnce.post<Item>(`/items/${id}/use-partially`, body),
 
   /** Edits the use-by of an opened package; `null` clears it. */
@@ -296,12 +296,19 @@ export const itemsApi = {
       notes,
     }),
 
+  /** Move a record; *expiry_date* gives it a new date as it moves (into a
+   * freezer, say), and left out keeps the one it has. */
   move: async (
     id: string,
     to_location_id: string,
     notes?: string,
+    expiry_date?: string,
   ): Promise<Item> =>
-    writeOnce.patch<Item>(`/items/${id}/move`, { to_location_id, notes }),
+    writeOnce.patch<Item>(`/items/${id}/move`, {
+      to_location_id,
+      notes,
+      ...(expiry_date ? { expiry_date } : {}),
+    }),
 
   getHistory: async (limit: number = 20): Promise<ItemHistory[]> => {
     const response = await api.get<{

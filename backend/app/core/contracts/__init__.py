@@ -25,6 +25,7 @@ from ._analytics_dtos import (
     ExpiryBucketDTO,
     LowStockProductDTO,
     MonthlyTrendDTO,
+    OftenUsedProductDTO,
     OverviewDTO,
     PreviousMeasurementDTO,
     ReconciliationDTO,
@@ -32,6 +33,9 @@ from ._analytics_dtos import (
     RotationItemDTO,
     SavingsOpportunityDTO,
     StorageStatsDTO,
+    WastedProductDTO,
+    WastedQuantityDTO,
+    WasteReportDTO,
 )
 from .dtos import (
     API_KEY_DEFAULT_PERMISSIONS,
@@ -207,6 +211,10 @@ __all__ = [
     'CategoryConsumptionDTO',
     'ConsumptionItemDTO',
     'ConsumptionStatsDTO',
+    'OftenUsedProductDTO',
+    'WastedProductDTO',
+    'WastedQuantityDTO',
+    'WasteReportDTO',
     'CostSummaryDTO',
     'CursorPaginatedDTO',
     'CUSTOMER_ROLE_TYPES',

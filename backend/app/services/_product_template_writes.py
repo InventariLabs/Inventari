@@ -39,6 +39,9 @@ _AUDITED = (
     'volume_value',
     'min_quantity',
     'removal_strategy',
+    'shelf_life_days',
+    'opened_shelf_life_days',
+    'frozen_shelf_life_days',
     'meta_data',
 )
 
@@ -264,6 +267,9 @@ async def clone_template(
         image_url=original.image_url,
         description=original.description,
         min_quantity=original.min_quantity,
+        shelf_life_days=original.shelf_life_days,
+        opened_shelf_life_days=original.opened_shelf_life_days,
+        frozen_shelf_life_days=original.frozen_shelf_life_days,
         meta_data=original.meta_data,
     )
     await _flush_new_template_async(db, cloned, new_barcode)
@@ -299,6 +305,10 @@ async def create_product_template_async(
     volume_uom_id: UUID | None = None,
     min_quantity: float | None = None,
     user_id: UUID | None = None,
+    *,
+    shelf_life_days: int | None = None,
+    opened_shelf_life_days: int | None = None,
+    frozen_shelf_life_days: int | None = None,
 ) -> object:
     if not sku:
         sku = await _generate_sku_async(db, org_id)
@@ -328,6 +338,9 @@ async def create_product_template_async(
         volume_value=volume_value,
         volume_uom_id=volume_uom_id,
         min_quantity=min_quantity,
+        shelf_life_days=shelf_life_days,
+        opened_shelf_life_days=opened_shelf_life_days,
+        frozen_shelf_life_days=frozen_shelf_life_days,
     )
     await _flush_new_template_async(db, tpl, barcode)
     await db.refresh(tpl)

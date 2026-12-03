@@ -229,9 +229,11 @@ class StockValuationLayer(Base):
     #: Whether the goods came from the organization's own books rather than
     #: from outside: a product a production run put on the shelf, ingredients
     #: put back when it was undone, a return taken at what the goods had cost.
+    #: A quantity raised by hand or by a count is a correction of the shelf
+    #: rather than goods that arrived from outside, and carries the same mark.
     #: Such a layer holds stock and value, but nobody was paid for it — the
-    #: money was spent when the ingredients were bought. The reports of what
-    #: was spent leave these out; every other reader treats them like any
+    #: money was spent when the goods were bought. The reports of what was
+    #: spent leave these out; every other reader treats them like any
     #: receipt.
     internal: Mapped[bool] = mapped_column(
         default=False, server_default=text('false'), nullable=False

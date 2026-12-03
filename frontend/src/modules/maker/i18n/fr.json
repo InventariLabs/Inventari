@@ -755,15 +755,6 @@
     "confirmDeleteTitle": "Retirer ce fichier ?",
     "confirmDeleteMessage": "{{name}} est retiré de la fabrication et supprimé."
   },
-  "shelfLife": {
-    "label": "Durée de conservation",
-    "hint": "Combien de temps le produit se conserve une fois fabriqué. Une fabrication date son lot de son jour plus cette durée.",
-    "hintHome": "Combien de jours il se conserve une fois fait. Les bocaux en tirent leur date de durabilité.",
-    "days": "jours",
-    "saved": "Durée de conservation enregistrée",
-    "saveFailed": "La durée de conservation n'a pas pu être enregistrée.",
-    "invalid": "Saisissez un nombre entier de jours, 1 ou plus."
-  },
   "labelling": {
     "contains": "Contient",
     "mayContain": "Peut contenir",

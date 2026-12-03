@@ -298,7 +298,7 @@
     },
     "lines": {
       "receipts": "Przyjęcia",
-      "internal_receipts": "Wyprodukowane i zwrócone na stan",
+      "internal_receipts": "Produkcja, zwroty i korekty",
       "used": "Zużycie",
       "disposed": "Utylizacja",
       "dispatched": "Wydania",
