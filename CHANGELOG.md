@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Russian is available as a community translation, written by a speaker of
+  it: about two thirds of the interface, with the rest shown in English until
+  it is translated. The language menu shows its share next to its name.
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a

@@ -4946,10 +4946,10 @@
                   "type": "null"
                 }
               ],
-              "description": "BCP-47 root language for the attestation email (en, pl, de, fr, es, pt). Falls back to the request context language.",
+              "description": "BCP-47 root language for the attestation email (en, pl, de, fr, es, pt, ru). Falls back to the request context language.",
               "title": "Lang"
             },
-            "description": "BCP-47 root language for the attestation email (en, pl, de, fr, es, pt). Falls back to the request context language."
+            "description": "BCP-47 root language for the attestation email (en, pl, de, fr, es, pt, ru). Falls back to the request context language."
           }
         ],
         "responses": {
@@ -5015,10 +5015,10 @@
                   "type": "null"
                 }
               ],
-              "description": "BCP-47 root language for the reminder email (en, pl, de, fr, es, pt). Falls back to the request context language.",
+              "description": "BCP-47 root language for the reminder email (en, pl, de, fr, es, pt, ru). Falls back to the request context language.",
               "title": "Lang"
             },
-            "description": "BCP-47 root language for the reminder email (en, pl, de, fr, es, pt). Falls back to the request context language."
+            "description": "BCP-47 root language for the reminder email (en, pl, de, fr, es, pt, ru). Falls back to the request context language."
           }
         ],
         "responses": {
@@ -54249,7 +54249,8 @@
                   "de",
                   "fr",
                   "es",
-                  "pt"
+                  "pt",
+                  "ru"
                 ]
               },
               {
@@ -65582,7 +65583,8 @@
               "de",
               "fr",
               "es",
-              "pt"
+              "pt",
+              "ru"
             ],
             "title": "Language"
           }
@@ -86706,7 +86708,8 @@
                   "de",
                   "fr",
                   "es",
-                  "pt"
+                  "pt",
+                  "ru"
                 ]
               },
               {
@@ -86772,7 +86775,8 @@
               "de",
               "fr",
               "es",
-              "pt"
+              "pt",
+              "ru"
             ],
             "title": "Preferred Language",
             "default": "en"
@@ -86862,7 +86866,8 @@
               "de",
               "fr",
               "es",
-              "pt"
+              "pt",
+              "ru"
             ],
             "title": "Preferred Language",
             "default": "en"
@@ -95984,7 +95989,8 @@
               "de",
               "fr",
               "es",
-              "pt"
+              "pt",
+              "ru"
             ],
             "title": "Preferred Language",
             "default": "en"
@@ -96129,7 +96135,8 @@
                   "de",
                   "fr",
                   "es",
-                  "pt"
+                  "pt",
+                  "ru"
                 ]
               },
               {
@@ -96218,7 +96225,8 @@
                   "de",
                   "fr",
                   "es",
-                  "pt"
+                  "pt",
+                  "ru"
                 ]
               },
               {
