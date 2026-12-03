@@ -1,8 +1,11 @@
 """A sentence that sends the reader to a screen names it as the menu does.
 
-In each maintained language the path is the module's name and the tab's label,
-and a button or a field the sentence quotes carries the label it has there. The
-labels live in the frontend catalogs, so they are read from the checkout.
+In each language the path is the module's name and the tab's label, and a button
+or a field the sentence quotes carries the label it has there. The labels live
+in the frontend catalogs, so they are read from the checkout. A community
+language answers a server message it has not translated yet in English, which
+names the English screen; the check applies to its own translation once it has
+one.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from app.i18n._types import COMMUNITY_LANGUAGES
 from app.i18n.service import SUPPORTED_LANGUAGES, get_error_message
 
 pytestmark = pytest.mark.unit
@@ -38,9 +42,20 @@ def _screen(lang: str, tab: str) -> str:
     return f'{module} → {_warehouse(lang, f"navigation.{tab}")}'
 
 
+def _server_sentence(key: str, lang: str, **params: str) -> str:
+    """The server's message in *lang*, or a skip while a community language
+    still answers it in English."""
+    sentence = get_error_message(key, lang, **params)
+    if lang in COMMUNITY_LANGUAGES and sentence == get_error_message(
+        key, 'en', **params
+    ):
+        pytest.skip(f'{lang} answers {key} in English until it translates it')
+    return sentence
+
+
 @pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
 def test_the_tax_id_refusal_names_the_screen_and_the_switch(lang):
-    sentence = get_error_message('document_partner_tax_id_required', lang, name='Acme')
+    sentence = _server_sentence('document_partner_tax_id_required', lang, name='Acme')
 
     assert _screen(lang, 'configuration') in sentence
     assert _warehouse(lang, 'profile.requirePartnerTaxId') in sentence
@@ -48,7 +63,7 @@ def test_the_tax_id_refusal_names_the_screen_and_the_switch(lang):
 
 @pytest.mark.parametrize('lang', SUPPORTED_LANGUAGES)
 def test_the_quarantine_refusal_names_the_screen(lang):
-    sentence = get_error_message('receipt_needs_quarantine_location', lang)
+    sentence = _server_sentence('receipt_needs_quarantine_location', lang)
 
     assert _screen(lang, 'configuration') in sentence
 
