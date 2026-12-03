@@ -304,7 +304,9 @@ class Item(Base):
     #: since it was read matches nothing and is refused rather than quietly
     #: replacing their change. The API sends it as the record's ETag; an
     #: edit that names it in ``If-Match`` is refused when it moved. A
-    #: statement-level ``update(Item)`` leaves it where it is.
+    #: statement-level ``update(Item)`` leaves it where it is unless it raises
+    #: it itself, as an edit of a product card does for the card's other
+    #: records (``services.items._update.stamp_card_change_async``).
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text('1')
     )

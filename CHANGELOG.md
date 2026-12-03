@@ -20,12 +20,16 @@ says what the release does rather than what changed since them.
   meantime, with a button that loads its current state; on a product your own
   changes stay in the fields you edited. A save that changes only what is
   kept for the product as a whole, such as its low-stock threshold, SKU or
-  shelf life, counts like any other. For API clients, a product and a
+  shelf life, counts like any other, and where several records share a
+  product, such a change made through one of them, alone or in a bulk edit,
+  also refuses an older copy of the others. For API clients, a product and a
   document are answered with an `ETag` (also as `version` in the body), and
   `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
   it back as `If-Match`: an edit naming a copy the record has moved past gets
   409 `EDIT_CONFLICT` with the current version, when it was last changed and by
-  whom. A request without `If-Match` is applied as before.
+  whom (for a record whose product was changed through another record, those
+  two are the record's own last change). A request without `If-Match` is
+  applied as before.
 - Statistics has a **Waste** tab: what was thrown away over the last 7, 30,
   90 or 365 days, per product, with the quantity, the weight or volume where it
   is known and the value where the goods have a price. A household that records

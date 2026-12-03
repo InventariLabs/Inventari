@@ -213,6 +213,136 @@ def test_a_batch_edit_of_the_card_refuses_a_copy_read_before_it(
     assert now['min_quantity'] == 4
 
 
+def _two_records_of_one_product(client, auth_headers, storage_id) -> tuple[dict, dict]:
+    first = _create(client, auth_headers, storage_id)
+    response = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': first['name'],
+            'quantity': 1,
+            'location_id': str(storage_id),
+            'template_id': first['template_id'],
+        },
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    assert response.json()['template_id'] == first['template_id']
+    return _read(client, auth_headers, first['id']), response.json()
+
+
+def _read(client, auth_headers, item_id) -> dict:
+    response = client.get(f'/api/v1/items/{item_id}', headers=auth_headers)
+    assert response.status_code == status.HTTP_200_OK, response.text
+    return response.json()
+
+
+def _batch(client, auth_headers, records, **fields):
+    return client.patch(
+        '/api/v1/items/bulk',
+        headers=auth_headers,
+        json={'item_ids': [r['id'] for r in records], 'update_data': fields},
+    )
+
+
+@pytest.mark.parametrize(('saved_first', 'saved_second'), CARD_EDITS)
+def test_a_card_edited_through_one_record_refuses_an_old_copy_of_another(
+    client, auth_headers, test_storage_location, saved_first, saved_second
+):
+    edited, other = _two_records_of_one_product(
+        client, auth_headers, test_storage_location.id
+    )
+
+    first = _edit(
+        client, auth_headers, edited['id'], f'"{edited["version"]}"', **saved_first
+    )
+    second = _edit(
+        client, auth_headers, other['id'], f'"{other["version"]}"', **saved_second
+    )
+
+    assert first.status_code == status.HTTP_200_OK, first.text
+    assert first.json()['version'] == edited['version'] + 1
+    assert second.status_code == status.HTTP_409_CONFLICT, second.text
+    detail = second.json()['detail']
+    assert detail['code'] == 'EDIT_CONFLICT'
+    assert detail['current_version'] == other['version'] + 1
+    now = _read(client, auth_headers, other['id'])
+    assert now['template'] == first.json()['template']
+    # Nothing of the other record itself was edited: it was not last touched now.
+    assert now['updated_at'] == other['updated_at']
+
+
+def test_a_batch_edit_of_the_card_refuses_an_old_copy_of_a_record_outside_it(
+    client, auth_headers, test_storage_location
+):
+    selected, other = _two_records_of_one_product(
+        client, auth_headers, test_storage_location.id
+    )
+
+    batch = _batch(client, auth_headers, [selected], min_quantity=4)
+    stale = _edit(
+        client, auth_headers, other['id'], f'"{other["version"]}"', min_quantity=8
+    )
+
+    assert batch.status_code == status.HTTP_200_OK, batch.text
+    assert stale.status_code == status.HTTP_409_CONFLICT, stale.text
+    assert _read(client, auth_headers, other['id'])['min_quantity'] == 4
+
+
+@pytest.mark.parametrize(
+    'own_field', [{}, {'brand': 'Northwind'}], ids=['card-only', 'card-and-records']
+)
+def test_a_batch_edit_of_two_records_of_one_product_lands_on_both(
+    client, auth_headers, test_storage_location, own_field
+):
+    """The version one record's turn moved is the one the other is written over."""
+    records = _two_records_of_one_product(
+        client, auth_headers, test_storage_location.id
+    )
+
+    batch = _batch(client, auth_headers, records, min_quantity=4, **own_field)
+
+    assert batch.status_code == status.HTTP_200_OK, batch.text
+    for record in records:
+        now = _read(client, auth_headers, record['id'])
+        assert now['version'] > record['version']
+        assert now['min_quantity'] == 4
+        assert now['brand'] == own_field.get('brand', record['brand'])
+
+
+@pytest.mark.parametrize(
+    'change',
+    [{'name': 'Renamed'}, {'min_quantity': 3}],
+    ids=['own-field', 'card-value-repeated'],
+)
+def test_an_edit_that_leaves_the_card_alone_leaves_the_other_records_version(
+    client, auth_headers, test_storage_location, change
+):
+    edited, other = _two_records_of_one_product(
+        client, auth_headers, test_storage_location.id
+    )
+    _edit(client, auth_headers, edited['id'], min_quantity=3)
+    before = _read(client, auth_headers, other['id'])
+
+    response = _edit(client, auth_headers, edited['id'], **change)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert _read(client, auth_headers, other['id'])['version'] == before['version']
+
+
+def test_a_card_edit_leaves_the_version_of_another_products_record(
+    client, auth_headers, test_storage_location
+):
+    edited = _create(client, auth_headers, test_storage_location.id)
+    unrelated = _create(client, auth_headers, test_storage_location.id)
+
+    response = _edit(client, auth_headers, edited['id'], min_quantity=3)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert (
+        _read(client, auth_headers, unrelated['id'])['version'] == unrelated['version']
+    )
+
+
 def _somebody_else_writes(db, item: Item):
     """A write the session's own copy of *item* does not see, as another's would be."""
     return db.execute(
