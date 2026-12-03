@@ -67,6 +67,14 @@ function faces(): Map<string, Set<string>> {
   return found;
 }
 
+/**
+ * An element that renders an h1 or h2: the tag itself, the shared title
+ * components (CardTitle is an h2 unless `as` says otherwise; Radix renders a
+ * Dialog or AlertDialog title as an h2), or a `Tag` defaulting to one of them.
+ */
+const TITLE =
+  /<(h[12]|CardTitle|DialogTitle|AlertDialogTitle|\w+Primitive\.Title|Tag)\b[^>]*>/g;
+
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -95,6 +103,27 @@ describe("The interface typeface", () => {
     );
     expect(declaration(rootBlock(), "word-spacing")).toBeUndefined();
     expect(declaration(rootBlock(), "letter-spacing")).toBeUndefined();
+  });
+
+  it("reaches form controls, whose browser style resets it", () => {
+    // The browser styles a control with the `font` shorthand, which resets
+    // font-size-adjust to none, and preflight hands back only the family and
+    // size: a control's text would read a tenth smaller than the text beside it.
+    const rule = [...CSS.matchAll(/\n([^{}\n][^{}]*)\{([^}]*)\}/g)].find(
+      ([, , body]) => declaration(body, "font-size-adjust") === "inherit",
+    );
+    expect(rule, "no rule hands font-size-adjust to controls").toBeDefined();
+    const selectors = rule![1].split(",").map((s) => s.trim());
+    for (const control of [
+      "button",
+      "input",
+      "optgroup",
+      "select",
+      "textarea",
+      "::file-selector-button",
+    ]) {
+      expect(selectors).toContain(control);
+    }
   });
 
   it("ships every weight the interface uses, latin and latin-ext, with its licence", () => {
@@ -127,13 +156,22 @@ describe("Titles", () => {
   });
 
   it("take no negative tracking, because Red Hat Display is drawn tight", () => {
-    const tight = sources(resolve(ROOT, "src")).flatMap((file) =>
-      [
-        ...readFileSync(file, "utf8").matchAll(
-          /<h[12]\b[^>]*\btracking-tight(?:er)?\b[^>]*>/g,
-        ),
-      ].map((m) => `${file.slice(ROOT.length + 1)}: ${m[0].slice(0, 80)}`),
-    );
+    const tight = sources(resolve(ROOT, "src")).flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      // `Tag` is a title only where it defaults to h1 or h2 (CardTitle).
+      const tagIsTitle = /\bTag = "h[12]"/.test(text);
+      return [...text.matchAll(TITLE)]
+        .filter(
+          ([element, name]) =>
+            /\btracking-tight(?:er)?\b/.test(element) &&
+            (name !== "Tag" || tagIsTitle) &&
+            !/\bas="h[3-6]"/.test(element),
+        )
+        .map(
+          ([element]) =>
+            `${file.slice(ROOT.length + 1)}: ${element.replace(/\s+/g, " ").slice(0, 80)}`,
+        );
+    });
     expect(tight).toEqual([]);
   });
 });

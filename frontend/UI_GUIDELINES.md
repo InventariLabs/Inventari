@@ -71,7 +71,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | Show a full-screen loading state  | `<LoadingSpinner>`                                         |
 | Layout 2 fields side by side      | `grid grid-cols-1 md:grid-cols-2 gap-4`                    |
 | Start a new list/dashboard page   | Copy the canonical layout from §11.1                       |
-| Write a page title                | `text-lg md:text-xl font-semibold text-on tracking-tight` (§11.2) |
+| Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2) |
 | Add a "Create" CTA to page header | `<Button leftIcon={<Plus size={16} />}>` rightmost (§11.4) |
 | Add search + filters bar          | Follow toolbar pattern from §11.6                          |
 | Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                              |
@@ -161,13 +161,15 @@ label on the neutral `text-on`, which is high-contrast in both themes by constru
 
 **Font family**: Red Hat Text for all interface text (`font-sans` in tailwind.config.js), and Red Hat
 Display for `h1` and `h2` titles (`src/index.css`). `font-size-adjust` on `:root` sets both to the
-x-height the scale below was drawn for, so a size reads as large as its number says. Red Hat Display is
-drawn tight, so an `h1` or `h2` takes no `tracking-tight` (`typeface.test.ts` fails on one).
+x-height the scale below was drawn for (form controls too: the browser resets it on them, so
+`index.css` hands it back), so a size reads as large as its number says. Red Hat Display is
+drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `DialogTitle` included
+(`typeface.test.ts` fails on one).
 
 | Role                   | Classes                                                              |
 | ---------------------- | -------------------------------------------------------------------- |
 | Page title             | `text-lg md:text-xl font-semibold text-on`                           |
-| Card title             | `text-lg font-semibold text-on tracking-tight`                       |
+| Card title             | `text-lg font-semibold text-on` (`CardTitle`, an `h2`)               |
 | Section title          | `text-base font-semibold text-on`                                    |
 | **Record name**        | `text-sm font-semibold text-on`                                      |
 | Body text              | `text-sm text-on-secondary`                                          |
@@ -1227,7 +1229,7 @@ active:scale-[0.98]
 10. **❌ Missing `disabled` state** — Interactive elements must handle disabled state
 11. **❌ Non-standard page width** — Pages outside `ModuleShell` use `<PageContainer>` or `<PageContainer wide>`; module pages use neither (§3.2a). Never use `max-w-2xl`, `max-w-4xl`, `max-w-5xl` as page root containers
 12. **❌ Duplicate page padding** — Never add `p-*`/`px-*`/`py-*`/`pt-*`/`pb-*` to `<PageContainer>`; it sets its own `pb-32`, and `AppShell.tsx` provides outer padding
-13. **❌ `text-2xl` / `text-3xl` for page titles** — Always `text-lg md:text-xl font-semibold text-on tracking-tight` (see §11.2)
+13. **❌ `text-2xl` / `text-3xl` for page titles** — Always `text-lg md:text-xl font-semibold text-on` (see §11.2)
 14. **❌ `font-bold` for page titles** — Always `font-semibold`
 15. **❌ Decorative icon before page title** — Module identity is in the ModuleShell nav bar, not repeated in page header
 16. **❌ Oversized CTA (`h-12 px-6`)** — Use default Button size; use `size="lg"` only for onboarding/wizards
@@ -1286,7 +1288,7 @@ A page outside any shell (§11.5) renders the same header itself (§11.3) inside
 
 | Token             | Classes                                        | Usage                                                                                               |
 | ----------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Page title**    | `text-lg md:text-xl font-semibold text-on tracking-tight` (18px phone, 20px desktop) | ALL page h1 titles. The files ESLint's `<h1>` rule exempts are listed in its `ignores` (`eslint.config.js`). |
+| **Page title**    | `text-lg md:text-xl font-semibold text-on` (18px phone, 20px desktop) | ALL page h1 titles. The files ESLint's `<h1>` rule exempts are listed in its `ignores` (`eslint.config.js`). |
 | **Page subtitle** | `text-sm text-on-muted mt-0.5 hidden sm:block` | Optional description below title; **desktop-only** (product standard — mobile headers stay compact) |
 
 #### ⛔ RULES
@@ -1309,7 +1311,7 @@ what a page outside any shell writes itself. The header is always a `flex` row t
 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
   {/* Left: title + subtitle */}
   <div>
-    <h1 className="text-lg md:text-xl font-semibold text-on tracking-tight text-balance">{title}</h1>
+    <h1 className="text-lg md:text-xl font-semibold text-on text-balance">{title}</h1>
     <p className="text-sm text-on-muted mt-0.5 hidden sm:block">{subtitle}</p>
   </div>
   {/* Right: action buttons */}

@@ -422,6 +422,19 @@ h2 {
   word-spacing: 0.06em;
 }
 
+/* The browser sets a form control's type with the `font` shorthand, which
+   resets font-size-adjust to none, and preflight hands back the family and
+   size but not the adjustment. Without this every button, field and select
+   reads a tenth smaller than the text beside it. */
+button,
+input,
+optgroup,
+select,
+textarea,
+::file-selector-button {
+  font-size-adjust: inherit;
+}
+
 /* Capitals have no ascenders or descenders to carry the eye across a gap, so
    the -0.025em / -0.05em tracking of `tracking-tight` / `tracking-tighter`
    closes a word space on uppercase text: "AISLE A" read "AISLEA" and
