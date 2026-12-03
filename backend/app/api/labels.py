@@ -14,8 +14,10 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     module_scopes_held,
     require_any_permission,
     require_org,
@@ -334,13 +336,19 @@ async def assign_label_to_item(
     _: object = _ITEMS_WRITE,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Assigns a label to a newly created product OR creates a product with a barcode.
 
     The canonical mapping answers its refusals, the item limit included, in
     the shapes the form door (``POST /items``) answers them with.
+
+    ``Idempotency-Key`` names the save: sent again, it is answered with the
+    record the first save made or added to instead of writing a second time.
     """
-    return await assign_label_or_barcode(db, short_code, data, current_user)
+    return await once.run(
+        lambda: assign_label_or_barcode(db, short_code, data, current_user)
+    )
 
 
 @router.get('/pool/export/png', response_model=None)

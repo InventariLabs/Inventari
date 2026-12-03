@@ -3375,6 +3375,9 @@ export interface paths {
          *
          *     The canonical mapping answers its refusals, the item limit included, in
          *     the shapes the form door (``POST /items``) answers them with.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made or added to instead of writing a second time.
          */
         post: operations["assign_label_to_item_api_v1_labels_scan__short_code__assign_post"];
         delete?: never;
@@ -38799,7 +38802,9 @@ export interface operations {
     assign_label_to_item_api_v1_labels_scan__short_code__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 short_code: string;
             };

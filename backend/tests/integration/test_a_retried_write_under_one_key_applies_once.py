@@ -295,3 +295,73 @@ class TestOpeningOneOfSeveralUnitsUnderOneKey:
         assert another.json()['id'] not in (item_id, first.json()['id'])
         assert _quantity(db_session, item_id) == Decimal('1')
         assert _moves_off(db_session, test_storage_location) == 2
+
+
+def _assign(
+    client: TestClient,
+    headers: dict[str, str],
+    code: str,
+    shelf: StorageLocation,
+    name: str,
+) -> Any:
+    return client.post(
+        f'/api/v1/labels/scan/{code}/assign',
+        headers=headers,
+        json={'name': name, 'quantity': 2, 'location_id': str(shelf.id)},
+    )
+
+
+class TestAProductAddedFromAScanUnderOneKey:
+    def test_a_barcode_sent_twice_counts_its_units_once(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        code = f'76{uuid.uuid4().int % 10**11:011d}'
+        name = f'Cable {uuid.uuid4().hex[:6]}'
+        headers = _keyed(auth_headers, uuid.uuid4().hex)
+
+        first = _assign(client, headers, code, test_storage_location, name)
+        second = _assign(client, headers, code, test_storage_location, name)
+
+        assert first.status_code == 200, first.text
+        assert second.status_code == 200, second.text
+        assert second.json() == first.json()
+        assert _quantity(db_session, first.json()['id']) == Decimal('2')
+
+        another = _assign(
+            client,
+            _keyed(auth_headers, uuid.uuid4().hex),
+            code,
+            test_storage_location,
+            name,
+        )
+
+        assert another.status_code == 200, another.text
+        assert another.json()['id'] == first.json()['id']
+        assert _quantity(db_session, first.json()['id']) == Decimal('4')
+
+    def test_a_blank_label_sent_twice_is_answered_with_its_record(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        pool = client.post(
+            '/api/v1/labels/pool/generate', headers=auth_headers, json={'count': 1}
+        )
+        code = pool.json()[0]['short_code']
+        name = f'Cable {uuid.uuid4().hex[:6]}'
+        headers = _keyed(auth_headers, uuid.uuid4().hex)
+
+        first = _assign(client, headers, code, test_storage_location, name)
+        second = _assign(client, headers, code, test_storage_location, name)
+
+        assert first.status_code == 200, first.text
+        assert second.status_code == 200, second.text
+        assert second.json() == first.json()
+        records = db_session.scalars(select(Item).where(Item.name == name)).all()
+        assert [str(r.id) for r in records] == [first.json()['id']]

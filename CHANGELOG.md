@@ -380,7 +380,8 @@ says what the release does rather than what changed since them.
 ### Fixed
 
 - A write repeated after its answer was lost on a weak connection is applied
-  once. Adding a product, changing, adding to, using, discarding or moving a
+  once. Adding a product (in the product form, from a scanned barcode or onto
+  a blank label), changing, adding to, using, discarding or moving a
   quantity, opening one unit of several, and a receiving, picking or packing
   scan take an `Idempotency-Key` header: the same request sent again under the
   key within a day gets the first answer instead of writing a second time, and

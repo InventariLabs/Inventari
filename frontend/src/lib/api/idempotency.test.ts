@@ -12,6 +12,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { forgetLostAnswers, writeOnce } from "./idempotency";
 import { itemsApi } from "./items";
+import { labelsApi } from "./labels";
 
 /** Answers the route, or drops the connection while `lost` says so. */
 function route(path: string, lost: { now: boolean } = { now: false }) {
@@ -126,6 +127,15 @@ describe("the item writes that change stock", () => {
       "use partially",
       "/items/i1/use-partially",
       () => itemsApi.openPartly("i1", { left: 0.5 }),
+    ],
+    [
+      "add from a scan",
+      "/labels/scan/AB12/assign",
+      () =>
+        labelsApi.assign("AB12", {
+          name: "Cable",
+          location_id: "s1",
+        } as Parameters<typeof labelsApi.assign>[1]),
     ],
   ])("%s sends a key of its own each time", async (_name, path, write) => {
     const keys = route(path);

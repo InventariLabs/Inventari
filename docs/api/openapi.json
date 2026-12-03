@@ -11728,7 +11728,7 @@
           "Labels"
         ],
         "summary": "Assign Label To Item",
-        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nThe canonical mapping answers its refusals, the item limit included, in\nthe shapes the form door (``POST /items``) answers them with.",
+        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nThe canonical mapping answers its refusals, the item limit included, in\nthe shapes the form door (``POST /items``) answers them with.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made or added to instead of writing a second time.",
         "operationId": "assign_label_to_item_api_v1_labels_scan__short_code__assign_post",
         "security": [
           {
@@ -11746,6 +11746,24 @@
             "schema": {
               "type": "string",
               "title": "Short Code"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
