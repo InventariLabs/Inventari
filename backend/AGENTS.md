@@ -242,8 +242,7 @@ lowering the ratchet after it. `python -m app.core.architecture_lint --write-bas
 only way to change the record, so a suppression always arrives as its own one-line diff.
 
 ### 8. File Size & Complexity
-No line limit, per file or per function: ruff's `C901` measures a function's branches. Split files and
-functions by responsibility, never to fit a count.
+No line limit on files or functions; ruff's `C901` counts a function's branches. Split by responsibility.
 
 ---
 
