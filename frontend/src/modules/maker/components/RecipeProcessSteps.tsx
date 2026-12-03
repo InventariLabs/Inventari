@@ -190,7 +190,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
           {draft.map((step, idx) => (
             <div
               key={idx}
-              className="flex items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
+              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
             >
               <span className="text-on-muted font-medium w-5 flex-shrink-0 text-sm pt-2.5">
                 {idx + 1}.
@@ -205,7 +205,9 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                   )
                 }
                 rows={4}
-                className="flex-1"
+                // The text keeps the width it needs; on a phone the minutes
+                // and the delete button wrap under it instead of squeezing it.
+                className="min-w-48 flex-1"
                 aria-label={t("detail.processStepsEditStep", {
                   number: idx + 1,
                 })}
@@ -246,7 +248,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               </Button>
             </div>
           ))}
-          <div className="flex items-end gap-2 pt-1">
+          <div className="flex flex-wrap items-end gap-2 pt-1">
             {/* A step is an instruction, not a label — it wraps, and Enter
                 inside it means a new line. Ctrl/⌘+Enter adds the step, so the
                 keyboard shortcut the single-line field had is not lost. */}
@@ -261,7 +263,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               }}
               rows={4}
               placeholder={t("detail.processStepsAddPlaceholder")}
-              className="flex-1"
+              className="min-w-48 flex-1"
               aria-label={t("detail.processStepsAdd")}
               data-testid="maker-steps-input"
             />
