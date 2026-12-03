@@ -650,9 +650,9 @@ describe("StatsDistributionGrid", () => {
   });
 
   it("writes a name as its owner did, so its word space stays visible", () => {
-    // Between capitals the font's narrow space closed "RACK A-01" to
-    // "RACKA-01", typed that way or set in capitals here. jsdom lays nothing
-    // out, so this pins the rule; the gap itself was measured in a browser.
+    // Between capitals a word space reads narrower than in running text, so
+    // "RACK A-01", typed that way or set in capitals, can read "RACKA-01".
+    // jsdom lays nothing out, so this pins the rule; the gap is a browser's.
     render(<StatsDistributionGrid {...props} />);
     for (const name of ["Fridge", "Dairy"]) {
       const { className } = screen.getByText(name);

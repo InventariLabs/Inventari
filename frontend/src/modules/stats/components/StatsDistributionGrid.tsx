@@ -8,9 +8,10 @@ import { useMoney } from "@/hooks/useMoney";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 /**
- * A location's or a category's name, as its owner typed it. This font's narrow
- * space, which `:root` already widens for running text, still vanishes between
- * capitals: a name typed "RACK A-01" read as "RACKA-01" here.
+ * A location's or a category's name, as its owner typed it. Between capitals,
+ * which have no ascenders to carry the eye across a gap, a word space reads
+ * narrower than in running text, so the name takes a wider one: "RACK A-01"
+ * stays two words.
  */
 const NAME_TEXT =
   "text-sm font-semibold text-on-secondary [word-spacing:0.15em]";

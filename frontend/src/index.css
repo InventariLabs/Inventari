@@ -1,18 +1,22 @@
-/* Plus Jakarta Sans self-hosted (latin + latin-ext, weights 400/500/600/700
-   — the four weights used by UI_GUIDELINES §1.2). Removes the render-blocking
-   Google Fonts @import: no external requests, PWA works offline.
+/* Red Hat Text for the interface and Red Hat Display for h1/h2 titles,
+   self-hosted (latin + latin-ext): Text at the four weights UI_GUIDELINES §1.2
+   uses (400/500/600/700), Display at those a title takes (500/600/700). No
+   external requests, so the PWA works offline. font-synthesis is off below,
+   so a weight with no face here renders as its neighbour, never as a faked one.
 
-   Typeface: Plus Jakarta Sans by Tokotype (https://github.com/tokotype/PlusJakartaSans),
-   SIL Open Font License 1.1. Serving these files from the bundle is redistribution,
-   and OFL 1.1 §2 requires the license to travel with them — the copy lives next to
-   the .woff2 files in public/fonts/OFL.txt and ships as /fonts/OFL.txt. */
+   Typefaces: Red Hat Text and Red Hat Display by MCKL for Red Hat
+   (https://github.com/RedHatOfficial/RedHatFont), from Fontsource 5.3.0,
+   SIL Open Font License 1.1. Serving these files from the bundle is
+   redistribution, and OFL 1.1 §2 requires the license to travel with them —
+   the copy lives next to the .woff2 files in public/fonts/OFL.txt and ships as
+   /fonts/OFL.txt. */
 /* latin-ext */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-400-latin-ext.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-400-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -20,11 +24,11 @@
 }
 /* latin */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-400-latin.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-400-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -32,11 +36,11 @@
 }
 /* latin-ext */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-500-latin-ext.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-500-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -44,11 +48,11 @@
 }
 /* latin */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-500-latin.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-500-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -56,11 +60,11 @@
 }
 /* latin-ext */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-600-latin-ext.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-600-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -68,11 +72,11 @@
 }
 /* latin */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-600-latin.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-600-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -80,11 +84,11 @@
 }
 /* latin-ext */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-700-latin-ext.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-700-latin-ext.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -92,11 +96,83 @@
 }
 /* latin */
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Red Hat Text";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-700-latin.woff2") format("woff2");
+  src: url("/fonts/red-hat-text-700-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-500-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-500-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-600-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-600-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-700-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: "Red Hat Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/red-hat-display-700-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -109,24 +185,19 @@
 
 :root {
   font-family:
-    "Plus Jakarta Sans",
+    "Red Hat Text",
     system-ui,
     -apple-system,
     sans-serif;
+  /* The 10–20 px scale of UI_GUIDELINES §1.2 was drawn for an x-height of
+     0.536 em; Red Hat Text's is 0.488 em and Red Hat Display's 0.509 em, so
+     at the same pixel size they read about a tenth smaller. This scales every
+     face to the x-height the scale was drawn for, and the scale keeps its
+     numbers. Red Hat Text's space then measures 0.258 em, as wide as
+     system-ui's, so no word-spacing is declared. */
+  font-size-adjust: 0.54;
   line-height: 1.6;
   font-weight: 400;
-  letter-spacing: -0.01em;
-
-  /* Plus Jakarta Sans draws an unusually narrow space: 170/1000 em, which
-     Chrome lays out as 2.00px at our 14px body size, against 3.64px for
-     system-ui. At that width the gap disappears into the antialiasing and
-     words run together — "Browse andmanage yourproducts", "3locations ·
-     96products" — on every screen, in both themes, at DPR 1 and DPR 2.
-     It is the space glyph, not the tracking: at `letter-spacing: normal`
-     the words merge identically, so the -0.01em above stays as designed.
-     0.06em brings the gap to 2.84px, still tighter than system-ui, and the
-     text reflows by under 1px per space (a four-word label grows 3.4px). */
-  word-spacing: 0.06em;
 
   color-scheme: light;
   color: rgba(17, 24, 39, 1);
@@ -337,16 +408,18 @@ body {
   background: rgb(var(--surface-bg));
 }
 
-/* The browser gives form controls `word-spacing: normal` rather than
-   inheriting it, and preflight hands back only the font and the tracking —
-   so the button labels, the search box and every <option> kept the narrow
-   space the :root declaration exists to widen ("Searchorjumpto…"). */
-button,
-input,
-optgroup,
-select,
-textarea {
-  word-spacing: inherit;
+/* Titles are set in Red Hat Display, drawn tight for large sizes: its word
+   space opens a little, and a title takes no negative tracking (see
+   UI_GUIDELINES §1.2). */
+h1,
+h2 {
+  font-family:
+    "Red Hat Display",
+    "Red Hat Text",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  word-spacing: 0.06em;
 }
 
 /* Capitals have no ascenders or descenders to carry the eye across a gap, so

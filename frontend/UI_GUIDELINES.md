@@ -159,11 +159,14 @@ label on the neutral `text-on`, which is high-contrast in both themes by constru
 
 ### 1.2 Typography
 
-**Font family**: Plus Jakarta Sans (configured in tailwind.config.js)
+**Font family**: Red Hat Text for all interface text (`font-sans` in tailwind.config.js), and Red Hat
+Display for `h1` and `h2` titles (`src/index.css`). `font-size-adjust` on `:root` sets both to the
+x-height the scale below was drawn for, so a size reads as large as its number says. Red Hat Display is
+drawn tight, so an `h1` or `h2` takes no `tracking-tight` (`typeface.test.ts` fails on one).
 
 | Role                   | Classes                                                              |
 | ---------------------- | -------------------------------------------------------------------- |
-| Page title             | `text-lg md:text-xl font-semibold text-on tracking-tight`            |
+| Page title             | `text-lg md:text-xl font-semibold text-on`                           |
 | Card title             | `text-lg font-semibold text-on tracking-tight`                       |
 | Section title          | `text-base font-semibold text-on`                                    |
 | **Record name**        | `text-sm font-semibold text-on`                                      |
