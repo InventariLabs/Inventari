@@ -1,10 +1,14 @@
 ---
 name: 💡 Feature Request
-about: Suggest a new feature or improvement
+about: Suggest an improvement (a new module or a larger idea starts in Discussions, Ideas)
 title: "[FEATURE] "
 labels: enhancement
 assignees: ''
 ---
+
+<!-- A new module or a larger idea starts in Discussions, category Ideas, so
+that others can vote on it:
+https://github.com/InventariLabs/Inventari/discussions/categories/ideas -->
 
 ## 💡 Feature Description
 <!-- A clear and concise description of the feature you'd like. -->

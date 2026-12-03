@@ -118,7 +118,9 @@ with the backup above put back.
 ## Troubleshooting
 
 **The command stopped?** The last lines say which step failed and what to
-check. Fix that and run the same line again: what is done stays as it is.
+check. Fix that and run the same line again: what is done stays as it is. If it
+stops there again, or your problem is not below, ask — see *Stuck?* at the end
+of this page.
 
 **The certificate is not issued?**
 ```bash
@@ -148,3 +150,9 @@ docker compose restart
 
 The same installation by hand, step by step, the build from source and
 everything else: **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
+**Stuck?** Ask in
+[GitHub Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+with the Inventari version, the step where it stopped and the output of the
+command. Questions are answered within a day. The page is public: leave out
+passwords, keys and the contents of `.env`.

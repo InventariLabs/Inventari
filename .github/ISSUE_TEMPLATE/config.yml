@@ -1,11 +1,13 @@
-# Issues are enabled, but we encourage discussions for questions and ideas.
-# This config adds a "Discussions" link on the issue-new page so that
-# support questions and feature ideas land in the right place.
+# Issues are enabled, but questions and ideas belong in discussions. These
+# links on the new-issue page send each to its own category.
 blank_issues_enabled: true
 contact_links:
-  - name: 💬 Discussions / Questions / Ideas
-    url: https://github.com/InventariLabs/Inventari/discussions
-    about: Ask questions, share ideas, and discuss use cases in GitHub Discussions.
+  - name: 💬 Q&A — questions
+    url: https://github.com/InventariLabs/Inventari/discussions/categories/q-a
+    about: Ask about installing or using Inventari. Questions are answered within a day.
+  - name: 💡 Ideas — features and modules
+    url: https://github.com/InventariLabs/Inventari/discussions/categories/ideas
+    about: Describe a feature or a module you miss, and upvote the ideas of others.
   - name: 🔒 Security Report
     url: https://github.com/InventariLabs/Inventari/security/policy
     about: Found a security issue? Please report it privately via SECURITY.md (do NOT open a public issue).
