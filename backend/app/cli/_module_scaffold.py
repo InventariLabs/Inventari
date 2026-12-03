@@ -470,7 +470,7 @@ scaffold's 0.1.0. The package must be signed again after an edit.
 """
 
 
-def scaffold_community_module(  # noqa: PLR0915 - existing complexity/size
+def scaffold_community_module(
     module_name: str, *, output_dir: str = '.', languages: Iterable[str] = ()
 ) -> None:
     """Generate a standalone community module package in *output_dir*/<module_name>/.

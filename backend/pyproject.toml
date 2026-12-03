@@ -162,7 +162,7 @@ target-version = "py313"
 # `# noqa: BLE001 — <reason>`.
 # RUF100 flags a `noqa` that suppresses nothing, so a directive left behind
 # after its code stopped firing (or was never enabled) fails the check.
-select = ["E4", "E7", "E9", "F", "I", "N", "B", "BLE", "C4", "UP", "S", "C901", "PLR0915", "RUF100"]
+select = ["E4", "E7", "E9", "F", "I", "N", "B", "BLE", "C4", "UP", "S", "C901", "RUF100"]
 ignore = [
     "B008", # Do not perform function call `Depends` in argument defaults (FastAPI standard)
     "E711", # Comparison to `None` should be `cond is None` (SQLAlchemy standard)
@@ -175,15 +175,11 @@ unfixable = []
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
 [tool.ruff.lint.mccabe]
-# Cyclomatic complexity guard — the function-level replacement for the removed
-# backend file-size limit.
+# Cyclomatic complexity guard: a function is measured by its branches, not by
+# its length — a line or statement count forces splits by number, not by
+# responsibility.
 # Existing offenders carry an explicit `# noqa: C901` with a justification.
 max-complexity = 15
-
-[tool.ruff.lint.pylint]
-# Statement-count guard per function — same role as C901: measure functions,
-# not file length. Existing offenders carry an explicit `# noqa: PLR0915`.
-max-statements = 50
 
 [tool.ruff.lint.per-file-ignores]
 # conftest.py must set settings.TESTING before app imports — late imports are intentional

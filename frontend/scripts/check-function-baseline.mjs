@@ -10,8 +10,8 @@
  *
  * This turns it into a ratchet with the numbers in it. Every function the
  * baseline still needs appears in scripts/function-baseline.json with its
- * frozen complexity and length; a plain run re-lints exactly the relaxed
- * files with the limits switched back on and refuses any mismatch, in either
+ * frozen complexity; a plain run re-lints exactly the relaxed files with the
+ * limit switched back on and refuses any mismatch, in either
  * direction. Growing a frozen function, adding a new one above the limit,
  * paying a debt without recording it, and leaving an entry that silences
  * nothing are four different messages and four ways to fail.
@@ -35,10 +35,11 @@ const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const BASELINE_PATH = resolve(ROOT, "scripts/function-baseline.json");
 
 /**
- * The two rules a function-level baseline covers. `blockName` is the `name`
- * of the whole-file override in eslint.config.js — the gate reads the file
- * list from there, so the two cannot drift apart silently: a file the config
- * relaxes but the baseline knows nothing about fails the run.
+ * The rule a function-level baseline covers. `blockName` is the `name` of the
+ * whole-file override in eslint.config.js — the gate reads the file list from
+ * there, so the two cannot drift apart silently: a file the config relaxes but
+ * the baseline knows nothing about fails the run. A function's length in lines
+ * is not measured: a line count forces splits by number, not by meaning.
  */
 export const COMPLEXITY = {
   key: "complexity",
@@ -48,15 +49,7 @@ export const COMPLEXITY = {
   pattern: /^(.*?) has a complexity of (\d+)\./,
 };
 
-export const MAX_LINES = {
-  key: "maxLinesPerFunction",
-  label: "max-lines-per-function",
-  ruleId: "max-lines-per-function",
-  blockName: "baseline:max-lines-per-function-ratchet",
-  pattern: /^(.*?) has too many lines \((\d+)\)\./,
-};
-
-export const RULES = [COMPLEXITY, MAX_LINES];
+export const RULES = [COMPLEXITY];
 
 /**
  * From "Function 'StatsPage'" to "StatsPage".
@@ -288,7 +281,6 @@ async function main() {
         "scripts/check-function-baseline.mjs fails on any mismatch in either " +
         "direction; this snapshot is the only writer.",
       complexity: sortSnapshot(measured[COMPLEXITY.key]),
-      maxLinesPerFunction: sortSnapshot(measured[MAX_LINES.key]),
     };
     writeFileSync(BASELINE_PATH, `${JSON.stringify(body, null, 2)}\n`);
     const count = RULES.reduce(
