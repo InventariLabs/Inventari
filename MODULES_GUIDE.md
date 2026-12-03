@@ -44,6 +44,23 @@ Stock has no direct quant mutation: goods arrive, leave and move through
 (`reference_type` / `reference_id` are required keyword arguments) — and a
 draw is `take_from_the_records_async`.
 
+An inflow your module bought rather than moved or made is spending, and the
+reports of what was spent count it when you say so: pass `purchase: True` in
+the history the write records — `history_changes` on
+`core_api.items.create_async` for a record the inflow opens, or
+`history_changes` on `core_api.items.update_quantity_async` / the `history`
+of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
+tops up. A top-up counts only with the mark. A new record counts without it
+when its history names no `reason`, as a hand entry does; give a `reason` for
+goods you moved or made, and leave the mark out.
+
+The organization's total and the forecast's predicted spending read the cost
+ledger instead. `create_async` posts the new record's cost layer as spending,
+marked or not. `update_quantity_async` posts a raise as a correction, left
+out of what was spent, unless its history carries the mark.
+`post_movement_async` leaves the cost to you: post it with
+`core_api.valuation.record_receipt_async`, leaving `internal` at `False`.
+
 ---
 
 ## Contract legality (what a module may import)
@@ -258,6 +275,16 @@ moduleRegistry.register({
 });
 ```
 Without `launcher` the module has no tile and is reachable only by its address. Modules are auto-discovered by Vite via `import.meta.glob`. No manual import in `App.tsx` is needed.
+
+**Page addresses the edge keeps for itself.** The production web server answers scanner probes with its own `404` before the application sees the request, so a page route of one of these shapes is never reachable there, although it works on the dev server:
+
+- any path under `/vendor/`, `/cgi-bin`, `/wordpress` or `/phpmyadmin` (`/phpmyadmin-export` too), at any depth;
+- a top-level `/wp`, `/wp/…` or `/wp-…` (`/wp-reports`);
+- a segment ending `.php`, `.asp`, `.aspx`, `.jsp` or `.cgi` (`/tools/export.php`, `/x.cgi/run`);
+- a path ending `.bak`, `.old`, `.orig`, `.save`, `.swp` or `~`;
+- a segment starting with a dot (`/.reports`), and `/security.txt`, which redirects to `/.well-known/security.txt`.
+
+The rules ignore case. They apply to the value in a route's variable segment too: `/my-feature/:sku` opened with `BOLT.OLD` is answered `404`. `/api/…` is not affected. `npm run check:edge-probes` (part of `make check-frontend`) reads the rules from `frontend/nginx.conf` and fails for a module present in the tree whose route matches one, or whose variable segment is neither an id nor given an example value in `TEXT_VALUES` (`frontend/scripts/check-edge-probes.mjs`); a module installed from outside the tree is not measured, so pick its addresses from outside these shapes.
 
 ### 3. Backend Module Definition: `define_module()` vs `BaseModule`
 

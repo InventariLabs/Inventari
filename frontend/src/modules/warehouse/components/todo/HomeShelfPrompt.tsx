@@ -9,6 +9,7 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 import {
   useMakeHomeShelf,
@@ -55,9 +56,11 @@ export function HomeShelfPrompt({
   const { t } = useTranslation("warehouse");
   const make = useMakeHomeShelf();
   const silence = useSilenceHomeShelf();
+  // By path: the home the rule names may be a shelf of the same name.
+  const placeName = useStorageLocationLabels([offer.location_id]);
   const params = {
     product: offer.product_name ?? "",
-    location: offer.location_name ?? "",
+    location: placeName(offer.location_id, offer.location_name) ?? "",
   };
   const pending = make.isPending || silence.isPending;
 

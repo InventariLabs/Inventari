@@ -2892,12 +2892,12 @@ export interface paths {
         };
         /**
          * Get Item
-         * @description Product details.
+         * @description Product details, with the version an edit names in ``If-Match`` as the ETag.
          */
         get: operations["get_item_api_v1_items__item_id__get"];
         /**
          * Update Item
-         * @description Update product.
+         * @description Update product; the answer's ETag is the version the next edit names.
          */
         put: operations["update_item_api_v1_items__item_id__put"];
         post?: never;
@@ -9462,9 +9462,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Document */
+        /**
+         * Get Document
+         * @description One document, with the version an edit names in ``If-Match`` as the ETag.
+         */
         get: operations["get_document_api_v1_warehouse_documents__doc_id__get"];
-        /** Update Document */
+        /**
+         * Update Document
+         * @description Edit a draft; the answer's ETag is the version the next edit names.
+         */
         put: operations["update_document_api_v1_warehouse_documents__doc_id__put"];
         post?: never;
         /** Delete Document */
@@ -12145,6 +12151,10 @@ export interface paths {
          *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
          *     calls). Browser-native requests (``<img>``, attachment download) that can't
          *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *
+         *     Every file carries an ETag of its bytes and may be kept by the browser
+         *     only (``private``): a cover named by its digest for a year without asking
+         *     again, any other file revalidated on each use, unchanged costing a 304.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
@@ -15261,6 +15271,7 @@ export interface components {
             total_wasted_value: number | null;
             /** Consumption By Category */
             consumption_by_category: components["schemas"]["CategoryConsumption"][];
+            waste: components["schemas"]["WasteReport"];
         };
         /**
          * ConvertToPORequest
@@ -16666,6 +16677,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -17042,6 +17055,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -18601,6 +18616,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -25568,6 +25585,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -27141,6 +27160,10 @@ export interface components {
             date: string;
             /** Partner Name */
             partner_name: string | null;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Target Location Id */
+            target_location_id: string | null;
             /** Source Location Name */
             source_location_name: string | null;
             /** Target Location Name */
@@ -31203,6 +31226,52 @@ export interface components {
             days_remaining: number;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /**
+         * WasteReport
+         * @description What was thrown away over the period, per product — see WasteReportDTO.
+         */
+        WasteReport: {
+            /** Products */
+            products: components["schemas"]["WastedProduct"][];
+            /** Product Count */
+            product_count: number;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Unmeasured Count */
+            unmeasured_count: number;
+            /** Value */
+            value: number | null;
+            /** Unpriced Count */
+            unpriced_count: number;
+        };
+        /** WastedProduct */
+        WastedProduct: {
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Quantities */
+            quantities: components["schemas"]["WastedQuantity"][];
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Value */
+            value: number | null;
+            /** Partly Unpriced */
+            partly_unpriced: boolean;
+        };
+        /** WastedQuantity */
+        WastedQuantity: {
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit?: string | null;
         };
         /** WebhookDeliveryResponse */
         WebhookDeliveryResponse: {
@@ -37841,7 +37910,10 @@ export interface operations {
     update_item_api_v1_items__item_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -50802,7 +50874,10 @@ export interface operations {
     update_document_api_v1_warehouse_documents__doc_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 doc_id: string;
             };

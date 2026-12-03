@@ -353,7 +353,7 @@ export default function ItemsPage() {
     handleConsume,
     handleAddOne,
     handleDelete,
-    handleSwipeDelete,
+    handleSwipeExit,
     handleBulkDelete,
     bulkDelete,
     handleExport,
@@ -588,7 +588,7 @@ export default function ItemsPage() {
         onAddOne={handleAddOne}
         onEdit={setEditingItemId}
         onDelete={handleDelete}
-        onSwipeDelete={handleSwipeDelete}
+        onSwipeExit={handleSwipeExit}
         onToggleSelect={handleToggleSelect}
         onSelectAll={setSelectedItemIds}
         onSetThreshold={setThresholdItem}

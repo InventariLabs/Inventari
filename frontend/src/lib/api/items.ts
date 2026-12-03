@@ -2,6 +2,7 @@ import { prepareImageUpload } from "@/lib/imageUtils";
 import i18next from "i18next";
 import { ReadableError } from "@/lib/errors";
 import { api, getEveryPage, type Page } from "./client";
+import { ifMatch } from "./editVersion";
 import {
   IMAGE_UPLOAD_MAX_BYTES,
   assertFileSize,
@@ -235,8 +236,17 @@ export const itemsApi = {
     return response.data;
   },
 
-  update: async (id: string, data: ItemUpdate): Promise<Item> => {
-    const response = await api.put<Item>(`/items/${id}`, data);
+  /** `version` names the copy the edit was made on (see `ifMatch`). */
+  update: async (
+    id: string,
+    data: ItemUpdate,
+    version?: number,
+  ): Promise<Item> => {
+    const response = await api.put<Item>(
+      `/items/${id}`,
+      data,
+      ifMatch(version),
+    );
     return response.data;
   },
 

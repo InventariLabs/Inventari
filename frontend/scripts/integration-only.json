@@ -162,12 +162,6 @@
       "verdict": "to-wire",
       "reason": "Recent activity feed. No dashboard screen calls it. Deferred on 2026-11-17: the screen is a board task, and the date is when this entry is read again."
     },
-    "/api/v1/stats/consumption": {
-      "owner": "maintainers",
-      "expires": "2027-02-28",
-      "verdict": "to-wire",
-      "reason": "Consumption over time. No dashboard screen calls it. Deferred on 2026-11-17: the screen is a board task, and the date is when this entry is read again."
-    },
     "/api/v1/stats/overview/stream": {
       "owner": "maintainers",
       "verdict": "integration-only",

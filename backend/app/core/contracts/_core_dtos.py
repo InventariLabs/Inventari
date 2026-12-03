@@ -211,6 +211,11 @@ class ItemDTO(BaseModel):
     is_deleted: bool
     created_at: datetime
     updated_at: datetime
+    version: int | None = Field(
+        None,
+        description="The number of the record's last write, the one its ETag "
+        'carries; read from the row, so a list answer can name it too',
+    )
 
 
 class ItemCreateDTO(BaseModel):

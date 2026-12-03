@@ -209,6 +209,7 @@ ERRORS_FR: ErrorMessages = {
     'field_select_shape': 'Le champ « {field} » doit avoir une seule option',
     'item_limit_reached': 'Cette organisation a atteint la limite d’articles. Passez à Inventari Cloud.',
     'item_archived': 'L’article est archivé et peut être restauré depuis les archives',
+    'edit_conflict': 'Quelqu’un d’autre l’a modifié depuis son ouverture. Rechargez pour voir la version actuelle.',
     'announcement_type_invalid': "Type d'annonce non valide. Autorisés : {allowed}",
     'ai_provider_invalid': 'Fournisseur non valide. Autorisés : {allowed}',
     'field_options_required': "Un champ de type {type} nécessite une liste d'options non vide",

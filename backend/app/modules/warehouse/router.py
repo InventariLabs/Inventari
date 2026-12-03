@@ -31,6 +31,7 @@ from app.core.exceptions import (
     map_service_errors,
 )
 from app.core.logging import get_logger
+from app.core.module_sdk import etag_of
 from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.core.utils import build_pdf_response, sanitize_filename
@@ -427,14 +428,17 @@ async def lookup_by_number(
 @router.get('/documents/{doc_id}', response_model=DocumentSchema)
 async def get_document(
     doc_id: UUID,
+    response: Response,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
+    """One document, with the version an edit names in ``If-Match`` as the ETag."""
     lang = get_current_lang()
     doc = await services.get_document(db, org_id, doc_id)
     if not doc:
         raise NotFoundException('document', lang)
+    response.headers['ETag'] = etag_of(doc.version)
     await attach_receipt_plans(db, doc)
     result = DocumentSchema.model_validate(doc)
     result.approval = await _approval_snapshot(db, org_id, doc_id)
@@ -561,11 +565,24 @@ async def _approval_snapshot(
 async def update_document(
     doc_id: UUID,
     data: DocumentUpdate,
+    response: Response,
+    if_match: str | None = Header(
+        None,
+        description='The ETag of the copy the edit was made on. When the '
+        'document has been changed since, the edit is refused with 409 '
+        'EDIT_CONFLICT and nothing is written. Without it the edit is '
+        'applied whatever changed in the meantime.',
+    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> Any:
-    return await services.update_document(db, org_id, doc_id, data, current_user.id)
+    """Edit a draft; the answer's ETag is the version the next edit names."""
+    doc = await services.update_document(
+        db, org_id, doc_id, data, current_user.id, if_match=if_match
+    )
+    response.headers['ETag'] = etag_of(doc.version)
+    return doc
 
 
 @router.patch('/documents/{doc_id}/lines/{line_id}', response_model=DocumentSchema)

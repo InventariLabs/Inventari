@@ -121,15 +121,36 @@ app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # typ
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    from sqlalchemy.orm.exc import StaleDataError
+
+    from app.core.edit_version import EDIT_CONFLICT
     from app.i18n.service import get_error_message, get_language_from_accept_header
 
-    logger.exception(
-        f'Unhandled exception on {request.method} {request.url.path}: {exc}'
-    )
     # Read from the request, not the context variable: this handler runs in the
     # outermost middleware, where the language ``LanguageMiddleware`` set deeper
     # in the stack is not visible: read from it, every reader would get English.
     lang = get_language_from_accept_header(request.headers.get('accept-language', ''))
+    if isinstance(exc, StaleDataError):
+        # A write over a versioned row somebody wrote after it was read
+        # (``app.core.edit_version``), which the retry middleware could not
+        # replay — the attempt had an outside effect, or ran out of
+        # attempts. It is a conflict between two people, not a fault: the
+        # reader is told to reload, in the envelope a refused edit uses.
+        logger.warning(
+            'Stale write on %s %s: %s', request.method, request.url.path, exc
+        )
+        return JSONResponse(
+            status_code=409,
+            content={
+                'detail': {
+                    'code': EDIT_CONFLICT,
+                    'message': get_error_message('edit_conflict', lang),
+                }
+            },
+        )
+    logger.exception(
+        f'Unhandled exception on {request.method} {request.url.path}: {exc}'
+    )
     # A 500 answers in the same envelope as every refusal. The sentence is the
     # catalogue's generic one — an exception's own text names tables, columns
     # and library internals, and belongs in the log above, not on a screen.
@@ -608,7 +629,15 @@ app.add_middleware(
     else [settings.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allow_headers=['Content-Type', 'Authorization', 'X-API-Key', 'Accept-Language'],
+    allow_headers=[
+        'Content-Type',
+        'Authorization',
+        'X-API-Key',
+        'Accept-Language',
+        'If-Match',
+    ],
+    # The version an edit names in If-Match (``app.core.edit_version``).
+    expose_headers=['ETag'],
 )
 
 # A cookie that can fail any API call — development only, and only when asked

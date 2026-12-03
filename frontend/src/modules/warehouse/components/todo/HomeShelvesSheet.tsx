@@ -9,6 +9,7 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 import {
   useMakeHomeShelf,
@@ -38,6 +39,11 @@ export function HomeShelvesSheet({
   const silence = useSilenceHomeShelf();
   const [open, setOpen] = useState(offers);
   const pending = make.isPending || silence.isPending;
+  // Every shelf asked about, answered rows included, so an answer reads
+  // nothing anew.
+  const placeName = useStorageLocationLabels(
+    offers.map((offer) => offer.location_id),
+  );
 
   const settle = (offer: HomeShelfOffer) => {
     const rest = open.filter(
@@ -61,7 +67,7 @@ export function HomeShelvesSheet({
         {open.map((offer) => {
           const params = {
             product: offer.product_name ?? "",
-            location: offer.location_name ?? "",
+            location: placeName(offer.location_id, offer.location_name) ?? "",
           };
           return (
             <section

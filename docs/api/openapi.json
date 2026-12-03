@@ -9718,7 +9718,7 @@
           "Items"
         ],
         "summary": "Get Item",
-        "description": "Product details.",
+        "description": "Product details, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_item_api_v1_items__item_id__get",
         "security": [
           {
@@ -9780,7 +9780,7 @@
           "Items"
         ],
         "summary": "Update Item",
-        "description": "Update product.",
+        "description": "Update product; the answer's ETag is the version the next edit names.",
         "operationId": "update_item_api_v1_items__item_id__put",
         "security": [
           {
@@ -9800,6 +9800,24 @@
               "format": "uuid",
               "title": "Item Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -34893,6 +34911,7 @@
           "Warehouse"
         ],
         "summary": "Get Document",
+        "description": "One document, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_document_api_v1_warehouse_documents__doc_id__get",
         "security": [
           {
@@ -34942,6 +34961,7 @@
           "Warehouse"
         ],
         "summary": "Update Document",
+        "description": "Edit a draft; the answer's ETag is the version the next edit names.",
         "operationId": "update_document_api_v1_warehouse_documents__doc_id__put",
         "security": [
           {
@@ -34961,6 +34981,24 @@
               "format": "uuid",
               "title": "Doc Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -44255,7 +44293,7 @@
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
-        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.",
+        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.\n\nEvery file carries an ETag of its bytes and may be kept by the browser\nonly (``private``): a cover named by its digest for a year without asking\nagain, any other file revalidated on each use, unchanged costing a 304.",
         "operationId": "serve_upload_uploads__filepath__get",
         "parameters": [
           {
@@ -52857,6 +52895,9 @@
             },
             "type": "array",
             "title": "Consumption By Category"
+          },
+          "waste": {
+            "$ref": "#/components/schemas/WasteReport"
           }
         },
         "type": "object",
@@ -52866,7 +52907,8 @@
           "waste_event_rate",
           "total_consumed_value",
           "total_wasted_value",
-          "consumption_by_category"
+          "consumption_by_category",
+          "waste"
         ],
         "title": "ConsumptionStats"
       },
@@ -57519,6 +57561,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -57693,6 +57739,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",
@@ -58647,6 +58694,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -58831,7 +58882,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "EquipmentAssetItem",
         "description": "Core Item payload extended with the equipment list columns.\n\n``location_name`` and the open assignment's holder are filled by\nthe module list endpoint \u2014 they stay out of the core Item schema, which\nmust remain vertical-agnostic. The holder travels as a name plus its\nkind (``person`` / ``location``): a deployment names the place, and the\nreader words the two differently."
@@ -62736,6 +62788,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -62883,7 +62939,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "Item"
       },
@@ -81852,6 +81909,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -82036,6 +82097,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",
@@ -86318,6 +86380,30 @@
             ],
             "title": "Partner Name"
           },
+          "source_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Location Id"
+          },
+          "target_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Location Id"
+          },
           "source_location_name": {
             "anyOf": [
               {
@@ -86426,6 +86512,8 @@
           "status",
           "date",
           "partner_name",
+          "source_location_id",
+          "target_location_id",
           "source_location_name",
           "target_location_name",
           "total_net",
@@ -96633,6 +96721,176 @@
           "assigned_to"
         ],
         "title": "WarrantyAlert"
+      },
+      "WasteReport": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/WastedProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "unmeasured_count": {
+            "type": "integer",
+            "title": "Unmeasured Count"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unpriced_count": {
+            "type": "integer",
+            "title": "Unpriced Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "product_count",
+          "weight_kg",
+          "volume_l",
+          "unmeasured_count",
+          "value",
+          "unpriced_count"
+        ],
+        "title": "WasteReport",
+        "description": "What was thrown away over the period, per product \u2014 see WasteReportDTO."
+      },
+      "WastedProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/WastedQuantity"
+            },
+            "type": "array",
+            "title": "Quantities"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "partly_unpriced": {
+            "type": "boolean",
+            "title": "Partly Unpriced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "quantities",
+          "weight_kg",
+          "volume_l",
+          "value",
+          "partly_unpriced"
+        ],
+        "title": "WastedProduct"
+      },
+      "WastedQuantity": {
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WastedQuantity"
       },
       "WebhookDeliveryResponse": {
         "properties": {

@@ -107,6 +107,33 @@ def test_a_row_in_a_module_table_is_cleared_between_tests(scratch_engine, probe_
         assert PROBE_TABLE not in hygiene.dirty_tables(conn)
 
 
+def test_a_module_table_dropped_since_provisioning_is_passed_over(
+    scratch_engine, probe_table
+):
+    """A module's downgrade drops its table; the next test is checked all the same.
+
+    The same connection asks before and after, as a worker's pooled one does,
+    so a plan the function kept from the first answer is covered too. A table
+    built again under that name is watched again.
+    """
+    suite, engine = scratch_engine
+    suite._provision_worker_db(engine)
+
+    with engine.connect() as conn:
+        hygiene.restore_pristine(conn)
+        conn.commit()
+        probe_table.drop(conn)
+        conn.commit()
+
+        assert hygiene.dirty_tables(conn) == []
+
+        probe_table.create(conn)
+        conn.execute(text(f"INSERT INTO {PROBE_TABLE} (label) VALUES ('left behind')"))
+        conn.commit()
+
+        assert hygiene.dirty_tables(conn) == [PROBE_TABLE]
+
+
 def test_the_clearing_walk_names_the_module_table_after_the_core_tables(probe_table):
     names = hygiene.clearable_names({PROBE_TABLE, 'organizations'})
 

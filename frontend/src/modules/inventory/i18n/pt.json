@@ -280,7 +280,7 @@
     },
     "lines": {
       "receipts": "Recebimentos",
-      "internal_receipts": "Produzido e devolvido ao estoque",
+      "internal_receipts": "Produção, devoluções e correções",
       "used": "Consumo",
       "disposed": "Descarte",
       "dispatched": "Expedições",

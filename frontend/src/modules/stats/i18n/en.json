@@ -30,7 +30,25 @@
     "categoryUnpriced_one": "One position has no price on its record and is not counted in the sum.",
     "categoryUnpriced_other": "{{count}} positions have no price on their records and are not counted in the sum."
   },
+  "waste": {
+    "period": "Period",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "products": "Products thrown away",
+    "weight": "Weight",
+    "volume": "Volume",
+    "value": "Value",
+    "unmeasured_one": "{{count}} product has no known weight or volume and is not in those totals.",
+    "unmeasured_other": "{{count}} products have no known weight or volume and are not in those totals.",
+    "unpriced_one": "{{count}} product has no price, or only a partial one; the value counts what is priced.",
+    "unpriced_other": "{{count}} products have no price, or only a partial one; the value counts what is priced.",
+    "partlyPriced": "partly priced",
+    "empty": "Nothing thrown away",
+    "emptyDescription": "Nothing was booked as thrown away, expired or damaged in this period.",
+    "truncated": "Showing {{shown}} of {{total}} products."
+  },
   "tabs": {
+    "waste": "Waste",
     "overview": "Overview",
     "analytics": "Analytics",
     "reconciliation": "Reconciliation"
@@ -103,6 +121,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Failed to load what was thrown away",
     "failedToLoadRotationAnalysis": "Failed to load rotation analysis",
     "failedToLoadAlerts": "Failed to load alerts",
     "failedToLoadStorageDistribution": "Failed to load the distribution by location",

@@ -28,10 +28,11 @@ from app.core.contracts import (
 )
 from app.models.ai_usage_log import AIUsageLog
 from app.models.item import Item
-from app.models.item_history import ItemHistory
+from app.models.item_history import DISPOSAL_ACTIONS, ItemHistory
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.services.analytics.outflows import deletion_reasons_for
 
 
 async def list_org_metrics_async(db: AsyncSession) -> list[AdminOrgMetricsDTO]:
@@ -108,9 +109,8 @@ async def list_org_metrics_async(db: AsyncSession) -> list[AdminOrgMetricsDTO]:
         Item.organization_id,
         Item.id,
         Item.is_deleted == True,
-        # The two reasons that mean the goods were thrown away rather than
-        # used up. Both are written by the delete dialog today.
-        Item.deletion_reason.in_(['EXPIRED', 'DISPOSED']),
+        # The reasons that mean the goods were thrown away rather than used up.
+        Item.deletion_reason.in_(deletion_reasons_for(DISPOSAL_ACTIONS)),
     )
 
     # Total inventory value: sum per org where item currency matches the
