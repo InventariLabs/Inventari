@@ -343,6 +343,162 @@ def test_a_card_edit_leaves_the_version_of_another_products_record(
     )
 
 
+#: What a new record of the same product writes to its card, and what an edit
+#: opened before that write would put back over it.
+CARD_WRITES_BY_A_NEW_RECORD = [
+    pytest.param({'min_quantity': 7}, {'min_quantity': 2}, id='threshold'),
+    pytest.param({'weight_value': 5}, {'weight_value': 2}, id='unit-weight'),
+    pytest.param(
+        {'removal_strategy': 'FEFO'},
+        {'removal_strategy': 'FIFO'},
+        id='removal-strategy',
+    ),
+    pytest.param({'sku': 'CARD-SAVED'}, {'sku': 'CARD-STALE'}, id='sku'),
+    pytest.param({'shelf_life_days': 9}, {'shelf_life_days': 3}, id='shelf-life'),
+]
+
+
+@pytest.mark.parametrize(
+    ('written_on_create', 'stale_write'), CARD_WRITES_BY_A_NEW_RECORD
+)
+def test_a_card_rewritten_by_a_new_record_refuses_an_old_copy(
+    client,
+    auth_headers,
+    test_storage_location,
+    written_on_create,
+    stale_write,
+):
+    existing = _create(client, auth_headers, test_storage_location.id)
+    copy = f'"{existing["version"]}"'
+
+    created = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': existing['name'],
+            'quantity': 1,
+            'location_id': str(test_storage_location.id),
+            'template_id': existing['template_id'],
+            **written_on_create,
+        },
+    )
+    stale = _edit(client, auth_headers, existing['id'], copy, **stale_write)
+
+    assert created.status_code == status.HTTP_201_CREATED, created.text
+    assert stale.status_code == status.HTTP_409_CONFLICT, stale.text
+    now = _read(client, auth_headers, existing['id'])
+    newborn = _read(client, auth_headers, created.json()['id'])
+    assert now['version'] == existing['version'] + 1
+    # The card stays what the new record wrote; nothing of the old copy came
+    # back over it. The new record itself was born on that card, so its own
+    # version is the first one.
+    assert now['template'] == newborn['template']
+    assert now['min_quantity'] == newborn['min_quantity']
+    assert newborn['version'] == 1
+    # The record itself was not edited: it was not last touched now.
+    assert now['updated_at'] == existing['updated_at']
+
+
+def test_a_card_matched_by_name_is_stamped_too(
+    client, auth_headers, test_storage_location
+):
+    """A create that names no card still joins, and rewrites, the one it matches."""
+    existing = _create(client, auth_headers, test_storage_location.id)
+    copy = f'"{existing["version"]}"'
+
+    created = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': existing['name'],
+            'quantity': 1,
+            'location_id': str(test_storage_location.id),
+            'min_quantity': 7,
+        },
+    )
+    stale = _edit(client, auth_headers, existing['id'], copy, min_quantity=2)
+
+    assert created.status_code == status.HTTP_201_CREATED, created.text
+    assert stale.status_code == status.HTTP_409_CONFLICT, stale.text
+    now = _read(client, auth_headers, existing['id'])
+    assert now['version'] == existing['version'] + 1
+    assert now['min_quantity'] == 7
+
+
+def test_a_code_given_by_a_new_record_refuses_an_old_copy(
+    client, auth_headers, test_storage_location
+):
+    existing = _create(client, auth_headers, test_storage_location.id)
+    copy = f'"{existing["version"]}"'
+    assert _read(client, auth_headers, existing['id'])['template']['barcode'] is None
+
+    created = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': existing['name'],
+            'quantity': 1,
+            'location_id': str(test_storage_location.id),
+            'barcode': '5901234123457',
+        },
+    )
+    stale = _edit(client, auth_headers, existing['id'], copy, barcode=None)
+
+    assert created.status_code == status.HTTP_201_CREATED, created.text
+    assert stale.status_code == status.HTTP_409_CONFLICT, stale.text
+    now = _read(client, auth_headers, existing['id'])
+    assert now['version'] == existing['version'] + 1
+    assert now['template']['barcode'] == '5901234123457'
+
+
+def test_a_new_record_that_repeats_the_card_leaves_the_other_records_version(
+    client, auth_headers, test_storage_location
+):
+    """A create posts the card it was shown, so sending it back moves nothing."""
+    existing = _create(client, auth_headers, test_storage_location.id)
+    edited = _edit(
+        client,
+        auth_headers,
+        existing['id'],
+        min_quantity=3,
+        weight_value=2,
+        removal_strategy='FEFO',
+        shelf_life_days=9,
+    )
+    before = _read(client, auth_headers, existing['id'])
+
+    created = client.post(
+        '/api/v1/items',
+        headers=auth_headers,
+        json={
+            'name': existing['name'],
+            'quantity': 1,
+            'location_id': str(test_storage_location.id),
+            'template_id': existing['template_id'],
+            'min_quantity': before['min_quantity'],
+            'weight_value': before['template']['weight_value'],
+            'weight_uom_id': before['template']['weight_uom_id'],
+            'removal_strategy': before['template']['removal_strategy'],
+            'sku': before['template']['sku'],
+            'shelf_life_days': before['template']['shelf_life_days'],
+        },
+    )
+
+    assert edited.status_code == status.HTTP_200_OK, edited.text
+    assert created.status_code == status.HTTP_201_CREATED, created.text
+    assert _read(client, auth_headers, existing['id'])['version'] == before['version']
+
+
+def test_a_new_record_of_another_product_leaves_the_version(
+    client, auth_headers, test_storage_location
+):
+    existing = _create(client, auth_headers, test_storage_location.id)
+
+    _create(client, auth_headers, test_storage_location.id)
+
+    assert _read(client, auth_headers, existing['id'])['version'] == existing['version']
+
+
 def _somebody_else_writes(db, item: Item):
     """A write the session's own copy of *item* does not see, as another's would be."""
     return db.execute(
