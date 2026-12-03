@@ -220,9 +220,7 @@ function ForbiddenScreen({ onSignOut }: { onSignOut: () => void }) {
     <div className="min-h-screen flex flex-col items-center justify-center bg-surface p-4 sm:p-8">
       <div className="max-w-md space-y-4 text-center">
         <ShieldAlert size={32} className="mx-auto text-amber-600" />
-        <h1 className="text-xl font-semibold text-on tracking-tight">
-          {t("forbiddenTitle")}
-        </h1>
+        <h1 className="text-xl font-semibold text-on">{t("forbiddenTitle")}</h1>
         <p className="text-sm text-on-secondary">{t("forbiddenBody")}</p>
         <Button variant="outline" onClick={onSignOut}>
           {t("signOut")}
@@ -428,7 +426,7 @@ export default function OnboardingPage() {
             Inventari
           </span>
         </div>
-        <h1 className="text-xl font-semibold text-on tracking-tight">
+        <h1 className="text-xl font-semibold text-on">
           {t(STEP_COPY[step].title)}
         </h1>
         <p className="text-sm text-on-secondary">

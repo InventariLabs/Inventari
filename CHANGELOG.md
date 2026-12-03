@@ -246,6 +246,13 @@ says what the release does rather than what changed since them.
   `PLR0915`), are gone, with their lists of exceptions; `complexity` (25)
   and ruff `C901` (15) stay. A component is split where it holds more than
   one responsibility, not to fit a count.
+- The interface is set in Red Hat Text, and page and dialog titles in Red Hat
+  Display, in place of Plus Jakarta Sans. Text keeps its size: the new faces are
+  scaled to the height of the old one's lowercase letters, so every label reads
+  as large as before, and words stand clearly apart. A label can take a little
+  more room, about one character in twenty; where one did not fit before, it
+  wraps or shortens as it did. The fonts still ship with the instance, under the
+  SIL Open Font License.
 - An opened pack is taken before a sealed one wherever stock is drawn —
   production runs, deliveries, reservations and recipe picking — and only
   then the product's FIFO or FEFO order. Cooking suggested an earlier
