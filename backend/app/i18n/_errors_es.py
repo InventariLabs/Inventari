@@ -31,6 +31,8 @@ ERRORS_ES: ErrorMessages = {
     'bom_line_unit_not_convertible': 'Este ingrediente se lleva en {stock_unit}, y {line_unit} no puede '
     'leerse como {stock_unit}. Usa una unidad del mismo tipo, o indica en el '
     'producto cuánto pesa o contiene un {stock_unit}.',
+    'bom_line_unit_other_kind': 'Este ingrediente se lleva en {stock_unit}, y {line_unit} no puede convertirse a {stock_unit}. Usa en la línea una unidad del mismo tipo.',
+    'bridge_line_unit_other_kind': 'El ingrediente «{name}» se lleva en {stock_unit}, y {line_unit} no puede convertirse a {stock_unit}. Usa en su línea una unidad del mismo tipo.',
     'bom_line_self_reference': (
         'Una línea de la fórmula no puede referenciar el producto en sí — '
         'el producto pasaría a ser ingrediente de su propia fórmula.'

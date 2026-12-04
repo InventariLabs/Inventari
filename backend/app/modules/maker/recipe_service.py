@@ -19,10 +19,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, UomDTO, UserContextDTO
 from app.core.db_utils import acquire_advisory_lock, escape_ilike, paginate_async
-from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
+from app.core.exceptions import (
+    CodedRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.module_sdk import UomResolverAsync
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
+from app.i18n.service import get_unit_label
 
 from . import bom_service
 from ._schemas_recipes import (
@@ -306,9 +311,16 @@ async def _is_measured_unit(
     db: AsyncSession, organization_id: UUID, uom: UomDTO
 ) -> bool:
     """Whether *uom* belongs to a weight or volume category."""
+    return await _is_unit_of(db, organization_id, uom, _MEASURED_UOM_CATEGORIES)
+
+
+async def _is_unit_of(
+    db: AsyncSession, organization_id: UUID, uom: UomDTO, names: frozenset[str]
+) -> bool:
+    """Whether *uom* belongs to one of the categories named."""
     categories = await core_api.uoms.list_categories_for_org_async(db, organization_id)
     return any(
-        category.id == uom.category_id and category.name in _MEASURED_UOM_CATEGORIES
+        category.id == uom.category_id and category.name in names
         for category in categories
     )
 
@@ -744,19 +756,45 @@ async def _refuse_unconvertible_unit(
     line_uom = uoms.get(line_uom_id) if line_uom_id is not None else None
 
     if not bom_service.unit_reads_as_stock(line_uom_id, line_uom, text, stock_uom):
-        line_unit = line_uom.symbol if line_uom else text
-        stock_unit = stock_uom.symbol if stock_uom else '?'
-        if ingredient_name:
-            raise ServiceRejectionError(
-                'bridge_line_unit_not_convertible',
-                name=ingredient_name,
-                line_unit=line_unit,
-                stock_unit=stock_unit,
-            )
-        raise ServiceRejectionError(
-            'bom_line_unit_not_convertible', line_unit=line_unit, stock_unit=stock_unit
+        raise await _unit_refusal(
+            db, organization_id, line_uom, stock_uom, text, ingredient_name
         )
     return line_uom.symbol if line_uom else None
+
+
+async def _unit_refusal(
+    db: AsyncSession,
+    organization_id: UUID,
+    line_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    line_text: str,
+    ingredient_name: str | None,
+) -> CodedRejectionError:
+    """The refusal of a line whose unit the ingredient's stock cannot be read in.
+
+    Both units are named as the reader's screen names them. Recording what one
+    stock unit weighs or holds is offered only where it could help: a weight or
+    volume on the line, against a stock that is not itself a weight.
+    """
+    offer_measure = (
+        line_uom is not None
+        and stock_uom is not None
+        and await _is_measured_unit(db, organization_id, line_uom)
+        and not await _is_unit_of(db, organization_id, stock_uom, frozenset({'Weight'}))
+    )
+    kind = 'not_convertible' if offer_measure else 'other_kind'
+    context: dict[str, Any] = {
+        'line_unit': get_unit_label(line_uom.symbol) if line_uom else line_text,
+        'stock_unit': get_unit_label(stock_uom.symbol) if stock_uom else '?',
+    }
+    if ingredient_name:
+        context['name'] = ingredient_name
+    line_kind = 'bridge' if ingredient_name else 'bom'
+    return CodedRejectionError(
+        f'{line_kind}_line_unit_{kind}',
+        code=f'{line_kind.upper()}_LINE_UNIT_NOT_CONVERTIBLE',
+        **context,
+    )
 
 
 async def add_bom_line(

@@ -745,6 +745,8 @@ class ErrorMessages(TypedDict):
     unknown_bulk_action: str
     bridge_line_unit_not_convertible: str
     bom_line_unit_not_convertible: str
+    bom_line_unit_other_kind: str
+    bridge_line_unit_other_kind: str
     bom_line_self_reference: str
     bom_line_cycle: str
     item_unit_change_blocked_by_stock: str

@@ -753,6 +753,8 @@ ERRORS_PT: ErrorMessages = {
     'item_unit_not_convertible_to_card': '{product} é mantido em {template_unit}, e uma quantidade em {chosen_unit} não pode ser convertida para ela. Informe a quantidade em {template_unit} — ou, para peças, registre no produto quanto pesa ou comporta uma peça.',
     'bridge_line_unit_not_convertible': 'O ingrediente “{name}” é mantido em {stock_unit}, e {line_unit} não pode ser lida como {stock_unit}. Use na linha dele uma unidade do mesmo tipo ou registre no produto quanto pesa ou comporta um(a) {stock_unit}.',
     'bom_line_unit_not_convertible': 'Este ingrediente é mantido em {stock_unit}, e {line_unit} não pode ser lida como {stock_unit}. Use uma unidade do mesmo tipo ou registre no produto quanto pesa ou comporta um(a) {stock_unit}.',
+    'bom_line_unit_other_kind': 'Este ingrediente é mantido em {stock_unit}, e {line_unit} não pode ser convertida para {stock_unit}. Use na linha uma unidade do mesmo tipo.',
+    'bridge_line_unit_other_kind': 'O ingrediente “{name}” é mantido em {stock_unit}, e {line_unit} não pode ser convertida para {stock_unit}. Use na linha dele uma unidade do mesmo tipo.',
     'bom_line_self_reference': 'Uma linha da lista de materiais não pode referenciar o próprio produto — isso tornaria o produto um ingrediente da própria lista de materiais.',
     'bom_line_cycle': 'Esta linha fecharia um ciclo: o produto se tornaria um ingrediente da própria lista de materiais.',
     'uom_quantity_requires_whole_number': 'A unidade {unit} aceita apenas números inteiros, então {quantity} não pode ser salvo. Arredonde a quantidade para um número inteiro.',

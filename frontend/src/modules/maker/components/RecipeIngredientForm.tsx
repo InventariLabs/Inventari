@@ -4,6 +4,7 @@ import axios from "axios";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
@@ -156,7 +157,10 @@ export function RecipeIngredientForm({
               label={t("bom.childLabel")}
               placeholder={t("bom.childPlaceholder")}
               testId="maker-composition-child-search"
-              defaultUomId={uomId || undefined}
+              formUnit={{
+                uomId: uomId || null,
+                missingHint: t("createRecipe.unitFirst"),
+              }}
               excludeTemplateId={outputTemplateId}
               onSelect={(picked) => {
                 setChild(picked);
@@ -201,7 +205,9 @@ export function RecipeIngredientForm({
             className="text-xs text-on-muted sm:order-last sm:basis-full"
             data-testid="uom-convertible-hint"
           >
-            {t("bom.unitMustBeConvertible", { unit: stockSymbol })}
+            {t("bom.unitMustBeConvertible", {
+              unit: unitLabel(t, stockSymbol),
+            })}
           </p>
         )}
         <Button

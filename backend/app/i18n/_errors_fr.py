@@ -31,6 +31,8 @@ ERRORS_FR: ErrorMessages = {
     'bom_line_unit_not_convertible': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas se '
     'lire en {stock_unit}. Utilisez une unité de même nature, ou indiquez sur '
     'le produit ce que pèse ou contient un {stock_unit}.',
+    'bom_line_unit_other_kind': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur la ligne une unité de même nature.',
+    'bridge_line_unit_other_kind': "L'ingrédient « {name} » est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur sa ligne une unité de même nature.",
     'bom_line_self_reference': (
         'Une ligne de formule ne peut pas référencer le produit lui-même — '
         'le produit deviendrait un ingrédient de sa propre formule.'
