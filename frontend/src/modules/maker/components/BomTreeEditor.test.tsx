@@ -64,6 +64,31 @@ describe("BomTreeEditor", () => {
     vi.clearAllMocks();
   });
 
+  // The starter's recipe is written per 1000 g; the bread takes two of them.
+  it("shows each line as the recipe at the root takes it", () => {
+    renderTree({
+      line: null,
+      children: [
+        {
+          line: {
+            ...line("flour"),
+            qty_per_batch: "450",
+            qty_taken: "900",
+            unit: "g",
+          },
+          children: [],
+        },
+      ],
+    });
+
+    expect(screen.getByTestId("maker-tree-node-flour")).toHaveTextContent(
+      "900",
+    );
+    expect(screen.getByTestId("maker-tree-node-flour")).not.toHaveTextContent(
+      "450",
+    );
+  });
+
   // A product with variants has a formula per variant; the tree on one
   // variant's page asked for the product and got every variant's lines.
   it("reads the tree of the recipe it is given", () => {

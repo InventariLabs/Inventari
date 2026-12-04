@@ -931,7 +931,7 @@ ERRORS_PT: ErrorMessages = {
     'template_other_organization': 'O modelo pertence a outra organização',
     'template_in_use_by_items': 'Não é possível excluir o modelo: ele é usado por {count} item(ns)',
     'barcode_already_exists': 'O código de barras {barcode} já existe',
-    'stock_insufficient_for_template': 'Estoque insuficiente para o modelo {template_id}: solicitado {requested}, disponível {available}',
+    'stock_insufficient_for_template': 'Estoque insuficiente de "{product}": necessário {requested}, disponível {available}',
     'stock_lot_not_consumable': 'O lote {lot} está {status} e não pode ser consumido nem reservado',
     'barcode_in_use': 'Código de barras já em uso: {barcode}',
     'serial_number_exists': 'O número de série já existe: {serial_number}',

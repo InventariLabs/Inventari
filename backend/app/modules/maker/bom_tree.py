@@ -10,6 +10,7 @@ persisted graph.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction
 from app.core.exceptions import ServiceRejectionError
+from app.core.money import quantise
 
 from . import bom_service
 from .models import BoMLine
@@ -71,6 +73,53 @@ async def get_tree(
         children.append(sub_tree)
 
     return {'line': None, 'children': children}
+
+
+async def amounts_taken(
+    db: AsyncSession, organization_id: UUID, tree: dict[str, Any]
+) -> dict[UUID, Decimal]:
+    """Each line's quantity as one batch at the root takes it, by line id.
+
+    A root line takes what it says. Below a sub-assembly, its recipe is scaled
+    to what the line above takes of it (yield loss included), read in the unit
+    that recipe counts its yield in — as the explosion scales it. Each quantity
+    stays in its own line's unit.
+    """
+    sub_ids: set[UUID] = set()
+    stack = list(tree['children'])
+    while stack:
+        node = stack.pop()
+        if node['children']:
+            sub_ids.add(node['line'].child_template_id)
+            stack += node['children']
+    if not sub_ids:
+        return {
+            node['line'].id: node['line'].qty_per_batch for node in tree['children']
+        }
+    recipes = await bom_service._find_default_recipes_batch(
+        db, organization_id, sorted(sub_ids)
+    )
+    units = await bom_service._ExplosionUnits.over(db, organization_id, recipes)
+    taken: dict[UUID, Decimal] = {}
+
+    async def walk(node: dict[str, Any], made: Decimal, per: Decimal) -> None:
+        for child in node['children']:
+            line = child['line']
+            qty = line.qty_per_batch * made / per
+            taken[line.id] = quantise(qty, 4)
+            if not child['children']:
+                continue
+            recipe = recipes[line.child_template_id]
+            drawn = qty * (Decimal('1') + line.yield_loss_pct / Decimal('100'))
+            line_uom_id = await bom_service.line_unit_id(line.uom_id, line.unit, units)
+            await walk(
+                child,
+                await units.in_yield_unit(recipe, drawn, line_uom_id),
+                recipe.batch_yield_qty,
+            )
+
+    await walk(tree, Decimal('1'), Decimal('1'))
+    return taken
 
 
 async def move_line(

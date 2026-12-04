@@ -48880,6 +48880,17 @@
             "title": "Typed Unit Price In Use",
             "default": false
           },
+          "qty_taken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Taken"
+          },
           "stock_on_hand": {
             "anyOf": [
               {
