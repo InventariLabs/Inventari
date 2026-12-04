@@ -276,6 +276,7 @@ class TestTheTodoListIsBuiltFromWhatNeedsDoing:
         assert task['next_action'] == 'receive'
         assert task['subject'] == doc_partner.name
         assert task['place'] == doc_target_location.name
+        assert task['place_id'] == str(doc_target_location.id)
         assert task['document_type'] == 'IN'
         assert task['document_status'] == 'CONFIRMED'
         assert Decimal(task['count']) == 1

@@ -556,6 +556,11 @@ says what the release does rather than what changed since them.
   now name a place by its path, so two shelves called alike in different rooms
   read apart. The rows of `GET /warehouse/register/rows` carry
   `source_location_id` and `target_location_id` beside the names.
+- A warehouse document's page, the tasks on the warehouse's start screen and
+  work board, the quarantine holds below them and the put-away and
+  replenishment sheets now name places by their path too. A module's own task
+  gets the path when it sends the location's id as `place_id` on
+  `WorkItemDTO` beside the name.
 - The document register grouped by location gives every location a group of
   its own, headed by its path; two shelves called alike were summed into one.
   **Breaking** for API clients that group by location: a group's `key` in

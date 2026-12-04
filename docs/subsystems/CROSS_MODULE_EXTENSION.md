@@ -232,6 +232,9 @@ moment from which finished work is wanted — and returns `(tasks, total)`, task
 `state` (`todo`, `in_progress` or `done`), the `due_date`, and either the structured
 fields a built-in sentence is made of or your own `sentence` with the
 `action_label` and `action_href` (an in-app path) of the one next action.
+Where a task names a location in `place`, send its id as `place_id` too: the
+screens then print the location's full path, which tells same-named shelves
+apart.
 
 **Rules:**
 - The state is read from your records on every request, so it follows their own

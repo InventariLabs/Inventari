@@ -272,6 +272,7 @@ class TestAlreadyMade:
         assert task['kind'] == 'count'
         assert task['subject'] == 'Damson Plums'
         assert task['place'] == 'Pantry'
+        assert task['place_id'] == str(pantry.id)
         assert task['number'] == made.json()['number']
         assert task['action_href'] == (
             f'/inventory/stock-takes/count?location={pantry.id}'

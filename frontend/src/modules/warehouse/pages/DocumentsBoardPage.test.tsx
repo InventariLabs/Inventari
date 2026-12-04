@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import DocumentsBoardPage from "./DocumentsBoardPage";
 import * as todoHooks from "@/modules/warehouse/hooks/useDocumentsTodo";
 import { startOfDayIso } from "@/modules/warehouse/components/board/boardColumns";
@@ -178,6 +180,17 @@ describe("DocumentsBoardPage", () => {
     expect(
       within(column("Done today")).getByText(/Charlie/),
     ).toBeInTheDocument();
+  });
+
+  it("names a card's place by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    serve([card({ place: "Shelf A", place_id: "shelf-2" })]);
+
+    render(<DocumentsBoardPage />);
+
+    expect(
+      await within(column("To do")).findByText("Main Store › Room 2 › Shelf A"),
+    ).toHaveClass("break-words");
   });
 
   it("shows how far a card under way has got", () => {

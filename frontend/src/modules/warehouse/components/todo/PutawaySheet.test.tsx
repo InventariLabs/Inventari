@@ -13,6 +13,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { PutawaySheet } from "./PutawaySheet";
 
@@ -59,7 +61,6 @@ vi.mock("@/hooks/useScanCamera", () => ({
     };
   },
 }));
-
 const TREE_PATH = "/api/v1/locations/tree";
 const POST_PATH = "/api/v1/warehouse/work-items/putaway/:lineId";
 const SCAN_PATH = "/api/v1/labels/scan/:code";
@@ -199,6 +200,22 @@ describe("PutawaySheet", () => {
       body: { location_id: "shelf-a", scanned_code: "A-01-01" },
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("names the shelf on the phone's card by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    const rice = task({
+      place: "Shelf A",
+      place_id: "shelf-2",
+      place_code: "A-02",
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText("Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("A-02")).toBeInTheDocument();
   });
 
   it("carries the shelf the previous task just filled to the next step", async () => {
