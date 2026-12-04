@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type {
   AvailabilityResponse,
   BomLine,
@@ -162,7 +163,7 @@ export const recipeApi = {
     quantity: string;
     purchase_price: string | null;
   }): Promise<void> => {
-    await api.post("/items", {
+    await writeOnce.post("/items", {
       ...data,
       purchase_price: data.purchase_price === "" ? null : data.purchase_price,
     });

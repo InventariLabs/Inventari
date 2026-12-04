@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 
 /**
@@ -75,12 +76,12 @@ export const documentsReceivingApi = {
     /** The worker said yes to the surplus the session asked about. */
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult> => {
-    const response = await api.post<WmsReceiveScanResult>(
+    // One scan, one key: resent after a lost answer, it counts once.
+    return writeOnce.post<WmsReceiveScanResult>(
       `/warehouse/documents/${documentId}/receiving/${sessionId}/scan`,
       data,
-      { params: confirmSurplus ? { confirm_surplus: true } : undefined },
+      confirmSurplus ? { confirm_surplus: true } : undefined,
     );
-    return response.data;
   },
 
   wmsReceivingShortReceive: async (

@@ -27,7 +27,11 @@ from ._stock_executor_deltas import (
 from ._stock_executor_deltas import (
     execute_correction as _execute_correction,
 )
-from ._stock_executor_helpers import _executed_quantity, lock_document_stock_async
+from ._stock_executor_helpers import (
+    _executed_quantity,
+    _is_a_return_async,
+    lock_document_stock_async,
+)
 from ._stock_executor_outbound import dispatch_item as _dispatch_item
 from ._stock_executor_outbound import scrap_item as _scrap_item
 from ._stock_executor_receipt import _receive_item
@@ -117,7 +121,9 @@ async def _execute_the_lines(
     # reason — every receipt line asks it where the goods belong.
     surcharges: dict[UUID, Decimal] = {}
     planner: ReceiptLocationPlanner | None = None
+    returned = False
     if dt.is_receipt(doc.type):
+        returned = await _is_a_return_async(db, doc.organization_id, doc.id)
         surcharges, _fallbacks = await surcharges_async(db, doc)
         planner = await ReceiptLocationPlanner.for_document(db, doc, user_id=user_id)
 
@@ -136,6 +142,7 @@ async def _execute_the_lines(
                 user_id,
                 surcharges.get(line.id, Decimal('0')),
                 planner=planner,
+                returned=returned,
                 unit_confirmed_over_template=unit_confirmed_over_template,
             )
         elif dt.is_scrap(doc.type):

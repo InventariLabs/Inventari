@@ -14,6 +14,7 @@ from app.core.file_reference import (
     cover_extension,
     cover_leaf,
     cover_leaf_of,
+    names_its_bytes,
     served_url,
     stored_reference,
 )
@@ -130,3 +131,22 @@ class TestCoverLeaf:
     )
     def test_anything_else_answers_nothing(self, value) -> None:
         assert cover_leaf_of(value) is None
+
+
+class TestNamesItsBytes:
+    """Only a digest-named cover may be cached for good: its bytes never change."""
+
+    def test_a_digest_named_cover_names_its_bytes(self) -> None:
+        assert names_its_bytes(f'org/recipes/r/{cover_leaf(b"jam", "jpg")}')
+
+    @pytest.mark.parametrize(
+        'key',
+        [
+            'org/items/x/cover.png',
+            'org/organizations/logo.png',
+            'org/equipment/x/0b7c1f2e-1111-4222-8333-944455556666.pdf',
+            'org/items/x/cover.zzzzzzzzzzzz.png',
+        ],
+    )
+    def test_a_name_that_can_be_overwritten_does_not(self, key) -> None:
+        assert not names_its_bytes(key)

@@ -62,7 +62,11 @@ from app.core.module_ownership import (
 )
 from app.core.money import quantise
 from app.models.item import Item
-from app.models.item_history import ItemAction
+from app.models.item_history import (
+    CONSUMPTION_ACTIONS,
+    DISPOSAL_ACTIONS,
+    ItemAction,
+)
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove, StockMoveState
 from app.models.stock_valuation_layer import (
@@ -71,6 +75,7 @@ from app.models.stock_valuation_layer import (
     layer_dated_at,
 )
 from app.models.uom import Uom
+from app.services.analytics.outflows import layer_left_as
 from app.services.stock_quants_service import searched_products
 from app.services.storage._queries import descendant_ids_async
 from app.services.storage._relocation import parents_as_of_async, subtree_of
@@ -661,25 +666,34 @@ async def layer_movements_async(
             layer.product_template_id, organization_id, hidden_tags
         ),
     )
-    rows = (
-        await db.execute(
-            select(
-                layer.direction,
-                layer.internal,
-                layer.reason,
-                on_document,
-                func.sum(layer.total_value),
-            )
-            .where(
-                *in_period,
-                # Two currencies do not add: a receipt in another one is
-                # counted below, and left out here as it is from the value.
-                (layer.direction == 'OUT')
-                | (layer.currency.is_(None))
-                | (layer.currency == org_currency),
-            )
-            .group_by(layer.direction, layer.internal, layer.reason, on_document)
+    # A deletion's layer carries no reason: the record's history row says
+    # whether it was a use or a disposal.
+    reason = case(
+        (layer_left_as(organization_id, CONSUMPTION_ACTIONS), ItemAction.USED.value),
+        (layer_left_as(organization_id, DISPOSAL_ACTIONS), ItemAction.DISPOSED.value),
+        else_=layer.reason,
+    )
+    lines = (
+        select(
+            layer.direction,
+            layer.internal,
+            reason.label('reason'),
+            on_document.label('on_document'),
+            layer.total_value,
         )
+        .where(
+            *in_period,
+            # Two currencies do not add: a receipt in another one is
+            # counted below, and left out here as it is from the value.
+            (layer.direction == 'OUT')
+            | (layer.currency.is_(None))
+            | (layer.currency == org_currency),
+        )
+        .subquery()
+    )
+    kinds = (lines.c.direction, lines.c.internal, lines.c.reason, lines.c.on_document)
+    rows = (
+        await db.execute(select(*kinds, func.sum(lines.c.total_value)).group_by(*kinds))
     ).all()
 
     zero = Decimal('0')

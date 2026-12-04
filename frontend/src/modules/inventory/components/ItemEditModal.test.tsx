@@ -1120,3 +1120,118 @@ describe("the unit of a record that holds stock", () => {
     expect(picker).toBeDisabled();
   });
 });
+
+describe("ItemEditModal saved over by somebody else", () => {
+  it("names the copy it saves, and offers the record as it stands now when refused", async () => {
+    let reads = 0;
+    let sentCopy: string | null = null;
+    server.use(
+      http.get("/api/v1/items/:id", () => {
+        reads += 1;
+        return HttpResponse.json({
+          id: "1",
+          name: reads === 1 ? "Test Item" : "Renamed elsewhere",
+          quantity: "10",
+          location_id: "loc-1",
+          added_date: "2026-01-01",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          version: reads === 1 ? 3 : 4,
+        });
+      }),
+      http.put("/api/v1/items/:id", ({ request }) => {
+        sentCopy = request.headers.get("If-Match");
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "EDIT_CONFLICT",
+              message: "Someone else changed this after you opened it.",
+              current_version: 4,
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    expect(
+      await screen.findByText(/saved this product while you were editing it/),
+    ).toBeInTheDocument();
+    expect(sentCopy).toBe('"3"');
+    expect(
+      screen.queryByText("Failed to update the product"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(
+      await screen.findByDisplayValue("Renamed elsewhere"),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/saved this product while you were editing it/),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps refusing a save until the reader refreshes, though the record was read again", async () => {
+    let reads = 0;
+    const sent: (string | null)[] = [];
+    server.use(
+      http.get("/api/v1/items/:id", () => {
+        reads += 1;
+        return HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: "10",
+          location_id: "loc-1",
+          added_date: "2026-01-01",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          version: reads === 1 ? 3 : 4,
+        });
+      }),
+      http.put("/api/v1/items/:id", ({ request }) => {
+        const copy = request.headers.get("If-Match");
+        sent.push(copy);
+        if (copy === '"4"') return HttpResponse.json({ id: "1", version: 5 });
+        return HttpResponse.json(
+          { detail: { code: "EDIT_CONFLICT", current_version: 4 } },
+          { status: 409 },
+        );
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+    const save = () =>
+      fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    save();
+    await screen.findByText(/saved this product while you were editing it/);
+    // The refused save refetches the record under the open notice.
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    save();
+    await waitFor(() => expect(sent).toHaveLength(2));
+
+    expect(sent).toEqual(['"3"', '"3"']);
+    expect(
+      await screen.findByText(/saved this product while you were editing it/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/saved this product while you were editing it/),
+      ).not.toBeInTheDocument(),
+    );
+    save();
+
+    await waitFor(() => expect(sent).toEqual(['"3"', '"3"', '"4"']));
+  });
+});

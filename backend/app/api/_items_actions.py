@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -11,8 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_user_storage_ids
 from app.core.contracts import SystemPermission, UserContextDTO
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     require_permission,
 )
 from app.core.exceptions import (
@@ -76,6 +79,20 @@ async def _refuse_a_raise_in_a_virtual_place(
         )
 
 
+async def _refuse_a_part_the_unit_cannot_hold(
+    db: AsyncSession, item: Any, quantity: Decimal
+) -> None:
+    """Refuse an amount to take off that the unit's smallest step cannot count.
+
+    All the record holds can always be taken: an opened package holds a
+    fraction of a piece, and finishing it takes exactly that.
+    """
+    if item.uom_id is not None and quantity != item.quantity:
+        await core_api.uoms.validate_quantity_precision_async(
+            db, item.uom_id, quantity, item.organization_id
+        )
+
+
 @router.patch('/{item_id}/quantity', response_model=ItemSchema)
 async def update_item_quantity(
     item_id: UUID,
@@ -85,8 +102,33 @@ async def update_item_quantity(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
-    """Change product quantity."""
+    """Change product quantity.
+
+    ``Idempotency-Key`` names the change: sent again, it is answered with the
+    first answer instead of changing the stock a second time.
+    """
+    return await once.run(
+        lambda: _update_item_quantity(
+            item_id,
+            quantity_update,
+            source_document_id,
+            user_storage_ids,
+            current_user,
+            db,
+        )
+    )
+
+
+async def _update_item_quantity(
+    item_id: UUID,
+    quantity_update: ItemQuantityUpdate,
+    source_document_id: UUID | None,
+    user_storage_ids: list[UUID],
+    current_user: UserContextDTO,
+    db: AsyncSession,
+) -> Any:
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
     # Lowering a record, or anything on a real shelf, passes.
     if quantity_update.quantity > item.quantity:
@@ -125,13 +167,37 @@ async def add_to_item_quantity(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Add to a product's quantity: the step, as consume takes one off.
 
     "+1 unit" sends the one it adds, and the number it is added to is read
     under the record's lock, so two devices adding one each leave the record
     two higher.
+
+    ``Idempotency-Key`` names the step: sent again, it is answered with the
+    first answer instead of adding a second time.
     """
+    return await once.run(
+        lambda: _add_to_item_quantity(
+            item_id,
+            quantity_add,
+            source_document_id,
+            user_storage_ids,
+            current_user,
+            db,
+        )
+    )
+
+
+async def _add_to_item_quantity(
+    item_id: UUID,
+    quantity_add: ItemQuantityAdd,
+    source_document_id: UUID | None,
+    user_storage_ids: list[UUID],
+    current_user: UserContextDTO,
+    db: AsyncSession,
+) -> Any:
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
     await _refuse_a_raise_in_a_virtual_place(db, current_user, item)
     if item.uom_id is not None:
@@ -163,16 +229,21 @@ async def move_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Move product to another storage location."""
-    item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    return await move_item_service(
-        db=db,
-        item=item,
-        move_data=move_data,
-        user=current_user,
-        source_document_id=source_document_id,
-    )
+
+    async def move() -> Any:
+        item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        return await move_item_service(
+            db=db,
+            item=item,
+            move_data=move_data,
+            user=current_user,
+            source_document_id=source_document_id,
+        )
+
+    return await once.run(move)
 
 
 @router.patch('/{item_id}/consume', response_model=ItemSchema)
@@ -185,23 +256,26 @@ async def consume_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Consume product (eaten, used)."""
-    item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    # The same door the quantity endpoint keeps: a number a person typed is
-    # asked against the unit's smallest step here, while the service stays
-    # open to the conversions inside that may legitimately produce a fraction.
-    if item.uom_id is not None:
-        await core_api.uoms.validate_quantity_precision_async(
-            db, item.uom_id, consume_data.quantity, item.organization_id
+
+    async def consume() -> Any:
+        item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        # The same door the quantity endpoint keeps: a number a person typed
+        # is asked against the unit's smallest step here, while the service
+        # stays open to the conversions inside that may legitimately produce
+        # a fraction.
+        await _refuse_a_part_the_unit_cannot_hold(db, item, consume_data.quantity)
+        return await consume_item_service(
+            db=db,
+            item=item,
+            consume_data=consume_data,
+            user=current_user,
+            source_document_id=source_document_id,
         )
-    return await consume_item_service(
-        db=db,
-        item=item,
-        consume_data=consume_data,
-        user=current_user,
-        source_document_id=source_document_id,
-    )
+
+    return await once.run(consume)
 
 
 @router.post('/{item_id}/use-partially', response_model=ItemSchema)
@@ -213,22 +287,29 @@ async def use_item_partially(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Open a package, or say how much of an open one is left.
 
     Answers with the record that is now the open package: the same one when
     it held a single unit, a new one split off when it held several.
+    Sent again under the same ``Idempotency-Key``, it is answered with the
+    record the first request opened rather than opening another unit.
     """
-    item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    return await use_partially_async(
-        db,
-        item,
-        current_user,
-        left=use_data.left,
-        left_uom_id=use_data.left_uom_id,
-        use_by=use_data.use_by,
-        set_use_by='use_by' in use_data.model_fields_set,
-    )
+
+    async def use() -> Any:
+        item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        return await use_partially_async(
+            db,
+            item,
+            current_user,
+            left=use_data.left,
+            left_uom_id=use_data.left_uom_id,
+            use_by=use_data.use_by,
+            set_use_by='use_by' in use_data.model_fields_set,
+        )
+
+    return await once.run(use)
 
 
 @router.put('/{item_id}/use-by', response_model=ItemSchema)
@@ -256,17 +337,19 @@ async def discard_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Discard product (expired, damaged, lost)."""
-    item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    if item.uom_id is not None:
-        await core_api.uoms.validate_quantity_precision_async(
-            db, item.uom_id, discard_data.quantity, item.organization_id
+
+    async def discard() -> Any:
+        item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        await _refuse_a_part_the_unit_cannot_hold(db, item, discard_data.quantity)
+        return await discard_item_service(
+            db=db,
+            item=item,
+            discard_data=discard_data,
+            user=current_user,
+            source_document_id=source_document_id,
         )
-    return await discard_item_service(
-        db=db,
-        item=item,
-        discard_data=discard_data,
-        user=current_user,
-        source_document_id=source_document_id,
-    )
+
+    return await once.run(discard)

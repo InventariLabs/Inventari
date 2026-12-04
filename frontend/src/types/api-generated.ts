@@ -2276,6 +2276,9 @@ export interface paths {
          *     (``QuotaExceededError``) in the same envelope the scan door gives it, and
          *     nothing else that travels this chain as a ``PermissionError`` borrows the
          *     limit's words.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made instead of a second one.
          */
         post: operations["create_item_api_v1_items_post"];
         delete?: never;
@@ -2892,12 +2895,12 @@ export interface paths {
         };
         /**
          * Get Item
-         * @description Product details.
+         * @description Product details, with the version an edit names in ``If-Match`` as the ETag.
          */
         get: operations["get_item_api_v1_items__item_id__get"];
         /**
          * Update Item
-         * @description Update product.
+         * @description Update product; the answer's ETag is the version the next edit names.
          */
         put: operations["update_item_api_v1_items__item_id__put"];
         post?: never;
@@ -2931,6 +2934,9 @@ export interface paths {
          *     "+1 unit" sends the one it adds, and the number it is added to is read
          *     under the record's lock, so two devices adding one each leave the record
          *     two higher.
+         *
+         *     ``Idempotency-Key`` names the step: sent again, it is answered with the
+         *     first answer instead of adding a second time.
          */
         patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
         trace?: never;
@@ -3099,6 +3105,9 @@ export interface paths {
         /**
          * Update Item Quantity
          * @description Change product quantity.
+         *
+         *     ``Idempotency-Key`` names the change: sent again, it is answered with the
+         *     first answer instead of changing the stock a second time.
          */
         patch: operations["update_item_quantity_api_v1_items__item_id__quantity_patch"];
         trace?: never;
@@ -3158,6 +3167,8 @@ export interface paths {
          *
          *     Answers with the record that is now the open package: the same one when
          *     it held a single unit, a new one split off when it held several.
+         *     Sent again under the same ``Idempotency-Key``, it is answered with the
+         *     record the first request opened rather than opening another unit.
          */
         post: operations["use_item_partially_api_v1_items__item_id__use_partially_post"];
         delete?: never;
@@ -3364,6 +3375,9 @@ export interface paths {
          *
          *     The canonical mapping answers its refusals, the item limit included, in
          *     the shapes the form door (``POST /items``) answers them with.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made or added to instead of writing a second time.
          */
         post: operations["assign_label_to_item_api_v1_labels_scan__short_code__assign_post"];
         delete?: never;
@@ -9462,9 +9476,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Document */
+        /**
+         * Get Document
+         * @description One document, with the version an edit names in ``If-Match`` as the ETag.
+         */
         get: operations["get_document_api_v1_warehouse_documents__doc_id__get"];
-        /** Update Document */
+        /**
+         * Update Document
+         * @description Edit a draft; the answer's ETag is the version the next edit names.
+         */
         put: operations["update_document_api_v1_warehouse_documents__doc_id__put"];
         post?: never;
         /** Delete Document */
@@ -9949,6 +9969,9 @@ export interface paths {
         /**
          * Scan Into Package
          * @description Put one more of the scanned product into the package.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of packing the unit twice.
          */
         post: operations["scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post"];
         delete?: never;
@@ -10216,7 +10239,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking */
+        /**
+         * Scan Picking
+         * @description Pick what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of picking the units twice.
+         */
         post: operations["scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -10420,7 +10449,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Receiving */
+        /**
+         * Scan Receiving
+         * @description Receive what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of counting the units twice. Two
+         *     scans of the same code are two keys and count twice.
+         */
         post: operations["scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -12145,6 +12181,10 @@ export interface paths {
          *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
          *     calls). Browser-native requests (``<img>``, attachment download) that can't
          *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *
+         *     Every file carries an ETag of its bytes and may be kept by the browser
+         *     only (``private``): a cover named by its digest for a year without asking
+         *     again, any other file revalidated on each use, unchanged costing a 304.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
@@ -15263,6 +15303,7 @@ export interface components {
             total_wasted_value: number | null;
             /** Consumption By Category */
             consumption_by_category: components["schemas"]["CategoryConsumption"][];
+            waste: components["schemas"]["WasteReport"];
         };
         /**
          * ConvertToPORequest
@@ -16668,6 +16709,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -17044,6 +17087,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -18603,6 +18648,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -25570,6 +25617,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -27143,6 +27192,10 @@ export interface components {
             date: string;
             /** Partner Name */
             partner_name: string | null;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Target Location Id */
+            target_location_id: string | null;
             /** Source Location Name */
             source_location_name: string | null;
             /** Target Location Name */
@@ -31205,6 +31258,52 @@ export interface components {
             days_remaining: number;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /**
+         * WasteReport
+         * @description What was thrown away over the period, per product — see WasteReportDTO.
+         */
+        WasteReport: {
+            /** Products */
+            products: components["schemas"]["WastedProduct"][];
+            /** Product Count */
+            product_count: number;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Unmeasured Count */
+            unmeasured_count: number;
+            /** Value */
+            value: number | null;
+            /** Unpriced Count */
+            unpriced_count: number;
+        };
+        /** WastedProduct */
+        WastedProduct: {
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Quantities */
+            quantities: components["schemas"]["WastedQuantity"][];
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Value */
+            value: number | null;
+            /** Partly Unpriced */
+            partly_unpriced: boolean;
+        };
+        /** WastedQuantity */
+        WastedQuantity: {
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit?: string | null;
         };
         /** WebhookDeliveryResponse */
         WebhookDeliveryResponse: {
@@ -36870,7 +36969,9 @@ export interface operations {
     create_item_api_v1_items_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -37843,7 +37944,10 @@ export interface operations {
     update_item_api_v1_items__item_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37913,7 +38017,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38019,7 +38125,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38056,7 +38164,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38193,7 +38303,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38261,7 +38373,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38362,7 +38476,9 @@ export interface operations {
     use_item_partially_api_v1_items__item_id__use_partially_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38705,7 +38821,9 @@ export interface operations {
     assign_label_to_item_api_v1_labels_scan__short_code__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 short_code: string;
             };
@@ -50804,7 +50922,10 @@ export interface operations {
     update_document_api_v1_warehouse_documents__doc_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 doc_id: string;
             };
@@ -51712,7 +51833,9 @@ export interface operations {
     scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 doc_id: string;
                 package_id: string;
@@ -52158,7 +52281,9 @@ export interface operations {
     scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;
@@ -52551,7 +52676,9 @@ export interface operations {
             query?: {
                 confirm_surplus?: boolean;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;

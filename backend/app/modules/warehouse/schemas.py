@@ -485,6 +485,9 @@ class DocumentSchema(BaseModel):
     created_by_name: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: The number of the document's last write, the one its ETag carries:
+    #: an edit that sends it back as ``If-Match`` is refused when it moved.
+    version: int
     confirmed_at: datetime | None
     completed_at: datetime | None
     cancelled_at: datetime | None = None

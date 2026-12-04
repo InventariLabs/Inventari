@@ -1,3 +1,4 @@
+import hashlib
 from typing import Any, cast
 from uuid import UUID
 
@@ -5,16 +6,17 @@ from fastapi import APIRouter, Cookie, Depends, Request, status
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import API_KEY_HEADER, UserContextDTO
+from app.core.contracts import API_KEY_HEADER
 from app.core.contributions import OwnedFileMeta, contribution_registry
-from app.core.deps import get_async_db, require_org
-from app.core.exceptions import catalogue_status_refusal
+from app.core.deps import get_async_db
+from app.core.exceptions import ForbiddenException, catalogue_status_refusal
+from app.core.file_reference import names_its_bytes
 from app.core.file_storage.service import FileStorageService
 from app.core.logging import get_logger
 from app.core.uploads.resolvers import CORE_RESOLVERS
 from app.core.utils import content_disposition
+from app.i18n.service import get_current_lang, get_error_message
 from app.services.identity_service import (
-    _load_user_context,
     get_current_user,
     user_from_refresh_cookie,
 )
@@ -55,17 +57,22 @@ async def _resolve(
     return None
 
 
-async def get_media_user_context(
+async def get_media_organization_id(
     request: Request,
     refresh_token: str | None = Cookie(None),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> UserContextDTO:
+) -> UUID:
     """Auth for media serving: Bearer header first, refresh cookie fallback.
 
-    Mirrors ``get_current_user_context`` for XHR/fetch calls (which carry the
-    Bearer token), and additionally accepts the HttpOnly ``refresh_token``
-    cookie for browser-native requests (``<img src>``, attachment download)
-    that cannot set the header.
+    Authenticates exactly like ``get_current_user`` for XHR/fetch calls (which
+    carry the Bearer token), and additionally accepts the HttpOnly
+    ``refresh_token`` cookie for browser-native requests (``<img src>``,
+    attachment download) that cannot set the header.
+
+    It answers with the user's organization id and stops there: ownership
+    is the only question this route asks, so neither the organization record
+    nor the permissions are loaded for every picture on a page. A user with no
+    organization is refused with 403, as ``require_org`` refuses one.
     """
     # 1. Bearer or API-key header — resolve through the standard dependency.
     api_key = request.headers.get(API_KEY_HEADER)
@@ -76,26 +83,48 @@ async def get_media_user_context(
         else None
     )
     if api_key or token:
-        bearer_user = await get_current_user(
+        user = await get_current_user(
             request=request, token=token, api_key=api_key, db=db
         )
-        return await _load_user_context(db, bearer_user)
-
-    # 2. Refresh-token cookie fallback.
-    cookie_user = await user_from_refresh_cookie(db, refresh_token)
-    if cookie_user is None:
-        raise catalogue_status_refusal(
-            'not_authenticated',
-            status.HTTP_401_UNAUTHORIZED,
-            headers={'WWW-Authenticate': 'Bearer'},
+    else:
+        # 2. Refresh-token cookie fallback.
+        cookie_user = await user_from_refresh_cookie(db, refresh_token)
+        if cookie_user is None:
+            raise catalogue_status_refusal(
+                'not_authenticated',
+                status.HTTP_401_UNAUTHORIZED,
+                headers={'WWW-Authenticate': 'Bearer'},
+            )
+        user = cookie_user
+    if not user.organization_id:
+        raise ForbiddenException(
+            get_error_message('organization_required', get_current_lang())
         )
-    return await _load_user_context(db, cookie_user)
+    return user.organization_id
+
+
+#: A digest-named file never holds other bytes: the browser keeps it a year
+#: without asking. ``private`` because the bytes belong to one organization —
+#: a shared cache in front of the app must not hand them to anybody else.
+_IMMUTABLE = 'private, max-age=31536000, immutable'
+#: Any other name can be overwritten in place, so every use revalidates
+#: against the ETag and an unchanged file costs a 304, not its bytes.
+_REVALIDATE = 'private, no-cache'
+
+
+def _matches(if_none_match: str | None, etag: str) -> bool:
+    """Whether an ``If-None-Match`` header names *etag* (weak or strong)."""
+    if not if_none_match:
+        return False
+    tags = {tag.strip().removeprefix('W/') for tag in if_none_match.split(',')}
+    return etag in tags or '*' in tags
 
 
 @router.get('/uploads/{filepath:path}', response_model=None)
 async def serve_upload(
     filepath: str,
-    current_user: UserContextDTO = Depends(get_media_user_context),
+    request: Request,
+    org_id: UUID = Depends(get_media_organization_id),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Serve an uploaded file with organization ownership verification.
@@ -108,9 +137,11 @@ async def serve_upload(
     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
     calls). Browser-native requests (``<img>``, attachment download) that can't
     set that header fall back to the HttpOnly ``refresh_token`` cookie.
-    """
-    org_id = require_org(current_user)
 
+    Every file carries an ETag of its bytes and may be kept by the browser
+    only (``private``): a cover named by its digest for a year without asking
+    again, any other file revalidated on each use, unchanged costing a 304.
+    """
     # Path-traversal guard: reject any attempt to escape the uploads namespace.
     if '..' in filepath.split('/'):
         return _forbidden()
@@ -126,12 +157,19 @@ async def serve_upload(
         return _not_found()
 
     content = (await service.get(filepath)).read()
+    etag = f'"{hashlib.sha256(content).hexdigest()[:32]}"'
+    headers = {
+        'Cache-Control': _IMMUTABLE if names_its_bytes(filepath) else _REVALIDATE,
+        'ETag': etag,
+    }
+    if _matches(request.headers.get('If-None-Match'), etag):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    if meta.display_name:
+        headers['Content-Disposition'] = content_disposition(
+            meta.display_name, 'inline'
+        )
     return Response(
         content=content,
         media_type=meta.content_type or 'application/octet-stream',
-        headers={
-            'Content-Disposition': content_disposition(meta.display_name, 'inline')
-        }
-        if meta.display_name
-        else None,
+        headers=headers,
     )

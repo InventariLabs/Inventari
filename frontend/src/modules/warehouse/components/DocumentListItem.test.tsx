@@ -101,6 +101,11 @@ function buildDocument(
 }
 
 const baseProps = {
+  // No place looked up: a row keeps the names it came with.
+  placeName: (
+    _id: string | null | undefined,
+    name: string | null | undefined,
+  ) => name ?? null,
   formattedDate: "2026-07-27",
   onOpenDetails: vi.fn(),
   onEdit: vi.fn(),

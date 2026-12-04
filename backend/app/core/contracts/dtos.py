@@ -27,11 +27,15 @@ from ._analytics_dtos import (
     CostSummaryDTO,
     ExpiryBucketDTO,
     MonthlyTrendDTO,
+    OftenUsedProductDTO,
     OverviewDTO,
     RotationAnalysisDTO,
     RotationItemDTO,
     SavingsOpportunityDTO,
     StorageStatsDTO,
+    WastedProductDTO,
+    WastedQuantityDTO,
+    WasteReportDTO,
 )
 from ._auth_dtos import UserContextDTO
 from ._core_dtos import (
@@ -171,6 +175,10 @@ __all__ = [
     'CategoryStatsDTO',
     'ConsumptionItemDTO',
     'ConsumptionStatsDTO',
+    'OftenUsedProductDTO',
+    'WastedProductDTO',
+    'WastedQuantityDTO',
+    'WasteReportDTO',
     'CostSummaryDTO',
     'CursorPaginatedDTO',
     'CUSTOMER_ROLE_TYPES',

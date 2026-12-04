@@ -158,6 +158,7 @@ class ErrorMessages(TypedDict):
     webhook_url_unresolved: str
     webhook_url_rebinding: str
     organization_required: str
+    idempotency_key_reused: str
     reg_request_new_title: str
     reg_request_new_content: str
     reg_request_approved_title: str
@@ -193,6 +194,7 @@ class ErrorMessages(TypedDict):
     field_select_shape: str
     item_limit_reached: str
     item_archived: str
+    edit_conflict: str
     announcement_type_invalid: str
     ai_provider_invalid: str
     field_options_required: str

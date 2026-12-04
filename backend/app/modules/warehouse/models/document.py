@@ -299,6 +299,14 @@ class Document(CoreModelBase):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    #: How many times the row was written, raised by the ORM with every
+    #: UPDATE and checked in its WHERE clause (``version_id_col``), the way
+    #: ``Item.version`` is: a save over a document somebody changed since it
+    #: was read matches nothing and is refused. The API sends it as the
+    #: document's ETag.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text('1')
+    )
     confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -308,6 +316,8 @@ class Document(CoreModelBase):
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    __mapper_args__ = {'version_id_col': version}
 
     creator = relationship('User', foreign_keys=[created_by], lazy='selectin')
     confirmer = relationship('User', foreign_keys=[confirmed_by], lazy='selectin')

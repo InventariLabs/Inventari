@@ -36,7 +36,31 @@
     "categoryUnpriced_many": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy.",
     "categoryUnpriced_other": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy."
   },
+  "waste": {
+    "period": "Okres",
+    "days_one": "{{count}} dzień",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dni",
+    "days_other": "{{count}} dnia",
+    "products": "Wyrzucone produkty",
+    "weight": "Waga",
+    "volume": "Objętość",
+    "value": "Wartość",
+    "unmeasured_one": "{{count}} produkt nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
+    "unmeasured_few": "{{count}} produkty nie mają znanej wagi ani objętości i nie wchodzą do tych sum.",
+    "unmeasured_many": "{{count}} produktów nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
+    "unmeasured_other": "{{count}} produktu nie ma znanej wagi ani objętości i nie wchodzi do tych sum.",
+    "unpriced_one": "{{count}} produkt nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_few": "{{count}} produkty nie mają ceny lub mają ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_many": "{{count}} produktów nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_other": "{{count}} produktu nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "partlyPriced": "częściowo wycenione",
+    "empty": "Nic nie wyrzucono",
+    "emptyDescription": "W tym okresie nic nie zapisano jako wyrzucone, przeterminowane ani uszkodzone.",
+    "truncated": "Pokazano {{shown}} z {{total}} produktów."
+  },
   "tabs": {
+    "waste": "Wyrzucone",
     "overview": "Przegląd",
     "analytics": "Analityka",
     "reconciliation": "Uzgodnienie"
@@ -117,6 +141,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Nie udało się wczytać wyrzuconych rzeczy",
     "failedToLoadRotationAnalysis": "Nie udało się załadować analizy rotacji",
     "failedToLoadAlerts": "Nie udało się załadować alertów",
     "failedToLoadStorageDistribution": "Nie udało się załadować podziału według miejsc",

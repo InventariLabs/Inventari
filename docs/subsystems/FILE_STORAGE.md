@@ -96,6 +96,19 @@ organization owns the file, then reads the bytes through `FileStorageService`.
 The route is the same for every backend: the local provider reads the file
 from disk, S3 reads the object, and the address is identical in both cases.
 
+Every answer is cached by the browser alone (`Cache-Control: private`; the
+bytes belong to one organization, so no shared cache may keep them) and
+carries an `ETag` of its bytes. A key whose leaf is a cover's digest name
+(`names_its_bytes` in `backend/app/core/file_reference.py`) never holds other
+bytes, so it is also `max-age=31536000, immutable`: a list of cards shown
+again asks nothing. Any other key can be overwritten in place and is
+revalidated on each use (`no-cache`), an unchanged file costing a `304`.
+
+A page of cards asks this route once per picture, so ownership is cheap: the
+caller is resolved to its organization id without loading the organization
+or the permissions, and a resolver answers with one query (the owning row's
+id in that organization), not by loading the record with its relations.
+
 ## Switching backend or moving the bucket
 
 The backend is configuration, not a data migration:

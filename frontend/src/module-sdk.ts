@@ -34,6 +34,8 @@ export {
 // and the reader that follows a paged list to its end.
 export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
+// A write that a lost answer must not apply twice: a scan, a count.
+export { writeOnce } from "@/lib/api/idempotency";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
@@ -115,6 +117,11 @@ export { useModules } from "@/contexts/ModulesContext";
 // Every write: the mutation hook that tells the reader when it fails
 // (frontend/AGENTS.md, "Every failure has an addressee").
 export { useAppMutation } from "@/lib/api/mutationFactory";
+// An edit that names the copy it was made on (`If-Match`), and a form's answer
+// when somebody else saved first: the 409 shown as a notice that refreshes.
+export { ifMatch } from "@/lib/api/editVersion";
+export { useEditConflict } from "@/hooks/useEditConflict";
+export type { EditConflict } from "@/hooks/useEditConflict";
 
 // The country list an address or a tax rule is asked from, and the browser
 // locale's guess at one.
@@ -135,6 +142,7 @@ export { formatQuantityLocalized } from "@/lib/i18nHelpers";
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.
 export { Badge } from "@/components/ui/Badge";
+export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
 export { AttentionCard } from "@/components/ui/AttentionCard";
 export type { AttentionItem } from "@/components/ui/AttentionCard";

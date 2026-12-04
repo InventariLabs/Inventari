@@ -294,8 +294,11 @@ class CoreStockAPI:
         ``owner_id`` (a consignor's, or without it the organization's own),
         one movement. ``require_active_lot=False`` lets a held batch be
         carried rather than consumed. ``records`` are the records this
-        movement is, stated inside the same locks beside the movement.
-        Valuation stays with the caller. Raises ``StockUnavailableError``
+        movement is, stated inside the same locks beside the movement; the
+        history of a record an inflow tops up says ``purchase: True`` when
+        the caller bought the goods, and the reports of what was spent count
+        the added quantity in the window it happened. Valuation stays with
+        the caller. Raises ``StockUnavailableError``
         (a ``ValueError``) when what leaves would leave the grain's
         reservations uncovered — the caller's transaction then takes it all
         back — and ``TypeError`` when neither location is given.

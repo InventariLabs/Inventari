@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 # --------------------------------------------------------------------------- #
@@ -168,6 +168,50 @@ class CategoryConsumptionDTO(BaseModel):
     total_value: float
 
 
+class WastedQuantityDTO(BaseModel):
+    """An amount thrown away, in the unit its records are counted in."""
+
+    quantity: float
+    unit: str | None = None
+
+
+class WastedProductDTO(BaseModel):
+    """What was thrown away of one product."""
+
+    name: str
+    category: str
+    #: See ``CategoryCostDTO.category_code``.
+    category_code: str | None = None
+    #: One amount per unit the product's records are counted in.
+    quantities: list[WastedQuantityDTO]
+    #: ``None`` where neither the unit nor the product's unit weight says it
+    #: for all of the amount.
+    weight_kg: float | None = None
+    volume_l: float | None = None
+    #: What it cost; ``None`` where nobody priced any of it.
+    value: float | None = None
+    #: The value covers only the priced part of the amount.
+    partly_unpriced: bool = False
+
+
+class WasteReportDTO(BaseModel):
+    """What was thrown away over a window, per product, with totals."""
+
+    #: Largest value first, then the heaviest; at most the first two hundred.
+    products: list[WastedProductDTO] = Field(default_factory=list)
+    #: All the products the totals below cover.
+    product_count: int = 0
+    #: ``None`` where no product's weight (volume) is known.
+    weight_kg: float | None = None
+    volume_l: float | None = None
+    #: Products left out of both totals.
+    unmeasured_count: int = 0
+    #: What the priced goods cost; ``None`` where nothing was priced.
+    value: float | None = None
+    #: Products whose value is missing or covers only part of them.
+    unpriced_count: int = 0
+
+
 class ConsumptionStatsDTO(BaseModel):
     """Usage and disposal aggregates over a time window.
 
@@ -190,6 +234,19 @@ class ConsumptionStatsDTO(BaseModel):
     total_consumed_value: float | None
     total_wasted_value: float | None
     consumption_by_category: list[CategoryConsumptionDTO]
+    waste: WasteReportDTO = Field(default_factory=WasteReportDTO)
+
+
+class OftenUsedProductDTO(BaseModel):
+    """A product used repeatedly over a window and held by no record now."""
+
+    #: ``None`` for records that name no product; the name identifies those.
+    template_id: UUID | None
+    name: str
+    uses: int
+    category_id: UUID | None = None
+    uom_id: UUID | None = None
+    unit: str | None = None
 
 
 # --------------------------------------------------------------------------- #
