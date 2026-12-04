@@ -87,9 +87,18 @@ says what the release does rather than what changed since them.
   opens a block in the same step, moving a later booking to a free unit of its
   model when one exists or ending the block before it. Today opens the module
   with the loans past their window, the day's pickups and returns and what is
-  in service, and overdue is read from the window rather than stored. The
-  module needs the equipment register and is switched off on its own; it ships
-  in the six maintained languages with demo data and a guide page.
+  in service, and overdue is read from the window rather than stored, its days
+  counted on the organization's calendar. A unit the equipment register holds
+  in repair is not offered or promised until it is back. A model booking for
+  a whole week is accepted when the units busy on one day and those promised
+  on other days can still be lined up, and refused when they cannot. A cancel
+  and a hand-out of one booking at the same moment cannot both win, so a
+  cancelled booking never keeps units out; the same holds for a return and an
+  extension. A failed cancel stays in its dialog with the reason, and a block
+  refused for something other than a booking says why. The screens follow the
+  dark theme. The module needs the equipment register and is switched off on
+  its own; it ships in the six maintained languages with demo data and a guide
+  page.
   **Breaking** for a community module named `rentals`: the name is now the
   shipped module's, so rename yours before you update.
 - Moving in from another tool: the product import suggests the columns of the

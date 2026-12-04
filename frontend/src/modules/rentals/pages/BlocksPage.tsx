@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Wrench } from "lucide-react";
 
 import {
   Button,
+  EmptyState,
   Input,
   NativeSelect,
   QueryResult,
@@ -14,19 +14,21 @@ import {
   SheetBody,
   SheetFooter,
   SheetHeader,
+  extractApiError,
+  extractApiErrorRows,
   formatDateInZone,
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
 
-import { rentalsApi } from "../api/rentals";
 import { BufferRulesSection } from "../components/BufferRulesSection";
 import { DateTimeField } from "../components/DateTimeField";
 import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useBlocks,
   useBufferRules,
+  useCreateBlock,
   useRentalCategories,
   useDeleteBlock,
   useDeleteBufferRule,
@@ -34,7 +36,6 @@ import {
   useRentalAssets,
   useSetBufferRule,
 } from "../hooks/useRentals";
-import { queryKeys } from "../queryKeys";
 import { wallTimeToIso } from "../lib/datetime";
 
 const SOURCE_KEYS: Record<string, string> = {
@@ -48,21 +49,14 @@ type BlockConflict = {
   ends_at: string;
 };
 
-function conflictsOf(error: unknown): BlockConflict[] {
-  const detail = (
-    error as {
-      response?: { data?: { detail?: { conflicts?: BlockConflict[] } } };
-    }
-  )?.response?.data?.detail;
-  return detail?.conflicts ?? [];
-}
+/** What the sheet says about a refused block: the bookings in the way, or the reason. */
+type Refusal = { conflicts: BlockConflict[] } | { message: string };
 
 export default function BlocksPage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
-  const qc = useQueryClient();
   const assets = useRentalAssets("");
   const models = useModels();
   const categories = useRentalCategories();
@@ -97,41 +91,45 @@ export default function BlocksPage() {
       {optionsFailed ? (
         <p
           role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
         >
           {t("errors.loadChoices")}
         </p>
       ) : null}
       <RentalsTabs />
-      <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-        <h2 className="border-b border-zinc-200 px-4 py-3.5 text-base font-semibold">
+      <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+        <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}
         </h2>
         <QueryResult query={blocks}>
           {(page) =>
             page.items.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-zinc-500">
-                {t("blocks.empty")}
-              </p>
+              <EmptyState
+                variant="compact"
+                className="rounded-none border-0 shadow-none"
+                icon={Wrench}
+                title={t("blocks.empty")}
+                description={t("blocks.emptyHint")}
+              />
             ) : (
               page.items.map((block) => (
                 <div
                   key={block.id}
-                  className="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3.5 last:border-b-0"
+                  className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
                 >
                   <div className="min-w-0 flex-1 basis-56">
                     <span className="block text-sm font-semibold">
                       {block.item_name}
                     </span>
-                    <span className="block text-sm text-zinc-500">
+                    <span className="block text-sm text-on-muted">
                       {block.reason}
                     </span>
                   </div>
-                  <span className="text-sm text-zinc-600">
+                  <span className="text-sm text-on-secondary">
                     {formatDateInZone(block.starts_at, timezone)} –{" "}
                     {formatDateInZone(block.ends_at, timezone)}
                   </span>
-                  <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
+                  <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
                     {t(SOURCE_KEYS[block.source])}
                   </span>
                   <Button
@@ -168,10 +166,7 @@ export default function BlocksPage() {
         assets={assets.data ?? []}
         timezone={timezone}
         canWrite={canWrite}
-        onCreated={() => {
-          setOpen(false);
-          void qc.invalidateQueries({ queryKey: queryKeys.rentals.all });
-        }}
+        onCreated={() => setOpen(false)}
       />
     </div>
   );
@@ -202,16 +197,12 @@ function BlockSheet({
   const [endDate, setEndDate] = useState(tomorrow.toISOString().slice(0, 10));
   const [endTime, setEndTime] = useState("16:00");
   const [reason, setReason] = useState("");
-  const create = useMutation({
-    mutationFn: rentalsApi.createBlock,
-    onSuccess: onCreated,
-  });
+  const create = useCreateBlock();
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   useEffect(() => {
     if (!itemId && assets.length) setItemId(assets[0].id);
   }, [assets, itemId]);
-
-  const conflicts = conflictsOf(create.error);
 
   return (
     <Sheet
@@ -258,14 +249,22 @@ function BlockSheet({
             onChange={(event) => setReason(event.target.value)}
             required
           />
-          {conflicts.length ? (
+          {refusal && "message" in refusal ? (
+            <p
+              role="alert"
+              className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
+            >
+              {refusal.message}
+            </p>
+          ) : null}
+          {refusal && "conflicts" in refusal ? (
             <div
               role="alert"
-              className="rounded-lg bg-red-50 p-3 text-sm text-red-800"
+              className="rounded-lg bg-red-50 p-3 text-sm text-on-danger"
             >
               <p className="m-0 font-semibold">{t("blocks.bookingInTheWay")}</p>
               <ul className="m-0 mt-1 list-disc pl-4 text-xs">
-                {conflicts.map((conflict, index) => (
+                {refusal.conflicts.map((conflict, index) => (
                   <li key={index}>
                     {conflict.borrower_name} ·{" "}
                     {formatDateInZone(conflict.starts_at, timezone)} –{" "}
@@ -288,12 +287,33 @@ function BlockSheet({
             disabled={!canWrite || !itemId || !reason.trim()}
             isLoading={create.isPending}
             onClick={() =>
-              create.mutate({
-                item_id: itemId,
-                starts_at: wallTimeToIso(startDate, startTime, timezone),
-                ends_at: wallTimeToIso(endDate, endTime, timezone),
-                reason: reason.trim(),
-              })
+              create.mutate(
+                {
+                  item_id: itemId,
+                  starts_at: wallTimeToIso(startDate, startTime, timezone),
+                  ends_at: wallTimeToIso(endDate, endTime, timezone),
+                  reason: reason.trim(),
+                },
+                {
+                  onSuccess: () => {
+                    setRefusal(null);
+                    onCreated();
+                  },
+                  onError: (failure) => {
+                    const conflicts = extractApiErrorRows(failure, "conflicts");
+                    setRefusal(
+                      conflicts?.length
+                        ? { conflicts: conflicts as BlockConflict[] }
+                        : {
+                            message: extractApiError(
+                              failure,
+                              t("errors.generic"),
+                            ),
+                          },
+                    );
+                  },
+                },
+              )
             }
           >
             {t("blocks.save")}

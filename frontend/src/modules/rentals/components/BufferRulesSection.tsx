@@ -46,13 +46,13 @@ export function BufferRulesSection({
   }, [target, categories]);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <h2 className="border-b border-zinc-200 px-4 py-3.5 text-base font-semibold">
+    <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
         {t("buffers.title")}
       </h2>
-      <p className="px-4 py-2 text-sm text-zinc-500">{t("buffers.help")}</p>
+      <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.help")}</p>
       {(rules ?? []).length === 0 ? (
-        <p className="px-4 py-2 text-sm text-zinc-500">{t("buffers.empty")}</p>
+        <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.empty")}</p>
       ) : (
         (rules ?? []).map((rule) => {
           const ruleName =
@@ -61,10 +61,10 @@ export function BufferRulesSection({
           return (
             <div
               key={rule.id}
-              className="flex flex-wrap items-center gap-3 border-t border-zinc-100 px-4 py-2.5"
+              className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2.5"
             >
               <span className="min-w-0 flex-1 text-sm">{ruleName}</span>
-              <span className="text-sm text-zinc-600">
+              <span className="text-sm text-on-secondary">
                 {t("buffers.hours", {
                   before: rule.hours_before,
                   after: rule.hours_after,
@@ -84,7 +84,7 @@ export function BufferRulesSection({
           );
         })
       )}
-      <div className="flex flex-wrap items-end gap-2 border-t border-zinc-100 px-4 py-3">
+      <div className="flex flex-wrap items-end gap-2 border-t border-border px-4 py-3">
         <div className="w-36">
           <NativeSelect
             label={t("buffers.target")}

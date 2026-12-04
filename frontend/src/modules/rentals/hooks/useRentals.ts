@@ -7,6 +7,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   rentalsApi,
   type BookingCheckRequest,
+  type BlockCreate,
   type BookingListParams,
   type BufferRuleIn,
   type PickupRequest,
@@ -126,6 +127,20 @@ export function usePickupBooking() {
   return useAppMutation(
     ({ id, data }: { id: string; data: PickupRequest }) =>
       rentalsApi.pickup(id, data),
+    invalidateRentals,
+  );
+}
+
+export function useCancelBooking() {
+  return useAppMutation(
+    (id: string) => rentalsApi.cancel(id),
+    invalidateRentals,
+  );
+}
+
+export function useCreateBlock() {
+  return useAppMutation(
+    (data: BlockCreate) => rentalsApi.createBlock(data),
     invalidateRentals,
   );
 }
