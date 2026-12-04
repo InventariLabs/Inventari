@@ -4,12 +4,11 @@ import { describe, it, expect } from "vitest";
 
 /**
  * Uppercase text with `tracking-tight` / `tracking-tighter` closes its word
- * spaces: the -0.025em / -0.05em tracking comes off a gap that is already
- * narrow in this typeface (see wordSpacing.test.ts), and capitals have no
- * ascenders to bridge it — "AISLE A" read "AISLEA" on the statistics screen.
- * The fix is one rule in index.css; this test fails when it is removed or
- * stops covering either utility. Rasterization is out of reach of jsdom, so
- * the rendered before/after lives with the change, not here.
+ * spaces: the -0.025em / -0.05em tracking comes off the word space, and
+ * capitals have no ascenders to bridge it — "AISLE A" read "AISLEA" on the
+ * statistics screen. The fix is one rule in index.css; this test fails when it
+ * is removed or stops covering either utility. Rasterization is out of reach
+ * of jsdom, so the rendered before/after lives with the change, not here.
  */
 
 const CSS = readFileSync(

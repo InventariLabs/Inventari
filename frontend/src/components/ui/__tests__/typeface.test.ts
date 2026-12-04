@@ -1,0 +1,177 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, it, expect } from "vitest";
+
+/**
+ * The interface is set in Red Hat Text, and h1/h2 titles in Red Hat Display.
+ *
+ * Both faces have a smaller x-height than the face the 10–20 px scale of
+ * UI_GUIDELINES §1.2 was drawn with: 0.488 and 0.509 em against 0.536 em,
+ * read from the OS/2 table of the shipped files. At the same pixel size they
+ * read about a tenth smaller, so `font-size-adjust` on :root scales every face
+ * to that x-height and the scale keeps both its numbers and its apparent size.
+ *
+ * Red Hat Text draws a space of 233/1000 em, 0.258 em once adjusted: 3.6 px at
+ * the 14 px body size, as wide as system-ui's. The interface therefore takes
+ * no word-spacing of its own; a declaration would widen every gap of a face
+ * that does not need it. Red Hat Display is drawn tight for large sizes, so a
+ * title opens its word space a little and takes no negative tracking.
+ *
+ * What this cannot see is rasterization, which no jsdom does: the rendering
+ * evidence is the running app. The measured numbers are properties of these
+ * files, so changing the family without measuring again fails here.
+ */
+
+const ROOT = process.cwd();
+// Comments stripped: a token or rule that is commented out must not answer.
+const CSS = readFileSync(resolve(ROOT, "src/index.css"), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
+
+/** The x-height the type scale was drawn for, in em. */
+const SCALE_X_HEIGHT = 0.536;
+const TEXT_X_HEIGHT = 0.488;
+const TEXT_SPACE_EM = 0.233;
+/** Below roughly 0.2em a space stops reading as a word break at 14px. */
+const LEGIBLE_GAP_EM = 0.2;
+
+function rootBlock(): string {
+  const start = CSS.indexOf("\n:root {");
+  if (start === -1) throw new Error("No :root block in index.css");
+  return CSS.slice(start, CSS.indexOf("\n}", start));
+}
+
+function declaration(block: string, name: string): string | undefined {
+  return block
+    .match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, "m"))?.[1]
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function faces(): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
+  for (const [, body] of CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const family = body.match(/font-family:\s*"([^"]+)"/)![1];
+    const weight = body.match(/font-weight:\s*(\d+)/)![1];
+    const file = body.match(/url\("\/fonts\/([^"]+)"\)/)![1];
+    expect(existsSync(resolve(ROOT, "public/fonts", file)), file).toBe(true);
+    const key = `${family} ${weight}`;
+    found.set(
+      key,
+      (found.get(key) ?? new Set()).add(
+        file.replace(/^.*-(latin(-ext)?)\.woff2$/, "$1"),
+      ),
+    );
+  }
+  return found;
+}
+
+/**
+ * An element that renders an h1 or h2: the tag itself, the shared title
+ * components (CardTitle is an h2 unless `as` says otherwise; Radix renders a
+ * Dialog or AlertDialog title as an h2), or a `Tag` defaulting to one of them.
+ */
+const TITLE =
+  /<(h[12]|CardTitle|DialogTitle|AlertDialogTitle|\w+Primitive\.Title|Tag)\b[^>]*>/g;
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory())
+      return entry.name === "__tests__" ? [] : sources(path);
+    return entry.name.endsWith(".tsx") && !entry.name.endsWith(".test.tsx")
+      ? [path]
+      : [];
+  });
+}
+
+describe("The interface typeface", () => {
+  it("is Red Hat Text, first in the root stack", () => {
+    expect(declaration(rootBlock(), "font-family")).toMatch(/^"Red Hat Text"/);
+  });
+
+  it("keeps the x-height the type scale was drawn for", () => {
+    const adjust = Number(declaration(rootBlock(), "font-size-adjust"));
+    expect(adjust).toBeCloseTo(SCALE_X_HEIGHT, 2);
+  });
+
+  it("draws a space wide enough to need no word-spacing", () => {
+    const adjust = Number(declaration(rootBlock(), "font-size-adjust"));
+    expect(TEXT_SPACE_EM * (adjust / TEXT_X_HEIGHT)).toBeGreaterThanOrEqual(
+      LEGIBLE_GAP_EM,
+    );
+    expect(declaration(rootBlock(), "word-spacing")).toBeUndefined();
+    expect(declaration(rootBlock(), "letter-spacing")).toBeUndefined();
+  });
+
+  it("reaches form controls, whose browser style resets it", () => {
+    // The browser styles a control with the `font` shorthand, which resets
+    // font-size-adjust to none, and preflight hands back only the family and
+    // size: a control's text would read a tenth smaller than the text beside it.
+    const rule = [...CSS.matchAll(/\n([^{}\n][^{}]*)\{([^}]*)\}/g)].find(
+      ([, , body]) => declaration(body, "font-size-adjust") === "inherit",
+    );
+    expect(rule, "no rule hands font-size-adjust to controls").toBeDefined();
+    const selectors = rule![1].split(",").map((s) => s.trim());
+    for (const control of [
+      "button",
+      "input",
+      "optgroup",
+      "select",
+      "textarea",
+      "::file-selector-button",
+    ]) {
+      expect(selectors).toContain(control);
+    }
+  });
+
+  it("ships every weight the interface uses, latin and latin-ext, with its licence", () => {
+    // font-synthesis is off, so a weight with no face renders as its neighbour.
+    const found = faces();
+    const expected = [
+      ...["400", "500", "600", "700"].map((w) => `Red Hat Text ${w}`),
+      ...["500", "600", "700"].map((w) => `Red Hat Display ${w}`),
+    ];
+    expect([...found.keys()].sort()).toEqual(expected.sort());
+    for (const subsets of found.values()) {
+      expect([...subsets].sort()).toEqual(["latin", "latin-ext"]);
+    }
+    const shipped = readdirSync(resolve(ROOT, "public/fonts")).filter((f) =>
+      f.endsWith(".woff2"),
+    );
+    expect(shipped).toHaveLength(expected.length * 2);
+    expect(
+      readFileSync(resolve(ROOT, "public/fonts/OFL.txt"), "utf8"),
+    ).toContain("Copyright 2024 The Red Hat Project Authors");
+  });
+});
+
+describe("Titles", () => {
+  it("set h1 and h2 in Red Hat Display with a slightly wider word space", () => {
+    const rule = CSS.match(/\n\s*h1,\s*h2\s*\{([^}]*)\}/);
+    expect(rule, "no rule for h1, h2 in index.css").not.toBeNull();
+    expect(declaration(rule![1], "font-family")).toMatch(/^"Red Hat Display"/);
+    expect(declaration(rule![1], "word-spacing")).toBe("0.06em");
+  });
+
+  it("take no negative tracking, because Red Hat Display is drawn tight", () => {
+    const tight = sources(resolve(ROOT, "src")).flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      // `Tag` is a title only where it defaults to h1 or h2 (CardTitle).
+      const tagIsTitle = /\bTag = "h[12]"/.test(text);
+      return [...text.matchAll(TITLE)]
+        .filter(
+          ([element, name]) =>
+            /\btracking-tight(?:er)?\b/.test(element) &&
+            (name !== "Tag" || tagIsTitle) &&
+            !/\bas="h[3-6]"/.test(element),
+        )
+        .map(
+          ([element]) =>
+            `${file.slice(ROOT.length + 1)}: ${element.replace(/\s+/g, " ").slice(0, 80)}`,
+        );
+    });
+    expect(tight).toEqual([]);
+  });
+});

@@ -118,7 +118,7 @@ class TestTheShippedReport:
         row = _reported_asset_rows(_REPO_ROOT / 'THIRD_PARTY_LICENSES.md')['fonts']
 
         assert 'OFL' in row
-        assert 'Copyright 2020 The Plus Jakarta Sans Project Authors' in row
+        assert 'Copyright 2024 The Red Hat Project Authors' in row
         assert 'frontend/public/fonts/OFL.txt' in row
 
     def test_the_logo_entry_says_trademarks_used_to_name_the_provider(self) -> None:

@@ -41,7 +41,7 @@ export default function CategoryCreateModal({
     >
       <div className="p-8 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-semibold text-on tracking-tight">
+          <h2 className="text-2xl font-semibold text-on">
             {t("categories:newCategory")}
           </h2>
           <Button

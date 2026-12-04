@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -22,13 +22,32 @@ const DemoLabelSheet = lazy(() =>
   import("./DemoLabelSheet").then((m) => ({ default: m.DemoLabelSheet })),
 );
 
+/** Where the demo's visitor writes: the public repository's discussions, by
+ *  category. Posts there are read by whoever comes with the same question. */
+const DISCUSSIONS_URL =
+  "https://github.com/InventariLabs/Inventari/discussions/categories";
+
+/** A link of the strip: it opens beside the demo, which stays as it was. */
+function StripLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-6 items-center whitespace-nowrap font-medium underline decoration-2 underline-offset-4 md:min-h-0"
+    >
+      {children}
+    </a>
+  );
+}
+
 /**
  * The public demo, said once above every screen: what the visitor is in, how
  * long it lasts, where its mail lands, the sheet of labels the visitor
- * prints and scans, and the way to a fresh copy. The strip sits above the
- * welcome and above the warehouse alike, so the sheet is one click away
- * from either, in focus mode included — which is what makes it a way in
- * rather than a place to find.
+ * prints and scans, the way to a fresh copy, and where to ask a question or
+ * name what is missing. The strip sits above the welcome and above the
+ * warehouse alike, so the sheet is one click away from either, in focus mode
+ * included — which is what makes it a way in rather than a place to find.
  *
  * Starting over takes a new organization off the pool and loads the app
  * again on it — a full load rather than a route change, so nothing cached in
@@ -42,9 +61,9 @@ export function DemoSandboxNotice() {
   const [isStarting, setIsStarting] = useState(false);
   const [failure, setFailure] = useState<DemoSandboxFailure | null>(null);
   const [labelSheet, setLabelSheet] = useState(false);
-  // On a phone the strip is two lines — a sentence and the three actions —
-  // because three lines of it above every screen pushed the launcher's first
-  // row of tiles off an 844px viewport.
+  // On a phone the strip is three short lines — a sentence, the actions and
+  // the two ways to write to us — and every further line pushes the screen
+  // below it down an 844px viewport.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
   if (!initStatus?.is_demo) return null;
@@ -89,14 +108,9 @@ export function DemoSandboxNotice() {
         )}
       </p>
       {demoInboxUrl && !failure && (
-        <a
-          href={demoInboxUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-6 items-center whitespace-nowrap font-medium underline decoration-2 underline-offset-4 md:min-h-0"
-        >
+        <StripLink href={demoInboxUrl}>
           {isPhone ? t("demo.inboxLinkShort") : t("demo.inboxLink")}
-        </a>
+        </StripLink>
       )}
       <Button
         variant="ghost"
@@ -116,6 +130,14 @@ export function DemoSandboxNotice() {
       >
         {t("demo.startOver")}
       </Button>
+      <div className="flex flex-wrap gap-x-4">
+        <StripLink href={`${DISCUSSIONS_URL}/q-a`}>
+          {t("demo.askLink")}
+        </StripLink>
+        <StripLink href={`${DISCUSSIONS_URL}/ideas`}>
+          {t("demo.ideaLink")}
+        </StripLink>
+      </div>
       {labelSheet && (
         <Suspense fallback={<LoadingSpinner fullScreen />}>
           <DemoLabelSheet onClose={() => setLabelSheet(false)} />

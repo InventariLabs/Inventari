@@ -124,6 +124,34 @@ describe("DemoSandboxNotice", () => {
     });
   });
 
+  it.each([
+    ["on a desk", false],
+    ["on a phone", true],
+  ])(
+    "sends a question to Q&A and a missing feature to Ideas %s",
+    async (_, phone) => {
+      setViewport(phone);
+      renderOn(true);
+
+      const question = await screen.findByRole("link", {
+        name: "Ask a question",
+      });
+      const idea = screen.getByRole("link", {
+        name: "Suggest a feature or module",
+      });
+      const discussions =
+        "https://github.com/InventariLabs/Inventari/discussions/categories";
+      expect(question).toHaveAttribute("href", `${discussions}/q-a`);
+      expect(idea).toHaveAttribute("href", `${discussions}/ideas`);
+      // Both leave the demo open behind them, on one line of their own.
+      for (const link of [question, idea]) {
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      }
+      expect(question.parentElement).toBe(idea.parentElement);
+    },
+  );
+
   it("claims nothing about an inbox it has no address for", async () => {
     const { queryClient } = renderOn(true);
     await waitFor(() =>
