@@ -44,7 +44,7 @@ import { DocumentStatusTimeline } from "@/modules/warehouse/components/DocumentS
 import DocumentDetailModals from "@/modules/warehouse/components/DocumentDetailModals";
 import { DocumentScanSessionNotice } from "@/modules/warehouse/components/DocumentScanSessionNotice";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
-import { useDocumentPlaceNames } from "@/modules/warehouse/hooks/useDocumentPlaces";
+import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
   cancelReleasesStock,
   mayBePlanned,
@@ -567,9 +567,8 @@ export default function DocumentDetailPage() {
   const { data: corrections, isError: correctionsFailed } =
     useDocumentCorrections(doc?.status === "COMPLETED" ? (id ?? "") : "");
   const { fieldProps: pp } = useDocumentPartnerOptions(doc); // the form's picker
-  // The grid names the two places the document stands between; each line's
-  // picker searches the shelves on the server (see DocumentFormModal).
-  const storages = useDocumentPlaceNames(doc);
+  // What the page prints names places by path; the forms keep the record.
+  const byPath = useDocumentByPath(doc);
   const setLineTarget = useSetLineTarget();
   const {
     confirmDocument,
@@ -723,6 +722,8 @@ export default function DocumentDetailPage() {
   const showApprovalSlot =
     !isDraft && doc.status !== "COMPLETED" && doc.status !== "CANCELLED";
 
+  const printed = byPath(doc);
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="warehouse" />
@@ -779,10 +780,9 @@ export default function DocumentDetailPage() {
 
       <Card className="p-4 sm:p-6 space-y-5">
         <DocumentMetadataGrid
-          doc={doc}
+          doc={printed}
           isDraft={isDraft}
           {...pp}
-          storages={storages}
           notesEditValue={notesEditValue}
           onNotesChange={setNotesEditValue}
           onNotesBlur={() => {
@@ -844,7 +844,7 @@ export default function DocumentDetailPage() {
       />
 
       <DocumentDetailLinesCard
-        document={doc}
+        document={printed}
         formatQuantity={formatQuantity}
         targetChangePending={setLineTarget.isPending}
         onLineTargetChange={(lineId, target) =>

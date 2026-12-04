@@ -466,6 +466,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An asset that is checked out cannot be used up or thrown away, as it
+  already could not be deleted. Swiping its card away, removing an amount from
+  it or opening one unit of a record that holds several is refused with "The
+  asset is still checked out to someone. Return it first."; before, the record
+  left stock while the assignment stayed open. For API clients,
+  `PATCH /api/v1/items/{id}/consume`, `/discard` and
+  `POST /api/v1/items/{id}/use-partially` answer 422 `EQUIPMENT_ASSIGNED`.
 - The equipment import reads a status written in Russian: "Доступно",
   "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
   Available, Checked Out, Maintenance and Retired. Status words and column
@@ -527,8 +534,9 @@ says what the release does rather than what changed since them.
 - A write repeated after its answer was lost on a weak connection is applied
   once. Adding a product (in the product form, from a scanned barcode or onto
   a blank label), changing, adding to, using, discarding or moving a
-  quantity, opening one unit of several, and a receiving, picking or packing
-  scan take an `Idempotency-Key` header: the same request sent again under the
+  quantity, opening one unit of several, a receiving, picking or packing
+  scan, and a scan or tap that takes a recipe's ingredient from stock take
+  an `Idempotency-Key` header: the same request sent again under the
   key within a day gets the first answer instead of writing a second time, and
   the key with a different request is refused with 422
   `IDEMPOTENCY_KEY_REUSED`. The web app sends a new key with every action and
@@ -564,6 +572,11 @@ says what the release does rather than what changed since them.
   now name a place by its path, so two shelves called alike in different rooms
   read apart. The rows of `GET /warehouse/register/rows` carry
   `source_location_id` and `target_location_id` beside the names.
+- A warehouse document's page, the tasks on the warehouse's start screen and
+  work board, the quarantine holds below them and the put-away and
+  replenishment sheets now name places by their path too. A module's own task
+  gets the path when it sends the location's id as `place_id` on
+  `WorkItemDTO` beside the name.
 - The document register grouped by location gives every location a group of
   its own, headed by its path; two shelves called alike were summed into one.
   **Breaking** for API clients that group by location: a group's `key` in

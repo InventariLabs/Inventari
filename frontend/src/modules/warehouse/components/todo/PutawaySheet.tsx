@@ -68,10 +68,7 @@ function floorPlace(
       (chosenId === task.place_id ? task.place_code : null) ??
       null,
     name:
-      choice?.name ??
-      (chosenId === task.place_id ? task.place : null) ??
-      choice?.path ??
-      "",
+      choice?.path ?? (chosenId === task.place_id ? task.place : null) ?? "",
   };
 }
 

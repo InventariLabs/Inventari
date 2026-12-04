@@ -312,6 +312,9 @@ class WorkItemDTO(BaseModel):
     #: The unit ``count`` is in, where it is a quantity of goods.
     unit: str | None = None
     place: str | None = None
+    #: The location ``place`` names. With it the screen prints the location's
+    #: full path, which tells same-named shelves apart.
+    place_id: UUID | None = None
     #: A built-in verb (``receive_delivery``, ``produce``, ``count``).
     next_action: str | None = None
     sentence: str | None = None

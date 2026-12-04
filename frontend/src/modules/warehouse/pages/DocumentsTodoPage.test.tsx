@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import DocumentsTodoPage from "./DocumentsTodoPage";
@@ -868,6 +869,72 @@ describe("DocumentsTodoPage", () => {
       expect.anything(),
     );
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it("names the places of its tasks, their sheet and its holds by path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    answer(
+      queue(
+        [
+          task({
+            key: "putaway:line-1",
+            kind: "putaway",
+            source_kind: "putaway",
+            source_id: "line-1",
+            next_action: "put_away",
+            subject: "Jasmine Rice",
+            count: "40",
+            unit: "kg",
+            place: "Shelf A",
+            place_id: "shelf-2",
+            number: null,
+            document_type: null,
+            document_status: null,
+          }),
+        ],
+        {
+          quarantine: {
+            items: [
+              {
+                lot_id: null,
+                document_id: "in-9",
+                name: "PZ/9",
+                quantity: "3",
+                item_id: "item-1",
+                location_id: "shelf-1",
+                location_name: "Shelf A",
+              },
+            ],
+            total: 1,
+          },
+        },
+      ),
+    );
+    render(<DocumentsTodoPage />);
+
+    const sentence =
+      "Put away 40 kg Jasmine Rice to Main Store › Room 2 › Shelf A";
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    // The line under the sentence wraps rather than cutting the shelf off.
+    expect(screen.getByText("Main Store › Room 2 › Shelf A")).toHaveClass(
+      "break-words",
+    );
+    expect(
+      screen.getByText("On Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Write off" }));
+    expect(
+      await screen.findByRole("dialog", { name: /Write off/ }),
+    ).toHaveTextContent("Main Store › Room 1 › Shelf A");
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Put away" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "Put away" })).getByText(
+        sentence,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("asks for a shelf when no rule suggests one, and offers putaway only to who may post", async () => {

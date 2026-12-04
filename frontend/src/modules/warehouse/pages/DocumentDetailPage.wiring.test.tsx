@@ -106,7 +106,7 @@ vi.mock("@/modules/warehouse/hooks/useDocumentPartnerOptions", () => ({
   }),
 }));
 vi.mock("@/modules/warehouse/hooks/useDocumentPlaces", () => ({
-  useDocumentPlaceNames: () => ({}),
+  useDocumentByPath: () => (doc: unknown) => doc,
 }));
 
 // Every child the page hands a callback to is a stub that records its
