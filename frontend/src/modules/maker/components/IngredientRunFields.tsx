@@ -37,6 +37,9 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
 
   const base = run.rows.filter((row) => row.isBase);
   const classes = base.some((row) => row.line.group_name);
+  // A base line typed by hand follows the others while another is typed: the
+  // only one typed is what the whole run is counted from.
+  const baseTyped = base.filter((row) => row.edited).length;
   return (
     <div className="space-y-4">
       <fieldset className="space-y-3">
@@ -51,7 +54,12 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
               })}
         </p>
         {run.rows.map((row) => (
-          <IngredientRow key={row.line.template_id} row={row} run={run} />
+          <IngredientRow
+            key={row.line.template_id}
+            row={row}
+            run={run}
+            canFollow={row.edited && (!row.isBase || baseTyped > 1)}
+          />
         ))}
         <ClassSplit split={run.estimate?.class_split ?? []} />
       </fieldset>
@@ -103,15 +111,17 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
 
 /**
  * One ingredient: its quantity and unit, the product filling it when it is a
- * class, and — for a line typed by hand that is not the base — the way back
- * to following the base.
+ * class, and — for a line typed by hand the rest is not counted from alone —
+ * the way back to following the base.
  */
 function IngredientRow({
   row,
   run,
+  canFollow,
 }: {
   row: StatedRow;
   run: IngredientRunForm;
+  canFollow: boolean;
 }) {
   const { t } = useTranslation("maker");
   const [picking, setPicking] = useState(false);
@@ -157,7 +167,7 @@ function IngredientRow({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {row.edited && !row.isBase && (
+        {canFollow && (
           <Button
             variant="link"
             size="sm"
