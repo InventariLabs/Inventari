@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ReplenishSheet } from "./ReplenishSheet";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { WorkItem } from "@/modules/warehouse/types";
 
 const postMutate = vi.hoisted(() => vi.fn());
@@ -88,6 +90,24 @@ describe("ReplenishSheet", () => {
       { ruleId: "rule-1", scannedCode: undefined },
       expect.anything(),
     );
+  });
+
+  it("names the shelf the move leaves and the one it fills by path", async () => {
+    serveLocations(
+      SAME_NAMED_SHELVES.map((row) => ({
+        ...row,
+        id:
+          { "shelf-1": "loc-reserve", "shelf-2": "loc-pick" }[row.id] ?? row.id,
+      })),
+    );
+    render(<ReplenishSheet item={item} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText("From Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("To Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
   });
 
   it("asks for the reserve shelf scan where the profile requires one", async () => {

@@ -4,7 +4,6 @@ import { ArrowUpRight } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
-import type { StorageLocationSummary } from "@/types";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
 import {
@@ -18,7 +17,6 @@ interface DocumentMetadataGridProps {
   partners: PartnerOption[];
   onPartnerSearch?: (query: string) => void;
   partnersLoading?: boolean;
-  storages: StorageLocationSummary[];
   notesEditValue: string | null;
   onNotesChange: (v: string) => void;
   onNotesBlur: (v: string) => void;
@@ -245,7 +243,6 @@ export function DocumentMetadataGrid({
   partners,
   onPartnerSearch,
   partnersLoading,
-  storages,
   notesEditValue,
   onNotesChange,
   onNotesBlur,
@@ -258,12 +255,6 @@ export function DocumentMetadataGrid({
     (doc.partner_snapshot?.name as string | undefined) ??
     partners.find((p) => p.id === doc.partner_id)?.name;
   const pickingPartner = offersPartnerPicker(doc, isDraft);
-  const sourceLocation = storages.find(
-    (s: StorageLocationSummary) => s.id === doc.source_location_id,
-  )?.name;
-  const targetLocation = storages.find(
-    (s: StorageLocationSummary) => s.id === doc.target_location_id,
-  )?.name;
 
   // The form refused to save without a reason; a card that never showed it
   // asked the question and then hid the answer. Corrections name their
@@ -343,20 +334,20 @@ export function DocumentMetadataGrid({
             )}
           </div>
         )}
-        {sourceLocation && (
+        {doc.source_location_name && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:fields.sourceLocation")}
             </p>
-            <p className="text-on">{sourceLocation}</p>
+            <p className="text-on break-words">{doc.source_location_name}</p>
           </div>
         )}
-        {targetLocation && (
+        {doc.target_location_name && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:fields.targetLocation")}
             </p>
-            <p className="text-on">{targetLocation}</p>
+            <p className="text-on break-words">{doc.target_location_name}</p>
           </div>
         )}
         {workflowMoments(doc, t).map((moment) => (

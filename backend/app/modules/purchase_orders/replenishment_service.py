@@ -599,6 +599,7 @@ async def replenishment_work_items_async(
                         count=to_make,
                         unit=rule.uom_symbol,
                         place=target.name if target is not None else None,
+                        place_id=rule.storage_location_id,
                         next_action='produce',
                         action_href=(
                             f'/maker/production?plan={rule.product_template_id}'
@@ -617,6 +618,7 @@ async def replenishment_work_items_async(
                 count=Decimal(str(alert.proposed_move_quantity)),
                 unit=rule.uom_symbol,
                 place=target.name if target is not None else None,
+                place_id=rule.storage_location_id,
                 next_action='replenish',
                 action_href=f'/warehouse/todo?replenish={rule.id}',
             )

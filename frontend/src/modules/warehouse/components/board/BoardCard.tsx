@@ -161,7 +161,7 @@ function Where({ item }: { item: WorkItem }) {
       {item.place && (
         <span className="inline-flex min-w-0 items-center gap-1">
           <MapPin size={13} className="shrink-0 text-on-muted" />
-          <span className="truncate">{item.place}</span>
+          <span className="break-words">{item.place}</span>
         </span>
       )}
       {item.stage_holder_name && (
