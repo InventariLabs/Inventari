@@ -316,6 +316,8 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:empty-state
 	@echo "$(BLUE)[INFO]$(NC) Checking every colour class resolves in the theme..."
 	docker compose exec frontend npm run check:theme-colors
+	@echo "$(BLUE)[INFO]$(NC) Checking module screens take their colours from the theme (baseline)..."
+	docker compose exec frontend npm run check:raw-palette
 	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
 	docker compose exec frontend npm run check:primary-tabs
 	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
