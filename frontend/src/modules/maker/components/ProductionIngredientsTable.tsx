@@ -161,7 +161,10 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
     unit: entry.unit,
     unitCost: entry.unit_cost ?? null,
     lineCost: entry.cost ?? null,
-    costSource: null,
+    // A planned row names its source only where the figure is not the cost of
+    // stock on the shelf: nothing is left, so it is what was last paid.
+    costSource:
+      entry.cost_source === "last_purchase" ? entry.cost_source : null,
     plannedDraws: entry.planned_draws,
   };
 }
@@ -187,7 +190,9 @@ export function ProductionIngredientsTable({
         ? t("costSource.fifo")
         : source === "none"
           ? t("costSource.none")
-          : source;
+          : source === "last_purchase"
+            ? t("costSource.last_purchase")
+            : source;
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned
@@ -222,6 +227,12 @@ export function ProductionIngredientsTable({
       shown.symbol,
       shown.finer ? undefined : rounding,
     );
+  };
+  // The shortage reads as its row does: in the unit the ingredient is kept
+  // in, whatever the recipe line is written in.
+  const shortBy = (short: ShortageEntry) => {
+    const figures = short.in_stock_unit ?? short;
+    return readable(figures.shortage, figures.uom_symbol ?? "");
   };
   const perUnit = (amount: string, row: Row) =>
     readableQty(row.qty, row.unit).finer
@@ -310,7 +321,7 @@ export function ProductionIngredientsTable({
                         />
                         {short.shortage === null
                           ? t("detail.line.unmeasurableShort")
-                          : `${t("detail.line.shortLabel")} ${formatQuantityLocalized(t, short.shortage, short.uom_symbol)}`}
+                          : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
                       </div>
                     )}
                     {row.shortfall && (

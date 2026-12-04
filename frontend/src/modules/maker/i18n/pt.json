@@ -565,6 +565,8 @@
     "unitMismatchHint": "Não falta quantidade: a unidade da linha não pode ser comparada com o estoque. Corrija a unidade na linha da lista de materiais."
   },
   "widget": {
+    "unpriced_one": "{{count}} produção fica de fora: sem custo registado para {{names}}.",
+    "unpriced_other": "{{count}} produções ficam de fora: sem custo registado para {{names}}.",
     "title": "{{result}} por mês",
     "viewAll": "Produção",
     "hintSource": "Definido nas configurações do módulo Produção",
@@ -593,6 +595,7 @@
   },
   "costSource": {
     "avco": "média das camadas",
+    "last_purchase": "preço da última compra",
     "fifo": "custo real (PEPS)",
     "none": "sem custo registrado neste estoque"
   },

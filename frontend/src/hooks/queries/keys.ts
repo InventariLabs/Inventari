@@ -463,6 +463,7 @@ export const queryKeys = {
   productTemplates: {
     all: ["product-templates"] as const,
     count: ["product-templates", "count"] as const,
+    detail: (templateId: string) => ["product-templates", templateId] as const,
     search: (term: string) => ["product-templates", "search", term] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,

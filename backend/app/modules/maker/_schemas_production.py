@@ -200,6 +200,17 @@ class ProductionPortionRead(BaseModel):
     created_at: datetime
 
 
+class ShortageStockReading(BaseModel):
+    """A shortage's figures in the ingredient's stock unit."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    uom_symbol: str | None
+    needed: Decimal
+    available: Decimal
+    shortage: Decimal
+
+
 class ShortageItemRead(BaseModel):
     """One blocked ingredient — the refusal's own row.
 
@@ -220,6 +231,7 @@ class ShortageItemRead(BaseModel):
     uom_symbol: str | None
     convertible: bool = True
     available_uom_symbol: str | None = None
+    in_stock_unit: ShortageStockReading | None = None
 
 
 class ProductionOrderRead(BaseModel):
@@ -514,6 +526,11 @@ class MonthlyResultItem(BaseModel):
     orders: int
     #: How many of those runs closed with more than they planned.
     overproduced_orders: int = 0
+    #: Runs priced for sale that state no result, so ``result`` leaves them
+    #: out, because an ingredient they took had no cost.
+    unpriced_orders: int = 0
+    #: The names of the ingredients that lacked a cost in those runs.
+    unpriced_ingredients: list[str] = Field(default_factory=list)
 
 
 class ProductionPreviewResponse(CostBreakdownResponse):

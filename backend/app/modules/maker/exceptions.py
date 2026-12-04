@@ -51,6 +51,14 @@ class ShortageError(Exception):
                 'uom_symbol': s.uom_symbol,
                 'convertible': s.convertible,
                 'available_uom_symbol': s.available_uom_symbol,
+                'in_stock_unit': None
+                if s.in_stock_unit is None
+                else {
+                    'uom_symbol': s.in_stock_unit.uom_symbol,
+                    'needed': str(s.in_stock_unit.needed),
+                    'available': str(s.in_stock_unit.available),
+                    'shortage': str(s.in_stock_unit.shortage),
+                },
             }
             for s in self.shortages
         ]

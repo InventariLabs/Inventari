@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductSearchInput } from "./ProductSearchInput";
+import { ProductQuickCreateSearch } from "@/modules/shared/components/ProductQuickCreateSearch";
 import type { ProductOption } from "@/modules/maker/api/products";
 
 const productSearch =
@@ -62,6 +63,19 @@ vi.mock("sonner", () => ({
 function render(ui: React.ReactElement) {
   return renderBare(
     <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+  );
+}
+
+/** The shared search as a caller that already holds a unit for its line uses it. */
+function seededSearch(defaultUomId: string, onSelect = vi.fn()) {
+  return (
+    <ProductQuickCreateSearch
+      onSelect={onSelect}
+      search={(query) => productSearch(query)}
+      createProduct={createProduct}
+      testId="maker-product-search"
+      defaultUomId={defaultUomId}
+    />
   );
 }
 
@@ -224,7 +238,7 @@ describe("ProductSearchInput", () => {
     productSearch.mockResolvedValue([]);
     createProduct.mockResolvedValue(stub("kiełbasa zwyczajna"));
     const onSelect = vi.fn();
-    render(<ProductSearchInput onSelect={onSelect} defaultUomId="uom-kg" />);
+    render(seededSearch("uom-kg", onSelect));
 
     type("kiełbasa zwyczajna");
     await act(async () => {
@@ -246,6 +260,29 @@ describe("ProductSearchInput", () => {
         "kiełbasa zwyczajna",
         "uom-kg",
       ),
+    );
+  });
+
+  it("follows the caller's unit until the reader picks one here", async () => {
+    productSearch.mockResolvedValue([]);
+    createProduct.mockResolvedValue(stub("powidła"));
+    const client = new QueryClient();
+    const withDefault = (uomId: string) => (
+      <QueryClientProvider client={client}>
+        {seededSearch(uomId)}
+      </QueryClientProvider>
+    );
+    const { rerender } = renderBare(withDefault("uom-kg"));
+
+    type("powidła");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    rerender(withDefault("uom-pcs"));
+    fireEvent.click(await screen.findByTestId("maker-product-search-create"));
+
+    await waitFor(() =>
+      expect(createProduct).toHaveBeenCalledWith("powidła", "uom-pcs"),
     );
   });
 
@@ -325,7 +362,7 @@ describe("ProductSearchInput", () => {
 
   it("ignores a default unit the catalogue does not know", async () => {
     productSearch.mockResolvedValue([]);
-    render(<ProductSearchInput onSelect={vi.fn()} defaultUomId="uom-gone" />);
+    render(seededSearch("uom-gone"));
 
     type("kiełbasa zwyczajna");
     await act(async () => {

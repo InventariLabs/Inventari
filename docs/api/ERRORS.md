@@ -268,7 +268,9 @@ apart.
 | `BOM_LINE_PARENT_MISMATCH` | The line's parent product does not match the product this BOM produces |
 | `BOM_LINE_SELF_REFERENCE` | A BOM line cannot reference the product itself — it would make the product an ingredient of its own BOM. |
 | `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind, or record what one {stock_unit} weighs or holds on the product. |
+| `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line. |
 | `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind on its line, or record what one {stock_unit} weighs or holds on the product. |
+| `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line. |
 | `BRIDGE_YIELD_DIFFERS` | A BOM made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that BOM first. |
 | `BRIDGE_YIELD_REQUIRED` | This product is kept in {unit}, so the number of servings cannot stand for the batch yield; enter how much one batch makes in {unit}. |
 | `CAMPAIGN_CLOSED` | This attestation campaign has been closed — your confirmation can no longer be recorded. If you still hold the equipment, please contact your organisation. |
@@ -643,6 +645,7 @@ apart.
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |
 | `PRODUCT_LABEL_TOO_SHORT` | The label {height} mm tall is too short: after the name and the text, the bars of the code {code} are left too little height for a scanner to read. Choose a taller label size |
 | `PRODUCT_TEMPLATE_NOT_FOUND` | Product template not found |
+| `PRODUCT_WITH_RECORDS` | This product has stock records, so it is edited on them, in the Products list. |
 | `PURCHASE_ORDER_NOT_FOUND` | Purchase order not found |
 | `PUTAWAY_CAPACITY_EXISTS` | This location already has a capacity for this product — edit the existing entry instead. |
 | `PUTAWAY_NEEDS_ANOTHER_LOCATION` | The goods already stand there: choose the location they go to. |
@@ -734,6 +737,7 @@ apart.
 | `SETTINGS_VALUE_NOT_NUMBER` | The setting '{path}' must be a number |
 | `SETTINGS_VALUE_NOT_OBJECT` | The setting '{path}' must be an object |
 | `SETTINGS_VALUE_NOT_STRING` | The setting '{path}' must be text |
+| `SHARED_PRODUCT_EDIT` | This product comes from the shared catalogue, so it cannot be changed for one organization. |
 | `SHEET_UNREADABLE` | This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again. |
 | `SHELF_LIFE_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so how long it keeps is the catalogue's and cannot be changed for one organization. |
 | `SHOPPING_EXCLUSION_NAME_HAS_NO_KEY` | An exclusion needs a name; spaces or invisible characters alone cannot be saved. |

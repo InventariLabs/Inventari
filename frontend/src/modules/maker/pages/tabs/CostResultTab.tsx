@@ -282,9 +282,16 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                   key={`${entry.child_template_id}:${index}`}
                   className="flex items-center justify-between gap-2 text-sm px-1 py-1"
                 >
-                  <span className="truncate text-on">
-                    {entry.child_template_name ??
-                      entry.child_template_id.slice(0, 8)}
+                  <span className="min-w-0 text-on">
+                    <span className="block truncate">
+                      {entry.child_template_name ??
+                        entry.child_template_id.slice(0, 8)}
+                    </span>
+                    {entry.cost_source === "last_purchase" && (
+                      <span className="block text-xs text-on-muted">
+                        {t("costSource.last_purchase")}
+                      </span>
+                    )}
                   </span>
                   <span className="text-on-muted shrink-0">
                     {amountOf(t, entry.consumed_qty, entry.unit)}

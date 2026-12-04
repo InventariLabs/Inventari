@@ -603,6 +603,7 @@
         "value_tracking_enabled": "Śledzenie wartości",
         "version": "Wersja",
         "visible_line_fields": "Widoczne kolumny pozycji",
+        "volume_uom_id": "Jednostka objętości",
         "volume_value": "Objętość",
         "weight_uom_id": "Jednostka wagi",
         "weight_value": "Waga",
@@ -1539,6 +1540,22 @@
   "settingsSave": {
     "region": "Zapis zmian na tej stronie",
     "unsaved": "Masz niezapisane zmiany"
+  },
+  "productDefinition": {
+    "title": "Edytuj produkt",
+    "name": "Nazwa",
+    "nameNeeded": "Produkt musi mieć nazwę.",
+    "unit": "Jednostka",
+    "unitChanged": "Wiersze receptur, które mierzą ten produkt innym rodzajem jednostki, też trzeba przestawić.",
+    "weighs": "Waga 1 {{unit}}",
+    "holds": "Objętość 1 {{unit}}",
+    "measureInvalid": "Wpisz liczbę większą od zera z jednostką albo zostaw pole puste.",
+    "saved": "Produkt zapisany",
+    "saveFailed": "Nie udało się zapisać produktu.",
+    "shared": "Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić.",
+    "hasRecords": "Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich.",
+    "openList": "Znajdź go na liście produktów",
+    "edit": "Edytuj produkt {{name}}"
   },
   "priceForAmount": {
     "for": "{{currency}} za",

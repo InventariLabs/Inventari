@@ -33,6 +33,8 @@ ERRORS_DE: ErrorMessages = {
     'nicht in {stock_unit} umrechnen. Verwenden Sie eine Einheit derselben '
     'Art, oder hinterlegen Sie am Produkt, wie viel ein {stock_unit} wiegt '
     'oder fasst.',
+    'bom_line_unit_other_kind': 'Diese Zutat wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in der Zeile eine Einheit derselben Art.',
+    'bridge_line_unit_other_kind': 'Die Zutat „{name}“ wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in ihrer Zeile eine Einheit derselben Art.',
     'bom_line_self_reference': (
         'Eine Formelposition darf nicht auf das Produkt selbst verweisen — '
         'das Produkt würde damit zur Zutat der eigenen Formel.'
@@ -61,6 +63,8 @@ ERRORS_DE: ErrorMessages = {
         'dem Katalog und lässt sich nicht für eine einzelne '
         'Organisation ändern.'
     ),
+    'product_with_records': 'Dieses Produkt hat bereits Bestandseinträge und wird deshalb dort bearbeitet, in der Produktliste.',
+    'shared_product_edit': 'Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht für eine einzelne Organisation geändert werden.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '

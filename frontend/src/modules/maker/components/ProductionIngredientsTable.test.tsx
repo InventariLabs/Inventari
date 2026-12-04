@@ -120,6 +120,31 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
   });
 });
 
+describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
+  it("says a planned figure comes from the last purchase", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            child_template_id: "t1",
+            child_template_name: "Plums",
+            consumed_qty: "2",
+            unit: "kg",
+            unit_cost: "5",
+            cost: "10",
+            percentage_of_total: "100",
+            cost_source: "last_purchase",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(t("costSource.last_purchase"))).toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — one header, one meaning", () => {
   // The shortage is the ingredient's, over both its rows: beside each of them
   // it would read as twice as much missing.
@@ -241,6 +266,44 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
       screen.getByText(/planned consumption exceeds stock/i),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["2.4", "2400", "short 2.4 kg"],
+    ["0.018", "18", "short 18 g"],
+  ])(
+    "reads a shortage as the run reads the ingredient: %s kg",
+    (kilograms, grams, expected) => {
+      // The line is written in grams, the run lists the ingredient as it
+      // is kept.
+      render(
+        <ProductionIngredientsTable
+          lines={[]}
+          isPlanned
+          planned={[{ ...entry, consumed_qty: kilograms }]}
+          shortages={
+            new Map([
+              [
+                "tpl-wax",
+                {
+                  ...short(grams),
+                  uom_symbol: "g",
+                  in_stock_unit: {
+                    uom_symbol: "kg",
+                    needed: kilograms,
+                    available: "0",
+                    shortage: kilograms,
+                  },
+                },
+              ],
+            ])
+          }
+        />,
+      );
+      expect(screen.getByTestId("maker-planned-short")).toHaveTextContent(
+        expected,
+      );
+    },
+  );
 
   it("says so when the units cannot be compared", () => {
     render(

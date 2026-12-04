@@ -179,8 +179,8 @@ class _Converter:
     ) -> Decimal | None:
         """*qty* in unit *to_id*, or None when nothing converts it.
 
-        Units of one category convert directly; others through weight, where
-        the product's card says what one stock unit weighs.
+        Units of one category convert directly; others through what the
+        product's card says one stock unit weighs or holds.
         """
         if from_id == to_id:
             return qty
@@ -188,14 +188,10 @@ class _Converter:
         target = self.units.by_id.get(to_id) if to_id else None
         if source is None or target is None:
             return None
-        converted, ok = core_api.uoms.convert_quantity(qty, source, target)
-        if ok:
-            return converted
-        grams = self.units.grams(qty, from_id, template)
-        per_unit = self.units.grams(Decimal('1'), to_id, template)
-        if grams is None or not per_unit:
-            return None
-        return grams / per_unit
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, source, target, template, self.units.by_id
+        )
+        return converted if ok else None
 
 
 async def _recipe_lines(

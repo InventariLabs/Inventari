@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
 interface ShortageModalProps {
@@ -31,6 +32,12 @@ export function ShortageModal({
   action,
 }: ShortageModalProps) {
   const { t } = useTranslation("maker");
+  // Read as the run's list of ingredients reads: a small amount in the
+  // finer unit.
+  const amount = (qty: string, unit: string | null | undefined) => {
+    const shown = readableQty(qty, unit);
+    return formatQuantityLocalized(t, shown.qty, shown.symbol);
+  };
   // No quantity is missing when every row is a unit the stock cannot be
   // compared with: the line's unit is what has to be fixed, so the dialog
   // says that instead of asking for a restock.
@@ -83,44 +90,46 @@ export function ShortageModal({
             </tr>
           </thead>
           <tbody>
-            {shortages.map((s) => (
-              <tr
-                key={s.child_template_id}
-                className="border-b border-border/50"
-              >
-                <td className="py-2 pr-3 text-on">
-                  {s.child_template_name ?? s.child_template_id}
-                  {s.convertible === false && (
-                    <span className="block text-xs text-on-warning">
-                      {t("availability.notConvertible")}
-                    </span>
-                  )}
-                </td>
-                <td className="py-2 px-3 text-right text-on-secondary">
-                  {formatQuantityLocalized(t, s.needed, s.uom_symbol)}
-                </td>
-                <td className="py-2 px-3 text-right text-on-secondary">
-                  {/* The stock reading carries the unit it was counted in —
-                      labelling litres as kilograms is how "1 g" happened. */}
-                  {formatQuantityLocalized(
-                    t,
-                    s.available,
-                    s.convertible === false
-                      ? s.available_uom_symbol
-                      : s.uom_symbol,
-                  )}
-                </td>
-                <td className="py-2 pl-3 text-right font-semibold text-on-danger">
-                  {s.shortage === null ? (
-                    <span className="font-normal text-on-muted">
-                      {t("availability.shortUnknown")}
-                    </span>
-                  ) : (
-                    formatQuantityLocalized(t, s.shortage, s.uom_symbol)
-                  )}
-                </td>
-              </tr>
-            ))}
+            {shortages.map((s) => {
+              const figures = s.in_stock_unit ?? s;
+              return (
+                <tr
+                  key={s.child_template_id}
+                  className="border-b border-border/50"
+                >
+                  <td className="py-2 pr-3 text-on">
+                    {s.child_template_name ?? s.child_template_id}
+                    {s.convertible === false && (
+                      <span className="block text-xs text-on-warning">
+                        {t("availability.notConvertible")}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2 px-3 text-right text-on-secondary">
+                    {amount(figures.needed, figures.uom_symbol)}
+                  </td>
+                  <td className="py-2 px-3 text-right text-on-secondary">
+                    {/* The stock reading carries the unit it was counted in —
+                        litres must never be labelled as the line's unit. */}
+                    {amount(
+                      figures.available,
+                      s.convertible === false
+                        ? s.available_uom_symbol
+                        : figures.uom_symbol,
+                    )}
+                  </td>
+                  <td className="py-2 pl-3 text-right font-semibold text-on-danger">
+                    {figures.shortage === null ? (
+                      <span className="font-normal text-on-muted">
+                        {t("availability.shortUnknown")}
+                      </span>
+                    ) : (
+                      amount(figures.shortage, figures.uom_symbol)
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

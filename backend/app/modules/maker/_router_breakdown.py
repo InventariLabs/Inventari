@@ -47,4 +47,5 @@ async def get_cost_breakdown(
         qty,
         recipe_id=recipe_id,
         formula=ingredient_run.entered_formula(order) if order else None,
+        whole=True,
     )

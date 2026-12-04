@@ -31,6 +31,8 @@ ERRORS_ES: ErrorMessages = {
     'bom_line_unit_not_convertible': 'Este ingrediente se lleva en {stock_unit}, y {line_unit} no puede '
     'leerse como {stock_unit}. Usa una unidad del mismo tipo, o indica en el '
     'producto cuánto pesa o contiene un {stock_unit}.',
+    'bom_line_unit_other_kind': 'Este ingrediente se lleva en {stock_unit}, y {line_unit} no puede convertirse a {stock_unit}. Usa en la línea una unidad del mismo tipo.',
+    'bridge_line_unit_other_kind': 'El ingrediente «{name}» se lleva en {stock_unit}, y {line_unit} no puede convertirse a {stock_unit}. Usa en su línea una unidad del mismo tipo.',
     'bom_line_self_reference': (
         'Una línea de la fórmula no puede referenciar el producto en sí — '
         'el producto pasaría a ser ingrediente de su propia fórmula.'
@@ -58,6 +60,8 @@ ERRORS_ES: ErrorMessages = {
         'orden en que sale su stock es del catálogo y no se puede '
         'cambiar para una sola organización.'
     ),
+    'product_with_records': 'Este producto ya tiene registros de existencias, así que se edita en ellos, en la lista de productos.',
+    'shared_product_edit': 'Este producto viene del catálogo compartido y no se puede cambiar para una sola organización.',
     'unit_weight_of_shared_product': (
         'Este producto procede del catálogo compartido, así que el '
         'peso de una pieza es del catálogo y no se puede cambiar para '

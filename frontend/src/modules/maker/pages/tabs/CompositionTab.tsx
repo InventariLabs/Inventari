@@ -25,6 +25,7 @@ import { RemoveIngredientDialog } from "@/modules/maker/components/RemoveIngredi
 import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
 import { ConsumptionRuleCard } from "@/modules/maker/components/ConsumptionRuleCard";
 import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredientForm";
+import { IngredientName } from "@/modules/maker/components/IngredientName";
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
 import { UnitMismatchNote } from "@/modules/maker/components/UnitMismatchNote";
 import { YieldLossNote } from "@/modules/maker/components/YieldLossNote";
@@ -32,6 +33,7 @@ import { LineClassNote } from "@/modules/maker/components/LineClassNote";
 import { RecipeProcessSteps } from "@/modules/maker/components/RecipeProcessSteps";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 
 interface CompositionTabProps {
@@ -84,7 +86,14 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       return;
     }
     const resolved = uomId || uoms.find((u) => u.symbol === unit)?.id || "";
-    setEditing({ lineId, qty, yieldLoss, uomId: resolved, group });
+    // The numbers open as this reader writes them, not at the column's scale.
+    setEditing({
+      lineId,
+      qty: decimalForInput(qty, 4),
+      yieldLoss: decimalForInput(yieldLoss, 2),
+      uomId: resolved,
+      group,
+    });
   };
 
   const saveEdit = async () => {
@@ -94,8 +103,8 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
         recipeId: recipe.id,
         lineId: editing.lineId,
         data: {
-          qty_per_batch: editing.qty,
-          yield_loss_pct: editing.yieldLoss,
+          qty_per_batch: typedDecimal(editing.qty),
+          yield_loss_pct: typedDecimal(editing.yieldLoss),
           uom_id: editing.uomId === "" ? null : editing.uomId,
           group_name: editing.group.trim(),
         },
@@ -181,6 +190,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       <div className="flex basis-full flex-wrap items-center gap-2">
                         <Input
                           wrapperClassName="w-20"
+                          inputMode="decimal"
                           value={editing?.qty ?? ""}
                           onChange={(e) =>
                             setEditing((prev) =>
@@ -204,6 +214,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                         </div>
                         <Input
                           wrapperClassName="w-16"
+                          inputMode="decimal"
                           value={editing?.yieldLoss ?? ""}
                           onChange={(e) =>
                             setEditing((prev) =>
@@ -253,9 +264,12 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                   ) : (
                     <>
                       {thumbnail}
-                      <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
-                        {line.child_template_name ?? line.child_template_id}
-                      </span>
+                      <IngredientName
+                        templateId={line.child_template_id}
+                        name={
+                          line.child_template_name ?? line.child_template_id
+                        }
+                      />
                       <LineClassNote line={line} lines={lines} />
                       {/* The figures and actions travel as one group: on a
                           320px row they drop under the name together rather

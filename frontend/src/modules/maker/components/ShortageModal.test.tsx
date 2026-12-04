@@ -63,6 +63,28 @@ describe("ShortageModal", () => {
     expect(cells.length).toBe(2);
   });
 
+  it("reads an ingredient as its run does, in the unit it is kept in", () => {
+    renderModal({
+      shortages: [
+        {
+          ...shortage,
+          needed: "18.000000",
+          shortage: "18.000000",
+          uom_symbol: "g",
+          in_stock_unit: {
+            uom_symbol: "kg",
+            needed: "2.400000",
+            available: "2.382000",
+            shortage: "0.018000",
+          },
+        },
+      ],
+    });
+    expect(screen.getByText("2.4 kg")).toBeInTheDocument();
+    expect(screen.getByText("2.382 kg")).toBeInTheDocument();
+    expect(screen.getByText("18 g")).toBeInTheDocument();
+  });
+
   it("writes pcs the way the interface writes it, not the way the wire does", async () => {
     // The modal shared the preview's old habit of printing the raw symbol:
     // a Polish flow said "20 pcs" where the shelf said "20 SZT.". "kg"

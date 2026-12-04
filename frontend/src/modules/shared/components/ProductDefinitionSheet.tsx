@@ -1,0 +1,305 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Input } from "@/components/ui/Input";
+import { Sheet } from "@/components/ui/Sheet";
+import { InlineQueryError } from "@/components/ui/QueryResult";
+import { queryKeys } from "@/hooks/queries/keys";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { invalidation } from "@/lib/api/invalidation";
+import { useAppMutation } from "@/lib/api/mutationFactory";
+import {
+  FormSheetFooter,
+  productTemplatesApi,
+  type ProductTemplate,
+} from "@/module-sdk";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
+import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
+import { UomSelect } from "@/modules/shared/components/UomSelect";
+import { toast } from "sonner";
+
+interface ProductDefinitionSheetProps {
+  templateId: string;
+  onClose: () => void;
+}
+
+/**
+ * A product edited as a product, for one that has no records yet: a product
+ * made from a recipe line has nothing on a shelf to open. Its name, its unit
+ * and what one unit weighs or holds are changed here. A product with records
+ * is edited on them, and a shared catalogue product is nobody's to change;
+ * the sheet says which and offers no form.
+ */
+export function ProductDefinitionSheet({
+  templateId,
+  onClose,
+}: ProductDefinitionSheetProps) {
+  const { t } = useTranslation("common");
+  const template = useQuery({
+    queryKey: queryKeys.productTemplates.detail(templateId),
+    queryFn: () => productTemplatesApi.get(templateId),
+  });
+  const stock = useQuery({
+    queryKey: queryKeys.productTemplates.stock(templateId),
+    queryFn: () => productTemplatesApi.getStock(templateId),
+  });
+  const failed = template.isError ? template : stock.isError ? stock : null;
+
+  let body: React.ReactNode;
+  if (failed) {
+    body = (
+      <div className="p-6">
+        <InlineQueryError
+          error={failed.error}
+          onRetry={() => void failed.refetch()}
+        />
+      </div>
+    );
+  } else if (!template.data || !stock.data) {
+    body = <p className="p-6 text-sm text-on-muted">{t("messages.loading")}</p>;
+  } else if (!template.data.organization_id) {
+    body = (
+      <p className="p-6 text-sm text-on-secondary">
+        {t("productDefinition.shared")}
+      </p>
+    );
+  } else if (stock.data.has_records) {
+    body = (
+      <div className="p-6 space-y-3 text-sm text-on-secondary">
+        <p>{t("productDefinition.hasRecords")}</p>
+        <Link
+          to={`/inventory/items?search=${encodeURIComponent(template.data.name)}`}
+          className="inline-flex min-h-11 md:min-h-0 items-center font-medium text-primary-700 underline"
+        >
+          {t("productDefinition.openList")}
+        </Link>
+      </div>
+    );
+  } else {
+    body = <DefinitionForm template={template.data} onClose={onClose} />;
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      maxWidth="md"
+      aria-label={t("productDefinition.title")}
+    >
+      <div className="px-6 pt-6 pb-4 border-b border-border">
+        <h2 className="text-lg font-semibold text-on">
+          {t("productDefinition.title")}
+        </h2>
+        {template.data && (
+          <p className="text-sm text-on-muted mt-1 truncate">
+            {template.data.name}
+          </p>
+        )}
+      </div>
+      {body}
+    </Sheet>
+  );
+}
+
+/** One "how much is in one unit" pair, as typed. */
+interface Measure {
+  value: string;
+  uomId: string | null;
+}
+
+/** The measure to send: null clears it, undefined means it cannot be read. */
+function readMeasure(
+  measure: Measure,
+): { value: number | null; uomId: string | null } | undefined {
+  if (measure.value.trim() === "") return { value: null, uomId: null };
+  const value = Number(typedDecimal(measure.value));
+  if (!(value > 0) || !measure.uomId) return undefined;
+  return { value, uomId: measure.uomId };
+}
+
+function DefinitionForm({
+  template,
+  onClose,
+}: {
+  template: ProductTemplate;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("common");
+  const { data: unitGroups } = useUoms();
+  const [name, setName] = useState(template.name);
+  const [uomId, setUomId] = useState(template.uom_id ?? null);
+  const [typedWeight, setWeight] = useState<Measure>({
+    value: decimalForInput(template.weight_value),
+    uomId: template.weight_uom_id ?? null,
+  });
+  const [typedVolume, setVolume] = useState<Measure>({
+    value: decimalForInput(template.volume_value),
+    uomId: template.volume_uom_id ?? null,
+  });
+  const [checked, setChecked] = useState(false);
+
+  const unit = findUom(unitGroups, uomId);
+  const kind = unitGroups?.find((c) => c.id === unit?.category_id)?.name;
+  // A unit of weight needs no weight of its own, and one of volume no volume.
+  const asksWeight = kind !== "Weight";
+  const asksVolume = kind !== "Volume";
+  // The unit a measure is offered in until the reader picks one: a litre is
+  // weighed in kilograms, a piece in grams.
+  const offered = (groupName: string, symbol: string) =>
+    unitGroups
+      ?.find((group) => group.name === groupName)
+      ?.uoms?.find((u) => u.symbol === symbol)?.id ?? null;
+  const weight = {
+    ...typedWeight,
+    uomId:
+      typedWeight.uomId ?? offered("Weight", kind === "Volume" ? "kg" : "g"),
+  };
+  const volume = {
+    ...typedVolume,
+    uomId:
+      typedVolume.uomId ?? offered("Volume", kind === "Weight" ? "l" : "ml"),
+  };
+  const sentWeight = readMeasure(asksWeight ? weight : EMPTY);
+  const sentVolume = readMeasure(asksVolume ? volume : EMPTY);
+
+  const save = useAppMutation(
+    () =>
+      productTemplatesApi.update(template.id, {
+        name: name.trim(),
+        ...(uomId && uomId !== template.uom_id ? { uom_id: uomId } : {}),
+        weight_value: sentWeight?.value ?? null,
+        weight_uom_id: sentWeight?.uomId ?? null,
+        volume_value: sentVolume?.value ?? null,
+        volume_uom_id: sentVolume?.uomId ?? null,
+      }),
+    (queryClient) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.productTemplates.all,
+      });
+      invalidation.items(queryClient);
+      invalidation.maker(queryClient);
+    },
+    { errorFallback: t("productDefinition.saveFailed") },
+  );
+
+  function submit() {
+    setChecked(true);
+    if (!name.trim() || !sentWeight || !sentVolume) return;
+    save.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(t("productDefinition.saved"));
+        onClose();
+      },
+    });
+  }
+
+  const unitWord = unit ? unitLabel(t, unit.symbol) : "";
+  return (
+    <>
+      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <Input
+          label={t("productDefinition.name")}
+          value={name}
+          maxLength={255}
+          onChange={(e) => setName(e.target.value)}
+          error={
+            checked && !name.trim()
+              ? t("productDefinition.nameNeeded")
+              : undefined
+          }
+        />
+        <div className="space-y-1">
+          <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
+            {t("productDefinition.unit")}
+          </p>
+          <div className="w-28">
+            <UomSelect
+              compact
+              inline
+              value={uomId}
+              onChange={(id) => setUomId(id)}
+            />
+          </div>
+          {uomId !== (template.uom_id ?? null) && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              {t("productDefinition.unitChanged")}
+            </p>
+          )}
+        </div>
+        {asksWeight && unit && (
+          <MeasureField
+            label={t("productDefinition.weighs", { unit: unitWord })}
+            category="Weight"
+            measure={weight}
+            onChange={setWeight}
+            invalid={checked && !sentWeight}
+          />
+        )}
+        {asksVolume && unit && (
+          <MeasureField
+            label={t("productDefinition.holds", { unit: unitWord })}
+            category="Volume"
+            measure={volume}
+            onChange={setVolume}
+            invalid={checked && !sentVolume}
+          />
+        )}
+      </div>
+      <FormSheetFooter
+        isPending={save.isPending}
+        lineCount={0}
+        cancelText={t("actions.cancel")}
+        submitText={t("actions.save")}
+        onCancel={onClose}
+        onSubmit={submit}
+      />
+    </>
+  );
+}
+
+const EMPTY: Measure = { value: "", uomId: null };
+
+function MeasureField({
+  label,
+  category,
+  measure,
+  onChange,
+  invalid,
+}: {
+  label: string;
+  category: "Weight" | "Volume";
+  measure: Measure;
+  onChange: (measure: Measure) => void;
+  invalid: boolean;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <div className="space-y-1">
+      <div className="flex items-end gap-2">
+        <Input
+          wrapperClassName="w-40"
+          label={label}
+          inputMode="decimal"
+          value={measure.value}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => onChange({ ...measure, value: e.target.value })}
+        />
+        <div className="w-24">
+          <UomSelect
+            compact
+            inline
+            categoryFilter={[category]}
+            value={measure.uomId}
+            onChange={(uomId) => onChange({ ...measure, uomId })}
+          />
+        </div>
+      </div>
+      {invalid && (
+        <p role="alert" className="text-xs text-red-600 font-medium">
+          {t("productDefinition.measureInvalid")}
+        </p>
+      )}
+    </div>
+  );
+}

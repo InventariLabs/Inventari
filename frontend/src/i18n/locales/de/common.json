@@ -601,6 +601,7 @@
         "value_tracking_enabled": "Wertverfolgung",
         "version": "Version",
         "visible_line_fields": "Sichtbare Positionsspalten",
+        "volume_uom_id": "Volumeneinheit",
         "volume_value": "Volumen",
         "weight_uom_id": "Gewichtseinheit",
         "weight_value": "Gewicht",
@@ -1483,6 +1484,22 @@
   "settingsSave": {
     "region": "Änderungen auf dieser Seite speichern",
     "unsaved": "Sie haben ungespeicherte Änderungen"
+  },
+  "productDefinition": {
+    "title": "Produkt bearbeiten",
+    "name": "Name",
+    "nameNeeded": "Das Produkt braucht einen Namen.",
+    "unit": "Einheit",
+    "unitChanged": "Rezeptzeilen, die dieses Produkt in einer anderen Art von Einheit messen, müssen ebenfalls umgestellt werden.",
+    "weighs": "Gewicht von 1 {{unit}}",
+    "holds": "Inhalt von 1 {{unit}}",
+    "measureInvalid": "Eine Zahl über null mit Einheit eingeben oder das Feld leer lassen.",
+    "saved": "Produkt gespeichert",
+    "saveFailed": "Das Produkt konnte nicht gespeichert werden.",
+    "shared": "Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht geändert werden.",
+    "hasRecords": "Dieses Produkt hat bereits Bestandseinträge und wird dort bearbeitet.",
+    "openList": "In der Produktliste suchen",
+    "edit": "Produkt {{name}} bearbeiten"
   },
   "priceForAmount": {
     "for": "{{currency}} für",

@@ -9554,6 +9554,66 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Items"
+        ],
+        "summary": "Edit Product Template",
+        "description": "Edit a product that has no records yet: name, unit, weight and volume.\n\nA product made from a recipe line has nothing on any shelf to open and\nedit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited\non them.",
+        "operationId": "edit_product_template_api_v1_items_product_templates__template_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductTemplateDefinitionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductTemplate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -68401,6 +68461,18 @@
             "type": "integer",
             "title": "Overproduced Orders",
             "default": 0
+          },
+          "unpriced_orders": {
+            "type": "integer",
+            "title": "Unpriced Orders",
+            "default": 0
+          },
+          "unpriced_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced Ingredients"
           }
         },
         "type": "object",
@@ -78610,6 +78682,74 @@
         ],
         "title": "ProductTemplateDTO"
       },
+      "ProductTemplateDefinitionUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          },
+          "weight_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Value"
+          },
+          "weight_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Uom Id"
+          },
+          "volume_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Value"
+          },
+          "volume_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Uom Id"
+          }
+        },
+        "type": "object",
+        "title": "ProductTemplateDefinitionUpdate",
+        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight or volume sent as null is\ncleared. A product keeps a name and a unit: neither takes a null, and\ntheir defaults only make them optional to send."
+      },
       "ProductTemplateLookupResult": {
         "properties": {
           "product_template_id": {
@@ -78813,12 +78953,17 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "has_records": {
+            "type": "boolean",
+            "title": "Has Records"
           }
         },
         "type": "object",
         "required": [
           "product_template_id",
-          "total_quantity"
+          "total_quantity",
+          "has_records"
         ],
         "title": "ProductTemplateStockResponse",
         "description": "How much of one product the organization has on its shelves.\n\nThe number a threshold is measured against, so the screen that sets\none can name it. That screen shows the product's total across its shelves,\nnever the quantity of the single record the reader has opened, so the two\nare not confused with a field governing the product as a whole."
@@ -90390,6 +90535,16 @@
               }
             ],
             "title": "Available Uom Symbol"
+          },
+          "in_stock_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortageStockReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -90483,6 +90638,42 @@
         "type": "object",
         "title": "ShortageShoppingListResponse",
         "description": "Output for POST /production/orders/shortages/shopping-list.\n\nThe result of an action, not a collection: it names the list that was\ntouched and counts the lines added and raised, and carries no rows to page."
+      },
+      "ShortageStockReading": {
+        "properties": {
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "needed": {
+            "type": "string",
+            "title": "Needed"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "shortage": {
+            "type": "string",
+            "title": "Shortage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uom_symbol",
+          "needed",
+          "available",
+          "shortage"
+        ],
+        "title": "ShortageStockReading",
+        "description": "A shortage's figures in the ingredient's stock unit."
       },
       "SkuSchemaResponse": {
         "properties": {

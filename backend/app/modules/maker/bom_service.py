@@ -11,7 +11,7 @@ The legacy ``parent_template_id`` column is kept as a denormalised copy of
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import UomResolverAsync
 from app.core.public_api import core_api
@@ -39,12 +39,16 @@ def unit_reads_as_stock(
     line_uom: UomDTO | None,
     line_text: str | None,
     stock_uom: UomDTO | None,
+    *,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
 ) -> bool:
     """Whether a line's number can be read as its ingredient's stock unit.
 
     The one answer the save guard, the availability check and the composition
     tab ask. A line naming a unit is read in it when it converts to the stock
-    unit; a line naming none is a bare number counted in the stock unit — the
+    unit, directly or through what one stock unit of *product* weighs or holds
+    (*uoms* holding the units those are stated in); a line naming none is a bare number counted in the stock unit — the
     reading every record predating units has. Text that names no unit the
     catalogue knows is neither: its number means nothing the shelf can take,
     so it is refused instead of being taken for the stock unit.
@@ -63,7 +67,9 @@ def unit_reads_as_stock(
         return False
     if line_uom.id == stock_uom.id:
         return True
-    _, convertible = core_api.uoms.convert_quantity(Decimal('1'), line_uom, stock_uom)
+    _, convertible = core_api.uoms.convert_for_product(
+        Decimal('1'), line_uom, stock_uom, product, uoms
+    )
     return convertible
 
 
@@ -386,7 +392,7 @@ class _ExplosionUnits(UomResolverAsync):
 
     def __init__(self, db: AsyncSession, organization_id: UUID) -> None:
         super().__init__(db, organization_id)
-        self._stock_units: dict[UUID, UUID | None] = {}
+        self._products: dict[UUID, ProductTemplateDTO | None] = {}
         self._catalogue: dict[UUID, UomDTO] | None = None
 
     @classmethod
@@ -403,15 +409,14 @@ class _ExplosionUnits(UomResolverAsync):
 
     async def load(self, template_ids: Iterable[UUID]) -> None:
         """Read the stock units of the templates not read yet, in one round."""
-        missing = sorted({tid for tid in template_ids if tid not in self._stock_units})
+        missing = sorted({tid for tid in template_ids if tid not in self._products})
         if not missing:
             return
         templates = await core_api.product_templates.get_many_async(
             self.db, self.organization_id, missing
         )
         for tid in missing:
-            template = templates.get(tid)
-            self._stock_units[tid] = template.uom_id if template else None
+            self._products[tid] = templates.get(tid)
 
     async def in_yield_unit(
         self, child: MakerRecipe, qty: Decimal, line_uom_id: UUID | None
@@ -426,7 +431,8 @@ class _ExplosionUnits(UomResolverAsync):
         if line_uom_id is not None and line_uom_id == child.batch_yield_uom_id:
             return qty
         await self.load([child.output_template_id])
-        stock_uom_id = self._stock_units[child.output_template_id]
+        product = self._products[child.output_template_id]
+        stock_uom_id = product.uom_id if product else None
         source = line_uom_id or stock_uom_id
         target = child.batch_yield_uom_id or stock_uom_id
         if source is None or target is None or source == target:
@@ -442,7 +448,9 @@ class _ExplosionUnits(UomResolverAsync):
         target_uom = self._catalogue.get(target)
         if source_uom is None or target_uom is None:
             return qty
-        converted, ok = core_api.uoms.convert_quantity(qty, source_uom, target_uom)
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, source_uom, target_uom, product, self._catalogue
+        )
         return converted if ok else qty
 
 
@@ -688,7 +696,7 @@ async def plan_needs(
     tops.update(formulas or {})
     child_cache = await _warm_child_cache(db, organization_id, tops.values())
     units = await _ExplosionUnits.over(db, organization_id, child_cache)
-    return [
+    walked = [
         await _plan_lines(
             tops[recipe_id], Decimal(str(qty)), child_cache, frozenset(), units
         )
@@ -696,6 +704,39 @@ async def plan_needs(
         else None
         for recipe_id, qty in plans
     ]
+    return await _in_whole_needs(db, organization_id, walked)
+
+
+async def _in_whole_needs(
+    db: AsyncSession, organization_id: UUID, walked: list[list[DirectNeed] | None]
+) -> list[list[DirectNeed] | None]:
+    """Each plan's needs as its run takes them: :func:`whole_pieces` per plan."""
+    children = sorted(
+        {need.child_template_id for needs in walked for need in needs or []}
+    )
+    if not children:
+        return walked
+    uoms = {
+        uom.id: uom
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, children
+    )
+    taken: list[list[DirectNeed] | None] = []
+    for needs in walked:
+        if needs is None:
+            taken.append(None)
+            continue
+        leaves = whole_pieces(
+            [(n.child_template_id, n.qty, n.unit, n.uom_id) for n in needs],
+            uoms,
+            templates,
+        )
+        taken.append(
+            [replace(n, qty=leaf[1]) for n, leaf in zip(needs, leaves, strict=True)]
+        )
+    return taken
 
 
 async def _plan_lines(
@@ -890,6 +931,82 @@ async def _in_stock_units(
     return _convert_flat_to_stock_units(flat, uoms, templates)
 
 
+Leaf = tuple[UUID, Decimal, str, UUID | None]
+
+
+def whole_pieces(
+    flat: list[Leaf],
+    uoms: Mapping[UUID, UomDTO],
+    templates: Mapping[UUID, ProductTemplateDTO | None],
+) -> list[Leaf]:
+    """*flat* with every ingredient counted in whole pieces taken whole.
+
+    A run that scales to a part of a piece takes the piece. The step is the
+    ingredient's stock unit's and it is asked of everything the run takes of
+    that ingredient, so two halves reached by two lines are one; what is
+    added goes on the last of them, in the unit that one is written in. An
+    ingredient with a line that cannot be read in its stock unit is left as
+    written: the availability check refuses it. *uoms* must hold the stock
+    units and the lines' own.
+
+    This is what a run takes. The catalogue's cost of a formula is not
+    rounded: a unit's share of a sachet is a share of its price.
+    """
+    totals: dict[UUID, Decimal] = {}
+    last: dict[UUID, int] = {}
+    stocks: dict[UUID, UomDTO] = {}
+    unread: set[UUID] = set()
+    for index, (child_id, qty, unit, line_uom_id) in enumerate(flat):
+        template = templates.get(child_id)
+        stock = uoms.get(template.uom_id) if template and template.uom_id else None
+        if stock is None or core_api.uoms.quantity_step(stock) < 1:
+            continue
+        in_stock, readable = qty, True
+        if line_uom_id is None:
+            readable = not (unit or '').strip()
+        elif line_uom_id != stock.id:
+            in_stock, readable = core_api.uoms.convert_for_product(
+                qty, uoms.get(line_uom_id), stock, template, uoms
+            )
+        if not readable:
+            unread.add(child_id)
+            continue
+        totals[child_id] = totals.get(child_id, Decimal('0')) + in_stock
+        last[child_id] = index
+        stocks[child_id] = stock
+
+    whole = list(flat)
+    for child_id, total in totals.items():
+        stock = stocks[child_id]
+        if child_id in unread or core_api.uoms.is_on_step(total, stock):
+            continue
+        more = core_api.uoms.round_up(total, stock) - total
+        _child, qty, unit, line_uom_id = whole[last[child_id]]
+        if line_uom_id is not None and line_uom_id != stock.id:
+            # The pair has just converted one way, so it converts back.
+            more, _ = core_api.uoms.convert_for_product(
+                more, stock, uoms.get(line_uom_id), templates.get(child_id), uoms
+            )
+        whole[last[child_id]] = (child_id, qty + more, unit, line_uom_id)
+    return whole
+
+
+async def in_whole_pieces(
+    db: AsyncSession, organization_id: UUID, flat: list[Leaf]
+) -> list[Leaf]:
+    """:func:`whole_pieces` over one explosion, reading what it needs."""
+    if not flat:
+        return flat
+    uoms = {
+        uom.id: uom
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, [leaf[0] for leaf in flat]
+    )
+    return whole_pieces(flat, uoms, templates)
+
+
 def _convert_flat_to_stock_units(
     flat: list[tuple[UUID, Decimal, str, UUID | None]],
     uoms: dict[UUID, Any],
@@ -921,8 +1038,8 @@ def _convert_flat_to_stock_units(
             converted.append((child_id, qty, unit))
             continue
         stock_uom = uoms.get(stock_uom_id)
-        qty_in_stock, ok = core_api.uoms.convert_quantity(
-            qty, uoms.get(line_uom_id), stock_uom
+        qty_in_stock, ok = core_api.uoms.convert_for_product(
+            qty, uoms.get(line_uom_id), stock_uom, template, uoms
         )
         # The unit travels with the number: an order line saying "0.5" under a
         # heading of "g" would be the same lie in a smaller font.
@@ -1053,12 +1170,16 @@ async def explode_in_stock_units(
     *,
     pool: StockPool | None = None,
     formula: MakerRecipe | None = None,
+    whole: bool = False,
 ) -> list[tuple[UUID, Decimal, str]]:
     """Explode a bill of materials and answer in each ingredient's stock unit.
 
     The conversion happens inside the explosion, so no caller has to remember it.
     The cost preview, the per-ingredient breakdown and consumption all read the
     same stock unit, so they agree about the same run.
+
+    *whole* answers for a run: an ingredient counted in whole pieces is taken
+    whole (:func:`whole_pieces`).
 
     One entry point, so the question "in what unit is this number" has one
     answer for everything downstream of a formula.
@@ -1071,4 +1192,6 @@ async def explode_in_stock_units(
         if named is not None
         else await explode_with_uom(db, organization_id, template_id, qty, pool=pool)
     )
+    if whole:
+        flat = await in_whole_pieces(db, organization_id, flat)
     return await _in_stock_units(db, organization_id, flat)
