@@ -5,8 +5,10 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.context import ModuleContext
+from app.core.context import ModuleContext, build_module_context
+from app.core.contracts import DocumentToPostDTO
 from app.core.interceptors import InterceptorError, ItemInterceptor, StorageInterceptor
 from app.core.logging import get_logger
 from app.core.module_scope import get_context_tags_of
@@ -166,10 +168,16 @@ class EquipmentItemInterceptor(ItemInterceptor):
 
 
 async def _refuse_while_checked_out(item_id: UUID, context: ModuleContext) -> None:
-    """Keep a held asset in the register: its return comes first."""
+    await _refuse_any_while_checked_out({item_id}, context)
+
+
+async def _refuse_any_while_checked_out(
+    item_ids: set[UUID], context: ModuleContext
+) -> None:
+    """Keep held assets in the register: their return comes first."""
     from app.modules.equipment.models import EquipmentAssignment
 
-    if not context.organization_id:
+    if not item_ids or not context.organization_id:
         return
 
     db = context._db
@@ -177,19 +185,41 @@ async def _refuse_while_checked_out(item_id: UUID, context: ModuleContext) -> No
         return
 
     result = await db.execute(
-        select(EquipmentAssignment).where(
-            EquipmentAssignment.item_id == item_id,
+        select(EquipmentAssignment.id).where(
+            EquipmentAssignment.item_id.in_(item_ids),
             EquipmentAssignment.organization_id == context.organization_id,
             EquipmentAssignment.checked_in_at.is_(None),
         )
     )
-    if result.scalars().first():
+    if result.scalars().first() is not None:
         # Same wording (and language) as the retire guard in
         # _maintenance_service — one situation, one message.
         raise InterceptorError(
             get_error_message('equipment_still_assigned', get_current_lang()),
             error_code='EQUIPMENT_ASSIGNED',
         )
+
+
+#: Document types whose posting takes the goods off the register. A transfer
+#: only moves them between shelves and leaves the record held; a correction's
+#: direction is not on the document a pre-post check is given.
+_DOCUMENT_OUTFLOWS = frozenset({'OUT', 'INTERNAL_OUT', 'SCRAP'})
+
+
+async def refuse_a_checked_out_asset_leaving_async(
+    db: AsyncSession, org_id: UUID, document: DocumentToPostDTO
+) -> None:
+    """Refuse a document outflow that carries an asset somebody still holds.
+
+    Dispatch, internal issue and write-off take goods off the shelf through
+    the document executor, which asks no item interceptor. The warehouse asks
+    this pre-post check before any of them moves stock, so the record stays on
+    the register with its open assignment until the asset is returned.
+    """
+    if document.type not in _DOCUMENT_OUTFLOWS:
+        return
+    item_ids = {line.item_id for line in document.lines if line.item_id is not None}
+    await _refuse_any_while_checked_out(item_ids, build_module_context(db, org_id))
 
 
 class CheckoutPlaceStorageGuard(StorageInterceptor):

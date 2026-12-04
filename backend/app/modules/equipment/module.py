@@ -1,3 +1,4 @@
+import importlib.util
 from typing import Any
 
 from app.core.logging import get_logger
@@ -84,6 +85,25 @@ def _register_approval_scope_provider() -> None:
 
 
 _register_approval_scope_provider()
+
+
+def _register_document_outflow_guard() -> None:
+    """Stop a document from taking a checked-out asset off the register.
+
+    The warehouse asks every module's pre-post check before a document moves
+    its stock, and the item interceptors never see that door. Registered with
+    the contributions, once every module is discovered, and only where the
+    warehouse is installed: the engine runs without it.
+    """
+    if importlib.util.find_spec('app.modules.warehouse') is None:
+        return
+    from app.modules.warehouse.warehouse_api import warehouse_api
+
+    from .interceptors import refuse_a_checked_out_asset_leaving_async
+
+    warehouse_api.register_pre_post_check(
+        'equipment', refuse_a_checked_out_asset_leaving_async
+    )
 
 
 class EquipmentModule(BaseModule):
@@ -209,6 +229,7 @@ class EquipmentModule(BaseModule):
             'upload_path_resolvers',
             cast(BaseContribution, EquipmentAttachmentResolver()),
         )
+        _register_document_outflow_guard()
 
     async def _attestation_reminder_worker(
         self, payload: dict[str, Any] | None = None
