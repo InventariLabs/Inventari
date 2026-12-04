@@ -311,6 +311,7 @@ export function PricingCalculator({
               priced={priced}
               unpriced={unpriced}
               id="pricing-gap-note"
+              perUnit
             />
           </Card>
         )}

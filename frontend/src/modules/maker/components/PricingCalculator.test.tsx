@@ -118,10 +118,10 @@ describe("PricingCalculator", () => {
     expect(screen.queryByText(/2[.,]86/)).toBeNull();
     expect(screen.queryByText(/^\D*2[.,]00\D*$/)).toBeNull();
     expect(
-      screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
-      ).length,
-    ).toBeGreaterThan(0);
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows what the cost is made of, so a figure that leaves one out cannot pass unseen", async () => {

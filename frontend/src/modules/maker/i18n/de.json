@@ -601,7 +601,9 @@
       "none_one": "Für die einzige Zutat ist kein Satz hinterlegt — es gibt nichts zu addieren.",
       "none_other": "Für keine der {{count}} Zutaten ist ein Satz hinterlegt — es gibt nichts zu addieren.",
       "perUnit_one": "1 Zutat hat noch keinen Preis, daher gibt es keine Kosten pro Einheit.",
-      "perUnit_other": "{{count}} Zutaten haben noch keinen Preis, daher gibt es keine Kosten pro Einheit."
+      "perUnit_other": "{{count}} Zutaten haben noch keinen Preis, daher gibt es keine Kosten pro Einheit.",
+      "perUnitAndTotal_one": "1 Zutat hat noch keinen Preis: Es gibt keine Kosten pro Einheit, und die Summe lässt sie aus.",
+      "perUnitAndTotal_other": "{{count}} Zutaten haben noch keinen Preis: Es gibt keine Kosten pro Einheit, und die Summe lässt sie aus."
     },
     "missingPrices": "Noch ohne Preis: {{names}}",
     "addPrices": "Fehlende Preise ergänzen"

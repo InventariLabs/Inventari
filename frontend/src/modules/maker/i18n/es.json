@@ -601,7 +601,9 @@
       "none_one": "El único ingrediente no tiene tarifa: no hay nada que sumar.",
       "none_other": "Ninguno de los {{count}} ingredientes tiene tarifa: no hay nada que sumar.",
       "perUnit_one": "1 ingrediente aún no tiene precio, así que no hay coste por unidad.",
-      "perUnit_other": "{{count}} ingredientes aún no tienen precio, así que no hay coste por unidad."
+      "perUnit_other": "{{count}} ingredientes aún no tienen precio, así que no hay coste por unidad.",
+      "perUnitAndTotal_one": "1 ingrediente aún no tiene precio: no hay coste por unidad y el total lo deja fuera.",
+      "perUnitAndTotal_other": "{{count}} ingredientes aún no tienen precio: no hay coste por unidad y el total los deja fuera."
     },
     "missingPrices": "Aún sin precio: {{names}}",
     "addPrices": "Añadir los precios que faltan"

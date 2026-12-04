@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, TrendingDown, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
@@ -150,6 +152,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
             priced={priced}
             unpriced={unpriced}
             id="maker-cost-gap-note"
+            perUnit
           />
           {breakdown && unpriced > 0 && (
             <MissingPrices
@@ -284,7 +287,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                       entry.child_template_id.slice(0, 8)}
                   </span>
                   <span className="text-on-muted shrink-0">
-                    {formatQuantityLocalized(t, entry.consumed_qty, entry.unit)}
+                    {amountOf(t, entry.consumed_qty, entry.unit)}
                   </span>
                   <span className="font-medium text-on shrink-0">
                     {formatMoney(entry.cost, currency, i18n.language)}
@@ -345,4 +348,14 @@ function MissingPrices({
       )}
     </div>
   );
+}
+
+/** A line's amount as a cook writes it: 18 g, not 0.018 kg. */
+function amountOf(
+  t: TFunction,
+  qty: string | number | null | undefined,
+  unit: string | null | undefined,
+): string {
+  const shown = readableQty(qty, unit);
+  return formatQuantityLocalized(t, shown.qty, shown.symbol);
 }

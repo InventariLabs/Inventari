@@ -601,7 +601,9 @@
       "none_one": "Le seul ingrédient n'a pas de taux — il n'y a rien à additionner.",
       "none_other": "Aucun des {{count}} ingrédients n'a de taux — il n'y a rien à additionner.",
       "perUnit_one": "1 ingrédient n’a pas encore de prix, il n’y a donc pas de coût par unité.",
-      "perUnit_other": "{{count}} ingrédients n’ont pas encore de prix, il n’y a donc pas de coût par unité."
+      "perUnit_other": "{{count}} ingrédients n’ont pas encore de prix, il n’y a donc pas de coût par unité.",
+      "perUnitAndTotal_one": "1 ingrédient n’a pas encore de prix : il n’y a pas de coût par unité, et le total l’omet.",
+      "perUnitAndTotal_other": "{{count}} ingrédients n’ont pas encore de prix : il n’y a pas de coût par unité, et le total les omet."
     },
     "missingPrices": "Encore sans prix : {{names}}",
     "addPrices": "Ajouter les prix manquants"

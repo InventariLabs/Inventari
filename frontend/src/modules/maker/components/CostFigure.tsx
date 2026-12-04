@@ -168,14 +168,21 @@ export function CostGapNote({
   priced,
   unpriced,
   id,
-}: CostGapProps & { id?: string }) {
+  perUnit = false,
+}: CostGapProps & {
+  id?: string;
+  /** The note explains a refused cost per unit beside a partial total. */
+  perUnit?: boolean;
+}) {
   const { t } = useTranslation("maker");
 
   if (unpriced === 0) return null;
 
   return (
     <p id={id} className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-      {gapSentence(t, { priced, unpriced })}
+      {perUnit && !isRefused({ priced, unpriced })
+        ? t("cost.gap.perUnitAndTotal", { count: unpriced })
+        : gapSentence(t, { priced, unpriced })}
     </p>
   );
 }

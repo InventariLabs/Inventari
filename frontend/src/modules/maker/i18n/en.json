@@ -601,7 +601,9 @@
       "none_one": "No rate for the only ingredient — there is nothing to add up.",
       "none_other": "No rate for any of the {{count}} ingredients — there is nothing to add up.",
       "perUnit_one": "1 ingredient has no price yet, so there is no cost per unit.",
-      "perUnit_other": "{{count}} ingredients have no price yet, so there is no cost per unit."
+      "perUnit_other": "{{count}} ingredients have no price yet, so there is no cost per unit.",
+      "perUnitAndTotal_one": "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      "perUnitAndTotal_other": "{{count}} ingredients have no price yet: there is no cost per unit, and the total leaves them out."
     },
     "missingPrices": "No price yet: {{names}}",
     "addPrices": "Add the missing prices"

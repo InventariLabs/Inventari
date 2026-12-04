@@ -627,7 +627,11 @@
       "perUnit_one": "1 składnik nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
       "perUnit_few": "{{count}} składniki nie mają jeszcze ceny, więc nie ma kosztu na jednostkę.",
       "perUnit_many": "{{count}} składników nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
-      "perUnit_other": "{{count}} składnika nie ma jeszcze ceny, więc nie ma kosztu na jednostkę."
+      "perUnit_other": "{{count}} składnika nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnitAndTotal_one": "1 składnik nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma go pomija.",
+      "perUnitAndTotal_few": "{{count}} składniki nie mają jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija.",
+      "perUnitAndTotal_many": "{{count}} składników nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija.",
+      "perUnitAndTotal_other": "{{count}} składnika nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija."
     },
     "missingPrices": "Bez ceny: {{names}}",
     "addPrices": "Uzupełnij brakujące ceny"
