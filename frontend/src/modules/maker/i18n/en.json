@@ -351,10 +351,7 @@
     "notFound": "Production order not found",
     "plannedShortageHint_one": "Planned consumption exceeds stock — {{count}} ingredient short. Completing this production will be refused.",
     "plannedShortageHint_other": "Planned consumption exceeds stock — {{count}} ingredients short. Completing this production will be refused.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutes for step {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "The process steps",
     "processStepsDiscardTitle": "Discard the unadded step?",
     "processStepsDiscardMessage": "The step you typed has not been added to the list. Closing the editor throws it away.",
@@ -1023,5 +1020,26 @@
     "saved": "Expected processing loss saved",
     "saveFailed": "Could not save the expected processing loss",
     "leavesOut": "Without weight, so not counted: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unit of {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "days"
+    },
+    "work": "Work",
+    "wait": "Waiting",
+    "waitOf": "Waiting after step {{number}}",
+    "waits": "waits {{duration}}",
+    "waitHint": "Waiting — curing, drying, proving — stays with the step but is not labour: only work is costed.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} day",
+      "days_other": "{{value}} days"
+    }
   }
 }

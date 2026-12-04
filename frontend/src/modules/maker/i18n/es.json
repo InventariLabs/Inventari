@@ -351,10 +351,7 @@
     "notFound": "Orden de producción no encontrada",
     "plannedShortageHint_one": "El consumo planeado supera las existencias — falta {{count}} ingrediente. El cierre de esta producción será rechazado.",
     "plannedShortageHint_other": "El consumo planeado supera las existencias — faltan {{count}} ingredientes. El cierre de esta producción será rechazado.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutos del paso {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "Los pasos del proceso",
     "processStepsDiscardTitle": "¿Descartar el paso sin añadir?",
     "processStepsDiscardMessage": "El paso escrito no se ha añadido a la lista. Cerrar el editor lo descarta.",
@@ -1028,5 +1025,26 @@
     "saved": "Merma de proceso esperada guardada",
     "saveFailed": "No se pudo guardar la merma de proceso esperada",
     "leavesOut": "Sin peso, así que no se cuenta: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unidad: {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "días"
+    },
+    "work": "Trabajo",
+    "wait": "Espera",
+    "waitOf": "Espera tras el paso {{number}}",
+    "waits": "espera {{duration}}",
+    "waitHint": "La espera — curado, secado, levado — queda con el paso pero no es trabajo: solo el trabajo se costea.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} día",
+      "days_other": "{{value}} días"
+    }
   }
 }

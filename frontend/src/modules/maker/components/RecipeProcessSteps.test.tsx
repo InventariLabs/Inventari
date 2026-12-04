@@ -54,8 +54,8 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Mix the oats", minutes: "10" },
-      { text: "Bake for 25 minutes", minutes: "20" },
+      { text: "Mix the oats", minutes: "10", wait_minutes: null },
+      { text: "Bake for 25 minutes", minutes: "20", wait_minutes: null },
     ]);
   });
 
@@ -71,9 +71,9 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Mix the oats", minutes: "10" },
-      { text: "Bake for 20 minutes", minutes: "20" },
-      { text: "Shape and bake at 160 C", minutes: "40" },
+      { text: "Mix the oats", minutes: "10", wait_minutes: null },
+      { text: "Bake for 20 minutes", minutes: "20", wait_minutes: null },
+      { text: "Shape and bake at 160 C", minutes: "40", wait_minutes: null },
     ]);
   });
 
@@ -109,6 +109,7 @@ describe("RecipeProcessSteps in-place editing", () => {
     expect(updateRecipe.mock.calls[0][0].data.process_steps[0]).toEqual({
       text: "Mix the oats\nthen the honey",
       minutes: "10",
+      wait_minutes: null,
     });
   });
 
@@ -121,7 +122,7 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Bake for 20 minutes", minutes: "20" },
+      { text: "Bake for 20 minutes", minutes: "20", wait_minutes: null },
     ]);
   });
 
@@ -131,8 +132,43 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Rest", minutes: null },
+      { text: "Rest", minutes: null, wait_minutes: null },
     ]);
+  });
+
+  it("keeps a step's waiting apart from its work, typed in days", async () => {
+    renderSteps([{ text: "Cure", minutes: "15", wait_minutes: null }]);
+
+    fireEvent.change(screen.getByTestId("maker-steps-wait-0-unit"), {
+      target: { value: "days" },
+    });
+    fireEvent.change(screen.getByTestId("maker-steps-wait-0"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Cure", minutes: "15", wait_minutes: "14400" },
+    ]);
+  });
+
+  it("reads a stored time in the unit it fills", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            { text: "Smoke", minutes: "60", wait_minutes: "14400" },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("maker-step-minutes-0").textContent).toBe("1 h");
+    expect(screen.getByTestId("maker-step-wait-0").textContent).toBe(
+      "waits 10 days",
+    );
   });
 
   it("shows how long a step takes beside it", () => {

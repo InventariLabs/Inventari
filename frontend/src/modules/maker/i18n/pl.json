@@ -357,10 +357,7 @@
     "plannedShortageHint_few": "Planowane zużycie przekracza stan — brakuje {{count}} składników. Zakończenie zlecenia zostanie odrzucone.",
     "plannedShortageHint_many": "Planowane zużycie przekracza stan — brakuje {{count}} składników. Zakończenie zlecenia zostanie odrzucone.",
     "plannedShortageHint_other": "Planowane zużycie przekracza stan — brakuje {{count}} składnika. Zakończenie zlecenia zostanie odrzucone.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minuty kroku {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "Kroki procesu",
     "processStepsDiscardTitle": "Odrzucić niedodany krok?",
     "processStepsDiscardMessage": "Wpisany krok nie został dodany do listy. Zamknięcie edytora go usunie.",
@@ -1071,5 +1068,32 @@
     "saved": "Zapisano oczekiwany ubytek technologiczny",
     "saveFailed": "Nie udało się zapisać oczekiwanego ubytku technologicznego",
     "leavesOut": "Bez wagi, więc nieliczone: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Jednostka: {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "godz.",
+      "days": "dni"
+    },
+    "work": "Praca",
+    "wait": "Czekanie",
+    "waitOf": "Czekanie po kroku {{number}}",
+    "waits": "czeka {{duration}}",
+    "waitHint": "Czekanie — peklowanie, suszenie, wyrastanie — zostaje przy kroku, ale to nie praca: do kosztu liczy się tylko praca.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_few": "{{value}} min",
+      "minutes_many": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} godz.",
+      "hours_few": "{{value}} godz.",
+      "hours_many": "{{value}} godz.",
+      "hours_other": "{{value}} godz.",
+      "days_one": "{{value}} dzień",
+      "days_few": "{{value}} dni",
+      "days_many": "{{value}} dni",
+      "days_other": "{{value}} dnia"
+    }
   }
 }

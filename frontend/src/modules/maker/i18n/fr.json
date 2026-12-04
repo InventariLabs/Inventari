@@ -351,10 +351,7 @@
     "notFound": "Ordre de production introuvable",
     "plannedShortageHint_one": "La consommation prévue dépasse le stock — il manque {{count}} ingrédient. La clôture de cette production sera refusée.",
     "plannedShortageHint_other": "La consommation prévue dépasse le stock — il manque {{count}} ingrédients. La clôture de cette production sera refusée.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutes de l'étape {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "Les étapes du procédé",
     "processStepsDiscardTitle": "Abandonner l'étape non ajoutée ?",
     "processStepsDiscardMessage": "L'étape saisie n'a pas été ajoutée à la liste. Fermer l'éditeur la supprime.",
@@ -1028,5 +1025,26 @@
     "saved": "Perte de fabrication attendue enregistrée",
     "saveFailed": "Impossible d’enregistrer la perte de fabrication attendue",
     "leavesOut": "Sans poids, donc non compté : {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unité : {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "jours"
+    },
+    "work": "Travail",
+    "wait": "Attente",
+    "waitOf": "Attente après l’étape {{number}}",
+    "waits": "attente {{duration}}",
+    "waitHint": "L’attente — saumurage, séchage, pousse — reste avec l’étape mais n’est pas du travail : seul le travail est chiffré.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} jour",
+      "days_other": "{{value}} jours"
+    }
   }
 }

@@ -351,10 +351,7 @@
     "notFound": "Produktionslauf nicht gefunden",
     "plannedShortageHint_one": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutat fehlt. Der Abschluss dieser Produktion wird abgelehnt.",
     "plannedShortageHint_other": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutaten fehlen. Der Abschluss dieser Produktion wird abgelehnt.",
-    "processStepMinutes": "{{minutes}} Min.",
     "processStepMinutesLabel": "Minuten für Schritt {{number}}",
-    "minutesShort": "Min.",
-    "minutesPlaceholder": "Min.",
     "processStepsGuard": "Die Prozessschritte",
     "processStepsDiscardTitle": "Nicht hinzugefügten Schritt verwerfen?",
     "processStepsDiscardMessage": "Der eingegebene Schritt wurde der Liste nicht hinzugefügt. Beim Schließen des Editors geht er verloren.",
@@ -1023,5 +1020,26 @@
     "saved": "Erwarteter Verarbeitungsverlust gespeichert",
     "saveFailed": "Erwarteter Verarbeitungsverlust konnte nicht gespeichert werden",
     "leavesOut": "Ohne Gewicht, daher nicht mitgezählt: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Einheit: {{label}}",
+    "units": {
+      "minutes": "Min.",
+      "hours": "Std.",
+      "days": "Tage"
+    },
+    "work": "Arbeit",
+    "wait": "Wartezeit",
+    "waitOf": "Wartezeit nach Schritt {{number}}",
+    "waits": "wartet {{duration}}",
+    "waitHint": "Wartezeit — Pökeln, Trocknen, Gehen — bleibt beim Schritt, ist aber keine Arbeit: nur Arbeit wird berechnet.",
+    "duration": {
+      "minutes_one": "{{value}} Min.",
+      "minutes_other": "{{value}} Min.",
+      "hours_one": "{{value}} Std.",
+      "hours_other": "{{value}} Std.",
+      "days_one": "{{value}} Tag",
+      "days_other": "{{value}} Tage"
+    }
   }
 }

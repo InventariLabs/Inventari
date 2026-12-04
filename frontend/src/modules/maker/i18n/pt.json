@@ -352,10 +352,7 @@
     "plannedShortageHint_one": "O consumo planejado excede o estoque — falta {{count}} ingrediente. A conclusão desta produção será recusada.",
     "plannedShortageHint_other": "O consumo planejado excede o estoque — faltam {{count}} ingredientes. A conclusão desta produção será recusada.",
     "ingredientsReturned": "Ingredientes retirados e devolvidos",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutos da etapa {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "As etapas do processo",
     "processStepsDiscardTitle": "Descartar a etapa não adicionada?",
     "processStepsDiscardMessage": "A etapa que você digitou não foi adicionada à lista. Fechar o editor a descarta.",
@@ -1023,5 +1020,26 @@
     "saved": "Quebra de processamento esperada guardada",
     "saveFailed": "Não foi possível guardar a quebra de processamento esperada",
     "leavesOut": "Sem peso, por isso não contado: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unidade: {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "dias"
+    },
+    "work": "Trabalho",
+    "wait": "Espera",
+    "waitOf": "Espera após o passo {{number}}",
+    "waits": "espera {{duration}}",
+    "waitHint": "A espera — cura, secagem, levedação — fica com o passo, mas não é trabalho: só o trabalho é custeado.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} dia",
+      "days_other": "{{value}} dias"
+    }
   }
 }
