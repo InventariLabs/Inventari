@@ -150,9 +150,10 @@ function formatSigned(
   return `${prefix}${formatMoney(value, currency, language)}`;
 }
 
-function fromEntry(entry: CostBreakdownEntry): Row {
+function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   return {
-    key: entry.child_template_id,
+    // A run may take one ingredient on two lines, so the id alone is no key.
+    key: `${entry.child_template_id}:${index}`,
     name: entry.child_template_name ?? null,
     id: entry.child_template_id,
     qty: entry.consumed_qty,

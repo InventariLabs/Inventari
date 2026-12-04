@@ -351,6 +351,19 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product a recipe takes both directly and inside a sub-recipe, written in
+  different units (rye flour in kilograms in the bread, in grams in its
+  starter), is converted before it is added. The run sheet, the number of
+  batches on the recipe, the shortage alert, the run list and the plan state one
+  quantity in the product's unit, where they added the bare numbers and said
+  there was enough. A sub-recipe line written in another unit than the
+  sub-recipe yields in (2 kg of a starter made by the 1000 g) makes the right
+  amount of it.
+- The multi-level view of a recipe states a sub-recipe's ingredients as one
+  batch of the recipe takes them, not per batch of the sub-recipe.
+- A stock draw refused for lack of stock names the product and the amounts in
+  its unit, with the reader's decimal separator, where it printed an internal id
+  and the word "template".
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason

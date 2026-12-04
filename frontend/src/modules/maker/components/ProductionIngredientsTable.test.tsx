@@ -121,6 +121,25 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
 });
 
 describe("ProductionIngredientsTable — one header, one meaning", () => {
+  // One ingredient on its own line and inside a sub-recipe is two rows of a
+  // draft; rows sharing a key are left behind when the closed run replaces them.
+  it("keys each planned row of one ingredient apart", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry }]}
+        shortages={new Map()}
+      />,
+    );
+
+    expect(screen.getAllByTestId("maker-ingredient-row")).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("shows rate and line amount under their own named columns in a draft", () => {
     render(
       <ProductionIngredientsTable
