@@ -35,15 +35,16 @@ describe("UnitCostValue", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps a partial number but marks how much of the recipe it misses", () => {
-    // Two of five priced is worth something; passing it off as the cost is
-    // not. The number stays, the omission is stated.
-    render(<UnitCostValue value="3.20" uncosted={1} />);
+  it("states no cost per unit while any ingredient has no price", () => {
+    // A sausage with four unpriced ingredients read "0.12 zł" per kilogram on
+    // its card: a cost per unit is complete or it is no answer.
+    render(<UnitCostValue value="0.12" uncosted={4} />);
 
-    expect(screen.getByText(/3[.,]20/)).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]12/)).toBeNull();
     expect(
       screen.getByText(
-        "1 ingredient in the last run had no purchase cost recorded.",
+        "4 ingredients in the last run had no purchase cost recorded.",
       ),
     ).toBeInTheDocument();
   });

@@ -715,7 +715,10 @@
         "order_lines": "Líneas",
         "purpose_label_key": "Finalidad",
         "partner_name": "Socio",
-        "consumption_rule": "Otras cantidades al cerrar una producción"
+        "consumption_rule": "Otras cantidades al cerrar una producción",
+        "expected_loss_pct": "Merma de proceso esperada",
+        "good_batch": "Lote especialmente bueno",
+        "group_name": "Clase"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",

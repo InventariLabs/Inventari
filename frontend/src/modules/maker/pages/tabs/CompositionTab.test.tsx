@@ -333,6 +333,7 @@ describe("CompositionTab ingredients", () => {
           uom_id: "uom-kg",
           yield_loss_pct: "0",
           notes: null,
+          group_name: null,
         },
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -492,6 +493,59 @@ describe("CompositionTab ingredients", () => {
   });
 });
 
+describe("CompositionTab line class", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    updateBomLineMutate.mockResolvedValue(undefined);
+    drafts.items = [];
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("puts a line written before classes into one", async () => {
+    renderTab({ lines: [line] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Class (optional)" }),
+      {
+        target: { value: "Meat class I" },
+      },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lineId: "line-1",
+        data: expect.objectContaining({ group_name: "Meat class I" }),
+      }),
+    );
+  });
+
+  it("takes a line out of its class when the class is cleared", async () => {
+    renderTab({ lines: [{ ...line, group_name: "Meat class I" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const field = screen.getByRole("textbox", { name: "Class (optional)" });
+    expect(field).toHaveValue("Meat class I");
+    fireEvent.change(field, { target: { value: "  " } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ group_name: "" }),
+      }),
+    );
+  });
+});
+
 describe("CompositionTab legacy unit while the units are unavailable", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -568,8 +622,8 @@ describe("CompositionTab process steps editing", () => {
       recipeId: "r-1",
       data: {
         process_steps: [
-          { text: "Heat oven", minutes: null },
-          { text: "Bake for 20 min", minutes: null },
+          { text: "Heat oven", minutes: null, wait_minutes: null },
+          { text: "Bake for 20 min", minutes: null, wait_minutes: null },
         ],
       },
     });
@@ -597,7 +651,9 @@ describe("CompositionTab process steps editing", () => {
 
     expect(updateRecipeMutate).toHaveBeenCalledWith({
       recipeId: "r-1",
-      data: { process_steps: [{ text: longStep, minutes: null }] },
+      data: {
+        process_steps: [{ text: longStep, minutes: null, wait_minutes: null }],
+      },
     });
   });
 

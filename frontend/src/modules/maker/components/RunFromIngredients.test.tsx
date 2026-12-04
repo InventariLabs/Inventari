@@ -17,6 +17,7 @@ import { CompleteRunDialog } from "./CompleteRunDialog";
 import {
   useProductionForm,
   useProductionSave,
+  type PreselectedProduct,
 } from "@/modules/maker/hooks/useProductionSheet";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { productionApi } from "@/modules/maker/api/production";
@@ -109,6 +110,7 @@ const closed: ProductionOrder = {
   created_at: AT,
   completed_at: AT,
   uncosted_ingredients: 0,
+  good_batch: false,
   lines: [],
   from_ingredients: {
     method: "WEIGHT",
@@ -181,8 +183,14 @@ function withProviders(children: ReactNode) {
   );
 }
 
-function Sheet({ mode }: { mode: "made" | "planned" }) {
-  const form = useProductionForm(true, OFFER, PRODUCT, mode);
+function Sheet({
+  mode,
+  product = PRODUCT,
+}: {
+  mode: "made" | "planned";
+  product?: PreselectedProduct;
+}) {
+  const form = useProductionForm(true, OFFER, product, mode);
   const { save } = useProductionSave(form, { onClose: vi.fn() });
   return (
     <>
@@ -268,13 +276,56 @@ describe("a run from ingredients in the production form", () => {
     });
     const sent = vi.mocked(productionApi.create).mock.calls[0][0];
     expect(sent.planned_qty).toBeUndefined();
+    // Tomatoes are the base: twice a batch of them takes twice the onions.
     expect(sent.from_ingredients).toEqual({
       method: "LIMITING",
       ingredients: [
         { template_id: "tomatoes", qty: "10", uom_id: "kg" },
-        { template_id: "onions", qty: "5", uom_id: "pcs" },
+        { template_id: "onions", qty: "10", uom_id: "pcs" },
       ],
     });
+  });
+
+  it("makes an earlier batch again, scaled to the meat on hand", async () => {
+    // That batch put in 10 kg of tomatoes and 4 onions.
+    withProviders(
+      <Sheet
+        mode="planned"
+        product={{
+          ...PRODUCT,
+          like: {
+            tomatoes: { qty: 10, uomId: "kg" },
+            onions: { qty: 4, uomId: "pcs" },
+          },
+        }}
+      />,
+    );
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+    const onions = screen.getByLabelText("Onions");
+
+    expect(tomatoes).toHaveValue(10);
+    expect(onions).toHaveValue(4);
+    fireEvent.change(tomatoes, { target: { value: "5" } });
+    expect(onions).toHaveValue(2);
+  });
+
+  it("keeps a line typed by hand and lets it follow the base again", async () => {
+    withProviders(<Sheet mode="planned" />);
+    const tomatoes = await startFromIngredients();
+    const onions = screen.getByLabelText("Onions");
+
+    fireEvent.change(onions, { target: { value: "7" } });
+    fireEvent.change(tomatoes, { target: { value: "15" } });
+
+    expect(onions).toHaveValue(7);
+    fireEvent.click(screen.getByTestId("maker-ingredient-follow-onions"));
+    expect(onions).toHaveValue(15);
+    // The base itself has nothing to follow.
+    expect(screen.queryByTestId("maker-ingredient-follow-tomatoes")).toBeNull();
   });
 
   it("does not carry the batch's number into another unit", async () => {
@@ -345,7 +396,9 @@ describe("a closed run from ingredients", () => {
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
-    expect(screen.queryByText("Scrap")).toBeNull();
+    // Not weighed: what fell short of the estimate, in neutral words.
+    expect(screen.getByText("Below the estimate")).toBeInTheDocument();
+    expect(screen.queryByText("Below the plan")).toBeNull();
   });
 
   it("says a measured yield in two places, as the recipe's card does", () => {
