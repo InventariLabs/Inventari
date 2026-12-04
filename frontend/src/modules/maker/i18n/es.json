@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "¿Completar la orden?",
       "description": "Consume los ingredientes indicados y fabrica el producto. Mientras no se haya usado nada de lo fabricado, «Deshacer producción» la revierte.",
-      "actualQtyLabel": "Cantidad real producida (opcional)",
+      "actualQtyLabel": "Cuánto salió",
       "madeOnLabel": "Día de fabricación",
-      "actualQtyHint": "Dejar vacío para usar la cantidad planificada. Menos para merma, más para sobreproducción. Los ingredientes usados se indican abajo."
+      "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo."
     },
     "cancelConfirm": {
       "title": "¿Cancelar la orden?",
@@ -650,8 +650,8 @@
       "title": "¿Terminar esta orden?",
       "description": "Lo que aún falta por salir de la orden se pone ahora en el almacén, y la orden se cierra a su coste."
     },
-    "finishQty": "Cantidad de toda la orden (opcional)",
-    "finishQtyHint": "Las porciones ya en el almacén cuentan. Déjelo vacío para usar la cantidad prevista.",
+    "finishQty": "Cuánto dio toda la producción",
+    "finishQtyHint": "Pese o cuente lo que dio toda la producción.",
     "finishDay": "Día de fin",
     "finishSuccess": "Orden terminada",
     "finishFailed": "No se pudo terminar la orden",
@@ -667,7 +667,9 @@
     "steps": "Pasos",
     "stepDay": "Día en que se hizo «{{step}}»",
     "stepFailed": "No se pudo guardar el paso",
-    "cancelConfirm": "Cancelar devuelve al stock los ingredientes que retiró esta orden, en los lotes de donde salieron. Una orden que ya puso producción en el almacén se termina en su lugar."
+    "cancelConfirm": "Cancelar devuelve al stock los ingredientes que retiró esta orden, en los lotes de donde salieron. Una orden que ya puso producción en el almacén se termina en su lugar.",
+    "finishQtyPortions": "Las porciones ya añadidas cuentan. Si lo deja vacío, la producción dio lo que suman: {{sum}}.",
+    "portionOrFinish": "Añada una porción cuando parte de la producción esté lista: entra en el stock ahora y la producción sigue abierta. Termine la producción cuando esté hecha: lo que queda entra en el stock y la producción se cierra con lo que costó."
   },
   "batches": {
     "heading": "Lotes de los ingredientes",
@@ -714,7 +716,10 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, sin motivo indicado"
-    }
+    },
+    "keepsDays_one": "{{count}} día",
+    "keepsDays_other": "{{count}} días",
+    "bestBeforeShortcuts": "Se conserva"
   },
   "record": {
     "title": "Registro del lote",
@@ -930,8 +935,7 @@
     "badUnit": "La unidad indicada para {{names}} no se puede convertir a la de la fórmula.",
     "fraction": "La cantidad de {{names}} es más fina de lo que admite su unidad de almacén: lo que se cuenta en piezas enteras sale en piezas enteras.",
     "nothing": "Todavía no entra nada.",
-    "completeHint": "Déjelo vacío para usar la estimación. Del almacén sale lo que indicó como empleado, salga lo que salga, salvo que lo cambie abajo.",
-    "finishHint": "Las porciones ya en el almacén cuentan. Déjelo vacío para usar la estimación.",
+    "completeHint": "Pese o cuente lo que salió; la estimación era {{planned}}. Lo que indicó como puesto sale del stock, salga lo que salga, salvo que lo cambie abajo.",
     "quantityFixed": "La cantidad se estima a partir de los ingredientes. Para cambiar lo que entra, planifique una orden nueva.",
     "plannedHint": "Lo que consumirá esta orden, según lo indicado. Nada ha salido aún del almacén.",
     "estimateSummary": "Estimado: {{qty}}",
@@ -993,5 +997,9 @@
     "weights": "Entraron {{in}}, salieron {{out}}",
     "expected": "Esperada: {{percent}} %",
     "aboveExpected": "Más que el {{percent}} % esperado"
+  },
+  "closing": {
+    "batch": "Lote",
+    "batchNamedAfterDay": "Si lo deja vacío, el lote se nombra por el día en que se hizo, por ejemplo {{example}}."
   }
 }

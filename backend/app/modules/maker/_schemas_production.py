@@ -399,11 +399,22 @@ class ProductionOrderComplete(UsedAtClosing):
     #: The output batch's best-before; left out, the run's day plus the
     #: product's shelf life.
     best_before: date | None = None
+    #: The batch the output goes into; left out, the one the run was planned
+    #: with, else a name of the run's day.
+    output_lot_name: str | None = Field(None, max_length=100)
     #: The batches the person chose for ingredients; an ingredient left out
     #: is taken in the product's removal order.
     ingredient_lots: list[IngredientLotChoice] = Field(
         default_factory=list, max_length=500
     )
+
+    @field_validator('output_lot_name')
+    @classmethod
+    def _blank_is_no_batch(cls, value: str | None) -> str | None:
+        """A batch name of spaces names no batch."""
+        if value is None:
+            return None
+        return value.strip() or None
 
 
 class ProductionOrderStart(BaseModel):

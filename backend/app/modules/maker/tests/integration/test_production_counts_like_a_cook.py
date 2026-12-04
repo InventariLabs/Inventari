@@ -550,3 +550,33 @@ class TestFinishingAfterPortions:
         done = sausage.call('post', f'{ORDERS}/{order["id"]}/finish', {})
 
         assert _dec(done['actual_qty']) == Decimal('1.5')
+
+
+class TestClosingNamesTheBatch:
+    def test_the_batch_named_at_closing_is_the_runs(self, sausage: Sausage) -> None:
+        sausage.stock()
+        order = sausage.run(sausage.put_in('2.4', '1.2', '0.4', '72'))
+
+        sausage.call(
+            'post',
+            f'{ORDERS}/{order["id"]}/complete',
+            {'actual_qty': '3.1', 'output_lot_name': '  Smoked in the barn  '},
+        )
+
+        closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert closed['output_lot_name'] == 'Smoked in the barn'
+
+    def test_a_blank_name_lets_the_run_name_its_batch_after_the_day(
+        self, sausage: Sausage
+    ) -> None:
+        sausage.stock()
+        order = sausage.run(sausage.put_in('2.4', '1.2', '0.4', '72'))
+
+        sausage.call(
+            'post',
+            f'{ORDERS}/{order["id"]}/complete',
+            {'actual_qty': '3.1', 'made_on': '2026-12-01', 'output_lot_name': ' '},
+        )
+
+        closed = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert closed['output_lot_name'] == '20261201-1'

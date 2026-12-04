@@ -24580,6 +24580,8 @@ export interface components {
             made_on?: string | null;
             /** Best Before */
             best_before?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };

@@ -76,6 +76,9 @@ describe("a run's dialogs on a refusal", () => {
     render(<FinishRunAction order={run} />);
 
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "4" },
+    });
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Finish run",

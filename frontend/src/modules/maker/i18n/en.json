@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Complete production run?",
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
-      "actualQtyLabel": "Actual quantity produced (optional)",
+      "actualQtyLabel": "How much came out",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients used are entered below."
+      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below."
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -650,8 +650,8 @@
       "title": "Finish this run?",
       "description": "What is still to come out of the run is added to stock now, and the run closes at what it cost."
     },
-    "finishQty": "Quantity the whole run made (optional)",
-    "finishQtyHint": "Portions already added count. Leave empty to use the planned quantity.",
+    "finishQty": "How much the whole run made",
+    "finishQtyHint": "Weigh or count what the whole run made.",
     "finishDay": "Day it finished",
     "finishSuccess": "Run finished",
     "finishFailed": "Could not finish the run",
@@ -667,7 +667,9 @@
     "steps": "Steps",
     "stepDay": "Day “{{step}}” was done",
     "stepFailed": "Could not save the step",
-    "cancelConfirm": "Cancelling gives the ingredients this run took back to their stock, in the batches they came from. A run that has already added output in portions is finished instead."
+    "cancelConfirm": "Cancelling gives the ingredients this run took back to their stock, in the batches they came from. A run that has already added output in portions is finished instead.",
+    "finishQtyPortions": "Portions already added count. Left empty, the run made what they add up to: {{sum}}.",
+    "portionOrFinish": "Add a portion when part of the run is ready: it goes into stock now and the run stays open. Finish the run when it is done: what is left goes into stock and the run closes at what it cost."
   },
   "batches": {
     "heading": "Ingredient batches",
@@ -714,7 +716,10 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, no reason given"
-    }
+    },
+    "keepsDays_one": "{{count}} day",
+    "keepsDays_other": "{{count}} days",
+    "bestBeforeShortcuts": "Keeps for"
   },
   "record": {
     "title": "Batch record",
@@ -925,8 +930,7 @@
     "badUnit": "The unit entered for {{names}} cannot be converted to the unit of the BOM.",
     "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
     "nothing": "Nothing is put in yet.",
-    "completeHint": "Leave empty to use the estimate. What you entered as put in is taken from stock, whatever came out, unless you change it below.",
-    "finishHint": "Portions already added count. Leave empty to use the estimate.",
+    "completeHint": "Weigh or count what came out; the estimate was {{planned}}. What you entered as put in is taken from stock, whatever came out, unless you change it below.",
     "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new run.",
     "plannedHint": "What this run will take, as entered. Nothing has left stock yet.",
     "estimateSummary": "Estimated: {{qty}}",
@@ -988,5 +992,9 @@
     "weights": "{{in}} went in, {{out}} came out",
     "expected": "Expected: {{percent}}%",
     "aboveExpected": "More than the expected {{percent}}%"
+  },
+  "closing": {
+    "batch": "Batch",
+    "batchNamedAfterDay": "Left empty, the batch is named after the day it was made, such as {{example}}."
   }
 }

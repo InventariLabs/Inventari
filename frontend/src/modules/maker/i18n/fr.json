@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Terminer l'ordre ?",
       "description": "Consomme les ingrédients listés et fabrique le produit. Tant que rien de ce qu'elle a fabriqué n'a été utilisé, « Annuler la production » la reprend.",
-      "actualQtyLabel": "Quantité réelle produite (facultatif)",
+      "actualQtyLabel": "Quantité obtenue",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Les ingrédients utilisés se saisissent plus bas."
+      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas."
     },
     "cancelConfirm": {
       "title": "Annuler l'ordre ?",
@@ -650,8 +650,8 @@
       "title": "Terminer cet ordre ?",
       "description": "Ce qui reste à sortir de l’ordre est mis en stock maintenant, et l’ordre se clôt à son coût."
     },
-    "finishQty": "Quantité fabriquée par l’ordre entier (facultatif)",
-    "finishQtyHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre la quantité prévue.",
+    "finishQty": "Quantité obtenue par toute la production",
+    "finishQtyHint": "Pesez ou comptez ce que toute la production a donné.",
     "finishDay": "Jour de fin",
     "finishSuccess": "Ordre terminé",
     "finishFailed": "Impossible de terminer l’ordre",
@@ -667,7 +667,9 @@
     "steps": "Étapes",
     "stepDay": "Jour où « {{step}} » a été fait",
     "stepFailed": "Impossible d’enregistrer l’étape",
-    "cancelConfirm": "L’annulation remet les ingrédients prélevés par cet ordre dans leur stock, dans les lots d’où ils venaient. Un ordre qui a déjà mis de la production en stock se termine à la place."
+    "cancelConfirm": "L’annulation remet les ingrédients prélevés par cet ordre dans leur stock, dans les lots d’où ils venaient. Un ordre qui a déjà mis de la production en stock se termine à la place.",
+    "finishQtyPortions": "Les portions déjà ajoutées comptent. Laissé vide, la production a donné leur total : {{sum}}.",
+    "portionOrFinish": "Ajoutez une portion quand une partie de la production est prête : elle entre en stock tout de suite et la production reste ouverte. Terminez la production quand tout est prêt : le reste entre en stock et la production se clôt à ce qu’elle a coûté."
   },
   "batches": {
     "heading": "Lots des ingrédients",
@@ -714,7 +716,10 @@
       },
       "heldBecause": "{{batch}} — {{state}} : {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, sans motif indiqué"
-    }
+    },
+    "keepsDays_one": "{{count}} jour",
+    "keepsDays_other": "{{count}} jours",
+    "bestBeforeShortcuts": "Se conserve"
   },
   "record": {
     "title": "Fiche de lot",
@@ -930,8 +935,7 @@
     "badUnit": "L’unité saisie pour {{names}} ne peut pas être convertie dans celle de la formule.",
     "fraction": "La quantité de {{names}} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort en pièces entières.",
     "nothing": "Rien n’entre encore.",
-    "completeHint": "Laissez vide pour reprendre l’estimation. Ce que vous avez indiqué comme utilisé sort du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
-    "finishHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre l’estimation.",
+    "completeHint": "Pesez ou comptez ce qui est sorti ; l’estimation était de {{planned}}. Ce que vous avez saisi comme mis est retiré du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
     "quantityFixed": "La quantité est estimée à partir des ingrédients. Pour changer ce qui entre, planifiez un nouvel ordre.",
     "plannedHint": "Ce que cet ordre prendra, tel que saisi. Rien n’est encore sorti du stock.",
     "estimateSummary": "Estimé : {{qty}}",
@@ -993,5 +997,9 @@
     "weights": "{{in}} mis, {{out}} obtenus",
     "expected": "Attendue : {{percent}} %",
     "aboveExpected": "Plus que les {{percent}} % attendus"
+  },
+  "closing": {
+    "batch": "Lot",
+    "batchNamedAfterDay": "Laissé vide, le lot porte le nom du jour de fabrication, par exemple {{example}}."
   }
 }

@@ -180,9 +180,9 @@
     "completeConfirm": {
       "title": "Zakończyć zlecenie?",
       "description": "Zużyje wymienione składniki i wytworzy produkt. Dopóki nikt nie ruszył tego, co wytworzył, „Cofnij przebieg” go wycofa.",
-      "actualQtyLabel": "Rzeczywista ilość produktu (opcjonalnie)",
+      "actualQtyLabel": "Ile wyszło",
       "madeOnLabel": "Dzień wykonania",
-      "actualQtyHint": "Pozostaw puste, aby użyć ilości planowanej. Wpisz mniej dla odpadu, więcej dla nadprodukcji. Zużyte składniki wpisujesz niżej."
+      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej."
     },
     "cancelConfirm": {
       "title": "Anulować zlecenie?",
@@ -672,8 +672,8 @@
       "title": "Zakończyć to zlecenie?",
       "description": "To, co jeszcze zostało do odebrania ze zlecenia, trafia teraz na półkę, a zlecenie zamyka się po swoim koszcie."
     },
-    "finishQty": "Ilość, jaką wyszło z całego zlecenia (opcjonalnie)",
-    "finishQtyHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć ilość planowaną.",
+    "finishQty": "Ile wyszło z całego zlecenia",
+    "finishQtyHint": "Zważ albo policz, ile wyszło z całego zlecenia.",
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Zlecenie zakończone",
     "finishFailed": "Nie udało się zakończyć zlecenia",
@@ -689,7 +689,9 @@
     "steps": "Kroki",
     "stepDay": "Dzień wykonania kroku „{{step}}”",
     "stepFailed": "Nie udało się zapisać kroku",
-    "cancelConfirm": "Anulowanie oddaje składniki pobrane przez to zlecenie do ich stanu, w partiach, z których pochodziły. Zlecenie, które odłożyło już wyrób na półkę, trzeba zakończyć."
+    "cancelConfirm": "Anulowanie oddaje składniki pobrane przez to zlecenie do ich stanu, w partiach, z których pochodziły. Zlecenie, które odłożyło już wyrób na półkę, trzeba zakończyć.",
+    "finishQtyPortions": "Porcje już odłożone na półkę się liczą. Jeśli zostawisz puste, zlecenie da tyle, ile wynoszą razem: {{sum}}.",
+    "portionOrFinish": "Dodaj porcję, gdy część zlecenia jest gotowa: trafia na stan od razu, a zlecenie zostaje otwarte. Zakończ zlecenie, gdy wszystko jest gotowe: reszta trafia na stan, a zlecenie zamyka się z kosztem, jaki wyszedł."
   },
   "batches": {
     "heading": "Partie składników",
@@ -744,7 +746,12 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, bez podania powodu"
-    }
+    },
+    "keepsDays_one": "{{count}} dzień",
+    "keepsDays_few": "{{count}} dni",
+    "keepsDays_many": "{{count}} dni",
+    "keepsDays_other": "{{count}} dnia",
+    "bestBeforeShortcuts": "Przydatność"
   },
   "record": {
     "title": "Karta partii",
@@ -965,8 +972,7 @@
     "badUnit": "Jednostki podanej dla: {{names}} nie da się przeliczyć na jednostkę z receptury.",
     "fraction": "Ilość: {{names}} jest drobniejsza, niż pozwala jednostka magazynowa. Rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.",
     "nothing": "Nic jeszcze nie wchodzi.",
-    "completeHint": "Zostaw puste, aby przyjąć szacunek. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku, chyba że zmienisz to niżej.",
-    "finishHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć szacunek.",
+    "completeHint": "Zważ albo policz, co wyszło; szacunek to {{planned}}. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku, chyba że zmienisz to niżej.",
     "quantityFixed": "Ilość jest szacowana ze składników. Aby zmienić wsad, zaplanuj nową produkcję.",
     "plannedHint": "Co zejdzie ze stanu, zgodnie z wpisem. Nic jeszcze nie zeszło.",
     "estimateSummary": "Szacunek: {{qty}}",
@@ -1028,5 +1034,9 @@
     "weights": "Weszło {{in}}, wyszło {{out}}",
     "expected": "Oczekiwany: {{percent}}%",
     "aboveExpected": "Więcej niż oczekiwane {{percent}}%"
+  },
+  "closing": {
+    "batch": "Partia",
+    "batchNamedAfterDay": "Jeśli zostawisz puste, partia dostanie nazwę od dnia produkcji, np. {{example}}."
   }
 }

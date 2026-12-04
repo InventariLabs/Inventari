@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Produktionslauf abschließen?",
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
-      "actualQtyLabel": "Tatsächliche Produktionsmenge (optional)",
+      "actualQtyLabel": "Wie viel herauskam",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Verbrauchte Zutaten tragen Sie unten ein."
+      "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein."
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -650,8 +650,8 @@
       "title": "Diesen Lauf abschließen?",
       "description": "Was aus dem Lauf noch kommt, wird jetzt eingelagert, und der Lauf schließt mit seinen Kosten ab."
     },
-    "finishQty": "Menge des gesamten Laufs (optional)",
-    "finishQtyHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die geplante Menge zu übernehmen.",
+    "finishQty": "Wie viel der ganze Lauf ergab",
+    "finishQtyHint": "Wiegen oder zählen Sie, was der ganze Lauf ergab.",
     "finishDay": "Abschlusstag",
     "finishSuccess": "Lauf abgeschlossen",
     "finishFailed": "Der Lauf konnte nicht abgeschlossen werden",
@@ -667,7 +667,9 @@
     "steps": "Schritte",
     "stepDay": "Tag, an dem „{{step}}“ erledigt wurde",
     "stepFailed": "Der Schritt konnte nicht gespeichert werden",
-    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Lauf entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Lauf, der schon Erzeugnisse eingelagert hat, wird stattdessen abgeschlossen."
+    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Lauf entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Lauf, der schon Erzeugnisse eingelagert hat, wird stattdessen abgeschlossen.",
+    "finishQtyPortions": "Bereits hinzugefügte Portionen zählen mit. Leer gelassen, ergab der Lauf so viel wie sie zusammen: {{sum}}.",
+    "portionOrFinish": "Fügen Sie eine Portion hinzu, wenn ein Teil des Laufs fertig ist: Sie kommt sofort in den Bestand, und der Lauf bleibt offen. Schließen Sie den Lauf ab, wenn er fertig ist: Der Rest kommt in den Bestand, und der Lauf schließt mit den Kosten, die er hatte."
   },
   "batches": {
     "heading": "Chargen der Zutaten",
@@ -714,7 +716,10 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, ohne Angabe eines Grundes"
-    }
+    },
+    "keepsDays_one": "{{count}} Tag",
+    "keepsDays_other": "{{count}} Tage",
+    "bestBeforeShortcuts": "Hält sich"
   },
   "record": {
     "title": "Chargenprotokoll",
@@ -925,8 +930,7 @@
     "badUnit": "Die für {{names}} gewählte Einheit lässt sich nicht in die Einheit der Formel umrechnen.",
     "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
     "nothing": "Noch ist nichts eingesetzt.",
-    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis, außer Sie ändern es unten.",
-    "finishHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die Schätzung zu übernehmen.",
+    "completeHint": "Wiegen oder zählen Sie, was herauskam; geschätzt waren {{planned}}. Was Sie als eingesetzt angegeben haben, wird vom Bestand genommen, egal was herauskam, es sei denn, Sie ändern es unten.",
     "quantityFixed": "Die Menge wird aus den Zutaten geschätzt. Planen Sie einen neuen Lauf, um die Zutaten zu ändern.",
     "plannedHint": "Was dieser Lauf laut Eingabe verbraucht. Noch ist nichts abgebucht.",
     "estimateSummary": "Geschätzt: {{qty}}",
@@ -988,5 +992,9 @@
     "weights": "{{in}} eingesetzt, {{out}} herausgekommen",
     "expected": "Erwartet: {{percent}} %",
     "aboveExpected": "Mehr als die erwarteten {{percent}} %"
+  },
+  "closing": {
+    "batch": "Charge",
+    "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
   }
 }

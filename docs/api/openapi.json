@@ -78772,6 +78772,18 @@
             ],
             "title": "Best Before"
           },
+          "output_lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Lot Name"
+          },
           "ingredient_lots": {
             "items": {
               "$ref": "#/components/schemas/IngredientLotChoice"

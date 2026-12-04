@@ -543,6 +543,7 @@ async def complete_production_order(
             ingredient_lots=data.ingredient_lots,
             made_on=data.made_on,
             used=data,
+            lot_name=data.output_lot_name,
         )
     except InsufficientStockError as exc:
         raise _shortage_refusal(

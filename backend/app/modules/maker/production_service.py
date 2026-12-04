@@ -1476,6 +1476,7 @@ async def complete_production(
     ingredient_lots: list[IngredientLotChoice] | None = None,
     made_on: date | None = None,
     used: UsedAtClosing | None = None,
+    lot_name: str | None = None,
 ) -> ProductionOrder:
     """Execute the full atomic production pipeline (see module docstring).
 
@@ -1504,6 +1505,8 @@ async def complete_production(
     - ``used``: what ingredients really used, where it differs from what the
       run takes; the run takes that instead, under the recipe's rule
       (``used_ingredients``), and the batches chosen add up to it.
+    - ``lot_name``: the batch the output goes into, else the one the run was
+      planned with, else a name of the run's day.
     """
     order = await _lock_order(db, organization_id, order_id)
     run_day = await _run_day(db, organization_id, made_on)
@@ -1554,6 +1557,7 @@ async def complete_production(
         user,
         run_day=run_day,
         best_before=output_best_before,
+        lot_name=lot_name,
         a_zero_cost_is_stated=not uncosted,
     )
     # The layer this run put on the shelf, kept so undoing the run takes its
