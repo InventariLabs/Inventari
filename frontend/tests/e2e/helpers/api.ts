@@ -521,6 +521,7 @@ export class ApiHelper {
       "approvals",
       "warehouse",
       "equipment",
+      "rentals",
       "purchase_orders",
       "partners",
       "maker",
