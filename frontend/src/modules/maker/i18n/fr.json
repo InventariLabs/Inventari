@@ -414,7 +414,11 @@
       "title": "Modifier ce que produit cette formule ?"
     },
     "openDraftsChange": "Brouillons ouverts qui lisent cette formule et changent avec elle : {{number}}.",
-    "openDraftsUnknown": "Les brouillons ouverts qui lisent cette formule changent avec elle ; leur nombre n'est pas connu."
+    "openDraftsUnknown": "Les brouillons ouverts qui lisent cette formule changent avec elle ; leur nombre n'est pas connu.",
+    "perKgOfMeat": "{{qty}} par kg de viande",
+    "classLabel": "Classe (facultatif)",
+    "classPlaceholder": "p. ex. Viande de classe I",
+    "classHint": "Une ligne avec une classe représente n’importe quel produit de cette classe : à la fabrication, choisissez le morceau que vous avez. Les autres lignes se comptent alors par kilogramme de toutes les classes."
   },
   "tree": {
     "title": "Nomenclature multi-niveaux",

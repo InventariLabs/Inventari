@@ -414,7 +414,11 @@
     "setPrice": "Definir preço",
     "editPrice": "Editar preço",
     "priceSaved": "Preço salvo",
-    "priceSaveFailed": "Não foi possível salvar o preço"
+    "priceSaveFailed": "Não foi possível salvar o preço",
+    "perKgOfMeat": "{{qty}} por kg de carne",
+    "classLabel": "Classe (opcional)",
+    "classPlaceholder": "p. ex. Carne de classe I",
+    "classHint": "Uma linha com classe representa qualquer produto dessa classe: ao produzir, escolha a peça que tem. As outras linhas contam-se então por quilo de todas as classes juntas."
   },
   "tree": {
     "title": "Lista de materiais em vários níveis",

@@ -131,6 +131,40 @@ describe("RecipeIngredientForm", () => {
     expect(screen.queryByTestId("uom-convertible-hint")).toBeNull();
   });
 
+  it("makes the line stand for a class any product may fill", async () => {
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue({} as never);
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await user.click(screen.getByText("pick a product"));
+    await user.click(screen.getByTestId("maker-composition-more-toggle"));
+    await user.type(
+      screen.getByTestId("maker-composition-class-input"),
+      "  Meat class I ",
+    );
+    await user.click(screen.getByTestId("maker-composition-add-line"));
+
+    await waitFor(() =>
+      expect(vi.mocked(recipeApi.addBomLine).mock.calls[0][1]).toMatchObject({
+        group_name: "Meat class I",
+      }),
+    );
+  });
+
+  it("adds a line with no class as no class", async () => {
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue({} as never);
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await pickAndAdd(user);
+
+    await waitFor(() =>
+      expect(vi.mocked(recipeApi.addBomLine).mock.calls[0][1]).toMatchObject({
+        group_name: null,
+      }),
+    );
+  });
+
   it("keeps the backend's refusal on screen, next to the line it is about", async () => {
     rejectWith(
       400,

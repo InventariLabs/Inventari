@@ -414,7 +414,11 @@
       "title": "Change what this BOM makes?"
     },
     "openDraftsChange": "Open drafts that read this BOM and change with it: {{number}}.",
-    "openDraftsUnknown": "Any open drafts that read this BOM change with it; how many is not known."
+    "openDraftsUnknown": "Any open drafts that read this BOM change with it; how many is not known.",
+    "perKgOfMeat": "{{qty}} per kg of meat",
+    "classLabel": "Class (optional)",
+    "classPlaceholder": "e.g. Meat class I",
+    "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together."
   },
   "tree": {
     "title": "Multi-level BOM",

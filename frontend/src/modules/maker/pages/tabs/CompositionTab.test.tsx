@@ -332,6 +332,7 @@ describe("CompositionTab ingredients", () => {
           uom_id: "uom-kg",
           yield_loss_pct: "0",
           notes: null,
+          group_name: null,
         },
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),

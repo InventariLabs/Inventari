@@ -414,7 +414,11 @@
       "title": "¿Cambiar lo que produce esta fórmula?"
     },
     "openDraftsChange": "Borradores abiertos que leen esta fórmula y cambian con ella: {{number}}.",
-    "openDraftsUnknown": "Los borradores abiertos que leen esta fórmula cambian con ella; no se sabe cuántos son."
+    "openDraftsUnknown": "Los borradores abiertos que leen esta fórmula cambian con ella; no se sabe cuántos son.",
+    "perKgOfMeat": "{{qty}} por kg de carne",
+    "classLabel": "Clase (opcional)",
+    "classPlaceholder": "p. ej. Carne de clase I",
+    "classHint": "Una línea con clase representa cualquier producto de esa clase: al elaborar, elija la pieza que tenga. Las demás líneas se cuentan entonces por kilo de todas las clases juntas."
   },
   "tree": {
     "title": "Lista de materiales multinivel",

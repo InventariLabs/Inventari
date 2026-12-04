@@ -28,6 +28,7 @@ import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredien
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
 import { UnitMismatchNote } from "@/modules/maker/components/UnitMismatchNote";
 import { YieldLossNote } from "@/modules/maker/components/YieldLossNote";
+import { LineClassNote } from "@/modules/maker/components/LineClassNote";
 import { RecipeProcessSteps } from "@/modules/maker/components/RecipeProcessSteps";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -236,6 +237,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
                         {line.child_template_name ?? line.child_template_id}
                       </span>
+                      <LineClassNote line={line} lines={lines} />
                       {/* The figures and actions travel as one group: on a
                           320px row they drop under the name together rather
                           than leaving it a few pixels wide. */}

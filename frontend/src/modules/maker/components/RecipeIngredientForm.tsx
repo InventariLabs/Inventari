@@ -46,6 +46,9 @@ export function RecipeIngredientForm({
   const [showMore, setShowMore] = useState(false);
   const [yieldLoss, setYieldLoss] = useState("0");
   const [notes, setNotes] = useState("");
+  // The class the line stands for ("Meat class I"): any product of it may
+  // fill the line at the run.
+  const [group, setGroup] = useState("");
   // A refusal about this line belongs next to the line, not in a toast that
   // is gone four seconds later: the rules this endpoint enforces are about
   // the product that was picked, and the reader needs the sentence still on
@@ -91,6 +94,7 @@ export function RecipeIngredientForm({
           uom_id: selectedUom.id,
           yield_loss_pct: yieldLoss.trim() || "0",
           notes: notes.trim() || null,
+          group_name: group.trim() || null,
         },
       },
       {
@@ -99,6 +103,7 @@ export function RecipeIngredientForm({
           setQty("1");
           setYieldLoss("0");
           setNotes("");
+          setGroup("");
           setShowMore(false);
           setError(null);
           toast.success(t("composition.ingredientAdded"));
@@ -263,6 +268,21 @@ export function RecipeIngredientForm({
                 data-testid="maker-composition-notes-input"
               />
             </div>
+            <Input
+              label={t("composition.classLabel")}
+              value={group}
+              maxLength={60}
+              onChange={(e) => setGroup(e.target.value)}
+              placeholder={t("composition.classPlaceholder")}
+              aria-describedby="maker-composition-class-hint"
+              data-testid="maker-composition-class-input"
+            />
+            <p
+              id="maker-composition-class-hint"
+              className="text-xs text-on-muted"
+            >
+              {t("composition.classHint")}
+            </p>
             {/* The question this field does not answer is the one people bring
                 to it: "how much did I actually lose?". That is measured after
                 the fact, by entering what came out when the order is closed,

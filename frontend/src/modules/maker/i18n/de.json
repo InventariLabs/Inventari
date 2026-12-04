@@ -414,7 +414,11 @@
       "title": "Ändern, was diese Formel ergibt?"
     },
     "openDraftsChange": "Offene Entwürfe, die diese Formel lesen und sich mit ihr ändern: {{number}}.",
-    "openDraftsUnknown": "Offene Entwürfe, die diese Formel lesen, ändern sich mit ihr; wie viele es sind, ist nicht bekannt."
+    "openDraftsUnknown": "Offene Entwürfe, die diese Formel lesen, ändern sich mit ihr; wie viele es sind, ist nicht bekannt.",
+    "perKgOfMeat": "{{qty}} je kg Fleisch",
+    "classLabel": "Klasse (optional)",
+    "classPlaceholder": "z. B. Fleischklasse I",
+    "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Teilstück, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen."
   },
   "tree": {
     "title": "Mehrstufige Formel",

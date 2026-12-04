@@ -420,7 +420,11 @@
       "title": "Zmienić, ile powstaje z tej receptury?"
     },
     "openDraftsChange": "Otwarte szkice czytające tę recepturę: {{number}}.",
-    "openDraftsUnknown": "Otwarte szkice czytające tę recepturę zmienią się razem z nią; ile ich jest, nie wiadomo."
+    "openDraftsUnknown": "Otwarte szkice czytające tę recepturę zmienią się razem z nią; ile ich jest, nie wiadomo.",
+    "perKgOfMeat": "{{qty}} na kg mięsa",
+    "classLabel": "Klasa (opcjonalnie)",
+    "classPlaceholder": "np. Mięso klasy I",
+    "classHint": "Linia z klasą oznacza dowolny produkt tej klasy: przy produkcji wybierasz element, który masz. Pozostałe składniki liczą się wtedy na kilogram wszystkich klas razem."
   },
   "tree": {
     "title": "Wielopoziomowy BOM",
