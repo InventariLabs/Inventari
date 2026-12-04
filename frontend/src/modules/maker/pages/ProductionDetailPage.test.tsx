@@ -58,6 +58,7 @@ const draftOrder: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 // Ordering what is missing has its own tests; here it is only a button.
@@ -139,6 +140,13 @@ function renderPage() {
       </QueryClientProvider>
     </PageHeaderContext.Provider>,
   );
+}
+
+/** What came out, typed into the closing dialog: it is never taken from the plan. */
+function typeWhatCameOut(qty: string) {
+  fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+    target: { value: qty },
+  });
 }
 
 describe("ProductionDetailPage — the manager's cancel", () => {
@@ -232,6 +240,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     completeMutate.mockRejectedValueOnce(shortageError(true));
     renderPage();
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
       name: "Complete run",
     });
@@ -250,6 +259,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     completeMutate.mockRejectedValueOnce(shortageError(false));
     renderPage();
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
       name: "Complete run",
     });
@@ -435,6 +445,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
     renderPage();
 
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
       name: "Complete run",
     });
@@ -442,7 +453,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
 
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
-      data: { made_on: todayIso() },
+      data: { actual_qty: "5", made_on: todayIso() },
     });
   });
 
@@ -580,7 +591,7 @@ describe("ProductionDetailPage header identity", () => {
 });
 
 describe("ProductionDetailPage — one quantity convention per screen", () => {
-  it("writes the header summary and the complete-dialog placeholder alike", async () => {
+  it("writes the header summary and the complete dialog's plan alike", async () => {
     // The header said "Planowano 10 pcs" while the field beneath it hinted
     // "10 szt." — one screen, two conventions, three lines apart. Both now
     // come from the module's one quantity formatter.
@@ -619,7 +630,9 @@ describe("ProductionDetailPage — one quantity convention per screen", () => {
 
       fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
       const input = screen.getByTestId("maker-complete-actual-qty-input");
-      expect(input).toHaveAttribute("placeholder", "10 szt.");
+      // What came out is asked, never filled in from the plan.
+      expect(input).not.toHaveAttribute("placeholder");
+      expect(screen.getByText(/w planie było 10 szt\./)).toBeInTheDocument();
     });
   });
 });
@@ -845,6 +858,7 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     const scan = await screen.findByTestId("maker-batch-scan-input");
     fireEvent.change(scan, { target: { value: "H-LATE" } });
     fireEvent.keyDown(scan, { key: "Enter" });
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
       name: "Complete run",
     });
@@ -853,6 +867,7 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
       data: {
+        actual_qty: "5",
         made_on: todayIso(),
         best_before: keepsUntil(30, todayIso()),
         ingredient_lots: [

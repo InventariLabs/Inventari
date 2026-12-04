@@ -84,6 +84,10 @@ function openDialog(rule: ConsumptionRule) {
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByText("open"));
+  // What came out is always asked: the plan is never taken in its place.
+  fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+    target: { value: "10" },
+  });
   return within(screen.getByRole("alertdialog")).getByRole("button", {
     name: "Complete run",
   }) as HTMLButtonElement;

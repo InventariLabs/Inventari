@@ -108,6 +108,48 @@ between what went in and what that output should have taken. An ingredient put
 in as `0` is a line that consumes nothing beside its standard; the batch record
 and the unpriced counts leave it out.
 
+### Classes
+
+A line may stand for a class (`group_name` on the line, "Meat class I"): any
+product fills it at the run. An ingredient stated with `fills` names the line
+it fills, and `template_id` is then the product that went in — any product but
+the output and another line's own, refused when its stock unit cannot take the
+line's quantity (it is counted among `mismatched`). The estimate and the closed
+run read `class_split`: each class's share of the classes' weight in the recipe
+beside its share in what went in, and the product that filled it. It is a hint,
+never a refusal. A line with no class takes no other product (400
+`production_estimate_not_a_group`). Each estimate line says what one of its
+unit weighs (`grams_per_unit`), the finest quantity the run can take of it
+(`qty_step`: its own unit's step, or its stock unit's when that is coarser —
+whole grams for salt kept in kilograms) and, per unit it may be written in,
+how many of its own unit one is (`unit_options[].factor`), so the form scales a
+run from the meat on the scale without asking: every line the person has not
+typed follows the classes' total weight (or the heaviest line in a recipe
+without classes) in proportion, rounded up to its step.
+
+### The expected processing loss
+
+A recipe may state `expected_loss_pct` — what a batch loses in curing, smoking
+or cooking, from 0 to below 100. Stated, it sets `batch_yield_qty` from what a
+batch weighs (`processing_loss.batch_weight`: every line in grams with its
+yield loss): `weight × (1 − loss) / weight of one output unit`, kept in step
+when a line is added, changed or removed. A line nothing weighs — a casing by
+the metre, a jar by the piece — is no mass the batch loses: it is left out of
+the weight, and the recipe read names it in `loss_leaves_out`. A recipe none of
+whose lines can be weighed refuses a loss (`recipe_loss_unweighed`, naming
+them; `recipe_loss_output_unweighed` for an output with no weight). A yield stated
+outright — "Use the average" of the recipe's runs among them — moves the loss
+to what that yield implies. The recipe read says `batch_weight_g` and
+`implied_loss_pct`.
+
+A closed run snapshots `weight_in_g` (what its lines consumed) and
+`weight_out_g` (what came out), and `expected_loss_pct` — the recipe's stated
+loss, else the one its yield implies. The order reads `processing_loss`:
+`lost_g`, `percent`, `expected_percent` and `expected`, true while the loss is
+at most five points above the expected one. A line nothing weighs is left out
+of `weight_in_g` as it is from the recipe's; a run none of whose ingredients can
+be weighed, or whose output cannot, has none.
+
 The estimate is not a target: completion and finish ignore
 `allow_overproduction`, a run never reads `overproduced`, `scrap_qty` is the
 shortfall only, and portions of a started run may pass the estimate (each takes
@@ -247,9 +289,14 @@ and the batch's labour is the sum of those minutes at
 the production preview and a completed run all use the same helper, so the
 computed labour line on the cost tab and the run's actual cost agree.
 
-A formula's `process_steps` are objects (`{text, minutes}`). Steps saved
-before the duration existed are migrated when the module upgrades — a bare
-sentence becomes `{text, minutes: null}`, and blank sentences are dropped as
+A step's `minutes` is work; its `wait_minutes` is waiting — curing, drying,
+proving, maturing — which is kept on the step and copied to a started run's
+steps, but never costed: ten days of curing at 30 an hour is not labour.
+
+A formula's `process_steps` are objects (`{text, minutes, wait_minutes}`).
+Steps saved before the duration existed are migrated when the module upgrades
+— a bare sentence becomes `{text, minutes: null}`, and blank sentences are
+dropped as
 the write path drops them — while the reader also normalises an old-shaped
 row, so a process still writing the old shape during a deploy cannot make a
 formula unreadable.
@@ -276,11 +323,11 @@ equals the actual material cost.
 | `POST /production/orders/made` | Record a run that already happened: created and completed in one step (`planned_qty` is what came out). Needs `items:write`. An ingredient the records hold too little of does not refuse the run: what they hold is consumed, the rest becomes the line's `shortfall_qty`, and the ingredient shows up as a count in To do (with `stock_takes` enabled). The shortage strategy is not asked. 422 `insufficient_stock` only for a line whose unit cannot be compared with its stock, 422 `empty_bom` for a recipe with no ingredients. |
 | `POST /production/orders/preview` | Cost dry-run, no stock mutation. |
 | `POST /production/orders/shortages/shopping-list` | Puts what a planned run lacks on the active shopping list (needs `shopping_lists:write`); an ingredient already on the list is not added twice. |
-| `GET/PATCH /production/orders/{id}` | Detail (with the result snapshot) / update a DRAFT's plan (`planned_qty`, `production_date`), or the `notes` of a run at any stage — writable while it runs and after it closes, journalled with both sides, moving no stock. Every door that answers with a single order — create, update, duplicate and the read — builds it through one constructor, so a draft carries the same `shortage_count` and `shortage_items` whichever way it came. `shortage_items` is the refusal's own list, the rows behind `shortage_count`, so the page marks every ingredient completion would refuse on instead of recomputing a forecast that could disagree. |
-| `POST /production/orders/{id}/complete` | Consumes planned (drawn from the stock records) or what `used` states, under the recipe's rule, outputs actual, values the batch, writes `unit_cost_snapshot`/`reference_price_snapshot`/`result_per_unit`/`result_per_batch`, and keeps the formula's own answer beside it: `estimated_total_cost` on the order and `estimated_qty`/`estimated_unit_cost_snapshot` per line. Shortages → 422 with an actionable list (`insufficient_stock`); a recipe with no ingredients → 422 `empty_bom`. Needs `items:write`. |
+| `GET/PATCH /production/orders/{id}` | Detail (with the result snapshot) / update a DRAFT's plan (`planned_qty`, `production_date`), or the `notes` of a run at any stage — writable while it runs and after it closes, journalled with both sides, moving no stock. `good_batch` marks a COMPLETED run as an especially good batch (400 `production_good_batch_not_closed` before it closes); "Make again like this" opens a run from ingredients again from ingredients, starting at what that run stated for each line, and a run sized by its output again by its output, at its `planned_qty`: the consumed lines of such a run hold what the BOM was taken apart into (a make-fresh line is its own ingredients there), so they are not read back as the BOM's lines. Every door that answers with a single order — create, update, duplicate and the read — builds it through one constructor, so a draft carries the same `shortage_count` and `shortage_items` whichever way it came. `shortage_items` is the refusal's own list, the rows behind `shortage_count`, so the page marks every ingredient completion would refuse on instead of recomputing a forecast that could disagree. |
+| `POST /production/orders/{id}/complete` | Consumes planned (drawn from the stock records) or what `used` states, under the recipe's rule, outputs `actual_qty` into `output_lot_name` (else the batch the run was planned with, else one named after the day), values the batch, writes `unit_cost_snapshot`/`reference_price_snapshot`/`result_per_unit`/`result_per_batch`, and keeps the formula's own answer beside it: `estimated_total_cost` on the order and `estimated_qty`/`estimated_unit_cost_snapshot` per line. Shortages → 422 with an actionable list (`insufficient_stock`); a recipe with no ingredients → 422 `empty_bom`. Needs `items:write`. |
 | `POST /production/orders/{id}/start` | Start a DRAFT: the same draw, lines and stock-first split as `complete`, at the start. The run becomes `IN_PROGRESS` with `started_on` (optional body, default today), `started_at`, `material_cost` and its `steps`. Valued as work in progress until it closes: Core adds the registered providers' value (`app.core.work_in_progress`, this module's reader is `work_in_progress.py`) to the stock value and to `GET /stock-as-of` (`work_in_progress_value`, left out under a location or search filter). Same refusals as `complete`. Needs `items:write`. |
 | `POST /production/orders/{id}/portions` | Put a portion of an IN_PROGRESS run's output on the shelf: `qty`, `made_on`, `output_lot_name`. Booked at `material_cost / planned_qty`; the portion carries its share of the work in progress into the cost layers. The portions together cannot go above `planned_qty` (400); output above the plan comes out with `finish`. A portion whose ingredients carried no price is posted as not yet known (`unknown`, `unpriced_stays_unknown` on `core_api.valuation.record_receipt_async`), never at the rate of the product's older stock: until the finish its stock reads no value, and the finish puts the run's cost (fixed costs, labour) on it. A run that has no cost at all leaves such portions `unknown`. Needs `items:write`. |
-| `POST /production/orders/{id}/finish` | Close an IN_PROGRESS run. `used` brings what the start took to what was really used first (*What a run really used*; 422 `insufficient_stock` when the shelf lacks the extra). `actual_qty` is what the whole run made, portions included (default: the plan, or the portions if more); the difference is put on the shelf as the closing portion at the rest of the run's cost (material + fixed costs + labour) — when the portions already carry all of it (output above the plan, or a rounding hair booked too much) that share is a stated zero, never "no price", which Core would value at the rate of the product's older stock. `unit_cost` = total / actual. Refused when `actual_qty` is below the portions. When the portions already hold the whole output, the part of the cost they were not booked at (yield shortfall, fixed costs, labour, a rounding cent) is added to the cost layers the portions opened (`core_api.valuation.add_value_to_layer_async`), spread by quantity in whole cents that add up to the rest (the cent a division leaves over lands on the last portion) and only for the units still on the shelf; the value is dated from the finish — a report about an instant before it reads what it did then (`docs/subsystems/VALUATION.md`, *A cost added after the receipt*). What belongs to units that were sold or used before the close is kept on the run as `unshelved_cost` and never refuses the finish. When the run costs less than the portions were booked at (a `used` far below the start), the difference comes off the portions' layers — spread by what each was booked at, so none goes below zero — the closing quantity is a stated zero, and what units already gone took above the run's cost is a negative `unshelved_cost`. Needs `items:write`. |
+| `POST /production/orders/{id}/finish` | Close an IN_PROGRESS run. `used` brings what the start took to what was really used first (*What a run really used*; 422 `insufficient_stock` when the shelf lacks the extra). `actual_qty` is what the whole run made, portions included (default: what the portions add up to for a run with portions, the plan for one without); the difference is put on the shelf as the closing portion at the rest of the run's cost (material + fixed costs + labour) — when the portions already carry all of it (output above the plan, or a rounding hair booked too much) that share is a stated zero, never "no price", which Core would value at the rate of the product's older stock. `unit_cost` = total / actual. Refused when `actual_qty` is below the portions. When the portions already hold the whole output, the part of the cost they were not booked at (yield shortfall, fixed costs, labour, a rounding cent) is added to the cost layers the portions opened (`core_api.valuation.add_value_to_layer_async`), spread by quantity in whole cents that add up to the rest (the cent a division leaves over lands on the last portion) and only for the units still on the shelf; the value is dated from the finish — a report about an instant before it reads what it did then (`docs/subsystems/VALUATION.md`, *A cost added after the receipt*). What belongs to units that were sold or used before the close is kept on the run as `unshelved_cost` and never refuses the finish. When the run costs less than the portions were booked at (a `used` far below the start), the difference comes off the portions' layers — spread by what each was booked at, so none goes below zero — the closing quantity is a stated zero, and what units already gone took above the run's cost is a negative `unshelved_cost`. Needs `items:write`. |
 | `PUT /production/orders/{id}/steps/{index}` | Tick a step of an IN_PROGRESS run with `done_on`, or clear it with null. Journalled. |
 | `POST /production/orders/{id}/cancel` | Cancel a DRAFT or an IN_PROGRESS run (optional `reason`, stored as `cancel_reason`). An in-progress run gives its ingredients back through the same way back `reverse` uses (`production_reversal.put_ingredients_back`); refused once it has portions. Needs `maker:manage`, and `items:write` for a run in progress. |
 | `POST /production/orders/{id}/reverse` | Take a COMPLETED run back: the ingredients return to the records and batches they were taken from, the output leaves its location at the value its own run put in (the cost layer the run opened, or each portion's own layer, not the product's oldest), every portion of a run filled in portions comes off its own record, every record is checked before any comes off (because portions share the batch they were filed under), and the run is marked REVERSED (it stays on record; the movements of the way back name it). Refused (400) for a run that is not completed or whose output has since left its shelf. Needs `maker:manage` and `items:write`. |

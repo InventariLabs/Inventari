@@ -6,6 +6,7 @@ import { extractApiError } from "@/lib/errors";
 import { todayIso } from "@/utils/formatters";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { useTickStep } from "@/modules/maker/hooks/useProduction";
+import { formatDuration } from "@/modules/maker/lib/duration";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
@@ -57,6 +58,16 @@ export function RunSteps({
               }
               data-testid={`maker-step-${index}-checkbox`}
             />
+            {step.wait_minutes != null && (
+              <span
+                className="text-xs text-on-muted tabular-nums"
+                data-testid={`maker-step-${index}-wait`}
+              >
+                {t("steps.waits", {
+                  duration: formatDuration(t, step.wait_minutes),
+                })}
+              </span>
+            )}
             {step.done_on && (
               <DateInput
                 aria-label={t("progress.stepDay", { step: step.text })}

@@ -26,6 +26,15 @@ export function RecipeUnitCost({
 }: RecipeUnitCostProps) {
   const { t } = useTranslation("maker");
 
+  // How many ingredients the figure has no price for: then there is no cost
+  // per unit, and the line under the dash says so where everyone sees it.
+  const missing =
+    recipe.unit_cost != null
+      ? recipe.uncosted_ingredients
+      : recipe.estimated_unit_cost != null
+        ? (recipe.estimated_uncosted_ingredients ?? 0)
+        : 0;
+  const gapId = `maker-unit-cost-gap-${recipe.id}`;
   const label =
     recipe.unit_cost != null
       ? t("catalog.unitCostAfterRun")
@@ -38,6 +47,7 @@ export function RecipeUnitCost({
         <UnitCostValue
           value={recipe.unit_cost}
           uncosted={recipe.uncosted_ingredients}
+          describedBy={missing > 0 ? gapId : undefined}
         />
       ) : recipe.estimated_unit_cost != null ? (
         // An estimate is not a run: the unpriced note has to say so instead
@@ -48,6 +58,7 @@ export function RecipeUnitCost({
           note={t("catalog.estimateCostIncomplete", {
             count: recipe.estimated_uncosted_ingredients ?? 0,
           })}
+          describedBy={missing > 0 ? gapId : undefined}
         />
       ) : (
         <UnitCostValue value={null} uncosted={0} />
@@ -73,11 +84,27 @@ export function RecipeUnitCost({
       </span>
     ) : null;
 
+  const gap =
+    missing > 0 ? (
+      <span
+        id={gapId}
+        className={`block text-[10px] font-normal text-amber-700 dark:text-amber-400${
+          layout === "stacked"
+            ? " max-w-[12rem] whitespace-normal text-right"
+            : ""
+        }`}
+        data-testid="maker-recipe-unit-cost-missing"
+      >
+        {t("catalog.unitCostMissingPrices", { count: missing })}
+      </span>
+    ) : null;
+
   if (layout === "stacked") {
     return (
       <span className="inline-flex flex-col items-end">
         {value}
         <span className="text-[10px] font-normal text-on-muted">{label}</span>
+        {gap}
         {overproduced}
       </span>
     );
@@ -85,6 +112,7 @@ export function RecipeUnitCost({
   return (
     <>
       <span className="text-on-muted">{label}</span> {value}
+      {gap}
       {overproduced}
     </>
   );
