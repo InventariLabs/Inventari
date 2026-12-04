@@ -13753,6 +13753,10 @@ export interface components {
              * @default false
              */
             typed_unit_price_in_use: boolean;
+            /** Price Source */
+            price_source?: ("layers" | "supplier" | "typed" | "recipe" | "unknown") | null;
+            /** Used Unit Price */
+            used_unit_price?: string | null;
             /** Stock Uom Id */
             stock_uom_id?: string | null;
             /** Qty Taken */

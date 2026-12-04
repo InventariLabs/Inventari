@@ -436,6 +436,13 @@ says what the release does rather than what changed since them.
   quantity starts empty with the shortfall named beside it, quantities read
   without padding zeros, one sentence says what the price is for, and the
   fields line up on a phone.
+- An ingredient on a BOM reads the price its cost estimate uses and where it
+  comes from, such as "From stock: 32.00 PLN / kg" after Add stock with a
+  price, or the supplier's, where it offered "Set price" all the same. "Set
+  price" is left for an ingredient nothing prices; one that has a BOM of its
+  own says it is costed from that. For API clients, each line of
+  `GET /api/v1/maker/recipes/{id}` carries `price_source` and
+  `used_unit_price`, the latter per `stock_uom_id`.
 - A step of a BOM's process is written in a field sized for an instruction,
   growing with its text, with the formatting a cooking recipe offers (bold,
   italics, headings, lists and a preview), and reads formatted on the BOM and

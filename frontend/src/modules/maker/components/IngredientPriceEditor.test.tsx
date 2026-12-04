@@ -62,7 +62,8 @@ function renderEditor(
         stockUomId="u-kg"
         lineUomId="u-g"
         price={null}
-        inUse
+        source="unknown"
+        usedPrice={null}
         canManage
         {...props}
       />
@@ -119,7 +120,7 @@ describe("IngredientPriceEditor", () => {
   });
 
   it("shows the stored price of a gram as the price of a kilogram", async () => {
-    renderEditor({ stockUomId: "u-g", price: "0.004" });
+    renderEditor({ stockUomId: "u-g", price: "0.004", source: "typed" });
 
     expect(
       await screen.findByTestId("maker-ingredient-typed-price"),
@@ -161,10 +162,61 @@ describe("IngredientPriceEditor", () => {
     // The layer and the supplier quote answer first, so a typed price can sit
     // on a product while another number prices the line. Shown plainly, the
     // card read as if the typed price were the cost.
-    renderEditor({ price: "8.25", inUse: false });
+    renderEditor({ price: "8.25", source: "layers", usedPrice: "7.5" });
     expect(
       await screen.findByTestId("maker-ingredient-typed-price-unused"),
     ).toHaveTextContent(/stock cost or supplier price/i);
+    expect(screen.getByTestId("maker-ingredient-used-price")).toHaveTextContent(
+      "From stock: PLN 7.50 / kg",
+    );
+    // The typed price is still the product's, and still editable.
+    expect(
+      screen.getByRole("button", { name: "Edit price" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the stock's price of a gram per kilogram instead of asking for one", async () => {
+    renderEditor({ stockUomId: "u-g", source: "layers", usedPrice: "0.0320" });
+
+    expect(
+      await screen.findByTestId("maker-ingredient-used-price"),
+    ).toHaveTextContent("From stock: PLN 32.00 / kg");
+    expect(
+      screen.queryByTestId("maker-ingredient-price-edit"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names a supplier's price as the supplier's", async () => {
+    renderEditor({ source: "supplier", usedPrice: "4.2" });
+
+    expect(
+      await screen.findByTestId("maker-ingredient-used-price"),
+    ).toHaveTextContent("From the supplier: PLN 4.20 / kg");
+    expect(
+      screen.queryByTestId("maker-ingredient-price-edit"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks no price of an ingredient costed from its own BOM", async () => {
+    renderEditor({ source: "recipe", price: "8.25" });
+
+    expect(
+      await screen.findByTestId("maker-ingredient-used-price"),
+    ).toHaveTextContent("Costed from its own BOM");
+    expect(
+      screen.getByTestId("maker-ingredient-typed-price-unused"),
+    ).toHaveTextContent(/costed from its own BOM/);
+  });
+
+  it("offers Set price where nothing prices the line", () => {
+    renderEditor();
+
+    expect(
+      screen.getByRole("button", { name: "Set price" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("maker-ingredient-used-price"),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no edit to an account that may not change the formula", () => {

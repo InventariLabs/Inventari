@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -44,7 +45,19 @@ class BoMLineRead(BaseModel):
     #: while the line is costed by something else — and a card that showed it
     #: plainly beside a different figure read as if it were in use.
     typed_unit_price_in_use: bool = False
-    #: The unit the ingredient is stocked in, which a typed price is per. A
+    #: Where the recipe's cost estimate got this ingredient's price: the cost
+    #: layers of its stock, a supplier's quote, the typed price, the
+    #: ingredient's own recipe, or nothing ('unknown'). Null outside the
+    #: recipe read.
+    price_source: Literal['layers', 'supplier', 'typed', 'recipe', 'unknown'] | None = (
+        None
+    )
+    #: The price the estimate used, per ``stock_uom_id`` (the line's unit when
+    #: the product names none), in the organization's currency. Null where
+    #: nothing prices the ingredient, where its own recipe does, and outside
+    #: the recipe read.
+    used_unit_price: Decimal | None = None
+    #: The unit the ingredient is stocked in, which both prices are per. A
     #: line may name another unit (0.22 kg of salt kept in grams). Null when
     #: the product's card names none, and then the line's own unit stands in,
     #: as the cost rollup reads it.

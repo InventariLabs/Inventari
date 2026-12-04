@@ -409,6 +409,29 @@ async def set_ingredient_price(
     return IngredientPriceRead(product_template_id=template_id, unit_price=price)
 
 
+def _line_price(
+    material: cost_rollup.CostRollup | None, template_id: UUID
+) -> dict[str, object]:
+    """What the estimate priced an ingredient line with, for its card.
+
+    The explosion goes through an ingredient that has a recipe of its own, so
+    such a line has no rate: its cost is that recipe's ingredients.
+    """
+    if material is None:
+        return {}
+    estimate = material.estimates.get(template_id)
+    if estimate is None:
+        return {'price_source': 'recipe'}
+    return {
+        'price_source': estimate.source,
+        'used_unit_price': estimate.unit_cost,
+        # The layers and a supplier quote answer first; only the last
+        # answer is the typed price. The card says so rather than showing a
+        # price that was not the one used.
+        'typed_unit_price_in_use': estimate.source == 'typed',
+    }
+
+
 @router.get('/{recipe_id}', response_model=RecipeRead)
 async def get_recipe(
     recipe_id: UUID,
@@ -463,13 +486,7 @@ async def get_recipe(
             update={
                 'typed_unit_price': typed_prices.get(line.child_template_id),
                 'stock_uom_id': stock_units.get(line.child_template_id),
-                # The estimate asks the layers and a supplier quote first;
-                # only the last answer is the typed price. The card says so
-                # rather than showing a price that was not the one used.
-                'typed_unit_price_in_use': (
-                    material is not None
-                    and material.sources.get(line.child_template_id) == 'typed'
-                ),
+                **_line_price(material, line.child_template_id),
             }
         )
         for line in lines

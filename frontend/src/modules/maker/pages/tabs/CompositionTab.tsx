@@ -281,9 +281,9 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                         )}
                       </div>
                       {line.unit_mismatch && <UnitMismatchNote />}
-                      {/* The price typed on the product, for an ingredient
-                          the records and the suppliers do not price. Kept on
-                          its own line so a long product name still reads. */}
+                      {/* What prices the ingredient, or the way to type a
+                          price where nothing does. Kept on its own line so
+                          a long product name still reads. */}
                       <div className="basis-full flex justify-end">
                         <IngredientPriceEditor
                           templateId={line.child_template_id}
@@ -295,7 +295,8 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                             null
                           }
                           price={line.typed_unit_price ?? null}
-                          inUse={line.typed_unit_price_in_use ?? false}
+                          source={line.price_source}
+                          usedPrice={line.used_unit_price ?? null}
                           canManage={canManage}
                         />
                       </div>
