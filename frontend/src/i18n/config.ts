@@ -188,7 +188,7 @@ export async function initI18n(): Promise<typeof i18n> {
       returnedObjectHandler: (key: string) => {
         if (import.meta.env.DEV) {
           throw new Error(
-            `i18n: t("${key}") resolved to an object — point it at a leaf key`,
+            `i18n: translation function resolved "${key}" to an object — point it at a leaf key`,
           );
         }
         return "";

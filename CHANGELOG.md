@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Russian is available as a community translation, written by a speaker of
+  it: about two thirds of the interface, with the rest shown in English until
+  it is translated. The language menu shows its share next to its name.
 - It is said where to ask for help and where ideas go. Questions about
   installing or using Inventari belong in GitHub Discussions, category Q&A, and
   are answered within a day; a feature or a module you miss goes to the Ideas

@@ -1,0 +1,150 @@
+{
+  "title": "Списки покупок",
+  "launcher": {
+    "description": "Повседневные покупки: что нужно купить в магазине"
+  },
+  "subtitle": "Планируйте покупки и берите список с собой в магазин",
+  "newList": "Новый список",
+  "addFirst": "Создайте первый список покупок, чтобы начать планирование",
+  "addFirstReadOnly": "Списки покупок появятся здесь, когда кто-нибудь их создаст.",
+  "modal": {
+    "title": "Новый список покупок",
+    "nameLabel": "Название списка",
+    "namePlaceholder": "Например, покупки на неделю",
+    "cancel": "Отмена",
+    "create": "Создать",
+    "creating": "Создание…",
+    "createSuccess": "Список создан!",
+    "createFailed": "Не удалось создать список",
+    "nameHint": "Оставьте поле пустым, чтобы использовать сегодняшнюю дату.",
+    "defaultName": "Список {{date}}",
+    "urgentNamed": "Срочно: {{name}}",
+    "decreaseNamed": "Уменьшить количество: {{name}}",
+    "increaseNamed": "Увеличить количество: {{name}}"
+  },
+  "completed": "Готово",
+  "detail": {
+    "completedTitle": "Работа со списком завершена",
+    "archivedTitle": "Список в архиве",
+    "frozenHint": "Пока список в этом состоянии, нельзя добавлять, отмечать или удалять товары.",
+    "reactivate": "Возобновить",
+    "reactivated": "Список возобновлён",
+    "errorReactivate": "Не удалось возобновить список",
+    "purchased": "куплено",
+    "addItem": "Добавить товар",
+    "clearPurchased": "Убрать купленное ({{count}})",
+    "clearPurchased_one": "Убрать купленное ({{count}})",
+    "clearPurchased_other": "Убрать купленное ({{count}})",
+    "empty": "Список пуст",
+    "emptySubtitle": "Добавьте товары вручную.",
+    "emptySubtitleRecipes": "Добавьте товары вручную или из рецепта.",
+    "backToLists": "Назад к спискам",
+    "confirmClearPurchased": "Удалить все купленные товары из списка?",
+    "confirmDeleteItem": "Убрать этот товар из списка?",
+    "listNotFound": "Список не найден",
+    "errorClearPurchased": "Не удалось убрать купленные товары",
+    "errorDeleteItem": "Не удалось удалить товар",
+    "errorUpdateItem": "Не удалось обновить товар",
+    "successClearPurchased": "Купленные товары убраны из списка",
+    "successDeleteItem": "Товар удалён",
+    "convertToPo": "Преобразовать в заказ на закупку",
+    "convertToPoSuccess": "Создан заказ на закупку {{number}}",
+    "convertToPoError": "Не удалось создать заказ на закупку",
+    "confirmConvertGrouped_one": "Товар: {{count}} будет добавлен в черновик заказа на закупку.",
+    "confirmConvertGrouped_other": "Товары: {{count}} будут объединены в черновик заказа на закупку.",
+    "confirmConvertSkipped_one": "Товар без привязки к каталогу: {{count}} — он будет пропущен.",
+    "confirmConvertSkipped_other": "Товары без привязки к каталогу: {{count}} — они будут пропущены.",
+    "toBuyCount_one": "К покупке: {{count}}",
+    "toBuyCount_other": "К покупке: {{count}}",
+    "purchasedCount_one": "Куплено: {{count}}",
+    "purchasedCount_other": "Куплено: {{count}}",
+    "markPurchasedNamed": "Отметить покупку: {{name}}"
+  },
+  "addItem": {
+    "title": "Добавить в список",
+    "nameLabel": "Название",
+    "namePlaceholder": "Например, молоко, хлеб, мороженое…",
+    "quantityLabel": "Количество",
+    "unitLabel": "Единица измерения",
+    "noteLabel": "Примечание (необязательно)",
+    "notePlaceholder": "Например, если будет по скидке — выбрать лучший вариант…",
+    "priorityLabel": "Приоритет",
+    "priority": {
+      "normal": "Обычный",
+      "urgent": "Срочно"
+    },
+    "cancel": "Отмена",
+    "add": "Добавить",
+    "adding": "Добавление…",
+    "addFailed": "Не удалось добавить товар",
+    "validation": {
+      "nameRequired": "Введите название товара",
+      "quantityPositive": "Количество должно быть больше 0",
+      "quantityMax": "Нельзя сохранить количество больше {{max}}",
+      "unitRequired": "Выберите единицу измерения"
+    }
+  },
+  "addFromRecipes": {
+    "title": "Из рецептов",
+    "search": "Поиск рецептов…",
+    "noRecipes": "Рецепты не найдены",
+    "recipesDisabled": "Модуль рецептов не включён",
+    "addSelected": "Добавить рецепты: {{count}}",
+    "addSelected_one": "Добавить рецепт: {{count}}",
+    "addSelected_other": "Добавить рецепты: {{count}}",
+    "adding": "Добавление…",
+    "failed": "Не удалось добавить ингредиенты из выбранных рецептов",
+    "success": "Добавлены ингредиенты: {{count}}",
+    "success_one": "Добавлен ингредиент: {{count}}",
+    "success_other": "Добавлены ингредиенты: {{count}}",
+    "alreadyListed": "Уже есть в этом списке"
+  },
+  "card": {
+    "saveName": "Сохранить название",
+    "editName": "Изменить название списка",
+    "deleteList": "Удалить список",
+    "actionsFor": "Действия со списком «{{name}}»",
+    "emptyPreview": "В списке пока ничего нет",
+    "morePreview_one": "и ещё 1",
+    "morePreview_other": "и ещё {{count}}"
+  },
+  "actions": {
+    "open": "Открыть"
+  },
+  "searchPlaceholder": "Поиск списков…",
+  "loading": "Загрузка списков…",
+  "empty": {
+    "title": "Списков покупок пока нет"
+  },
+  "deleteModal": {
+    "title": "Удалить список?",
+    "desc": "Все товары в этом списке будут удалены безвозвратно."
+  },
+  "messages": {
+    "listDeleted": "Список удалён",
+    "deleteError": "Не удалось удалить список",
+    "nameChanged": "Название изменено",
+    "nameChangeError": "Не удалось изменить название"
+  },
+  "loadError": "Не удалось загрузить списки покупок",
+  "permissions": {
+    "read": "Просмотр списков покупок",
+    "readDesc": "Просмотр списков покупок и предложений к ним",
+    "write": "Управление списками покупок",
+    "writeDesc": "Создание списков, добавление товаров и отметка купленного"
+  },
+  "notes": {
+    "neededBy": "Нужно к {{date}}",
+    "checkStock": "Проверьте остаток: в наличии {{available}}, по рецепту нужно {{required}}",
+    "matchedByName": "Сопоставлено по названию с товаром «{{product}}»",
+    "convertedToPo": "В заказе на закупку {{number}}",
+    "forRecipe": "Для рецепта: {{recipe}}"
+  },
+  "toasts": {
+    "addedToList_one": "В список «{{name}}» добавлен товар: {{count}}",
+    "addedToList_other": "В список «{{name}}» добавлены товары: {{count}}",
+    "openList": "Открыть список",
+    "addItemsFailed": "Не удалось добавить товары",
+    "shoppingListGone": "Список покупок больше не существует"
+  }
+}

@@ -507,16 +507,19 @@ step 8 may be left to English); step 3 declares what it has.
    `backend/tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`
    finds them and names each one a maintained language is missing from
 9. The frontend tables kept by hand: the date-fns locale in
-   `frontend/src/utils/formatters.ts` (`DATE_FNS_LOCALES`; no gate reads it,
-   and a language without a row gets English weekday and month names), the
-   plural forms in `frontend/scripts/check-i18n-keys.mjs`
+   `frontend/src/modules/recipes/dateFnsLocale.ts` (`DATE_FNS_LOCALES`; no
+   gate reads it, and a language without a row gets English weekday and month
+   names), the plural forms in `frontend/scripts/check-i18n-keys.mjs`
    (`REQUIRED_PLURAL_FORMS`; a language without a row is skipped),
-   `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts`, `ERROR_CATALOGS` in
-   `frontend/scripts/check-quantity-bounds.mjs` and the catalogs
-   `frontend/scripts/generate_module.js` writes for a new module
-10. `frontend/src/types/api-generated.ts` — never edited by hand: after the
-    backend steps, run `make generate-api-types` so the generated API types
-    carry the new code
+   `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts` (the test setup
+   imports nothing from the application, so it keeps its own list),
+   `ERROR_CATALOGS` in `frontend/scripts/check-quantity-bounds.mjs` and the
+   catalogs `frontend/scripts/generate_module.js` writes for a new module
+10. `frontend/src/types/api-generated.ts` and `docs/api/openapi.json` — never
+    edited by hand: the backend's `Language` literal is part of the API, so
+    after step 5 run `make generate-api-types` and `make generate-openapi`.
+    Both need the development stack running; a contributor without it says so
+    in the pull request, and a maintainer regenerates them on the branch
 
 These need no edit for a new language:
 

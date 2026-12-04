@@ -1443,6 +1443,7 @@ const REQUIRED_PLURAL_FORMS = {
   es: ["_one", "_other"],
   pt: ["_one", "_other"],
   pl: ["_one", "_few", "_many", "_other"],
+  ru: ["_one", "_few", "_many", "_other"],
 };
 
 /**

@@ -36,6 +36,7 @@ _FRONTEND_CATALOGS = {
     'fr': 'Module {title}.',
     'es': 'Módulo {title}.',
     'pt': 'Módulo {title}.',
+    'ru': 'Модуль {title}.',
 }
 
 # What the role editor calls the two permissions the manifest declares.
@@ -46,6 +47,7 @@ _PERMISSION_LABELS = {
     'fr': {'read': 'Consulter', 'write': 'Modifier'},
     'es': {'read': 'Ver', 'write': 'Modificar'},
     'pt': {'read': 'Ver', 'write': 'Alterar'},
+    'ru': {'read': 'Просмотр', 'write': 'Изменение'},
 }
 
 # Keys sit at the top level of the file: that is where get_module_error_message
@@ -57,6 +59,7 @@ _BACKEND_CATALOGS = {
     'fr': {'item_not_found': 'Élément introuvable'},
     'es': {'item_not_found': 'Elemento no encontrado'},
     'pt': {'item_not_found': 'Item não encontrado'},
+    'ru': {'item_not_found': 'Запись не найдена'},
 }
 
 _MODULE_PY_TEMPLATE = """from app.core.module_sdk import define_module
