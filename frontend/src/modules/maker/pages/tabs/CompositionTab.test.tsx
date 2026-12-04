@@ -568,8 +568,8 @@ describe("CompositionTab process steps editing", () => {
       recipeId: "r-1",
       data: {
         process_steps: [
-          { text: "Heat oven", minutes: null },
-          { text: "Bake for 20 min", minutes: null },
+          { text: "Heat oven", minutes: null, wait_minutes: null },
+          { text: "Bake for 20 min", minutes: null, wait_minutes: null },
         ],
       },
     });
@@ -597,7 +597,9 @@ describe("CompositionTab process steps editing", () => {
 
     expect(updateRecipeMutate).toHaveBeenCalledWith({
       recipeId: "r-1",
-      data: { process_steps: [{ text: longStep, minutes: null }] },
+      data: {
+        process_steps: [{ text: longStep, minutes: null, wait_minutes: null }],
+      },
     });
   });
 

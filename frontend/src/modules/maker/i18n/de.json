@@ -415,7 +415,8 @@
     "perKgOfMeat": "{{qty}} je kg Fleisch",
     "classLabel": "Klasse (optional)",
     "classPlaceholder": "z. B. Fleischklasse I",
-    "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Teilstück, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen."
+    "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Teilstück, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen.",
+    "ingredientGuard": "Die Zutat, die Sie hinzufügen"
   },
   "tree": {
     "title": "Mehrstufige Formel",
@@ -958,8 +959,8 @@
     "fillClass": "Anderes Produkt für {{group}}",
     "fillClassLabel": "Produkt für {{group}}",
     "fillWithOwn": "Zurück zu {{name}}",
-    "split": "Aufteilung der Klassen: was Sie einsetzen (im Rezept)",
-    "splitShare": "{{share}} % ({{recipe}} %)",
+    "split": "Aufteilung der Klassen: was Sie einsetzen (in der Formel)",
+    "splitShare": "{{share}} % ({{planned}} %)",
     "belowYield": "Unter der Schätzung"
   },
   "yields": {

@@ -415,7 +415,8 @@
     "perKgOfMeat": "{{qty}} par kg de viande",
     "classLabel": "Classe (facultatif)",
     "classPlaceholder": "p. ex. Viande de classe I",
-    "classHint": "Une ligne avec une classe représente n’importe quel produit de cette classe : à la fabrication, choisissez le morceau que vous avez. Les autres lignes se comptent alors par kilogramme de toutes les classes."
+    "classHint": "Une ligne avec une classe représente n’importe quel produit de cette classe : à la fabrication, choisissez le morceau que vous avez. Les autres lignes se comptent alors par kilogramme de toutes les classes.",
+    "ingredientGuard": "L’ingrédient en cours d’ajout"
   },
   "tree": {
     "title": "Nomenclature multi-niveaux",
@@ -963,8 +964,8 @@
     "fillClass": "Un autre produit pour {{group}}",
     "fillClassLabel": "Produit pour {{group}}",
     "fillWithOwn": "Revenir à {{name}}",
-    "split": "Répartition des classes : ce que vous mettez (la recette)",
-    "splitShare": "{{share}} % ({{recipe}} %)",
+    "split": "Répartition des classes : ce que vous mettez (la formule)",
+    "splitShare": "{{share}} % ({{planned}} %)",
     "belowYield": "Sous l’estimation"
   },
   "yields": {

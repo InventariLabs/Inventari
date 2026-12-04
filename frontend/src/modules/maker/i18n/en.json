@@ -415,7 +415,8 @@
     "perKgOfMeat": "{{qty}} per kg of meat",
     "classLabel": "Class (optional)",
     "classPlaceholder": "e.g. Meat class I",
-    "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together."
+    "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together.",
+    "ingredientGuard": "The ingredient being added"
   },
   "tree": {
     "title": "Multi-level BOM",
@@ -958,8 +959,8 @@
     "fillClass": "Another product for {{group}}",
     "fillClassLabel": "Product for {{group}}",
     "fillWithOwn": "Back to {{name}}",
-    "split": "Split of the classes: what you put in (the recipe’s)",
-    "splitShare": "{{share}}% ({{recipe}}%)",
+    "split": "Split of the classes: what you put in (the BOM’s)",
+    "splitShare": "{{share}}% ({{planned}}%)",
     "belowYield": "Below the estimate"
   },
   "yields": {

@@ -421,7 +421,8 @@
     "perKgOfMeat": "{{qty}} na kg mięsa",
     "classLabel": "Klasa (opcjonalnie)",
     "classPlaceholder": "np. Mięso klasy I",
-    "classHint": "Linia z klasą oznacza dowolny produkt tej klasy: przy produkcji wybierasz element, który masz. Pozostałe składniki liczą się wtedy na kilogram wszystkich klas razem."
+    "classHint": "Linia z klasą oznacza dowolny produkt tej klasy: przy produkcji wybierasz element, który masz. Pozostałe składniki liczą się wtedy na kilogram wszystkich klas razem.",
+    "ingredientGuard": "Dodawany składnik"
   },
   "tree": {
     "title": "Wielopoziomowy BOM",
@@ -1007,7 +1008,7 @@
     "fillClassLabel": "Produkt na: {{group}}",
     "fillWithOwn": "Wróć do: {{name}}",
     "split": "Podział klas: co wkładasz (w recepturze)",
-    "splitShare": "{{share}}% ({{recipe}}%)",
+    "splitShare": "{{share}}% ({{planned}}%)",
     "belowYield": "Poniżej szacunku"
   },
   "yields": {

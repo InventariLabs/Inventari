@@ -230,7 +230,7 @@ function ClassSplit({ split }: { split: ClassShare[] }) {
                   share.percent == null
                     ? "—"
                     : formatQuantityValue(formatDecimalQty(share.percent, 1)),
-                recipe: formatQuantityValue(
+                planned: formatQuantityValue(
                   formatDecimalQty(share.recipe_percent, 1),
                 ),
               })}

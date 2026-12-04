@@ -415,7 +415,8 @@
     "perKgOfMeat": "{{qty}} por kg de carne",
     "classLabel": "Classe (opcional)",
     "classPlaceholder": "p. ex. Carne de classe I",
-    "classHint": "Uma linha com classe representa qualquer produto dessa classe: ao produzir, escolha a peça que tem. As outras linhas contam-se então por quilo de todas as classes juntas."
+    "classHint": "Uma linha com classe representa qualquer produto dessa classe: ao produzir, escolha a peça que tem. As outras linhas contam-se então por quilo de todas as classes juntas.",
+    "ingredientGuard": "O ingrediente a adicionar"
   },
   "tree": {
     "title": "Lista de materiais em vários níveis",
@@ -958,8 +959,8 @@
     "fillClass": "Outro produto para {{group}}",
     "fillClassLabel": "Produto para {{group}}",
     "fillWithOwn": "Voltar a {{name}}",
-    "split": "Divisão das classes: o que põe (a receita)",
-    "splitShare": "{{share}} % ({{recipe}} %)",
+    "split": "Divisão das classes: o que põe (a lista de materiais)",
+    "splitShare": "{{share}}% ({{planned}}%)",
     "belowYield": "Abaixo da estimativa"
   },
   "yields": {

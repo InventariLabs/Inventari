@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { useFormGuard } from "@/module-sdk";
 import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import type { ProductOption } from "@/modules/maker/api/products";
@@ -54,6 +55,12 @@ export function RecipeIngredientForm({
   // the product that was picked, and the reader needs the sentence still on
   // screen while picking a different one.
   const [error, setError] = useState<string | null>(null);
+  // A picked product or a typed class or note is work a click on another
+  // tab would throw away.
+  useFormGuard(
+    child !== null || group.trim() !== "" || notes.trim() !== "",
+    t("composition.ingredientGuard"),
+  );
 
   // Follow the picked product's own unit of measure — the common case is
   // "count this ingredient the way the ingredient is counted". A product the

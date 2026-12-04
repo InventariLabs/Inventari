@@ -60,7 +60,7 @@ export function formatDuration(
   const unit = unitOf(minutes);
   const value = inUnit(minutes, unit);
   const options = { count: Number(value), value: formatQuantityValue(value) };
-  if (unit === "days") return t("steps.duration.days", options);
-  if (unit === "hours") return t("steps.duration.hours", options);
-  return t("steps.duration.minutes", options);
+  if (unit === "days") return t("maker:steps.duration.days", options);
+  if (unit === "hours") return t("maker:steps.duration.hours", options);
+  return t("maker:steps.duration.minutes", options);
 }
