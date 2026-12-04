@@ -429,6 +429,12 @@ says what the release does rather than what changed since them.
 - A stock draw refused for lack of stock names the product and the amounts in
   its unit, with the reader's decimal separator, where it printed an internal id
   and the word "template".
+- On a phone the public demo's notice takes one row less in Portuguese: its
+  sentence and the name of the inbox link are shorter, so the link, the label
+  sheet and "Start over" fit side by side at 390 px.
+- When the translations of the reader's language fail to load and the screen is
+  shown in English, the page declares English, so a screen reader pronounces it
+  as such and the browser can offer to translate it.
 - A write repeated after its answer was lost on a weak connection is applied
   once. Adding a product (in the product form, from a scanned barcode or onto
   a blank label), changing, adding to, using, discarding or moving a
