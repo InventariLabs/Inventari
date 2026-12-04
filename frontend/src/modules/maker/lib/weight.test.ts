@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { TFunction } from "i18next";
+import i18n from "@/test/mocks/i18n";
 import { weight } from "@/modules/maker/lib/weight";
 
-const t = ((key: string) => key) as unknown as TFunction<"maker">;
+const t = i18n.getFixedT("en", "maker");
 
 describe("a weight as a kitchen scale reads it", () => {
   it("writes kilograms to ten grams", () => {

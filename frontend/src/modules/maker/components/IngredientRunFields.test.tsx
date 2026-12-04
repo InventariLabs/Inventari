@@ -1,13 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
 import { IngredientRunFields } from "./IngredientRunFields";
-import type { IngredientRunForm } from "@/modules/maker/hooks/useIngredientRun";
+import type {
+  IngredientRunForm,
+  StatedRow,
+} from "@/modules/maker/hooks/useIngredientRun";
 
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: () => null,
 }));
 
-function classLine(id: string, group: string, name: string, qty: string) {
+function classLine(
+  id: string,
+  group: string,
+  name: string,
+  qty: string,
+): StatedRow {
   return {
     line: {
       template_id: id,
@@ -25,7 +33,7 @@ function classLine(id: string, group: string, name: string, qty: string) {
   };
 }
 
-const run = {
+const run: IngredientRunForm = {
   error: null,
   retry: vi.fn(),
   isEmptyRecipe: false,
@@ -35,6 +43,9 @@ const run = {
     classLine("t-2", "Class II", "Pork jowl", "0.53"),
   ],
   method: "LIMITING",
+  planned: "0.77",
+  input: null,
+  isTouched: true,
   setMethod: vi.fn(),
   setQty: vi.fn(),
   setUnit: vi.fn(),
@@ -62,7 +73,7 @@ const run = {
       },
     ],
   },
-} as unknown as IngredientRunForm;
+};
 
 describe("a run counted from its meat classes", () => {
   it("reads each class's share beside the BOM's, as a hint", () => {

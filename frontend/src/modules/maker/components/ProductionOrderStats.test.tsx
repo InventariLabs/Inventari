@@ -140,7 +140,7 @@ describe("ProductionOrderStats", () => {
           expected_percent: "25.00",
           expected,
         },
-      } as never);
+      });
 
     it("says it beside the expected loss, without a warning inside the range", () => {
       render(<ProductionOrderStats order={weighed(true)} />);

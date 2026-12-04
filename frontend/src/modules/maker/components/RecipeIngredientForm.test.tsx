@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { RecipeIngredientForm } from "./RecipeIngredientForm";
 import { recipeApi } from "@/modules/maker/api/recipes";
+import type { BomLine } from "@/modules/maker/types/maker";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -13,6 +14,24 @@ vi.mock("@/modules/maker/api/recipes", () => ({
 }));
 
 const unitsRead = vi.hoisted(() => ({ failed: false }));
+
+/** What the server answers for a line it added. */
+const addedLine: BomLine = {
+  id: "line-1",
+  organization_id: "org-1",
+  recipe_id: "r-1",
+  parent_template_id: "tpl-out",
+  child_template_id: "tpl-flour",
+  qty_per_batch: "1",
+  unit: "kg",
+  yield_loss_pct: "0",
+  make_fresh: false,
+  notes: null,
+  created_at: "2026-12-04T08:00:00Z",
+  updated_at: "2026-12-04T08:00:00Z",
+  typed_unit_price_in_use: false,
+  unit_mismatch: false,
+};
 vi.mock("@/modules/shared/hooks/useUoms", () => ({
   useFlatUoms: () => ({
     data: unitsRead.failed
@@ -132,7 +151,7 @@ describe("RecipeIngredientForm", () => {
   });
 
   it("makes the line stand for a class any product may fill", async () => {
-    vi.mocked(recipeApi.addBomLine).mockResolvedValue({} as never);
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue(addedLine);
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
@@ -152,7 +171,7 @@ describe("RecipeIngredientForm", () => {
   });
 
   it("adds a line with no class as no class", async () => {
-    vi.mocked(recipeApi.addBomLine).mockResolvedValue({} as never);
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue(addedLine);
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
