@@ -1138,7 +1138,7 @@ ERRORS_ES: ErrorMessages = {
     'template_other_organization': 'La plantilla pertenece a otra organización',
     'template_in_use_by_items': 'No se puede eliminar la plantilla: la usan {count} artículo(s)',
     'barcode_already_exists': 'El código de barras {barcode} ya existe',
-    'stock_insufficient_for_template': 'Existencias insuficientes para la plantilla {template_id}: solicitado {requested}, disponible {available}',
+    'stock_insufficient_for_template': 'No hay existencias suficientes de «{product}»: se necesitan {requested}, disponible {available}',
     'stock_lot_not_consumable': 'El lote {lot} está {status} y no se puede consumir ni reservar',
     'barcode_in_use': 'Código de barras ya en uso: {barcode}',
     'serial_number_exists': 'El número de serie ya existe: {serial_number}',

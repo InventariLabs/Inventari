@@ -1775,7 +1775,7 @@ class TestCompleteProduction:
             planned_qty=Decimal('1'),
         )
 
-        with pytest.raises(ValueError, match='Insufficient stock for template'):
+        with pytest.raises(ValueError, match='Not enough .* in stock'):
             await production_service.complete_production(
                 real_async_db_session, prod_org.id, order.id, prod_ctx
             )
