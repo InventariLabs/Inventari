@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A product that has no stock yet, such as one created from a recipe's
+  ingredient line, can be edited: its name, its unit, and what one unit of it
+  weighs or holds. Click its name on a recipe's composition, or search for it
+  on the Products list and choose *Edit the product*. A product that already
+  has stock records is edited on them. For API clients,
+  `PATCH /items/product-templates/{id}` edits such a product (400
+  `PRODUCT_WITH_RECORDS` otherwise), and the stock answer of a product states
+  `has_records`.
 - It is said where to ask for help and where ideas go. Questions about
   installing or using Inventari belong in GitHub Discussions, category Q&A, and
   are answered within a day; a feature or a module you miss goes to the Ideas

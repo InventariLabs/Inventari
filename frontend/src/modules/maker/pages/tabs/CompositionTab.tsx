@@ -25,6 +25,7 @@ import { RemoveIngredientDialog } from "@/modules/maker/components/RemoveIngredi
 import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
 import { ConsumptionRuleCard } from "@/modules/maker/components/ConsumptionRuleCard";
 import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredientForm";
+import { IngredientName } from "@/modules/maker/components/IngredientName";
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
 import { UnitMismatchNote } from "@/modules/maker/components/UnitMismatchNote";
 import { YieldLossNote } from "@/modules/maker/components/YieldLossNote";
@@ -233,9 +234,12 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                   ) : (
                     <>
                       {thumbnail}
-                      <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
-                        {line.child_template_name ?? line.child_template_id}
-                      </span>
+                      <IngredientName
+                        templateId={line.child_template_id}
+                        name={
+                          line.child_template_name ?? line.child_template_id
+                        }
+                      />
                       {/* The figures and actions travel as one group: on a
                           320px row they drop under the name together rather
                           than leaving it a few pixels wide. */}

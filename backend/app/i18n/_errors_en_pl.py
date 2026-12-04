@@ -940,6 +940,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             "its stock leaves in is the catalogue's and cannot be changed "
             'for one organization.'
         ),
+        'product_with_records': 'This product has stock records, so it is edited on them, in the Products list.',
+        'shared_product_edit': 'This product comes from the shared catalogue, so it cannot be changed for one organization.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
@@ -2143,6 +2145,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'wydawania jego zapasu należy do katalogu i nie da się jej '
             'zmienić dla jednej organizacji.'
         ),
+        'product_with_records': 'Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich, na liście produktów.',
+        'shared_product_edit': 'Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić dla jednej organizacji.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '

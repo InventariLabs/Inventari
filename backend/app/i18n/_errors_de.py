@@ -63,6 +63,8 @@ ERRORS_DE: ErrorMessages = {
         'dem Katalog und lässt sich nicht für eine einzelne '
         'Organisation ändern.'
     ),
+    'product_with_records': 'Dieses Produkt hat bereits Bestandseinträge und wird deshalb dort bearbeitet, in der Produktliste.',
+    'shared_product_edit': 'Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht für eine einzelne Organisation geändert werden.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '

@@ -670,8 +670,26 @@ export function formatNumberLocale(
  */
 export function typedDecimal(text: string): string {
   const written = text.trim();
-  const sample = new Intl.NumberFormat(i18next.language ?? "en").format(1.5);
-  return sample.includes(",") ? written.replace(",", ".") : written;
+  return readsDecimalComma() ? written.replace(",", ".") : written;
+}
+
+/**
+ * A stored decimal as it opens in a text box: without the column's padding
+ * zeros and with the reader's decimal mark, so `typedDecimal` reads it back.
+ * No thousands separator, which the box could not be read back with.
+ */
+export function decimalForInput(
+  value: number | string | null | undefined,
+  maxDecimals = 6,
+): string {
+  const text = formatDecimalQty(value, maxDecimals);
+  return readsDecimalComma() ? text.replace(".", ",") : text;
+}
+
+function readsDecimalComma(): boolean {
+  return new Intl.NumberFormat(i18next.language ?? "en")
+    .format(1.5)
+    .includes(",");
 }
 
 /** How many decimals a percent keeps before a too-small value widens it. */

@@ -60,6 +60,8 @@ ERRORS_ES: ErrorMessages = {
         'orden en que sale su stock es del catálogo y no se puede '
         'cambiar para una sola organización.'
     ),
+    'product_with_records': 'Este producto ya tiene registros de existencias, así que se edita en ellos, en la lista de productos.',
+    'shared_product_edit': 'Este producto viene del catálogo compartido y no se puede cambiar para una sola organización.',
     'unit_weight_of_shared_product': (
         'Este producto procede del catálogo compartido, así que el '
         'peso de una pieza es del catálogo y no se puede cambiar para '

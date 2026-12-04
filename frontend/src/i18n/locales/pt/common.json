@@ -596,6 +596,7 @@
         "value_tracking_enabled": "Controle de valor",
         "version": "Versão",
         "visible_line_fields": "Campos de linha visíveis",
+        "volume_uom_id": "Unidade de volume",
         "volume_value": "Volume",
         "weight_uom_id": "Unidade de peso",
         "weight_value": "Peso",
@@ -1481,6 +1482,22 @@
   "settingsSave": {
     "region": "Salvar as alterações desta página",
     "unsaved": "Você tem alterações não salvas"
+  },
+  "productDefinition": {
+    "title": "Editar produto",
+    "name": "Nome",
+    "nameNeeded": "O produto precisa de um nome.",
+    "unit": "Unidade",
+    "unitChanged": "As linhas de receita que medem este produto noutro tipo de unidade também têm de ser alteradas.",
+    "weighs": "Quanto pesa 1 {{unit}}",
+    "holds": "Quanto leva 1 {{unit}}",
+    "measureInvalid": "Introduza um número acima de zero com a unidade, ou deixe o campo vazio.",
+    "saved": "Produto guardado",
+    "saveFailed": "Não foi possível guardar o produto.",
+    "shared": "Este produto vem do catálogo partilhado e não pode ser alterado.",
+    "hasRecords": "Este produto já tem registos de stock, por isso é editado neles.",
+    "openList": "Procurá-lo na lista de produtos",
+    "edit": "Editar o produto {{name}}"
   },
   "priceForAmount": {
     "for": "{{currency}} por",

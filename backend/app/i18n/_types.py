@@ -759,6 +759,8 @@ class ErrorMessages(TypedDict):
     uom_quantity_too_many_decimal_places: str
     piece_unit_missing_from_catalogue: str
     removal_strategy_of_shared_product: str
+    product_with_records: str
+    shared_product_edit: str
     unit_weight_of_shared_product: str
     shelf_life_of_shared_product: str
     ai_connection_not_found: str

@@ -50,6 +50,9 @@ class ProductTemplateStockResponse(BaseModel):
     #: dashboard tile and the purchasing engine read.
     total_quantity: Decimal
     uom_symbol: str | None = None
+    #: Whether the organization ever put the product anywhere. One that has no
+    #: records is edited on the product itself.
+    has_records: bool
 
 
 class ProductTemplateCountResponse(BaseModel):
@@ -124,6 +127,31 @@ class ProductTemplateNutritionUpdate(BaseModel):
     """Lightweight schema for updating only nutrition_info on a template."""
 
     nutrition_info: dict[str, Any] | None = None
+
+
+class ProductTemplateDefinitionUpdate(BaseModel):
+    """Request body for PATCH /items/product-templates/{id}.
+
+    Only the fields sent are written; a weight or volume sent as null is
+    cleared.
+    """
+
+    name: str | None = Field(None, max_length=255)
+    uom_id: UUID | None = None
+    #: What one unit of the product weighs, and in which unit.
+    weight_value: ProductMeasure | None = None
+    weight_uom_id: UUID | None = None
+    #: What one unit of the product holds, and in which unit.
+    volume_value: ProductMeasure | None = None
+    volume_uom_id: UUID | None = None
+
+    @field_validator('name', 'uom_id')
+    @classmethod
+    def refuse_emptying(cls, v: Any) -> Any:
+        """A product keeps a name and a unit: neither can be taken from it."""
+        if v is None or (isinstance(v, str) and not v.strip()):
+            raise ValueError('must not be empty')
+        return v.strip() if isinstance(v, str) else v
 
 
 class ProductTemplateClone(BaseModel):

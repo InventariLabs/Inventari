@@ -601,6 +601,7 @@
         "value_tracking_enabled": "Seguimiento de valor",
         "version": "Versión",
         "visible_line_fields": "Columnas de línea visibles",
+        "volume_uom_id": "Unidad de volumen",
         "volume_value": "Volumen",
         "weight_uom_id": "Unidad de peso",
         "weight_value": "Peso",
@@ -1483,6 +1484,22 @@
   "settingsSave": {
     "region": "Guardar los cambios de esta página",
     "unsaved": "Tienes cambios sin guardar"
+  },
+  "productDefinition": {
+    "title": "Editar producto",
+    "name": "Nombre",
+    "nameNeeded": "El producto necesita un nombre.",
+    "unit": "Unidad",
+    "unitChanged": "Las líneas de receta que miden este producto en otro tipo de unidad también deben cambiarse.",
+    "weighs": "Cuánto pesa 1 {{unit}}",
+    "holds": "Cuánto contiene 1 {{unit}}",
+    "measureInvalid": "Escribe un número mayor que cero con su unidad o deja el campo vacío.",
+    "saved": "Producto guardado",
+    "saveFailed": "No se pudo guardar el producto.",
+    "shared": "Este producto viene del catálogo compartido y no se puede cambiar.",
+    "hasRecords": "Este producto ya tiene registros de existencias, así que se edita en ellos.",
+    "openList": "Buscarlo en la lista de productos",
+    "edit": "Editar el producto {{name}}"
   },
   "priceForAmount": {
     "for": "{{currency}} por",

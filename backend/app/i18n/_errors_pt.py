@@ -762,6 +762,8 @@ ERRORS_PT: ErrorMessages = {
     'item_price_above_ceiling': 'Convertido por {unit}, o preço fica em {price}, e um registro guarda no máximo {ceiling}.',
     'item_unit_cannot_be_removed': 'A unidade {unit} não pode ser removida: uma quantidade sem unidade não diz nada. Escolha outra unidade.',
     'removal_strategy_of_shared_product': 'Este produto vem do catálogo compartilhado, então a ordem de saída do estoque dele é a do catálogo e não pode ser alterada para uma única organização.',
+    'product_with_records': 'Este produto já tem registros de estoque, por isso é editado neles, na lista de produtos.',
+    'shared_product_edit': 'Este produto vem do catálogo compartilhado e não pode ser alterado para uma única organização.',
     'unit_weight_of_shared_product': 'Este produto vem do catálogo compartilhado, então o peso de uma peça é o do catálogo e não pode ser alterado para uma única organização.',
     'shelf_life_of_shared_product': 'Este produto vem do catálogo compartilhado, então quanto tempo ele dura é definido pelo catálogo e não pode ser alterado para uma única organização.',
     'piece_unit_missing_from_catalogue': "O catálogo de unidades desta instalação não tem uma unidade de peça, então 'uma quantidade de quê' fica sem resposta. Indique uma unidade explicitamente ou restaure o catálogo de unidades padrão.",

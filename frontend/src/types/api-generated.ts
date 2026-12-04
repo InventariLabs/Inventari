@@ -2809,7 +2809,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Product Template
+         * @description Edit a product that has no records yet: name, unit, weight and volume.
+         *
+         *     A product made from a recipe line has nothing on any shelf to open and
+         *     edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+         *     on them.
+         */
+        patch: operations["edit_product_template_api_v1_items_product_templates__template_id__patch"];
         trace?: never;
     };
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -24396,6 +24404,27 @@ export interface components {
             /** Volume Uom Id */
             volume_uom_id?: string | null;
         };
+        /**
+         * ProductTemplateDefinitionUpdate
+         * @description Request body for PATCH /items/product-templates/{id}.
+         *
+         *     Only the fields sent are written; a weight or volume sent as null is
+         *     cleared.
+         */
+        ProductTemplateDefinitionUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+        };
         /** ProductTemplateLookupResult */
         ProductTemplateLookupResult: {
             /** Product Template Id */
@@ -24460,6 +24489,8 @@ export interface components {
             total_quantity: string;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Has Records */
+            has_records: boolean;
         };
         /**
          * ProductionAttachmentRead
@@ -37794,6 +37825,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_product_template_api_v1_items_product_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTemplateDefinitionUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

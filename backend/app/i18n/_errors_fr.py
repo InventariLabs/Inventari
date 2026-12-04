@@ -60,6 +60,8 @@ ERRORS_FR: ErrorMessages = {
         'son stock appartient au catalogue et ne peut pas être '
         'modifié pour une seule organisation.'
     ),
+    'product_with_records': 'Ce produit a déjà des fiches de stock : il se modifie sur celles-ci, dans la liste des produits.',
+    'shared_product_edit': 'Ce produit vient du catalogue partagé et ne peut pas être modifié pour une seule organisation.',
     'unit_weight_of_shared_product': (
         "Ce produit vient du catalogue partagé : le poids d'une pièce "
         'appartient au catalogue et ne peut pas être modifié pour une '
