@@ -95,9 +95,9 @@ def _borrower_kind(booking: RentalBooking) -> str:
 
 
 async def _load_booking(
-    db: AsyncSession, org_id: UUID, booking_id: UUID
+    db: AsyncSession, org_id: UUID, booking_id: UUID, *, for_update: bool = False
 ) -> RentalBooking | None:
-    result = await db.execute(
+    stmt = (
         select(RentalBooking)
         .options(
             selectinload(RentalBooking.lines).selectinload(RentalBookingLine.units),
@@ -109,13 +109,23 @@ async def _load_booking(
         )
         .execution_options(populate_existing=True)
     )
+    if for_update:
+        stmt = stmt.with_for_update(of=RentalBooking)
+    result = await db.execute(stmt)
     return result.unique().scalars().first()
 
 
 async def _require_booking(
-    db: AsyncSession, org_id: UUID, booking_id: UUID
+    db: AsyncSession, org_id: UUID, booking_id: UUID, *, for_update: bool = False
 ) -> RentalBooking:
-    booking = await _load_booking(db, org_id, booking_id)
+    """The booking, or a 404; ``for_update`` takes its row lock first.
+
+    A write that decides on the status asks for the lock, so a transition in
+    flight is waited for and the decision reads the status it left. The row
+    lock is taken before any advisory lock, in every write: a lock taken the
+    other way round could close a cycle with one of them.
+    """
+    booking = await _load_booking(db, org_id, booking_id, for_update=for_update)
     if booking is None:
         raise NotFoundException('rental_booking', get_current_lang())
     return booking
@@ -501,7 +511,7 @@ async def booking_rows(
 async def cancel_booking(
     db: AsyncSession, org_id: UUID, booking_id: UUID, user_id: UUID
 ) -> RentalBooking:
-    booking = await _require_booking(db, org_id, booking_id)
+    booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_cancel_not_reserved')
     booking.status = 'CANCELLED'
@@ -517,7 +527,7 @@ async def pickup_booking(
     data: PickupRequest,
     user_id: UUID,
 ) -> RentalBooking:
-    booking = await _require_booking(db, org_id, booking_id)
+    booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_pickup_not_reserved')
     now = _now()
@@ -782,13 +792,14 @@ async def return_booking(
     data: ReturnRequest,
     user_id: UUID,
 ) -> RentalBooking:
-    booking = await _require_booking(db, org_id, booking_id)
+    booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'PICKED_UP':
         raise ServiceRejectionError('rental_return_not_picked_up')
     units_by_id = {unit.id: unit for unit in booking.units}
     if {unit.unit_id for unit in data.units} != set(units_by_id):
         raise ServiceRejectionError('rental_return_needs_every_unit')
 
+    await _lock_moved_bookings(db, org_id, data.moves)
     now = _now()
     assets = await equipment_api.list_bookable_assets_async(db, org_id)
     by_id = {asset.id: asset for asset in assets}
@@ -860,6 +871,31 @@ async def return_booking(
         },
     )
     return booking
+
+
+async def _lock_moved_bookings(
+    db: AsyncSession, org_id: UUID, moves: list[MoveIn]
+) -> None:
+    """Take the row locks of the later bookings a return moves to another unit.
+
+    The move rewrites their units, so a hand-out of one of them waits for the
+    return and checks out the unit it was moved to, not the one it read
+    before. Taken in id order and before any advisory lock, like the
+    returned booking's own.
+    """
+    line_ids = {move.line_id for move in moves}
+    if not line_ids:
+        return
+    moved = select(RentalBookingLine.booking_id).where(
+        RentalBookingLine.id.in_(line_ids),
+        RentalBookingLine.organization_id == org_id,
+    )
+    await db.execute(
+        select(RentalBooking.id)
+        .where(RentalBooking.id.in_(moved), RentalBooking.organization_id == org_id)
+        .order_by(RentalBooking.id)
+        .with_for_update()
+    )
 
 
 def _planned_service_blocks(
@@ -1223,7 +1259,7 @@ async def extend_booking(
     data: ExtendRequest,
     user_id: UUID,
 ) -> RentalBooking:
-    booking = await _require_booking(db, org_id, booking_id)
+    booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status not in ACTIVE_STATUSES:
         raise ServiceRejectionError('rental_extend_not_active')
     if data.ends_at <= booking.ends_at:

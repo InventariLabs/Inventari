@@ -7,10 +7,12 @@ of an item that is not in the register is refused, and testing against a
 stub would not see that.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
@@ -19,6 +21,7 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.rentals.models import RentalBooking
 
@@ -212,3 +215,80 @@ def make_overdue(db: Session, booking_id: str, ends_at: datetime) -> None:
 @pytest.fixture
 def window() -> tuple[datetime, datetime]:
     return START, START + timedelta(days=2)
+
+
+@dataclass
+class CommittedAsset:
+    org_id: UUID
+    user_id: UUID
+    item_id: UUID
+
+
+@pytest.fixture
+async def one_projector(real_async_db_session: AsyncSession) -> CommittedAsset:
+    """One unit in an organization of its own, committed.
+
+    For the tests that run two transactions at once: each sees only what the
+    other has committed, so the fleet must be committed before either starts.
+    """
+    db = real_async_db_session
+    org = Organization(
+        name=f'Rentals race {datetime.now(UTC).timestamp()}',
+        enabled_modules=[
+            'core',
+            'items',
+            'locations',
+            'categories',
+            'equipment',
+            'rentals',
+        ],
+    )
+    db.add(org)
+    await db.flush()
+    user = await ModuleTestHelper.create_user_async(
+        db,
+        org,
+        email=f'rentals-race-{org.id.hex[:8]}@example.com',
+        role='admin',
+    )
+    category = Category(
+        name='Projector',
+        code=f'PROJECTOR_{org.id.hex[:6]}',
+        context_tag='equipment',
+        organization_id=org.id,
+        field_definitions=[],
+    )
+    db.add(category)
+    await db.flush()
+    storage_type = StorageType(
+        name='Store',
+        type_code=f'STORE_{org.id.hex[:6]}',
+        behavior_mode='NONE',
+    )
+    db.add(storage_type)
+    await db.flush()
+    location = StorageLocation(
+        name='Store room',
+        organization_id=org.id,
+        storage_type_id=storage_type.id,
+        created_by=user.id,
+    )
+    db.add(location)
+    await db.flush()
+    item = Item(
+        name='Projektor 4K #1',
+        organization_id=org.id,
+        storage_location_id=location.id,
+        category_id=category.id,
+        quantity=1,
+        meta_data={
+            'equipment': {
+                'model': 'Projektor 4K',
+                'serial_number': 'RACE-1',
+                'equipment_status': 'AVAILABLE',
+            }
+        },
+    )
+    db.add(item)
+    await db.commit()
+    return CommittedAsset(org_id=org.id, user_id=user.id, item_id=item.id)
