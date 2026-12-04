@@ -126,7 +126,7 @@ function DefinitionForm({
   onClose: () => void;
 }) {
   const { t } = useTranslation("common");
-  const { data: categories } = useUoms();
+  const { data: unitGroups } = useUoms();
   const [name, setName] = useState(template.name);
   const [uomId, setUomId] = useState(template.uom_id ?? null);
   const [typedWeight, setWeight] = useState<Measure>({
@@ -139,16 +139,16 @@ function DefinitionForm({
   });
   const [checked, setChecked] = useState(false);
 
-  const unit = findUom(categories, uomId);
-  const kind = categories?.find((c) => c.id === unit?.category_id)?.name;
+  const unit = findUom(unitGroups, uomId);
+  const kind = unitGroups?.find((c) => c.id === unit?.category_id)?.name;
   // A unit of weight needs no weight of its own, and one of volume no volume.
   const asksWeight = kind !== "Weight";
   const asksVolume = kind !== "Volume";
   // The unit a measure is offered in until the reader picks one: a litre is
   // weighed in kilograms, a piece in grams.
-  const offered = (category: string, symbol: string) =>
-    categories
-      ?.find((c) => c.name === category)
+  const offered = (groupName: string, symbol: string) =>
+    unitGroups
+      ?.find((group) => group.name === groupName)
       ?.uoms?.find((u) => u.symbol === symbol)?.id ?? null;
   const weight = {
     ...typedWeight,
