@@ -11,10 +11,15 @@ import { useTranslation } from "react-i18next";
  * in English phonetics and the browser offered to translate the page it was
  * already showing. Both trees (`App` and `PublicApp`) call this, so a route
  * moved from one to the other keeps the behaviour.
+ *
+ * The language on screen is the one i18next resolved, not the one asked for:
+ * when the reader's catalog does not arrive, the English fallback is what is
+ * drawn and what the page names.
  */
 export function useDocumentLanguage(): void {
   const { i18n } = useTranslation();
+  const onScreen = i18n.resolvedLanguage ?? i18n.language;
   useEffect(() => {
-    document.documentElement.lang = i18n.language?.substring(0, 2) ?? "en";
-  }, [i18n.language]);
+    document.documentElement.lang = onScreen?.substring(0, 2) ?? "en";
+  }, [onScreen]);
 }

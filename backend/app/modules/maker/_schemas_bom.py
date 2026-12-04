@@ -46,6 +46,10 @@ class BoMLineRead(BaseModel):
     #: while the line is costed by something else — and a card that showed it
     #: plainly beside a different figure read as if it were in use.
     typed_unit_price_in_use: bool = False
+    #: In the multi-level tree: this line's quantity, in its unit, as one batch
+    #: of the root recipe takes it — a sub-assembly's lines scaled to what the
+    #: line above takes of it. Null outside the tree.
+    qty_taken: Decimal | None = None
     #: For an ingredient that has a recipe of its own: what its stock holds
     #: now, in the line's unit — the part of a run a shelf covers before
     #: the recipe is used. Null for an ingredient with no recipe, or when the

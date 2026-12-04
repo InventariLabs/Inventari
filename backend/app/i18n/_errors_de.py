@@ -1148,7 +1148,7 @@ ERRORS_DE: ErrorMessages = {
     'template_other_organization': 'Die Vorlage gehört zu einer anderen Organisation',
     'template_in_use_by_items': 'Die Vorlage kann nicht gelöscht werden: Sie wird von {count} Artikel(n) verwendet',
     'barcode_already_exists': 'Der Barcode {barcode} existiert bereits',
-    'stock_insufficient_for_template': 'Nicht genug Bestand für die Vorlage {template_id}: angefordert {requested}, verfügbar {available}',
+    'stock_insufficient_for_template': 'Nicht genug Bestand an „{product}“: benötigt {requested}, verfügbar {available}',
     'stock_lot_not_consumable': 'Die Charge {lot} hat den Status {status} und kann weder verbraucht noch reserviert werden',
     'barcode_in_use': 'Der Barcode wird bereits verwendet: {barcode}',
     'serial_number_exists': 'Die Seriennummer existiert bereits: {serial_number}',

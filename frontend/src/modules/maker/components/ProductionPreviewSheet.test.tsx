@@ -62,6 +62,21 @@ describe("ProductionPreviewSheet", () => {
     expect(screen.queryByText(/7e92e269/)).not.toBeInTheDocument();
   });
 
+  // One ingredient on its own line and inside a sub-recipe is listed twice;
+  // rows sharing a key are left behind on screen when the list changes.
+  it("lists an ingredient the run takes twice as two rows of their own", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const [entry] = breakdown.entries;
+
+    renderSheet({
+      breakdown: { ...breakdown, entries: [entry, { ...entry }] },
+    });
+
+    expect(screen.getAllByText("E2E-Result-Fruit")).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("prices the amounts instead of printing what the API sent", () => {
     // "10.00" is a string from the wire: an American point, no currency, and
     // the same figure written "10,00 zł" on the tab next door.

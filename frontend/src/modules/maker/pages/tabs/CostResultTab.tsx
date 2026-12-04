@@ -277,9 +277,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 {t("detail.cost.emptyLines")}
               </p>
             ) : (
-              breakdown.entries.map((entry) => (
+              breakdown.entries.map((entry, index) => (
                 <div
-                  key={entry.child_template_id}
+                  key={`${entry.child_template_id}:${index}`}
                   className="flex items-center justify-between gap-2 text-sm px-1 py-1"
                 >
                   <span className="truncate text-on">
