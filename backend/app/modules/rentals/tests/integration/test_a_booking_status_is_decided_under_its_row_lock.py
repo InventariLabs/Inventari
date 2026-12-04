@@ -32,7 +32,11 @@ from app.modules.rentals.schemas import (
 from app.modules.rentals.tests.conftest import CommittedAsset
 from tests.integration._held_row import meet_a_held_row
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _booking(db: AsyncSession, asset: CommittedAsset) -> BookingSchema:

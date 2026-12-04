@@ -9,7 +9,7 @@ stub would not see that.
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -233,7 +233,7 @@ async def one_projector(real_async_db_session: AsyncSession) -> CommittedAsset:
     """
     db = real_async_db_session
     org = Organization(
-        name=f'Rentals race {datetime.now(UTC).timestamp()}',
+        name=f'Rentals race {uuid4().hex[:12]}',
         enabled_modules=[
             'core',
             'items',

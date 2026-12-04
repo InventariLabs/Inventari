@@ -14,6 +14,7 @@ endpoint loads the same world and writes nothing.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -77,7 +78,6 @@ class PoolResult:
     units: list[EquipmentAssetDTO]
     busy: list[tuple[EquipmentAssetDTO, list[Slot]]]
     waiting: list[tuple[RentalBooking, RentalBookingLine]]
-    physically_free: int
     free: int
 
 
@@ -743,7 +743,7 @@ def promises_hold(
     world: World,
     model: str | None,
     *,
-    windows: list[Interval] = (),  # type: ignore[assignment]
+    windows: Sequence[Interval] = (),
     unit_holds: dict[UUID, list[Interval]] | None = None,
     exclude_booking_id: UUID | None = None,
 ) -> bool:
@@ -850,7 +850,6 @@ def model_pool(
         units=units,
         busy=busy,
         waiting=waiting,
-        physically_free=max(0, len(units) - len(busy)),
         free=free,
     )
 
