@@ -203,7 +203,6 @@
       "notes": "Observações",
       "actualQty": "Produção real",
       "plannedSuffix": "planejado: {{qty}}",
-      "scrap": "Perda",
       "overproduced": "Superprodução",
       "resultPerUnit": "({{amount}} por {{unit}})",
       "totalCostAfterClosing": "Custo total após o fechamento",
@@ -216,7 +215,8 @@
       "estimatedOver": "Custo real: {{amount}} acima da estimativa",
       "estimatedUnder": "Custo real: {{amount}} abaixo da estimativa",
       "estimatedOnTarget": "O custo real coincide com a estimativa",
-      "takenSoFar": "Retirado até agora"
+      "takenSoFar": "Retirado até agora",
+      "belowPlan": "Abaixo do plano"
     },
     "ingredients": "Ingredientes consumidos",
     "emptyLines": "Nenhum ingrediente foi registrado nesta produção.",
@@ -934,7 +934,6 @@
     "batchYield": "Rendimento desta ordem",
     "perBatch": "{{qty}} por lote",
     "recipeYield": "Lista: {{qty}} por lote",
-    "loss": "Perda",
     "aboveYield": "Acima do rendimento da lista",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} do custo da ordem foi para o que falta",
@@ -947,7 +946,8 @@
     "fillClassLabel": "Produto para {{group}}",
     "fillWithOwn": "Voltar a {{name}}",
     "split": "Divisão das classes: o que põe (a receita)",
-    "splitShare": "{{share}} % ({{recipe}} %)"
+    "splitShare": "{{share}} % ({{recipe}} %)",
+    "belowYield": "Abaixo da estimativa"
   },
   "yields": {
     "title": "O que as últimas ordens renderam",
@@ -982,5 +982,11 @@
     "add": "Adicionar uma nota",
     "edit": "Editar notas",
     "hint": "Editáveis durante a produção e depois de fechada; cada mudança fica no registro de auditoria."
+  },
+  "processingLoss": {
+    "label": "Quebra de processamento",
+    "weights": "Entraram {{in}}, saíram {{out}}",
+    "expected": "Esperada: {{percent}} %",
+    "aboveExpected": "Mais do que os {{percent}} % esperados"
   }
 }

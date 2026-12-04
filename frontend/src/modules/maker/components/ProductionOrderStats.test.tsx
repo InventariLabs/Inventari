@@ -104,10 +104,10 @@ describe("ProductionOrderStats", () => {
     );
     expect(screen.getByText("Overproduced")).toBeInTheDocument();
     expect(screen.getByText("+2")).toBeInTheDocument();
-    expect(screen.queryByText("Scrap")).not.toBeInTheDocument();
+    expect(screen.queryByText("Below the plan")).not.toBeInTheDocument();
   });
 
-  it("shows the scrap tile when not overproduced", () => {
+  it("says in plain words what came out below the plan", () => {
     render(
       <ProductionOrderStats
         order={order({
@@ -118,8 +118,52 @@ describe("ProductionOrderStats", () => {
         } as never)}
       />,
     );
-    expect(screen.getByText("Scrap")).toBeInTheDocument();
+    const tile = screen.getByText("Below the plan").closest("div.p-4");
+    expect(tile?.innerHTML).not.toContain("amber");
     expect(screen.queryByText("Overproduced")).not.toBeInTheDocument();
+  });
+
+  describe("a weighed run's processing loss", () => {
+    const weighed = (expected: boolean) =>
+      order({
+        status: "COMPLETED",
+        actual_qty: "3.1",
+        overproduced: false,
+        scrap_qty: "0.9",
+        output_uom_symbol: "kg",
+        processing_loss: {
+          weight_in_g: "4072.00",
+          weight_out_g: "3100.00",
+          lost_g: "972.00",
+          percent: expected ? "23.9" : "38.6",
+          expected_percent: "25.00",
+          expected,
+        },
+      } as never);
+
+    it("says it beside the expected loss, without a warning inside the range", () => {
+      render(<ProductionOrderStats order={weighed(true)} />);
+
+      expect(screen.getByText("Processing loss")).toBeInTheDocument();
+      expect(screen.getByText("23.9%")).not.toHaveClass("text-amber-600");
+      expect(
+        screen.getByText("4.072 kg went in, 3.1 kg came out"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Expected: 25%")).toBeInTheDocument();
+      // One name for it: no shortfall against the plan beside it.
+      expect(screen.queryByText("Below the plan")).not.toBeInTheDocument();
+    });
+
+    it("turns amber only past the expected range", () => {
+      render(<ProductionOrderStats order={weighed(false)} />);
+
+      expect(screen.getByText("38.6%").closest("div")).toHaveClass(
+        "text-amber-600",
+      );
+      expect(
+        screen.getByText("More than the expected 25%"),
+      ).toBeInTheDocument();
+    });
   });
 
   it("renders the result tile with its per-unit note", () => {

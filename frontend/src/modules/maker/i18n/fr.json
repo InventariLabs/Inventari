@@ -203,7 +203,6 @@
       "notes": "Notes",
       "actualQty": "Production réelle",
       "plannedSuffix": "prévu : {{qty}}",
-      "scrap": "Perte",
       "overproduced": "Surproduction",
       "resultPerUnit": "({{amount}} / {{unit}})",
       "totalCostAfterClosing": "Coût total après clôture",
@@ -216,7 +215,8 @@
       "estimatedOver": "Coût réel : {{amount}} au-dessus de l'estimation",
       "estimatedUnder": "Coût réel : {{amount}} en dessous de l'estimation",
       "estimatedOnTarget": "Le coût réel correspond à l'estimation",
-      "takenSoFar": "Prélevé jusqu’ici"
+      "takenSoFar": "Prélevé jusqu’ici",
+      "belowPlan": "Sous le plan"
     },
     "ingredients": "Ingrédients consommés",
     "emptyLines": "Aucun ingrédient n'a été enregistré pour cet ordre.",
@@ -939,7 +939,6 @@
     "batchYield": "Rendement de cet ordre",
     "perBatch": "{{qty}} par lot",
     "recipeYield": "Formule : {{qty}} par lot",
-    "loss": "Perte",
     "aboveYield": "Au-dessus du rendement de la formule",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} du coût de l’ordre est parti dans ce qui manque",
@@ -952,7 +951,8 @@
     "fillClassLabel": "Produit pour {{group}}",
     "fillWithOwn": "Revenir à {{name}}",
     "split": "Répartition des classes : ce que vous mettez (la recette)",
-    "splitShare": "{{share}} % ({{recipe}} %)"
+    "splitShare": "{{share}} % ({{recipe}} %)",
+    "belowYield": "Sous l’estimation"
   },
   "yields": {
     "title": "Ce qu’ont donné les derniers ordres",
@@ -987,5 +987,11 @@
     "add": "Ajouter une note",
     "edit": "Modifier les notes",
     "hint": "Modifiables pendant la fabrication et après sa clôture ; chaque modification est dans le journal d’audit."
+  },
+  "processingLoss": {
+    "label": "Perte de fabrication",
+    "weights": "{{in}} mis, {{out}} obtenus",
+    "expected": "Attendue : {{percent}} %",
+    "aboveExpected": "Plus que les {{percent}} % attendus"
   }
 }

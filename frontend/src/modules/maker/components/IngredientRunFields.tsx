@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
@@ -11,6 +10,7 @@ import { NativeSelect, QUANTITY_STEP } from "@/module-sdk";
 import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { weight } from "@/modules/maker/lib/weight";
 import type {
   IngredientRunForm,
   StatedRow,
@@ -240,14 +240,6 @@ function ClassSplit({ split }: { split: ClassShare[] }) {
       </ul>
     </div>
   );
-}
-
-/** A weight in grams as a person reads it: kilograms from one kilogram up. */
-function weight(t: TFunction<"maker">, grams: string | null | undefined) {
-  const value = Number(grams ?? 0);
-  return value >= 1000
-    ? formatQuantityLocalized(t, String(value / 1000), "kg")
-    : formatQuantityLocalized(t, grams, "g");
 }
 
 function Estimate({

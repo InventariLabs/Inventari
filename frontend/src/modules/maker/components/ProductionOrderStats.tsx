@@ -1,13 +1,6 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import {
-  Scale,
-  TrendingUp,
-  AlertTriangle,
-  Coins,
-  Calendar,
-  Target,
-} from "lucide-react";
+import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import {
   formatDecimalQty,
@@ -21,6 +14,7 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
+import { weight } from "@/modules/maker/lib/weight";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
@@ -196,8 +190,53 @@ function unitCostAmount(
 }
 
 /**
+ * The weight a closed run lost between what went in and what came out,
+ * beside the loss its recipe expects. Losing weight is what curing, smoking
+ * and cooking do, so the tile says it in plain numbers and turns amber only
+ * past the range the recipe expects.
+ */
+function ProcessingLossTile({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  const loss = order.processing_loss;
+  if (!loss) return null;
+  const expected =
+    loss.expected_percent == null
+      ? null
+      : formatQuantityValue(formatDecimalQty(loss.expected_percent, 1));
+  let expectedNote: string | null = null;
+  if (expected !== null) {
+    expectedNote = loss.expected
+      ? t("processingLoss.expected", { percent: expected })
+      : t("processingLoss.aboveExpected", { percent: expected });
+  }
+  return (
+    <StatTile
+      label={t("processingLoss.label")}
+      icon={<Scale size={18} />}
+      valueClass={loss.expected ? "text-on" : "text-amber-600"}
+      note={
+        <>
+          <span className="block">
+            {t("processingLoss.weights", {
+              in: weight(t, loss.weight_in_g),
+              out: weight(t, loss.weight_out_g),
+            })}
+          </span>
+          {expectedNote && <span className="block">{expectedNote}</span>}
+        </>
+      }
+    >
+      {t("fromIngredients.percent", {
+        value: formatQuantityValue(formatDecimalQty(loss.percent, 1)),
+      })}
+    </StatTile>
+  );
+}
+
+/**
  * What a closed run from ingredients gave: this batch's yield beside the
- * recipe's, and what fell short of the estimate in percent and in money.
+ * recipe's, and — when the run was weighed — the weight it lost; otherwise
+ * how far it came below or above the estimate, in percent and in money.
  */
 function RunYieldTiles({ order }: { order: ProductionOrder }) {
   const { t, i18n } = useTranslation("maker");
@@ -238,28 +277,35 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
       >
         {t("fromIngredients.perBatch", { qty: perBatch(run.batch_yield_qty) })}
       </StatTile>
-      <StatTile
-        label={
-          above ? t("fromIngredients.aboveYield") : t("fromIngredients.loss")
-        }
-        icon={above ? <TrendingUp size={18} /> : <AlertTriangle size={18} />}
-        valueClass={above ? "text-accent-600" : "text-amber-600"}
-        note={amountNote}
-      >
-        {t("fromIngredients.percent", { value: percent })}
-      </StatTile>
+      {order.processing_loss ? (
+        <ProcessingLossTile order={order} />
+      ) : (
+        <StatTile
+          label={
+            above
+              ? t("fromIngredients.aboveYield")
+              : t("fromIngredients.belowYield")
+          }
+          icon={above ? <TrendingUp size={18} /> : <Scale size={18} />}
+          valueClass={above ? "text-accent-600" : "text-on"}
+          note={amountNote}
+        >
+          {t("fromIngredients.percent", { value: percent })}
+        </StatTile>
+      )}
     </>
   );
 }
 
 /**
  * How a closed run's output differed from its plan: a run from ingredients
- * reads its yield and loss; a run sized by its output what was scrapped or
- * made on top.
+ * reads its yield; a weighed run the weight it lost; any other run what came
+ * out below or above the plan.
  */
 function VarianceTiles({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   if (order.from_ingredients) return <RunYieldTiles order={order} />;
+  if (order.processing_loss) return <ProcessingLossTile order={order} />;
   // Backend stores the overproduction delta as a negative number; the card
   // always shows it as a positive "+N" delta.
   const scrapQty =
@@ -284,12 +330,7 @@ function VarianceTiles({ order }: { order: ProductionOrder }) {
   }
   if (!order.scrap_qty || Number(order.scrap_qty) <= 0) return null;
   return (
-    <StatTile
-      label={t("detail.card.scrap", { defaultValue: "Scrap" })}
-      icon={<AlertTriangle size={18} />}
-      valueClass="text-amber-600"
-      className="border-amber-200 bg-amber-50/50"
-    >
+    <StatTile label={t("detail.card.belowPlan")} icon={<Scale size={18} />}>
       {formatQuantityLocalized(t, order.scrap_qty, order.output_uom_symbol)}
     </StatTile>
   );

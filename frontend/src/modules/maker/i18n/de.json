@@ -203,7 +203,6 @@
       "notes": "Notizen",
       "actualQty": "Tatsächliche Menge",
       "plannedSuffix": "geplant: {{qty}}",
-      "scrap": "Ausschuss",
       "overproduced": "Mehrproduktion",
       "resultPerUnit": "({{amount}} pro {{unit}})",
       "totalCostAfterClosing": "Gesamtkosten nach Abschluss",
@@ -216,7 +215,8 @@
       "estimatedOver": "Tatsächliche Kosten: {{amount}} über der Schätzung",
       "estimatedUnder": "Tatsächliche Kosten: {{amount}} unter der Schätzung",
       "estimatedOnTarget": "Tatsächliche Kosten entsprechen der Schätzung",
-      "takenSoFar": "Bisher entnommen"
+      "takenSoFar": "Bisher entnommen",
+      "belowPlan": "Unter dem Plan"
     },
     "ingredients": "Verbrauchte Zutaten",
     "emptyLines": "Für diesen Lauf wurden keine Zutaten erfasst.",
@@ -934,7 +934,6 @@
     "batchYield": "Ausbeute dieses Laufs",
     "perBatch": "{{qty}} je Charge",
     "recipeYield": "Formel: {{qty}} je Charge",
-    "loss": "Verlust",
     "aboveYield": "Über der Ausbeute der Formel",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} der Laufkosten stecken im Fehlenden",
@@ -947,7 +946,8 @@
     "fillClassLabel": "Produkt für {{group}}",
     "fillWithOwn": "Zurück zu {{name}}",
     "split": "Aufteilung der Klassen: was Sie einsetzen (im Rezept)",
-    "splitShare": "{{share}} % ({{recipe}} %)"
+    "splitShare": "{{share}} % ({{recipe}} %)",
+    "belowYield": "Unter der Schätzung"
   },
   "yields": {
     "title": "Was die letzten Läufe ergaben",
@@ -982,5 +982,11 @@
     "add": "Notiz hinzufügen",
     "edit": "Notizen bearbeiten",
     "hint": "Während des Laufs und nach dem Abschluss bearbeitbar; jede Änderung steht im Audit-Protokoll."
+  },
+  "processingLoss": {
+    "label": "Verarbeitungsverlust",
+    "weights": "{{in}} eingesetzt, {{out}} herausgekommen",
+    "expected": "Erwartet: {{percent}} %",
+    "aboveExpected": "Mehr als die erwarteten {{percent}} %"
   }
 }

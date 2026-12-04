@@ -203,7 +203,6 @@
       "notes": "Notes",
       "actualQty": "Actual output",
       "plannedSuffix": "planned: {{qty}}",
-      "scrap": "Scrap",
       "overproduced": "Overproduced",
       "resultPerUnit": "({{amount}} per {{unit}})",
       "totalCostAfterClosing": "Total cost after closing",
@@ -216,7 +215,8 @@
       "estimatedOver": "Actual cost: {{amount}} above the estimate",
       "estimatedUnder": "Actual cost: {{amount}} below the estimate",
       "estimatedOnTarget": "Actual cost matches the estimate",
-      "takenSoFar": "Taken so far"
+      "takenSoFar": "Taken so far",
+      "belowPlan": "Below the plan"
     },
     "ingredients": "Consumed ingredients",
     "emptyLines": "No ingredients were recorded for this run.",
@@ -934,7 +934,6 @@
     "batchYield": "Yield of this run",
     "perBatch": "{{qty}} per batch",
     "recipeYield": "BOM: {{qty}} per batch",
-    "loss": "Loss",
     "aboveYield": "Above the BOM yield",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} of the run’s cost went into what is missing",
@@ -947,7 +946,8 @@
     "fillClassLabel": "Product for {{group}}",
     "fillWithOwn": "Back to {{name}}",
     "split": "Split of the classes: what you put in (the recipe’s)",
-    "splitShare": "{{share}}% ({{recipe}}%)"
+    "splitShare": "{{share}}% ({{recipe}}%)",
+    "belowYield": "Below the estimate"
   },
   "yields": {
     "title": "What recent runs gave",
@@ -982,5 +982,11 @@
     "add": "Add a note",
     "edit": "Edit notes",
     "hint": "Writable while the run is in progress and after it closes; each change is in the audit log."
+  },
+  "processingLoss": {
+    "label": "Processing loss",
+    "weights": "{{in}} went in, {{out}} came out",
+    "expected": "Expected: {{percent}}%",
+    "aboveExpected": "More than the expected {{percent}}%"
   }
 }

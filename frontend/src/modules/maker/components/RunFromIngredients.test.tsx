@@ -362,7 +362,9 @@ describe("a closed run from ingredients", () => {
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
-    expect(screen.queryByText("Scrap")).toBeNull();
+    // Not weighed: what fell short of the estimate, in neutral words.
+    expect(screen.getByText("Below the estimate")).toBeInTheDocument();
+    expect(screen.queryByText("Below the plan")).toBeNull();
   });
 
   it("says a measured yield in two places, as the recipe's card does", () => {

@@ -203,7 +203,6 @@
       "notes": "Notas",
       "actualQty": "Producción real",
       "plannedSuffix": "planificado: {{qty}}",
-      "scrap": "Merma",
       "overproduced": "Sobreproducción",
       "resultPerUnit": "({{amount}} por {{unit}})",
       "totalCostAfterClosing": "Coste total tras el cierre",
@@ -216,7 +215,8 @@
       "estimatedOver": "Coste real: {{amount}} por encima de la estimación",
       "estimatedUnder": "Coste real: {{amount}} por debajo de la estimación",
       "estimatedOnTarget": "El coste real coincide con la estimación",
-      "takenSoFar": "Retirado hasta ahora"
+      "takenSoFar": "Retirado hasta ahora",
+      "belowPlan": "Por debajo del plan"
     },
     "ingredients": "Ingredientes consumidos",
     "emptyLines": "No se registró ningún ingrediente para esta orden.",
@@ -939,7 +939,6 @@
     "batchYield": "Rendimiento de esta orden",
     "perBatch": "{{qty}} por lote",
     "recipeYield": "Fórmula: {{qty}} por lote",
-    "loss": "Merma",
     "aboveYield": "Por encima del rendimiento de la fórmula",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} del coste de la orden se fue en lo que falta",
@@ -952,7 +951,8 @@
     "fillClassLabel": "Producto para {{group}}",
     "fillWithOwn": "Volver a {{name}}",
     "split": "Reparto de las clases: lo que pone (la receta)",
-    "splitShare": "{{share}} % ({{recipe}} %)"
+    "splitShare": "{{share}} % ({{recipe}} %)",
+    "belowYield": "Por debajo de la estimación"
   },
   "yields": {
     "title": "Lo que dieron las últimas órdenes",
@@ -987,5 +987,11 @@
     "add": "Añadir una nota",
     "edit": "Editar notas",
     "hint": "Editables durante la producción y después de cerrarla; cada cambio queda en el registro de auditoría."
+  },
+  "processingLoss": {
+    "label": "Merma de proceso",
+    "weights": "Entraron {{in}}, salieron {{out}}",
+    "expected": "Esperada: {{percent}} %",
+    "aboveExpected": "Más que el {{percent}} % esperado"
   }
 }

@@ -205,7 +205,6 @@
       "notes": "Notatki",
       "actualQty": "Rzeczywista produkcja",
       "plannedSuffix": "planowano: {{qty}}",
-      "scrap": "Odpad",
       "overproduced": "Nadprodukcja",
       "resultPerUnit": "({{amount}} za {{unit}})",
       "totalCostAfterClosing": "Koszt całkowity po zamknięciu",
@@ -220,7 +219,8 @@
       "estimatedOver": "Koszt rzeczywisty: {{amount}} powyżej szacunku",
       "estimatedUnder": "Koszt rzeczywisty: {{amount}} poniżej szacunku",
       "estimatedOnTarget": "Koszt rzeczywisty zgadza się z szacunkiem",
-      "takenSoFar": "Pobrane dotąd"
+      "takenSoFar": "Pobrane dotąd",
+      "belowPlan": "Poniżej planu"
     },
     "ingredients": "Zużyte składniki",
     "emptyLines": "Dla tego zlecenia nie zapisano żadnych składników.",
@@ -974,7 +974,6 @@
     "batchYield": "Wydajność tej produkcji",
     "perBatch": "{{qty}} na partię",
     "recipeYield": "Receptura: {{qty}} na partię",
-    "loss": "Strata",
     "aboveYield": "Powyżej wydajności receptury",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} kosztu produkcji poszło w to, czego brakuje",
@@ -987,7 +986,8 @@
     "fillClassLabel": "Produkt na: {{group}}",
     "fillWithOwn": "Wróć do: {{name}}",
     "split": "Podział klas: co wkładasz (w recepturze)",
-    "splitShare": "{{share}}% ({{recipe}}%)"
+    "splitShare": "{{share}}% ({{recipe}}%)",
+    "belowYield": "Poniżej szacunku"
   },
   "yields": {
     "title": "Ile dawały ostatnie produkcje",
@@ -1022,5 +1022,11 @@
     "add": "Dodaj notatkę",
     "edit": "Edytuj notatki",
     "hint": "Można je pisać w trakcie zlecenia i po zamknięciu; każda zmiana trafia do dziennika zdarzeń."
+  },
+  "processingLoss": {
+    "label": "Ubytek technologiczny",
+    "weights": "Weszło {{in}}, wyszło {{out}}",
+    "expected": "Oczekiwany: {{percent}}%",
+    "aboveExpected": "Więcej niż oczekiwane {{percent}}%"
   }
 }
