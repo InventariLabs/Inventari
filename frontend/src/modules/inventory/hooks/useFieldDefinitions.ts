@@ -23,8 +23,8 @@ interface UseFieldDefinitionsProps {
  * organization shows stock value.
  *
  * computeFieldDefinitions owns the rules; the "Show inventory value" switch
- * is one of their inputs — where it is off, the purchase-price field goes,
- * as the price goes from the record overview. Read here so the form hook
+ * is one of their inputs — where it is off, the purchase-price field is
+ * offered only where the location tracks Price. Read here so the form hook
  * just consumes the list.
  */
 export function useFieldDefinitions({

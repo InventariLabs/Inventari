@@ -28,11 +28,11 @@ import type {
   RecipeCreate,
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
+import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import type { IngredientDefaultLookupResponse } from "@/modules/recipes/types/nutrition-defaults";
 import RecipeIngredientsSection, {
   type IngredientDraft,
 } from "./RecipeIngredientsSection";
-import RecipeMarkdownEditor from "./RecipeMarkdownEditor";
 
 interface Props {
   initial?: Partial<Recipe>;
@@ -50,6 +50,22 @@ interface Props {
   loading?: boolean;
 }
 
+/** The recipe's instructions: the shared Markdown editor, in the recipe's words. */
+function RecipeInstructionsEditor(props: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation("recipes");
+  return (
+    <MarkdownEditor
+      {...props}
+      label={t("form.instructions")}
+      placeholder={t("form.instructions_placeholder")}
+      helper={t("form.instructions_helper")}
+    />
+  );
+}
+
 /** A draft row as the wire carries it: no editor key. The picking override
  *  keeps its null (auto) — settling it to false would pin every loaded row. */
 function wireRow({ _key: _ignored, ...rest }: IngredientDraft) {
@@ -65,7 +81,11 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
     // The API sends the column's three places ("100.000"); the form shows the
     // amount.
     quantity: String(Number(ing.quantity)),
-    price: ing.price != null ? String(ing.price) : "",
+    price: ing.price != null ? String(Number(ing.price)) : "",
+    // A price stored without a unit of its own is per the line's unit as
+    // loaded; pinned here, a later change of the line's unit leaves it be.
+    price_uom_id:
+      ing.price_uom_id ?? (ing.price != null ? (ing.uom_id ?? null) : null),
     picking_skip: ing.picking_skip ?? null,
     allergens: ing.allergens ?? [],
     calories_kcal_per_100g:
@@ -73,6 +93,14 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
         ? String(ing.calories_kcal_per_100g)
         : "",
   };
+}
+
+/** A row's price as the wire carries it: the rate as text, as money crosses
+ *  the API (TECHNICAL_DECISIONS §18), and its unit only beside a price. */
+function wirePrice(price: string, priceUomId: string | null) {
+  return price === ""
+    ? { price: null, price_uom_id: null }
+    : { price, price_uom_id: priceUomId };
 }
 
 /** What is wrong with each named ingredient line, keyed the way the rows read it. */
@@ -106,6 +134,7 @@ function emptyIngredient(key: number): IngredientDraft {
     sort_order: key,
     calories_kcal_per_100g: "",
     price: "",
+    price_uom_id: null,
     allergens: [],
   };
 }
@@ -516,7 +545,7 @@ function RecipeFormContent({
                 calories_kcal_per_100g !== ""
                   ? Number(calories_kcal_per_100g)
                   : null,
-              price: price !== "" ? Number(price) : null,
+              ...wirePrice(price, rest.price_uom_id),
             }),
           ),
       },
@@ -570,7 +599,7 @@ function RecipeFormContent({
             onNameBlur={handleIngredientNameBlur}
           />
 
-          <RecipeMarkdownEditor
+          <RecipeInstructionsEditor
             value={instructions}
             onChange={setInstructions}
           />

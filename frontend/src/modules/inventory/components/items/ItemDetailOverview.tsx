@@ -24,13 +24,12 @@ import {
 } from "@/lib/i18nHelpers";
 import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
-import { useMoney } from "@/hooks/useMoney";
+import { useUnitPrice } from "@/hooks/useMoney";
 import { useProductTemplateStock } from "@/modules/inventory/hooks/useProductTemplateStock";
 import {
   quantityText,
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
-import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import { getStorageLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
@@ -255,9 +254,8 @@ export default function ItemDetailOverview({
     "locations",
     "inventory",
   ]);
-  const money = useMoney();
+  const unitPrice = useUnitPrice();
   const partial = usePartialPackage()(item);
-  const showInventoryValue = useShowInventoryValue();
   const { data: productStock } = useProductTemplateStock(item.template_id);
   // Said only when the product has more than this record: a search result
   // reads "2 pcs. in 2 records", and the record it opens owes that total.
@@ -307,13 +305,11 @@ export default function ItemDetailOverview({
         <Field label={t("items:fields.barcode")}>{productCode(item)}</Field>
         <Field label="SKU">{itemSku(item)}</Field>
         <LabelCodeField item={item} />
-        {/* The purchase price is a stock-value figure; a profile that does
-            not show stock value does not show it here either, the way the
-            add form already leaves it out on that profile. */}
+        {/* The price of this one product, shown when it is set. The
+            "Show inventory value" switch decides aggregated value — totals,
+            valuation, stock-as-of — not this row. */}
         <Field label={t("items:fields.purchase_price")}>
-          {showInventoryValue && item.purchase_price != null
-            ? money(item.purchase_price)
-            : null}
+          {item.purchase_price != null ? unitPrice(item.purchase_price) : null}
         </Field>
         <Field label={t("items:detail.minQuantity")}>
           {item.min_quantity != null
