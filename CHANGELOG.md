@@ -611,6 +611,9 @@ says what the release does rather than what changed since them.
   `OPERATOR_NAME=Jane Doe` as a command, as root.
 - The label code shown on a labelled record in the products list is readable
   in both themes: its green text was too light on its tint.
+- The products table shows a record's label code whatever prefix the label
+  carries. A record whose label did not start with `STM-` showed its barcode,
+  or no code at all, where the label code belongs.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal

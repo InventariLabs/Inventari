@@ -288,6 +288,26 @@ describe("ItemTable — the row name carries its metadata", () => {
     expect(row).toHaveAccessibleName(/SKU-9001/);
   });
 
+  // A label's prefix is chosen by whoever generates it: STM is only the one
+  // offered first.
+  it.each(["STM-K9XP", "B12-6UPR"])(
+    "shows the label code %s in place of the barcode",
+    (code) => {
+      render(
+        <ItemTable
+          {...baseProps}
+          items={[
+            makeItem("1", { label_code: code, barcode: "5901234123457" }),
+          ]}
+        />,
+      );
+
+      const row = screen.getByRole("button", { name: /^Item 1/ });
+      expect(row).toHaveTextContent(code);
+      expect(row).not.toHaveTextContent("5901234123457");
+    },
+  );
+
   it("keeps the thumbnail out of the name instead of saying it twice", () => {
     render(
       <ItemTable
