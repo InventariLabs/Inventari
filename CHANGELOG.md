@@ -465,6 +465,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An equipment import template downloaded in Polish, German, French, Spanish
+  or Portuguese arrives with every column mapped: the import recognises the
+  template's own translated headers — "Miejsce", "Lagerort", "Numéro
+  d'inventaire", "Garantie jusqu'au", "Statut", "Número de inventario",
+  "Estado" and "Observações" — instead of leaving those columns to be matched
+  by hand.
 - An asset that is checked out cannot be used up or thrown away, as it
   already could not be deleted. Swiping its card away, removing an amount from
   it or opening one unit of a record that holds several is refused with "The

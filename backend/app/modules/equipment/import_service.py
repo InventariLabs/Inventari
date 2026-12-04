@@ -43,6 +43,8 @@ logger = get_logger(__name__)
 
 # Header aliases across the module's maintained languages plus
 # common English variants. Matching is case-, diacritics- and space-insensitive.
+# The frontend catalogs' import.fields labels are the headers the downloaded
+# template writes; a test reads each catalog back through this list.
 _FIELD_ALIASES: dict[str, list[str]] = {
     'name': [
         'name',
@@ -77,7 +79,9 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'numer inwentarzowy',
         'inventarnummer',
         'étiquette',
+        "numéro d'inventaire",
         'etiqueta',
+        'número de inventario',
         'etiqueta do equipamento',
     ],
     # Brand and manufacturer name the same thing about an asset, and the
@@ -99,7 +103,9 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'storage location',
         'location',
         'lokalizacja',
+        'miejsce',
         'standort',
+        'lagerort',
         'emplacement',
         'ubicación',
         'ubicacion',
@@ -144,15 +150,26 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'gwarancja do',
         'garantie bis',
         "garantie jusqu'à",
+        "garantie jusqu'au",
         'garantía hasta',
         'garantia até',
     ],
     # Shelf calls an asset's notes its description.
-    'notes': ['notes', 'notatki', 'notizen', 'remarques', 'notas', 'description'],
+    'notes': [
+        'notes',
+        'notatki',
+        'notizen',
+        'remarques',
+        'notas',
+        'observações',
+        'description',
+    ],
     'equipment_status': [
         'status',
         'equipment status',
+        'statut',
         'état de l’équipement',
+        'estado',
         'estado del equipo',
         'estado do equipamento',
         'gerätestatus',
