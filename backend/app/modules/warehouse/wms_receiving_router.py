@@ -6,7 +6,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
-from app.core.deps import get_async_db, get_current_user_context, require_org
+from app.core.deps import (
+    Idempotency,
+    get_async_db,
+    get_current_user_context,
+    idempotency,
+    require_org,
+)
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
@@ -224,32 +230,42 @@ async def scan_receiving(
     confirm_surplus: bool = Query(False),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
+    """Receive what one scan counted.
+
+    ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+    answered with the first answer instead of counting the units twice. Two
+    scans of the same code are two keys and count twice.
+    """
     org_id = require_org(current_user)
 
-    await _get_owned_session_for_document_async(
-        db,
-        session_id=session_id,
-        document_id=document_id,
-        org_id=org_id,
-        user_id=current_user.id,
-        resource='receiving_session',
-    )
-
-    may_exceed = current_user.has_permission('warehouse:receive_over_tolerance')
-    with asking_the_holder(may_exceed):
-        result = await scan_receive_async(
+    async def scan() -> Any:
+        await _get_owned_session_for_document_async(
             db,
-            session_id,
-            org_id,
-            barcode=data.barcode,
-            quantity=data.quantity,
-            batch_number=data.batch_number,
-            expiry_date=data.expiry_date,
-            may_exceed_over_receipt=may_exceed and confirm_surplus,
-            identify=data.identify,
+            session_id=session_id,
+            document_id=document_id,
+            org_id=org_id,
+            user_id=current_user.id,
+            resource='receiving_session',
         )
-    return WmsReceiveScanResponse(**result)
+
+        may_exceed = current_user.has_permission('warehouse:receive_over_tolerance')
+        with asking_the_holder(may_exceed):
+            result = await scan_receive_async(
+                db,
+                session_id,
+                org_id,
+                barcode=data.barcode,
+                quantity=data.quantity,
+                batch_number=data.batch_number,
+                expiry_date=data.expiry_date,
+                may_exceed_over_receipt=may_exceed and confirm_surplus,
+                identify=data.identify,
+            )
+        return WmsReceiveScanResponse(**result)
+
+    return await once.run(scan)
 
 
 @router.post(

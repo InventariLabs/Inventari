@@ -352,6 +352,7 @@
     "lineNameRequired": "Jede manuelle Position benötigt einen Artikelnamen",
     "itemIdRequiredForDispatch": "Diese Position muss den Bestand nennen, von dem sie abgeht — wählen Sie ihn im Quelllagerort",
     "createFailed": "Dokument konnte nicht erstellt werden",
+    "changedMeanwhile": "Jemand anderes hat dieses Dokument gespeichert, während Sie es bearbeitet haben. Aktualisieren Sie, um den gespeicherten Stand zu öffnen; Ihre Eingaben in diesem Formular werden nicht gespeichert.",
     "updateFailed": "Dokument konnte nicht aktualisiert werden",
     "confirmFailed": "Dokument konnte nicht bestätigt werden",
     "completeFailed": "Dokument konnte nicht abgeschlossen werden",

@@ -53,6 +53,14 @@
   "itemPurged": "Produkt trwale usunięty",
   "noArchivedItems": "Brak zarchiwizowanych produktów",
   "noArchivedItemsDesc": "Usunięte produkty pojawią się tutaj. Możesz je przywrócić lub trwale usunąć.",
+  "swipeExit": {
+    "title": "Zużyte czy wyrzucone?",
+    "used": "Zużyte",
+    "thrown": "Wyrzucone",
+    "usedPending": "Zapisuję jako zużyte: „{{name}}”",
+    "thrownPending": "Zapisuję jako wyrzucone: „{{name}}”",
+    "hint": "Zużyte / wyrzucone"
+  },
   "deletionReasons": {
     "EXPIRED": "Przeterminowany",
     "DAMAGED": "Uszkodzony",
@@ -318,10 +326,10 @@
   "selectStorage": "Wybierz miejsce…",
   "messages": {
     "itemDeleted": "Produkt usunięty",
-    "deletePending": "„{{name}}” zostanie usunięty",
     "addedToShoppingList": "Dodano do listy zakupów!",
     "addToShoppingListFailed": "Nie udało się dodać do listy zakupów",
     "updateSuccess": "Produkt został zaktualizowany",
+    "changedMeanwhile": "Ktoś inny zapisał ten produkt w trakcie Twojej edycji. Odśwież, aby wczytać jego zapis; Twoje zmiany zostaną w edytowanych polach.",
     "updateFailed": "Nie udało się zapisać zmian",
     "deleteSuccess": "Produkt został usunięty",
     "fileAttached": "Plik załączony",

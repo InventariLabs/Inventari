@@ -4,6 +4,7 @@ import jwt
 from fastapi import Depends, Request, status
 from fastapi.security import APIKeyHeader, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload
 from starlette.requests import HTTPConnection
 
 from app.config import settings
@@ -254,7 +255,9 @@ async def user_from_refresh_cookie(
         user_id, payload.get('iat')
     ):
         return None
-    user = await db.get(User, user_id)
+    # The organization is not needed to serve a file (its id is a column of
+    # the user), so the eager load that comes with the model is skipped.
+    user = await db.get(User, user_id, options=[lazyload(User.organization)])
     if user is None or not user.is_active:
         return None
     return user

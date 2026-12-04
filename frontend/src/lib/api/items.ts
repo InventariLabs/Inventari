@@ -2,6 +2,8 @@ import { prepareImageUpload } from "@/lib/imageUtils";
 import i18next from "i18next";
 import { ReadableError } from "@/lib/errors";
 import { api, getEveryPage, type Page } from "./client";
+import { ifMatch } from "./editVersion";
+import { writeOnce } from "./idempotency";
 import {
   IMAGE_UPLOAD_MAX_BYTES,
   assertFileSize,
@@ -217,10 +219,10 @@ export const itemsApi = {
     return response.data.items;
   },
 
-  create: async (data: ItemCreate): Promise<Item> => {
-    const response = await api.post<Item>("/items", data);
-    return response.data;
-  },
+  /** Like every write here that changes stock, sent through `writeOnce`:
+   * resent after a lost answer, it is answered instead of applied twice. */
+  create: (data: ItemCreate): Promise<Item> =>
+    writeOnce.post<Item>("/items", data),
 
   /** One product by id. An archived product answers only when the caller
    * names the archive in the ask — a screen whose card stays reachable
@@ -235,8 +237,17 @@ export const itemsApi = {
     return response.data;
   },
 
-  update: async (id: string, data: ItemUpdate): Promise<Item> => {
-    const response = await api.put<Item>(`/items/${id}`, data);
+  /** `version` names the copy the edit was made on (see `ifMatch`). */
+  update: async (
+    id: string,
+    data: ItemUpdate,
+    version?: number,
+  ): Promise<Item> => {
+    const response = await api.put<Item>(
+      `/items/${id}`,
+      data,
+      ifMatch(version),
+    );
     return response.data;
   },
 
@@ -253,34 +264,27 @@ export const itemsApi = {
   /** Adds `quantity` to the record's own: a step, as `consume` takes one off.
    * The server adds it to the number it reads under the record's lock, so two
    * devices adding one each leave the record two higher. */
-  addQuantity: async (id: string, quantity: number = 1): Promise<Item> => {
-    const response = await api.patch<Item>(`/items/${id}/add`, { quantity });
-    return response.data;
-  },
+  addQuantity: (id: string, quantity: number = 1): Promise<Item> =>
+    writeOnce.patch<Item>(`/items/${id}/add`, { quantity }),
 
   consume: async (
     id: string,
     quantity: number = 1,
     reason: string = "USED",
     notes?: string,
-  ): Promise<Item> => {
-    const response = await api.patch<Item>(`/items/${id}/consume`, {
+  ): Promise<Item> =>
+    writeOnce.patch<Item>(`/items/${id}/consume`, {
       quantity,
       reason,
       notes,
-    });
-    return response.data;
-  },
+    }),
 
   /** Opens a package, or says how much of an open one is left. `left` absent
    * only marks the package as opened; 0 says it is finished. */
   openPartly: async (
     id: string,
     body: { left?: number; left_uom_id?: string; use_by?: string | null },
-  ): Promise<Item> => {
-    const response = await api.post<Item>(`/items/${id}/use-partially`, body);
-    return response.data;
-  },
+  ): Promise<Item> => writeOnce.post<Item>(`/items/${id}/use-partially`, body),
 
   /** Edits the use-by of an opened package; `null` clears it. */
   setUseBy: async (id: string, useBy: string | null): Promise<Item> => {
@@ -295,14 +299,12 @@ export const itemsApi = {
     quantity: number = 1,
     reason: string = "DISPOSED",
     notes?: string,
-  ): Promise<Item> => {
-    const response = await api.patch<Item>(`/items/${id}/discard`, {
+  ): Promise<Item> =>
+    writeOnce.patch<Item>(`/items/${id}/discard`, {
       quantity,
       reason,
       notes,
-    });
-    return response.data;
-  },
+    }),
 
   /** Move a record; *expiry_date* gives it a new date as it moves (into a
    * freezer, say), and left out keeps the one it has. */
@@ -311,14 +313,12 @@ export const itemsApi = {
     to_location_id: string,
     notes?: string,
     expiry_date?: string,
-  ): Promise<Item> => {
-    const response = await api.patch<Item>(`/items/${id}/move`, {
+  ): Promise<Item> =>
+    writeOnce.patch<Item>(`/items/${id}/move`, {
       to_location_id,
       notes,
       ...(expiry_date ? { expiry_date } : {}),
-    });
-    return response.data;
-  },
+    }),
 
   getHistory: async (limit: number = 20): Promise<ItemHistory[]> => {
     const response = await api.get<{

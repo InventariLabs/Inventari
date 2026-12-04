@@ -30,7 +30,28 @@
     "categoryUnpriced_one": "Uma posição não tem preço no registro e não entra na soma.",
     "categoryUnpriced_other": "{{count}} posições não têm preço nos registros e não entram na soma."
   },
+  "waste": {
+    "period": "Período",
+    "days_one": "{{count}} dia",
+    "days_many": "{{count}} dias",
+    "days_other": "{{count}} dias",
+    "products": "Produtos jogados fora",
+    "weight": "Peso",
+    "volume": "Volume",
+    "value": "Valor",
+    "unmeasured_one": "{{count}} produto não tem peso nem volume conhecido e não entra nesses totais.",
+    "unmeasured_many": "{{count}} produtos não têm peso nem volume conhecido e não entram nesses totais.",
+    "unmeasured_other": "{{count}} produtos não têm peso nem volume conhecido e não entram nesses totais.",
+    "unpriced_one": "{{count}} produto não tem preço, ou só em parte; o valor conta o que tem preço.",
+    "unpriced_many": "{{count}} produtos não têm preço, ou só em parte; o valor conta o que tem preço.",
+    "unpriced_other": "{{count}} produtos não têm preço, ou só em parte; o valor conta o que tem preço.",
+    "partlyPriced": "preço parcial",
+    "empty": "Nada foi jogado fora",
+    "emptyDescription": "Neste período nada foi registrado como jogado fora, vencido ou danificado.",
+    "truncated": "Mostrando {{shown}} de {{total}} produtos."
+  },
   "tabs": {
+    "waste": "Desperdício",
     "overview": "Visão geral",
     "analytics": "Análises",
     "reconciliation": "Conciliação"
@@ -105,6 +126,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Não foi possível carregar o que foi jogado fora",
     "failedToLoadRotationAnalysis": "Não foi possível carregar a análise de giro",
     "failedToLoadAlerts": "Não foi possível carregar os alertas",
     "failedToLoadStorageDistribution": "Não foi possível carregar a distribuição por local",

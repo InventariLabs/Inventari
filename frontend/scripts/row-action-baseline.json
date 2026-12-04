@@ -15,7 +15,6 @@
     "modules/equipment/pages/AuditCampaignsPage.tsx :: attestation.complete :: #1": 1,
     "modules/equipment/pages/AuditCampaignsPage.tsx :: attestation.cancel :: #1": 1,
     "modules/equipment/pages/AuditCampaignsPage.tsx :: attestation.viewDetail :: #2": 1,
-    "modules/inventory/components/items/ItemMobileCard.tsx :: common:actions.undo :: #1": 1,
     "modules/inventory/components/labels/PrintQueuePanel.tsx :: printQueue.retry :: #1": 1,
     "modules/inventory/components/quick-add/VisionTab.tsx :: common:actions.remove :: #1": 1,
     "modules/maker/components/CostLinesEditor.tsx :: detail.edit :: #1": 1,

@@ -21,8 +21,16 @@ export function useCreateItem() {
 
 export function useUpdateItem() {
   return useAppMutation(
-    ({ id, data }: { id: string; data: Record<string, unknown> }) =>
-      itemsApi.update(id, data as ItemUpdate),
+    ({
+      id,
+      data,
+      version,
+    }: {
+      id: string;
+      data: Record<string, unknown>;
+      /** The copy the edit was made on; a newer one refuses it (409). */
+      version?: number;
+    }) => itemsApi.update(id, data as ItemUpdate, version),
     (qc, _result, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(id) });
       invalidation.items(qc);

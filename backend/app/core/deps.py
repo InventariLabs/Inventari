@@ -16,6 +16,7 @@ from fastapi import Depends, Request
 from app.core.api_key_auth import GUARDED_PERMISSIONS_ATTR
 from app.core.contracts import SystemPermission, UserContextDTO
 from app.core.exceptions import ForbiddenException
+from app.core.idempotency import Idempotency, idempotency
 from app.core.module_identity import current_module
 from app.database import get_async_db, get_db
 from app.i18n.service import get_current_lang, get_error_message
@@ -236,4 +237,6 @@ __all__ = [
     'read_only_post',
     'require_read_write',
     'require_org',
+    'Idempotency',
+    'idempotency',
 ]

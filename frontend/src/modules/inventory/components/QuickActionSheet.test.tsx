@@ -98,6 +98,7 @@ describe("QuickActionSheet", () => {
     deletion_reason: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    version: 1,
     barcode: undefined,
     serial_number: null,
   };
