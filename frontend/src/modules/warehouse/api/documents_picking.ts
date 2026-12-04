@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 
 export type WmsPickLine = components["schemas"]["WmsPickLineOut"];
@@ -104,11 +105,11 @@ export const documentsPickingApi = {
     sessionId: string,
     data: { barcode: string; quantity?: number; lot_name?: string },
   ): Promise<WmsPickScanResult> => {
-    const response = await api.post<WmsPickScanResult>(
+    // One scan, one key: resent after a lost answer, it picks once.
+    return writeOnce.post<WmsPickScanResult>(
       `/warehouse/documents/${documentId}/picking/${sessionId}/scan`,
       data,
     );
-    return response.data;
   },
 
   wmsPickingShortPick: async (

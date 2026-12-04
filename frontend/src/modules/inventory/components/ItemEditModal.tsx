@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { X, Trash2, Package, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { attachmentsApi } from "@/lib/api/attachments";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { ProductTemplate } from "@/lib/api/productTemplates";
@@ -9,7 +9,11 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { ActionMenu } from "@/components/ui/ActionMenu";
+import {
+  StaleEditNotice,
+  useEditConflict,
+  type EditConflict,
+} from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -18,6 +22,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { ModalShell } from "@/components/ui/ModalShell";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
+import { ItemSheetHeader } from "./items/ItemSheetHeader";
 import ProductFormContent from "./items/ProductFormContent";
 import { ShelfLifeSection } from "./items/ShelfLifeSection";
 import { StockThresholdSection } from "./items/StockThresholdSection";
@@ -49,6 +54,12 @@ function withoutOpenedPicture(submission: Record<string, unknown>) {
   return data;
 }
 
+/** The copy a save names is the record the form shows: the form follows a
+ * refetch, keeping what the reader typed, so the newest version is its own. */
+function versionOf(item: { version?: number } | undefined) {
+  return item?.version;
+}
+
 function useProductTemplate(templateId: string | null | undefined) {
   const [template, setTemplate] = useState<ProductTemplate | null>(null);
   const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
@@ -70,11 +81,28 @@ function useProductTemplate(templateId: string | null | undefined) {
 /** Why the save was refused. Save sits under the scrolling body and the
  * sentence at the top of it, so each refusal brings it into view: *errors* is
  * a new object on every one, even when the sentence repeats. */
-function SubmitError({ errors }: { errors: Record<string, string> }) {
+function SubmitError({
+  errors,
+  conflict,
+}: {
+  errors: Record<string, string>;
+  conflict: EditConflict;
+}) {
+  const { t } = useTranslation("items");
   const banner = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (banner.current) centerInScrollBody(banner.current);
-  }, [errors]);
+  }, [errors, conflict.stale]);
+  if (conflict.stale) {
+    return (
+      <div ref={banner}>
+        <StaleEditNotice
+          conflict={conflict}
+          message={t("messages.changedMeanwhile")}
+        />
+      </div>
+    );
+  }
   if (!errors.submit) return null;
   return (
     <div
@@ -123,39 +151,6 @@ function ItemEditFooter({
       </SheetActions>
     </SheetFooter>
   );
-}
-
-/** Deleting and freeing the label speak about the record, not about the edit
- * in progress, so they sit in the header's menu rather than under Save (§4.3).
- * A label put on the wrong product is put right from here, where its code is
- * shown. */
-function ItemRecordMenu({
-  onDelete,
-  onFreeLabel,
-}: {
-  onDelete?: () => void;
-  onFreeLabel?: () => void;
-}) {
-  const { t } = useTranslation(["items", "common", "labels"]);
-  const actions = [];
-  if (onFreeLabel) {
-    actions.push({
-      id: "free-label",
-      label: t("labels:actions.freeLabel"),
-      onSelect: onFreeLabel,
-    });
-  }
-  if (onDelete) {
-    actions.push({
-      id: "delete",
-      label: t("deleteItem"),
-      icon: <Trash2 size={16} />,
-      destructive: true,
-      onSelect: onDelete,
-    });
-  }
-  if (actions.length === 0) return null;
-  return <ActionMenu label={t("common:actions.more")} actions={actions} />;
 }
 
 /** What the sheet says when the product cannot be loaded or no longer exists. */
@@ -232,7 +227,9 @@ export default function ItemEditModal({
     data: item,
     isLoading: isLoadingItem,
     isError: isItemError,
+    refetch: refetchItem,
   } = useItem(itemId);
+  const conflict = useEditConflict(versionOf(item), refetchItem);
 
   const {
     preview: imagePreview,
@@ -268,7 +265,7 @@ export default function ItemEditModal({
   const updateMutation = {
     mutate: (submission: Record<string, unknown>) =>
       updateItemMutation.mutate(
-        { id: itemId, data: withoutOpenedPicture(submission) },
+        conflict.named({ id: itemId, data: withoutOpenedPicture(submission) }),
         {
           onSuccess: async () => {
             await storePickedImage(
@@ -280,10 +277,10 @@ export default function ItemEditModal({
               },
             );
           },
-          onError: (error: unknown) => {
+          onError: conflict.onError((error: unknown) => {
             const fallback = t("messages.updateFailed");
             setErrors({ submit: extractApiError(error, fallback, fieldNames) });
-          },
+          }),
         },
       ),
     isPending: isBusy(updateItemMutation.isPending),
@@ -386,62 +383,24 @@ export default function ItemEditModal({
         aria-labelledby="edit-modal-title"
         className="flex max-h-[95vh] w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl flex-col overflow-hidden bg-surface-card shadow-lg animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-300 rounded-t-3xl sm:rounded-2xl sm:max-h-[90vh]"
       >
-        {/* Header */}
-        <div className="z-10 flex shrink-0 items-center justify-between border-b bg-surface-card p-5 rounded-t-3xl sm:rounded-t-2xl">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
-              <Package size={24} />
-            </div>
-            <div>
-              <h2
-                id="edit-modal-title"
-                className="text-lg font-semibold leading-tight text-on"
-              >
-                {canWrite ? t("editItem") : t("viewItem")}
-              </h2>
-              {/* The sheet can open scrolled to one field (an attention row
-                  lands on the expiry date), where the name field is out of
-                  sight; the header keeps saying whose record this is. */}
-              <p className="max-w-[16rem] truncate text-sm text-on-secondary sm:max-w-md">
-                {item.name}
-              </p>
-              {item.label_code && (
-                <div className="flex items-center gap-1 mt-0.5">
-                  <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded uppercase tracking-tighter border border-primary-100">
-                    {item.label_code}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-          {/* Deleting speaks about the item, not about the edit in progress,
-              so it sits with the record's actions rather than under Save
-              (§4.3). */}
-          <div className="flex items-center gap-1 shrink-0">
-            <ItemRecordMenu
-              onDelete={canDelete ? () => deleteMutation.mutate() : undefined}
-              onFreeLabel={
-                canWrite && item.label_code && !isFreeing
-                  ? () => void freeLabel(item.label_code!, item.name)
-                  : undefined
-              }
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={requestClose}
-              aria-label={t("common:a11y.close")}
-            >
-              <X size={24} />
-            </Button>
-          </div>
-        </div>
+        <ItemSheetHeader
+          name={item.name}
+          labelCode={item.label_code}
+          canWrite={canWrite}
+          onDelete={canDelete ? () => deleteMutation.mutate() : undefined}
+          onFreeLabel={
+            canWrite && item.label_code && !isFreeing
+              ? () => void freeLabel(item.label_code!, item.name)
+              : undefined
+          }
+          onClose={requestClose}
+        />
 
         <div className="flex-1 overflow-y-auto">
           <form id="edit-item-form" onSubmit={submit} className="p-6 space-y-8">
             <ReadOnlyNotice module="items" />
 
-            <SubmitError errors={errors} />
+            <SubmitError errors={errors} conflict={conflict} />
 
             {/* One fieldset rather than a `disabled` on every control: the
                 next field added is read-only by having been added. */}

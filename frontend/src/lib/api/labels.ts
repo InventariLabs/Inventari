@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { writeOnce } from "./idempotency";
 import type {
   LabelPool,
   LabelPoolListResponse,
@@ -73,16 +74,9 @@ export const labelsApi = {
     return response.data as LabelScanView;
   },
 
-  assign: async (
-    shortCode: string,
-    data: LabelAssignRequest,
-  ): Promise<Item> => {
-    const response = await api.post<Item>(
-      `/labels/scan/${shortCode}/assign`,
-      data,
-    );
-    return response.data;
-  },
+  /** Creates a record or adds to one, so it is sent through `writeOnce`. */
+  assign: async (shortCode: string, data: LabelAssignRequest): Promise<Item> =>
+    writeOnce.post<Item>(`/labels/scan/${shortCode}/assign`, data),
 
   unassign: async (shortCode: string): Promise<void> => {
     await api.post(`/labels/pool/${shortCode}/unassign`);

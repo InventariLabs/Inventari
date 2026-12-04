@@ -55,7 +55,7 @@ from .schemas import (
 logger = get_logger(__name__)
 
 
-def register_po_routes(router: APIRouter) -> None:  # noqa: C901, PLR0915 - route registration, one block per endpoint
+def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registration, one block per endpoint
     @router.post(
         '', response_model=PurchaseOrderSchema, status_code=status.HTTP_201_CREATED
     )

@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     cast,
@@ -297,6 +298,20 @@ class Item(Base):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    #: How many times the row was written: the ORM raises it with every
+    #: UPDATE and puts the number it read into that UPDATE's WHERE clause
+    #: (``version_id_col`` below), so a write over a row somebody changed
+    #: since it was read matches nothing and is refused rather than quietly
+    #: replacing their change. The API sends it as the record's ETag; an
+    #: edit that names it in ``If-Match`` is refused when it moved. A
+    #: statement-level ``update(Item)`` leaves it where it is unless it raises
+    #: it itself, as an edit of a product card does for the card's other
+    #: records (``services.items._update.stamp_card_change_async``).
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text('1')
+    )
+
+    __mapper_args__ = {'version_id_col': version}
 
     # Relationships
     organization: Mapped['Organization'] = relationship(back_populates='items')
@@ -424,26 +439,8 @@ class Item(Base):
         Computed, never stored — see ``app.services.items.weight`` and
         ADR-015 for why the unit weight belongs to the product.
         """
-        from app.services.items.weight import (
-            CONTINUOUS_UOM_CATEGORIES,
-            quantity_as_weight,
-            total_weight,
-        )
-
-        if (
-            self.uom is not None
-            and self.uom.category is not None
-            and self.uom.category.name in CONTINUOUS_UOM_CATEGORIES
-        ):
-            return quantity_as_weight(self.quantity, self.uom.factor)
-
-        if self.template is None:
-            return None
-        return total_weight(
-            self.quantity,
-            self.template.weight_value,
-            self.template.weight_uom.factor if self.template.weight_uom else None,
-        )
+        measure = self._measure()
+        return measure[0] if measure else None
 
     @property
     def total_weight_unit(self) -> str | None:
@@ -460,30 +457,26 @@ class Item(Base):
         nobody assigned a weight unit to falls back to kilograms, which is
         the same assumption ``total_weight`` makes when there is no factor.
         """
-        from app.services.items.weight import (
-            CONTINUOUS_UOM_CATEGORIES,
-            VOLUME_UOM_CATEGORY,
-        )
+        measure = self._measure()
+        return measure[1] if measure else None
 
-        if self.total_weight is None:
-            return None
+    def _measure(self) -> tuple[Decimal, str] | None:
+        from app.services.items.weight import line_measure
 
-        own_category = (
-            self.uom.category.name
+        template = self.template
+        weight_uom = template.weight_uom if template is not None else None
+        return line_measure(
+            self.quantity,
+            uom_category=self.uom.category.name
             if self.uom is not None and self.uom.category is not None
-            else None
+            else None,
+            uom_factor=self.uom.factor if self.uom is not None else None,
+            weight_value=template.weight_value if template is not None else None,
+            weight_uom_factor=weight_uom.factor if weight_uom is not None else None,
+            weight_uom_category=weight_uom.category.name
+            if weight_uom is not None and weight_uom.category is not None
+            else None,
         )
-        if own_category in CONTINUOUS_UOM_CATEGORIES:
-            return 'l' if own_category == VOLUME_UOM_CATEGORY else 'kg'
-
-        weight_uom = self.template.weight_uom if self.template is not None else None
-        if (
-            weight_uom is not None
-            and weight_uom.category is not None
-            and weight_uom.category.name == VOLUME_UOM_CATEGORY
-        ):
-            return 'l'
-        return 'kg'
 
     @property
     def storage_location_name(self) -> str | None:

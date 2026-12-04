@@ -3,6 +3,7 @@ import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { act, createElement } from "react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import DocumentFormModal from "./DocumentFormModal";
@@ -15,6 +16,7 @@ import type * as RealEditorModule from "@/modules/warehouse/components/DocumentL
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
+import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import { rememberLastUsedLocations } from "@/modules/warehouse/lib/lastUsedLocations";
 import * as itemHooks from "@/modules/inventory/hooks/useItems";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -1384,6 +1386,61 @@ describe("DocumentFormModal", () => {
 
     expect(onCreated).toHaveBeenCalledWith(created);
     expect(onClose).not.toHaveBeenCalled();
+  });
+  it("names the copy it saves, and refreshes into the newer one when refused", async () => {
+    const onClose = vi.fn();
+    const existing = warehouseDocument({
+      partner_id: "partner-1",
+      target_location_id: "loc-1",
+      notes: "Dock 2",
+      version: 7,
+      lines: [
+        documentLine({
+          product_template_id: "tpl-1",
+          name: "Widget",
+          quantity: "10",
+        }),
+      ],
+    });
+    const savedOver = new AxiosError(
+      "Conflict",
+      "ERR_BAD_REQUEST",
+      undefined,
+      null,
+      {
+        status: 409,
+        statusText: "Conflict",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          detail: { code: "EDIT_CONFLICT", message: "Saved meanwhile." },
+        },
+      },
+    );
+    updateMutate.mockImplementation(
+      (_vars: unknown, options: { onError: (error: Error) => void }) =>
+        options.onError(savedOver),
+    );
+    await act(async () => {
+      render(<DocumentFormModal document={existing} onClose={onClose} />);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateMutate.mock.calls[0][0]).toMatchObject({
+      id: "doc-1",
+      version: 7,
+    });
+    expect(
+      await screen.findByText(/saved this document while you were editing it/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 

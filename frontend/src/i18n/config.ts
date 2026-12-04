@@ -217,4 +217,21 @@ export async function initI18n(): Promise<typeof i18n> {
   return i18n;
 }
 
+/**
+ * Whether the reader has a catalog to read: their own language, or English
+ * behind it.
+ *
+ * Read once `initI18n` has settled. False means the chunks did not arrive — a
+ * dropped connection, most often — and a browser keeps a failed `import()`
+ * failed for the life of the page, so only a reload can fetch them again.
+ * `common` stands for the whole language: every namespace of it ships in one
+ * chunk, and every language has the core's `common`.
+ */
+export function catalogArrived(): boolean {
+  return (
+    i18n.hasResourceBundle(i18n.language, "common") ||
+    i18n.hasResourceBundle("en", "common")
+  );
+}
+
 export default i18n;

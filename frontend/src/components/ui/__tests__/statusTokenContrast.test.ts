@@ -151,6 +151,30 @@ describe("small text on the raised surface", () => {
   });
 });
 
+// A record's label code chip on the product list is ten-pixel accent text on
+// the accent tint, the pair the label pool draws its codes with. The ramp's
+// 600 measured 3.6:1 there in light and 4.0:1 in dark; 700 is the step that
+// carries it in both.
+describe("label code chip", () => {
+  it("reads on the accent tint in light mode", () => {
+    expect(
+      contrast(light, "--color-accent-700", "--color-accent-50"),
+    ).toBeGreaterThanOrEqual(AA);
+  });
+
+  it("reads on the accent tint in dark mode", () => {
+    expect(
+      contrast(dark, "--color-accent-700", "--color-accent-50"),
+    ).toBeGreaterThanOrEqual(AA);
+  });
+
+  it("is not carried by the 600 step", () => {
+    expect(
+      contrast(light, "--color-accent-600", "--color-accent-50"),
+    ).toBeLessThan(AA);
+  });
+});
+
 // The neutral mass of a composition bar sits on the bar's own track. It is a
 // graphic, not text, so the floor is the 3:1 of WCAG 1.4.11 — and the pair
 // matters because the neutral mass is most of the bar: at the lighter zinc

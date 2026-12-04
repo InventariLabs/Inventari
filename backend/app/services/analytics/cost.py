@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy import Date, and_, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -37,11 +37,16 @@ from app.services.analytics._outflow_value import (
 from app.services.storage._queries import list_storage_ids_async
 
 from ._common import (
+    born_as_a_purchase,
+    bought_onto_standing_records,
     get_org_currency_async,
+    off_hidden_places,
     org_today_async,
     org_window_start_async,
+    quantity_born_with,
     rounded,
 )
+from .outflows import layer_left_as, left_as
 
 
 def _empty_summary() -> CostSummaryDTO:
@@ -87,7 +92,9 @@ async def _compute_total_spent_async(
     Goods the organization's own books posted to themselves -- a production
     run's product, ingredients put back -- are not receipts from outside and
     are left out: the money was spent when the ingredients were bought, and
-    counting the product too counted it twice.
+    counting the product too counted it twice. A quantity raised by hand or by
+    a count is a correction of the record rather than goods that arrived, so
+    its receipt layer carries the same mark and stays out too.
 
     That last clause is a filter, not a figure of speech. The query is
     narrowed by the organization first, in the WHERE clause below: the ledger
@@ -189,7 +196,7 @@ async def _compute_wasted_by_product_async(
         .outerjoin(Category, Item.category_id == Category.id)
         .where(
             ItemHistory.organization_id == organization_id,
-            ItemHistory.action.in_(DISPOSAL_ACTIONS),
+            left_as(DISPOSAL_ACTIONS),
             ItemHistory.created_at >= date_from,
             in_ids(Item.storage_location_id, storage_ids),
             general_rows(hidden_tags),
@@ -226,7 +233,7 @@ async def _compute_wasted_by_product_async(
 
 async def _compute_category_costs_async(
     db: AsyncSession,
-    storage_ids: list[UUID],
+    organization_id: UUID,
     org_currency: str,
     date_from: datetime,
     wasted_by_product: dict[str, dict[str, Any]],
@@ -236,43 +243,61 @@ async def _compute_category_costs_async(
 
     The top-5 by total_spent is applied by the caller.
 
-    Spent is price times quantity off the records: a category is a property
-    of the record, and the cost ledger knows only the product template, so
-    there is no ledger figure per category to read. The rows say so
-    (``value_source``) and count the records that carried no price, which
-    are counted as well as summed — a category of ten unpriced records
-    reports ten records, not none.
+    Spent is read off the records: a category is a property of the record, and
+    the cost ledger knows only the product template, so there is no ledger
+    figure per category to read. What counts is what was bought, not what a
+    record holds now or where it stands: the quantity a record bought in the
+    window was born with, plus what the window's purchases added to records
+    (:func:`bought_onto_standing_records`), at the record's purchase price.
+    Opening a unit, using part of it, moving it to another shelf or using it
+    up leaves that quantity alone; a split transfer's remainder is a record of
+    its own and not a second purchase. A module's own inflow counts when its
+    history says ``purchase: true``, and the goods it moved or made stay out.
+    It is an estimate, and need not add up to the ledger's total: a later
+    delivery at another price is read at the record's. A quantity raised by
+    hand is a correction of the record, not goods bought, and its receipt
+    layer is internal, so neither this figure nor the total counts it.
+
+    The rows say so (``value_source``) and count the records that carried no
+    price, which are counted as well as summed — a category of ten unpriced
+    records reports ten records, not none.
 
     Keyed by the category's id, not its name: two categories may share a
     name, and the code that names a seeded category in the reader's
     language belongs to one of them, not to the spelling.
     """
+    bought_in_window = and_(
+        Item.created_at >= date_from, born_as_a_purchase(organization_id)
+    )
+    added = bought_onto_standing_records(organization_id, date_from)
+    bought = case(
+        (bought_in_window, quantity_born_with(organization_id)), else_=0
+    ) + func.coalesce(added.c.quantity, 0)
     category_costs_result = await db.execute(
         select(
             Category.id.label('category_id'),
             func.coalesce(Category.name, 'Other').label('category_name'),
             Category.code.label('category_code'),
             func.coalesce(
-                func.sum(
-                    func.coalesce(Item.purchase_price, 0)
-                    * func.coalesce(Item.quantity, 0)
-                ),
-                0,
+                func.sum(func.coalesce(Item.purchase_price, 0) * bought), 0
             ).label('total_spent'),
             func.count(Item.id).label('items_count'),
             func.count(Item.id)
             .filter(Item.purchase_price.is_(None))
             .label('unpriced_count'),
         )
+        .select_from(Item)
+        .outerjoin(added, added.c.item_id == Item.id)
         .outerjoin(Category, Item.category_id == Category.id)
         .where(
-            in_ids(Item.storage_location_id, storage_ids),
+            Item.organization_id == organization_id,
+            off_hidden_places(organization_id, hidden_tags),
             Item.is_deleted.is_(False),
             or_(
                 Item.currency == org_currency,
                 Item.currency.is_(None),
             ),
-            Item.created_at >= date_from,
+            or_(bought_in_window, added.c.item_id.isnot(None)),
             general_rows(hidden_tags),
         )
         .group_by(Category.id, Category.name, Category.code)
@@ -371,7 +396,7 @@ async def _compute_monthly_trend_async(
         .where(
             *in_window,
             StockValuationLayer.direction == 'OUT',
-            StockValuationLayer.reason.in_(DISPOSAL_ACTIONS),
+            layer_left_as(organization_id, DISPOSAL_ACTIONS),
         )
         .group_by(month_label)
     )
@@ -435,7 +460,7 @@ async def get_cost_summary_async(
     )
 
     category_costs = await _compute_category_costs_async(
-        db, storage_ids, org_currency, date_from, wasted_by_product, hidden
+        db, organization_id, org_currency, date_from, wasted_by_product, hidden
     )
     top_expensive_categories = [
         CategoryCostDTO(

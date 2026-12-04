@@ -85,6 +85,7 @@ from app.core.deps import (
     require_permission,
     require_read_write,
 )
+from app.core.edit_version import etag_of, if_match_holds, stale_edit_refusal
 from app.core.exceptions import (
     AppException,
     ConflictException,
@@ -237,6 +238,7 @@ __all__ = [
     'create_table_if_absent',
     'define_module',
     'effective_expiry',
+    'etag_of',
     'format_date_for',
     'general_rows',
     'get_async_db',
@@ -249,6 +251,7 @@ __all__ = [
     'get_module_error_message',
     'hidden_module_tags_async',
     'hit_constraint',
+    'if_match_holds',
     'interceptor_pipeline',
     'join_location_path',
     'journal_config_change',
@@ -272,6 +275,7 @@ __all__ = [
     'rows_to_csv',
     'scan_registry',
     'served_url',
+    'stale_edit_refusal',
     'stored_reference',
     'utc_now',
 ]

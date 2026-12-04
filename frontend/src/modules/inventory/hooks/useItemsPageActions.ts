@@ -17,6 +17,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { Item, StorageLocationSummary } from "@/types";
 import type { ItemAggregatesParams } from "./useItems";
 import { useStockExit } from "./useStockExit";
+import type { SwipeExit } from "../components/items/useSwipeExit";
 
 interface UseItemsPageActionsParams {
   items: Item[];
@@ -46,11 +47,6 @@ export function useItemsPageActions({
   const deleteItemMutation = useDeleteItem();
   const deleteMutation = useMemo(
     () => ({
-      mutate: (itemId: string, reason?: string, notes?: string) =>
-        deleteItemMutation.mutate(
-          { itemId, reason, notes },
-          { onSuccess: () => toast.success(t("messages.itemDeleted")) },
-        ),
       // For the reason dialog, which has to know whether the delete happened:
       // the rejection keeps it open with the reason and note still typed in,
       // instead of closing over a delete that never took place.
@@ -85,15 +81,14 @@ export function useItemsPageActions({
     [items, setDeleteReasonItem],
   );
 
-  /** Swipe-to-delete on a card: the five-second Undo window *is* the
-   * confirmation, so this path deletes straight away. Routing it through
-   * `handleDelete` made the toast lie — it said the product was removed and
-   * then asked for permission five seconds later. */
-  const handleSwipeDelete = useCallback(
-    (id: string) => {
-      deleteMutation.mutate(id);
+  /** A card's left swipe, once its question is answered and the Undo window
+   * has closed: the record's whole quantity is booked as used up or thrown
+   * away, through the door every other stock exit uses. */
+  const handleSwipeExit = useCallback<SwipeExit>(
+    (id, quantity, reason) => {
+      consumeMutation.mutate(id, quantity, reason);
     },
-    [deleteMutation],
+    [consumeMutation],
   );
 
   /** Deleting a whole selection asks why once, for the batch, in the dialog
@@ -199,7 +194,7 @@ export function useItemsPageActions({
     handleConsume,
     handleAddOne,
     handleDelete,
-    handleSwipeDelete,
+    handleSwipeExit,
     handleBulkDelete,
     bulkDelete,
     handleExport,

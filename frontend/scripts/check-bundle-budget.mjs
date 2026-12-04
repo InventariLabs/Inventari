@@ -786,6 +786,19 @@ const dist = join(root, "dist");
  * theirs (app first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of
  * 440, start 705.2 of 710, history 676.5 of 680, initial 196.4 of 245).
  *
+ * Re-measured 2026-11-29 on the branch that refuses an edit of a product or a
+ * document made on a copy somebody has saved over: with the development line's
+ * sources at 117693ba45 the tree measures products at 684.9 KiB gz, the branch
+ * 685.5. The branch's own code is the difference — the version header the items
+ * client sends, which the App chunk holds (58.4 to 58.7, a shared dialog also
+ * cut into a chunk of its own there), the notice with its Refresh button and
+ * its sentences in six languages, and the edit form's use of it. No outside
+ * library walked into the startup path. The products phone budget moves a step
+ * of five, to 690; the others stand under theirs (app first paint 419.5 of
+ * 420, login 424.5 of 425, launcher 439.4 of 440, start 705.5 of 710, receive
+ * 497.8 of 500, issue 651.6 of 655, history 676.7 of 680, initial 196.4 of
+ * 245).
+ *
  * Re-measured 2026-11-29 on the branch that lets a product card say how long
  * its goods keep: with the development line's sources at ee7226be82 the tree
  * measures products at 684.9 KiB gz, and the branch takes it to 686.0. The
@@ -800,6 +813,12 @@ const dist = join(root, "dist");
  * 424.6 of 425, launcher 439.6 of 440, start 705.5 of 710, receive 504.3 of
  * 505, issue 658.2 of 660, history 676.7 of 680, products 686.5 of 690 and
  * initial 196.4 of 245.
+ *
+ * Both of the two above together, merged with the development line at
+ * 91bd818240, measure app first paint 412.7 of 420, login 417.6 of 425,
+ * launcher 432.6 of 440, start 701.7 of 710, receive 500.1 of 505, issue
+ * 653.6 of 660, history 672.3 of 680, products 682.3 of 690 and initial
+ * 196.4 of 245. No budget moves.
  */
 const BUDGETS = {
   initial: 245,

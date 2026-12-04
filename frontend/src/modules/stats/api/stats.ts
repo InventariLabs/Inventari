@@ -6,6 +6,7 @@ import type {
   ExpiryForecast,
 } from "@/types";
 import type {
+  ConsumptionStats,
   CostAnalysis,
   RotationAnalysis,
   SmartAlerts,
@@ -31,6 +32,13 @@ export const statsApi = {
 
   getExpiryForecast: async (): Promise<ExpiryForecast[]> => {
     const response = await api.get<ExpiryForecast[]>("/stats/expiry-forecast");
+    return response.data;
+  },
+
+  getConsumption: async (days: number): Promise<ConsumptionStats> => {
+    const response = await api.get<ConsumptionStats>("/stats/consumption", {
+      params: { days },
+    });
     return response.data;
   },
 

@@ -16,7 +16,13 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
-from app.core.deps import get_async_db, get_current_user_context, require_org
+from app.core.deps import (
+    Idempotency,
+    get_async_db,
+    get_current_user_context,
+    idempotency,
+    require_org,
+)
 from app.core.exceptions import map_service_errors
 from app.core.modules import require_module
 from app.core.utils import build_pdf_response, content_disposition, sanitize_filename
@@ -138,12 +144,21 @@ async def scan_into_package(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
-    """Put one more of the scanned product into the package."""
-    await svc.scan_into_package_async(
-        db, org_id, doc_id, package_id, data.code, data.quantity, current_user.id
-    )
-    return await _view(db, org_id, doc_id)
+    """Put one more of the scanned product into the package.
+
+    ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+    answered with the first answer instead of packing the unit twice.
+    """
+
+    async def scan() -> Any:
+        await svc.scan_into_package_async(
+            db, org_id, doc_id, package_id, data.code, data.quantity, current_user.id
+        )
+        return await _view(db, org_id, doc_id)
+
+    return await once.run(scan)
 
 
 @router.delete('/{doc_id}/packages/{package_id}', response_model=PackingView)

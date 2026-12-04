@@ -14,6 +14,37 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- It is said where to ask for help and where ideas go. Questions about
+  installing or using Inventari belong in GitHub Discussions, category Q&A, and
+  are answered within a day; a feature or a module you miss goes to the Ideas
+  category, where others can upvote it. The three install guides end with that
+  invitation, the README has a *Getting help* section (bugs as issues, private
+  matters and business modules to contact@inventari.app, security reports by
+  SECURITY.md), the public demo links Q&A and Ideas from its notice, and the
+  repository's new-issue page links both categories.
+- Two people editing the same product or warehouse document cannot save
+  over each other's changes unawares. When somebody else saves first, the
+  second save is refused and the edit form says the record changed in the
+  meantime, with a button that loads its current state; on a product your own
+  changes stay in the fields you edited. A save that changes only what is
+  kept for the product as a whole, such as its low-stock threshold, SKU or
+  shelf life, counts like any other, and where several records share a
+  product, such a change made through one of them, alone or in a bulk edit,
+  also refuses an older copy of the others. For API clients, a product and a
+  document are answered with an `ETag` (also as `version` in the body), and
+  `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
+  it back as `If-Match`: an edit naming a copy the record has moved past gets
+  409 `EDIT_CONFLICT` with the current version, when it was last changed and by
+  whom (for a record whose product was changed through another record, those
+  two are the record's own last change). A request without `If-Match` is
+  applied as before.
+- Statistics has a **Waste** tab: what was thrown away over the last 7, 30,
+  90 or 365 days, per product, with the quantity, the weight or volume where it
+  is known and the value where the goods have a price. A household that records
+  no prices sees the quantities. `GET /stats/consumption` carries the same
+  report as `waste`.
+- Modules can ask which products are used up often and held by no record
+  (`core_api.queries.list_often_used_async`).
 - A production run can start from the ingredients put in. The form begins at
   one batch of the BOM; you change every line to what went into the pot, in any
   unit that converts to the line's (pieces and kilograms where the product has a
@@ -96,6 +127,15 @@ says what the release does rather than what changed since them.
   anything else why the camera and staying signed in need HTTPS, and the
   steps by hand live in DEPLOYMENT.md. Every published release carries the
   installer as a download of its own.
+- An installation on the published images updates with one command too:
+  `curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update`.
+  It moves to the newest release, stops if that release needs a value `.env`
+  does not give and lists the settings the example has that `.env` lacks, and
+  takes a backup and sets it aside before it changes any service. After a step
+  that failed it says what failed and, once the services were recreated, where
+  that backup is and how to go back; run again, it continues. An installation
+  that builds from source updates by hand as before (DEPLOYMENT.md,
+  *Updating*).
 - Every release now publishes its container images — the backend, the
   frontend and the backup sidecar — to the GitHub Container Registry, for amd64
   and arm64, so a server or a Raspberry Pi can download the stack instead of
@@ -176,7 +216,10 @@ says what the release does rather than what changed since them.
   file in `security-txt/` (DEPLOYMENT.md, *security.txt*) and it is served as
   `text/plain; charset=utf-8` from the next request. An instance that provides
   none answers 404 there instead of the application start page, and `git pull`
-  leaves the operator's file alone.
+  leaves the operator's file alone. The legacy address `/security.txt`
+  redirects there rather than answering with the start page. A backup that
+  has to bring the installation back takes `security-txt/` along, as
+  DEPLOYMENT.md now lists.
 - The frontend module SDK hands a module `useLocalStorage`, the state form of
   `readJson` / `writeJson`: a value a screen renders and remembers in the
   browser between visits.
@@ -240,6 +283,38 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 ### Changed
 
+- A function in a module is measured by its branches only. The lint rules
+  that capped its length, 300 lines per function in the frontend
+  (`max-lines-per-function`) and 50 statements in the backend (ruff
+  `PLR0915`), are gone, with their lists of exceptions; `complexity` (25)
+  and ruff `C901` (15) stay. A component is split where it holds more than
+  one responsibility, not to fit a count.
+- The interface is set in Red Hat Text, and page and dialog titles in Red Hat
+  Display, in place of Plus Jakarta Sans. Text keeps its size: the new faces are
+  scaled to the height of the old one's lowercase letters, so every label reads
+  as large as before, and words stand clearly apart. A label can take a little
+  more room, about one character in twenty; where one did not fit before, it
+  wraps or shortens as it did. The fonts still ship with the instance, under the
+  SIL Open Font License.
+- Stored pictures and files are cached by the browser. A cover whose name
+  carries a digest of its bytes answers with `Cache-Control: private,
+  max-age=31536000, immutable`, so a list of cards shown again sends no
+  request for its pictures; any other stored file answers `private, no-cache`
+  with an `ETag`, so an unchanged one costs a `304`. `private` keeps a shared
+  cache or a reverse proxy in front of the instance from storing them. Each
+  file the server does send costs two database queries instead of eight to
+  thirteen.
+- Swiping a product card to the left no longer deletes the record. It asks
+  **Consumed** or **Thrown away** and, after the same five seconds of **Undo**,
+  books the record's whole quantity that way. It needs the permission to change
+  products rather than to delete them.
+- Deleting a record with the reason **Consumed** now counts as use in the
+  statistics, and **Expired** or **Damaged** as waste, in the cost analysis, the
+  rotation report and the statement of the stock's value too. Deletions already
+  made count by their reason, so past figures can rise; restored records are
+  left out.
+- The "used often" shopping suggestion counts uses per product, across all its
+  records, and no longer counts what was thrown away.
 - An opened pack is taken before a sealed one wherever stock is drawn —
   production runs, deliveries, reservations and recipe picking — and only
   then the product's FIFO or FEFO order. Cooking suggested an earlier
@@ -327,6 +402,17 @@ says what the release does rather than what changed since them.
   negative amount, a cost found lower than the receipt was booked at. The
   units still on the layer give up their share, never more than they carry,
   where a negative amount placed nothing before.
+- For a module: an inflow of your own can be declared a purchase, so the
+  cost analysis and the spending forecast count the goods you bought in their
+  category and in the period they arrived. Pass `purchase: True` in the
+  history written when the inflow opens or tops up a record. A top-up, and a
+  new record whose history names a `reason`, count only with that mark; a new
+  record that names none counts as before. A quantity you raise with
+  `core_api.items.update_quantity_async` counts in the total spent with that
+  mark, and without it stays a correction. The forecast's top cost-driver
+  categories now count what was bought in its window, as the cost analysis
+  does, so opening, using or moving the goods afterwards no longer lowers
+  their category.
 
 ### Fixed
 
@@ -358,6 +444,57 @@ says what the release does rather than what changed since them.
   purchase price on the product form, and a set price shows on the product's
   page.
 
+- A write repeated after its answer was lost on a weak connection is applied
+  once. Adding a product (in the product form, from a scanned barcode or onto
+  a blank label), changing, adding to, using, discarding or moving a
+  quantity, opening one unit of several, and a receiving, picking or packing
+  scan take an `Idempotency-Key` header: the same request sent again under the
+  key within a day gets the first answer instead of writing a second time, and
+  the key with a different request is refused with 422
+  `IDEMPOTENCY_KEY_REUSED`. The web app sends a new key with every action and
+  reuses it only for the same request repeated after the connection dropped,
+  so two identical scans still count twice. API clients that send no key
+  behave as before.
+- *Most expensive categories* in the cost analysis count what was bought.
+  Using, opening or moving some of a purchase no longer lowers its category,
+  and a purchase used up to nothing still counts. A receipt, an upward receipt
+  correction or a rescan that adds to an existing record counts in the period
+  it happened; a quantity edited by hand does not count, in a category or in
+  the total spent, and typing it back down leaves both where the purchase put
+  them. A receipt corrected downwards lowers neither the category nor the
+  total spent. A customer's return is no longer read as a purchase, there or
+  in purchase patterns, and neither a line added to a return by hand nor a
+  correction of a return raises the total spent. A quantity raised by hand or
+  by a count stays out of the monthly trend and the spending forecast too, and
+  *Value movement* lists its value on the line now named *Production, returns
+  and corrections* rather than under *Receipts*. Returns and hand-raised or
+  counted-up quantities posted before this change cannot be told apart, and
+  upward receipt corrections posted before it are not counted.
+- The whole of an opened package can be removed from stock: taking all a
+  record holds is no longer refused for being a fraction of a piece.
+- The stock-take list, the rows of the documents list and of the document
+  register, and the question whether a location should become a product's home
+  now name a place by its path, so two shelves called alike in different rooms
+  read apart. The rows of `GET /warehouse/register/rows` carry
+  `source_location_id` and `target_location_id` beside the names.
+- The document register grouped by location gives every location a group of
+  its own, headed by its path; two shelves called alike were summed into one.
+  **Breaking** for API clients that group by location: a group's `key` in
+  `GET /warehouse/register/summary` is the location's id and its `label` the
+  name, so pass that `key`, not a name, as `group_key` to
+  `GET /warehouse/register/rows`.
+- The application's scripts and styles reach the browser compressed again
+  behind the bundled Caddy. Caddy marks every request it forwards with `Via`,
+  and nginx in the frontend image compressed no such request, so every chunk
+  went out at full size — the English catalog at 438 kB instead of 166 kB —
+  and the first open of the app took that much longer on a slow connection.
+  The fix is in the frontend image, so it arrives with the update itself:
+  `make deploy` pulls the new image on an installation that runs the published
+  images and rebuilds it on one that builds from source.
+- When no translation arrives — a connection cut while the app was loading —
+  the start screen says the application did not load and offers to reload the
+  page, in the reader's language, instead of showing raw keys such as
+  `demo.button`.
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason
@@ -442,6 +579,8 @@ says what the release does rather than what changed since them.
   `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
   sourced `.env`, which runs the second word of an unquoted value such as
   `OPERATOR_NAME=Jane Doe` as a command, as root.
+- The label code shown on a labelled record in the products list is readable
+  in both themes: its green text was too light on its tint.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal
@@ -483,7 +622,8 @@ says what the release does rather than what changed since them.
   start page with a 200, so a scanner no longer reports the instance as
   running WordPress or PHP. A label or document code that reads like one of
   those (`RACK-7.OLD`, `PALLET~`) still opens the scan screen at the address
-  its QR prints.
+  its QR prints. A module's page cannot live at those addresses either;
+  MODULES_GUIDE.md lists the shapes the Web server keeps for itself.
 - Buttons that mark a choice by colour (category chips, a document's type and
   grouping, label sizes, name suggestions, who borrows and in what condition a
   unit came back) say to a screen reader which one is chosen, the buttons that
@@ -506,7 +646,11 @@ says what the release does rather than what changed since them.
   without surrounding spaces, and the sign-in page waits to know whether it is
   a demo before showing the account form.
 - A partner's detail sheet shows notes with their line breaks, so the contact
-  people a partner import writes there are a line each.
+  people a partner import writes there are a line each. A note, e-mail address
+  or website longer than the sheet wraps inside it on a phone instead of
+  widening the sheet and being cut at its edge. The icon beside an e-mail
+  address, phone number, website or address stays next to the start of its text
+  when that text wraps, on the sheet and on the partner's page.
 - A code scanned while the one before it is still being looked up is no longer
   dropped without a word: on the put-away sheet, phone receiving and every
   other screen that looks codes up this way, codes are answered one at a time

@@ -11,7 +11,7 @@ from app.core.contracts import ItemDTO
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.public_api import core_api
 
-from .models import Document, DocumentLine, DocumentStatus
+from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
 
 class CorrectionItemMissingError(AppException):
@@ -81,6 +81,25 @@ def _base_history(doc: Document) -> dict[str, str]:
         'document_type': doc.type,
         'document_number': doc.number,
     }
+
+
+async def _is_a_return_async(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
+    """Whether the document gives back what another one moved.
+
+    The relation answers for the whole document: a line added to a return by
+    hand names no line of the original and is a returned line all the same.
+    """
+    relation = await db.scalar(
+        select(DocumentRelation.target_document_id)
+        .join(Document, Document.id == DocumentRelation.source_document_id)
+        .where(
+            Document.organization_id == org_id,
+            DocumentRelation.target_document_id == document_id,
+            DocumentRelation.relation_type == 'returns',
+        )
+        .limit(1)
+    )
+    return relation is not None
 
 
 async def _get_item_or_raise(

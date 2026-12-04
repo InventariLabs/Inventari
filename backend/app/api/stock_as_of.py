@@ -476,7 +476,7 @@ async def stock_value_movement(
 _MOVEMENT_LINES = (
     ('Opening value', 'opening_value'),
     ('Receipts', 'receipts'),
-    ('Produced and returned to stock', 'internal_receipts'),
+    ('Production, returns and corrections', 'internal_receipts'),
     ('Used', 'used'),
     ('Disposed', 'disposed'),
     ('Dispatched', 'dispatched'),

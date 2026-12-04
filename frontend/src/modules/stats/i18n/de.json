@@ -30,7 +30,25 @@
     "categoryUnpriced_one": "Eine Position hat keinen Preis auf ihrem Datensatz und zählt nicht in die Summe.",
     "categoryUnpriced_other": "{{count}} Positionen haben keinen Preis auf ihren Datensätzen und zählen nicht in die Summe."
   },
+  "waste": {
+    "period": "Zeitraum",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "products": "Weggeworfene Produkte",
+    "weight": "Gewicht",
+    "volume": "Volumen",
+    "value": "Wert",
+    "unmeasured_one": "{{count}} Produkt hat weder bekanntes Gewicht noch Volumen und fehlt in diesen Summen.",
+    "unmeasured_other": "{{count}} Produkte haben weder bekanntes Gewicht noch Volumen und fehlen in diesen Summen.",
+    "unpriced_one": "{{count}} Produkt hat keinen oder nur teilweise einen Preis; der Wert zählt, was bepreist ist.",
+    "unpriced_other": "{{count}} Produkte haben keinen oder nur teilweise einen Preis; der Wert zählt, was bepreist ist.",
+    "partlyPriced": "teilweise bepreist",
+    "empty": "Nichts weggeworfen",
+    "emptyDescription": "In diesem Zeitraum wurde nichts als weggeworfen, abgelaufen oder beschädigt gebucht.",
+    "truncated": "{{shown}} von {{total}} Produkten werden angezeigt."
+  },
   "tabs": {
+    "waste": "Weggeworfen",
     "overview": "Übersicht",
     "analytics": "Analysen",
     "reconciliation": "Abgleich"
@@ -103,6 +121,7 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Weggeworfenes konnte nicht geladen werden",
     "failedToLoadRotationAnalysis": "Rotationsanalyse konnte nicht geladen werden",
     "failedToLoadAlerts": "Benachrichtigungen konnten nicht geladen werden",
     "failedToLoadStorageDistribution": "Verteilung nach Lagerort konnte nicht geladen werden",

@@ -621,6 +621,24 @@ the first login onwards.
 
 ---
 
+## Getting help
+
+- **Installing or using Inventari** — ask in
+  [Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+  with the version, the step and what you saw (for a command, its output).
+  Questions are answered within a day.
+- **A feature or a module you miss** — describe it in
+  [Discussions, category Ideas](https://github.com/InventariLabs/Inventari/discussions/categories/ideas),
+  where others can upvote it.
+- **A bug** —
+  [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=bug_report.md).
+- **A private matter, or a business that needs a module for its own process** —
+  write to contact@inventari.app.
+- **A security problem** — never in public: [SECURITY.md](SECURITY.md) says how
+  to report it.
+
+---
+
 ## Development
 
 ### Tech Stack
