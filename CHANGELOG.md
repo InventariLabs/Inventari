@@ -283,8 +283,8 @@ says what the release does rather than what changed since them.
   /partners/{id}` answers with the counts the list carries.
 - Production counts like a cook. A run sized by what goes in follows the meat
   on the scale: type how much meat you have and every other line follows in
-  proportion, salt and spices rounded up to the whole grams their stock is
-  kept in; a line you type stays as typed, with a link to follow the
+  proportion, rounded up to three figures and never finer than its stock is
+  kept in (85 g of salt, 11.4 g of pepper); a line you type stays as typed, with a link to follow the
   proportion again. A BOM line can stand for a class of meat ("Meat class
   I"): at the run any cut fills it, the form shows the split of the classes
   put in beside the recipe's as a hint, and the composition says how much of
@@ -308,8 +308,12 @@ says what the release does rather than what changed since them.
   with portions now closes at what the portions add up to, not at the plan;
   send `actual_qty` to close at another quantity. `POST …/complete` accepts
   `output_lot_name`.
-- A process step keeps waiting apart from work: `wait_minutes` beside
-  `minutes`, copied to a started run's steps and never costed as labour.
+- A process step keeps its waiting apart from its work. The step editor asks
+  how long the work takes and how long the step then waits — curing,
+  drying, proving — each in minutes, hours or days; only the work is costed
+  as labour. The recipe reads each time in the unit it fills ("1 h", "waits
+  10 days"), and a started run shows how long each step waits. The API
+  keeps both in minutes, `wait_minutes` beside `minutes`.
 - A cost per unit is "—" while any ingredient has no price, on the recipe
   card and list, the cost tab, the pricing calculator and a closed run; the
   cost tab names the ingredients without a price and opens the composition to
