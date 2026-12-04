@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import ModuleContext, build_module_context
-from app.core.contracts import DocumentToPostDTO
+from app.core.contracts import DocumentLineToPostDTO, DocumentToPostDTO
 from app.core.interceptors import InterceptorError, ItemInterceptor, StorageInterceptor
 from app.core.logging import get_logger
 from app.core.module_scope import get_context_tags_of
@@ -214,12 +214,92 @@ async def refuse_a_checked_out_asset_leaving_async(
     Dispatch, internal issue and write-off take goods off the shelf through
     the document executor, which asks no item interceptor. The warehouse asks
     this pre-post check before any of them moves stock, so the record stays on
-    the register with its open assignment until the asset is returned.
+    the register with its open assignment until the asset is returned. The
+    records checked are the ones the draw will take: a posting goes by product
+    and shelf in the removal order, not by the record a line happens to name,
+    so two identical units are told apart by what actually leaves.
     """
     if document.type not in _DOCUMENT_OUTFLOWS:
         return
+    context = build_module_context(db, org_id)
     item_ids = {line.item_id for line in document.lines if line.item_id is not None}
-    await _refuse_any_while_checked_out(item_ids, build_module_context(db, org_id))
+    item_ids |= await _records_the_draw_names_async(db, org_id, document)
+    await _refuse_any_while_checked_out(item_ids, context)
+
+
+async def _records_the_draw_names_async(
+    db: AsyncSession, org_id: UUID, document: DocumentToPostDTO
+) -> set[UUID]:
+    """The records the posting's draw will take, asked the way the executor asks.
+
+    The executor plans a draw per line from the product and the shelf the line
+    takes from, in the removal order, and writes the records that plan names.
+    A line says how much is being posted in ``done_quantity`` once the posting
+    starts; a line posting nothing draws nothing. A line without a product or
+    a shelf comes off its own record alone, which the caller already checks.
+    """
+    record_ids: set[UUID] = set()
+    for line in document.lines:
+        quantity = line.done_quantity or Decimal('0')
+        if quantity <= 0:
+            continue
+        item = (
+            await core_api.items.get_async(db, org_id, line.item_id)
+            if line.item_id is not None
+            else None
+        )
+        template_id = line.product_template_id or (
+            item.template_id if item is not None else None
+        )
+        if template_id is None:
+            continue
+        shelf_id = (
+            line.source_location_id
+            or document.source_location_id
+            or (item.location_id if item is not None else None)
+        )
+        if shelf_id is None:
+            continue
+        stock_quantity = await core_api.uoms.to_stock_uom_async(
+            db, org_id, template_id, quantity, line.uom_id
+        )
+        lot_id = await _the_batch_the_line_names_async(db, org_id, line)
+        draws = await core_api.stock.plan_draw_async(
+            db,
+            org_id,
+            template_id,
+            shelf_id,
+            stock_quantity,
+            # The executor takes whose goods stand on the shelf, not only the
+            # organization's own, so the plan is asked at the same scope.
+            any_owner=True,
+            lot_id=lot_id,
+            # A scrap may take the batch it names whatever state the batch is
+            # in. A line naming no batch follows the removal guard, as the
+            # taking call reads it.
+            require_active_lot=not (document.type == 'SCRAP' and lot_id is not None),
+            by_record=True,
+        )
+        record_ids.update(
+            draw.record_id for draw in draws if draw.record_id is not None
+        )
+    return record_ids
+
+
+async def _the_batch_the_line_names_async(
+    db: AsyncSession, org_id: UUID, line: DocumentLineToPostDTO
+) -> UUID | None:
+    """The batch an outflow line takes by name, as the executor looks it up.
+
+    A line names its batch in the serial or batch number, and only a line
+    with a product of its own resolves one; the executor creates no batch for
+    an outflow, it finds the one already there.
+    """
+    lot_name = line.serial_number or line.batch_number
+    if not lot_name or not line.product_template_id:
+        return None
+    lots = await core_api.stock.list_lots_async(db, org_id, line.product_template_id)
+    return next((lot.id for lot in lots if lot.name == lot_name), None)
 
 
 class CheckoutPlaceStorageGuard(StorageInterceptor):

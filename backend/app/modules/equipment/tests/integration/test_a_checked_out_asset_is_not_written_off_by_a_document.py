@@ -11,14 +11,17 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.i18n.service import get_error_message
+from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -31,6 +34,7 @@ from app.modules.warehouse.tests.integration._documents import (
     confirm_document,
     create_document,
 )
+from app.modules.warehouse.tests.integration._records import sow
 
 pytestmark = pytest.mark.integration
 
@@ -76,6 +80,35 @@ def _issue_body(
     if doc_type == 'OUT':
         body['partner_id'] = str(partner.id)
     return body
+
+
+def _two_units_on_one_shelf(
+    db_session: Session,
+    engine: AsyncEngine,
+    org: Organization,
+    shelf: StorageLocation,
+    category: Category,
+) -> tuple[Item, Item]:
+    """Two free units of one product on one shelf, the first received a day earlier.
+
+    They are two records of one product, as two deliveries of a batchless
+    product are: the shelf holds them in one grain, and the removal order
+    takes the older one first whatever a document line names.
+    """
+    h = ModuleTestHelper(db_session)
+    template = h.create_template(org, name=f'Spare Laptop {uuid4().hex[:6]}')
+    older = sow(
+        db_session, engine, org, template, shelf.id, Decimal('1'), backdate_days=1
+    )
+    newer = sow(db_session, engine, org, template, shelf.id, Decimal('1'))
+    for record in (older, newer):
+        record.category_id = category.id
+        record.meta_data = {
+            **(record.meta_data or {}),
+            'equipment': {'equipment_status': 'AVAILABLE'},
+        }
+    db_session.commit()
+    return older, newer
 
 
 def _assert_refused(response: Any) -> None:
@@ -166,6 +199,45 @@ class TestDocumentOutflows:
 
         db_session.expire_all()
         assert eq_item.quantity == Decimal('1')
+        assert _open_assignments(db_session, eq_org.id) == 1
+
+    @pytest.mark.parametrize('doc_type', ['SCRAP', 'INTERNAL_OUT', 'OUT'])
+    def test_a_posting_is_refused_for_the_record_the_draw_takes(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_category: Category,
+        eq_partner: Partner,
+        eq_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        doc_type: str,
+    ) -> None:
+        """The record leaving the shelf must be free, whichever twin the line names.
+
+        Two units of one product stand on the shelf; the line names the free
+        one, but the removal order takes the older, lent one. The posting is
+        refused so the lent record keeps its stock and its assignment.
+        """
+        _enable_warehouse(db_session, eq_org)
+        lent, free = _two_units_on_one_shelf(
+            db_session, async_engine_fixture, eq_org, eq_storage_location, eq_category
+        )
+        _check_out(client, eq_auth_headers, lent)
+        body = (
+            _scrap_body(free, eq_storage_location)
+            if doc_type == 'SCRAP'
+            else _issue_body(free, eq_storage_location, doc_type, eq_partner)
+        )
+        document = create_document(client, eq_auth_headers, body)
+        confirm_document(client, eq_auth_headers, document['id'])
+
+        _assert_refused(ask_to_complete(client, eq_auth_headers, document['id']))
+
+        db_session.expire_all()
+        assert lent.quantity == Decimal('1')
+        assert free.quantity == Decimal('1')
         assert _open_assignments(db_session, eq_org.id) == 1
 
     def test_a_returned_asset_may_be_written_off(
