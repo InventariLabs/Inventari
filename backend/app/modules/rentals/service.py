@@ -10,7 +10,7 @@ the other's write (backend/AGENTS.md, and the test beside this file).
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
 
 from sqlalchemy import or_, select
@@ -74,15 +74,17 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _late_days(ends_at: datetime, now: datetime) -> int:
+def _late_days(ends_at: datetime, now: datetime, zone: tzinfo = UTC) -> int:
     """How many calendar days behind the promised return the loan is.
 
     The day after the due date is the first day late, so a loan due
     yesterday reads "1 day late" whether it is one hour or twenty behind.
+    The days are the organization's (``zone``): its midnight, not UTC's,
+    is where a day late begins.
     """
     if now <= ends_at:
         return 0
-    days = (now.date() - ends_at.date()).days
+    days = (now.astimezone(zone).date() - ends_at.astimezone(zone).date()).days
     return max(1, days)
 
 
@@ -202,6 +204,7 @@ async def booking_schema(
         assets if assets is not None else await _assets_map(db, booking.organization_id)
     )
     now = _now()
+    zone = await core_api.organizations.timezone_async(db, booking.organization_id)
     created_by_name = None
     if booking.created_by is not None:
         user = await core_api.users.get_async(
@@ -214,7 +217,7 @@ async def booking_schema(
         id=booking.id,
         status=booking.status,  # type: ignore[arg-type]
         is_late=is_late,
-        late_days=_late_days(booking.ends_at, now),
+        late_days=_late_days(booking.ends_at, now, zone),
         borrower_kind=_borrower_kind(booking),  # type: ignore[arg-type]
         borrower_partner_id=booking.borrower_partner_id,
         borrower_user_id=booking.borrower_user_id,
@@ -488,6 +491,7 @@ async def booking_rows(
 ) -> list[BookingListRow]:
     assets = await _assets_map(db, org_id)
     now = _now()
+    zone = await core_api.organizations.timezone_async(db, org_id)
     rows: list[BookingListRow] = []
     for booking in bookings:
         is_late = booking.status == 'PICKED_UP' and booking.ends_at < now
@@ -496,7 +500,7 @@ async def booking_rows(
                 id=booking.id,
                 status=booking.status,  # type: ignore[arg-type]
                 is_late=is_late,
-                late_days=_late_days(booking.ends_at, now),
+                late_days=_late_days(booking.ends_at, now, zone),
                 borrower_name=booking.borrower_name,
                 borrower_kind=_borrower_kind(booking),  # type: ignore[arg-type]
                 starts_at=booking.starts_at,
@@ -1338,7 +1342,9 @@ async def calendar_view(
 
 
 def _today_item(
-    booking: RentalBooking, assets: dict[UUID, EquipmentAssetDTO]
+    booking: RentalBooking,
+    assets: dict[UUID, EquipmentAssetDTO],
+    zone: tzinfo,
 ) -> TodayItem:
     return TodayItem(
         booking_id=booking.id,
@@ -1346,12 +1352,13 @@ def _today_item(
         what=_booking_summary(booking, assets),
         at=booking.starts_at,
         until=booking.ends_at,
-        late_days=_late_days(booking.ends_at, _now()),
+        late_days=_late_days(booking.ends_at, _now(), zone),
     )
 
 
 async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
     day_start, day_end = await organization_today(db, org_id)
+    zone = day_start.tzinfo or UTC
     now = _now()
     bookings = list(
         (
@@ -1414,8 +1421,8 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         pickups_count=len(pickups),
         returns_count=len(returns),
         late_count=len(late),
-        late=[_today_item(booking, assets) for booking in late],
-        pickups=[_today_item(booking, assets) for booking in pickups],
-        returns=[_today_item(booking, assets) for booking in returns],
+        late=[_today_item(booking, assets, zone) for booking in late],
+        pickups=[_today_item(booking, assets, zone) for booking in pickups],
+        returns=[_today_item(booking, assets, zone) for booking in returns],
         in_service=[block_schema(block, assets) for block in blocks],
     )
