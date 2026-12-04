@@ -32,7 +32,7 @@ export type Reference = Record<
 >;
 
 /** How many of the line's own unit one of *uomId* is; null when unknown. */
-export function factorOf(
+function factorOf(
   line: EstimateIngredient,
   uomId: string | null | undefined,
 ): number | null {
