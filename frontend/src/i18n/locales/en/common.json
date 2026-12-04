@@ -716,7 +716,10 @@
         "order_lines": "Lines",
         "purpose_label_key": "Purpose",
         "partner_name": "Partner",
-        "consumption_rule": "Different quantities when a run closes"
+        "consumption_rule": "Different quantities when a run closes",
+        "expected_loss_pct": "Expected processing loss",
+        "good_batch": "Especially good batch",
+        "group_name": "Class"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",

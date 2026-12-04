@@ -716,7 +716,10 @@
         "order_lines": "Positionen",
         "purpose_label_key": "Verwendungszweck",
         "partner_name": "Partner",
-        "consumption_rule": "Andere Mengen beim Abschluss eines Laufs"
+        "consumption_rule": "Andere Mengen beim Abschluss eines Laufs",
+        "expected_loss_pct": "Erwarteter Verarbeitungsverlust",
+        "good_batch": "Besonders gute Charge",
+        "group_name": "Klasse"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",

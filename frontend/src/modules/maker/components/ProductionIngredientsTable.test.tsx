@@ -441,3 +441,24 @@ describe("ProductionIngredientsTable — where an ingredient came from", () => {
     );
   });
 });
+
+describe("ProductionIngredientsTable — a small amount reads as a cook says it", () => {
+  it("writes it in grams, its rate per the unit it is kept in", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Salt",
+            consumed_qty: "0.0720",
+            unit_cost_snapshot: "2",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("72 g")).toBeInTheDocument();
+    expect(screen.getByText(/\$2\.00 \/ kg/)).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]072/)).toBeNull();
+  });
+});

@@ -236,7 +236,10 @@ export default function RecipeDetailPage() {
           <CompositionTab recipe={recipe} />
         </TabsContent>
         <TabsContent value="cost">
-          <CostResultTab recipe={recipe} />
+          <CostResultTab
+            recipe={recipe}
+            onAddPrices={() => setActiveTab("composition")}
+          />
         </TabsContent>
         <TabsContent value="label">
           <LabelTab recipe={recipe} />

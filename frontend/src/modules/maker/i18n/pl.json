@@ -180,9 +180,9 @@
     "completeConfirm": {
       "title": "Zakończyć zlecenie?",
       "description": "Zużyje wymienione składniki i wytworzy produkt. Dopóki nikt nie ruszył tego, co wytworzył, „Cofnij przebieg” go wycofa.",
-      "actualQtyLabel": "Rzeczywista ilość produktu (opcjonalnie)",
+      "actualQtyLabel": "Ile wyszło",
       "madeOnLabel": "Dzień wykonania",
-      "actualQtyHint": "Pozostaw puste, aby użyć ilości planowanej. Wpisz mniej dla odpadu, więcej dla nadprodukcji. Zużyte składniki wpisujesz niżej."
+      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej."
     },
     "cancelConfirm": {
       "title": "Anulować zlecenie?",
@@ -205,7 +205,6 @@
       "notes": "Notatki",
       "actualQty": "Rzeczywista produkcja",
       "plannedSuffix": "planowano: {{qty}}",
-      "scrap": "Odpad",
       "overproduced": "Nadprodukcja",
       "resultPerUnit": "({{amount}} za {{unit}})",
       "totalCostAfterClosing": "Koszt całkowity po zamknięciu",
@@ -220,7 +219,8 @@
       "estimatedOver": "Koszt rzeczywisty: {{amount}} powyżej szacunku",
       "estimatedUnder": "Koszt rzeczywisty: {{amount}} poniżej szacunku",
       "estimatedOnTarget": "Koszt rzeczywisty zgadza się z szacunkiem",
-      "takenSoFar": "Pobrane dotąd"
+      "takenSoFar": "Pobrane dotąd",
+      "belowPlan": "Poniżej planu"
     },
     "ingredients": "Zużyte składniki",
     "emptyLines": "Dla tego zlecenia nie zapisano żadnych składników.",
@@ -357,10 +357,7 @@
     "plannedShortageHint_few": "Planowane zużycie przekracza stan — brakuje {{count}} składników. Zakończenie zlecenia zostanie odrzucone.",
     "plannedShortageHint_many": "Planowane zużycie przekracza stan — brakuje {{count}} składników. Zakończenie zlecenia zostanie odrzucone.",
     "plannedShortageHint_other": "Planowane zużycie przekracza stan — brakuje {{count}} składnika. Zakończenie zlecenia zostanie odrzucone.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minuty kroku {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "Kroki procesu",
     "processStepsDiscardTitle": "Odrzucić niedodany krok?",
     "processStepsDiscardMessage": "Wpisany krok nie został dodany do listy. Zamknięcie edytora go usunie.",
@@ -420,7 +417,12 @@
       "title": "Zmienić, ile powstaje z tej receptury?"
     },
     "openDraftsChange": "Otwarte szkice czytające tę recepturę: {{number}}.",
-    "openDraftsUnknown": "Otwarte szkice czytające tę recepturę zmienią się razem z nią; ile ich jest, nie wiadomo."
+    "openDraftsUnknown": "Otwarte szkice czytające tę recepturę zmienią się razem z nią; ile ich jest, nie wiadomo.",
+    "perKgOfMeat": "{{qty}} na kg mięsa",
+    "classLabel": "Klasa (opcjonalnie)",
+    "classPlaceholder": "np. Mięso klasy I",
+    "classHint": "Linia z klasą oznacza dowolny produkt tej klasy: przy produkcji wybierasz element, który masz. Pozostałe składniki liczą się wtedy na kilogram wszystkich klas razem.",
+    "ingredientGuard": "Dodawany składnik"
   },
   "tree": {
     "title": "Wielopoziomowy BOM",
@@ -517,7 +519,11 @@
     "estimateCostIncomplete_few": "{{count}} składniki tego szacunku nie mają zapisanej ceny zakupu.",
     "estimateCostIncomplete_many": "{{count}} składników tego szacunku nie ma zapisanej ceny zakupu.",
     "estimateCostIncomplete_other": "{{count}} składnika tego szacunku nie ma zapisanej ceny zakupu.",
-    "unitCostOverproduced": "Ostatnie zlecenie dało więcej, niż zaplanowano; ten koszt jest rozłożony na ilość, do której składniki nie urosły."
+    "unitCostOverproduced": "Ostatnie zlecenie dało więcej, niż zaplanowano; ten koszt jest rozłożony na ilość, do której składniki nie urosły.",
+    "unitCostMissingPrices_one": "Brak ceny 1 składnika",
+    "unitCostMissingPrices_few": "Brak ceny {{count}} składników",
+    "unitCostMissingPrices_many": "Brak ceny {{count}} składników",
+    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika"
   },
   "settings": {
     "title": "Ustawienia produkcji",
@@ -620,8 +626,18 @@
       "none_one": "Jedyny składnik nie ma stawki — nie ma z czego policzyć.",
       "none_few": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
       "none_many": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
-      "none_other": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć."
-    }
+      "none_other": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
+      "perUnit_one": "1 składnik nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_few": "{{count}} składniki nie mają jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_many": "{{count}} składników nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_other": "{{count}} składnika nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnitAndTotal_one": "1 składnik nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma go pomija.",
+      "perUnitAndTotal_few": "{{count}} składniki nie mają jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija.",
+      "perUnitAndTotal_many": "{{count}} składników nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija.",
+      "perUnitAndTotal_other": "{{count}} składnika nie ma jeszcze ceny: nie ma kosztu na jednostkę, a suma je pomija."
+    },
+    "missingPrices": "Bez ceny: {{names}}",
+    "addPrices": "Uzupełnij brakujące ceny"
   },
   "result": {
     "margin": {
@@ -676,8 +692,8 @@
       "title": "Zakończyć to zlecenie?",
       "description": "To, co jeszcze zostało do odebrania ze zlecenia, trafia teraz na półkę, a zlecenie zamyka się po swoim koszcie."
     },
-    "finishQty": "Ilość, jaką wyszło z całego zlecenia (opcjonalnie)",
-    "finishQtyHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć ilość planowaną.",
+    "finishQty": "Ile wyszło z całego zlecenia",
+    "finishQtyHint": "Zważ albo policz, ile wyszło z całego zlecenia.",
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Zlecenie zakończone",
     "finishFailed": "Nie udało się zakończyć zlecenia",
@@ -693,7 +709,9 @@
     "steps": "Kroki",
     "stepDay": "Dzień wykonania kroku „{{step}}”",
     "stepFailed": "Nie udało się zapisać kroku",
-    "cancelConfirm": "Anulowanie oddaje składniki pobrane przez to zlecenie do ich stanu, w partiach, z których pochodziły. Zlecenie, które odłożyło już wyrób na półkę, trzeba zakończyć."
+    "cancelConfirm": "Anulowanie oddaje składniki pobrane przez to zlecenie do ich stanu, w partiach, z których pochodziły. Zlecenie, które odłożyło już wyrób na półkę, trzeba zakończyć.",
+    "finishQtyPortions": "Porcje już odłożone na półkę się liczą. Jeśli zostawisz puste, zlecenie da tyle, ile wynoszą razem: {{sum}}.",
+    "portionOrFinish": "Dodaj porcję, gdy część zlecenia jest gotowa: trafia na stan od razu, a zlecenie zostaje otwarte. Zakończ zlecenie, gdy wszystko jest gotowe: reszta trafia na stan, a zlecenie zamyka się z kosztem, jaki wyszedł."
   },
   "batches": {
     "heading": "Partie składników",
@@ -748,7 +766,12 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, bez podania powodu"
-    }
+    },
+    "keepsDays_one": "{{count}} dzień",
+    "keepsDays_few": "{{count}} dni",
+    "keepsDays_many": "{{count}} dni",
+    "keepsDays_other": "{{count}} dnia",
+    "bestBeforeShortcuts": "Przydatność"
   },
   "record": {
     "title": "Karta partii",
@@ -949,7 +972,6 @@
       "ingredients": "Od składników"
     },
     "wentIn": "Co wchodzi",
-    "wentInHint": "Zaczyna się od jednej partii z receptury. Zmień na to, ile faktycznie użyto; przy pominiętym wpisz 0.",
     "unitOf": "Jednostka: {{name}}",
     "method": {
       "label": "Jak szacować wynik",
@@ -970,8 +992,7 @@
     "badUnit": "Jednostki podanej dla: {{names}} nie da się przeliczyć na jednostkę z receptury.",
     "fraction": "Ilość: {{names}} jest drobniejsza, niż pozwala jednostka magazynowa. Rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.",
     "nothing": "Nic jeszcze nie wchodzi.",
-    "completeHint": "Zostaw puste, aby przyjąć szacunek. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku, chyba że zmienisz to niżej.",
-    "finishHint": "Porcje już odłożone na półkę się liczą. Zostaw puste, aby przyjąć szacunek.",
+    "completeHint": "Zważ albo policz, co wyszło; szacunek to {{planned}}. Ze stanu zejdzie to, co wpisano jako wsad, niezależnie od wyniku, chyba że zmienisz to niżej.",
     "quantityFixed": "Ilość jest szacowana ze składników. Aby zmienić wsad, zaplanuj nową produkcję.",
     "plannedHint": "Co zejdzie ze stanu, zgodnie z wpisem. Nic jeszcze nie zeszło.",
     "estimateSummary": "Szacunek: {{qty}}",
@@ -979,11 +1000,20 @@
     "batchYield": "Wydajność tej produkcji",
     "perBatch": "{{qty}} na partię",
     "recipeYield": "Receptura: {{qty}} na partię",
-    "loss": "Strata",
     "aboveYield": "Powyżej wydajności receptury",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} kosztu produkcji poszło w to, czego brakuje",
-    "gainedMoney": "Warte {{amount}} po koszcie produkcji"
+    "gainedMoney": "Warte {{amount}} po koszcie produkcji",
+    "scaleFrom": "Wpisz, ile masz: {{name}}; reszta przeliczy się w tej samej proporcji. Ilość, którą zmienisz, zostaje tak, jak ją wpiszesz.",
+    "scaleFromClasses": "Wpisz, ile masz mięsa każdej klasy; reszta przeliczy się od jego łącznej wagi. Ilość, którą zmienisz, zostaje tak, jak ją wpiszesz.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Przeliczaj znowu w proporcji",
+    "fillClass": "Inny produkt na: {{group}}",
+    "fillClassLabel": "Produkt na: {{group}}",
+    "fillWithOwn": "Wróć do: {{name}}",
+    "split": "Podział klas: co wkładasz (w recepturze)",
+    "splitShare": "{{share}}% ({{planned}}%)",
+    "belowYield": "Poniżej szacunku"
   },
   "yields": {
     "title": "Ile dawały ostatnie produkcje",
@@ -1018,5 +1048,57 @@
     "add": "Dodaj notatkę",
     "edit": "Edytuj notatki",
     "hint": "Można je pisać w trakcie zlecenia i po zamknięciu; każda zmiana trafia do dziennika zdarzeń."
+  },
+  "processingLoss": {
+    "label": "Ubytek technologiczny",
+    "weights": "Weszło {{in}}, wyszło {{out}}",
+    "expected": "Oczekiwany: {{percent}}%",
+    "aboveExpected": "Więcej niż oczekiwane {{percent}}%"
+  },
+  "closing": {
+    "batch": "Partia",
+    "batchNamedAfterDay": "Jeśli zostawisz puste, partia dostanie nazwę od dnia produkcji, np. {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Wyjątkowo udana partia",
+    "makeAgain": "Zrób jeszcze raz tak samo"
+  },
+  "expectedLoss": {
+    "stated": "Ubytek technologiczny: oczekiwany {{percent}}%",
+    "implied": "Ubytek technologiczny z wydajności: {{percent}}%",
+    "none": "Podaj oczekiwany ubytek technologiczny",
+    "edit": "Zmień oczekiwany ubytek technologiczny",
+    "hint": "Ile partia ważąca {{weight}} traci przy peklowaniu, wędzeniu albo gotowaniu. Od tego zależy, ile wychodzi z partii. Zostaw puste, by podać to ręcznie; „Przyjmij średnią” niżej bierze go z poprzednich partii.",
+    "invalid": "Wpisz procent od 0 do mniej niż 100.",
+    "saved": "Zapisano oczekiwany ubytek technologiczny",
+    "saveFailed": "Nie udało się zapisać oczekiwanego ubytku technologicznego",
+    "leavesOut": "Bez wagi, więc nieliczone: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Jednostka: {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "godz.",
+      "days": "dni"
+    },
+    "work": "Praca",
+    "wait": "Czekanie",
+    "waitOf": "Czekanie po kroku {{number}}",
+    "waits": "czeka {{duration}}",
+    "waitHint": "Czekanie — peklowanie, suszenie, wyrastanie — zostaje przy kroku, ale to nie praca: do kosztu liczy się tylko praca.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_few": "{{value}} min",
+      "minutes_many": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} godz.",
+      "hours_few": "{{value}} godz.",
+      "hours_many": "{{value}} godz.",
+      "hours_other": "{{value}} godz.",
+      "days_one": "{{value}} dzień",
+      "days_few": "{{value}} dni",
+      "days_many": "{{value}} dni",
+      "days_other": "{{value}} dnia"
+    }
   }
 }

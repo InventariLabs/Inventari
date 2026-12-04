@@ -13,6 +13,7 @@ import {
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { ExpectedLossEditor } from "@/modules/maker/components/ExpectedLossEditor";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface BatchYieldEditorProps {
@@ -131,7 +132,10 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   return (
     <>
-      {field}
+      <div className="flex flex-col items-end gap-1 shrink-0">
+        {field}
+        {yieldDraft === null && <ExpectedLossEditor recipe={recipe} />}
+      </div>
       <ConfirmDialog
         open={confirming}
         title={t("composition.yieldConfirm.title")}

@@ -716,7 +716,10 @@
         "order_lines": "Linhas",
         "purpose_label_key": "Finalidade",
         "partner_name": "Parceiro",
-        "consumption_rule": "Outras quantidades ao fechar uma produção"
+        "consumption_rule": "Outras quantidades ao fechar uma produção",
+        "expected_loss_pct": "Quebra de processamento esperada",
+        "good_batch": "Lote especialmente bom",
+        "group_name": "Classe"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",

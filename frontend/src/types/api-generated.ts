@@ -13692,6 +13692,8 @@ export interface components {
             yield_loss_pct?: number | string;
             /** Make Fresh */
             make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -13738,6 +13740,8 @@ export interface components {
              * @default false
              */
             make_fresh: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes: string | null;
             /**
@@ -13786,6 +13790,8 @@ export interface components {
             yield_loss_pct?: number | string | null;
             /** Make Fresh */
             make_fresh?: boolean | null;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -15252,6 +15258,21 @@ export interface components {
             checkout_location_id?: string | null;
             /** Expected Return At */
             expected_return_at?: string | null;
+        };
+        /**
+         * ClassShare
+         * @description One class of a recipe: its share of the classes' weight in the recipe
+         *     and in what went in, in percent, and the product that filled it.
+         */
+        ClassShare: {
+            /** Group Name */
+            group_name: string;
+            /** Product Name */
+            product_name: string;
+            /** Recipe Percent */
+            recipe_percent: string;
+            /** Percent */
+            percent?: string | null;
         };
         /**
          * ClosedLocation
@@ -17269,6 +17290,12 @@ export interface components {
             uom_symbol?: string | null;
             /** Unit Options */
             unit_options?: components["schemas"]["UnitOption"][];
+            /** Grams Per Unit */
+            grams_per_unit?: string | null;
+            /** Qty Step */
+            qty_step?: string | null;
+            /** Group Name */
+            group_name?: string | null;
         };
         /**
          * EstimateRead
@@ -17319,6 +17346,8 @@ export interface components {
             mismatched?: string[];
             /** Fractional */
             fractional?: string[];
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
         };
         /**
          * EstimateRequest
@@ -18216,6 +18245,10 @@ export interface components {
         /**
          * IngredientInput
          * @description How much of one ingredient of the recipe went in; 0 says none did.
+         *
+         *     A line that stands for a class ("Meat class I") may be filled with another
+         *     product than its own: ``template_id`` is then the product that went in, and
+         *     ``fills`` the line's own product, which names the line.
          */
         IngredientInput: {
             /**
@@ -18227,6 +18260,8 @@ export interface components {
             qty: number | string;
             /** Uom Id */
             uom_id?: string | null;
+            /** Fills */
+            fills?: string | null;
         };
         /**
          * IngredientLotChoice
@@ -18352,6 +18387,8 @@ export interface components {
             loss_percent?: string | null;
             /** Loss Cost */
             loss_cost?: string | null;
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
         };
         /** IngredientTemplateLink */
         IngredientTemplateLink: {
@@ -24057,31 +24094,64 @@ export interface components {
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Input": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: number | string | null;
+            /** Wait Minutes */
+            wait_minutes?: number | string | null;
         };
         /**
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Output": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: string | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
+        };
+        /**
+         * ProcessingLossRead
+         * @description What a closed run lost by weight between going in and coming out.
+         *
+         *     ``lost_g`` and ``percent`` are of the weight put in, negative when the
+         *     output came out heavier. ``expected_percent`` is the loss the recipe
+         *     expected when the run closed (null when its batch could not be weighed),
+         *     and ``expected`` is false only for a loss above it by more than the
+         *     tolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``).
+         */
+        ProcessingLossRead: {
+            /** Weight In G */
+            weight_in_g: string;
+            /** Weight Out G */
+            weight_out_g: string;
+            /** Lost G */
+            lost_g: string;
+            /** Percent */
+            percent: string;
+            /** Expected Percent */
+            expected_percent?: string | null;
+            /**
+             * Expected
+             * @default true
+             */
+            expected: boolean;
         };
         /**
          * ProductLabelExport
@@ -24599,6 +24669,8 @@ export interface components {
             made_on?: string | null;
             /** Best Before */
             best_before?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };
@@ -24640,7 +24712,9 @@ export interface components {
          * @description Optional request body for POST /orders/{id}/finish.
          *
          *     ``actual_qty`` is what the whole run made, portions already put on the
-         *     shelf included; the rest of it is put on the shelf now. ``finished_on``
+         *     shelf included; the rest of it is put on the shelf now. Left out, it is
+         *     what the portions add up to, or the plan for a run with no portion.
+         *     ``finished_on``
          *     is the day it closed and ``output_lot_name`` the batch of that closing
          *     quantity. ``used`` is what ingredients really used where it differs from
          *     what the start took: the extra is taken now, the rest goes back.
@@ -24844,6 +24918,12 @@ export interface components {
             unshelved_cost?: string | null;
             /** Steps */
             steps?: components["schemas"]["ProductionStepRead"][];
+            processing_loss?: components["schemas"]["ProcessingLossRead"] | null;
+            /**
+             * Good Batch
+             * @default false
+             */
+            good_batch: boolean;
             /** Portions */
             portions?: components["schemas"]["ProductionPortionRead"][];
             from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
@@ -24877,6 +24957,8 @@ export interface components {
             production_date?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Good Batch */
+            good_batch?: boolean | null;
         };
         /**
          * ProductionPortionCreate
@@ -25024,13 +25106,16 @@ export interface components {
         };
         /**
          * ProductionStepRead
-         * @description One process step of a run in progress: its text, time and the day it was done.
+         * @description One process step of a run in progress: its text, its work and waiting
+         *     time in minutes, and the day it was done.
          */
         ProductionStepRead: {
             /** Text */
             text?: string | null;
             /** Minutes */
             minutes?: number | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
             /** Done On */
             done_on?: string | null;
         };
@@ -26419,6 +26504,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -27057,6 +27150,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -28026,6 +28127,9 @@ export interface components {
         /**
          * RunIngredientRead
          * @description What went into a run, one ingredient, as the person wrote it.
+         *
+         *     On a line that stands for a class, ``group_name`` names the class and
+         *     ``fills`` the line's own product when another product filled it.
          */
         RunIngredientRead: {
             /**
@@ -28041,6 +28145,10 @@ export interface components {
             uom_id?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Fills */
+            fills?: string | null;
+            /** Group Name */
+            group_name?: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -30785,6 +30893,9 @@ export interface components {
         /**
          * UnitOption
          * @description A unit an ingredient's quantity may be written in.
+         *
+         *     ``factor`` is how much of the line's own unit one of this unit is, so a
+         *     form scales a quantity written in it without asking.
          */
         UnitOption: {
             /**
@@ -30794,6 +30905,8 @@ export interface components {
             id: string;
             /** Symbol */
             symbol: string;
+            /** Factor */
+            factor?: string | null;
         };
         /** UnitSchema */
         UnitSchema: {
@@ -32556,6 +32669,8 @@ export interface components {
              * @enum {string}
              */
             consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /**
          * RecipeUpdate
@@ -32576,6 +32691,8 @@ export interface components {
             is_default?: boolean | null;
             /** Consumption Rule */
             consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /** RecipeCreate */
         app__modules__recipes___schemas_recipe__RecipeCreate: {

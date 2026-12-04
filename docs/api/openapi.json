@@ -48803,6 +48803,18 @@
             "title": "Make Fresh",
             "default": false
           },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
           "notes": {
             "anyOf": [
               {
@@ -48880,6 +48892,17 @@
             "type": "boolean",
             "title": "Make Fresh",
             "default": false
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           },
           "notes": {
             "anyOf": [
@@ -49052,6 +49075,18 @@
               }
             ],
             "title": "Make Fresh"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           },
           "notes": {
             "anyOf": [
@@ -52983,6 +53018,41 @@
         "type": "object",
         "title": "CheckoutApprovalAsk",
         "description": "The checkout an approval request asks for, from the checkout dialog.\n\nThe approver decides about a hand-out to somebody until some day, and the\napproval covers that hand-out: a checkout to a different holder needs a\nrequest of its own. The fields are the dialog's, as the checkout itself\ntakes them."
+      },
+      "ClassShare": {
+        "properties": {
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "recipe_percent": {
+            "type": "string",
+            "title": "Recipe Percent"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group_name",
+          "product_name",
+          "recipe_percent"
+        ],
+        "title": "ClassShare",
+        "description": "One class of a recipe: its share of the classes' weight in the recipe\nand in what went in, in percent, and the product that filled it."
       },
       "ClosedLocation": {
         "properties": {
@@ -59559,6 +59629,39 @@
             },
             "type": "array",
             "title": "Unit Options"
+          },
+          "grams_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Unit"
+          },
+          "qty_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Step"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           }
         },
         "type": "object",
@@ -59718,6 +59821,13 @@
             },
             "type": "array",
             "title": "Fractional"
+          },
+          "class_split": {
+            "items": {
+              "$ref": "#/components/schemas/ClassShare"
+            },
+            "type": "array",
+            "title": "Class Split"
           }
         },
         "type": "object",
@@ -61932,6 +62042,18 @@
               }
             ],
             "title": "Uom Id"
+          },
+          "fills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fills"
           }
         },
         "type": "object",
@@ -61940,7 +62062,7 @@
           "qty"
         ],
         "title": "IngredientInput",
-        "description": "How much of one ingredient of the recipe went in; 0 says none did."
+        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line."
       },
       "IngredientLotChoice": {
         "properties": {
@@ -62202,6 +62324,13 @@
               }
             ],
             "title": "Loss Cost"
+          },
+          "class_split": {
+            "items": {
+              "$ref": "#/components/schemas/ClassShare"
+            },
+            "type": "array",
+            "title": "Class Split"
           }
         },
         "type": "object",
@@ -77258,6 +77387,21 @@
               }
             ],
             "title": "Minutes"
+          },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
           }
         },
         "type": "object",
@@ -77265,7 +77409,7 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and an optional duration, so a formula that takes two\nhours to make says so, and its labour is costed per step instead of as a lump\nsum typed per batch. The duration is optional: a step nobody timed still\nreads, and costs no labour."
+        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
       },
       "ProcessStep-Output": {
         "properties": {
@@ -77285,6 +77429,17 @@
               }
             ],
             "title": "Minutes"
+          },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
           }
         },
         "type": "object",
@@ -77292,7 +77447,52 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and an optional duration, so a formula that takes two\nhours to make says so, and its labour is costed per step instead of as a lump\nsum typed per batch. The duration is optional: a step nobody timed still\nreads, and costs no labour."
+        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
+      },
+      "ProcessingLossRead": {
+        "properties": {
+          "weight_in_g": {
+            "type": "string",
+            "title": "Weight In G"
+          },
+          "weight_out_g": {
+            "type": "string",
+            "title": "Weight Out G"
+          },
+          "lost_g": {
+            "type": "string",
+            "title": "Lost G"
+          },
+          "percent": {
+            "type": "string",
+            "title": "Percent"
+          },
+          "expected_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Percent"
+          },
+          "expected": {
+            "type": "boolean",
+            "title": "Expected",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_in_g",
+          "weight_out_g",
+          "lost_g",
+          "percent"
+        ],
+        "title": "ProcessingLossRead",
+        "description": "What a closed run lost by weight between going in and coming out.\n\n``lost_g`` and ``percent`` are of the weight put in, negative when the\noutput came out heavier. ``expected_percent`` is the loss the recipe\nexpected when the run closed (null when its batch could not be weighed),\nand ``expected`` is false only for a loss above it by more than the\ntolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``)."
       },
       "ProductLabelExport": {
         "properties": {
@@ -79012,6 +79212,18 @@
             ],
             "title": "Best Before"
           },
+          "output_lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Lot Name"
+          },
           "ingredient_lots": {
             "items": {
               "$ref": "#/components/schemas/IngredientLotChoice"
@@ -79193,7 +79405,7 @@
         },
         "type": "object",
         "title": "ProductionOrderFinish",
-        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. ``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
+        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. Left out, it is\nwhat the portions add up to, or the plan for a run with no portion.\n``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
       },
       "ProductionOrderLineRead": {
         "properties": {
@@ -79832,6 +80044,21 @@
             "type": "array",
             "title": "Steps"
           },
+          "processing_loss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingLossRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "good_batch": {
+            "type": "boolean",
+            "title": "Good Batch",
+            "default": false
+          },
           "portions": {
             "items": {
               "$ref": "#/components/schemas/ProductionPortionRead"
@@ -79952,6 +80179,17 @@
               }
             ],
             "title": "Notes"
+          },
+          "good_batch": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Batch"
           }
         },
         "type": "object",
@@ -80406,6 +80644,17 @@
             ],
             "title": "Minutes"
           },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
+          },
           "done_on": {
             "anyOf": [
               {
@@ -80421,7 +80670,7 @@
         },
         "type": "object",
         "title": "ProductionStepRead",
-        "description": "One process step of a run in progress: its text, time and the day it was done."
+        "description": "One process step of a run in progress: its text, its work and waiting\ntime in minutes, and the day it was done."
       },
       "ProductionStepTick": {
         "properties": {
@@ -84463,6 +84712,46 @@
             ],
             "title": "Batch Yield Uom Symbol"
           },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
+          },
+          "batch_weight_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Weight G"
+          },
+          "implied_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implied Loss Pct"
+          },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
+          },
           "cost_lines": {
             "items": {
               "$ref": "#/components/schemas/RecipeCostLineRead"
@@ -86285,6 +86574,46 @@
               }
             ],
             "title": "Batch Yield Uom Symbol"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
+          },
+          "batch_weight_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Weight G"
+          },
+          "implied_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implied Loss Pct"
+          },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
           },
           "cost_lines": {
             "items": {
@@ -88797,6 +89126,29 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "fills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fills"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           }
         },
         "type": "object",
@@ -88805,7 +89157,7 @@
           "qty"
         ],
         "title": "RunIngredientRead",
-        "description": "What went into a run, one ingredient, as the person wrote it."
+        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it."
       },
       "SavingsOpportunity": {
         "properties": {
@@ -95984,6 +96336,17 @@
           "symbol": {
             "type": "string",
             "title": "Symbol"
+          },
+          "factor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor"
           }
         },
         "type": "object",
@@ -95992,7 +96355,7 @@
           "symbol"
         ],
         "title": "UnitOption",
-        "description": "A unit an ingredient's quantity may be written in."
+        "description": "A unit an ingredient's quantity may be written in.\n\n``factor`` is how much of the line's own unit one of this unit is, so a\nform scales a quantity written in it without asking."
       },
       "UnitSchema": {
         "properties": {
@@ -100673,6 +101036,22 @@
             ],
             "title": "Consumption Rule",
             "default": "WARN"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
           }
         },
         "type": "object",
@@ -100787,6 +101166,22 @@
               }
             ],
             "title": "Consumption Rule"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
           }
         },
         "type": "object",

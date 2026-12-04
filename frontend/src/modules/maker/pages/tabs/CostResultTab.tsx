@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, TrendingDown, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
@@ -17,9 +18,12 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
+  /** Opens where an ingredient's price is set: the composition tab. */
+  onAddPrices?: () => void;
   recipe: MakerRecipe;
 }
 
@@ -33,7 +37,7 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
-export function CostResultTab({ recipe }: CostResultTabProps) {
+export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // The reference price is a field on the recipe, so saving it is
   // `maker:write` — not the `maker:manage` the page above asks about, which
   // guards the formula itself. Two rights, two questions, and the page's
@@ -128,6 +132,7 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
               value={unitCost}
               priced={priced}
               unpriced={unpriced}
+              perUnit
               announce={false}
               describedBy="maker-cost-gap-note"
             />
@@ -147,7 +152,21 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
             priced={priced}
             unpriced={unpriced}
             id="maker-cost-gap-note"
+            perUnit
           />
+          {breakdown && unpriced > 0 && (
+            <MissingPrices
+              names={breakdown.entries
+                .filter((entry) =>
+                  breakdown.missing_cost_lines.includes(
+                    entry.child_template_id,
+                  ),
+                )
+                .map((entry) => entry.child_template_name ?? "")
+                .filter(Boolean)}
+              onAddPrices={onAddPrices}
+            />
+          )}
         </Card>
 
         <Card className="p-4">
@@ -275,7 +294,7 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
                     )}
                   </span>
                   <span className="text-on-muted shrink-0">
-                    {formatQuantityLocalized(t, entry.consumed_qty, entry.unit)}
+                    {amountOf(t, entry.consumed_qty, entry.unit)}
                   </span>
                   <span className="font-medium text-on shrink-0">
                     {formatMoney(entry.cost, currency, i18n.language)}
@@ -305,4 +324,45 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
       ) : null}
     </div>
   );
+}
+
+/** The ingredients the cost leaves out, by name, and where to price them. */
+function MissingPrices({
+  names,
+  onAddPrices,
+}: {
+  names: string[];
+  onAddPrices?: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div className="mt-1 space-y-1" data-testid="maker-cost-missing-prices">
+      {names.length > 0 && (
+        <p className="text-xs text-on-secondary">
+          {t("cost.missingPrices", { names: names.join(", ") })}
+        </p>
+      )}
+      {onAddPrices && (
+        <Button
+          variant="link"
+          size="sm"
+          className="px-0"
+          onClick={onAddPrices}
+          data-testid="maker-cost-add-prices"
+        >
+          {t("cost.addPrices")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** A line's amount as a cook writes it: 18 g, not 0.018 kg. */
+function amountOf(
+  t: TFunction,
+  qty: string | number | null | undefined,
+  unit: string | null | undefined,
+): string {
+  const shown = readableQty(qty, unit);
+  return formatQuantityLocalized(t, shown.qty, shown.symbol);
 }

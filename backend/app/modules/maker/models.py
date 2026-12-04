@@ -60,6 +60,10 @@ class MakerRecipe(Base):
             "consumption_rule IN ('ALLOW', 'WARN', 'BLOCK')",
             name='ck_maker_recipe_consumption_rule',
         ),
+        CheckConstraint(
+            'expected_loss_pct >= 0 AND expected_loss_pct < 100',
+            name='ck_maker_recipe_expected_loss',
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -104,6 +108,14 @@ class MakerRecipe(Base):
     #: confirmed the differences named, ``BLOCK`` refuses it.
     consumption_rule: Mapped[str] = mapped_column(
         String(8), nullable=False, default='WARN', server_default='WARN'
+    )
+    #: The processing loss a batch is expected to have, in percent of the
+    #: weight put in: what smoking, drying or baking takes away. While it is
+    #: stated, ``batch_yield_qty`` follows from it — the batch's weight less
+    #: this share, in the output's unit (``processing_loss``). NULL: the
+    #: recipe states its yield instead.
+    expected_loss_pct: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), nullable=True
     )
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.
@@ -236,6 +248,10 @@ class BoMLine(Base):
         default=False,
         server_default='false',
     )
+    #: The class the line stands for ("Meat class I"): its product is the
+    #: usual one, and a run started from its ingredients may fill the line
+    #: with any other product. NULL: the line takes its own product.
+    group_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -419,6 +435,21 @@ class ProductionOrder(Base):
     #: the day each was done; a copy, so a later edit of the formula does
     #: not move a run that is under way.
     steps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    #: What the ingredients a closed run took weighed, and what its output
+    #: weighed, in grams; the processing loss is the difference. NULL when
+    #: something the run took or made has no weight, and on runs closed
+    #: before the weights were kept.
+    weight_in_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    weight_out_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    #: The processing loss the recipe expected when the run closed, in
+    #: percent of the weight put in — the one the measured loss is read
+    #: beside. NULL when the recipe's batch could not be weighed.
+    expected_loss_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    #: The person marked the run as an especially good batch, one to make
+    #: again the same way.
+    good_batch: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default='false'
+    )
 
     # ORM relationship (no schema column — FK is output_template_id).
     # lazy='selectin' batches the load so list/detail avoid N+1.

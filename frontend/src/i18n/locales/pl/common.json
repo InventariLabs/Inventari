@@ -718,7 +718,10 @@
         "order_lines": "Wiersze",
         "purpose_label_key": "Przeznaczenie",
         "partner_name": "Partner",
-        "consumption_rule": "Inne ilości przy zamknięciu zlecenia"
+        "consumption_rule": "Inne ilości przy zamknięciu zlecenia",
+        "expected_loss_pct": "Oczekiwany ubytek technologiczny",
+        "good_batch": "Wyjątkowo udana partia",
+        "group_name": "Klasa"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",

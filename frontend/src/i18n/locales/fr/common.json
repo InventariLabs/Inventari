@@ -716,7 +716,10 @@
         "order_lines": "Lignes",
         "purpose_label_key": "Usage",
         "partner_name": "Partenaire",
-        "consumption_rule": "Autres quantités à la clôture d’une fabrication"
+        "consumption_rule": "Autres quantités à la clôture d’une fabrication",
+        "expected_loss_pct": "Perte de fabrication attendue",
+        "good_batch": "Lot particulièrement réussi",
+        "group_name": "Classe"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
