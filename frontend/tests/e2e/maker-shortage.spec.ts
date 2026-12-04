@@ -91,5 +91,11 @@ test.describe("Maker — a formula the records cannot cover", () => {
     await expect(page.getByText("1 of 1 in stock")).toBeVisible({
       timeout: 10000,
     });
+    // The ingredient reads the price the stock was entered with, and offers
+    // no price editor.
+    await expect(page.getByTestId("maker-ingredient-used-price")).toHaveText(
+      /^From stock: .*0\.125/,
+    );
+    await expect(page.getByTestId("maker-ingredient-price-edit")).toBeHidden();
   });
 });
