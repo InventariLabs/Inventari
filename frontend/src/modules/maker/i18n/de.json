@@ -1019,6 +1019,7 @@
     "hint": "Was eine Charge von {{weight}} beim Pökeln, Räuchern oder Garen verliert. Danach richtet sich, wie viel eine Charge ergibt. Leer lassen, um das von Hand anzugeben; „Durchschnitt übernehmen“ unten nimmt ihn aus früheren Chargen.",
     "invalid": "Geben Sie einen Prozentsatz von 0 bis unter 100 ein.",
     "saved": "Erwarteter Verarbeitungsverlust gespeichert",
-    "saveFailed": "Erwarteter Verarbeitungsverlust konnte nicht gespeichert werden"
+    "saveFailed": "Erwarteter Verarbeitungsverlust konnte nicht gespeichert werden",
+    "leavesOut": "Ohne Gewicht, daher nicht mitgezählt: {{names}}."
   }
 }

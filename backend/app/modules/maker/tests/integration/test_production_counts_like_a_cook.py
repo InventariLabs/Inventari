@@ -409,10 +409,44 @@ class TestTheExpectedLoss:
         assert recipe['expected_loss_pct'] is None
         assert _dec(recipe['batch_yield_qty']) == Decimal('0.7635')
 
-    def test_a_batch_nothing_weighs_states_no_loss(self, sausage: Sausage) -> None:
+    def test_a_line_nothing_weighs_is_left_out_of_the_batch(
+        self, sausage: Sausage
+    ) -> None:
+        """A casing counted in pieces is no mass the batch loses: 1018 g go in."""
         sausage.add_line(sausage.casing, '2', sausage.pcs)
 
-        refusal = sausage.patch_recipe(expect=400, expected_loss_pct='25')
+        sausage.patch_recipe(expected_loss_pct='25')
+
+        recipe = sausage.recipe()
+        assert _dec(recipe['batch_weight_g']) == Decimal('1018')
+        assert recipe['loss_leaves_out'] == ['Casing']
+        assert _dec(recipe['batch_yield_qty']) == Decimal('0.7635')
+
+    def test_a_batch_nothing_weighs_states_no_loss(self, sausage: Sausage) -> None:
+        casings = sausage.call(
+            'post',
+            RECIPES,
+            {'output_template_id': str(sausage.ham.id), 'name': 'Casings'},
+            expect=201,
+        )
+        sausage.call(
+            'post',
+            f'{RECIPES}/{casings["id"]}/bom-lines',
+            {
+                'child_template_id': str(sausage.casing.id),
+                'qty_per_batch': '2',
+                'unit': 'pcs',
+                'uom_id': str(sausage.pcs.id),
+            },
+            expect=201,
+        )
+
+        refusal = sausage.call(
+            'patch',
+            f'{RECIPES}/{casings["id"]}',
+            {'expected_loss_pct': '25'},
+            expect=400,
+        )
 
         assert 'Casing' in refusal['detail']['message']
 
@@ -468,6 +502,28 @@ class TestAClosedRunsLoss:
         assert _dec(loss['weight_in_g']) == Decimal('2036')
         assert _dec(loss['expected_percent']) == Decimal('1.8')
         assert loss['expected'] is False
+
+    def test_a_run_weighs_what_can_be_weighed(self, sausage: Sausage) -> None:
+        """Two batches take 2036 g of meat and salt, and four casings by the piece."""
+        sausage.add_line(sausage.casing, '2', sausage.pcs)
+        sausage.stock()
+        post_on_shelf(
+            sausage.client, sausage.headers, sausage.casing, sausage.cellar.id, '10'
+        )
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'planned_qty': '2',
+            },
+            expect=201,
+        )
+
+        done = sausage.complete(order['id'], '1.5')
+
+        assert _dec(done['processing_loss']['weight_in_g']) == Decimal('2036')
 
     def test_a_draft_has_no_loss(self, sausage: Sausage) -> None:
         sausage.stock()

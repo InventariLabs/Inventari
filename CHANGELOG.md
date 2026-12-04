@@ -290,7 +290,8 @@ says what the release does rather than what changed since them.
   put in beside the recipe's as a hint, and the composition says how much of
   each other line goes on a kilogram of the meat. A recipe states its
   expected processing loss beside what a batch makes, and the yield follows
-  from what a batch weighs; "Use the average" moves both. A closed run that
+  from what a batch weighs — a casing by the metre or a jar by the piece left
+  out of that weight, and named; "Use the average" moves both. A closed run that
   can be weighed shows its processing loss — what went in, what came out,
   the expected loss — amber only past the expected range. A completed run
   can be marked as an especially good batch and made again like this, the

@@ -133,9 +133,11 @@ A recipe may state `expected_loss_pct` — what a batch loses in curing, smoking
 or cooking, from 0 to below 100. Stated, it sets `batch_yield_qty` from what a
 batch weighs (`processing_loss.batch_weight`: every line in grams with its
 yield loss): `weight × (1 − loss) / weight of one output unit`, kept in step
-when a line is added, changed or removed. A recipe whose lines cannot all be
-weighed refuses a loss (`recipe_loss_unweighed`, naming the line;
-`recipe_loss_output_unweighed` for an output with no weight). A yield stated
+when a line is added, changed or removed. A line nothing weighs — a casing by
+the metre, a jar by the piece — is no mass the batch loses: it is left out of
+the weight, and the recipe read names it in `loss_leaves_out`. A recipe none of
+whose lines can be weighed refuses a loss (`recipe_loss_unweighed`, naming
+them; `recipe_loss_output_unweighed` for an output with no weight). A yield stated
 outright — "Use the average" of the recipe's runs among them — moves the loss
 to what that yield implies. The recipe read says `batch_weight_g` and
 `implied_loss_pct`.
@@ -144,8 +146,9 @@ A closed run snapshots `weight_in_g` (what its lines consumed) and
 `weight_out_g` (what came out), and `expected_loss_pct` — the recipe's stated
 loss, else the one its yield implies. The order reads `processing_loss`:
 `lost_g`, `percent`, `expected_percent` and `expected`, true while the loss is
-at most five points above the expected one. A run whose ingredients or output
-cannot be weighed has none.
+at most five points above the expected one. A line nothing weighs is left out
+of `weight_in_g` as it is from the recipe's; a run none of whose ingredients can
+be weighed, or whose output cannot, has none.
 
 The estimate is not a target: completion and finish ignore
 `allow_overproduction`, a run never reads `overproduced`, `scrap_qty` is the

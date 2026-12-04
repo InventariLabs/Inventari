@@ -26468,6 +26468,8 @@ export interface components {
             batch_weight_g?: string | null;
             /** Implied Loss Pct */
             implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -27112,6 +27114,8 @@ export interface components {
             batch_weight_g?: string | null;
             /** Implied Loss Pct */
             implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */

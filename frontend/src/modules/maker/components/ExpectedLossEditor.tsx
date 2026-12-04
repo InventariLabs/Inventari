@@ -19,8 +19,9 @@ import type { MakerRecipe } from "@/modules/maker/types/maker";
  * The weight a batch of the recipe is expected to lose in curing, smoking or
  * cooking. Stated, it sets what a batch makes from what it weighs; not
  * stated, the page says the loss the yield implies. "Use the average" on the
- * recipe's runs moves the yield, and the loss with it. A recipe whose lines
- * cannot all be weighed has no loss to state and shows none. A new loss
+ * recipe's runs moves the yield, and the loss with it. A line nothing weighs
+ * (a casing by the metre) is left out of that weight, and named; a recipe
+ * none of whose lines can be weighed has no loss to state and shows none. A new loss
  * moves what a batch makes, which the open drafts take when they close, so
  * the person is asked first when there are any — as for the yield itself.
  */
@@ -33,6 +34,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
   if (recipe.batch_weight_g == null) return null;
 
   const stated = recipe.expected_loss_pct;
+  const leavesOut = recipe.loss_leaves_out ?? [];
   const shown = stated ?? recipe.implied_loss_pct;
   const percent = (value: string) =>
     formatQuantityValue(formatDecimalQty(value, 1));
@@ -128,6 +130,8 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
       </div>
       <p className="text-xs text-on-muted max-w-xs text-right">
         {t("expectedLoss.hint", { weight: weight(t, recipe.batch_weight_g) })}
+        {leavesOut.length > 0 &&
+          ` ${t("expectedLoss.leavesOut", { names: leavesOut.join(", ") })}`}
       </p>
       <ConfirmDialog
         open={asking !== undefined}

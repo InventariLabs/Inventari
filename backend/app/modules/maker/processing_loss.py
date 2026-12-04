@@ -45,8 +45,10 @@ TOLERANCE_POINTS = Decimal('5')
 class BatchWeight:
     """What one batch of a recipe weighs going in, and what its output weighs.
 
-    ``in_g`` is None when an ingredient has no weight (``unweighed`` names
-    them); ``per_output_unit_g`` is None when the output cannot be weighed.
+    A line nothing weighs — a casing by the metre, a jar by the piece — is no
+    mass the batch loses: it is left out of ``in_g`` and named in
+    ``unweighed``. ``in_g`` is None when no line can be weighed;
+    ``per_output_unit_g`` is None when the output cannot be weighed.
     """
 
     in_g: Decimal | None
@@ -96,7 +98,7 @@ async def batch_weight(
             total += grams
     output = templates.get(recipe.output_template_id)
     return BatchWeight(
-        in_g=None if unweighed or not recipe.lines else total,
+        in_g=total if len(unweighed) < len(recipe.lines) else None,
         unweighed=unweighed,
         per_output_unit_g=_per_unit_g(units, recipe.batch_yield_uom_id, output),
     )
@@ -135,15 +137,16 @@ async def state_expected_loss(
 ) -> None:
     """State the loss *recipe* expects, or take it back (None).
 
-    A loss needs a batch to weigh: an ingredient with no weight, or an output
-    that cannot be weighed, is refused by name. A recipe with no ingredients
-    yet keeps the loss for the yield its first ingredients will give.
+    A loss needs a batch to weigh: a batch none of whose ingredients can be
+    weighed is refused, naming them, and so is an output that cannot be
+    weighed. A recipe with no ingredients yet keeps the loss for the yield its
+    first ingredients will give.
     """
     recipe.expected_loss_pct = loss_pct
     if loss_pct is None or not recipe.lines:
         return
     weight = await batch_weight(db, organization_id, recipe)
-    if weight.unweighed:
+    if weight.in_g is None:
         raise ServiceRejectionError(
             'recipe_loss_unweighed', ingredient=', '.join(weight.unweighed)
         )
@@ -174,13 +177,15 @@ async def follow_stated_yield(
 
 async def implied_loss(
     db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
-) -> tuple[Decimal | None, Decimal | None]:
-    """What one batch weighs going in and the loss its yield implies, in percent."""
+) -> tuple[Decimal | None, Decimal | None, list[str]]:
+    """What one batch weighs going in, the loss its yield implies, in percent,
+    and the ingredients that weight leaves out."""
     weight = await batch_weight(db, organization_id, recipe)
     loss = weight.loss_of(recipe.batch_yield_qty)
     return (
         quantise(weight.in_g, 2) if weight.in_g is not None else None,
         quantise(loss, 2) if loss is not None else None,
+        weight.unweighed if weight.in_g is not None else [],
     )
 
 
@@ -193,8 +198,9 @@ async def record_closing_weights(
     """Keep what a closing run took and made by weight, and the loss expected.
 
     Read from the run's own lines — what it really took, in each line's stock
-    unit — and its actual output. Anything without a weight leaves the
-    weights unknown rather than counted as nothing.
+    unit — and its actual output. A line nothing weighs is left out, as from
+    the recipe's batch; a run none of whose lines can be weighed, or whose
+    output cannot, has no weights rather than a weight of nothing.
     """
     lines = list(
         (
@@ -212,7 +218,7 @@ async def record_closing_weights(
         [line.child_template_id for line in lines] + [order.output_template_id],
     )
     by_symbol = {uom.symbol: uom.id for uom in units.by_id.values()}
-    weight_in: Decimal | None = Decimal('0')
+    weight_in = Decimal('0')
     for line in lines:
         template = templates.get(line.child_template_id)
         grams = units.grams(
@@ -220,9 +226,7 @@ async def record_closing_weights(
             by_symbol.get(line.unit) or (template.uom_id if template else None),
             template,
         )
-        if grams is None or weight_in is None:
-            weight_in = None
-        else:
+        if grams is not None:
             weight_in += grams
     output = templates.get(order.output_template_id)
     weight_out = (
@@ -236,7 +240,7 @@ async def record_closing_weights(
     if recipe is not None and recipe.expected_loss_pct is not None:
         order.expected_loss_pct = recipe.expected_loss_pct
     elif recipe is not None:
-        _, implied = await implied_loss(db, organization_id, recipe)
+        _, implied, _ = await implied_loss(db, organization_id, recipe)
         if implied is not None and Decimal('0') <= implied < _HUNDRED:
             order.expected_loss_pct = implied
 

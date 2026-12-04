@@ -74,6 +74,20 @@ describe("the expected processing loss of a recipe", () => {
     });
   });
 
+  it("names what the batch's weight leaves out", () => {
+    render(
+      <ExpectedLossEditor
+        recipe={weighed({ loss_leaves_out: ["Pork casing"] })}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("maker-expected-loss-edit"));
+
+    expect(
+      screen.getByText(/Without weight, so not counted: Pork casing\./),
+    ).toBeInTheDocument();
+  });
+
   it("takes the loss back when emptied", async () => {
     render(
       <ExpectedLossEditor recipe={weighed({ expected_loss_pct: "25" })} />,

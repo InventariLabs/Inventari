@@ -1019,6 +1019,7 @@
     "hint": "What a batch of {{weight}} loses in curing, smoking or cooking. It sets how much a batch makes. Leave empty to set that by hand; “Use the average” below takes it from past batches.",
     "invalid": "Enter a percentage from 0 to below 100.",
     "saved": "Expected processing loss saved",
-    "saveFailed": "Could not save the expected processing loss"
+    "saveFailed": "Could not save the expected processing loss",
+    "leavesOut": "Without weight, so not counted: {{names}}."
   }
 }

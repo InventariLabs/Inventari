@@ -1019,6 +1019,7 @@
     "hint": "O que um lote de {{weight}} perde ao curar, fumar ou cozinhar. Define quanto dá um lote. Deixe vazio para o definir à mão; «Usar a média» abaixo tira-a dos lotes anteriores.",
     "invalid": "Indique uma percentagem de 0 a menos de 100.",
     "saved": "Quebra de processamento esperada guardada",
-    "saveFailed": "Não foi possível guardar a quebra de processamento esperada"
+    "saveFailed": "Não foi possível guardar a quebra de processamento esperada",
+    "leavesOut": "Sem peso, por isso não contado: {{names}}."
   }
 }

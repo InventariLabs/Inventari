@@ -1024,6 +1024,7 @@
     "hint": "Lo que un lote de {{weight}} pierde al curar, ahumar o cocinar. Fija cuánto da un lote. Déjelo vacío para fijarlo a mano; «Usar la media» abajo la toma de lotes anteriores.",
     "invalid": "Indique un porcentaje de 0 a menos de 100.",
     "saved": "Merma de proceso esperada guardada",
-    "saveFailed": "No se pudo guardar la merma de proceso esperada"
+    "saveFailed": "No se pudo guardar la merma de proceso esperada",
+    "leavesOut": "Sin peso, así que no se cuenta: {{names}}."
   }
 }

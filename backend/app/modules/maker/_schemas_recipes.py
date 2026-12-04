@@ -261,6 +261,9 @@ class RecipeRead(BaseModel):
     #: reads only.
     batch_weight_g: Decimal | None = None
     implied_loss_pct: Decimal | None = None
+    #: The ingredients nothing weighs (a casing by the metre), which that
+    #: weight leaves out. Detail reads only.
+    loss_leaves_out: list[str] = Field(default_factory=list)
 
     cost_lines: list[RecipeCostLineRead] = Field(default_factory=list)
     #: The batch's labour, from the timed steps at the organization's hourly

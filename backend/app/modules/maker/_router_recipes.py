@@ -485,9 +485,11 @@ async def get_recipe(
         for k, v in recipe.__dict__.items()
         if not k.startswith('_') and k not in ('lines', 'cost_lines')
     }
-    batch_weight_g, implied_loss_pct = await processing_loss.implied_loss(
-        db, org_id, recipe
-    )
+    (
+        batch_weight_g,
+        implied_loss_pct,
+        loss_leaves_out,
+    ) = await processing_loss.implied_loss(db, org_id, recipe)
     return RecipeRead(
         **data,
         output_template_name=name,
@@ -498,6 +500,7 @@ async def get_recipe(
         estimated_unit_cost=estimated_unit_cost,
         batch_weight_g=batch_weight_g,
         implied_loss_pct=implied_loss_pct,
+        loss_leaves_out=loss_leaves_out,
     )
 
 

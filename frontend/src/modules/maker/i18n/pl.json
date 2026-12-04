@@ -1065,6 +1065,7 @@
     "hint": "Ile partia ważąca {{weight}} traci przy peklowaniu, wędzeniu albo gotowaniu. Od tego zależy, ile wychodzi z partii. Zostaw puste, by podać to ręcznie; „Przyjmij średnią” niżej bierze go z poprzednich partii.",
     "invalid": "Wpisz procent od 0 do mniej niż 100.",
     "saved": "Zapisano oczekiwany ubytek technologiczny",
-    "saveFailed": "Nie udało się zapisać oczekiwanego ubytku technologicznego"
+    "saveFailed": "Nie udało się zapisać oczekiwanego ubytku technologicznego",
+    "leavesOut": "Bez wagi, więc nieliczone: {{names}}."
   }
 }

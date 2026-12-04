@@ -84564,6 +84564,13 @@
             ],
             "title": "Implied Loss Pct"
           },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
+          },
           "cost_lines": {
             "items": {
               "$ref": "#/components/schemas/RecipeCostLineRead"
@@ -86419,6 +86426,13 @@
               }
             ],
             "title": "Implied Loss Pct"
+          },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
           },
           "cost_lines": {
             "items": {

@@ -1024,6 +1024,7 @@
     "hint": "Ce qu’un lot de {{weight}} perd au saumurage, au fumage ou à la cuisson. Elle fixe ce que donne un lot. Laissez vide pour le fixer à la main ; « Reprendre la moyenne » plus bas la tire des lots passés.",
     "invalid": "Saisissez un pourcentage de 0 à moins de 100.",
     "saved": "Perte de fabrication attendue enregistrée",
-    "saveFailed": "Impossible d’enregistrer la perte de fabrication attendue"
+    "saveFailed": "Impossible d’enregistrer la perte de fabrication attendue",
+    "leavesOut": "Sans poids, donc non compté : {{names}}."
   }
 }
