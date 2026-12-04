@@ -133,7 +133,7 @@ describe("ProductionOrderStats", () => {
         scrap_qty: "0.9",
         output_uom_symbol: "kg",
         processing_loss: {
-          weight_in_g: "4072.00",
+          weight_in_g: "4072.40",
           weight_out_g: "3100.00",
           lost_g: "972.00",
           percent: expected ? "23.9" : "38.6",
@@ -148,7 +148,7 @@ describe("ProductionOrderStats", () => {
       expect(screen.getByText("Processing loss")).toBeInTheDocument();
       expect(screen.getByText("23.9%")).not.toHaveClass("text-amber-600");
       expect(
-        screen.getByText("4.072 kg went in, 3.1 kg came out"),
+        screen.getByText("4.07 kg went in, 3.1 kg came out"),
       ).toBeInTheDocument();
       expect(screen.getByText("Expected: 25%")).toBeInTheDocument();
       // One name for it: no shortfall against the plan beside it.

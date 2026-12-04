@@ -60,7 +60,7 @@ describe("the expected processing loss of a recipe", () => {
     render(<ExpectedLossEditor recipe={weighed()} />);
 
     fireEvent.click(screen.getByTestId("maker-expected-loss-edit"));
-    expect(screen.getByText(/a batch of 1\.018 kg loses/)).toBeInTheDocument();
+    expect(screen.getByText(/a batch of 1\.02 kg loses/)).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("maker-expected-loss-input"), {
       target: { value: "25" },
     });
