@@ -35,6 +35,24 @@ describe("CostFigure", () => {
     ).toBeInTheDocument();
   });
 
+  it("states no cost per unit while any ingredient has no price", () => {
+    render(<CostFigure value="0.12" priced={5} unpriced={4} perUnit />);
+
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/0\.12/)).toBeNull();
+    expect(
+      screen.getByText(
+        "4 ingredients have no price yet, so there is no cost per unit.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("states a cost per unit once every ingredient has a price", () => {
+    render(<CostFigure value="12.40" priced={5} unpriced={0} perUnit />);
+
+    expect(screen.getByText("12.40 zł")).toBeInTheDocument();
+  });
+
   it("states a genuine zero from a fully priced formula", () => {
     // Every ingredient priced at nothing is a measurement, not a gap.
     render(<CostFigure value="0.00" priced={2} unpriced={0} />);

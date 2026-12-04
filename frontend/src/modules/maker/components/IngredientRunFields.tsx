@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
@@ -9,8 +9,17 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { NativeSelect, QUANTITY_STEP } from "@/module-sdk";
 import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
-import type { IngredientRunForm } from "@/modules/maker/hooks/useIngredientRun";
-import type { EstimateMethod, EstimateRead } from "@/modules/maker/types/maker";
+import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { weight } from "@/modules/maker/lib/weight";
+import type {
+  IngredientRunForm,
+  StatedRow,
+} from "@/modules/maker/hooks/useIngredientRun";
+import type {
+  ClassShare,
+  EstimateMethod,
+  EstimateRead,
+} from "@/modules/maker/types/maker";
 
 /**
  * "What went in": every ingredient of the recipe, starting at one batch, how
@@ -26,6 +35,11 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
   }
   if (run.rows.length === 0) return null;
 
+  const base = run.rows.filter((row) => row.isBase);
+  const classes = base.some((row) => row.line.group_name);
+  // A base line typed by hand follows the others while another is typed: the
+  // only one typed is what the whole run is counted from.
+  const baseTyped = base.filter((row) => row.edited).length;
   return (
     <div className="space-y-4">
       <fieldset className="space-y-3">
@@ -33,46 +47,21 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
           {t("fromIngredients.wentIn")}
         </legend>
         <p className="text-xs text-on-muted">
-          {t("fromIngredients.wentInHint")}
+          {classes
+            ? t("fromIngredients.scaleFromClasses")
+            : t("fromIngredients.scaleFrom", {
+                name: base[0]?.line.name ?? "",
+              })}
         </p>
-        {run.rows.map(({ line, qty, uomId }) => {
-          const units = line.unit_options ?? [];
-          return (
-            <div key={line.template_id} className="flex items-end gap-2">
-              <Input
-                wrapperClassName="flex-1 min-w-0"
-                label={line.name}
-                type="number"
-                step={QUANTITY_STEP}
-                min="0"
-                suffix={
-                  units.length > 1
-                    ? undefined
-                    : unitLabel(t, line.uom_symbol) || undefined
-                }
-                value={qty}
-                onChange={(e) => run.setQty(line.template_id, e.target.value)}
-                data-testid={`maker-ingredient-qty-${line.template_id}`}
-              />
-              {units.length > 1 && (
-                <NativeSelect
-                  wrapperClassName="w-28 shrink-0"
-                  aria-label={t("fromIngredients.unitOf", { name: line.name })}
-                  value={uomId ?? ""}
-                  onChange={(e) =>
-                    run.setUnit(line.template_id, e.target.value)
-                  }
-                >
-                  {units.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unitLabel(t, unit.symbol)}
-                    </option>
-                  ))}
-                </NativeSelect>
-              )}
-            </div>
-          );
-        })}
+        {run.rows.map((row) => (
+          <IngredientRow
+            key={row.line.template_id}
+            row={row}
+            run={run}
+            canFollow={row.edited && (!row.isBase || baseTyped > 1)}
+          />
+        ))}
+        <ClassSplit split={run.estimate?.class_split ?? []} />
       </fieldset>
 
       <ChoiceGroup
@@ -120,12 +109,147 @@ export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
   );
 }
 
-/** A weight in grams as a person reads it: kilograms from one kilogram up. */
-function weight(t: TFunction<"maker">, grams: string | null | undefined) {
-  const value = Number(grams ?? 0);
-  return value >= 1000
-    ? formatQuantityLocalized(t, String(value / 1000), "kg")
-    : formatQuantityLocalized(t, grams, "g");
+/**
+ * One ingredient: its quantity and unit, the product filling it when it is a
+ * class, and — for a line typed by hand the rest is not counted from alone —
+ * the way back to following the base.
+ */
+function IngredientRow({
+  row,
+  run,
+  canFollow,
+}: {
+  row: StatedRow;
+  run: IngredientRunForm;
+  canFollow: boolean;
+}) {
+  const { t } = useTranslation("maker");
+  const [picking, setPicking] = useState(false);
+  const { line, qty, uomId, product } = row;
+  const units = line.unit_options ?? [];
+  const label = line.group_name
+    ? t("fromIngredients.classLabel", {
+        group: line.group_name,
+        name: product?.name ?? line.name,
+      })
+    : line.name;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-end gap-2">
+        <Input
+          wrapperClassName="flex-1 min-w-0"
+          label={label}
+          type="number"
+          step={QUANTITY_STEP}
+          min="0"
+          suffix={
+            units.length > 1
+              ? undefined
+              : unitLabel(t, line.uom_symbol) || undefined
+          }
+          value={qty}
+          onChange={(e) => run.setQty(line.template_id, e.target.value)}
+          data-testid={`maker-ingredient-qty-${line.template_id}`}
+        />
+        {units.length > 1 && (
+          <NativeSelect
+            wrapperClassName="w-28 shrink-0"
+            aria-label={t("fromIngredients.unitOf", { name: line.name })}
+            value={uomId ?? ""}
+            onChange={(e) => run.setUnit(line.template_id, e.target.value)}
+          >
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unitLabel(t, unit.symbol)}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {canFollow && (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => run.follow(line.template_id)}
+            data-testid={`maker-ingredient-follow-${line.template_id}`}
+          >
+            {t("fromIngredients.follow")}
+          </Button>
+        )}
+        {line.group_name && !picking && (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => setPicking(true)}
+            data-testid={`maker-ingredient-fill-${line.template_id}`}
+          >
+            {t("fromIngredients.fillClass", { group: line.group_name })}
+          </Button>
+        )}
+        {product && (
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => run.setProduct(line.template_id, null)}
+          >
+            {t("fromIngredients.fillWithOwn", { name: line.name })}
+          </Button>
+        )}
+      </div>
+      {picking && (
+        <ProductSearchInput
+          label={t("fromIngredients.fillClassLabel", {
+            group: line.group_name,
+          })}
+          testId={`maker-ingredient-pick-${line.template_id}`}
+          onSelect={(picked) => {
+            setPicking(false);
+            run.setProduct(
+              line.template_id,
+              picked.product_template_id === line.template_id
+                ? null
+                : { id: picked.product_template_id, name: picked.name },
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The classes' split as put in beside the recipe's: a hint, never a refusal. */
+function ClassSplit({ split }: { split: ClassShare[] }) {
+  const { t } = useTranslation("maker");
+  if (split.length === 0) return null;
+  return (
+    <div
+      className="rounded-lg bg-surface-raised p-3 space-y-1"
+      data-testid="maker-class-split"
+    >
+      <p className="text-xs font-medium text-on-secondary">
+        {t("fromIngredients.split")}
+      </p>
+      <ul className="text-sm text-on space-y-0.5">
+        {split.map((share) => (
+          <li key={share.group_name} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate">{share.group_name}</span>
+            <span className="tabular-nums shrink-0">
+              {t("fromIngredients.splitShare", {
+                share:
+                  share.percent == null
+                    ? "—"
+                    : formatQuantityValue(formatDecimalQty(share.percent, 1)),
+                planned: formatQuantityValue(
+                  formatDecimalQty(share.recipe_percent, 1),
+                ),
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function Estimate({

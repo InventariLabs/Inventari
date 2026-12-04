@@ -82,12 +82,10 @@ describe("RecipeCard — the unit-cost line names its number", () => {
       result: null,
     });
 
-    expect(
-      screen.getByText(
-        "1 ingredient in this estimate has no purchase cost recorded.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByTitle(/in the last run/)).not.toBeInTheDocument();
+    // No cost per unit from part of a recipe: the card says what is missing.
+    expect(screen.getByText("No price for 1 ingredient")).toBeInTheDocument();
+    expect(screen.queryByText(/2[.,]50/)).toBeNull();
+    expect(screen.queryByText(/in the last run/)).not.toBeInTheDocument();
   });
 
   it("keeps the bare label and the dash when there is nothing to compute from", () => {

@@ -441,6 +441,10 @@ class ErrorMessages(TypedDict):
     production_estimate_no_weight: str
     production_estimate_unit: str
     production_estimate_fraction: str
+    production_good_batch_not_closed: str
+    recipe_loss_unweighed: str
+    recipe_loss_output_unweighed: str
+    production_estimate_not_a_group: str
     production_estimate_nothing: str
     production_estimate_too_large: str
     production_planned_from_ingredients: str

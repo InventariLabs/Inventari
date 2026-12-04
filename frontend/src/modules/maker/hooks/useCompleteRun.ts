@@ -34,6 +34,9 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
 
   const [showConfirm, setShowConfirmState] = useState(false);
   const [actualQty, setActualQty] = useState("");
+  // The batch the output goes into: the one the run was planned with until
+  // the person names another.
+  const [lotName, setLotName] = useState("");
   // The day the goods were made: today until the person names another. The
   // plan's day is where the run was meant to happen, not where it did.
   const [madeOn, setMadeOn] = useState(todayIso());
@@ -72,6 +75,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       // leaves nothing behind to be confirmed again by accident), today as
       // the day made and the best-before proposed from that day.
       setActualQty("");
+      setLotName(order?.output_lot_name ?? "");
       setMadeOn(todayIso());
       proposed.reset();
       used.reset();
@@ -95,6 +99,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       ...(actualQty.trim() !== "" && { actual_qty: actualQty.trim() }),
       ...(madeOn && { made_on: madeOn }),
       ...(bestBefore && { best_before: bestBefore }),
+      ...(lotName.trim() !== "" && { output_lot_name: lotName.trim() }),
       ...(batches.payload.length > 0 && { ingredient_lots: batches.payload }),
       ...(used.payload.length > 0 && {
         used: used.payload,
@@ -148,6 +153,8 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setShowConfirm,
     actualQty,
     setActualQty,
+    lotName,
+    setLotName,
     madeOn,
     setMadeOn,
     bestBefore,

@@ -28,6 +28,7 @@ import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredien
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
 import { UnitMismatchNote } from "@/modules/maker/components/UnitMismatchNote";
 import { YieldLossNote } from "@/modules/maker/components/YieldLossNote";
+import { LineClassNote } from "@/modules/maker/components/LineClassNote";
 import { RecipeProcessSteps } from "@/modules/maker/components/RecipeProcessSteps";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -43,6 +44,8 @@ interface EditState {
   yieldLoss: string;
   /** Empty string = keep the line's current unit (legacy line without uom_id). */
   uomId: string;
+  /** The class the line stands for; empty takes it out of its class. */
+  group: string;
 }
 
 export function CompositionTab({ recipe }: CompositionTabProps) {
@@ -68,6 +71,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
     yieldLoss: string,
     uomId: string,
     unit: string,
+    group: string,
   ) => {
     // A legacy line carries a unit as free text and no id. Reading
     // the id back off the symbol lets the picker show what the line
@@ -80,7 +84,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       return;
     }
     const resolved = uomId || uoms.find((u) => u.symbol === unit)?.id || "";
-    setEditing({ lineId, qty, yieldLoss, uomId: resolved });
+    setEditing({ lineId, qty, yieldLoss, uomId: resolved, group });
   };
 
   const saveEdit = async () => {
@@ -93,6 +97,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
           qty_per_batch: editing.qty,
           yield_loss_pct: editing.yieldLoss,
           uom_id: editing.uomId === "" ? null : editing.uomId,
+          group_name: editing.group.trim(),
         },
       });
       setEditing(null);
@@ -211,6 +216,21 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                           aria-label={t("detail.line.yieldLabel")}
                         />
                         <span className="text-xs text-on-muted">%</span>
+                        {/* A line written before classes is put into one
+                            here, without removing it and adding it again. */}
+                        <Input
+                          wrapperClassName="w-36"
+                          value={editing?.group ?? ""}
+                          onChange={(e) =>
+                            setEditing((prev) =>
+                              prev ? { ...prev, group: e.target.value } : prev,
+                            )
+                          }
+                          maxLength={60}
+                          placeholder={t("composition.classPlaceholder")}
+                          className="h-8 text-sm"
+                          aria-label={t("composition.classLabel")}
+                        />
                         <Button
                           size="sm"
                           variant="ghost"
@@ -236,6 +256,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
                         {line.child_template_name ?? line.child_template_id}
                       </span>
+                      <LineClassNote line={line} lines={lines} />
                       {/* The figures and actions travel as one group: on a
                           320px row they drop under the name together rather
                           than leaving it a few pixels wide. */}
@@ -260,6 +281,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                                   line.yield_loss_pct,
                                   line.uom_id ?? "",
                                   line.unit,
+                                  line.group_name ?? "",
                                 )
                               }
                               aria-label={t("detail.edit")}

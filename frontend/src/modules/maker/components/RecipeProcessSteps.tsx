@@ -6,29 +6,37 @@ import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input } from "@/components/ui/Input";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { useFormGuard } from "@/module-sdk";
 import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
+import { StepDurationInput } from "@/modules/maker/components/StepDurationInput";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
+import { formatDuration } from "@/modules/maker/lib/duration";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface RecipeProcessStepsProps {
   recipe: MakerRecipe;
 }
 
-/** A step while it is being edited: the time is a text field too. */
+/** A step while it is being edited: its work and its waiting, in minutes. */
 interface DraftStep {
   text: string;
   minutes: string;
+  wait: string;
 }
 
 function toDraft(steps: MakerRecipe["process_steps"]): DraftStep[] {
   return (steps ?? []).map((step) => ({
     text: step.text,
     minutes: step.minutes ?? "",
+    wait: step.wait_minutes ?? "",
   }));
+}
+
+/** A typed time as the step stores it: none when left empty. */
+function stored(minutes: string): string | null {
+  return minutes.trim() === "" ? null : minutes.trim();
 }
 
 /**
@@ -38,9 +46,11 @@ function toDraft(steps: MakerRecipe["process_steps"]): DraftStep[] {
  * section must not look read-only, or nobody finds the only way to write
  * the process down. A step is an instruction, so it is written in the shared
  * Markdown editor (several lines, bold, lists, a preview) and read rendered.
- * Each step carries how long it takes, because that time at the production
- * settings' hourly rate is the batch's labour cost — the line the cost tab
- * shows beside the fixed ones.
+ * Each step carries how long its work takes, because that time at the
+ * production settings' hourly rate is the batch's labour cost — the line the
+ * cost tab shows beside the fixed ones — and how long it then waits (curing,
+ * drying, proving), which is not labour and costs nothing. Both are typed in
+ * minutes, hours or days and kept in minutes.
  */
 export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const { t } = useTranslation("maker");
@@ -53,6 +63,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const [draft, setDraft] = useState<DraftStep[] | null>(null);
   const [newStep, setNewStep] = useState("");
   const [newMinutes, setNewMinutes] = useState("");
+  const [newWait, setNewWait] = useState("");
   // The X with a typed, unadded step in the add row asks before it throws
   // that text away.
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -72,12 +83,13 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
     const pending: DraftStep[] =
       newStep.trim() === ""
         ? []
-        : [{ text: newStep.trim(), minutes: newMinutes.trim() }];
+        : [{ text: newStep.trim(), minutes: newMinutes, wait: newWait }];
     const cleaned = [...draft, ...pending]
       .filter((step) => step.text.trim() !== "")
       .map((step) => ({
         text: step.text.trim(),
-        minutes: step.minutes.trim() === "" ? null : step.minutes.trim(),
+        minutes: stored(step.minutes),
+        wait_minutes: stored(step.wait),
       }));
     try {
       await updateRecipe.mutateAsync({
@@ -87,6 +99,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
       setDraft(null);
       setNewStep("");
       setNewMinutes("");
+      setNewWait("");
       toast.success(t("detail.processStepsSaved"));
     } catch (err) {
       toast.error(extractApiError(err, t("detail.processStepsSaveFailed")));
@@ -97,14 +110,19 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
     setDraft(null);
     setNewStep("");
     setNewMinutes("");
+    setNewWait("");
     setConfirmingClose(false);
   }
 
   function addStep() {
     if (draft === null || newStep.trim() === "") return;
-    setDraft([...draft, { text: newStep.trim(), minutes: newMinutes.trim() }]);
+    setDraft([
+      ...draft,
+      { text: newStep.trim(), minutes: newMinutes, wait: newWait },
+    ]);
     setNewStep("");
     setNewMinutes("");
+    setNewWait("");
   }
 
   return (
@@ -176,8 +194,16 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                     className="shrink-0 text-xs text-on-muted tabular-nums"
                     data-testid={`maker-step-minutes-${idx}`}
                   >
-                    {t("detail.processStepMinutes", {
-                      minutes: step.minutes,
+                    {formatDuration(t, step.minutes)}
+                  </span>
+                )}
+                {step.wait_minutes != null && (
+                  <span
+                    className="shrink-0 text-xs text-on-muted tabular-nums"
+                    data-testid={`maker-step-wait-${idx}`}
+                  >
+                    {t("steps.waits", {
+                      duration: formatDuration(t, step.wait_minutes),
                     })}
                   </span>
                 )}
@@ -205,7 +231,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                   )
                 }
                 rows={4}
-                // The text keeps the width it needs; on a phone the minutes
+                // The text keeps the width it needs; on a phone the times
                 // and the delete button wrap under it instead of squeezing it.
                 className="min-w-48 flex-1"
                 aria-label={t("detail.processStepsEditStep", {
@@ -213,28 +239,32 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                 })}
                 data-testid={`maker-steps-edit-${idx}`}
               />
-              <Input
-                wrapperClassName="w-20"
-                type="number"
-                min="0"
-                step="1"
-                value={step.minutes}
-                onChange={(e) =>
-                  setDraft(
-                    draft.map((s, i) =>
-                      i === idx ? { ...s, minutes: e.target.value } : s,
-                    ),
-                  )
-                }
-                className="text-sm"
-                aria-label={t("detail.processStepMinutesLabel", {
-                  number: idx + 1,
-                })}
-                data-testid={`maker-steps-minutes-${idx}`}
-              />
-              <span className="shrink-0 text-xs text-on-muted pt-2.5">
-                {t("detail.minutesShort")}
-              </span>
+              <div className="flex flex-wrap items-end gap-2">
+                <StepDurationInput
+                  label={t("steps.work")}
+                  ariaLabel={t("detail.processStepMinutesLabel", {
+                    number: idx + 1,
+                  })}
+                  minutes={step.minutes}
+                  onChange={(minutes) =>
+                    setDraft(
+                      draft.map((s, i) => (i === idx ? { ...s, minutes } : s)),
+                    )
+                  }
+                  testId={`maker-steps-minutes-${idx}`}
+                />
+                <StepDurationInput
+                  label={t("steps.wait")}
+                  ariaLabel={t("steps.waitOf", { number: idx + 1 })}
+                  minutes={step.wait}
+                  onChange={(wait) =>
+                    setDraft(
+                      draft.map((s, i) => (i === idx ? { ...s, wait } : s)),
+                    )
+                  }
+                  testId={`maker-steps-wait-${idx}`}
+                />
+              </div>
               {/* ui-pattern: destructive-as-neutral — the list being edited
                   is a draft in local state; nothing leaves the recipe until
                   the whole set is saved */}
@@ -267,19 +297,24 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               aria-label={t("detail.processStepsAdd")}
               data-testid="maker-steps-input"
             />
-            <Input
-              wrapperClassName="w-20"
-              type="number"
-              min="0"
-              step="1"
-              value={newMinutes}
-              onChange={(e) => setNewMinutes(e.target.value)}
-              placeholder={t("detail.minutesPlaceholder")}
-              aria-label={t("detail.processStepMinutesLabel", {
-                number: draft.length + 1,
-              })}
-              data-testid="maker-steps-minutes-input"
-            />
+            <div className="flex flex-wrap items-end gap-2">
+              <StepDurationInput
+                label={t("steps.work")}
+                ariaLabel={t("detail.processStepMinutesLabel", {
+                  number: draft.length + 1,
+                })}
+                minutes={newMinutes}
+                onChange={setNewMinutes}
+                testId="maker-steps-minutes-input"
+              />
+              <StepDurationInput
+                label={t("steps.wait")}
+                ariaLabel={t("steps.waitOf", { number: draft.length + 1 })}
+                minutes={newWait}
+                onChange={setNewWait}
+                testId="maker-steps-wait-input"
+              />
+            </div>
             <Button
               size="sm"
               variant="outline"
@@ -291,6 +326,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               {t("detail.processStepsAdd")}
             </Button>
           </div>
+          <p className="text-xs text-on-muted">{t("steps.waitHint")}</p>
         </div>
       )}
       {confirmingClose && (

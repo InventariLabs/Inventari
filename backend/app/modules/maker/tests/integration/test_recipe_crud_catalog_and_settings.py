@@ -95,9 +95,9 @@ class TestRecipeCrud:
         # A sentence saved before steps carried time reads back as a step
         # with no duration: one shape for the row, whichever client wrote it.
         assert body['process_steps'] == [
-            {'text': 'Melt', 'minutes': None},
-            {'text': 'Pour', 'minutes': None},
-            {'text': 'Cure 4 weeks', 'minutes': None},
+            {'text': 'Melt', 'minutes': None, 'wait_minutes': None},
+            {'text': 'Pour', 'minutes': None, 'wait_minutes': None},
+            {'text': 'Cure 4 weeks', 'minutes': None, 'wait_minutes': None},
         ]
 
     def test_get_recipe_not_found_returns_404(

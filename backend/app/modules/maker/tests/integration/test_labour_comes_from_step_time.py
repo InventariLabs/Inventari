@@ -216,8 +216,8 @@ def test_a_step_saved_as_a_bare_sentence_still_reads(
         f'/api/v1/maker/recipes/{recipe.json()["id"]}', headers=mk_auth_headers
     ).json()
     assert body['process_steps'] == [
-        {'text': 'Melt', 'minutes': None},
-        {'text': 'Pour', 'minutes': None},
+        {'text': 'Melt', 'minutes': None, 'wait_minutes': None},
+        {'text': 'Pour', 'minutes': None, 'wait_minutes': None},
     ]
     assert body['labour_cost'] == '0'
 
@@ -258,8 +258,8 @@ def test_a_step_stored_before_durations_still_reads(
     detail = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert detail.status_code == 200, detail.text
     assert detail.json()['process_steps'] == [
-        {'text': 'Melt the wax', 'minutes': None},
-        {'text': 'Pour', 'minutes': None},
+        {'text': 'Melt the wax', 'minutes': None, 'wait_minutes': None},
+        {'text': 'Pour', 'minutes': None, 'wait_minutes': None},
     ]
 
     catalogue = client.get('/api/v1/maker/recipes', headers=mk_auth_headers)
