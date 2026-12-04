@@ -20,7 +20,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.item import Item
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
 
-pytestmark = [pytest.mark.integration]
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 MODEL = 'Projektor 4K'
