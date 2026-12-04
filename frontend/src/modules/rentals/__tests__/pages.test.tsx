@@ -394,7 +394,7 @@ describe("rentals screens", () => {
   });
 
   it("a booking whose lines fit enables Save and posts model lines", async () => {
-    let posted: Record<string, unknown> | null = null;
+    let posted: { lines: { model: string }[] } | null = null;
     server.use(
       http.post("/api/v1/rentals/bookings/check", () =>
         HttpResponse.json({
@@ -414,7 +414,9 @@ describe("rentals screens", () => {
         }),
       ),
       http.post("/api/v1/rentals/bookings", async ({ request }) => {
-        posted = (await request.json()) as Record<string, unknown>;
+        posted = (await request.json()) as {
+          lines: { model: string }[];
+        };
         return HttpResponse.json(booking, { status: 201 });
       }),
     );
@@ -428,7 +430,7 @@ describe("rentals screens", () => {
     expect(await screen.findByText("3 of 3 available")).toBeInTheDocument();
     await user.click(save);
     await waitFor(() => expect(posted).not.toBeNull());
-    const lines = (posted as unknown as { lines: { model: string }[] }).lines;
+    const lines = posted!.lines;
     expect(lines[0].model).toBe("Projektor 4K");
   });
 
@@ -559,9 +561,7 @@ describe("rentals screens", () => {
       screen.getByRole("button", { name: "Confirm the hand-out" }),
     );
     await waitFor(() => expect(posted).not.toBeNull());
-    expect((posted as unknown as { item_ids: string[] }).item_ids).toEqual([
-      ITEM_ID,
-    ]);
+    expect(posted!.item_ids).toEqual([ITEM_ID]);
   });
 
   it("a hand-out before the start leaves out a unit busy until then", async () => {
@@ -633,10 +633,7 @@ describe("rentals screens", () => {
       screen.getByRole("button", { name: "Confirm the return" }),
     );
     await waitFor(() => expect(posted).not.toBeNull());
-    expect(
-      (posted as unknown as { units: { condition: string }[] }).units[0]
-        .condition,
-    ).toBe("GOOD");
+    expect(posted!.units[0].condition).toBe("GOOD");
   });
 
   it("service blocks and buffer rules render together", async () => {
@@ -803,9 +800,6 @@ describe("rentals screens", () => {
       await screen.findByRole("button", { name: "Confirm the hand-out" }),
     );
     await waitFor(() => expect(posted).not.toBeNull());
-    expect((posted as unknown as { item_ids: string[] }).item_ids).toEqual([
-      ITEM_ID,
-      UNIT_ID,
-    ]);
+    expect(posted!.item_ids).toEqual([ITEM_ID, UNIT_ID]);
   });
 });
