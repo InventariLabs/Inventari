@@ -1,5 +1,6 @@
 import { prepareImageUpload } from "@/lib/imageUtils";
 import { api, getEveryPage } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import { IMAGE_UPLOAD_MAX_BYTES, assertFileSize } from "@/utils/fileValidation";
 import type {
   Recipe,
@@ -150,11 +151,11 @@ export const recipesCoreApi = {
     sessionId: string,
     data: { barcode?: string; item_id?: string; from_checklist?: boolean },
   ): Promise<PickingScanResponse> => {
-    const response = await api.post<PickingScanResponse>(
+    // One scan or tap, one key: resent after a lost answer, it picks once.
+    return writeOnce.post<PickingScanResponse>(
       `/recipes/${recipeId}/picking/${sessionId}/scan`,
       data,
     );
-    return response.data;
   },
 
   completePicking: async (

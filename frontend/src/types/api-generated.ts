@@ -7559,7 +7559,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking Endpoint */
+        /**
+         * Scan Picking Endpoint
+         * @description Take what one scan, or one tap on the checklist, names.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it
+         *     is answered with the first answer instead of being picked again.
+         */
         post: operations["scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -47182,7 +47188,9 @@ export interface operations {
     scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 recipe_id: string;
                 session_id: string;

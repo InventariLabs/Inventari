@@ -8,9 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import UserContextDTO
 from app.core.db_utils import paginate_async
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user,
     get_current_user_context,
+    idempotency,
     require_org,
     require_permission,
 )
@@ -103,17 +105,25 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user_model: Any = Depends(get_current_user),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
+        once: Idempotency = Depends(idempotency),
     ) -> Any:
+        """Take what one scan, or one tap on the checklist, names.
+
+        ``Idempotency-Key`` names the scan: sent again after a lost answer, it
+        is answered with the first answer instead of being picked again.
+        """
         from .picking_service import scan_item_in_picking
 
-        return await scan_item_in_picking(
-            db,
-            session_id,
-            org_id,
-            current_user_model,
-            barcode=data.barcode,
-            item_id=data.item_id,
-            from_checklist=data.from_checklist,
+        return await once.run(
+            lambda: scan_item_in_picking(
+                db,
+                session_id,
+                org_id,
+                current_user_model,
+                barcode=data.barcode,
+                item_id=data.item_id,
+                from_checklist=data.from_checklist,
+            )
         )
 
     @router.get(

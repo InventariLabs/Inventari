@@ -27372,6 +27372,7 @@
           "Recipes"
         ],
         "summary": "Scan Picking Endpoint",
+        "description": "Take what one scan, or one tap on the checklist, names.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it\nis answered with the first answer instead of being picked again.",
         "operationId": "scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post",
         "security": [
           {
@@ -27400,6 +27401,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Session Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
