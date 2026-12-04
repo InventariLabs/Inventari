@@ -27,8 +27,8 @@ const addedLine: BomLine = {
   yield_loss_pct: "0",
   make_fresh: false,
   notes: null,
-  created_at: "2026-12-04T08:00:00Z",
-  updated_at: "2026-12-04T08:00:00Z",
+  created_at: "2026-11-29T08:00:00Z",
+  updated_at: "2026-11-29T08:00:00Z",
   typed_unit_price_in_use: false,
   unit_mismatch: false,
 };
