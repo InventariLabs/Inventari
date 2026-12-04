@@ -27,7 +27,8 @@ if TYPE_CHECKING:
 
 
 # Price provenance kept compatible with the recipe response.
-_PriceSource = str  # 'avco' | 'supplier' | 'ingredient' | 'none'
+# 'avco' | 'supplier' | 'last_purchase' | 'typed' | 'ingredient' | 'none'
+_PriceSource = str
 
 
 async def get_recipe_cost(

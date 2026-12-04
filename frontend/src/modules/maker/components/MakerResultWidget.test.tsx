@@ -14,6 +14,8 @@ interface MonthRow {
   result: string;
   orders: number;
   overproduced_orders?: number;
+  unpriced_orders?: number;
+  unpriced_ingredients?: string[];
 }
 
 const WITH_RESULTS: MonthRow[] = [
@@ -142,5 +144,38 @@ describe("MakerResultWidget", () => {
   it("stays quiet when no run closed above its plan", () => {
     renderWidget();
     expect(screen.queryByTestId("maker-result-overproduced")).toBeNull();
+  });
+});
+
+describe("MakerResultWidget when a price is missing", () => {
+  it("names what lacks a price instead of reading as nothing made", () => {
+    monthly.rows = NOTHING_CLOSED.map((row, index) =>
+      index === 5
+        ? {
+            ...row,
+            unpriced_orders: 2,
+            unpriced_ingredients: ["Distilled water", "Salt"],
+          }
+        : index === 4
+          ? {
+              ...row,
+              unpriced_orders: 1,
+              unpriced_ingredients: ["Distilled water"],
+            }
+          : row,
+    );
+    try {
+      renderWidget();
+      expect(
+        screen.getByText(
+          "3 runs are left out: no cost recorded for Distilled water, Salt.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Nothing to show yet/)).toBeNull();
+      // A month whose every run is left out states no figure, not zero.
+      expect(screen.getByTestId("maker-result-headline").textContent).toBe("—");
+    } finally {
+      monthly.rows = WITH_RESULTS;
+    }
   });
 });

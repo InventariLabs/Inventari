@@ -112,6 +112,24 @@ describe("RecipeShortageNotice", () => {
     expect(notice.textContent).toContain("1.5 kg");
   });
 
+  it("names a small missing amount in grams, as the line writes it", () => {
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          {
+            ...allspice.ingredients[0],
+            to_buy: "0.018",
+            to_buy_uom_symbol: "kg",
+          },
+        ],
+      },
+    });
+    expect(
+      screen.getByTestId("maker-recipe-shortage-notice").textContent,
+    ).toContain("missing 18 g");
+  });
+
   it("offers no way out that this account or this organization cannot use", () => {
     renderNotice({ canAddStock: false, canOrder: false });
     expect(

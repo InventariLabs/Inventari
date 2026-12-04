@@ -153,6 +153,18 @@ describe("CostResultTab when some ingredients are priced", () => {
     signOut();
   });
 
+  it("says which ingredient is priced from the last purchase", () => {
+    breakdown = {
+      ...breakdown!,
+      entries: [{ ...breakdown!.entries[0], cost_source: "last_purchase" }],
+    };
+    renderTab();
+
+    expect(
+      screen.getByText("price from the last purchase"),
+    ).toBeInTheDocument();
+  });
+
   it("states no unit cost from part of the recipe, naming what has no price", () => {
     const onAddPrices = vi.fn();
     renderTab(onAddPrices);

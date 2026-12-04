@@ -14,8 +14,8 @@ interface UsedIngredientsFieldsProps {
 
 /**
  * "Ingredients used" in a dialog that closes a run: one field per ingredient,
- * filled in with what the run takes, in the ingredient's stock unit. What is
- * typed is what leaves stock. A changed field says by how much; a recipe that
+ * filled in with what the run takes, a small amount in grams or millilitres.
+ * What is typed is what leaves stock. A changed field says by how much; a recipe that
  * warns lists every change before the run closes and asks for a tick; a
  * recipe that refuses shows the quantities without a field to change.
  */

@@ -14,6 +14,7 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -82,6 +83,17 @@ export function RecipeShortageNotice({
       .filter(Boolean)
       .join(", ");
 
+  // A small amount reads in grams, as the line it is missing from does.
+  const missingText = (item: AvailabilityItem) => {
+    const shown = readableQty(
+      item.to_buy ?? item.shortage,
+      item.to_buy_uom_symbol ?? item.uom_symbol,
+    );
+    return t("shortage.missing", {
+      quantity: formatQuantityLocalized(t, shown.qty, shown.symbol),
+    });
+  };
+
   async function order() {
     try {
       const result = await orderShortages.mutateAsync(recipeId);
@@ -148,13 +160,7 @@ export function RecipeShortageNotice({
                   {" — "}
                   {item.shortage === null
                     ? t("shortage.unmeasurable")
-                    : t("shortage.missing", {
-                        quantity: formatQuantityLocalized(
-                          t,
-                          item.to_buy ?? item.shortage,
-                          item.to_buy_uom_symbol ?? item.uom_symbol,
-                        ),
-                      })}
+                    : missingText(item)}
                 </li>
               ))}
             </ul>

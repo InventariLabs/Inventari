@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A product that has no stock yet, such as one created from a recipe's
+  ingredient line, can be edited: its name, its unit, and what one unit of it
+  weighs or holds. Click its name on a recipe's composition, or search for it
+  on the Products list and choose *Edit the product*. A product that already
+  has stock records is edited on them. For API clients,
+  `PATCH /items/product-templates/{id}` edits such a product (400
+  `PRODUCT_WITH_RECORDS` otherwise), and the stock answer of a product states
+  `has_records`.
 - It is said where to ask for help and where ideas go. Questions about
   installing or using Inventari belong in GitHub Discussions, category Q&A, and
   are answered within a day; a feature or a module you miss goes to the Ideas
@@ -457,6 +465,52 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A production run takes whole pieces. An ingredient counted in whole pieces
+  that a run scales to a part of one is taken whole: 30 l from a recipe with
+  one sachet of yeast to 20 l asks for two sachets in the preview, the
+  shortage, the list of needs and what leaves stock, and is costed so. A
+  product counted in whole pieces is not planned as a fraction: 19.5 pieces
+  of soap are refused with the unit named. The recipe's own catalogue cost
+  still counts the share used. For API clients, `GET
+  /maker/breakdown/{template_id}` answers what a run takes, and creating,
+  previewing or resizing a run with part of a piece of output is refused
+  with `UOM_QUANTITY_REQUIRES_WHOLE_NUMBER`.
+- A production run reads one unit for an ingredient. A shortage on a run is
+  stated in the unit its ingredient list uses, so a list reading 2.4 kg no
+  longer says "short 2,400 g" beside it, and a small missing amount reads in
+  grams on the recipe page too. For API clients, a shortage of a line written
+  in another unit than the product is kept in also carries `in_stock_unit`.
+- The dialogs that close a production run list a small amount of an
+  ingredient in grams or millilitres, as the run's own list does: 23.4 g of
+  salt, not 0.0234 kg. What is typed still leaves stock as the same quantity.
+- A closed production run whose ingredients came out of stock with no
+  recorded cost no longer reads as cheaper than its estimate: the estimate is
+  shown without a difference while the total leaves ingredients out.
+- Quantities on a recipe's composition are edited as you write numbers: a
+  line, its yield loss and the batch yield open without padding zeros
+  ("13", not "13.0000") and with your decimal mark, and a comma typed in a
+  language that uses one is read as a decimal.
+- A recipe line of a product that states what one stock unit weighs or holds
+  can be written in that kind of unit: water kept in litres, a litre weighing
+  a kilogram, is entered as 500 g. The composition, availability, what is
+  missing and what to buy, planning, costs and the run's draw read the line
+  through that statement. For module authors,
+  `core_api.uoms.convert_for_product` makes the same conversion.
+- A product created from a recipe's ingredient line is kept in the unit
+  picked on that line. It used to take the unit of the line added before, so
+  pieces became grams and litres became kilograms. A unit a line cannot be
+  read in is refused naming both units in your language, and offers recording
+  what one unit weighs or holds only where that could help.
+- An ingredient with none of it left is estimated at what it was last bought
+  for, labelled as the price of the last purchase, instead of being counted as
+  having no price. Purchases are what you paid for: goods your own runs made
+  or put back, and arrivals nobody priced, do not count. For API clients, a
+  BOM cost entry's `cost_source` can now be `last_purchase`.
+- The monthly result card no longer stays empty because one ingredient has no
+  cost: it says how many runs are left out of the figure and which
+  ingredients lack a cost, and a month with only such runs shows no figure
+  rather than zero. `GET /maker/production/monthly-result` answers
+  `unpriced_orders` and `unpriced_ingredients` beside each month.
 - A price below a grosz or cent is kept. A product's purchase price, an
   ingredient's own price on a recipe and a price moved in from Grocy keep four
   decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather

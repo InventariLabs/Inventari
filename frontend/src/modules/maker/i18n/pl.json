@@ -577,6 +577,10 @@
     "unitMismatchHint": "Niczego nie brakuje: jednostki nie da się porównać z zapasem. Popraw ją w recepturze."
   },
   "widget": {
+    "unpriced_one": "{{count}} zlecenie nie jest wliczone: brak kosztu dla: {{names}}.",
+    "unpriced_few": "{{count}} zlecenia nie są wliczone: brak kosztu dla: {{names}}.",
+    "unpriced_many": "{{count}} zleceń nie jest wliczonych: brak kosztu dla: {{names}}.",
+    "unpriced_other": "{{count}} zleceń nie jest wliczonych: brak kosztu dla: {{names}}.",
     "title": "{{result}} miesięcznie",
     "viewAll": "Produkcja",
     "hintSource": "Ustawiane w ustawieniach modułu Produkcja",
@@ -609,6 +613,7 @@
   },
   "costSource": {
     "avco": "średnia z warstw",
+    "last_purchase": "cena z ostatniego zakupu",
     "fifo": "koszt rzeczywisty (FIFO)",
     "none": "brak kosztu zapisanego dla tego zapasu"
   },
