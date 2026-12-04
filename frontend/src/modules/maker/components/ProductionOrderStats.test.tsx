@@ -397,6 +397,32 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["nothing it took had a recorded cost", "0.00", [null, null]],
+    ["part of what it took had no recorded cost", "40.00", ["4.00", null]],
+  ])("says nothing of a difference when %s", (_case, total, rates) => {
+    // The total is then missing what those lines cost, so any gap to the
+    // estimate is not a saving.
+    render(
+      <ProductionOrderStats
+        order={order({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: total,
+          estimated_total_cost: "78.42",
+          lines: rates.map((rate, index) => ({
+            child_template_id: `t${index}`,
+            child_template_name: `Ingredient ${index}`,
+            consumed_qty: "10",
+            unit_cost_snapshot: rate,
+          })),
+        } as never)}
+      />,
+    );
+    expect(screen.getByText("PLN 78.42")).toBeInTheDocument();
+    expect(screen.queryByText(/Actual cost/)).not.toBeInTheDocument();
+  });
+
   it("shows no estimate on a run that closed before one was kept", () => {
     render(
       <ProductionOrderStats

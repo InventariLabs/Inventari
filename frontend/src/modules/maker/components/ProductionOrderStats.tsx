@@ -103,6 +103,18 @@ function totalCostLabel(status: string, t: TFunction): string {
 }
 
 /**
+ * The lines that took stock with no recorded cost: the run's total leaves
+ * them out. A draft has consumed nothing, so it has none.
+ */
+function unpricedLinesOf(order: ProductionOrder) {
+  if (order.status === "DRAFT") return [];
+  return (order.lines ?? []).filter(
+    (line) =>
+      line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
+  );
+}
+
+/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -118,8 +130,12 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   ) {
     return null;
   }
+  // A total that leaves lines out is no measure against the estimate: the
+  // gap would read as money saved.
   const difference =
-    order.total_cost === null || order.total_cost === undefined
+    order.total_cost === null ||
+    order.total_cost === undefined ||
+    unpricedLinesOf(order).length > 0
       ? null
       : Number(order.total_cost) - Number(order.estimated_total_cost);
   // Said in words, which way: a bare amount does not tell a cost above its
@@ -323,10 +339,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   // so a closed run's figure is a floor until the page says which lines it
   // leaves out. A draft has consumed nothing, so it has nothing to count.
   const closedLines = order.status === "DRAFT" ? [] : (order.lines ?? []);
-  const unpricedLines = closedLines.filter(
-    (line) =>
-      line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
-  );
+  const unpricedLines = unpricedLinesOf(order);
   const unpriced = unpricedLines.length;
   // A total above zero with no priced ingredient was built from the run's
   // other costs (labour, overhead): the figure is still a number worth

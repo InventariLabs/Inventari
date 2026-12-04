@@ -424,6 +424,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A closed production run whose ingredients came out of stock with no
+  recorded cost no longer reads as cheaper than its estimate: the estimate is
+  shown without a difference while the total leaves ingredients out.
 - Quantities on a recipe's composition are edited as you write numbers: a
   line, its yield loss and the batch yield open without padding zeros
   ("13", not "13.0000") and with your decimal mark, and a comma typed in a
