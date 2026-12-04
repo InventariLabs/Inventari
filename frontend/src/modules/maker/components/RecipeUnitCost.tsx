@@ -73,7 +73,7 @@ export function RecipeUnitCost({
   const overproduced =
     recipe.unit_cost != null && recipe.last_run_overproduced ? (
       <span
-        className={`block text-[10px] font-normal text-amber-700${
+        className={`block text-[10px] font-normal text-on-warning${
           layout === "stacked"
             ? " max-w-[12rem] whitespace-normal text-right"
             : ""
@@ -88,7 +88,7 @@ export function RecipeUnitCost({
     missing > 0 ? (
       <span
         id={gapId}
-        className={`block text-[10px] font-normal text-amber-700 dark:text-amber-400${
+        className={`block text-[10px] font-normal text-on-warning${
           layout === "stacked"
             ? " max-w-[12rem] whitespace-normal text-right"
             : ""

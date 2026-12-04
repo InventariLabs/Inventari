@@ -75,7 +75,7 @@ const NEUTRAL = new Set(["inherit", "currentColor", "transparent"]);
 const CLASS = new RegExp(
   String.raw`(?<=^|[\s"'\`{}])(?:[\w\[\]&>*-]+:)*!?` +
     String.raw`(ring-offset|border-[xytrblse]|${Object.keys(NAMESPACES).join("|")})` +
-    String.raw`-(\[[^\]\s]+\]|[a-z][\w-]*)(?:\/[\w.]+)?(?=$|[\s"'\`{}])`,
+    String.raw`-(\[[^\]\s]+\]|[a-z][\w-]*)(?:\/[\w.]+)?(?=$|[\s"'\`{}$])`,
   "g",
 );
 

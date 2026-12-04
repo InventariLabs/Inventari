@@ -23,6 +23,14 @@ describe("check-raw-palette — a colour that ignores the theme", () => {
     ]);
   });
 
+  it("reads a class that a template hole follows at once", () => {
+    expect(
+      raw(
+        "<p className={`text-amber-700 dark:text-amber-400${wide ? ' w-12' : ''}`}>x</p>",
+      ),
+    ).toEqual(["text-amber-700", "dark:text-amber-400"]);
+  });
+
   it("passes the theme's own tokens and tints", () => {
     expect(
       raw(
