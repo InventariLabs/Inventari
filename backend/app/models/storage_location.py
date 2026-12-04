@@ -22,6 +22,7 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.item import Item
     from app.models.organization import Organization
+    from app.models.partner import Partner
     from app.models.storage_type import StorageType
     from app.models.user import User
     from app.modules.stock_takes.models import StockTake
@@ -98,6 +99,13 @@ class StorageLocation(Base):
             unique=True,
             postgresql_where=text('parent_id IS NULL'),
         ),
+        # Which places are at a partner: a handful in any organization, read
+        # by every draw that keeps them out and by the partner's own page.
+        Index(
+            'ix_storage_locations_partner_id',
+            'partner_id',
+            postgresql_where=text('partner_id IS NOT NULL'),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -146,6 +154,18 @@ class StorageLocation(Base):
     context_tag: Mapped[str | None] = mapped_column(
         String(50), index=True
     )  # e.g. 'cold_storage', 'equipment', 'media' — NULL means universal
+    #: The partner this place stands at — a shop, a gallery, a client's site.
+    #: Its goods, and those of every place below it, stay the organization's
+    #: stock and value, but no draw that names no place takes them
+    #: (``services/storage/_partners.py``). NULL is an ordinary place of the
+    #: organization's own.
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(
+            'partners.id',
+            ondelete='SET NULL',
+            name='fk_storage_locations_partner_id',
+        )
+    )
     settings: Mapped[dict[str, Any] | None] = mapped_column(
         JSON
     )  # notifications, default internal locations
@@ -181,12 +201,20 @@ class StorageLocation(Base):
     storage_type: Mapped['StorageType'] = relationship(
         back_populates='storage_locations', lazy='selectin'
     )
+    # Loaded with the place, so a response can name the partner without a
+    # lazy read; a place at no partner costs no query.
+    partner: Mapped['Partner | None'] = relationship(lazy='selectin')
     items: Mapped[list['Item']] = relationship(
         back_populates='storage_location', cascade='all, delete-orphan'
     )
     stock_takes: Mapped[list['StockTake']] = relationship(
         back_populates='storage_location', cascade='all, delete-orphan'
     )
+
+    @property
+    def partner_name(self) -> str | None:
+        """The name of the partner this place stands at, if any."""
+        return self.partner.name if self.partner is not None else None
 
     def __repr__(self) -> str:
         return f'<StorageLocation(name="{self.name}", parent_id={self.parent_id})>'

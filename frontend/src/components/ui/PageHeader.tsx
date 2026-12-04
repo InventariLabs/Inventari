@@ -75,7 +75,7 @@ export function PageHeader({
                 // 200 characters) has nowhere to wrap: the heading and the
                 // line under it break inside the word instead of running past
                 // the edge over the actions.
-                <h1 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on tracking-tight text-balance">
+                <h1 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on text-balance">
                   {title}
                 </h1>
               )}

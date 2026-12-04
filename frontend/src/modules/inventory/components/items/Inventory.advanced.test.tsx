@@ -14,6 +14,7 @@ import type { CategoryDTO, Item, StorageLocation } from "@/types";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { QueryWrapper } from "@/test/queryWrapper";
+import { buildCategory } from "@/test/factories/category";
 
 // The rows read the unit catalogue to restate a partly used package.
 const render = (ui: ReactElement, options?: Omit<RenderOptions, "wrapper">) =>
@@ -93,6 +94,7 @@ function makeItem(overrides: Partial<Item> = {}): Item {
     deletion_reason: null,
     created_at: "2024-01-01",
     updated_at: "2024-01-01",
+    version: 1,
     min_quantity: null,
     ...overrides,
   };
@@ -347,7 +349,7 @@ describe("BulkEditModal", () => {
     // raw record name put the same category thirty rows apart in the same
     // alphabet, and a reader who filed products under "Cold cuts" could
     // not find them here.
-    const deli = {
+    const deli = buildCategory({
       id: "cat-deli",
       name: "Deli",
       code: "deli",
@@ -355,12 +357,11 @@ describe("BulkEditModal", () => {
       group_label: null,
       icon: null,
       sort_order: 0,
-      meta_data: null,
       is_module_owned: false,
       module_name: null,
       is_active: true,
       field_definitions: [],
-    } as unknown as CategoryDTO;
+    });
     vi.mocked(useScopedCategories).mockReturnValue({
       all: [deli],
       scoped: [deli],

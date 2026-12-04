@@ -34,6 +34,8 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 API = '/api/v1/warehouse'
 
 

@@ -222,7 +222,7 @@ test.describe("Warehouse — replenishing a pick face from reserve", () => {
 
   const carrySentence = (s: Seeded) =>
     new RegExp(
-      `Carry ${TO_CARRY}.* ${s.productName} from reserve to ${s.pickName}`,
+      `Carry ${TO_CARRY}.* ${s.productName} from reserve to .* › ${s.pickName}`,
     );
 
   test("marking the rack as reserve turns the buy alert into a carry, and posting it fills the shelf", async ({
@@ -286,8 +286,8 @@ test.describe("Warehouse — replenishing a pick face from reserve", () => {
     const sheet = page.getByRole("dialog", { name: "Replenish from reserve" });
     await showMoreUntilVisible(page, sheet);
     await expect(page).toHaveURL(/\/warehouse\/todo/);
-    await expect(sheet).toContainText(`From ${s.reserveName}`);
-    await expect(sheet).toContainText(`To ${s.pickName}`);
+    await expect(sheet).toContainText(new RegExp(`From .* › ${s.reserveName}`));
+    await expect(sheet).toContainText(new RegExp(`To .* › ${s.pickName}`));
     await expect(sheet).toContainText(s.productName);
 
     await postTheMove(sheet, s.reserveId);
@@ -312,7 +312,9 @@ test.describe("Warehouse — replenishing a pick face from reserve", () => {
     expect(await alertOf(s)).toBeUndefined();
     expect(await taskOf(s)).toBeUndefined();
     await page.goto("/warehouse/todo");
-    await expect(page.getByRole("heading", { name: "What are we doing?" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "What are we doing?" }),
+    ).toBeVisible();
     await expect(page.getByText(carrySentence(s))).toHaveCount(0);
   });
 

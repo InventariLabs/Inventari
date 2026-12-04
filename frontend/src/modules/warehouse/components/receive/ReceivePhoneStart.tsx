@@ -8,6 +8,7 @@ import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantity
 import { ReceiveScanField } from "./ReceiveScanField";
 import {
   lineForProduct,
+  typedAmount,
   type ReceiveDraftLine,
   type RowPatch,
 } from "./receiveDraft";
@@ -135,7 +136,7 @@ function PhoneGoodsEntry({
                 </Button>
               </div>
               <LineQuantityStepper
-                value={Number(line.quantity) || 0}
+                value={typedAmount(line.quantity) || 0}
                 min={0}
                 uomId={line.uomId}
                 label={t("receive.quantityLabel", { product: line.name })}

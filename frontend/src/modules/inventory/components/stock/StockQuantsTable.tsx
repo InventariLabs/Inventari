@@ -116,6 +116,15 @@ export function StockQuantsTable({
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-medium text-on whitespace-nowrap">
                   {quantity(row.available_quantity, row.uom_symbol)}
+                  {/* Counted in the quantity, offered to nobody else: the
+                      reader is told why the shelf's stock is not free. */}
+                  {row.at_partner_name && (
+                    <span className="block text-xs font-normal text-on-muted">
+                      {t("inventory:stock.atPartner", {
+                        partner: row.at_partner_name,
+                      })}
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}

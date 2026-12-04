@@ -112,6 +112,7 @@ class TestTheRowAnswersWithItsUnit:
 
         assert response.status_code == status.HTTP_201_CREATED
         data = response.json()
+        assert [row['name'] for row in data] == ['Mąka', 'Cukier']
         units = {row['name']: (row['uom'] or {}).get('symbol') for row in data}
         assert units['Mąka'] == 'kg'
         assert units['Cukier'] == 'g'

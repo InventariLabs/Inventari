@@ -18,8 +18,18 @@ from app.modules.equipment.models import (
 from .schemas import AuditResponseSchema
 
 
-async def get_response_by_token(db: AsyncSession, token: str) -> AuditResponse | None:
-    result = await db.execute(select(AuditResponse).where(AuditResponse.token == token))
+async def get_response_by_token(
+    db: AsyncSession, token: str, *, for_update: bool = False
+) -> AuditResponse | None:
+    """The response behind a link; *for_update* holds its row to the commit.
+
+    An answer takes the lock: a second one sent at the same moment waits and
+    finds the response as the first left it.
+    """
+    query = select(AuditResponse).where(AuditResponse.token == token)
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalars().first()
 
 
@@ -46,7 +56,7 @@ async def _load_for_reading(db: AsyncSession, token: str) -> AuditResponse | Non
 
 
 def closure_reason(response: AuditResponse) -> str | None:
-    """Why the link can no longer take an answer — or ``None`` while it can.
+    """Why the link cannot take an answer — or ``None`` while it can.
 
     The vocabulary the confirm/dispute refusals raise, answerable without
     raising: the public GET carries it so the page can say it before the
@@ -117,8 +127,8 @@ async def _journal_the_answer(
 
     Confirming that an asset is still where the register says, or reporting
     it missing, damaged or the wrong one, is custody: it changes what the
-    organization knows about an object in the world. Before this it lived
-    on the response row and the asset's timeline only. The page has no
+    organization knows about an object in the world, so the journal carries it
+    beside the response row and the asset's timeline. The page has no
     session, so the entry has no user; the holder the response was sent to
     is its actor (``meta_data.actor``), and the campaign it answers is the
     entry's name.
@@ -159,7 +169,7 @@ async def confirm_response(
     ip: str | None = None,
     user_agent: str | None = None,
 ) -> AuditResponse:
-    response = await get_response_by_token(db, token)
+    response = await get_response_by_token(db, token, for_update=True)
     if not response:
         raise ValueError('not_found')
 
@@ -215,7 +225,7 @@ async def dispute_response(
     user_agent: str | None = None,
     assignment_id: UUID | None = None,
 ) -> AuditResponse:
-    response = await get_response_by_token(db, token)
+    response = await get_response_by_token(db, token, for_update=True)
     if not response:
         raise ValueError('not_found')
 

@@ -11,22 +11,15 @@ import uuid
 import pytest
 from fastapi import status
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.ai_usage_log import AIUsageLog
 from app.models.organization import Organization
-from app.services.token_service import create_access_token
 
 ADMIN_STATS_PATHS = (
     '/api/v1/admin/stats/summary',
     '/api/v1/admin/stats/ai-usage',
     '/api/v1/admin/stats/activity',
 )
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -83,13 +76,17 @@ class TestAdminStatsRequireSuperuser:
         assert async_test_user.role == 'admin'
         assert not async_test_user.is_superuser
 
-        response = await real_async_client.get(path, headers=_auth(async_test_user))
+        response = await real_async_client.get(
+            path, headers=auth_headers_for(async_test_user)
+        )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
 
     @pytest.mark.parametrize('path', ADMIN_STATS_PATHS)
     async def test_superuser_is_allowed(self, path, real_async_client, superuser):
-        response = await real_async_client.get(path, headers=_auth(superuser))
+        response = await real_async_client.get(
+            path, headers=auth_headers_for(superuser)
+        )
 
         assert response.status_code == status.HTTP_200_OK, response.text
 
@@ -97,7 +94,7 @@ class TestAdminStatsRequireSuperuser:
         self, real_async_client, superuser, second_org_with_ai_usage
     ):
         response = await real_async_client.get(
-            '/api/v1/admin/stats/ai-usage', headers=_auth(superuser)
+            '/api/v1/admin/stats/ai-usage', headers=auth_headers_for(superuser)
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text

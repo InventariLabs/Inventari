@@ -41,6 +41,8 @@ from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
 from app.modules.warehouse.warehouse_api import warehouse_api
 from tests.integration._shelf import run_in_async_session
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _post(
     client: TestClient,

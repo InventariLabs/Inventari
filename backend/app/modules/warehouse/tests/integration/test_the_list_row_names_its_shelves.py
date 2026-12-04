@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 pytestmark = pytest.mark.integration
 
@@ -43,9 +44,8 @@ def _create(
         payload['source_location_id'] = str(source.id)
     if target is not None:
         payload['target_location_id'] = str(target.id)
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    created: dict[str, Any] = resp.json()
+    resp = create_document(client, headers, payload)
+    created: dict[str, Any] = resp
     return created
 
 

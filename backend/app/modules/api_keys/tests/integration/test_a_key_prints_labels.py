@@ -17,6 +17,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import API_KEY_PERMISSIONS
+from app.core.testing import bearer
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.user import User
@@ -77,9 +78,7 @@ class TestTheKeyThePrintAgentSends:
     async def test_a_bearer_key_still_exports_and_is_told_it_is_deprecated(
         self, real_async_client: AsyncClient, key_and_label: str
     ) -> None:
-        response = await real_async_client.get(
-            _EXPORT, headers={'Authorization': f'Bearer {key_and_label}'}
-        )
+        response = await real_async_client.get(_EXPORT, headers=bearer(key_and_label))
 
         assert response.status_code == status.HTTP_200_OK
         assert response.content.startswith(_PNG_MAGIC)
@@ -103,7 +102,7 @@ class TestTheKeyThePrintAgentSends:
             _EXPORT,
             headers={
                 'X-API-Key': key_and_label,
-                'Authorization': f'Bearer {key_and_label}',
+                **bearer(key_and_label),
             },
         )
 

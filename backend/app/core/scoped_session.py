@@ -95,9 +95,9 @@ class AsyncModuleScopedSession:
     """
     A secure proxy around SQLAlchemy AsyncSession for use inside modules.
 
-    Mirrors :class:`ModuleScopedSession` but wraps ``AsyncSession`` instead of
-    sync ``Session``.  All data-access methods are ``async`` and automatically
-    filter by ``organization_id`` to prevent cross-tenant data leaks.
+    Wraps ``AsyncSession``.  All data-access methods are ``async`` and
+    automatically filter by ``organization_id`` to prevent cross-tenant
+    data leaks.
 
     Typical usage in background workers or async seeders::
 

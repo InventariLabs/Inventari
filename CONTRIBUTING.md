@@ -134,9 +134,9 @@ Run `make help` to see all available commands.
 already on the machine it installs it first — `uv tool install pre-commit`
 when `uv` is there, which the list above requires anyway, then `pipx`, then
 `pip install --user` — so a clean clone needs nothing that is not already in
-*Prerequisites*. They call into the running stack
-(`docker compose exec -T backend …`), so with the stack stopped a commit fails
-with a message about a service that is not there — start the stack first.
+*Prerequisites*. Most of them call into the running stack
+(`docker compose exec -T backend …`), so with the stack stopped a commit of code
+fails with a message about a service that is not there — start the stack first.
 
 If you would rather write `.env` yourself, note that `dev-up` generates one only
 when the file is absent — so you own all of it, including `SECRET_KEY`,
@@ -218,10 +218,11 @@ registration imports its `module.ts`. The selection is a shortcut for the
 rounds before a push, not the gate: it can miss a test, and the full suite
 still runs once.
 
-The pre-commit hook installs with `make setup-hooks` and, on every commit,
-**checks** the whole tree (`ruff format --check`/`ruff check`, the mypy
-baseline, prettier, eslint, the architecture and contract checks and the
-licence-report check) — it never rewrites a file,
+The pre-commit hook installs with `make setup-hooks`. On a commit it runs each
+check that watches one of the staged files, and each **checks** the whole tree
+(`ruff format --check`/`ruff check`, the mypy baseline, prettier, eslint, the
+architecture and contract checks and the licence-report check) — it never
+rewrites a file,
 so do not run those checks by hand in front of it. When it rejects a commit
 for formatting, run `make format` (backend and frontend) or `make frontend-format` (frontend
 only), then
@@ -279,12 +280,18 @@ by hand, such as trigram searches, are listed in
 A minor release goes out every two weeks, on a Monday, whatever has landed
 on `dev` and passed its gates by then. A change that breaks a client, a module
 or an installation ships only in a minor release, is marked **Breaking** in
-`CHANGELOG.md` and says what the affected party must do. A patch release
-(`0.12.1`) is cut only for a security fix, data loss or an upgrade that
-breaks; nothing else waits for one. The maintainers cut the release: they
-turn `## Unreleased` into the version's section, bring the version numbers
-(listed in `AGENTS.md`, "Changelog") to it, add the release database below
-and push `main` and the tag.
+`CHANGELOG.md` and says what the affected party must do. A patch release (the
+third number of the version) is cut only for a security fix, data loss or an
+upgrade that breaks; nothing else waits for one. The maintainers cut the
+release: they turn `## Unreleased` into the version's section, bring the
+version numbers (listed in `AGENTS.md`, "Changelog") to it, add the release
+database below, push `main` and the tag, and publish the GitHub release, which
+attaches the installer.
+
+A branch that ships something the README's *What's next* names removes it from
+that paragraph in the same change. At a release the README and every document it
+links to are read against the release's CHANGELOG section: the README's release
+section and *What's next* are rewritten, not renumbered.
 
 ### Upgrading from a released database
 
@@ -337,10 +344,13 @@ Read **[MODULE_QUICKSTART.md](MODULE_QUICKSTART.md)** for the complete developme
 
 - `backend/app/modules/{name}/` — a working copy of the reference module: router, service,
   table and migration, permissions, journal entries, integration tests
-- `frontend/src/modules/{name}/` — React page, i18n files, types
+- `frontend/src/modules/{name}/` — React page, i18n files, an empty `moduleApi.ts` (the one
+  file other modules may import from)
 - the module's name on `REPO_SHIPPED_MODULES` (`backend/app/core/module_safety.py`) and in the
   catalog snapshot (`frontend/scripts/module-catalog.json`) — without them the backend refuses
   the module at startup and the commit hook refuses the snapshot
+- its permission labels in the backend key snapshot, and a regenerated `docs/api/openapi.json`
+  and generated API types
 
 From there your module can:
 - **Register API routes** by implementing `BaseModule.register_routes()` to return the module's `APIRouter`, or declaratively with `define_module(router=router)`.
@@ -364,8 +374,8 @@ the wire parity gate.
   gate (which reads every namespace under `frontend/src/i18n/locales/en`),
   the parity tests next to the modules, the backend error catalog and the
   module validator (`manage.py module validate`).
-- **Community languages** (none today): they ship at whatever coverage they
-  have and no change has to translate them. A string a community language has
+- **Community languages** (the ones declared as such): they ship at whatever
+  coverage they have and no change has to translate them. A string a community language has
   not got yet is read in English — per key in the frontend (i18next
   `fallbackLng`) and per key in the backend error catalog and in a module's
   server-side messages. The language menu marks them as community
@@ -455,10 +465,10 @@ Module-specific translation bundles live under
 languages listed in `SUPPORTED_LANGUAGES`.
 
 To add a new language (for example, Italian), walk this list top to bottom —
-eight steps, three of which (2, 4 and 6) are writing translations rather than
+ten steps, four of which (2, 4, 6 and 8) are writing translations rather than
 finding places. A language added as a community one skips what it has no
-catalogs for yet (a partial step 2 and 4 and a partial step 6 are allowed);
-step 3 declares what it has.
+catalogs for yet (a partial step 2 and 4 and a partial step 6 are allowed, and
+step 8 may be left to English); step 3 declares what it has.
 
 1. `frontend/src/i18n/languages.ts` — one entry in `LANGUAGES`: the code,
    the short name the button shows, the full name the menu shows, the flag.
@@ -474,8 +484,9 @@ step 3 declares what it has.
    holds fewer keys than it declared, and the declarations are refreshed only
    by writing what is (`TRANSLATION_COVERAGE_WRITE=1 npx vitest run
    src/i18n/__tests__/coreLocaleParity.test.ts`), never by hand
-4. `frontend/src/modules/*/i18n/<lang>.json` — one file per module (same
-   rule: copy, translate)
+4. `frontend/src/modules/*/i18n/<lang>.json` and
+   `backend/app/modules/*/i18n/<lang>.json` — one file per module on each side
+   that has an `en.json` (same rule: copy, translate)
 5. `backend/app/i18n/_types.py` — the code in the `Language` literal. That
    entry is the backend's whole list: `SUPPORTED_LANGUAGES` and every place
    that iterates languages follow it. A community language is also listed
@@ -488,18 +499,31 @@ step 3 declares what it has.
    new catalog file (a community language gets a row in `COMMUNITY_ERRORS`
    instead). `ERRORS` is built from `MAINTAINED_LANGUAGES` over that table,
    so a maintained language with no row fails at import naming the language
-8. `frontend/src/types/api-generated.ts` — never edited by hand: after the
-   backend steps, run `make generate-api-types` so the generated API types
-   carry the new code
+8. The words the server writes itself — unit names
+   (`backend/app/i18n/_units.py`), e-mail texts, notification titles, the words
+   on printouts and labels, the names of seeded locations and storage types, the
+   catalogs `module new-community` writes — are dictionaries keyed by language,
+   outside the catalogs above.
+   `backend/tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`
+   finds them and names each one a maintained language is missing from
+9. The frontend tables kept by hand: the date-fns locale in
+   `frontend/src/utils/formatters.ts` (`DATE_FNS_LOCALES`; no gate reads it,
+   and a language without a row gets English weekday and month names), the
+   plural forms in `frontend/scripts/check-i18n-keys.mjs`
+   (`REQUIRED_PLURAL_FORMS`; a language without a row is skipped),
+   `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts`, `ERROR_CATALOGS` in
+   `frontend/scripts/check-quantity-bounds.mjs` and the catalogs
+   `frontend/scripts/generate_module.js` writes for a new module
+10. `frontend/src/types/api-generated.ts` — never edited by hand: after the
+    backend steps, run `make generate-api-types` so the generated API types
+    carry the new code
 
-What used to be on this list and no longer needs a hand — each of these
-reads the one list now instead of keeping a copy:
+These need no edit for a new language:
 
 - the language picker (`frontend/src/components/LanguageSelector.tsx`) —
   reads `LANGUAGES`
-- a second `Language` literal in `backend/app/schemas/user.py` — imports the
-  one in `_types.py`; its own copy silently rejected codes the rest of the
-  backend served
+- the user schema (`backend/app/schemas/user.py`) — imports the `Language`
+  literal
 - `SUPPORTED_LANGUAGES` in `backend/app/i18n/service.py` — `get_args` of the
   literal
 - `_COMMA_DECIMAL_LANGUAGES` in `backend/app/i18n/service.py` — read
@@ -510,14 +534,15 @@ reads the one list now instead of keeping a copy:
   `backend/app/modules/equipment/_attestation_scheduler.py`, and
   `_BABEL_LOCALES` in `backend/app/services/pdf_utils.py` — each tests
   against, or builds from, `SUPPORTED_LANGUAGES` instead of a list of its own
-- the test gates in `frontend/src/i18n/__tests__`,
-  `frontend/src/lib/moduleRegistry/` and the modules — each held its own
-  copy of the five codes, which made a new language invisible to it: green
-  while measuring nothing
+- the translation gates in `frontend/src/i18n/__tests__`,
+  `frontend/src/lib/moduleRegistry/` and the modules — they discover the
+  languages from the locales directory
 
-When the frontend gates run as `npx vitest run src/i18n` and the backend side
-as `pytest tests/unit/test_i18n_service.py tests/unit/test_unit_labels_i18n.py`,
-a complete walk ends green. What each half-finished walk produces instead:
+Check a walk with `npx vitest run src/i18n` on the frontend and, on the
+backend, `pytest tests/unit/test_i18n_service.py
+tests/unit/test_unit_labels_i18n.py
+tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`.
+What each half-finished walk produces:
 
 - **Frontend only** (step 5 not done) — the interface switches to the new
   language, but the wire parity gate is red naming the language: `it is
@@ -546,10 +571,10 @@ a complete walk ends green. What each half-finished walk produces instead:
   incomplete `ErrorMessages`; bypassed at runtime, a key missing from the
   dictionary is served to the user as its raw key name, so translate all of
   them.
-- **Step 6 or 7 skipped** — the app refuses to start: `ERRORS` is built
-  from `SUPPORTED_LANGUAGES` over `_CATALOGS`, and a language the table does
-  not answer raises a `KeyError` naming it at import, instead of serving raw
-  keys at a reader.
+- **Step 6 or 7 skipped** for a maintained language — the app refuses to
+  start: `ERRORS` is built from `MAINTAINED_LANGUAGES` over `_CATALOGS`, and a
+  language the table does not answer raises a `KeyError` naming it at import,
+  instead of serving raw keys at a reader.
 
 > **Important:** Never hardcode user-facing strings in TypeScript/React source code. All text must go through the i18n system.
 
@@ -584,6 +609,22 @@ disagree, those files win.
 - Every new API endpoint must have at least **one integration test**
 - Run with: `make test-backend`, or `docker compose exec backend uv run pytest -n 4 -q --tb=short` (see *Test workers* above)
 - Place core tests in `backend/tests/integration/` or `backend/tests/unit/`, and a module's own tests in `backend/app/modules/<name>/tests/`
+
+### Words the comments use
+
+Comments and docstrings say why a rule holds, and they reuse a few short words in a sense of their own:
+
+| Word | What it means here |
+|---|---|
+| **door** | A way in to an operation: an endpoint, a CLI command, an import, a background job. "Every door" means every path that can write that data. |
+| **stands** | Is or lies somewhere, or is still in force: "the shelf a record stands on", "the hold stands". |
+| **grain** | The fields that together name one slice of stock: a product on a shelf (the *group*), narrowed by batch and owner. A number "per grain" is kept for each such combination. |
+| **anchor** | In stock code, the row that is locked before a product's stock on one shelf changes; it holds no quantity ([`stock_anchor.py`](backend/app/models/stock_anchor.py)). In frontend code it can also be the ordinary link or scroll target. |
+| **founded** | Created for the first time along the way, such as a location an import creates because a row names it. |
+| **the reader** | The person who reads the screen, the message or the document in question, in their language and with their permissions. |
+| **the press** | One click or tap on a button, with everything it sends: "the press that posts the document". |
+
+New comments are clearer with the plain word wherever it fits as well.
 
 ---
 
@@ -620,8 +661,9 @@ touch it.
 
 CI answers after you have pushed; the local gates are the ones that count for
 your branch. The pre-commit
-hook (`make setup-hooks`) runs the formatters, linters and contract checks on
-every commit; before you open the pull request, run the rest yourself:
+hook (`make setup-hooks`) runs the formatters, linters and contract checks that
+watch the files you commit; before you open the pull request, run the rest
+yourself:
 
 ```bash
 make test-coverage                                       # backend suite + coverage floors

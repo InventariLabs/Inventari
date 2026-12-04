@@ -1003,7 +1003,7 @@ def _fingerprint(module_dir: Path, declared_capabilities: list[str]) -> str:
     The capability list is part of the key because it decides whether an
     import is a violation, and the policy constants are too: bump
     ``_POLICY_VERSION`` when the rules change, or a stale entry would answer
-    for a rule that no longer exists.
+    for a retired rule.
     """
     digest = hashlib.sha256()
     digest.update(_POLICY_VERSION.encode())

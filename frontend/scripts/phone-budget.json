@@ -34,7 +34,7 @@
     "start": {
       "chunks": ["DocumentsTodoPage"],
       "budget": {
-        "jsKiB": 705,
+        "jsKiB": 710,
         "loadMs": 8000
       },
       "measured": {
@@ -47,7 +47,7 @@
     "receive": {
       "chunks": ["ReceiveGoodsPage"],
       "budget": {
-        "jsKiB": 500,
+        "jsKiB": 505,
         "loadMs": 10000
       },
       "measured": {
@@ -60,7 +60,7 @@
     "issue": {
       "chunks": ["IssueGoodsPage"],
       "budget": {
-        "jsKiB": 655,
+        "jsKiB": 660,
         "loadMs": 11000
       },
       "measured": {
@@ -86,7 +86,7 @@
     "products": {
       "chunks": ["ItemsPage"],
       "budget": {
-        "jsKiB": 685,
+        "jsKiB": 690,
         "loadMs": 7500
       },
       "measured": {

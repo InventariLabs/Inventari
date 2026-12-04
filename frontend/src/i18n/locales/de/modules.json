@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produktion",
-      "description": "Produktions- und Formelverwaltung."
+      "description": "Formeln (BOM), Wochenplan, mehrtägige Läufe, Chargenetiketten, Rückverfolgung und Kosten."
     },
     "items": {
       "name": "Inventar"

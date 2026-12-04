@@ -81,6 +81,9 @@ class StockQuantRowDTO(BaseModel):
     #: The earliest date by which the goods of this row should be used: what
     #: its records say (an opened package's use-by included), else its batch's.
     expiry_date: date | None = None
+    #: The partner whose place the row stands at. Its goods are counted in
+    #: ``quantity`` and offered to nobody else, so ``available_quantity`` is 0.
+    at_partner_name: str | None = None
 
 
 class PickGroupDTO(BaseModel):
@@ -180,6 +183,9 @@ class RecordPostDTO(BaseModel):
 
     item_id: UUID
     new_quantity: Decimal
+    #: The change's history row. An addition the caller bought — not one it
+    #: moved or made — says ``purchase: True`` here; the reports of what was
+    #: spent count the added quantity in the window it happened.
     history: dict[str, Any] | None = None
     source_document_id: UUID | None = None
     #: A record the movement leaves with nothing is filed under the Consumed
@@ -557,7 +563,8 @@ class StockValueMovementDTO(BaseModel):
     #: Goods that came in from outside.
     receipts: Decimal | None = None
     #: Goods the organization's own books put back on the shelf: what a
-    #: production run made, ingredients returned, a return taken in.
+    #: production run made, ingredients returned, a return taken in, a
+    #: quantity raised by hand or by a count.
     internal_receipts: Decimal | None = None
     used: Decimal | None = None
     disposed: Decimal | None = None

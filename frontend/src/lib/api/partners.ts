@@ -13,6 +13,8 @@ import type {
   PartnerListResponse,
 } from "@/types";
 type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
+/** What stands at a partner's places, per product, in quantity and value. */
+export type PartnerStock = components["schemas"]["PartnerStock"];
 
 export interface PartnersListParams {
   search?: string;
@@ -40,6 +42,11 @@ export const partnersApi = {
 
   getById: async (id: string): Promise<Partner> => {
     const response = await api.get<Partner>(`/partners/${id}`);
+    return response.data;
+  },
+
+  getStock: async (id: string): Promise<PartnerStock> => {
+    const response = await api.get<PartnerStock>(`/partners/${id}/stock`);
     return response.data;
   },
 

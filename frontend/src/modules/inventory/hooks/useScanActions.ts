@@ -62,7 +62,7 @@ export function useScanUsePartially(
       itemId: string;
       left?: number;
       leftUomId?: string;
-      useBy?: string;
+      useBy?: string | null;
     }) =>
       itemsApi.openPartly(itemId, {
         left,
@@ -79,12 +79,12 @@ export function useScanUsePartially(
   };
 }
 
-export function useScanUpdateQuantity() {
+export function useScanAddQuantity() {
   const { t } = useTranslation("labels");
 
   return useAppMutation(
     ({ itemId, quantity }: { itemId: string; quantity: number }) =>
-      itemsApi.updateQuantity(itemId, quantity),
+      itemsApi.addQuantity(itemId, quantity),
     (qc) => {
       invalidation.items(qc);
       toast.success(t("quickAdd.success"));

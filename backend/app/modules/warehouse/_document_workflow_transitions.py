@@ -27,7 +27,6 @@ from ._document_workflow_crud import (
     _release_quants_for_doc,
     _reserve_quants_for_doc,
     _unpin_the_lines,
-    get_or_raise,
 )
 from ._document_workflow_helpers import (
     assert_receipt_lines_dated_async,
@@ -37,6 +36,7 @@ from ._document_workflow_helpers import (
 )
 from ._order_side import order_side_async
 from ._stock_executor_deltas import require_correction_fits_records
+from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
 from ._wms_session_close import (
     destination_awaited,
@@ -401,6 +401,9 @@ async def confirm_document(
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)
+    # Asked before anything is held, so a dispatch from a partner's place to
+    # someone else is refused at the press rather than at completion.
+    await refuse_another_partners_place(db, doc, doc.source_location_id)
     await _require_products_on_receipt_lines(db, doc, posting=False)
     if precheck_correction_records and doc.type == dt.CORRECTION:
         await require_correction_fits_records(db, doc)
@@ -621,7 +624,7 @@ async def _post_the_stock_of(
     )
 
     # The event rides the SAME transaction as the completion — a crash
-    # between commit and publish can no longer lose DOCUMENT_COMPLETED.
+    # between commit and publish cannot lose DOCUMENT_COMPLETED.
     await emit_transactional_safe(
         db,
         DocumentEvent.COMPLETED,
@@ -707,7 +710,14 @@ async def cancel_document(
     org_id: UUID,
     doc_id: UUID,
     user_id: UUID,
+    *,
+    module: str | None = None,
 ) -> Document:
+    """Cancel a document, giving back what it holds.
+
+    ``module`` names the module cancelling it through ``warehouse_api``; the
+    journal entry carries it beside the user.
+    """
     # Under the row's lock, like confirm and completion: cancelling
     # decides on the status it read after the wait, so a cancel cannot
     # close a document another door has just moved, and the anchors it
@@ -759,6 +769,7 @@ async def cancel_document(
             'new_status': doc.status,
             'released_reservation': released,
             'lines': len(doc.lines),
+            **({'module': module} if module else {}),
         },
         reason='document_cancelled',
     )
@@ -828,9 +839,11 @@ async def release_after_approval_withdrawn(
     no request behind it and no one able to decide anything.
 
     Not a confirmation: the document was already CONFIRMED when the request
-    was raised, so nothing new is announced.
+    was raised, so nothing new is announced. Decided under the row's lock,
+    as every transition is: a cancel in flight leaves CANCELLED, which this
+    must not turn back into CONFIRMED.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
 
@@ -857,9 +870,10 @@ async def confirm_after_approval(
     submitted through the one-step action carries ``complete_on_approval``:
     the release was the only thing left between the confirmation and the
     posting, so the release posts it instead of handing the reader a second
-    button.
+    button. Decided under the row's lock, as every transition is: a document
+    cancelled while the approval was being given stays cancelled.
     """
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
 

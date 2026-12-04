@@ -42,6 +42,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'storage_type_no_access': 'You do not have access to this storage location type',
         'storage_type_in_use': 'Storage location type is in use by {count} locations',
         'storage_usage_immutable': "A storage location's purpose is set by the system and cannot be changed.",
+        'storage_partner_internal_only': 'Only a place of your own can stand at a partner; this one is set by the system.',
         'storage_type_system_modify': 'System storage location types cannot be modified',
         'storage_type_system_delete': 'System storage location types cannot be deleted',
         'category_not_found': 'Category not found',
@@ -139,6 +140,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'field_select_shape': 'The field "{field}" must be a single option',
         'item_limit_reached': 'Item limit reached for this organization. Upgrade to Inventari Cloud.',
         'item_archived': 'Item is archived and can be restored from the archive',
+        'edit_conflict': 'Someone else changed this after you opened it. Reload to see the current version.',
         'announcement_type_invalid': 'Invalid announcement type. Allowed: {allowed}',
         'ai_provider_invalid': 'Invalid provider. Allowed: {allowed}',
         'field_options_required': 'A field of type {type} needs a non-empty list of options',
@@ -222,6 +224,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'unauthorized': 'Authentication required',
         'forbidden': 'Access denied',
         'organization_required': 'Organization required',
+        'idempotency_key_reused': 'This Idempotency-Key was already used for a different request. Send a new key for a new action.',
         'not_found': 'Resource not found',
         'conflict': 'Resource conflict',
         'internal_error': 'An internal error occurred',
@@ -298,7 +301,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'stock_layer_unit_cost_above_ceiling': 'The cost of {product} comes to {cost} per stock unit, and a cost layer keeps at most {ceiling}.',
         'stock_layer_value_above_ceiling': 'The value of {product} comes to {value}, and a cost layer keeps at most {ceiling}.',
         'receipt_needs_target_location': 'The receipt document has no target location.',
-        'receipt_needs_quarantine_location': 'The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one in the document settings.',
+        'receipt_needs_quarantine_location': 'The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one under Warehouse → Configuration.',
         'transfer_needs_target_location': 'The transfer document has no target location.',
         'receiving_mode_needs_a_warehouse': 'Only a top-level location chooses how it receives.',
         'putaway_needs_another_location': 'The goods already stand there: choose the location they go to.',
@@ -461,11 +464,29 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_run_not_in_progress': 'This production run has status {status} — only a run in progress can be filled in portions, ticked off or finished.',
         'production_finish_below_portions': 'This run has already put {made} on the shelf in portions, so it cannot finish with less than that.',
         'production_portion_above_plan': 'A portion cannot take the run above its plan ({planned}) — what comes out beyond it is put on the shelf when the run finishes.',
+        'production_estimate_not_in_recipe': '{ingredient} is not an ingredient of this BOM.',
+        'production_estimate_ingredient_missing': 'Say how much of {ingredient} went in; enter 0 if none did.',
+        'production_estimate_no_weight': 'The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient.',
+        'production_estimate_unit': 'The unit entered for {ingredient} cannot be converted to the unit of the BOM.',
+        'production_estimate_fraction': 'The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.',
+        'production_good_batch_not_closed': 'Only a finished run can be marked as a good batch: until it closes, nobody knows how it turned out.',
+        'recipe_loss_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the BOM’s yield instead.',
+        'recipe_loss_output_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the BOM’s yield instead.',
+        'production_estimate_not_a_group': '{ingredient} is not a class of the BOM, so no other product can stand in for it.',
+        'production_estimate_nothing': 'Nothing was put in, so there is no output to estimate.',
+        'production_estimate_too_large': 'These quantities give more output than a production run can hold.',
+        'production_planned_from_ingredients': 'The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in.',
+        'production_run_one_size': 'Size the run one way: give the quantity to make, or the ingredients put in.',
+        'production_actual_without_ingredients': 'The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make.',
+        'production_estimate_ingredient_twice': 'An ingredient is listed more than once.',
+        'production_used_not_in_run': '{ingredient} is not an ingredient this run takes.',
+        'production_used_refused': 'This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used.',
+        'production_used_differs': 'What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities.',
         'production_cancel_has_portions': 'This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead.',
         'production_step_not_found': 'This run has no such step.',
         'production_update_not_draft': (
             'This production order already has status {status} — only a draft '
-            'can be edited.'
+            'can change its quantity or day; its notes stay editable.'
         ),
         'production_actual_qty_must_be_positive': (
             'The produced quantity must be greater than zero.'
@@ -584,9 +605,6 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'equipment_bulk_scope_too_large': '{matched} assets match the filters; one action can cover at most {limit}. Narrow the filters.',
         'equipment_assignment_already_active': 'Asset already has an active assignment',
         'equipment_assignment_already_checked_in': 'Assignment already checked in',
-        'api_key_cannot_manage': 'API keys cannot manage other API keys',
-        'api_key_cannot_create': 'API keys cannot create other API keys',
-        'api_key_cannot_revoke': 'API keys cannot revoke other API keys',
         'api_key_scope_refused': 'This API key is limited to {scope} and cannot be used here',
         'api_key_scope_unknown': 'There is no API key scope called "{scope}"',
         'api_key_permission_not_grantable': 'An API key cannot be given {permission}: you do not hold it, or no key carries it',
@@ -679,6 +697,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_insufficient_stock': 'Insufficient stock to confirm: {available} of {needed} available, {missing} missing',
         'document_zone_split_needs_stock_unit': 'The line for "{item_name}" is written in a unit other than the product\'s stock unit and cannot be split over several shelves — write it in the stock unit, or take it from one shelf',
         'document_record_stands_elsewhere': 'The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first',
+        'document_source_at_another_partner': '"{place}" stands at {partner}: its goods go out to {partner} only. Take them back home with a transfer first, or dispatch them to {partner}',
+        'partner_settlement_sold_or_left': 'Give either what sold or what is left for each product, not both',
+        'partner_settlement_place_not_at_partner': '"{place}" does not stand at {partner}',
+        'partner_settlement_more_left_than_there': '{left} of {product} left is more than the {there} the records say are there',
+        'partner_settlement_nothing_sold': 'Nothing sold: every product is still all there, so there is nothing to settle',
         'document_insufficient_stock_record_elsewhere': 'Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first',
         'stock_would_go_negative': 'That would leave stock below zero. Something else has moved these goods in the meantime — reload and try again.',
         'stock_reserved_over_quantity': 'That would hold more of these goods than are on the shelf. Release a reservation, or count the shelf again.',
@@ -712,7 +735,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_lines_need_stock_row_one': 'A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — line {lines} names only a product',
         'document_receipt_lines_need_product': 'Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product',
         'document_receipt_lines_need_product_one': 'Line {lines} names no product from your list, and a receipt puts only products into stock — pick it from the list or add it as a new product',
-        'document_partner_tax_id_required': 'Partner "{name}" has no tax ID, and this organization\'s documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" in Document settings.',
+        'document_partner_tax_id_required': 'Partner "{name}" has no tax ID, and this organization\'s documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration.',
         'document_complete_invalid_status': 'Cannot complete a document in {status} status',
         'document_complete_unanswered_lines': 'Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered lines: {lines}. Send their quantities, or set complete_as_planned=true to book them as planned',
         'document_complete_skipped_lines': 'Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them',
@@ -720,6 +743,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'picking_lot_no_longer_available': 'Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it',
         'document_active_approval_request': 'An active approval request exists for this document',
         'document_cancel_invalid_status': 'Only DRAFT, PENDING_APPROVAL or CONFIRMED documents can be cancelled',
+        'document_change_not_created_by_module': 'Document {number} was not created by the {module} module, so it cannot change or cancel it',
+        'document_change_not_confirmed': 'Document {number} can be changed only while it is confirmed and not completed',
+        'document_change_awaiting_approval': 'Document {number} is waiting for approval; it can be changed once the approval is decided',
+        'document_change_in_session': 'Document {number} is being picked or received in the warehouse right now; nothing was changed',
+        'document_change_packed': 'Document {number} is being packed; nothing was changed',
+        'document_change_line_picked': 'Line {line} of document {number} ({name}) is already picked, so its quantity cannot change',
+        'document_change_unknown_line': 'The change names a line that is not on document {number}',
+        'document_change_cannot_hold': 'Cannot hold {name} for document {number}: {detail}',
         'document_fields_closed': "A completed or cancelled document's fields can no longer change",
         'approval_workflow_not_found': 'Approval workflow not found',
         'po_pdf_invalid_status': 'PDF can only be generated for CONFIRMED or COMPLETED purchase orders. Current status: {status}',
@@ -882,6 +913,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'read as {stock_unit}. Use a unit of the same kind, or record what '
             'one {stock_unit} weighs or holds on the product.'
         ),
+        'bom_line_unit_other_kind': 'This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line.',
+        'bridge_line_unit_other_kind': 'The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line.',
         'bom_line_self_reference': (
             'A BOM line cannot reference the product itself — it would make '
             'the product an ingredient of its own BOM.'
@@ -912,9 +945,16 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             "its stock leaves in is the catalogue's and cannot be changed "
             'for one organization.'
         ),
+        'product_with_records': 'This product has stock records, so it is edited on them, in the Products list.',
+        'shared_product_edit': 'This product comes from the shared catalogue, so it cannot be changed for one organization.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
+            'organization.'
+        ),
+        'shelf_life_of_shared_product': (
+            'This product comes from the shared catalogue, so how long it '
+            "keeps is the catalogue's and cannot be changed for one "
             'organization.'
         ),
         'piece_unit_missing_from_catalogue': (
@@ -1023,6 +1063,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'validation_decimal_whole_digits': 'Must have no more than {whole_digits} digits before the decimal point',
         'validation_decimal_max_digits': 'Must have no more than {max_digits} digits in total',
         'validation_decimal_max_places': 'Must have no more than {decimal_places} decimal places',
+        'validation_decimal_max_places_one': 'Must have no more than {decimal_places} decimal place',
         'validation_boolean': 'Must be true or false',
         'validation_identifier': 'Must be a valid identifier',
         'validation_date': 'Must be a valid date',
@@ -1103,6 +1144,12 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'recipe_import_data_required': 'data required for json import',
         'recipe_import_unit_unknown': "Ingredient '{ingredient}' uses the unit '{unit}', which this instance does not know",
         'recipe_ingredient_unit_missing': "Ingredient '{ingredient}' has an amount but no unit",
+        'recipe_ingredient_quantity_above_ceiling': "The quantity of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling}",
+        'recipe_ingredient_price_above_ceiling': "The price of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling}",
+        'recipe_ingredient_calories_above_ceiling': "The calories of ingredient '{ingredient}' are past what a recipe holds — the largest is {ceiling}",
+        'picking_quantity_above_ceiling': "The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings",
+        'ingredient_default_value_above_ceiling': "A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling}",
+        'unit_conversion_quantity_above_ceiling': 'The metric amount is past what a unit conversion holds — the largest is {ceiling}',
         'recipe_import_url_required': 'url required for url import',
         'recipe_scrape_fetch_failed': 'Jina Reader fetch failed for {url}: {error}',
         'recipe_scrape_encoding_unsupported': 'Jina Reader returned compressed content that cannot be read safely. Try another import method.',
@@ -1123,7 +1170,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_other_organization': 'Template belongs to a different organization',
         'template_in_use_by_items': 'Cannot delete template: it is used by {count} item(s)',
         'barcode_already_exists': 'Barcode {barcode} already exists',
-        'stock_insufficient_for_template': 'Insufficient stock for template {template_id}: requested {requested}, available {available}',
+        'stock_insufficient_for_template': 'Not enough {product} in stock: {requested} needed, {available} available',
         'stock_lot_not_consumable': 'Batch {lot} is {status} and cannot be consumed or reserved',
         'barcode_in_use': 'Barcode already in use: {barcode}',
         'serial_number_exists': 'Serial number already exists: {serial_number}',
@@ -1215,6 +1262,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'storage_type_in_use_one': 'Typ miejsca jest używany przez {count} miejsce',
         'storage_type_in_use_few': 'Typ miejsca jest używany przez {count} miejsca',
         'storage_usage_immutable': 'Przeznaczenie miejsca ustala system i nie można go zmienić.',
+        'storage_partner_internal_only': 'Tylko własne miejsce może być u partnera; to miejsce ustala system.',
         'storage_type_system_modify': 'Systemowe typy miejsc przechowywania nie mogą być modyfikowane',
         'storage_type_system_delete': 'Systemowe typy miejsc przechowywania nie mogą być usuwane',
         'category_not_found': 'Kategoria nie została znaleziona',
@@ -1308,6 +1356,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'field_select_shape': 'Pole „{field}” musi mieć jedną opcję',
         'item_limit_reached': 'Ta organizacja osiągnęła limit produktów. Przejdź na Inventari Cloud.',
         'item_archived': 'Produkt jest w archiwum i można go stamtąd przywrócić',
+        'edit_conflict': 'Ktoś inny zmienił te dane, odkąd je otwarto. Wczytaj je ponownie, aby zobaczyć aktualną wersję.',
         'announcement_type_invalid': 'Nieprawidłowy typ ogłoszenia. Dozwolone: {allowed}',
         'ai_provider_invalid': 'Nieprawidłowy dostawca. Dozwoleni: {allowed}',
         'field_options_required': 'Pole typu {type} wymaga niepustej listy opcji',
@@ -1391,6 +1440,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'unauthorized': 'Wymagane uwierzytelnienie',
         'forbidden': 'Odmowa dostępu',
         'organization_required': 'Organizacja jest wymagana',
+        'idempotency_key_reused': 'Ten klucz Idempotency-Key został już użyty dla innego żądania. Wyślij nowy klucz dla nowej czynności.',
         'not_found': 'Zasób nie został znaleziony',
         'conflict': 'Konflikt zasobów',
         'internal_error': 'Wystąpił błąd wewnętrzny',
@@ -1467,7 +1517,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'stock_layer_unit_cost_above_ceiling': 'Koszt produktu {product} wynosi {cost} za jednostkę zapasową, a warstwa kosztów mieści najwyżej {ceiling}.',
         'stock_layer_value_above_ceiling': 'Wartość produktu {product} wynosi {value}, a warstwa kosztów mieści najwyżej {ceiling}.',
         'receipt_needs_target_location': 'Dokument przyjęcia nie ma miejsca docelowego.',
-        'receipt_needs_quarantine_location': 'Przyjęcie zawiera towar uszkodzony lub wstrzymany jakościowo, a profil dokumentów nie wskazuje miejsca kwarantanny. Wskaż je w ustawieniach dokumentów.',
+        'receipt_needs_quarantine_location': 'Przyjęcie zawiera towar uszkodzony lub wstrzymany jakościowo, a profil dokumentów nie wskazuje miejsca kwarantanny. Wskaż je w Magazyn → Konfiguracja.',
         'transfer_needs_target_location': 'Dokument przesunięcia nie ma miejsca docelowego.',
         'receiving_mode_needs_a_warehouse': 'Sposób przyjmowania wybiera tylko miejsce najwyższego poziomu.',
         'putaway_needs_another_location': 'Towar już tu stoi: wybierz miejsce, na które trafia.',
@@ -1639,11 +1689,29 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_run_not_in_progress': 'To zlecenie produkcyjne ma status {status} — porcjami, krokami i zakończeniem można zająć się tylko w zleceniu w toku.',
         'production_finish_below_portions': 'To zlecenie odłożyło już na półkę {made} w porcjach, więc nie może się zakończyć mniejszą ilością.',
         'production_portion_above_plan': 'Porcja nie może wynieść zlecenia ponad plan ({planned}) — to, co wyjdzie ponad niego, trafia na półkę przy zakończeniu.',
+        'production_estimate_not_in_recipe': '{ingredient} nie jest składnikiem tej receptury.',
+        'production_estimate_ingredient_missing': 'Podaj, ile składnika {ingredient} weszło; wpisz 0, jeśli wcale.',
+        'production_estimate_no_weight': 'Nie da się oszacować wyniku wagowo: nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo licz według składnika, którego jest najmniej.',
+        'production_estimate_unit': 'Jednostki podanej dla składnika {ingredient} nie da się przeliczyć na jednostkę z receptury.',
+        'production_estimate_fraction': 'Ilość składnika {ingredient} jest drobniejsza, niż pozwala jednostka magazynowa: rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.',
+        'production_good_batch_not_closed': 'Jako udaną partię można oznaczyć tylko zakończone zlecenie: przed końcem nie wiadomo, jak wyszło.',
+        'recipe_loss_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo wpisz w recepturze, ile wychodzi.',
+        'recipe_loss_output_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży jednostka wyrobu. Podaj na jego karcie wagę jednostki albo wpisz w recepturze, ile wychodzi.',
+        'production_estimate_not_a_group': '{ingredient} nie jest klasą w recepturze, więc nie można go zastąpić innym produktem.',
+        'production_estimate_nothing': 'Nic nie weszło, więc nie ma czego szacować.',
+        'production_estimate_too_large': 'Z tych ilości wychodzi więcej, niż może pomieścić zlecenie produkcji.',
+        'production_planned_from_ingredients': 'Ilość w tym zleceniu jest szacowana ze składników. Aby zmienić to, co ma wejść, zaplanuj nowe zlecenie.',
+        'production_run_one_size': 'Rozmiar zlecenia podaje się w jeden sposób: ilość do zrobienia albo składniki, które weszły.',
+        'production_actual_without_ingredients': 'Ilość, która wyszła, podaje się przy zleceniu od składników; w innym zleceniu jest nią ilość do zrobienia.',
+        'production_estimate_ingredient_twice': 'Któryś składnik jest wpisany więcej niż raz.',
+        'production_used_not_in_run': '{ingredient} nie jest składnikiem, który zużywa to zlecenie.',
+        'production_used_refused': 'Ta receptura zużywa składniki tak, jak są zapisane, więc inna ilość jest odrzucana: {lines}. Zmień jej regułę dla różnic, aby zapisać to, co naprawdę zużyto.',
+        'production_used_differs': 'Zużycie różni się od tego, co bierze zlecenie: {lines}. Potwierdź, aby zamknąć zlecenie z tymi ilościami.',
         'production_cancel_has_portions': 'To zlecenie odłożyło już wyrób na półkę w porcjach, więc nie można go anulować — zakończ je.',
         'production_step_not_found': 'To zlecenie nie ma takiego kroku.',
         'production_update_not_draft': (
-            'To zlecenie produkcyjne ma już status {status} — edytować można '
-            'tylko wersję roboczą.'
+            'To zlecenie produkcyjne ma już status {status} — ilość i dzień '
+            'można zmienić tylko w wersji roboczej; notatki da się edytować.'
         ),
         'production_actual_qty_must_be_positive': (
             'Ilość wyprodukowana musi być większa od zera.'
@@ -1763,9 +1831,6 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'equipment_bulk_scope_too_large': 'Filtrom odpowiada {matched} zasobów; jedna akcja obejmuje najwyżej {limit}. Zawęź filtry.',
         'equipment_assignment_already_active': 'Ten zasób jest już wydany',
         'equipment_assignment_already_checked_in': 'Zasób z tego wydania został już zwrócony',
-        'api_key_cannot_manage': 'Klucze API nie mogą zarządzać innymi kluczami API',
-        'api_key_cannot_create': 'Klucze API nie mogą tworzyć innych kluczy API',
-        'api_key_cannot_revoke': 'Klucze API nie mogą unieważniać innych kluczy API',
         'api_key_scope_refused': 'Ten klucz API jest ograniczony do zakresu {scope} i nie może być tu użyty',
         'api_key_scope_unknown': 'Nie ma zakresu kluczy API o nazwie „{scope}”',
         'api_key_permission_not_grantable': 'Klucz API nie może dostać uprawnienia {permission}: nie masz go albo żaden klucz go nie nosi',
@@ -1859,6 +1924,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_insufficient_stock': 'Za mało zapasu, aby potwierdzić dokument: dostępne {available} z {needed}, brakuje {missing}',
         'document_zone_split_needs_stock_unit': 'Pozycja „{item_name}” jest zapisana w innej jednostce niż jednostka zapasu produktu i nie da się jej rozdzielić na kilka półek — zapisz ją w jednostce zapasu albo pobierz z jednej półki',
         'document_record_stands_elsewhere': 'Rekord „{item_name}” stoi na półce „{record_shelf}”, a dokument zdejmuje z „{document_shelf}” — skieruj dokument na półkę, na której stoi rekord, albo przenieś rekord',
+        'document_source_at_another_partner': '„{place}” jest u partnera {partner}: towar stamtąd wydasz tylko jemu. Najpierw zabierz go do siebie przesunięciem albo wydaj partnerowi {partner}',
+        'partner_settlement_sold_or_left': 'Dla każdego produktu podaj albo ile poszło, albo ile zostało — nie oba',
+        'partner_settlement_place_not_at_partner': '„{place}” nie jest u partnera {partner}',
+        'partner_settlement_more_left_than_there': 'Zostało {left} z {product}, a według stanu jest tam tylko {there}',
+        'partner_settlement_nothing_sold': 'Nic nie poszło: każdy produkt wciąż jest w całości, więc nie ma czego rozliczać',
         'document_insufficient_stock_record_elsewhere': 'Za mało zapasu, aby potwierdzić dokument: na półce „{document_shelf}” dostępne {available} z {needed}, brakuje {missing}; rekord „{item_name}” stoi na półce „{record_shelf}” — skieruj dokument na tę półkę albo przenieś rekord',
         'stock_would_go_negative': 'To zeszłoby ze stanem poniżej zera. W międzyczasie ktoś ruszył ten towar — odśwież i spróbuj ponownie.',
         'stock_reserved_over_quantity': 'To zablokowałoby więcej towaru, niż leży na półce. Zwolnij rezerwację albo policz półkę ponownie.',
@@ -1898,7 +1968,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_receipt_lines_need_product': 'Pozycje {lines} nie wskazują produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz każdą z listy albo dodaj ją jako nowy produkt',
         'document_receipt_lines_need_product_one': 'Pozycja {lines} nie wskazuje produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz ją z listy albo dodaj jako nowy produkt',
         'document_receipt_lines_need_product_few': 'Pozycje {lines} nie wskazują produktu z Twojej listy, a przyjęcie wprowadza na stan tylko produkty — wybierz każdą z listy albo dodaj ją jako nowy produkt',
-        'document_partner_tax_id_required': 'Kontrahent „{name}” nie ma NIP-u, a dokumenty tej organizacji wymagają go do potwierdzenia. Dopisz mu NIP, zaznacz u niego „Osoba prywatna (konsument)” albo wyłącz „Wymagaj NIP partnera” w Ustawieniach dokumentów.',
+        'document_partner_tax_id_required': 'Kontrahent „{name}” nie ma NIP-u, a dokumenty tej organizacji wymagają go do potwierdzenia. Dopisz mu NIP, zaznacz u niego „Osoba prywatna (konsument)” albo wyłącz „Wymagaj NIP partnera” w Magazyn → Konfiguracja.',
         'document_complete_invalid_status': 'Nie można zakończyć dokumentu w stanie {status}',
         'document_complete_unanswered_lines': 'Zakończenie bez odpowiedzi dla każdej pozycji zaksięgowałoby pozycje bez odpowiedzi jako w pełni zrealizowane. Pozycje bez odpowiedzi: {lines}. Prześlij ich ilości albo ustaw complete_as_planned=true, by zaksięgować je zgodnie z planem',
         'document_complete_skipped_lines': 'Zakończenie zaksięgowałoby pominięte pozycje jako w pełni zebrane lub przyjęte, choć nikt nie powiedział, co się z nimi stało. Pominięte pozycje: {lines}. Przed zakończeniem przywróć każdą na listę albo odpowiedz, że jest niepełna, z powodem — complete_as_planned ich nie obejmuje',
@@ -1906,6 +1976,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'picking_lot_no_longer_available': 'Nie można zamknąć kompletacji: partia {lot} nie może już wydać zebranych z niej {quantity} szt.',
         'document_active_approval_request': 'Dla tego dokumentu istnieje aktywny wniosek o akceptację',
         'document_cancel_invalid_status': 'Można anulować tylko dokumenty w wersji roboczej, oczekujące na akceptację lub potwierdzone',
+        'document_change_not_created_by_module': 'Dokumentu {number} nie utworzył moduł {module}, więc nie może go zmienić ani anulować',
+        'document_change_not_confirmed': 'Dokument {number} można zmienić tylko wtedy, gdy jest potwierdzony i niezakończony',
+        'document_change_awaiting_approval': 'Dokument {number} czeka na akceptację; można go zmienić, gdy zapadnie decyzja',
+        'document_change_in_session': 'Dokument {number} jest właśnie kompletowany lub przyjmowany w magazynie; niczego nie zmieniono',
+        'document_change_packed': 'Dokument {number} jest pakowany; niczego nie zmieniono',
+        'document_change_line_picked': 'Pozycja {line} dokumentu {number} ({name}) jest już zebrana, więc jej ilość nie może się zmienić',
+        'document_change_unknown_line': 'Zmiana wskazuje pozycję, której nie ma na dokumencie {number}',
+        'document_change_cannot_hold': 'Nie można zarezerwować {name} dla dokumentu {number}: {detail}',
         'document_fields_closed': 'Pól zakończonego lub anulowanego dokumentu nie można już zmienić',
         'approval_workflow_not_found': 'Nie znaleziono przepływu akceptacji',
         'po_pdf_invalid_status': 'PDF można wygenerować tylko dla potwierdzonego lub zakończonego zamówienia zakupowego. Bieżący stan: {status}',
@@ -2052,6 +2130,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'bom_line_unit_not_convertible': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się '
         'przeliczyć na {stock_unit}. Podaj jednostkę tego samego rodzaju albo '
         'zapisz przy produkcie, ile waży lub mieści jeden {stock_unit}.',
+        'bom_line_unit_other_kind': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w wierszu jednostkę tego samego rodzaju.',
+        'bridge_line_unit_other_kind': 'Składnik „{name}” prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w jego wierszu jednostkę tego samego rodzaju.',
         'bom_line_self_reference': (
             'Linia receptury nie może odwoływać się do samego produktu — '
             'produkt stałby się składnikiem własnej receptury.'
@@ -2083,10 +2163,17 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'wydawania jego zapasu należy do katalogu i nie da się jej '
             'zmienić dla jednej organizacji.'
         ),
+        'product_with_records': 'Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich, na liście produktów.',
+        'shared_product_edit': 'Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić dla jednej organizacji.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '
             'organizacji.'
+        ),
+        'shelf_life_of_shared_product': (
+            'Ten produkt pochodzi ze wspólnego katalogu, więc to, ile '
+            'wytrzymuje, należy do katalogu i nie da się tego zmienić dla '
+            'jednej organizacji.'
         ),
         'piece_unit_missing_from_catalogue': (
             'Katalog jednostek tej instalacji nie ma jednostki sztuki, więc '
@@ -2192,6 +2279,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'validation_decimal_whole_digits': 'Może mieć co najwyżej {whole_digits} cyfr przed przecinkiem',
         'validation_decimal_max_digits': 'Może mieć łącznie co najwyżej {max_digits} cyfr',
         'validation_decimal_max_places': 'Może mieć co najwyżej {decimal_places} miejsc po przecinku',
+        'validation_decimal_max_places_one': 'Może mieć co najwyżej {decimal_places} miejsce po przecinku',
+        'validation_decimal_max_places_few': 'Może mieć co najwyżej {decimal_places} miejsca po przecinku',
         'validation_boolean': 'Musi być prawdą albo fałszem',
         'validation_identifier': 'Musi być poprawnym identyfikatorem',
         'validation_date': 'Musi być poprawną datą',
@@ -2278,6 +2367,12 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'recipe_import_data_required': 'Import JSON wymaga danych',
         'recipe_import_unit_unknown': 'Składnik „{ingredient}” używa jednostki „{unit}”, której ta instancja nie zna',
         'recipe_ingredient_unit_missing': 'Składnik „{ingredient}” ma ilość, ale nie ma jednostki',
+        'recipe_ingredient_quantity_above_ceiling': 'Ilość składnika „{ingredient}” przekracza to, co mieści przepis — najwięcej {ceiling}',
+        'recipe_ingredient_price_above_ceiling': 'Cena składnika „{ingredient}” przekracza to, co mieści przepis — najwięcej {ceiling}',
+        'recipe_ingredient_calories_above_ceiling': 'Kaloryczność składnika „{ingredient}” przekracza to, co mieści przepis — najwięcej {ceiling}',
+        'picking_quantity_above_ceiling': 'Przeliczona ilość składnika „{ingredient}” przekracza to, co mieści sesja zbierania — najwięcej {ceiling}. Wybierz mniej porcji',
+        'ingredient_default_value_above_ceiling': 'Wartość odżywcza składnika „{ingredient}” przekracza to, co da się zapisać — najwięcej {ceiling}',
+        'unit_conversion_quantity_above_ceiling': 'Ilość metryczna przekracza to, co mieści przelicznik jednostek — najwięcej {ceiling}',
         'recipe_import_url_required': 'Import z adresu URL wymaga adresu',
         'recipe_scrape_fetch_failed': 'Nie udało się pobrać strony {url} przez Jina Reader: {error}',
         'recipe_scrape_encoding_unsupported': 'Jina Reader zwrócił skompresowaną treść, której nie można bezpiecznie odczytać. Spróbuj innego sposobu importu.',
@@ -2300,7 +2395,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_in_use_by_items_one': 'Nie można usunąć szablonu: używa go {count} produkt',
         'template_in_use_by_items_few': 'Nie można usunąć szablonu: używa go {count} produkty',
         'barcode_already_exists': 'Kod kreskowy {barcode} już istnieje',
-        'stock_insufficient_for_template': 'Za mało towaru dla szablonu {template_id}: żądano {requested}, dostępne {available}',
+        'stock_insufficient_for_template': 'Za mało produktu „{product}” na stanie: potrzeba {requested}, dostępne {available}',
         'stock_lot_not_consumable': 'Partia {lot} ma status {status} i nie można jej zużyć ani zarezerwować',
         'barcode_in_use': 'Kod kreskowy jest już używany: {barcode}',
         'serial_number_exists': 'Numer seryjny już istnieje: {serial_number}',

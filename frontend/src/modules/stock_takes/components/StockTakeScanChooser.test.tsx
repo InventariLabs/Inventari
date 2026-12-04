@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import StockTakeScanChooser from "./StockTakeScanChooser";
-import type { Item } from "@/types";
 import type { StockTakeItem } from "../types/stock-takes";
+import { buildItem } from "@/test/factories/item";
 
 const row = (over: Partial<StockTakeItem>): StockTakeItem =>
   ({
@@ -14,11 +14,11 @@ const row = (over: Partial<StockTakeItem>): StockTakeItem =>
     ...over,
   }) as StockTakeItem;
 
-const expiring = {
+const expiring = buildItem({
   effective_expiry_date: new Date(Date.now() + 90 * 86_400_000)
     .toISOString()
     .slice(0, 10),
-} as unknown as Item;
+});
 
 describe("StockTakeScanChooser", () => {
   it("tells two batches of one product apart by the number on the pack", () => {

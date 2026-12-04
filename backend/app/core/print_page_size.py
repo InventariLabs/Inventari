@@ -93,7 +93,7 @@ def apply_page_size(html: str, page_size: str) -> str:
     """State the page size after everything the body already said.
 
     The rule lands at the end of the document, so an earlier ``size`` —
-    a built-in's leftover or a saved copy from before this module existed —
+    a built-in's leftover or one carried by a saved copy —
     loses the cascade to the organization's answer.
     """
     css_name = _CSS_NAMES.get(page_size, 'A4')

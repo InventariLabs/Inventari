@@ -5,11 +5,12 @@ from typing import Any, NoReturn, cast
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import build_module_context
 from app.core.contracts import UserContextDTO
-from app.core.db_utils import get_org_owned_or_404_async
+from app.core.db_utils import get_org_owned_or_404_async, hit_constraint
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
     NotFoundException,
@@ -42,6 +43,7 @@ from ._unit_choice import (
     log_unit_chosen_over_template_async,
     refuse_unconfirmed_unit_difference_async,
 )
+from ._update import stamp_card_change_async
 from .history import log_history_async
 
 
@@ -226,10 +228,9 @@ async def _ensure_barcode_unique_async(
     ``uq_items_org_barcode_active`` index — a raw 500 — where the very same
     collision on the edit path was a clean refusal.
 
-    Check-then-insert, so not atomic: two concurrent creates on one barcode
-    can both pass this SELECT and one then meets IntegrityError — a raw 500
-    again, since the IntegrityError handler deliberately leaves unique keys
-    alone. The same narrow window the serial-number check has.
+    Check-then-insert: two concurrent creates on one barcode can both pass
+    this SELECT, and the unique index lets one row through. Creation answers
+    the other with this same sentence (:func:`_insert_the_record_async`).
     """
     stmt = select(Item).where(
         Item.organization_id == org_id,
@@ -397,6 +398,40 @@ async def _resolve_org_currency_async(
     )
 
 
+async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
+    """Write a new record, answering a lost race for its code as a refusal.
+
+    The serial number and the record's own barcode are checked in statements
+    of their own before this: two creates that met the same new code both
+    looked, found it free and wrote, and the second hit the organization's
+    unique index. The savepoint keeps the surrounding transaction usable — an
+    import creating records in a loop goes on to the next — and the answer is
+    the sentence the check gives. A record wearing neither code cannot lose
+    this race and is written without one.
+    """
+    if not (item.barcode or item.serial_number):
+        db.add(item)
+        await db.flush()
+        return
+    # Read before the savepoint: its rollback expires what was written inside.
+    barcode = item.barcode
+    serial = (item.serial_number or '').strip()
+    try:
+        async with db.begin_nested():
+            # Added inside the savepoint, so that its rollback takes the row
+            # that lost the race out of the session with it.
+            db.add(item)
+            await db.flush()
+    except IntegrityError as exc:
+        if barcode and hit_constraint(exc, 'uq_items_org_barcode_active'):
+            refuse_taken_barcode(barcode)
+        if serial and hit_constraint(exc, 'uq_items_org_serial'):
+            raise ServiceRejectionError(
+                'serial_number_exists', serial_number=serial
+            ) from exc
+        raise
+
+
 async def _lock_record_group_async(db: AsyncSession, org_id: UUID, item: Item) -> None:
     """Hold the group a new record joins, creating its anchor, before it is written.
 
@@ -477,11 +512,11 @@ async def create_item_async(
     # (money / multi-select / select value-shape contract).
     await _validate_metadata_against_category_async(db, item_data)
 
-    template, template_created = await resolve_template_for_create_async(
+    template, template_created, card_changes = await resolve_template_for_create_async(
         db, item_in, item_data, org_id
     )
 
-    await place_product_code_async(
+    card_changes |= await place_product_code_async(
         db,
         org_id,
         item_data,
@@ -548,8 +583,13 @@ async def create_item_async(
     _ensure_item_currency_sync(item, org_currency)
 
     await _lock_record_group_async(db, org_id, item)
-    db.add(item)
-    await db.flush()
+    await _insert_the_record_async(db, item)
+    # A record that arrives on an existing card has written the card's fields
+    # the payload named. The records already on that card post those same
+    # fields from their own edit forms, so their versions move too: a form
+    # opened before this create cannot write the old values back. The new
+    # record itself is born with the values and is no stale copy of anything.
+    await stamp_card_change_async(db, item, card_changes, version_read=None)
     await read_back_a_new_record(
         db, item, storage=storage, category=category, template=template
     )

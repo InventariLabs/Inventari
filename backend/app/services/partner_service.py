@@ -21,6 +21,9 @@ from app.models.partner import Partner
 from app.schemas.partner import (
     PartnerCreate,
     PartnerListItem,
+    PartnerPlace,
+    PartnerStock,
+    PartnerStockLine,
     PartnerUpdate,
 )
 from app.services.audit_service import audit_key, audit_value, log_action_async
@@ -213,7 +216,7 @@ async def display_names_by_ids_async(
     and no walk of the organization's whole partner book to resolve a
     handful. Deactivated partners answer too — a document filed under one
     still prints the name it was filed with — and an id another
-    organization owns, or that no longer exists, is simply absent, so the
+    organization owns, or that is deleted, is simply absent, so the
     caller falls back to the name it froze with the row itself.
     """
     ids = list(dict.fromkeys(partner_ids))
@@ -292,6 +295,23 @@ async def list_partners_async(
     partners, total = await paginate_async(db, q, limit=limit, offset=offset)
     items = await _attach_document_stats_async(db, org_id, partners)
     return items, total
+
+
+async def get_with_stats_async(
+    db: AsyncSession,
+    org_id: uuid.UUID,
+    partner_id: uuid.UUID,
+) -> PartnerListItem | None:
+    """The partner with the counts its list row carries, or ``None``.
+
+    A partner opened by its address has no list row behind it; its page shows
+    the same numbers the list does, counted the same way.
+    """
+    partner = await get_async(db, org_id, partner_id)
+    if partner is None:
+        return None
+    (item,) = await _attach_document_stats_async(db, org_id, [partner])
+    return item
 
 
 async def _attach_document_stats_async(
@@ -558,3 +578,92 @@ async def get_items_async(
         Item.is_deleted.is_(False),
     )
     return await paginate_async(db, q, limit=limit, offset=offset)
+
+
+async def stock_at_places_async(
+    db: AsyncSession, org_id: uuid.UUID, partner_id: uuid.UUID
+) -> PartnerStock:
+    """What stands at the partner's places, per product, in quantity and value.
+
+    The places are the ones that name the partner and every place below them
+    (``services/storage/_partners.py``). The goods there are the
+    organization's stock, so they are valued the way the rest of it is: at
+    the organization's average cost of the product.
+    """
+    from sqlalchemy import func
+
+    from app.models.organization import Organization
+    from app.models.product_template import ProductTemplate
+    from app.models.storage_location import StorageLocation
+    from app.models.uom import Uom
+    from app.services.storage._partners import places_of_partner_async
+    from app.services.storage_query_service import location_paths_async
+    from app.services.valuation_service import ValuationService
+
+    place_ids = await places_of_partner_async(db, org_id, partner_id)
+    if not place_ids:
+        return PartnerStock()
+    locations = list(
+        (
+            await db.scalars(
+                select(StorageLocation).where(
+                    StorageLocation.organization_id == org_id,
+                    StorageLocation.id.in_(place_ids),
+                )
+            )
+        ).all()
+    )
+    paths = await location_paths_async(db, org_id, locations)
+    places = sorted(
+        (
+            PartnerPlace(id=loc.id, name=loc.name, full_path=paths.get(loc.id))
+            for loc in locations
+        ),
+        key=lambda p: (p.full_path or p.name).casefold(),
+    )
+    rows = (
+        await db.execute(
+            select(
+                Item.template_id,
+                ProductTemplate.name,
+                Uom.symbol,
+                func.sum(Item.quantity),
+            )
+            .join(ProductTemplate, ProductTemplate.id == Item.template_id)
+            .outerjoin(Uom, Uom.id == ProductTemplate.uom_id)
+            .where(
+                Item.organization_id == org_id,
+                Item.storage_location_id.in_(place_ids),
+                Item.is_deleted.is_(False),
+                Item.quantity > 0,
+            )
+            .group_by(Item.template_id, ProductTemplate.name, Uom.symbol)
+            .order_by(ProductTemplate.name)
+        )
+    ).all()
+    rates = await ValuationService.get_valuation_rates_batch_async(
+        db, org_id, [row[0] for row in rows]
+    )
+    lines = [
+        PartnerStockLine(
+            product_template_id=template_id,
+            product_name=name,
+            uom_symbol=symbol,
+            quantity=quantity,
+            value=(
+                (quantity * rates[template_id]).quantize(Decimal('0.01'))
+                if rates.get(template_id) is not None
+                else None
+            ),
+        )
+        for template_id, name, symbol, quantity in rows
+    ]
+    known = [line.value for line in lines if line.value is not None]
+    return PartnerStock(
+        places=places,
+        lines=lines,
+        total_value=sum(known, Decimal('0')) if known else None,
+        currency=await db.scalar(
+            select(Organization.currency).where(Organization.id == org_id)
+        ),
+    )

@@ -9,7 +9,7 @@
  * job — Enter through the counts and Ctrl+Enter to post.
  */
 import { act, useEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render as renderPlain } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -21,7 +21,7 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { AxiosError } from "axios";
+import { AxiosError, AxiosHeaders } from "axios";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import i18n from "@/i18n/config";
 import * as modulesCtx from "@/contexts/ModulesContext";
@@ -31,6 +31,7 @@ import { ReadableError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { serveLocations } from "@/test/serveLocations";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
+import { settle } from "@/test/time";
 
 const state = vi.hoisted(() => ({
   postNew: vi.fn(),
@@ -44,6 +45,8 @@ const state = vi.hoisted(() => ({
   locationRequests: [] as URLSearchParams[],
   // Whether the organization tracks the value of what it receives.
   valueShown: false,
+  // The profile's VAT handling: "NONE" keeps the rate off the sheet.
+  taxHandling: "NONE",
 }));
 
 const rights = vi.hoisted(() => ({ write: true }));
@@ -101,7 +104,7 @@ vi.mock("@/lib/api/productTemplateOptions", () => ({
 
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
   useDocumentProfile: () => ({
-    data: { value_tracking_enabled: false, tax_handling: "NONE" },
+    data: { value_tracking_enabled: false, tax_handling: state.taxHandling },
   }),
 }));
 
@@ -439,7 +442,7 @@ describe("ReceiveGoodsPage", () => {
     await waitFor(() =>
       expect(state.locationRequests.length).toBeGreaterThan(0),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     for (const asked of state.locationRequests) {
       expect(Number(asked.get("limit"))).toBeLessThanOrEqual(30);
       expect(asked.get("offset") ?? "0").toBe("0");
@@ -449,6 +452,7 @@ describe("ReceiveGoodsPage", () => {
   beforeEach(() => {
     rights.write = true;
     state.valueShown = false;
+    state.taxHandling = "NONE";
     openReceiptsHook.mockReturnValue({
       receipts: [],
       error: null,
@@ -1674,6 +1678,134 @@ describe("ReceiveGoodsPage", () => {
     expect(
       await screen.findByText(/PO\/2026\/002 is now received in full/),
     ).toBeInTheDocument();
+  });
+
+  describe("numbers typed with a decimal comma", () => {
+    afterEach(async () => {
+      await act(() => i18n.changeLanguage("en"));
+    });
+
+    it("posts the count, the price and the VAT rate in a comma language", async () => {
+      await act(() => i18n.changeLanguage("pl"));
+      state.taxHandling = "STANDARD";
+      state.valueShown = true;
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+      await screen.findByText("Jasmine Rice");
+      const field = (key: "quantityLabel" | "unitPriceLabel" | "vatLabel") =>
+        screen.getByLabelText(
+          i18n.t(`warehouse:receive.${key}`, { product: "Jasmine Rice" }),
+        );
+      for (const [key, typed] of [
+        ["quantityLabel", "1,5"],
+        ["unitPriceLabel", "12,5"],
+        ["vatLabel", "23,5"],
+      ] as const) {
+        await user.clear(field(key));
+        await user.type(field(key), typed);
+      }
+      // The field keeps what the reader typed.
+      expect(field("unitPriceLabel")).toHaveValue("12,5");
+      expect(field("quantityLabel")).not.toBeInvalid();
+
+      await user.keyboard("{Control>}{Enter}{/Control}");
+
+      await waitFor(() => expect(state.postNew).toHaveBeenCalledTimes(1));
+      expect(state.postNew.mock.calls[0][0].data.lines[0]).toEqual(
+        expect.objectContaining({
+          expected_quantity: "1.5",
+          unit_price: "12.5",
+          tax_rate: "23.5",
+        }),
+      );
+    });
+  });
+
+  /** The 422 FastAPI answers a line value it cannot read with. */
+  function refusedLineValue(...entries: [field: string, msg: string][]) {
+    return new AxiosError("Unprocessable", "ERR_BAD_REQUEST", undefined, null, {
+      status: 422,
+      statusText: "Unprocessable Entity",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: {
+        detail: entries.map(([field, msg]) => ({
+          type: "decimal_parsing",
+          loc: ["body", "lines", 0, field],
+          msg,
+        })),
+      },
+    });
+  }
+
+  it("marks the fields a refused line value belongs to, and says it there only", async () => {
+    state.taxHandling = "STANDARD";
+    state.valueShown = true;
+    state.postNew.mockRejectedValueOnce(
+      refusedLineValue(
+        ["unit_price", "Price is not a number"],
+        ["tax_rate", "Rate is not a number"],
+      ),
+    );
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+
+    await user.click(
+      screen.getByRole("button", { name: "Receive into stock" }),
+    );
+
+    const price = screen.getByLabelText("Unit price: Jasmine Rice");
+    await waitFor(() => expect(price).toBeInvalid());
+    expect(price).toHaveAccessibleDescription("Price is not a number");
+    expect(price).toHaveFocus();
+    expect(
+      screen.getByLabelText("VAT rate: Jasmine Rice"),
+    ).toHaveAccessibleDescription("Rate is not a number");
+    expect(screen.getAllByText("Price is not a number")).toHaveLength(1);
+    expect(screen.getByLabelText("How many arrived: Jasmine Rice")).toBeValid();
+
+    // Typing in the field answers its refusal; the other one stays.
+    await user.type(price, "1");
+    expect(price).toBeValid();
+    expect(screen.queryByText("Price is not a number")).not.toBeInTheDocument();
+    expect(screen.getByText("Rate is not a number")).toBeInTheDocument();
+  });
+
+  it("opens the folded fields of a row a draft save was refused on", async () => {
+    state.createDraft.mockRejectedValueOnce(
+      refusedLineValue(["batch_number", "Lot is too long"]),
+    );
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+
+    await user.click(screen.getByRole("button", { name: "Finish later" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Lot")).toHaveAccessibleDescription(
+        "Lot is too long",
+      ),
+    );
+    expect(screen.getAllByText("Lot is too long")).toHaveLength(1);
+  });
+
+  it("says a refusal under the sheet when no field on it can wear it", async () => {
+    // The price columns are folded away: the sentence has nowhere else to go.
+    state.postNew.mockRejectedValueOnce(
+      refusedLineValue(["unit_price", "Price is not a number"]),
+    );
+    const user = userEvent.setup();
+    renderAt("/warehouse/receive?order=po-1");
+    await screen.findByText("Jasmine Rice");
+
+    await user.click(
+      screen.getByRole("button", { name: "Receive into stock" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Price is not a number",
+    );
   });
 
   it("opens the lot and expiry of the row an undated FEFO refusal names, in its own words", async () => {

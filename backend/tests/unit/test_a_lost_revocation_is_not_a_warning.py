@@ -22,7 +22,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 
 from app.core.token_blacklist import TokenBlacklist
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _expiry() -> datetime:

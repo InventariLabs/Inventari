@@ -149,7 +149,13 @@ export function ProductionCreateSheet({
             )}
             <Button
               onClick={() => save(false)}
-              disabled={!form.canPreview || isSaving || !!blockedReason}
+              disabled={
+                !form.canPreview ||
+                isSaving ||
+                !!blockedReason ||
+                (form.mode === "made" &&
+                  (form.used.invalid || form.used.blocked))
+              }
               aria-describedby={
                 blockedReason ? "maker-create-submit-reason" : undefined
               }
@@ -175,11 +181,7 @@ export function ProductionCreateSheet({
         open={showPricing}
         onClose={() => setShowPricing(false)}
         templateId={form.selected?.product_template_id}
-        producedQty={
-          Number.isNaN(form.parsedQty) || form.parsedQty <= 0
-            ? "1"
-            : String(form.parsedQty)
-        }
+        producedQty={producedQuantity(form)}
         product={form.selected}
       />
 
@@ -202,6 +204,12 @@ export function ProductionCreateSheet({
       )}
     </>
   );
+}
+
+/** What the calculator prices: what came out or should, else one unit. */
+function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
+  if (form.asksQuantity && form.parsedQty > 0) return String(form.parsedQty);
+  return form.ingredients.planned ?? "1";
 }
 
 /**

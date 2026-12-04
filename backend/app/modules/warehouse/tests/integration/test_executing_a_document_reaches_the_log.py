@@ -30,6 +30,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _entries(db_session: Session, org_id: UUID, target_type: str) -> list[AuditLog]:
@@ -56,10 +61,10 @@ class TestExecutingADocumentReachesTheLog:
         target_location_id: UUID,
         template_id: UUID,
     ) -> str:
-        created = client.post(
-            '/api/v1/warehouse/documents',
-            headers=headers,
-            json={
+        created = create_document(
+            client,
+            headers,
+            {
                 'type': 'IN',
                 'partner_id': str(partner_id),
                 'target_location_id': str(target_location_id),
@@ -68,19 +73,10 @@ class TestExecutingADocumentReachesTheLog:
                 ],
             },
         )
-        assert created.status_code == status.HTTP_201_CREATED, created.text
-        doc_id = cast(str, created.json()['id'])
+        doc_id = cast(str, created['id'])
 
-        confirm = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        )
-        assert confirm.status_code == status.HTTP_200_OK, confirm.text
-        complete = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert complete.status_code == status.HTTP_200_OK, complete.text
+        confirm_document(client, headers, doc_id)
+        complete_document(client, headers, doc_id)
         return doc_id
 
     def test_completion_leaves_its_own_entry(

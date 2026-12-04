@@ -10,6 +10,8 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 class TestItemsCRUDErrors:

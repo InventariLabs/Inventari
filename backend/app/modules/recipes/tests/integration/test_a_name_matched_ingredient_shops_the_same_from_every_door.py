@@ -28,7 +28,7 @@ from tests.integration._shelf import put_on_shelf, run_in_async_session
 RECIPE_URL = '/api/v1/recipes'
 PLAN_URL = f'{RECIPE_URL}/meal-plans'
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _grams(db: Session) -> str:

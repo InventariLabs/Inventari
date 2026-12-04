@@ -1263,8 +1263,8 @@ def _move_booking_slots(
     """Carry a moved booking's holds across in the planner's world.
 
     A later block is planned against the world the earlier move changed; a
-    slot left on the old unit would answer for a booking that is no longer
-    there.
+    slot left on the old unit would answer for a booking that has moved
+    away.
     """
     moving = [
         slot

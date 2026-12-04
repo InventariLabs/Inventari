@@ -7,7 +7,7 @@ Create Date: 2026-10-25
 ``document_warehouse_receiving.free_placement`` (default False) marks a warehouse
 that stores goods wherever there is room; its put-away never asks whether the
 shelf used is a product's home. ``putaway_home_silenced`` holds one row per
-product the question is no longer asked about.
+product whose home question is silenced.
 
 Downgrade drops both.
 """

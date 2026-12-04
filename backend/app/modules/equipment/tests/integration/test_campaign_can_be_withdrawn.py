@@ -30,6 +30,8 @@ from starlette.testclient import TestClient
 from app.models.item import Item
 from app.modules.equipment.models import AuditResponse
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _make_deadline(days: int = 30) -> str:
     from datetime import UTC, datetime, timedelta

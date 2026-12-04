@@ -31,7 +31,7 @@ from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe, ProductionOrder
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +322,12 @@ class TestResultSnapshot:
         ).json()
         assert months[-1]['orders'] == 0
         assert months[-1]['result'] == '0.00'
+        # The run left out is counted and what lacks a price is named, so one
+        # missing price never reads as a month with nothing in it.
+        assert months[-1]['unpriced_orders'] == 1
+        assert months[-1]['unpriced_ingredients'] == ['Hazelnuts']
+        assert months[-2]['unpriced_orders'] == 0
+        assert months[-2]['unpriced_ingredients'] == []
 
     def test_snapshot_result_null_without_reference_price(
         self,

@@ -10,6 +10,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -251,9 +252,7 @@ describe("useStockTakeCounting", () => {
       act(() => {
         result.current.handleSaveItem("item-1");
       });
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      });
+      await settle();
 
       expect(saved).not.toHaveBeenCalled();
     },

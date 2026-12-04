@@ -26,6 +26,8 @@ from app.services.token_service import (
     verify_token_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

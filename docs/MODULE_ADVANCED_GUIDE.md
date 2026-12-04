@@ -19,17 +19,21 @@ extension points are stable.
 
 ## Lifecycle Hooks
 
-Defined inside your `module.py` class that inherits from `BaseModule` (or via `define_module()`).
+Defined inside your `module.py` class that inherits from `BaseModule`, or
+passed to `define_module()`, which takes `seed=` for `on_enable` and a
+`*_hook=` argument for the install, startup, shutdown, uninstall and
+`on_upgrade` hooks; `on_disable`, `on_upgrade_async` and `on_modules_ready`
+need the class.
 
 | Hook | When it fires | Typical use |
 |---|---|---|
 | `on_startup(context)` | **Every application restart** (backend boot) | Register event listeners, scheduled tasks, interceptors |
-| `on_install(context)` | **Once per installation**, on the first boot that finds the module new to the system (not per organization, and not when it is enabled) | Create module-local DB tables, seed reference data |
-| `on_enable(organization_id, context)` | **Every time** the module is enabled for an organization: onboarding, a profile switch, the App Store toggle and the demo seed. It runs after `system_on_enable`, which has already seeded the categories and storage locations the module declares | Seed org-specific defaults the declarations cannot express |
+| `on_install(context)` | **Once per installation**, on the first boot that finds the module new to the system (not per organization, and not when it is enabled) | Seed reference data into the tables the module's migrations have created |
+| `on_enable(organization_id, context)` | **Every time** the module is enabled for an organization: onboarding, a profile switch, its switch on the **Modules** page and the demo seed. It runs after `system_on_enable`, which has already seeded the categories and storage locations the module declares | Seed org-specific defaults the declarations cannot express |
 | `on_disable(organization_id, context)` | **Every time** an organization toggles the module OFF | Cleanup org-scoped resources, archive data |
 | `on_upgrade(old_version, context)` | **First boot after the installed version changes** | Reshape stored data a migration cannot express |
 | `on_upgrade_async(old_version, context)` | Same boot, when the reshape needs the database | Await the rewrite inside the upgrade |
-| `on_uninstall(context)` | **Once ever** when the module is removed from the system | Drop module tables, purge data |
+| `on_uninstall(context)` | Only on `module uninstall --drop-data`; a plain uninstall keeps the data and calls no hook | Drop module tables, purge data |
 
 The table covers the hooks a module overrides at the lifecycle events. Four
 more run at the same points: `on_install_async(context)` is the async variant
@@ -40,8 +44,11 @@ runs after every module's startup hooks, for code that reads a catalogue other
 modules fill. The framework does its own
 part outside these hooks: before `on_install` it runs the module's migrations,
 and before `on_startup` it calls `register_services(container)` and
-`register_contributions()` and wires the interceptors. An override owes the
-base class no `super()` call and cannot lose any of that by leaving one out.
+`register_contributions()` and wires the interceptors. An override of those
+hooks owes the base class no `super()` call and cannot lose any of that by
+leaving one out. `on_uninstall` is the exception: the base method is what
+downgrades the module's migrations, so a class that overrides it calls
+`super().on_uninstall(context)`.
 
 Every hook that takes an organization receives it as a `UUID`, the same type
 the `core_api` methods take, so a hook passes it straight on instead of
@@ -117,6 +124,8 @@ on them for validation. `core_api.settings.set_bulk_async` merges values and
 stamps the version without validating the payload or encrypting secret values;
 callers using it must ensure their values satisfy the schema and encrypt
 secrets with `core_api.settings.encrypt_secret(module_name, value)` before writing them.
+A `set_bulk_async` write that changes a value leaves an entry in the audit
+journal, as saving the settings screen does.
 
 ### The settings schema version
 
@@ -260,13 +269,13 @@ class MyModule(BaseModule):
 
 **Convention:** Custom events use `"<module>.<event_name>"` format (e.g. `"rental.reservation_created"`, `"production.order_completed"`).
 
-**Delivery semantics (since 2026-07):**
+**Delivery semantics:**
 
 - **Production is stream-only and asynchronous.** `emit()` performs a single `XADD` to the Redis stream and returns immediately — handlers do **not** run in the emitting request's process. One consumer-group worker picks each message up and runs the subscribed handlers there.
 - **Delivery is at-least-once, not exactly-once.** A worker that dies after a handler ran but before the ACK leaves the message pending, and the next reclaim pass runs the handlers again; a handler that raises, or outlasts the handler timeout, is retried with backoff and — if it keeps failing — parked as dead, and the organization's admins are alerted (for an event of no organization, the instance's superusers). Write handlers to tolerate a re-run; an idempotent handler is the only safe shape. Do not rely on the handler running on the same node (or in the same request lifecycle) as the emitter.
 - **No ordering guarantee** between different events, and no handler may assume request-scoped state (current user, request DB session) — handlers run in the consumer's background loop with their own DB session.
 - **No Redis / Redis failure** is a conscious fail-open: events dispatch in-process only (other nodes miss them) and a warning is logged once per process. The fallback and the TESTING dispatch below log a failing handler; only stream deliveries are retried.
-- **TESTING mode** keeps the legacy inline, synchronous dispatch with no stream, so unit/integration tests can `await emit(...)` and assert handler effects immediately.
+- **TESTING mode** dispatches inline and synchronously with no stream, so unit/integration tests can `await emit(...)` and assert handler effects immediately.
 
 **Available system events** (the `SystemEvent` members, imported from `app.core.module_sdk`): `ITEM_CREATED`, `ITEM_UPDATED`, `ITEM_DELETED`, `ITEM_MOVED`, `ITEM_USED`, `ITEM_DISPOSED`, `ITEM_TRANSFERRED`, `ITEM_DEACTIVATED`, `ITEM_STATUS_CHANGED`, `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`, `STORAGE_CREATED`, `STORAGE_UPDATED`, `STORAGE_DELETED`, `ORGANIZATION_CREATED`, `ORGANIZATION_UPDATED`, `USER_REGISTERED`, `USER_JOINED_ORG`, `USER_LEFT_ORG`, `MODULE_ENABLED`, `MODULE_DISABLED`, `LABEL_SCANNED`, `LABEL_ASSIGNED`, `LABEL_BATCH_GENERATED`, `LABEL_BATCH_EXPORTED`, `PARTNER_ACTIVATED`, `PARTNER_DEACTIVATED`.
 

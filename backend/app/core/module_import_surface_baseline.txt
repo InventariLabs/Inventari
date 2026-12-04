@@ -223,7 +223,6 @@ shopping_lists | owner=core | expires=2027-06-30 | the list screens read item an
   app.i18n
   app.i18n.service
   app.models.item
-  app.models.item_history
   app.models.product_template
   app.models.storage_location
   app.models.uom

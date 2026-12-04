@@ -24,9 +24,9 @@ from sqlalchemy import select
 
 from app.core import cache as cache_module
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.testing import auth_headers_for
 from app.services import audit_service
 from app.services.audit_service import log_action_async
-from app.services.token_service import create_access_token
 from tests.integration._fake_redis import FakeRedis
 
 pytestmark = pytest.mark.integration
@@ -50,12 +50,6 @@ async def fake_redis(monkeypatch: pytest.MonkeyPatch) -> FakeRedis:
     redis = FakeRedis()
     monkeypatch.setattr(cache_module, '_redis', redis)
     return redis
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -82,7 +76,7 @@ async def stocked_location(real_async_client, admin, committed_location):
                 'location_id': str(committed_location.id),
                 'quantity': 1,
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 201
         item_ids.append(response.json()['id'])
@@ -104,7 +98,7 @@ class TestTheCacheFollowsTheRows:
         # invalidated it. The journaled act below must throw that answer
         # away, or the dashboard keeps counting stock that is gone.
         primed = await real_async_client.get(
-            '/api/v1/stats/overview', headers=_auth(admin)
+            '/api/v1/stats/overview', headers=auth_headers_for(admin)
         )
         assert primed.status_code == 200
         assert primed.json()['total_items'] == 2
@@ -114,7 +108,7 @@ class TestTheCacheFollowsTheRows:
 
         removed = await real_async_client.delete(
             f'/api/v1/items/{item_ids[0]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert removed.status_code == 204
 
@@ -124,9 +118,11 @@ class TestTheCacheFollowsTheRows:
         assert 'scan_iter' not in fake_redis.commands
 
         after = await real_async_client.get(
-            '/api/v1/stats/overview', headers=_auth(admin)
+            '/api/v1/stats/overview', headers=auth_headers_for(admin)
         )
-        listed = await real_async_client.get('/api/v1/items', headers=_auth(admin))
+        listed = await real_async_client.get(
+            '/api/v1/items', headers=auth_headers_for(admin)
+        )
         assert after.json()['total_items'] == 1
         assert listed.json()['total'] == after.json()['total_items']
 
@@ -142,7 +138,7 @@ class TestTheCacheFollowsTheRows:
 
         org_id: UUID = admin.organization_id
         primed = await real_async_client.get(
-            '/api/v1/stats/overview', headers=_auth(admin)
+            '/api/v1/stats/overview', headers=auth_headers_for(admin)
         )
         assert primed.json()['total_items'] == 2
         primed_key = await cache_module.org_query_key(org_id, 'overview')
@@ -166,7 +162,7 @@ class TestTheCacheFollowsTheRows:
                 'item_ids': [str(i) for i in item_rows],
                 'update_data': {'brand': 'Cache Test'},
             },
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert bulk.status_code == 200
 
@@ -185,12 +181,12 @@ class TestTheCacheFollowsTheRows:
 
         removed = await real_async_client.delete(
             f'/api/v1/items/{item_ids[0]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert removed.status_code == 204
 
         gone = await real_async_client.get(
-            f'/api/v1/items/{item_ids[0]}', headers=_auth(admin)
+            f'/api/v1/items/{item_ids[0]}', headers=auth_headers_for(admin)
         )
         assert gone.status_code == 404, 'the write must survive a cache outage'
 

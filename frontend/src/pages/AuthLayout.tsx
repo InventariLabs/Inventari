@@ -87,9 +87,7 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
             {/* The page's one real h1: below 1024px this block is the only
                 brand on screen, so the heading lives here and the desktop
                 panel's brand carries the heading role instead of the tag. */}
-            <h1 className="text-lg font-semibold text-on tracking-tight">
-              Inventari
-            </h1>
+            <h1 className="text-lg font-semibold text-on">Inventari</h1>
           </div>
 
           {children}

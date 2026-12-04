@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -11,6 +11,8 @@ import {
   makeLocationField,
   makeStorageSummary,
 } from "@/test/factories/storage";
+import { settle } from "@/test/time";
+import { buildItem } from "@/test/factories/item";
 
 // The link to the product's shelves is offered where a module records
 // movements; the tests render outside the shell's provider.
@@ -18,7 +20,8 @@ vi.mock("@/contexts/ModulesContext", () => ({
   useEnabledModulesOptional: () => ["warehouse"],
 }));
 
-// The one switch every stock-value surface reads.
+// The switch for aggregated stock value, set per test so the overview's own
+// rows are seen not to depend on it.
 const showInventoryValue = vi.hoisted(() => ({ current: true }));
 vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => showInventoryValue.current,
@@ -30,8 +33,8 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => mayWrite.current,
 }));
 
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (value: unknown) => `$${value}`,
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "USD",
 }));
 
 beforeEach(() => {
@@ -54,13 +57,13 @@ const consumed = makeStorageSummary({
 const categories: CategoryDTO[] = [];
 
 function item(fields: Record<string, unknown>): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Butter",
-    quantity: 0,
+    quantity: "0",
     location_id: "loc-virtual",
     ...fields,
-  } as unknown as Item;
+  });
 }
 
 function renderOverview(props: {
@@ -132,11 +135,13 @@ describe("ItemDetailOverview — where the record is", () => {
 });
 
 /**
- * The purchase price is stock value read off a form a home profile does not
- * fill. The add form already hides it on `food_home`; the record's own
- * screen kept showing it.
+ * The "Show inventory value" switch decides aggregated stock value — the
+ * list's totals, the stats overview, the valuation section, stock-as-of —
+ * and each of those has its own test with the switch off. The price of one
+ * product is a field like the others: the record shows it when it is set,
+ * whichever way the switch stands.
  */
-describe("ItemDetailOverview — the value follows the profile's switch", () => {
+describe("ItemDetailOverview — the price of one product", () => {
   it("shows the purchase price where the profile shows stock value", () => {
     renderOverview({
       item: item({ purchase_price: "12.50" }),
@@ -146,14 +151,33 @@ describe("ItemDetailOverview — the value follows the profile's switch", () => 
     expect(screen.getByText("$12.50")).toBeInTheDocument();
   });
 
-  it("hides the purchase price where the profile does not show stock value", () => {
+  it("shows a set purchase price where the profile does not show stock value", () => {
     showInventoryValue.current = false;
     renderOverview({
       item: item({ purchase_price: "12.50" }),
       storages: [shelf],
     });
 
-    expect(screen.queryByText("$12.50")).toBeNull();
+    expect(screen.getByText(/purchase price/i)).toBeInTheDocument();
+    expect(screen.getByText("$12.50")).toBeInTheDocument();
+  });
+
+  it("shows a price per gram below a cent to the places it is kept to", () => {
+    renderOverview({
+      item: item({ purchase_price: "0.1250" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("$0.125")).toBeInTheDocument();
+  });
+
+  it("has no price row for a product with no price set", () => {
+    showInventoryValue.current = false;
+    renderOverview({
+      item: item({ purchase_price: null }),
+      storages: [shelf],
+    });
+
     expect(screen.queryByText(/purchase price/i)).toBeNull();
   });
 });
@@ -352,9 +376,7 @@ describe("ItemDetailOverview — a product held in several records", () => {
     renderOverview({ item: rice(), storages: [shelf] });
 
     await screen.findByText("Quantity");
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(screen.queryByText("In all locations")).toBeNull();
   });
 });

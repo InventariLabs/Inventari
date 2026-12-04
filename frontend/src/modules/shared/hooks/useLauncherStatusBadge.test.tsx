@@ -15,8 +15,7 @@ import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { useLauncherStatusBadge } from "./useLauncherStatusBadge";
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { turns } from "@/test/time";
 
 function renderBadge() {
   const client = new QueryClient({
@@ -74,9 +73,7 @@ describe("useLauncherStatusBadge", () => {
     const { result } = renderBadge();
     // The provider's own focus query settles in this window; keep it inside
     // act so its re-render is not a stray warning.
-    await act(async () => {
-      await sleep(50);
-    });
+    await turns();
 
     // The module list is a guess at this point; the badge waits for the
     // organization's own answer instead of asking on the guess.

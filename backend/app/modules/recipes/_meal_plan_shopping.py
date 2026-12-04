@@ -126,7 +126,7 @@ class _StockVerdict:
     # Raw shelf reading in the product's own unit, for the structured note:
     # the interface composes the check-stock sentence itself and translates
     # the unit symbol through its own catalog.
-    available_qty: int | None = None
+    available_qty: Decimal | None = None
     available_uom_id: UUID | None = None
 
 
@@ -263,6 +263,8 @@ async def _stock_verdict(
     quants = await core_api.stock.list_quants_async(
         db, org_id, product_template_id=template.id
     )
+    # Goods at a partner's place are not in the pantry (``StockContext``).
+    quants = [q for q in quants if q.location_id not in stock.at_partner]
     # What is free, not what is on the shelf. Goods another document has
     # reserved are spoken for, and counting them as cover made the list say
     # "nothing to buy" over stock somebody else was already going to take --
@@ -287,7 +289,7 @@ async def _stock_verdict(
             deficit=required_qty,
             comparable=False,
             available_text=_measured(on_hand, stock_uom),
-            available_qty=int(on_hand),
+            available_qty=on_hand,
             available_uom_id=stock_uom.id if stock_uom else None,
         )
     if available >= required_qty:
@@ -295,7 +297,7 @@ async def _stock_verdict(
     return _StockVerdict(covered=False, deficit=required_qty - available)
 
 
-async def generate_shopping_list_async(  # noqa: C901, PLR0915 - existing complexity/size
+async def generate_shopping_list_async(  # noqa: C901 - existing complexity
     db: AsyncSession,
     plan_id: UUID,
     org_id: UUID,
@@ -378,7 +380,7 @@ async def generate_shopping_list_async(  # noqa: C901, PLR0915 - existing comple
                 Decimal(str(ing.quantity)) * multiplier, ing_uom
             )
             # Aggregate on the product the ingredient resolves to, so two
-            # recipes wording the same goods differently buy it once — but
+            # recipes wording the same goods differently share one line — but
             # only within one measure. "500 g" and "2 pcs" of a product are
             # two lines on the list; added together they would be a number in no
             # unit at all, which is what a shopper cannot act on.

@@ -181,6 +181,9 @@ export default tseslint.config(
       "node_modules/**",
       "coverage/**",
       "dist/**",
+      // Written by a browser run: the HTML report carries Playwright's built
+      // trace viewer.
+      "playwright-report/**",
       "vite.config.ts",
       "frontend/**",
       // Root-level utility scripts (CommonJS/ESM, not part of the app).
@@ -229,17 +232,13 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": "off",
       "no-console": ["warn", { allow: ["error"] }],
-      // Function-level size/complexity gates — files are split by
-      // responsibility, not by a hard LOC limit (mirrors backend ruff
-      // C901/PLR0915).
-      // Thresholds calibrated 2026-08-09 so existing code needs no mass
-      // grandfathering beyond the baseline overrides below; do not raise
-      // them without a measurement pass.
+      // A function is measured by its branches (mirrors backend ruff C901),
+      // not by its length: a line count, per file or per function, forces
+      // splits by number rather than by responsibility.
+      // Threshold calibrated 2026-08-09 so existing code needs no mass
+      // grandfathering beyond the baseline override below; do not raise it
+      // without a measurement pass.
       complexity: ["error", { max: 25 }],
-      "max-lines-per-function": [
-        "error",
-        { max: 300, skipBlankLines: true, skipComments: true },
-      ],
 
       // Architecture boundary: core components must not import from modules.
       // Modules inject UI via the Slot system instead.
@@ -292,28 +291,6 @@ export default tseslint.config(
     ],
     rules: {
       complexity: "off",
-    },
-  },
-
-  // ─── Baseline: grandfathered files for max-lines-per-function (max 300)
-  // Same file half of scripts/function-baseline.json as the block above.
-  {
-    name: "baseline:max-lines-per-function-ratchet",
-    files: [
-      "src/modules/warehouse/components/DocumentFormModal.tsx",
-      "src/modules/warehouse/pages/DocumentDetailPage.tsx",
-      "src/modules/equipment/hooks/useAssetListActions.ts",
-      "src/modules/equipment/pages/AssetListPage.tsx",
-      "src/modules/inventory/pages/ItemsPage.tsx",
-      "src/modules/inventory/pages/LabelPoolPage.tsx",
-      "src/modules/recipes/components/PickingActivePhase.tsx",
-      "src/modules/recipes/components/RecipeForm.tsx",
-      "src/modules/recipes/pages/MealPlanDetailPage.tsx",
-      "src/modules/recipes/pages/RecipesPage.tsx",
-      "src/modules/recipes/pages/UnitConversionsPage.tsx",
-    ],
-    rules: {
-      "max-lines-per-function": "off",
     },
   },
 
@@ -371,7 +348,6 @@ export default tseslint.config(
       "no-restricted-imports": "off",
       "@typescript-eslint/no-explicit-any": "warn",
       complexity: "off",
-      "max-lines-per-function": "off",
     },
   },
 
@@ -387,7 +363,6 @@ export default tseslint.config(
       "no-console": "off",
       "@typescript-eslint/no-explicit-any": "off",
       complexity: "off",
-      "max-lines-per-function": "off",
       // E2E fixtures are not React components — hooks rule is a false positive
       "react-hooks/rules-of-hooks": "off",
       // Playwright test patterns assign values between steps for readability

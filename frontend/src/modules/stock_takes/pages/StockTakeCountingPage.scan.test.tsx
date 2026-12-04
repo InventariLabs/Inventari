@@ -22,6 +22,7 @@ import { signInWith } from "@/test/auth";
 import { scanWithHardwareScanner } from "@/test/scanner";
 import StockTakeCountingPage from "./StockTakeCountingPage";
 import { onePage } from "@/test/mocks/page";
+import { turns } from "@/test/time";
 
 vi.mock("@/hooks/useScanCamera", () => ({
   useScanCamera: vi.fn(),
@@ -469,7 +470,7 @@ describe("counting by scanning on the stock take screen", () => {
     await waitFor(() => expect(labelsApi.scan).toHaveBeenCalledTimes(2));
 
     // The second save waits for the first instead of overtaking it.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await turns();
     expect(patches).toHaveLength(1);
 
     await act(async () => releaseFirst?.());

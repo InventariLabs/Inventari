@@ -182,7 +182,8 @@
     "seeForProduct": "An allen Lagerorten",
     "seeForLocation": "Bestände dieses Lagerorts",
     "rows_one": "Datensatz",
-    "rows_other": "Datensätze"
+    "rows_other": "Datensätze",
+    "atPartner": "bei {{partner}}"
   },
   "lots": {
     "title": "Chargen",
@@ -279,7 +280,7 @@
     },
     "lines": {
       "receipts": "Zugänge",
-      "internal_receipts": "Produziert und zurück auf Lager",
+      "internal_receipts": "Produktion, Rückgaben und Korrekturen",
       "used": "Verbrauch",
       "disposed": "Entsorgung",
       "dispatched": "Lieferungen",

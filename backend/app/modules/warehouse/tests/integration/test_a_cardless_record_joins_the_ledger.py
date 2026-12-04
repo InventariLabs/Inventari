@@ -37,6 +37,11 @@ from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models.document import Document, DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+    run_document,
+)
 
 
 @pytest.fixture
@@ -172,26 +177,6 @@ def _layer_quantity(db_session: Session, org_id: UUID, template_id: UUID) -> Dec
     return Decimal(total or 0)
 
 
-def _run_doc(
-    client: TestClient,
-    headers: dict[str, str],
-    payload: dict[str, object],
-) -> tuple[int, str, str]:
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=payload)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    return complete.status_code, doc_id, complete.text
-
-
 def _seed_the_delivery(
     db_session: Session,
     org_id: UUID,
@@ -252,15 +237,8 @@ def _run_correction(
     )
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirm.status_code == status.HTTP_200_OK, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    confirm_document(client, headers, doc_id)
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, doc_id, complete.text
 
 
@@ -285,7 +263,7 @@ def _run_every_adopting_door(
     reads empty, so it refuses its own document ("There is no <record> at
     <shelf>") instead of moving stock the register cannot see.
     """
-    out_status, _, out_body = _run_doc(
+    out_status, _, out_body = run_document(
         client,
         headers,
         {
@@ -297,7 +275,7 @@ def _run_every_adopting_door(
         },
     )
     assert out_status == status.HTTP_200_OK, out_body
-    scrap_status, _, scrap_body = _run_doc(
+    scrap_status, _, scrap_body = run_document(
         client,
         headers,
         {
@@ -308,7 +286,7 @@ def _run_every_adopting_door(
         },
     )
     assert scrap_status == status.HTTP_200_OK, scrap_body
-    share_status, _, share_body = _run_doc(
+    share_status, _, share_body = run_document(
         client,
         headers,
         {
@@ -320,7 +298,7 @@ def _run_every_adopting_door(
         },
     )
     assert share_status == status.HTTP_200_OK, share_body
-    int_status, _, int_body = _run_doc(
+    int_status, _, int_body = run_document(
         client,
         headers,
         {
@@ -331,7 +309,7 @@ def _run_every_adopting_door(
         },
     )
     assert int_status == status.HTTP_200_OK, int_body
-    adjust_status, _, adjust_body = _run_doc(
+    adjust_status, _, adjust_body = run_document(
         client,
         headers,
         {
@@ -392,7 +370,7 @@ class TestACardlessRecordJoinsTheLedger:
         )
         db_session.commit()
 
-        complete_status, doc_id, body = _run_doc(
+        complete_status, doc_id, body = run_document(
             client,
             ledger_headers,
             {
@@ -436,7 +414,7 @@ class TestACardlessRecordJoinsTheLedger:
         )
         db_session.commit()
 
-        complete_status, doc_id, body = _run_doc(
+        complete_status, doc_id, body = run_document(
             client,
             ledger_headers,
             {
@@ -480,7 +458,7 @@ class TestACardlessRecordJoinsTheLedger:
         )
         db_session.commit()
 
-        complete_status, doc_id, body = _run_doc(
+        complete_status, doc_id, body = run_document(
             client,
             ledger_headers,
             {
@@ -544,9 +522,9 @@ class TestAnAdoptedRecordKeepsWorking:
             'target_location_id': str(ledger_to.id),
             'lines': [{'item_id': str(record.id), 'expected_quantity': 2}],
         }
-        first_status, _, first_body = _run_doc(client, ledger_headers, payload)
+        first_status, _, first_body = run_document(client, ledger_headers, payload)
         assert first_status == status.HTTP_200_OK, first_body
-        second_status, _, second_body = _run_doc(client, ledger_headers, payload)
+        second_status, _, second_body = run_document(client, ledger_headers, payload)
         assert second_status == status.HTTP_200_OK, second_body
 
         db_session.expire_all()
@@ -625,7 +603,7 @@ class TestAnAdoptedRecordKeepsWorking:
         # received: a priced receipt opens the record, the movement and the
         # cost layer together, so the control is a shelf the register really
         # knows.
-        receipt_status, _, receipt_body = _run_doc(
+        receipt_status, _, receipt_body = run_document(
             client,
             ledger_headers,
             {

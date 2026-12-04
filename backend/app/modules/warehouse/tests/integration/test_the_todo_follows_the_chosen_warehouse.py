@@ -25,6 +25,12 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _warehouse(
@@ -55,27 +61,22 @@ def _receive(
     *,
     post: bool,
 ) -> dict[str, Any]:
+    payload = {
+        'type': 'IN',
+        'partner_id': str(partner.id),
+        'target_location_id': str(warehouse.id),
+        'scheduled_date': date.today().isoformat(),
+        'lines': [{'product_template_id': str(template.id), 'expected_quantity': 5}],
+    }
+    if not post:
+        body = create_document(client, headers, payload)
+        confirm_document(client, headers, body['id'])
+        return body
     resp = client.post(
-        '/api/v1/warehouse/documents/post' if post else '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
-            'type': 'IN',
-            'partner_id': str(partner.id),
-            'target_location_id': str(warehouse.id),
-            'scheduled_date': date.today().isoformat(),
-            'lines': [
-                {'product_template_id': str(template.id), 'expected_quantity': 5}
-            ],
-        },
+        '/api/v1/warehouse/documents/post', headers=headers, json=payload
     )
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    body = cast(dict[str, Any], resp.json())
-    if not post:
-        confirmed = client.patch(
-            f'/api/v1/warehouse/documents/{body["id"]}/confirm', headers=headers
-        )
-        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    return body
+    return cast(dict[str, Any], resp.json())
 
 
 def _tasks(

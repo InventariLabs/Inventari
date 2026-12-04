@@ -26,6 +26,7 @@ import app.core.limiter as limiter_module
 from app.config import settings
 from app.core.api_key_auth import ApiKeyIdentity, resolve_api_key
 from app.core.limiter import get_client_key, unverified_api_key
+from app.core.testing import bearer
 
 
 def _request(
@@ -105,7 +106,7 @@ class TestGetClientKey:
 
     async def test_api_key_buckets_per_key_hash(self, issued_keys):
         raw = await _issue(issued_keys)
-        request = _request(headers={'Authorization': f'Bearer {raw}'})
+        request = _request(headers=bearer(raw))
         key = get_client_key(request)
         expected = hashlib.sha256(raw.encode()).hexdigest()[:16]
         assert key == f'apikey:{expected}'
@@ -117,8 +118,8 @@ class TestGetClientKey:
     ):
         raw = await _issue(issued_keys)
         own = get_client_key(_request(headers={'X-API-Key': raw}))
-        bearer = get_client_key(_request(headers={'Authorization': f'Bearer {raw}'}))
-        assert own == bearer
+        by_header = get_client_key(_request(headers=bearer(raw)))
+        assert own == by_header
         assert own.startswith('apikey:')
         assert raw not in own
 
@@ -164,8 +165,8 @@ class TestGetClientKey:
         """The middleware asks about these before counting; nothing else."""
         unknown = _raw_key()
         assert unverified_api_key(_request(headers={'X-API-Key': unknown})) == unknown
-        bearer = _request(headers={'Authorization': f'Bearer {unknown}'})
-        assert unverified_api_key(bearer) == unknown
+        by_header = _request(headers=bearer(unknown))
+        assert unverified_api_key(by_header) == unknown
         # A value without the issued prefix can never be a key.
         assert unverified_api_key(_request(headers={'X-API-Key': 'made-up'})) is None
         assert unverified_api_key(_request()) is None
@@ -186,9 +187,10 @@ class TestGetClientKey:
 
     def test_valid_jwt_buckets_per_user(self):
         token = _jwt_for('11111111-1111-1111-1111-111111111111')
-        request = _request(headers={'Authorization': f'Bearer {token}'})
+        request = _request(headers=bearer(token))
         assert get_client_key(request) == 'user:11111111-1111-1111-1111-111111111111'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_expired_jwt_still_identifies_user(self):
         import time
 
@@ -200,7 +202,7 @@ class TestGetClientKey:
             settings.SECRET_KEY or 'test-secret',
             algorithm=settings.ALGORITHM,
         )
-        request = _request(headers={'Authorization': f'Bearer {token}'})
+        request = _request(headers=bearer(token))
         assert get_client_key(request) == 'user:22222222-2222-2222-2222-222222222222'
 
     def test_invalid_signature_falls_back_to_ip(self):
@@ -209,7 +211,7 @@ class TestGetClientKey:
             'wrong-secret',
             algorithm=settings.ALGORITHM,
         )
-        request = _request(headers={'Authorization': f'Bearer {token}'})
+        request = _request(headers=bearer(token))
         assert get_client_key(request) == 'ip:203.0.113.7'
 
     def test_garbage_bearer_token_falls_back_to_ip(self):

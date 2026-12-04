@@ -182,7 +182,8 @@
     "seeForProduct": "In every location",
     "seeForLocation": "Stock levels for this location",
     "rows_one": "record",
-    "rows_other": "records"
+    "rows_other": "records",
+    "atPartner": "at {{partner}}"
   },
   "lots": {
     "title": "Batches",
@@ -279,7 +280,7 @@
     },
     "lines": {
       "receipts": "Receipts",
-      "internal_receipts": "Produced and returned to stock",
+      "internal_receipts": "Production, returns and corrections",
       "used": "Used",
       "disposed": "Disposed of",
       "dispatched": "Dispatched",

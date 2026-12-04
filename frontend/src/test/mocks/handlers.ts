@@ -16,12 +16,6 @@ export const handlers = [
   http.get("*/api/v1/maker/production/ingredient-batches", () =>
     HttpResponse.json({ ingredients: [] }),
   ),
-  http.get("*/api/v1/maker/production/shelf-lives/:templateId", ({ params }) =>
-    HttpResponse.json({
-      product_template_id: params.templateId,
-      shelf_life_days: null,
-    }),
-  ),
 
   // Stock covers every dispatch unless a test says otherwise.
   http.post("/api/v1/warehouse/picking/coverage", () =>
@@ -704,6 +698,10 @@ export const handlers = [
   }),
 
   // ── Storages ───────────────────────────────────────────────────
+  // The partner pickers (a document's partner, the partner a location stands
+  // at) ask for a page of partners; a test that is not about them gets none.
+  http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+
   http.get("/api/v1/locations", () => {
     return HttpResponse.json(
       onePage([

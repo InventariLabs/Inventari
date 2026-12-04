@@ -202,6 +202,7 @@ def winery(
     )
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_starting_a_run_takes_its_ingredients_and_holds_their_cost(
     winery: _Winery,
 ) -> None:
@@ -295,6 +296,7 @@ def test_the_output_comes_in_portions_and_the_run_closes_at_its_whole_cost(
     assert winery.stock_value() == 30.0
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_run_is_finished_on_a_later_day_with_what_it_actually_made(
     winery: _Winery,
 ) -> None:
@@ -501,6 +503,7 @@ def test_a_run_with_portions_is_finished_not_cancelled(winery: _Winery) -> None:
     assert winery.on_shelf(winery.grapes) == Decimal('6')
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_step_is_ticked_with_its_day(winery: _Winery) -> None:
     order_id = winery.draft()
     winery.post(order_id, 'start')
@@ -522,6 +525,7 @@ def test_a_step_is_ticked_with_its_day(winery: _Winery) -> None:
     assert missing.status_code == 400
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_the_steps_of_a_run_in_progress_cannot_be_ticked_on_a_draft(
     winery: _Winery,
 ) -> None:
@@ -560,6 +564,7 @@ def test_ingredients_a_run_took_are_not_available_to_another(
     assert winery.on_shelf(winery.grapes) == Decimal('2')
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_started_run_is_work_to_do_until_it_is_finished(
     client: TestClient, winery: _Winery
 ) -> None:
@@ -910,15 +915,12 @@ def test_a_portion_and_the_finish_take_the_best_before_they_are_given(
     assert _expiry(winery, closing) == finish_until
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_portion_left_without_a_best_before_takes_the_shelf_life(
     winery: _Winery,
 ) -> None:
-    shelf_life = winery.client.put(
-        f'{API}/shelf-lives/{winery.wine.id}',
-        headers=winery.headers,
-        json={'shelf_life_days': 100},
-    )
-    assert shelf_life.status_code == 200, shelf_life.text
+    winery.wine.shelf_life_days = 100
+    winery.db.commit()
     order_id = winery.draft('2')
     winery.post(order_id, 'start')
 
@@ -932,6 +934,7 @@ def test_a_portion_left_without_a_best_before_takes_the_shelf_life(
     assert _expiry(winery, closing) == expected
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_portion_with_a_best_before_before_its_day_is_refused(
     winery: _Winery,
 ) -> None:

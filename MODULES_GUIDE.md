@@ -44,6 +44,23 @@ Stock has no direct quant mutation: goods arrive, leave and move through
 (`reference_type` / `reference_id` are required keyword arguments) — and a
 draw is `take_from_the_records_async`.
 
+An inflow your module bought rather than moved or made is spending, and the
+reports of what was spent count it when you say so: pass `purchase: True` in
+the history the write records — `history_changes` on
+`core_api.items.create_async` for a record the inflow opens, or
+`history_changes` on `core_api.items.update_quantity_async` / the `history`
+of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
+tops up. A top-up counts only with the mark. A new record counts without it
+when its history names no `reason`, as a hand entry does; give a `reason` for
+goods you moved or made, and leave the mark out.
+
+The organization's total and the forecast's predicted spending read the cost
+ledger instead. `create_async` posts the new record's cost layer as spending,
+marked or not. `update_quantity_async` posts a raise as a correction, left
+out of what was spent, unless its history carries the mark.
+`post_movement_async` leaves the cost to you: post it with
+`core_api.valuation.record_receipt_async`, leaving `internal` at `False`.
+
 ---
 
 ## Contract legality (what a module may import)
@@ -115,9 +132,8 @@ block and that tuple drift apart):
 Every other import is matched against the capability map
 ([docs/MODULE_CAPABILITIES.md](docs/MODULE_CAPABILITIES.md)): `sqlalchemy` and
 `sqlmodel` need the `database` capability, `requests`/`httpx`/`urllib` the
-`network` one, `os`/`shutil`/`open` the `filesystem` one, `sys`/`subprocess`
-the `process` one. A restricted import the manifest does not declare is
-refused.
+`network` one, `os`/`shutil`/`open` the `filesystem` one, `sys` the `process`
+one. A restricted import the manifest does not declare is refused.
 
 An `app.` import outside the three paths above is refused with a finding that
 names the SDK. That is the rule for a module installed from outside; the
@@ -181,10 +197,10 @@ releases. Do not build on them.
 - Every route of a module needs a permission dependency — `require_read_write` on the module's top router, or `require_permission` on the route — or a reason to be open (a public token page, the caller's own records), named in the allowlist of `backend/tests/integration/test_every_route_asks_for_a_permission.py`; that test walks every route the application mounts, a community module's included, and fails on a route with neither. A read — a `GET`, a WebSocket — has a guard that only a `:read` permission passes (every alternative of a `require_any_permission` counts, so "read or write" opens it to the write alone), since the grant to change data is not the grant to see it; one that answers to another grant (an administrator's screen, a machine's credential) is named there with why. An exemption names a method and a path, so the same handler mounted at a second path needs its own.
 - `core_api.admin.*` and `core_api.ai_usage.get_global_stats_async` require `user: UserContextDTO` with `is_superuser=True` (raise `PermissionError` otherwise).
 - Settings secrets (a `format: secret` field) are bound to your module by the settings PUT itself — nothing to do. Writing one outside that path takes `core_api.settings.encrypt_secret(module_name, value)`; the app-wide path (`crypto_service.encrypt_app_secret`) is core-only — the installation's own credentials, SMTP and provider keys. A module that imports `app.services` at all is refused by the import-surface check; the secret-binding check flags the calls `secrets.encrypt`, `secrets.decrypt` and `settings.encrypt_app_secret`.
-- Secrets: use `encrypt_for_module` / `decrypt_for_module` — the owner module is authenticated data inside the cipher (AES-256-GCM), so decrypting another module's secret — or edited stored text — raises `PermissionError`. The unscoped `encrypt` / `decrypt` were removed before this repository went public; a call to them fails at runtime and the architecture lint flags it.
+- Secrets: use `encrypt_for_module` / `decrypt_for_module` — the owner module is authenticated data inside the cipher (AES-256-GCM), so decrypting another module's secret — or edited stored text — raises `PermissionError`. There is no unscoped `encrypt` / `decrypt`: a call to either fails at runtime and the architecture lint flags it.
 - Files: use `save_for_org_async` / `get_for_org_async` / `get_url_for_org_async` / `delete_for_org_async` / `exists_for_org_async` — the `<org>/<module>/` prefix is enforced, and there is no unscoped form.
 
-> **Caveat:** binding is enforced by the cipher, but identity is still *declarative* — the caller names its own `module_name`, so the gate stops modules reading each other's secrets, not a module lying about who it is. Values written by the retired suffix format and by the removed bare `encrypt` predate binding and are read without verification (app-wide by design); `python manage.py backfill rebind-module-secrets --apply` rewrites the ones stored in module settings so they stop being readable under any name, and re-saving a settings form does the same for one value.
+> **Caveat:** binding is enforced by the cipher, but identity is still *declarative* — the caller names its own `module_name`, so the gate stops modules reading each other's secrets, not a module lying about who it is. A stored value in an older format that names no owner is read without verification (app-wide by design); `python manage.py backfill rebind-module-secrets --apply` rewrites the ones stored in module settings so they stop being readable under any name, and re-saving a settings form does the same for one value.
 
 ---
 
@@ -195,7 +211,7 @@ A module is a self-contained directory in `backend/app/modules/` (for API/Logic)
 ### Recommended Structure
 ```text
 app/modules/my_module/
-├── __init__.py      # Exports the Module class (inherits from BaseModule)
+├── __init__.py      # Exports the module object: from .module import module
 ├── module.py        # Metadata, Registration, and Lifecycle Hooks
 ├── router.py        # API Endpoints
 ├── models.py        # Database Models (SQLAlchemy)
@@ -253,12 +269,22 @@ moduleRegistry.register({
     items: [{
       path: "/my-feature", // absolute: the shell links it as written
       icon: Star,
-      labelKey: "my_feature:navigation.myFeature",
+      labelKey: "my_feature:navigation.title",
     }],
   },
 });
 ```
 Without `launcher` the module has no tile and is reachable only by its address. Modules are auto-discovered by Vite via `import.meta.glob`. No manual import in `App.tsx` is needed.
+
+**Page addresses the edge keeps for itself.** The production web server answers scanner probes with its own `404` before the application sees the request, so a page route of one of these shapes is never reachable there, although it works on the dev server:
+
+- any path under `/vendor/`, `/cgi-bin`, `/wordpress` or `/phpmyadmin` (`/phpmyadmin-export` too), at any depth;
+- a top-level `/wp`, `/wp/…` or `/wp-…` (`/wp-reports`);
+- a segment ending `.php`, `.asp`, `.aspx`, `.jsp` or `.cgi` (`/tools/export.php`, `/x.cgi/run`);
+- a path ending `.bak`, `.old`, `.orig`, `.save`, `.swp` or `~`;
+- a segment starting with a dot (`/.reports`), and `/security.txt`, which redirects to `/.well-known/security.txt`.
+
+The rules ignore case. They apply to the value in a route's variable segment too: `/my-feature/:sku` opened with `BOLT.OLD` is answered `404`. `/api/…` is not affected. `npm run check:edge-probes` (part of `make check-frontend`) reads the rules from `frontend/nginx.conf` and fails for a module present in the tree whose route matches one, or whose variable segment is neither an id nor given an example value in `TEXT_VALUES` (`frontend/scripts/check-edge-probes.mjs`); a module installed from outside the tree is not measured, so pick its addresses from outside these shapes.
 
 ### 3. Backend Module Definition: `define_module()` vs `BaseModule`
 
@@ -287,6 +313,7 @@ Parameters (all keyword-only):
 | `schedules` | `list[ModuleScheduledTask] \| None` | Periodic background tasks |
 | `on_startup_hook` | `Callable[[ModuleContext], None] \| None` | Sync startup callback |
 | `on_startup_async_hook` | `Callable[[ModuleContext], Awaitable[None]] \| None` | Async startup callback |
+| `on_shutdown_async_hook` | `Callable[[ModuleContext], Awaitable[None]] \| None` | Awaited when the application stops, modules in reverse order, to close what a startup hook opened |
 | `on_install_hook` | `Callable[[ModuleContext], None] \| None` | Runs once per installation, on the first backend boot after the module is installed (after its migrations) — not per organization; that is `seed` |
 | `on_install_async_hook` | `Callable[[ModuleContext], Awaitable[None]] \| None` | Async variant (takes priority over sync) |
 | `on_uninstall_hook` | `Callable[[ModuleContext], None] \| None` | Runs on `module uninstall --drop-data`, after the module's migrations are downgraded |
@@ -295,7 +322,8 @@ Parameters (all keyword-only):
 | `register_contributions_hook` | `Callable[[], None] \| None` | Register contribution points |
 | `settings_schema` | `dict \| None` | JSON Schema of the module's per-organization settings; set `has_settings_schema: true` in `manifest.json` with it. Its `version` is the settings shape version — see *The settings schema version* in [MODULE_ADVANCED_GUIDE.md](docs/MODULE_ADVANCED_GUIDE.md) |
 | `default_settings` | `dict \| None` | Values an organization gets until it overrides them |
-| `consumes_stock_quant` | `bool` | Declares that the module reads the stock register (documents, maker, purchase orders, stock takes) and moves stock through the movement ledger; an organization with such a module enabled is offered the stock-movement screens |
+| `settings_check` | `Callable[[dict], None] \| None` | Refuses a combination of settings the schema, which judges one value at a time, cannot; called on every write and raises `ServiceRejectionError` |
+| `consumes_stock_quant` | `bool` | Declares that the module reads the stock register (`warehouse`, `maker`, `purchase_orders`, `stock_takes`) and moves stock through the movement ledger; an organization with such a module enabled is offered the stock-movement screens |
 
 **Use `define_module()` when:** your module is primarily a router + optional hooks. Covers ~90% of use cases.
 
@@ -328,6 +356,7 @@ class MyModule(BaseModule):
 
     def on_startup(self, context: ModuleContext) -> None:
         # Subscribe to events, register scheduled tasks, etc.
+        ...
 
     async def on_enable(self, organization_id: UUID, context: ModuleContext) -> None:
         # Seed org-specific storage locations, categories, etc.
@@ -426,7 +455,7 @@ The tables below list the methods a module reaches for most. They are not the wh
 | `find_by_barcode_async` | `async (db, org_id, barcode, *, quantity_positive=True, for_update=False) → ItemDTO \| None` | First record with the barcode; eager-loads UoM and storage location |
 | `has_active_barcode_async` | `async (db, org_id, barcode) → bool` | Check whether a barcode exists for this org |
 | `create_async` | `async (db, org_id, data, user, *, source_document_id?, ...) → ItemDTO` | Create an item through the interceptor pipeline |
-| `update_async` | `async (db, org_id, item_id, data, user) → ItemDTO \| None` | Update item fields |
+| `update_async` | `async (db, org_id, item_id, data, user, *, bulk?) → ItemDTO \| None` | Update item fields; `bulk=True` marks the journal entry as one of a batch |
 | `soft_delete_async` | `async (db, org_id, item_id, user, reason?, notes?) → bool` | Soft-delete an item |
 | `purge_async` | `async (db, org_id, item_id, user, reason?) → bool` | Permanently delete a record, soft-deleted ones included |
 | `bind_template_async` | `async (db, org_id, item_id, template_id, *, user_id?, source_document_id?, unit_confirmed_over_template=False) → ItemDTO \| None` | Point a record at its product card (link + history entry); post its opening balance separately |
@@ -435,7 +464,7 @@ The tables below list the methods a module reaches for most. They are not the wh
 | `transfer_async` | `async (db, org_id, item_id, to_storage_location_id, *, user_id, ...) → ItemDTO \| None` | Move item to different storage |
 | `update_meta_data_async` | `async (db, org_id, item_id, namespace, data) → ItemDTO \| None` | Merge data into `meta_data[namespace]` (flush-only) |
 
-`ItemDTO` fields: `id`, `organization_id`, `location_id`, `location_name`, `template_id`, `template_name`, `category_id`, `category` (`CategoryDTO | None`), `name`, `brand`, `uom_id`, `uom_symbol`, `uom` (`UomDTO | None`), `shelf_location`, `quantity`, `barcode`, `purchase_price`, `currency`, `added_date`, `expiry_date`, `image_url`, `meta_data` (namespaced dict), `serial_number`, `lot_id` (the batch whose stock the record holds → `StockLot`), `owner_id` (the partner whose goods these are, for consignment), `is_deleted`, `created_at`, `updated_at`. A record is one batch of one owner on one shelf — see [ADR-022](docs/adr/ADR-022-one-number-of-stock.md).
+`ItemDTO` fields: `id`, `organization_id`, `location_id`, `location_name`, `template_id`, `template_name`, `category_id`, `category` (`CategoryDTO | None`), `name`, `brand`, `uom_id`, `uom_symbol`, `uom` (`UomDTO | None`), `shelf_location`, `quantity`, `barcode`, `template_barcode`, `purchase_price`, `currency`, `added_date`, `expiry_date`, `image_url`, `meta_data` (namespaced dict), `serial_number`, `lot_id` (the batch whose stock the record holds → `StockLot`), `owner_id` (the partner whose goods these are, for consignment), `is_deleted`, `created_at`, `updated_at`. A record is one batch of one owner on one shelf — see [ADR-022](docs/adr/ADR-022-one-number-of-stock.md).
 
 ### `core_api.organizations` — `CoreOrganizationsAPI`
 
@@ -590,7 +619,7 @@ Backend contribution points are registered via `contribution_registry.register(p
 **Stable points** (have consumers):
 | Point | Type | Consumer |
 |---|---|---|
-| `quota_providers` | `QuotaProvider` | `organizations.py` |
+| `quota_providers` | `QuotaProvider` | `api/organizations.py`, `services/items/_quota.py` |
 | `item_interceptors` | `ItemInterceptor` | `_base_module.py` wires them into the interceptor pipeline |
 | `storage_interceptors` | `StorageInterceptor` | `_base_module.py`, the same way |
 | `category_interceptors` | `CategoryInterceptor` | `_base_module.py`, the same way |
@@ -598,12 +627,12 @@ Backend contribution points are registered via `contribution_registry.register(p
 
 Every stable point has a reader in the backend, and a test holds it so. A name outside both tables is not a point: registering to it logs a warning naming the known ones, and nothing reads what was registered. That includes `scan_providers` — register scan providers with `scan_registry.register(provider, priority)` from `app.core.module_sdk` — and `dashboard_widgets`, which is a frontend `slots` registration.
 
-**Experimental points** (no consumer yet — may change before stabilization):
+**Experimental points** (no consumer — may change before stabilization):
 | Point | Type | Status |
 |---|---|---|
 | `enrichment_providers` | `BaseContribution` | Reserved for future item enrichment |
-| `item_actions` | no contribution class yet | Reserved for context-menu actions on single items |
-| `settings_panels` | no contribution class yet | Reserved for module config UI declarations |
+| `item_actions` | no contribution class | Reserved for context-menu actions on single items |
+| `settings_panels` | no contribution class | Reserved for module config UI declarations |
 
 > Modules registering to experimental points get an info-level log. Prefer typed slots (frontend) and interceptors (backend) instead.
 
@@ -647,7 +676,7 @@ second copy to drift.
 
 > **Type reference:** All slot shapes are typed in `frontend/src/lib/moduleRegistry/slotProps.ts` via the `SlotDataMap` interface. Import `type { SlotDataMap }` from `@/module-sdk` for compile-time safety.
 
-**`settings_module_card`** — Renders a card/section on the App Store page (`/apps`, Settings → Modules), after the module cards. Use this for module-specific admin settings that don't belong to any existing tab (AI, Email, etc.).
+**`settings_module_card`** — Renders a card/section on the Modules page (`/apps`, Settings → Modules), after the module cards. Use this for module-specific admin settings that don't belong to any existing tab (AI, Email, etc.).
 ```typescript
 const FoodDatabaseSettings = ({ data }: { data: SlotDataMap["settings_module_card"] }) => (
   <Card><CardHeader><CardTitle>Food Database</CardTitle></CardHeader>...</Card>
@@ -657,7 +686,7 @@ moduleRegistry.register({ name: "nutrition", routes: [], slots: [
 ]});
 ```
 
-**`storage_detail_extra`** — Renders below the items list on a Storage detail page. The slot receives `storageId` and `storageTypeCode` so you can conditionally render content only for specific storage types.
+**`storage_detail_extra`** — Renders at the foot of a location's **Settings** tab. The slot receives `storageId` and `storageTypeCode` so you can conditionally render content only for specific storage types.
 ```typescript
 const TemperatureChart = ({ data }: { data: SlotDataMap["storage_detail_extra"] }) => {
   if (!["FREEZER", "FRIDGE"].includes(data.storageTypeCode ?? "")) return null;
@@ -684,13 +713,13 @@ moduleRegistry.register({
 ```
 
 ### 3. Launcher Config
-Controls how your module appears in the App Launcher (the grid of module tiles). Used by 17+ modules.
+Controls how your module appears in the App Launcher (the grid of module tiles).
 ```typescript
 moduleRegistry.register({
   name: "equipment",
   launcher: {
-    displayName: "Equipment Management",
-    description: "Track and manage physical assets",
+    displayName: "equipment:launcher.title",        // an i18n key
+    description: "equipment:launcher.description",
     icon: Wrench,
     category: "business",   // "core" | "business" | "analytics" | "integrations" | "system"
     color: "bg-blue-100 text-blue-700",
@@ -791,7 +820,7 @@ moduleRegistry.register({
   useStatusBadge: () => useEquipmentStatusBadge(),
 });
 ```
-`useActionItems` returns `ActionItem[]` for the "Things to do" panel. `useStatusBadge` returns `{ count: number; labelKey: string; failed?: boolean } | null` for the launcher tile — `null` while loading or with nothing to show, `failed: true` when the read failed; the tile translates `labelKey` (full form, `"<module>:<key>"`) with `{ count }`, as the feed does an action item's `labelKey`.
+`useActionItems` returns `ActionItem[]` for the "Things to do" panel. `useStatusBadge` returns `{ count: number; labelKey: string; failed?: boolean } | null` for the launcher tile — `null` while loading or with nothing to show, `failed: true` when the read failed; the tile translates `labelKey` (full form, `"<module>:<key>"`) with `{ count }`, as the feed does an action item's `labelKey`. Name the read the badge asks for in `statusBadgePermission` (`"equipment:read"`): the launcher then calls `useStatusBadge` only for a role holding that key. `useActionItems` runs for every role, so ask your endpoint there only when `useHasPermission` grants the read.
 
 ### 9. Validation Rules
 Declare per-field validation for core item creation/edit forms.
@@ -811,7 +840,7 @@ moduleRegistry.register({
 });
 ```
 
-`form` is a closed union (`CoreFormName`): `item_create` and `item_edit`, the two forms that run module rules. It is not a free string — a typo used to produce a rule that silently matched nothing — and a form is on it only while it runs the rules: the location forms run none, so they are not on it.
+`form` is a closed union (`CoreFormName`): `item_create` and `item_edit`, the two forms that run module rules. It is not a free string, so a mistyped name cannot become a rule that silently matches nothing, and a form is on it only while it runs the rules: the location forms run none, so they are not on it.
 
 **Rules run on submit**, after the form's own validation, and:
 
@@ -896,14 +925,15 @@ stock reads go through the same three paths an installed module uses:
 (partner names, held reservations, movement states, the ledger), and
 `app.core.module_sdk` for registration, dependencies, logging, the pagination
 envelope and `CoreModelBase`. It is not a pure example of the public surface:
-`module_import_surface_baseline.txt` (in `backend/app/core/`) lists the 35
+`module_import_surface_baseline.txt` (in `backend/app/core/`) lists the
 imports it still reaches directly — among them the barcode, PDF, label,
 import-sheet, money and period-guard helpers, the event, interceptor and scan
-modules, and the `approvals`, `purchase_orders` and `printing` module APIs — and a module
-installed from outside the repository is refused for any of them. Read it for
-how a substantial module is organised; for code to copy, use
+modules, and the `approvals`, `purchase_orders` and `printing` module APIs. A
+module installed from outside the repository is refused for the Core ones, and
+reaches a module API only through `requires`. Read the warehouse for how a
+substantial module is organised; for code to copy, use
 [examples/lot_certificates](examples/lot_certificates/README.md), which imports
-only the SDK and the warehouse's public API. When a read is missing, it is
+only the three declared paths and the warehouse's public API. When a read is missing, it is
 added to `core_api` — not reached around with a join.
 
 ### Community modules
@@ -999,11 +1029,11 @@ It demonstrates: a declarative `define_module(router=router)` (`module.py`), a t
 Other good references:
 - `stats` — analytics with read-only direct-DB queries (escape hatch with `# architecture: allow_direct_db_access`).
 - `webhooks` — event-bus integration (`context.subscribe(...)` for every event type, in `on_modules_ready`, once every module has started).
-- `printing` — file generation and external service calls.
+- `printing` — label rendering and a print queue that an external print agent works through.
 
 ### Steps to enable a built-in module:
 1. Built-in modules ship in the repository, under `backend/app/modules/<name>/` and `frontend/src/modules/<name>/`; the backend discovers them at startup and the frontend through Vite's `import.meta.glob`.
-2. In the app, open **Settings → Modules** (the App Store, `/apps`) and toggle the module on for the organization. No restart is needed — that is only for a module whose files you have just added (`docker compose restart backend`).
+2. In the app, open **Settings → Modules** (the Modules page, `/apps`) and toggle the module on for the organization. No restart is needed — that is only for a module whose files you have just added (`docker compose restart backend`).
 
 ---
 
@@ -1069,8 +1099,8 @@ moduleRegistry.register({
     de: {
       "inventory:nav.items": "Tiere",
     },
-    // pl, fr, es are optional for an outside module: a reader in a language
-    // you leave out keeps the core's own wording.
+    // pl, fr, es, pt are optional for an outside module: a reader in a
+    // language you leave out keeps the core's own wording.
   },
 });
 ```
@@ -1083,19 +1113,19 @@ moduleRegistry.register({
 
 ### Admin warning
 
-If a module defines `navOverrides`, `i18nOverrides` or `theme`, its card in the App Store (Settings → Modules) shows a warning badge with an alert icon and the text **Changes the interface** next to it, informing the administrator that enabling this module will change the appearance and/or terminology for the Organization.
+If a module defines `navOverrides`, `i18nOverrides` or `theme`, its card on the Modules page (Settings → Modules) shows a warning badge with an alert icon and the text **Changes the interface** next to it, informing the administrator that enabling this module will change the appearance and/or terminology for the Organization.
 
 ### Security and co-existence rules
 
-- **Scope (Organization isolation)**: Overrides apply only in the context of the Organization that has the module enabled. Switching Organization in the top-right UI corner immediately recalculates active overrides.
+- **Scope (Organization isolation)**: Overrides apply only to members of an Organization that has the module enabled, and are recalculated when its set of enabled modules changes.
 - **Do not hide critical system paths** (`/admin`, `/settings`) via `hidden: true` — users will lose access to management.
 - A module MUST NOT use `navOverrides` to hide paths from other business modules without a clear reason (violation of module boundaries).
 
 ---
 
 ## ✅ Best Practices
-1. **Never import from other modules.** Use the Event Bus or Core Services.
-2. **Guard routers with `require_module` + `require_org`.** Every router needs the module guard at the router level and the org guard per endpoint:
+1. **Never import another module's internals.** Use the Event Bus or Core Services; the one direct door is a module's public API (`<name>_api`), named under `requires` (see *The install-time safety scan*).
+2. **Guard routers with `require_module`, a permission and `require_org`.** Every router needs the module guard and a permission dependency at the router level, and the org guard per endpoint:
 
    ```python
    from uuid import UUID
@@ -1109,11 +1139,15 @@ If a module defines `navOverrides`, `i18nOverrides` or `theme`, its card in the 
        get_current_user_context,
        require_module,
        require_org,
+       require_read_write,
    )
 
    router = APIRouter(
        tags=['my-module'],
-       dependencies=[Depends(require_module('my_module'))],
+       dependencies=[
+           Depends(require_module('my_module')),
+           require_read_write('my_module:read', 'my_module:write'),
+       ],
    )
 
    @router.get('')
@@ -1142,7 +1176,7 @@ Every module must have a `manifest.json` in `backend/app/modules/<name>/`. The s
 | Field | Type | Constraint |
 |---|---|---|
 | `name` | `str` | Pattern `^[a-z][a-z0-9_]*$`, must match the directory name |
-| `version` | `str` | Semver `^\d+\.\d+\.\d+` |
+| `version` | `str` | `MAJOR.MINOR.PATCH`, numbers only (`^\d+\.\d+\.\d+$`); a suffix such as `-beta` is refused |
 | `module_type` | `'core' \| 'official' \| 'cloud' \| 'community'` | Who stands behind the module, shown on the store card; a module written outside this repository is `community` |
 
 The pattern is only half of the name rule: the name has to be free as well.
@@ -1284,7 +1318,7 @@ by HTTP method, as `equipment` does.
 > while the platform is on `0.x`. Both rules, and how the floor is enforced, are in
 > [MODULE_VERSIONING.md](docs/MODULE_VERSIONING.md).
 
-> **`module_type` trust levels:** the field is what the store shows for a module this repository ships; every other module is shown as `community` whatever its manifest says, and a module from outside the repository that claims `core`, `official` or `cloud` is refused at discovery. So the field can keep a module from loading but cannot raise its trust, and it does **not** change the import rules. How far the AST safety scan relaxes for a given module is decided by name-keyed tables in `backend/app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the trusted names that have a directory in this repository) lifts the `app.`-internal import bans, `REPO_SHIPPED_MODULES` exempts the modules this repository ships from the module import-surface rule, and `CORE_EXEMPTIONS` grants named modules specific imports the scan would otherwise refuse (today Core model paths for `equipment`, `approvals` and `maker`), which the trusted list alone never allows. Two more things shape the scan: the capabilities a module declares, and a `requires` entry that names a module this repository ships. Files under a `tests/` directory are not scanned. A module can sit on one table, on several, or on none: `equipment`, `approvals` and `maker` carry named exemptions without being on the trusted list, and every module outside the tables meets the full vocabulary whatever its `module_type`. Populating `module_type` honestly is the author's job today — the field is not yet verified against a signature (ADR-019).
+> **`module_type` trust levels:** the field is what the store shows for a module this repository ships; every other module is shown as `community` whatever its manifest says, and a module from outside the repository that claims `core`, `official` or `cloud` is refused at discovery. So the field can keep a module from loading but cannot raise its trust, and it does **not** change the import rules. How far the AST safety scan relaxes for a given module is decided by name-keyed tables in `backend/app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the trusted names that have a directory in this repository) lifts the `app.`-internal import bans, `REPO_SHIPPED_MODULES` exempts the modules this repository ships from the module import-surface rule, and `CORE_EXEMPTIONS` grants named modules specific imports the scan would otherwise refuse (Core model paths for `equipment`, `approvals` and `maker`), which the trusted list alone never allows. Two more things shape the scan: the capabilities a module declares, and a `requires` entry that names a module this repository ships. Files under a `tests/` directory are not scanned. A module can sit on one table, on several, or on none: `equipment`, `approvals` and `maker` carry named exemptions without being on the trusted list, and every module outside the tables meets the full vocabulary whatever its `module_type`. Populating `module_type` honestly is the author's job: no signature verifies the field (ADR-019).
 
 > **`module_type` and the three trust levels (ADR-019) name different things, and nothing maps one onto the other.** ADR-019 names *who certified* a module — Core (shipped in this repository), Certified (reviewed and signed for the catalog), Foreign (installed from anywhere else) — and that certification is a signature plus identity fields in the tracking file, not a manifest value. The four `module_type` spellings are a label its author writes and the store card prints; the readers in the codebase that decide something from it are the i18n validator (`app/cli/module_validator.py`), where `core` and `official` owe all six maintained languages and the other two owe `en`; the discovery refusal of a module from outside the repository that claims `core`, `official` or `cloud` (`app/core/_registry_class.py`); and the store and `module list` displays (`app/api/modules.py`, `app/cli/commands_module.py`). No level is spelled by this field, and a module's trust does not rise when its author retypes it.
 
@@ -1298,7 +1332,7 @@ filesystem access as the Core. Three levels are named ([ADR-019](docs/adr/ADR-01
 
 ### 1. Core, Certified, Foreign
 - **Core modules** live in `backend/app/modules/`, are reviewed like the rest of the codebase and released with it.
-- **Certified modules** are external modules reviewed and signed for the catalog. Signing and verification are built (`module sign`, the installer's signature check, `MODULE_SIGNING_PUBLIC_KEYS`); certification review, an Inventari signing key and a catalogue do not exist yet, so an external module is foreign — trusted only through its author's key listed in `MODULE_SIGNING_PUBLIC_KEYS`.
+- **Certified modules** are external modules reviewed and signed for the catalog. Signing and verification are built (`module sign`, the installer's signature check, `MODULE_SIGNING_PUBLIC_KEYS`); there is no certification review, Inventari signing key or catalogue, so an external module is foreign — trusted only through its author's key listed in `MODULE_SIGNING_PUBLIC_KEYS`.
 - **Foreign modules** are installed from any other source, on the operator's own responsibility. Pin the revision (`--rev`, required for git sources), read the diff when you bump it, and install only sources you would trust with your database.
 
 ### 2. Capabilities Manifest
@@ -1308,7 +1342,7 @@ If your module uses the network or filesystem, declare it in `manifest.json`. Th
   "name": "weather_widget",
   "version": "0.1.0",
   "module_type": "community",
-  "inventari_min_version": "0.9.0",
+  "inventari_min_version": "0.11.0",
   "capabilities": ["network"]
 }
 ```
@@ -1369,11 +1403,11 @@ inventari-module-warranty-tracker/
 ```yaml
 name: warranty_tracker          # must match backend/manifest.json "name"
 version: "0.1.0"                 # your module's own maturity
-inventari_min_version: "0.9.0"  # oldest platform this module is known to run on;
+inventari_min_version: "0.11.0" # oldest platform this module is known to run on;
                                 # a floor above the running platform refuses the install
 author: "Your Name"
 description: "Track warranties and service dates for your items."
-license: "AGPL-3.0"             # any SPDX identifier, e.g. "MIT", "Proprietary"
+license: "AGPL-3.0"             # an SPDX identifier such as "MIT", or "Proprietary"
 homepage: "https://github.com/yourname/inventari-module-warranty-tracker"
 
 requires: []                    # names of other modules this one depends on
@@ -1401,6 +1435,12 @@ module rules for an AI coding agent started inside it; see *Building a module
 with an AI coding agent* in MODULE_QUICKSTART.md.
 
 ### Install a community module
+
+A production installation that runs the published container images
+(`docker-compose.images.yml`) mounts neither module tree, so `module install`
+and `module upgrade` refuse there before they fetch anything. Community modules
+need the build from source: see *Community modules* in
+[DEPLOYMENT.md](DEPLOYMENT.md#community-modules).
 
 ```bash
 # From a local directory
@@ -1519,8 +1559,7 @@ module signed today stays verifiable. An installer that meets a format it
 does not know refuses the package as **invalid** and names the number —
 the package was signed by a newer Inventari, and installing it needs that
 version or a signature this one can read. A `module.sig` with no format
-at all was written before formats existed and is refused the same way;
-run `module sign` again.
+at all is refused the same way; run `module sign` again.
 
 The installer:
 1. Parses `module.yaml`
@@ -1738,7 +1777,7 @@ writes to the new one.
   "modules": {
     "warranty_tracker": {
       "version": "0.1.0",
-      "inventari_min_version": "0.9.0",
+      "inventari_min_version": "0.11.0",
       "source": "./warranty_tracker",
       "installed_at": "2026-03-25T14:30:00Z",
       "has_backend": true,
@@ -1804,7 +1843,7 @@ router = APIRouter(
 **Copy this from `app/modules/example_widgets/router.py`** — the reference
 module, and the shape most modules here follow: the router-level pair is in
 `equipment`, `example_widgets`, `maker`, `purchase_orders`, `recipes`,
-`shopping_lists`, `stock_takes` and `warehouse`. Some modules gate otherwise
+`rentals`, `shopping_lists`, `stock_takes` and `warehouse`. Some modules gate otherwise
 (`webhooks` is admin-only on the router; `approvals` and `printing` guard
 endpoint by endpoint), so read the module you copy from. Its
 `app/modules/example_widgets/tests/integration/test_widgets_permissions.py` is
@@ -1864,15 +1903,13 @@ python manage.py module upgrade ./my-module
 - **Backend restart required** — `discover_modules()` runs at startup
 - **Frontend restart or rebuild required** — Vite `import.meta.glob` picks up new `module.ts` when the dev server starts, and at build time in the production image; the installer prints the one that applies to the stack it ran on
 - Installing over a tracked module is refused: `module upgrade` is the way
-  across versions. (It used to point at `module uninstall` instead, which at
-  the time dropped the module's tables — the documented upgrade path destroyed
-  the data it was upgrading.)
+  across versions, and it keeps the module's data.
 
 The hooks that go with each step:
 
 | Step | Hook | Default |
 |---|---|---|
-| First boot after an install | `on_install` / `on_install_async` | runs the module's migrations forward |
+| First boot after an install | `on_install` / `on_install_async` | nothing — the platform runs the module's migrations before calling the hook |
 | First boot after a version bump | `on_upgrade(old_version, ctx)` / `on_upgrade_async(old_version, ctx)` | nothing — `module upgrade` has already run the migrations |
 | `module uninstall --drop-data` | `on_uninstall` | downgrades the module's migrations to base (drops its tables) |
 
@@ -1882,7 +1919,7 @@ for the upgrade check. `on_upgrade_async` is awaited beside `on_upgrade` under
 the same lock, for a reshape that needs the database.
 
 ### 2. Activation (runtime, per-organization)
-- Admin enables/disables modules via the **App Store** (the `/apps` page, admin-only; Settings → Modules opens it)
+- Admin enables/disables modules on the **Modules** page (`/apps`, admin-only; Settings → Modules opens it)
 - Stored in `organization.enabled_modules` column (JSON array)
 - **Instant** — no restart needed. The backend checks enabled modules on every request.
 - Dependent modules are checked at enable time (see "Dependency Enforcement" below)
@@ -1891,9 +1928,9 @@ the same lock, for a reshape that needs the database.
 ```
 1. _registry_class.py scans backend/app/modules/*/ for manifest.json
 2. Validates manifest via Pydantic schema (ModuleManifest)
-3. AST safety check (forbidden imports/calls) — relaxations come from name-keyed tables in `app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the in-repo module directories on the core-trust list: the `app.`-internal bans are lifted), `REPO_SHIPPED_MODULES` (shipped modules are exempt from the module import-surface rule) and `CORE_EXEMPTIONS` (per-module named exemptions, each one an import the scan would refuse without it — they could cover third-party imports too, and none does today); every module outside the tables meets the full ban list
-4. Dependency check — modules with missing required modules are rejected
-5. Instantiates BaseModule (or define_module() output)
+3. AST safety check (forbidden imports/calls) — relaxations come from name-keyed tables in `app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the in-repo module directories on the core-trust list: the `app.`-internal bans are lifted), `REPO_SHIPPED_MODULES` (shipped modules are exempt from the module import-surface rule) and `CORE_EXEMPTIONS` (per-module named exemptions, each one an import the scan would refuse without it — they could cover third-party imports too, and none does); every module outside the tables meets the full ban list
+4. Instantiates BaseModule (or takes the define_module() output) and registers it
+5. Dependency check — modules with missing required modules are rejected
 6. Registers routes, interceptors, contribution points, schedules
 ```
 
@@ -1904,9 +1941,10 @@ Modules can declare `requires` in `manifest.json`:
 { "name": "stats", "version": "0.5.0", "module_type": "core", "requires": ["items"] }
 ```
 
-Dependencies are checked at three lifecycle points:
+Dependencies are checked at these lifecycle points:
 - **Discovery**: modules with missing required modules are rejected at startup
 - **Enable**: admin cannot enable a module if its dependencies are not enabled
+- **Disable**: admin cannot disable a module that an enabled module requires
 - **Uninstall**: cannot uninstall a module that other modules depend on
 
 Modules in `ALWAYS_ON_MODULES` (`core`, `items`, `locations`, `categories`, `stats`, `printing`, `announcements`) are implicitly available and skipped during dependency checks.
@@ -1915,7 +1953,7 @@ Modules in `ALWAYS_ON_MODULES` (`core`, `items`, `locations`, `categories`, `sta
 
 ## 📋 Module Capabilities
 
-Capabilities are declared in `manifest.json` and read by the AST safety scan, which matches import statements against them by literal name. How much a module is exempted is decided by the name-keyed tables in `app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the in-repo module directories on the core-trust list) lifts the `app.`-internal bans, `REPO_SHIPPED_MODULES` exempts the modules this repository ships from the module import-surface rule, and `CORE_EXEMPTIONS` grants named modules specific imports the scan would refuse without them — today Core model paths only; no module holds a third-party one.
+Capabilities are declared in `manifest.json` and read by the AST safety scan, which matches import statements against them by literal name. How much a module is exempted is decided by the name-keyed tables in `app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the in-repo module directories on the core-trust list) lifts the `app.`-internal bans, `REPO_SHIPPED_MODULES` exempts the modules this repository ships from the module import-surface rule, and `CORE_EXEMPTIONS` grants named modules specific imports the scan would refuse without them — Core model paths only; no module holds a third-party one.
 
 > **⚠️ What the AST validator is, and is not.** It enforces *architecture* — which
 > imports and calls a module may use — so that modules stay inside the contract
@@ -1942,7 +1980,7 @@ Capabilities are declared in `manifest.json` and read by the AST safety scan, wh
 | `process` | `sys` | Interacting with the Python runtime |
 | `database` | `sqlalchemy`, `sqlmodel` | Direct DB access (rarely needed — prefer CoreAPI) |
 
-> `socket`, `subprocess` and `urllib.request` are in `FORBIDDEN_IMPORT_PREFIXES` (`app/core/module_safety.py`) — the AST validator rejects them regardless of declared capabilities, for every module without a named exemption in `CORE_EXEMPTIONS`, and no module holds one for these names today; a new module cannot read this sentence as an allowance. The ban is bounded by the dot: `socketserver` is not `socket`.
+> `socket`, `subprocess` and `urllib.request` are in `FORBIDDEN_IMPORT_PREFIXES` (`app/core/module_safety.py`) — the AST validator rejects them regardless of declared capabilities, for every module without a named exemption in `CORE_EXEMPTIONS`, and no module holds one for these names; a new module cannot read this sentence as an allowance. The ban is bounded by the dot: `socketserver` is not `socket`.
 
 ### Capability-specific imports
 
@@ -1966,7 +2004,7 @@ When the AST validator detects an import from a capability-gated module, it chec
   "name": "weather_widget",
   "version": "0.1.0",
   "module_type": "community",
-  "inventari_min_version": "0.9.0",
+  "inventari_min_version": "0.11.0",
   "capabilities": ["network", "filesystem"]
 }
 ```
@@ -1997,10 +2035,10 @@ Run `python manage.py module schema` to export the full JSON Schema for `manifes
 
 ## 📌 Versioning & CoreAPI Stability
 
-The single source of truth for the platform version is the **README release section** (currently **Alpha v0.13.0**). `backend/pyproject.toml` and `frontend/package.json` mirror that version. A release carries the same number into `backend/uv.lock`, `frontend/package-lock.json`, `docs/api/openapi.json` and the README release section, so bump all of them together.
+The single source of truth for the platform version is `backend/pyproject.toml` (`[project].version`), which the application reads. `frontend/package.json`, `backend/uv.lock`, `frontend/package-lock.json`, `docs/api/openapi.json` and the README's [Releases](README.md#releases) section carry the same number, so bump all of them together. The version is 0.x and a minor release goes out every two weeks, on a Monday; a breaking change is marked **Breaking** in the [changelog](CHANGELOG.md), with what the affected party must do.
 
-- **From 0.11:** contract DTOs, stable `core_api` namespaces, the manifest and webhook envelope have compatible-evolution promises. Stable surfaces follow the additive-only rule and a two-minor-release deprecation window; experimental surfaces may change in a minor release with release notes and migration instructions, without a window.
-- The REST list and pagination envelopes, the error shape and refusal codes, and API keys are **stable from 0.11.0**; the rest of the REST API and the frontend module interface are **experimental in 0.11**. See the [Contracts Stability Policy](docs/subsystems/CONTRACTS_STABILITY.md) for the full surface map, namespace exceptions and guards. Backend facade stability does not imply frontend or HTTP stability.
+- Contract DTOs, stable `core_api` namespaces, the module SDK, the manifest and the webhook envelope have compatible-evolution promises from 0.11.0. Stable surfaces follow the additive-only rule and a two-minor-release deprecation window; experimental surfaces may change in a minor release with release notes and migration instructions, without a window.
+- The REST list and pagination envelopes, the error shape and refusal codes, and API keys are **stable from 0.11.0**; the rest of the REST API and the frontend module interface are **experimental**. See the [Contracts Stability Policy](docs/subsystems/CONTRACTS_STABILITY.md) for the full surface map, namespace exceptions and guards. Backend facade stability does not imply frontend or HTTP stability.
 - Module authors should re-run `manage.py module validate` after each platform upgrade.
 
 ### OpenAPI schema artifact

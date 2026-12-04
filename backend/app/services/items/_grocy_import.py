@@ -10,6 +10,7 @@ organization:
   door the form and the sheet import use — with its amount in the product's
   stock unit, its best-before date, price, purchase date, shelf, store and
   the opened mark;
+- how long each product keeps sealed, opened and frozen lands on its card;
 - a product without stock becomes a product of the catalogue only.
 
 Each product and each record keeps where it came from in
@@ -38,7 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import GrocyFile, GrocyProduct, GrocyStockEntry
-from app.core.import_sheet import explain
+from app.core.import_sheet import explained_row
 from app.core.logging import get_logger
 from app.core.move_contributors import (
     MoveMatches,
@@ -55,6 +56,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.schemas.item import ItemCreate
+from app.schemas.validators import PRICE_SCALE
 
 from ._create import _default_piece_uom_id_async, create_item_async
 from ._import_locations import default_storage_type_id
@@ -80,7 +82,7 @@ _LEFT_BEHIND_ORDER = (
     'unit_conversions',
     'units_as_pieces',
     'prices_below_a_cent',
-    'default_best_before_days',
+    'days_after_thawing',
     'pictures',
     'parent_products',
     'own_field_values',
@@ -157,7 +159,7 @@ def left_behind(
         ),
         'inactive_stores': sum(1 for s in grocy.stores.values() if not s.active),
         'extra_barcodes': sum(max(0, len(p.barcodes) - 1) for p in products),
-        'default_best_before_days': sum(1 for p in products if p.has_default_days),
+        'days_after_thawing': sum(1 for p in products if p.has_thawing_days),
         'pictures': sum(1 for p in products if p.has_picture),
         'parent_products': sum(1 for p in products if p.has_parent),
         'units_as_pieces': len(units_as_pieces),
@@ -182,20 +184,20 @@ def left_behind(
     ]
 
 
-#: The smallest price a record holds: its price is kept to the cent.
-_CENT = Decimal('0.01')
+#: The smallest price a record holds: its unit price keeps four places.
+_SMALLEST_PRICE = Decimal(1).scaleb(-PRICE_SCALE)
 
 
 def _price_held(price: Decimal | None) -> Decimal | None:
     """A batch's price as a record keeps it, or ``None`` when it cannot.
 
-    A record keeps its unit price to the cent, and Grocy prices a product
-    counted in grams per gram: 0.0035 would be kept as 0.00, a price of
-    nothing. Such a price is left behind and counted, not written as zero.
+    A record keeps its unit price to four places, so Grocy's price per gram
+    (0.0035 for flour) moves in as it is. A price that rounds to nothing at
+    four places is left behind and counted, not written as zero.
     """
     if price is None or price <= 0:
         return None
-    held = price.quantize(_CENT)
+    held = price.quantize(_SMALLEST_PRICE)
     return held if held > 0 else None
 
 
@@ -577,6 +579,9 @@ class _Run:
                     uom_id=self._unit_of(product),
                     min_quantity=_min_quantity(product),
                     user_id=self.user.id,
+                    shelf_life_days=product.sealed_days,
+                    opened_shelf_life_days=product.opened_days,
+                    frozen_shelf_life_days=product.frozen_days,
                 ),
             )
             self.templates[str(product.id)] = created.id
@@ -632,12 +637,12 @@ class _Run:
         try:
             async with self.db.begin_nested():
                 return await work()
-        except Exception as exc:  # noqa: BLE001 — a refused step is reported (explain() logs the unforeseen) and the move goes on
+        except Exception as exc:  # noqa: BLE001 — a refused step is reported (explained_row() logs the unforeseen) and the move goes on
             self.templates = known
             self.failed += 1
-            self.errors.append(
-                {'row': step, 'error': f'{product.name}: {explain(exc, {})}'}
-            )
+            row = explained_row(exc, {}, row=step)
+            row['error'] = f'{product.name}: {row["error"]}'
+            self.errors.append(row)
             return None
 
     def _whole_and_part(
@@ -696,7 +701,11 @@ class _Run:
         piece = await self._record_async(
             product, entry, template_id, Decimal(1), mark_opened=False
         )
-        opened = await use_partially_async(self.db, piece, self.user, left=part)
+        # Grocy already moved the entry's best-before when it was opened, and
+        # the record carries that date: no use-by is proposed on top of it.
+        opened = await use_partially_async(
+            self.db, piece, self.user, left=part, use_by=None, set_use_by=True
+        )
         meta = dict(opened.meta_data or {})
         meta[OPENED_KEY] = {
             **meta.get(OPENED_KEY, {}),
@@ -738,6 +747,9 @@ class _Run:
             added_date=entry.purchased,
             description=entry.note or product.description,
             min_quantity=_min_quantity(product),
+            shelf_life_days=product.sealed_days,
+            opened_shelf_life_days=product.opened_days,
+            frozen_shelf_life_days=product.frozen_days,
             metadata=metadata,
         )
 

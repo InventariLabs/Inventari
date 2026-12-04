@@ -7,6 +7,7 @@ so two shelves called "Server Room" were one in the file.
 """
 
 import io
+import json
 from decimal import Decimal
 
 import pandas as pd
@@ -86,6 +87,82 @@ class TestTheExportKeepsWhatTheScreenShows:
         for column in ('SKU', 'Description', 'Stock alert'):
             assert read_me.loc[column, 'On import'] == 'read'
         assert read_me.loc['Custom: Thread size', 'On import'] == 'not read'
+
+    async def test_a_control_character_in_a_record_does_not_stop_the_export(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_storage_location,
+    ):
+        db = real_async_db_session
+        category = Category(
+            name='Fasteners',
+            organization_id=async_test_user.organization_id,
+            field_definitions=[
+                {'key': 'thread_size', 'label': 'Thread size', 'type': 'text'}
+            ],
+        )
+        db.add(category)
+        await db.flush()
+        await create_item_async(
+            db,
+            ItemCreate(
+                name='Hex\x01 bolt',
+                description='Zinc\x0b plated',
+                quantity=Decimal('5'),
+                location_id=async_test_storage_location.id,
+                category_id=category.id,
+                metadata={'thread_size': 'M\x028'},
+            ),
+            _ctx(async_test_user),
+        )
+        await db.commit()
+
+        sheets = await _export(db, async_test_user)
+
+        row = sheets['Inventory'].set_index('Name').loc['Hex bolt']
+        assert row['Description'] == 'Zinc plated'
+        assert row['Custom: Thread size'] == 'M8'
+
+    async def test_a_value_that_is_not_one_cell_travels_as_its_json_text(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_storage_location,
+    ):
+        """A record's data may hold a mapping or a list: the stamp of a move
+        from Grocy, the mark of an opened package, a list sent over the API.
+        The sheet is still written, and the cell carries the value."""
+        db = real_async_db_session
+        carried = {
+            'import': {'source': 'grocy', 'id': '7'},
+            'opened': {'at': '2026-11-20'},
+            'colours': ['red', 'żółty'],
+            'nutrition': {'allergens': ['gluten']},
+        }
+        await create_item_async(
+            db,
+            ItemCreate(
+                name='Cookies',
+                quantity=Decimal('2'),
+                location_id=async_test_storage_location.id,
+                metadata=carried,
+            ),
+            _ctx(async_test_user),
+        )
+        await db.commit()
+
+        sheets = await _export(db, async_test_user)
+
+        row = sheets['Inventory'].set_index('Name').loc['Cookies']
+        for column, value in (
+            ('Custom: import', carried['import']),
+            ('Custom: opened', carried['opened']),
+            ('Custom: colours', carried['colours']),
+            ('Nutri: allergens', carried['nutrition']['allergens']),
+        ):
+            assert json.loads(row[column]) == value
+        assert 'żółty' in row['Custom: colours']
 
     async def test_the_location_column_names_one_place(
         self, real_async_db_session: AsyncSession, async_test_user

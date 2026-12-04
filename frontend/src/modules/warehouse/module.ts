@@ -4,6 +4,7 @@ import {
   Camera,
   Columns3,
   FileCheck,
+  FileText,
   Gauge,
   History,
   LayoutDashboard,
@@ -55,8 +56,14 @@ const PutawayCapacityOnItemSlot = lazy(
 const ProductTaxRateSlot = lazy(
   () => import("./components/slots/ProductTaxRateSlot"),
 );
+const PartnerSettlementSlot = lazy(
+  () => import("./components/slots/PartnerSettlementSlot"),
+);
 const StorageWarehouseStripSlot = lazy(
   () => import("./components/slots/StorageWarehouseStripSlot"),
+);
+const PartnerDocumentsTab = lazy(
+  () => import("./components/slots/PartnerDocumentsTab"),
 );
 
 moduleRegistry.register({
@@ -256,6 +263,24 @@ moduleRegistry.register({
     {
       slot: "storage_warehouse_strip",
       component: slotComponent(StorageWarehouseStripSlot),
+    },
+    {
+      slot: "partner_goods_extra",
+      component: slotComponent(PartnerSettlementSlot),
+    },
+    {
+      // After the purchases: a partner's orders lead to the documents.
+      slot: "partner_tab",
+      component: slotComponent(PartnerDocumentsTab),
+      priority: 30,
+      tab: {
+        key: "documents",
+        label: "warehouse:partnerTab.label",
+        icon: FileText,
+        // Without drafts, as the partners list counts them.
+        count: (partner) => partner.document_count,
+        permission: "warehouse:read",
+      },
     },
   ],
 });

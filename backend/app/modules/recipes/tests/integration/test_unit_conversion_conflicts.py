@@ -30,6 +30,25 @@ def _payload(**overrides: Any) -> dict[str, Any]:
 
 
 @pytest.mark.integration
+class TestAConversionIsKept:
+    def test_a_created_conversion_is_listed_by_its_id(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        created = client.post(
+            CONVERSIONS_URL, json=_payload(source_unit='tbsp'), headers=auth_headers
+        )
+        assert created.status_code == 201, created.text
+        conversion_id = created.json()['id']
+
+        listed = client.get(CONVERSIONS_URL, headers=auth_headers)
+
+        assert listed.status_code == 200, listed.text
+        rows = {row['id']: row for row in listed.json()['items']}
+        assert rows[conversion_id]['source_unit'] == 'tbsp'
+        assert rows[conversion_id]['ingredient_key'] == 'flour'
+
+
+@pytest.mark.integration
 class TestUnitConversionConflicts:
     def test_create_duplicate_returns_409(
         self, client: TestClient, auth_headers: dict[str, str]
@@ -77,4 +96,62 @@ class TestUnitConversionConflicts:
             headers=auth_headers,
         )
         assert r.status_code == 409
+        assert r.json()['detail']['code'] == 'UNIT_CONVERSION_ALREADY_EXISTS'
+
+    def test_an_update_stores_key_and_units_as_a_create_does(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        own_id = client.post(
+            CONVERSIONS_URL, json=_payload(), headers=auth_headers
+        ).json()['id']
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{own_id}',
+            json={
+                'ingredient_key': '  Rye ',
+                'ingredient_name': ' Rye flour ',
+                'source_unit': ' CUP ',
+                'metric_unit': ' ML ',
+                'category': ' Liquid ',
+            },
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 200, r.text
+        stored = r.json()
+        assert stored['ingredient_key'] == 'rye'
+        assert stored['ingredient_name'] == 'Rye flour'
+        assert stored['source_unit'] == 'cup'
+        assert stored['metric_unit'] == 'ml'
+        assert stored['category'] == 'liquid'
+
+    @pytest.mark.parametrize(
+        ('second', 'change'),
+        [
+            (
+                {'ingredient_key': 'sugar'},
+                {'ingredient_key': ' Flour '},
+            ),
+            ({'source_unit': 'tbsp'}, {'source_unit': ' CUP '}),
+        ],
+        ids=['ingredient_key', 'source_unit'],
+    )
+    def test_update_onto_a_case_variant_of_a_taken_pair_returns_409(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        second: dict[str, str],
+        change: dict[str, str],
+    ) -> None:
+        """Case cannot dodge the unique key on an edit either."""
+        client.post(CONVERSIONS_URL, json=_payload(), headers=auth_headers)
+        second_id = client.post(
+            CONVERSIONS_URL, json=_payload(**second), headers=auth_headers
+        ).json()['id']
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{second_id}', json=change, headers=auth_headers
+        )
+
+        assert r.status_code == 409, r.text
         assert r.json()['detail']['code'] == 'UNIT_CONVERSION_ALREADY_EXISTS'

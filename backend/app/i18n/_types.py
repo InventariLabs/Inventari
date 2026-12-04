@@ -118,6 +118,7 @@ class ErrorMessages(TypedDict):
     storage_type_in_use_one: NotRequired[str]
     storage_type_in_use_few: NotRequired[str]
     storage_usage_immutable: str
+    storage_partner_internal_only: str
     storage_type_system_modify: str
     storage_type_system_delete: str
     category_not_found: str
@@ -166,6 +167,7 @@ class ErrorMessages(TypedDict):
     webhook_url_unresolved: str
     webhook_url_rebinding: str
     organization_required: str
+    idempotency_key_reused: str
     reg_request_new_title: str
     reg_request_new_content: str
     reg_request_approved_title: str
@@ -201,6 +203,7 @@ class ErrorMessages(TypedDict):
     field_select_shape: str
     item_limit_reached: str
     item_archived: str
+    edit_conflict: str
     announcement_type_invalid: str
     ai_provider_invalid: str
     field_options_required: str
@@ -442,6 +445,24 @@ class ErrorMessages(TypedDict):
     production_run_not_in_progress: str
     production_finish_below_portions: str
     production_portion_above_plan: str
+    production_estimate_not_in_recipe: str
+    production_estimate_ingredient_missing: str
+    production_estimate_no_weight: str
+    production_estimate_unit: str
+    production_estimate_fraction: str
+    production_good_batch_not_closed: str
+    recipe_loss_unweighed: str
+    recipe_loss_output_unweighed: str
+    production_estimate_not_a_group: str
+    production_estimate_nothing: str
+    production_estimate_too_large: str
+    production_planned_from_ingredients: str
+    production_run_one_size: str
+    production_actual_without_ingredients: str
+    production_estimate_ingredient_twice: str
+    production_used_not_in_run: str
+    production_used_refused: str
+    production_used_differs: str
     production_cancel_has_portions: str
     production_step_not_found: str
     production_update_not_draft: str
@@ -513,9 +534,6 @@ class ErrorMessages(TypedDict):
     equipment_bulk_scope_too_large: str
     equipment_assignment_already_active: str
     equipment_assignment_already_checked_in: str
-    api_key_cannot_manage: str
-    api_key_cannot_create: str
-    api_key_cannot_revoke: str
     api_key_scope_refused: str
     api_key_scope_unknown: str
     api_key_permission_not_grantable: str
@@ -606,6 +624,11 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
+    document_source_at_another_partner: str
+    partner_settlement_sold_or_left: str
+    partner_settlement_place_not_at_partner: str
+    partner_settlement_more_left_than_there: str
+    partner_settlement_nothing_sold: str
     document_insufficient_stock_record_elsewhere: str
     stock_would_go_negative: str
     stock_reserved_over_quantity: str
@@ -655,6 +678,14 @@ class ErrorMessages(TypedDict):
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str
+    document_change_not_created_by_module: str
+    document_change_not_confirmed: str
+    document_change_awaiting_approval: str
+    document_change_in_session: str
+    document_change_packed: str
+    document_change_line_picked: str
+    document_change_unknown_line: str
+    document_change_cannot_hold: str
     document_fields_closed: str
     approval_workflow_not_found: str
     po_pdf_invalid_status: str
@@ -727,6 +758,8 @@ class ErrorMessages(TypedDict):
     unknown_bulk_action: str
     bridge_line_unit_not_convertible: str
     bom_line_unit_not_convertible: str
+    bom_line_unit_other_kind: str
+    bridge_line_unit_other_kind: str
     bom_line_self_reference: str
     bom_line_cycle: str
     item_unit_change_blocked_by_stock: str
@@ -739,7 +772,10 @@ class ErrorMessages(TypedDict):
     uom_quantity_too_many_decimal_places: str
     piece_unit_missing_from_catalogue: str
     removal_strategy_of_shared_product: str
+    product_with_records: str
+    shared_product_edit: str
     unit_weight_of_shared_product: str
+    shelf_life_of_shared_product: str
     ai_connection_not_found: str
     ai_connection_still_bound: str
     ai_connection_name_taken: str
@@ -795,6 +831,8 @@ class ErrorMessages(TypedDict):
     validation_decimal_whole_digits: str
     validation_decimal_max_digits: str
     validation_decimal_max_places: str
+    validation_decimal_max_places_one: NotRequired[str]
+    validation_decimal_max_places_few: NotRequired[str]
     validation_boolean: str
     validation_identifier: str
     validation_date: str
@@ -934,6 +972,12 @@ class ErrorMessages(TypedDict):
     recipe_import_data_required: str
     recipe_import_unit_unknown: str
     recipe_ingredient_unit_missing: str
+    recipe_ingredient_quantity_above_ceiling: str
+    recipe_ingredient_price_above_ceiling: str
+    recipe_ingredient_calories_above_ceiling: str
+    picking_quantity_above_ceiling: str
+    ingredient_default_value_above_ceiling: str
+    unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
     recipe_scrape_fetch_failed: str
     recipe_scrape_encoding_unsupported: str

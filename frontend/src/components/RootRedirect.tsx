@@ -38,14 +38,11 @@ export function LauncherRoute() {
  * the grid is not the home of an organization that narrowed itself to one
  * module. Otherwise the Launcher is the home, whatever the profile: a profile
  * colours the app, it does not choose where it opens. The Launcher remains
- * reachable at `/launcher`.
+ * reachable at `/launcher`. While the focus read is pending, `LauncherRoute`'s
+ * gate holds the spinner, so the grid does not flash in front of an answer.
  */
 export function RootRedirect() {
-  const { enabledModules, focusModule, focusStatus } = useModules();
-
-  // The Launcher must not flash in front of a focus the server has not yet
-  // answered about: wait for the answer rather than start on the wrong screen.
-  if (focusStatus === "loading") return <LoadingSpinner fullScreen />;
+  const { enabledModules, focusModule } = useModules();
 
   // Guarded against looping: this component owns `/`, so a target that
   // resolves back to `/` is treated as no redirect. A module missing from

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { Item } from "@/types";
+import type { Item, Partner } from "@/types";
 import type { DocumentMetaData, SlotDataMap } from "./slotProps";
 import React from "react";
 
@@ -31,6 +31,38 @@ export interface SlotContribution {
   slot: keyof SlotDataMap;
   component: React.ComponentType<{ data: unknown }>;
   priority?: number;
+  /**
+   * What the tab shows, for a contribution to `partner_tab` — required there,
+   * where a contribution without it is not drawn; ignored on other slots.
+   */
+  tab?: PartnerTab;
+}
+
+/**
+ * A module's tab on the partner page: its name and the number beside it. The
+ * content is the contribution's component.
+ */
+export interface PartnerTab {
+  /**
+   * The tab's address, `/partners/<id>?tab=<key>`: unique on the page, and
+   * kept, since a link to the tab carries it.
+   */
+  key: string;
+  /** i18n key (with namespace) naming the tab. */
+  label: string;
+  icon?: LucideIcon;
+  /**
+   * How many of the module's records name the partner, shown beside the name
+   * on the tab and in the partner's sheet. Nothing is shown when it returns
+   * `null` or `undefined`.
+   */
+  count?: (partner: Partner) => number | null | undefined;
+  /**
+   * The read the tab's content asks for (`"warehouse:read"`). The tab is
+   * offered only to a role holding it, so no other role opens a tab its
+   * server would refuse. Omitted, every role sees it.
+   */
+  permission?: string;
 }
 
 /**

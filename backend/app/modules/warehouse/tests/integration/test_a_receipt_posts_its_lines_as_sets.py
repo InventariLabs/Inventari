@@ -32,6 +32,11 @@ from app.models.audit_log import AuditLog
 from app.models.item_history import ItemHistory
 from app.models.stock_move import StockMove
 from app.models.stock_valuation_layer import StockValuationLayer
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -73,10 +78,10 @@ def _confirmed_receipt(
     header: dict[str, Any],
     templates: list[Any],
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             **header,
             'lines': [
@@ -89,12 +94,8 @@ def _confirmed_receipt(
             ],
         },
     )
-    assert created.status_code == 201, created.text
-    doc_id: str = created.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
+    doc_id: str = created['id']
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
@@ -106,11 +107,7 @@ def _post_and_undo(
 ) -> tuple[list[str], list[str]]:
     doc_id = _confirmed_receipt(client, headers, header, templates)
     with _statements() as posting:
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
+        done = ask_to_complete(client, headers, doc_id)
     assert done.status_code == 200, done.text
     with _statements() as undoing:
         undone = client.post(

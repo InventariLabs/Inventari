@@ -573,7 +573,7 @@ class EventBus:
 
         The row is published to the Redis stream by the outbox relay only
         AFTER the surrounding commit, so a crash between commit and publish
-        can no longer lose the event. Use this for state-changing business
+        cannot lose the event. Use this for state-changing business
         operations; plain ``emit()`` remains for non-transactional paths.
 
         Callers must NOT commit before calling this — the outbox row rides
@@ -729,7 +729,7 @@ class EventBus:
             # retries will make it parse. Dropped here, loudly: the contract
             # is checked when an event is emitted, and this is the far side
             # of that, where the sender may be another node or another
-            # version and is no longer under our control.
+            # version, outside our control.
             logger.error(
                 '[EventBus] Discarding unparseable payload for %s (%s): %s',
                 event_name,

@@ -147,7 +147,7 @@
     "allUsersSelected": "Tous les utilisateurs déjà sélectionnés",
     "roleApproverHint": "Une étape est tranchée par l'une des personnes qui y sont nommées — il lui suffit d'avoir accès aux approbations.",
     "roleOpenHint": "Une étape laissée à toute personne autorisée à approuver est décidée par quiconque détient la permission d’approuver.",
-    "gatesDocuments": "Un flux actif pour les documents décide qui approuve. Il n'exige une approbation pour chaque document que si les paramètres des documents ne nomment rien — avec un seuil ou une liste de types, seuls ces documents attendent. Désactivez ce flux pour ne plus exiger d'approbation.",
+    "gatesDocuments": "Un flux actif pour les documents décide qui approuve. Il n'exige une approbation pour chaque document que si Entrepôt → Configuration ne nomme rien — avec un seuil ou une liste de types à cet endroit, seuls ces documents attendent. Désactivez ce flux pour ne plus exiger d'approbation.",
     "noApproverInOrganization": "Personne dans cette organisation ne détient le droit d'approuver : une étape ouverte à « quiconque possède ce droit » ne pourrait jamais être tranchée. Nommez un approbateur ou accordez le droit à quelqu'un.",
     "undecidableTitle": "Personne ne pourrait trancher cette étape",
     "undecidableHint": "Une demande qui atteint cette étape y restera définitivement. Enregistrez-la seulement si vous allez accorder le droit ou nommer un approbateur.",

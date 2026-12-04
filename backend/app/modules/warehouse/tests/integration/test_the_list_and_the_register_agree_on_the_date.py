@@ -23,6 +23,8 @@ from app.models.storage_location import StorageLocation
 
 from .test_the_register_reads_the_document_date import _completed_receipt, _rows
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 LAST_DECEMBER = '2025-12-31'
 
 

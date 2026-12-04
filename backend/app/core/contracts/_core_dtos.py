@@ -122,6 +122,14 @@ class StorageDTO(BaseModel):
     created_at: datetime | None = None
     location_type_id: UUID | None = None
     location_type: StorageTypeDTO | None = None  # forward ref → _system_dtos
+    partner_id: UUID | None = Field(
+        None,
+        description=(
+            'The partner this place stands at; its goods stay in stock but '
+            'no draw that names no place takes them'
+        ),
+    )
+    partner_name: str | None = None
 
 
 class StorageTypeCreateDTO(BaseModel):
@@ -203,6 +211,11 @@ class ItemDTO(BaseModel):
     is_deleted: bool
     created_at: datetime
     updated_at: datetime
+    version: int | None = Field(
+        None,
+        description="The number of the record's last write, the one its ETag "
+        'carries; read from the row, so a list answer can name it too',
+    )
 
 
 class ItemCreateDTO(BaseModel):
@@ -313,6 +326,15 @@ class ProductTemplateDTO(BaseModel):
     description: str | None = None
     min_quantity: float | None = Field(
         None, description='Minimum stock threshold for low-stock alerts'
+    )
+    shelf_life_days: int | None = Field(
+        None, description='Days the goods keep sealed; None names no number'
+    )
+    opened_shelf_life_days: int | None = Field(
+        None, description='Days the goods keep once opened; None names no number'
+    )
+    frozen_shelf_life_days: int | None = Field(
+        None, description='Days the goods keep frozen; None names no number'
     )
     meta_data: dict[str, Any] | None = Field(
         None, description='Namespaced dict — modules use their own key'

@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.cli.commands_demo import open_sandbox_account
+from app.core.testing import auth_headers_for
 from app.database import Base
 from app.models.item import Item
 from app.models.organization import Organization
@@ -31,7 +32,6 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.models import Document
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
 
@@ -50,12 +50,6 @@ def _remove(db: Session, org_id: uuid.UUID) -> None:
         synchronize_session=False
     )
     db.commit()
-
-
-def _as(user_id: uuid.UUID) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
 
 
 def _ids(body: Any) -> set[str]:
@@ -97,7 +91,7 @@ class TestNeitherVisitorSeesTheOther:
                 (two_sandboxes[0], two_sandboxes[1]),
                 (two_sandboxes[1], two_sandboxes[0]),
             ):
-                response = client.get(listing, headers=_as(me))
+                response = client.get(listing, headers=auth_headers_for(me))
                 assert response.status_code == 200, (what, response.text)
                 seen = _ids(response.json())
                 assert seen, f'a visitor sees no {what} of their own'
@@ -112,7 +106,9 @@ class TestNeitherVisitorSeesTheOther:
                 assert not seen & other, f"a visitor sees the other sandbox's {what}"
                 if record is not None:
                     foreign = _one_of(db_session, model, theirs)
-                    opened = client.get(record.format(foreign), headers=_as(me))
+                    opened = client.get(
+                        record.format(foreign), headers=auth_headers_for(me)
+                    )
                     assert opened.status_code == 404, (what, opened.status_code)
 
 

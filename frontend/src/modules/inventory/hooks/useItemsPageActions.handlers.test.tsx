@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { toast } from "sonner";
 import { MemoryRouter } from "react-router-dom";
-import type { Item } from "@/types";
 
 type MutateOptions = {
   onSuccess?: (result: unknown) => void;
@@ -10,7 +9,7 @@ type MutateOptions = {
 };
 
 const mocks = vi.hoisted(() => ({
-  deleteMutate: vi.fn(),
+  deleteMutateAsync: vi.fn(),
   consumeMutate: vi.fn(),
   consumeMutateAsync: vi.fn(),
   discardMutate: vi.fn(),
@@ -22,8 +21,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./useItemMutations", () => ({
   useDeleteItem: () => ({
-    mutate: mocks.deleteMutate,
-    mutateAsync: vi.fn(),
+    mutate: vi.fn(),
+    mutateAsync: mocks.deleteMutateAsync,
     isPending: false,
     variables: undefined,
   }),
@@ -39,7 +38,7 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: undefined,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     mutateAsync: vi.fn(),
     isPending: false,
@@ -58,8 +57,9 @@ vi.mock("@/utils/helpers", async () => {
 });
 
 import { useItemsPageActions } from "./useItemsPageActions";
+import { buildItem } from "@/test/factories/item";
 
-const flour = { id: "item-1", name: "Flour", quantity: "2" } as unknown as Item;
+const flour = buildItem({ id: "item-1", name: "Flour", quantity: "2" });
 
 function renderActions(
   over: Partial<Parameters<typeof useItemsPageActions>[0]> = {},
@@ -118,16 +118,24 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     expect(setDeleteReasonItem).toHaveBeenCalledWith(flour);
   });
 
-  it("toasts the delete only once it succeeded", () => {
+  it("toasts the delete only once it succeeded", async () => {
     const { result } = renderActions();
-    result.current.deleteMutation.mutate("item-1", "DAMAGED", "dropped");
-
-    expect(mocks.deleteMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", reason: "DAMAGED", notes: "dropped" },
-      expect.any(Object),
-    );
+    mocks.deleteMutateAsync.mockRejectedValueOnce(new Error("x"));
+    await expect(
+      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
+    ).rejects.toThrow("x");
     expect(toast.success).not.toHaveBeenCalled();
-    lastOptions(mocks.deleteMutate).onSuccess?.({});
+
+    mocks.deleteMutateAsync.mockResolvedValueOnce(undefined);
+    await act(() =>
+      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
+    );
+
+    expect(mocks.deleteMutateAsync).toHaveBeenLastCalledWith({
+      itemId: "item-1",
+      reason: "DAMAGED",
+      notes: "dropped",
+    });
     expect(toast.success).toHaveBeenCalledWith("Product deleted");
   });
 
@@ -183,7 +191,7 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     expect(options?.action?.label).toBe("Open record");
   });
 
-  it("adds one unit on top of the row's quantity", () => {
+  it("adds one unit to the row's record, as a step", () => {
     const { result } = renderActions();
 
     result.current.handleAddOne("item-1");
@@ -191,7 +199,7 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
 
     expect(mocks.quantityMutate).toHaveBeenCalledTimes(1);
     expect(mocks.quantityMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", quantity: 3 },
+      { itemId: "item-1", quantity: 1 },
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });

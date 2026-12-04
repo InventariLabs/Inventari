@@ -21,5 +21,23 @@
 #   from app.core.architecture_lint._quality_checks_toctou import _check_toctou_risk
 #   from app.core.architecture_lint._constants import MODULES_ROOT
 #   list(_check_toctou_risk(MODULES_ROOT, set()))   # every detection, unbaselined
-
-
+#
+# A row's status decided without the row's lock
+# (_quality_checks_status_lock.py) shares this list. Its key is
+# app/relative/path.py::qualname, with no line number: an edit above the
+# function does not move it. Every live detection:
+#
+#   from app.core.architecture_lint._quality_checks_status_lock import (
+#       collect_status_decisions_without_lock,
+#   )
+#   from app.core.architecture_lint._constants import MODULES_ROOT, SERVICES_ROOT
+#   sorted(collect_status_decisions_without_lock((MODULES_ROOT, SERVICES_ROOT)))
+#
+# An entry below either names the race it leaves open, until the row is loaded
+# under its lock, or says why the function needs none.
+app/modules/rentals/service.py::cancel_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock; a cancel racing a hand-out can leave a cancelled booking with its units checked out
+app/modules/rentals/service.py::extend_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock, and the advisory locks it takes are on units, not on the booking; an extension can race a return
+app/modules/rentals/service.py::pickup_booking | owner=rentals | expires=2027-05-31 | the booking status is read before the advisory locks, which are on units and models, not on the booking; a hand-out can race a cancel
+app/modules/rentals/service.py::return_booking | owner=rentals | expires=2027-05-31 | the booking status is read without its row lock; two returns of one booking can both check the units in
+app/modules/warehouse/document_return_service.py::create_return | owner=warehouse | expires=2027-05-31 | needs no row lock: it goes on only for a COMPLETED document, a status nothing moves a document out of; what is left to return is counted under the document_return advisory lock every writer of a return takes
+app/services/email_jobs.py::_send_job | owner=core | expires=2027-05-31 | needs no row lock: the claim moved the job to sending under its row lock (FOR UPDATE SKIP LOCKED) and only the claimer sends it, so the read here confirms the claim held; the send stays outside any lock by design

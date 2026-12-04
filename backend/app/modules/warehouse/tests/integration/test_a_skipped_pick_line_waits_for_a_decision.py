@@ -31,6 +31,10 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import DocumentLine
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
 
 pytestmark = pytest.mark.integration
@@ -60,10 +64,10 @@ def skipped(
         doc_source_location.id,
         '20',
     )
-    created = client.post(
-        _DOCS,
-        headers=doc_auth_headers,
-        json={
+    created = create_document(
+        client,
+        doc_auth_headers,
+        {
             'type': 'OUT',
             'partner_id': str(doc_partner.id),
             'source_location_id': str(doc_source_location.id),
@@ -77,10 +81,8 @@ def skipped(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(f'{_DOCS}/{doc_id}/confirm', headers=doc_auth_headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, doc_auth_headers, doc_id)
     session = client.post(f'{_DOCS}/{doc_id}/picking/start', headers=doc_auth_headers)
     assert session.status_code == status.HTTP_201_CREATED, session.text
     session_id = session.json()['id']

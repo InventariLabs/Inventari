@@ -30,7 +30,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from app.core.testing import ShelfRow
+from app.core.testing import ShelfRow, auth_headers_for
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -1486,6 +1486,7 @@ class TestRecipePickingSession:
         assert r.status_code == 201
         data = r.json()
         assert 'picking_session_id' in data
+        assert data['recipe_name'] == 'Makaron z sosem'
         assert data['servings'] == 2
         assert len(data['items_to_pick']) == 1
         assert data['items_to_pick'][0]['status'] == 'pending'
@@ -3826,7 +3827,6 @@ def test_add_to_shopping_list_rejected_when_module_disabled(
     """the write path must fail cleanly when shopping_lists is off —
     hiding the button in the UI is not enough, the API stays reachable."""
     from app.models.organization import Organization
-    from app.services.token_service import create_access_token
 
     org = Organization(
         name='No Shopping Lists Org',
@@ -3845,9 +3845,7 @@ def test_add_to_shopping_list_rejected_when_module_disabled(
     db_session.add(user)
     db_session.commit()
 
-    headers = {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+    headers = auth_headers_for(user)
     recipe_id = client.post(
         RECIPE_URL,
         json=_recipe_payload(

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ValuationCard } from "../components/ValuationCard";
 import { server } from "@/test/mocks/server";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { withLanguage } from "@/test/mocks/i18n";
 
@@ -42,7 +42,7 @@ describe("ValuationCard", () => {
   it("renders loading state", async () => {
     server.use(
       http.get("/api/v1/equipment/item-1/valuation", async () => {
-        await new Promise((r) => setTimeout(r, 5000));
+        await delay("infinite");
         return HttpResponse.json(mockValuation);
       }),
     );

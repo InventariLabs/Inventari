@@ -13,9 +13,20 @@ from typing import Any, cast
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import ColumnElement, Numeric, func, or_, select, true
+from sqlalchemy import (
+    ColumnElement,
+    Numeric,
+    Subquery,
+    and_,
+    case,
+    func,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
@@ -23,8 +34,9 @@ from app.core.logging import get_logger
 from app.core.module_ownership import general_rows, outside_module_products
 from app.core.money import quantise
 from app.core.work_in_progress import work_in_progress_value_async
-from app.models import Item, Organization, StorageLocation
+from app.models import Item, ItemHistory, Organization, StorageLocation
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
+from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 
 logger = get_logger(__name__)
 
@@ -92,6 +104,106 @@ def off_hidden_places(
     )
 
 
+def delivered_by_a_receipt() -> ColumnElement[bool]:
+    """True for a history row of goods a receipt brought in from a supplier.
+
+    A customer's return is a receipt by type and buys nothing; the receipt
+    marks the rows it writes for one as ``returned``.
+    """
+    changes = ItemHistory.changes
+    return and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
+    )
+
+
+def declared_as_a_purchase() -> ColumnElement[bool]:
+    """True for a history row whose inflow a module declared a purchase.
+
+    A module brings stock in through the same doors as every other writer:
+    ``history_changes`` on ``core_api.items.create_async`` for a record the
+    inflow opens, ``history_changes`` on ``core_api.items.update_quantity_async``
+    or the ``history`` of a ``RecordPostDTO`` for a record it tops up. The
+    key ``purchase`` with a true value is the declaration; the other keys
+    say how the goods arrived, which does not decide whether they were
+    bought.
+
+    Compared as text, and never NULL: the history is the module's to write,
+    so another value under the key declares nothing, where a cast to a
+    boolean would fail every report that reads the row.
+    """
+    return func.coalesce(ItemHistory.changes['purchase'].as_string(), '') == 'true'
+
+
+def declares_a_purchase(history_changes: dict[str, Any] | None) -> bool:
+    """:func:`declared_as_a_purchase`, asked of a history about to be written."""
+    value = (history_changes or {}).get('purchase')
+    return value is True or value == 'true'
+
+
+def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
+    """True for a record whose birth was a purchase, not a move of goods.
+
+    A purchase is positively recognisable: it is entered by hand, imported,
+    scanned, added by an AI agent, or received on a warehouse receipt
+    (:func:`delivered_by_a_receipt`). Entered by hand, imported and scanned
+    births say nothing about why in their history; the agent's add and the
+    receipt say so and are let through by name, and so is the note that a unit
+    other than the card's was chosen, which says how the quantity was typed,
+    not why the record exists. A module's own inflow says it was bought by
+    carrying ``purchase: true`` (:func:`declared_as_a_purchase`), whatever
+    reason it gives beside it. Every other way a record comes to exist (a
+    production run's output, the remainder of a split transfer, a stock
+    count's surplus, an opened package, a reversed run's ingredient, a
+    customer's return) carries some other reason or mark, so it leaves the
+    record out and a new kind of birth stays out without being listed here.
+    """
+    reason = ItemHistory.changes['reason'].as_string()
+    return (
+        ~select(ItemHistory.id)
+        .where(
+            ItemHistory.organization_id == org_id,
+            ItemHistory.item_id == Item.id,
+            ItemHistory.action == ItemAction.CREATED.value,
+            reason.isnot(None),
+            reason.notin_(('mcp_create', 'unit_chosen_over_template')),
+            ~delivered_by_a_receipt(),
+            ~declared_as_a_purchase(),
+        )
+        .exists()
+    )
+
+
+def _converted_since(
+    org_id: UUID, item_id: Any, recorded_at: Any = None
+) -> ColumnElement[Any]:
+    """What a quantity recorded for a record is multiplied by to read today.
+
+    The product of the factors (:data:`CARD_UNITS_PER_PREVIOUS_UNIT`) of the
+    record's conversions into a card's unit written after *recorded_at*, or of
+    all of them when it is not given; 1 when there is none. A report that
+    multiplies a recorded quantity by the record's present unit price needs
+    both in one unit.
+    """
+    conversion = aliased(ItemHistory)
+    factor = conversion.changes[CARD_UNITS_PER_PREVIOUS_UNIT].as_string()
+    conditions = [
+        conversion.organization_id == org_id,
+        conversion.item_id == item_id,
+        conversion.action == ItemAction.UPDATED.value,
+        factor.isnot(None),
+    ]
+    if recorded_at is not None:
+        conditions.append(conversion.created_at > recorded_at)
+    # SQL has no aggregate for a product; the rounding takes off what the way
+    # through the logarithms leaves in the last places.
+    product = func.exp(func.sum(func.ln(sql_cast(factor, Numeric))))
+    return func.coalesce(
+        select(func.round(product, 12)).where(*conditions).scalar_subquery(), 1
+    )
+
+
 def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     """The quantity a record was born with: what its purchase brought in.
 
@@ -99,7 +211,8 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     is opened, some of it is used or part of it moves to another shelf, and
     nothing once it is used up. Every record is born through one door
     (``services/items/_create.py``), whose journal entry names the quantity
-    it came into the world with; a record whose entry names none is read at
+    it came into the world with, read in the unit the record is kept in now
+    (:func:`_converted_since`); a record whose entry names none is read at
     what it holds.
     """
     born_with = (
@@ -114,7 +227,72 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
         .limit(1)
         .scalar_subquery()
     )
-    return func.coalesce(born_with, Item.quantity, 0)
+    return func.coalesce(
+        born_with * _converted_since(org_id, Item.id), Item.quantity, 0
+    )
+
+
+def bought_onto_standing_records(
+    organization_id: UUID, date_from: datetime
+) -> Subquery:
+    """``(item_id, quantity)`` — what the window's purchases added to records.
+
+    A receipt into a place that already holds the product tops its record up,
+    a correction raises a receipt afterwards, and a rescan adds to the record
+    it finds. A number typed over a record's quantity is not a purchase, and
+    neither is a customer's return. A module's inflow is one when the history
+    it writes says ``purchase: true``
+    (:func:`declared_as_a_purchase`), which is how a module declares goods it
+    bought as opposed to goods it merely moved or made.
+
+    Quantities are read in the unit the record is kept in now
+    (:func:`_converted_since`).
+
+    Each part is windowed on its own date: the birth on ``Item.created_at``,
+    a top-up on ``ItemHistory.created_at``. A record born before the window
+    and topped up inside it is the window's spend for the top-up alone.
+    """
+    changes = ItemHistory.changes
+    scanned = ItemHistory.action == ItemAction.QUANTITY_INCREASED_VIA_SCAN.value
+    receipt_corrected = and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'CORRECTION',
+        changes['corrects_document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
+    )
+    received = and_(
+        ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
+        or_(delivered_by_a_receipt(), receipt_corrected),
+    )
+    declared = and_(
+        ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
+        declared_as_a_purchase(),
+    )
+    # A CASE, so a number is only read off the rows that hold one: an edit's
+    # history keeps whole objects under ``old`` and ``new``, and the database
+    # promises no order between the conditions of a WHERE.
+    added = case(
+        (scanned, sql_cast(changes['increment'].as_string(), Numeric)),
+        (
+            or_(received, declared),
+            sql_cast(changes['new'].as_string(), Numeric)
+            - sql_cast(changes['old'].as_string(), Numeric),
+        ),
+    )
+    converted = added * _converted_since(
+        organization_id, ItemHistory.item_id, ItemHistory.created_at
+    )
+    return (
+        select(ItemHistory.item_id, func.sum(converted).label('quantity'))
+        .where(
+            ItemHistory.organization_id == organization_id,
+            ItemHistory.created_at >= date_from,
+            or_(scanned, received, declared),
+            added > 0,
+        )
+        .group_by(ItemHistory.item_id)
+        .subquery()
+    )
 
 
 async def get_org_currency_async(db: AsyncSession, org_id: UUID) -> str:

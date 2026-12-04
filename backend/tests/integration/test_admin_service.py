@@ -20,6 +20,8 @@ from app.models.ai_usage_log import AIUsageLog
 from app.models.item_history import ItemHistory
 from app.services.admin_service import AdminService
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 ASYNC_URL = settings.DATABASE_URL.replace('postgresql://', 'postgresql+asyncpg://', 1)
 
 admin_service = AdminService()

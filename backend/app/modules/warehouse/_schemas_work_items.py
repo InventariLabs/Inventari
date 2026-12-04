@@ -25,7 +25,7 @@ class WorkItemSchema(BaseModel):
     ``state`` is read from what has happened to the source, never typed in:
     nothing recorded is ``todo``, an open session or recorded quantities is
     ``in_progress``, a source posted or recorded in the last day is ``done``
-    (listed only when asked for), and a cancelled one is no longer a task.
+    (listed only when asked for), and a cancelled one is not a task.
     A custom task is ``done`` when it is ticked, which nothing else can say.
     """
 
@@ -69,7 +69,8 @@ class WorkItemSchema(BaseModel):
     #: That shelf's label code, when it has one — the line the floor reads
     #: first on the shared shelf card.
     place_code: str | None = None
-    #: That shelf, where the action needs it: a putaway's suggested shelf.
+    #: That shelf's id, by which a screen names it by its full path; on a
+    #: putaway it is also the shelf the goods are sent to.
     place_id: UUID | None = None
     #: Why that shelf: a ``rule`` named it, the product already lies there
     #: (``stock``), or it is the shelf the last move into the zone used

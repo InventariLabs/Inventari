@@ -1,8 +1,8 @@
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 import { expect } from "./fixtures/auth";
 import {
   defineStepTask,
-  openLocationField,
+  openPickerField,
   type StepEnv,
 } from "./helpers/core-task";
 import { arrivedField } from "./helpers/receive-screen";
@@ -24,25 +24,16 @@ import { showMoreUntilVisible } from "./helpers/todo-list";
 
 const PRODUCT_ON_SHELF = 20;
 
-/** The shelf (or other location) a person picks from the location dialog. */
-async function pickLocation(
+/** The partner or the location a person picks from its field's dialog. */
+async function pickFromField(
   page: Page,
   steps: StepCounter,
   field: string,
   name: string,
 ) {
-  await openLocationField(
-    page.getByRole("combobox", { name: field, exact: true }),
-    name,
-    steps,
-  );
-  await pickFromDialog(page, name);
-}
-
-/** The partner dialog works the same way for suppliers and customers. */
-async function pickPartner(page: Page, field: string, name: string) {
-  await page.getByRole("combobox", { name: field, exact: true }).click();
-  await pickFromDialog(page, name);
+  const trigger = page.getByRole("combobox", { name: field, exact: true });
+  await openPickerField(trigger, name, steps);
+  await pickFromDialog(page, trigger, name);
 }
 
 /**
@@ -51,10 +42,11 @@ async function pickPartner(page: Page, field: string, name: string) {
  * lost the focus to the location field, closed its suggestions and took the
  * option out from under the click, on a loaded machine twice in four runs.
  */
-async function pickFromDialog(page: Page, name: string) {
+async function pickFromDialog(page: Page, field: Locator, name: string) {
   const option = page.getByRole("button", { name, exact: true });
   await option.click();
   await expect(option).toBeHidden();
+  await expect(field).toBeFocused();
 }
 
 /**
@@ -135,8 +127,8 @@ defineStepTask({
   },
   walk: async (page, seed, viewport, steps) => {
     await page.getByRole("button", { name: /^Receive goods/ }).click();
-    await pickPartner(page, "From", seed.supplierName);
-    await pickLocation(page, steps, "To location", seed.shelfName);
+    await pickFromField(page, steps, "From", seed.supplierName);
+    await pickFromField(page, steps, "To location", seed.shelfName);
 
     await page
       .getByRole("combobox", { name: "Scan or search a product" })
@@ -233,7 +225,7 @@ defineStepTask({
         name: viewport === "desktop" ? "Receive delivery" : "Receive",
       })
       .click();
-    await pickLocation(page, steps, "To location", seed.shelfName);
+    await pickFromField(page, steps, "To location", seed.shelfName);
 
     if (viewport === "desktop") {
       // The order's lines arrive after the destination is chosen; pressing
@@ -295,8 +287,8 @@ defineStepTask({
   },
   walk: async (page, seed, viewport, steps) => {
     await page.getByRole("button", { name: /^Issue goods/ }).click();
-    await pickPartner(page, "Customer", seed.customerName);
-    await pickLocation(page, steps, "From location", seed.shelfName);
+    await pickFromField(page, steps, "Customer", seed.customerName);
+    await pickFromField(page, steps, "From location", seed.shelfName);
 
     if (viewport === "desktop") {
       await page
@@ -365,8 +357,8 @@ defineStepTask({
   },
   walk: async (page, seed, viewport, steps) => {
     await page.getByRole("button", { name: /^Move/ }).click();
-    await pickLocation(page, steps, "From location", seed.shelfName);
-    await pickLocation(page, steps, "To location", seed.toName);
+    await pickFromField(page, steps, "From location", seed.shelfName);
+    await pickFromField(page, steps, "To location", seed.toName);
 
     if (viewport === "desktop") {
       await page
@@ -423,7 +415,7 @@ defineStepTask({
     await page.getByRole("button", { name: /^Count/ }).click();
     // The list opens on the first page of locations by name, which holds a
     // clean database's; the shared one holds more, so the name is typed
-    // without counting it (see openLocationField).
+    // without counting it (see openPickerField).
     const find = page.getByRole("textbox", { name: "Find a location" });
     await steps.uncounted(async () => {
       await find.fill(seed.shelfName);

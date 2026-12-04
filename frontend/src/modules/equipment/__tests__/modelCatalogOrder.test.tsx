@@ -10,6 +10,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 const origRAF = globalThis.requestAnimationFrame;
 const origCAF = globalThis.cancelAnimationFrame;
@@ -103,9 +104,7 @@ function switchTab(tabName: RegExp) {
 
 async function openModelsTab() {
   render(<TemplatesPage />, { wrapper: createWrapper() });
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 200));
-  });
+  await settle();
   switchTab(/Equipment Models/i);
   await screen.findByText("Ubiquiti UniFi USW-Pro-48", undefined, {
     timeout: 5000,

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatDateInZone } from "@/utils/formatters";
 
+import type { Partner } from "@/types";
+
 import type { BookingListPage } from "../api/rentals";
 import { AssetRentalHistory } from "../components/AssetRentalHistory";
 import { PartnerRentalHistory } from "../components/PartnerRentalHistory";
@@ -13,6 +15,10 @@ import { PartnerRentalHistory } from "../components/PartnerRentalHistory";
 type BookingRow = BookingListPage["items"][number];
 
 const useBookingsMock = vi.hoisted(() => vi.fn());
+
+// Only the partner's identity matters to the card; the page hands over the
+// record it already holds.
+const partner = { id: "p1", name: "SP 3" } as Partner;
 
 vi.mock("../hooks/useRentals", () => ({
   useBookings: useBookingsMock,
@@ -76,9 +82,7 @@ describe("PartnerRentalHistory", () => {
     });
     useBookingsMock.mockReturnValue(result([booking(), returned]));
 
-    renderWithRouter(
-      <PartnerRentalHistory data={{ partnerId: "p1", partnerName: "SP 3" }} />,
-    );
+    renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(useBookingsMock).toHaveBeenCalledWith({
       partner_id: "p1",
@@ -97,9 +101,7 @@ describe("PartnerRentalHistory", () => {
     const row = booking();
     useBookingsMock.mockReturnValue(result([row]));
 
-    renderWithRouter(
-      <PartnerRentalHistory data={{ partnerId: "p1", partnerName: "SP 3" }} />,
-    );
+    renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(
       screen.getByText(
@@ -111,9 +113,7 @@ describe("PartnerRentalHistory", () => {
   it("leaves the borrower out: the sheet is already about that partner", () => {
     useBookingsMock.mockReturnValue(result([booking()]));
 
-    renderWithRouter(
-      <PartnerRentalHistory data={{ partnerId: "p1", partnerName: "SP 3" }} />,
-    );
+    renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(screen.queryByText("Anna Nowak")).not.toBeInTheDocument();
   });
@@ -121,9 +121,7 @@ describe("PartnerRentalHistory", () => {
   it("opens the full list narrowed to the partner", () => {
     useBookingsMock.mockReturnValue(result([booking()]));
 
-    renderWithRouter(
-      <PartnerRentalHistory data={{ partnerId: "p1", partnerName: "SP 3" }} />,
-    );
+    renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(
       screen
@@ -138,9 +136,7 @@ describe("PartnerRentalHistory", () => {
   it("shows an empty state instead of a heading with nothing under it", () => {
     useBookingsMock.mockReturnValue(result([]));
 
-    renderWithRouter(
-      <PartnerRentalHistory data={{ partnerId: "p1", partnerName: "SP 3" }} />,
-    );
+    renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(screen.getByTestId("empty-state")).toBeInTheDocument();
     expect(bookingLinks()).toHaveLength(0);

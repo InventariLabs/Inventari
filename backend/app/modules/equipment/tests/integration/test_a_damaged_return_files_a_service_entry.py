@@ -24,6 +24,8 @@ from starlette.testclient import TestClient
 
 from app.models.item import Item
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 ASSIGNMENTS_URL = '/api/v1/equipment/assignments'
 MAINTENANCE_ITEM_URL = '/api/v1/equipment/maintenance/item'
 

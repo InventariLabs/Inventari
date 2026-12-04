@@ -28,6 +28,7 @@ from app.models.partner import Partner
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 _MODULE = 'cert_checks'
@@ -73,10 +74,10 @@ def _draft(
     shelf: StorageLocation,
     item: Item,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner.id),
             'source_location_id': str(shelf.id),
@@ -90,8 +91,7 @@ def _draft(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(str, created.json()['id'])
+    return cast(str, created['id'])
 
 
 def _shelf_quantity(db_session: Session, item: Item) -> Decimal:

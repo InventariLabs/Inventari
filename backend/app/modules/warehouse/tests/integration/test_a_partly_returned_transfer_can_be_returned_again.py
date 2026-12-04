@@ -21,6 +21,11 @@ from sqlalchemy.orm import Session
 from app.models.item import Item
 from app.models.stock_ledger_total import StockLedgerTotal
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 API = '/api/v1/warehouse'
 
@@ -28,15 +33,9 @@ API = '/api/v1/warehouse'
 def _complete(
     client: TestClient, headers: dict[str, str], document_id: str
 ) -> dict[str, Any]:
-    confirmed = client.patch(f'{API}/documents/{document_id}/confirm', headers=headers)
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
-    completed = client.patch(
-        f'{API}/documents/{document_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
-    body: dict[str, Any] = completed.json()
+    confirm_document(client, headers, document_id)
+    completed = complete_document(client, headers, document_id)
+    body: dict[str, Any] = completed
     return body
 
 
@@ -48,18 +47,17 @@ def _transfer(
     item: Item,
     quantity: str,
 ) -> str:
-    created = client.post(
-        f'{API}/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'INT',
             'source_location_id': str(source.id),
             'target_location_id': str(target.id),
             'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    document_id: str = created.json()['id']
+    document_id: str = created['id']
     _complete(client, headers, document_id)
     return document_id
 

@@ -147,7 +147,7 @@
     "allUsersSelected": "All users already selected",
     "roleApproverHint": "A stage is decided by one of the people named on it — they only need access to approvals.",
     "roleOpenHint": "A stage left to anyone who may approve is decided by whoever holds the approve permission.",
-    "gatesDocuments": "An active workflow for documents decides who approves. It demands approval for every document only while the document settings name nothing — with a threshold or a type list there, only those documents wait. Deactivate this workflow to stop waiting for approval.",
+    "gatesDocuments": "An active workflow for documents decides who approves. It demands approval for every document only while Warehouse → Configuration names nothing — with a threshold or a type list there, only those documents wait. Deactivate this workflow to stop waiting for approval.",
     "noApproverInOrganization": "Nobody in this organization holds the approvals approve permission, so a stage open to \"anyone with the grant\" could never be decided. Name an approver, or grant the permission to somebody.",
     "undecidableTitle": "Nobody could decide this stage",
     "undecidableHint": "A request that reaches this stage will wait there for good. Save it only if you are about to grant the permission or name an approver.",

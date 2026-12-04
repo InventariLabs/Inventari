@@ -2276,6 +2276,9 @@ export interface paths {
          *     (``QuotaExceededError``) in the same envelope the scan door gives it, and
          *     nothing else that travels this chain as a ``PermissionError`` borrows the
          *     limit's words.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made instead of a second one.
          */
         post: operations["create_item_api_v1_items_post"];
         delete?: never;
@@ -2806,7 +2809,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Product Template
+         * @description Edit a product that has no records yet: name, unit, weight and volume.
+         *
+         *     A product made from a recipe line has nothing on any shelf to open and
+         *     edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+         *     on them.
+         */
+        patch: operations["edit_product_template_api_v1_items_product_templates__template_id__patch"];
         trace?: never;
     };
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -2892,12 +2903,12 @@ export interface paths {
         };
         /**
          * Get Item
-         * @description Product details.
+         * @description Product details, with the version an edit names in ``If-Match`` as the ETag.
          */
         get: operations["get_item_api_v1_items__item_id__get"];
         /**
          * Update Item
-         * @description Update product.
+         * @description Update product; the answer's ETag is the version the next edit names.
          */
         put: operations["update_item_api_v1_items__item_id__put"];
         post?: never;
@@ -2909,6 +2920,33 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Add To Item Quantity
+         * @description Add to a product's quantity: the step, as consume takes one off.
+         *
+         *     "+1 unit" sends the one it adds, and the number it is added to is read
+         *     under the record's lock, so two devices adding one each leave the record
+         *     two higher.
+         *
+         *     ``Idempotency-Key`` names the step: sent again, it is answered with the
+         *     first answer instead of adding a second time.
+         */
+        patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
         trace?: never;
     };
     "/api/v1/items/{item_id}/attachments": {
@@ -3075,6 +3113,9 @@ export interface paths {
         /**
          * Update Item Quantity
          * @description Change product quantity.
+         *
+         *     ``Idempotency-Key`` names the change: sent again, it is answered with the
+         *     first answer instead of changing the stock a second time.
          */
         patch: operations["update_item_quantity_api_v1_items__item_id__quantity_patch"];
         trace?: never;
@@ -3134,6 +3175,8 @@ export interface paths {
          *
          *     Answers with the record that is now the open package: the same one when
          *     it held a single unit, a new one split off when it held several.
+         *     Sent again under the same ``Idempotency-Key``, it is answered with the
+         *     record the first request opened rather than opening another unit.
          */
         post: operations["use_item_partially_api_v1_items__item_id__use_partially_post"];
         delete?: never;
@@ -3340,6 +3383,9 @@ export interface paths {
          *
          *     The canonical mapping answers its refusals, the item limit included, in
          *     the shapes the form door (``POST /items``) answers them with.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made or added to instead of writing a second time.
          */
         post: operations["assign_label_to_item_api_v1_labels_scan__short_code__assign_post"];
         delete?: never;
@@ -4216,6 +4262,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maker/production/orders/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate Run
+         * @description What the ingredients put in would give, and how that was reached.
+         *
+         *     Read-only. Without ``ingredients`` it answers for one batch of the recipe,
+         *     which is where the form starts. An estimate that cannot be given is not
+         *     refused here: ``problem`` and the ingredients named with it say why.
+         */
+        post: operations["estimate_run_api_v1_maker_production_orders_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maker/production/orders/made": {
         parameters: {
             query?: never;
@@ -4304,7 +4374,7 @@ export interface paths {
         head?: never;
         /**
          * Update Production Order
-         * @description Patch editable fields of a DRAFT order (qty, date, notes).
+         * @description Patch a DRAFT's plan (qty, date), or the notes of a run at any stage.
          */
         patch: operations["update_production_order_api_v1_maker_production_orders__order_id__patch"];
         trace?: never;
@@ -4435,7 +4505,9 @@ export interface paths {
          * Finish Production Order
          * @description Finish an in-progress order: the rest of its output, its final cost.
          *
-         *     ``actual_qty`` is what the whole run made, portions included.
+         *     ``actual_qty`` is what the whole run made, portions included. ``used``
+         *     says what ingredients really used where it differs from what the start
+         *     took; 422 ``insufficient_stock`` when the records lack the extra.
          */
         post: operations["finish_production_order_api_v1_maker_production_orders__order_id__finish_post"];
         delete?: never;
@@ -4610,33 +4682,6 @@ export interface paths {
          */
         get: operations["get_production_stock_moves_api_v1_maker_production_orders__order_id__stock_moves_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/maker/production/shelf-lives/{template_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Shelf Life
-         * @description How many days the product keeps once made (None: nobody said).
-         */
-        get: operations["get_shelf_life_api_v1_maker_production_shelf_lives__template_id__get"];
-        /**
-         * Set Shelf Life
-         * @description Set the product's shelf life in days, or clear it with ``null``.
-         *
-         *     A fact about the product, so it lands in the organization journal with
-         *     both sides, as a typed price does.
-         */
-        put: operations["set_shelf_life_api_v1_maker_production_shelf_lives__template_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4856,6 +4901,26 @@ export interface paths {
          *     to write orders.
          */
         post: operations["order_recipe_shortages_api_v1_maker_recipes__recipe_id__shortages_purchase_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maker/recipes/{recipe_id}/yields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recipe Yields
+         * @description The yields of the recipe's recent runs from ingredients, and their average.
+         */
+        get: operations["get_recipe_yields_api_v1_maker_recipes__recipe_id__yields_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5657,6 +5722,26 @@ export interface paths {
         };
         /** Get Partner Items */
         get: operations["get_partner_items_api_v1_partners__partner_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{partner_id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Partner Stock
+         * @description What stands at the partner's places, per product, in quantity and value.
+         */
+        get: operations["get_partner_stock_api_v1_partners__partner_id__stock_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7482,7 +7567,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking Endpoint */
+        /**
+         * Scan Picking Endpoint
+         * @description Take what one scan, or one tap on the checklist, names.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it
+         *     is answered with the first answer instead of being picked again.
+         */
         post: operations["scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -9470,9 +9561,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Document */
+        /**
+         * Get Document
+         * @description One document, with the version an edit names in ``If-Match`` as the ETag.
+         */
         get: operations["get_document_api_v1_warehouse_documents__doc_id__get"];
-        /** Update Document */
+        /**
+         * Update Document
+         * @description Edit a draft; the answer's ETag is the version the next edit names.
+         */
         put: operations["update_document_api_v1_warehouse_documents__doc_id__put"];
         post?: never;
         /** Delete Document */
@@ -9957,6 +10054,9 @@ export interface paths {
         /**
          * Scan Into Package
          * @description Put one more of the scanned product into the package.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of packing the unit twice.
          */
         post: operations["scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post"];
         delete?: never;
@@ -10224,7 +10324,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking */
+        /**
+         * Scan Picking
+         * @description Pick what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of picking the units twice.
+         */
         post: operations["scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -10428,7 +10534,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Receiving */
+        /**
+         * Scan Receiving
+         * @description Receive what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of counting the units twice. Two
+         *     scans of the same code are two keys and count twice.
+         */
         post: operations["scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -10618,6 +10731,51 @@ export interface paths {
          *     can reuse the same preview UI for both file uploads and pasted text.
          */
         post: operations["parse_pasted_lines_api_v1_warehouse_import_parse_paste_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/partner-settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle With Partner
+         * @description Post what sold at a partner's place as one dispatch to that partner.
+         *
+         *     Each line gives what sold or what is left on the shelf; what is left is
+         *     taken off what the records say is there. What sold leaves the place at
+         *     the price given, posted in one press; the rest stays. ``Idempotency-Key``
+         *     names the press, as on ``POST /documents/post``.
+         */
+        post: operations["settle_with_partner_api_v1_warehouse_partner_settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/partner-settlements/sold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sold At Partner
+         * @description What sold at a partner's places from ``date_from`` to ``date_to``, both included.
+         */
+        get: operations["sold_at_partner_api_v1_warehouse_partner_settlements_sold_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12108,6 +12266,10 @@ export interface paths {
          *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
          *     calls). Browser-native requests (``<img>``, attachment download) that can't
          *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *
+         *     Every file carries an ETag of its bytes and may be kept by the browser
+         *     only (``private``): a cover named by its digest for a year without asking
+         *     again, any other file revalidated on each use, unchanged costing a 304.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
@@ -12865,6 +13027,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
             /** Full Path */
             full_path?: string | null;
             /** Archived At */
@@ -13603,6 +13769,8 @@ export interface components {
             yield_loss_pct?: number | string;
             /** Make Fresh */
             make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -13649,6 +13817,8 @@ export interface components {
              * @default false
              */
             make_fresh: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes: string | null;
             /**
@@ -13672,6 +13842,14 @@ export interface components {
              * @default false
              */
             typed_unit_price_in_use: boolean;
+            /** Price Source */
+            price_source?: ("layers" | "supplier" | "typed" | "recipe" | "unknown") | null;
+            /** Used Unit Price */
+            used_unit_price?: string | null;
+            /** Stock Uom Id */
+            stock_uom_id?: string | null;
+            /** Qty Taken */
+            qty_taken?: string | null;
             /** Stock On Hand */
             stock_on_hand?: string | null;
             /**
@@ -13693,6 +13871,8 @@ export interface components {
             yield_loss_pct?: number | string | null;
             /** Make Fresh */
             make_fresh?: boolean | null;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -15175,6 +15355,21 @@ export interface components {
             expected_return_at?: string | null;
         };
         /**
+         * ClassShare
+         * @description One class of a recipe: its share of the classes' weight in the recipe
+         *     and in what went in, in percent, and the product that filled it.
+         */
+        ClassShare: {
+            /** Group Name */
+            group_name: string;
+            /** Product Name */
+            product_name: string;
+            /** Recipe Percent */
+            recipe_percent: string;
+            /** Percent */
+            percent?: string | null;
+        };
+        /**
          * ClosedLocation
          * @description A shelf the counter closed, and who closed it.
          *
@@ -15238,6 +15433,7 @@ export interface components {
             total_wasted_value: number | null;
             /** Consumption By Category */
             consumption_by_category: components["schemas"]["CategoryConsumption"][];
+            waste: components["schemas"]["WasteReport"];
         };
         /**
          * ConvertToPORequest
@@ -16643,6 +16839,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -17019,6 +17217,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -17165,6 +17365,108 @@ export interface components {
             equipment_meta?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * EstimateIngredientRead
+         * @description One ingredient of the recipe: what one batch takes of it.
+         *
+         *     ``batch_qty`` includes the line's yield loss and sits on the unit's step:
+         *     it is what the form starts from.
+         */
+        EstimateIngredientRead: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /** Batch Qty */
+            batch_qty: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Unit Options */
+            unit_options?: components["schemas"]["UnitOption"][];
+            /** Grams Per Unit */
+            grams_per_unit?: string | null;
+            /** Qty Step */
+            qty_step?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+        };
+        /**
+         * EstimateRead
+         * @description The estimated output of a run and how it was reached.
+         *
+         *     ``planned_qty`` (on the output unit's step) and ``batches`` are null when
+         *     ``problem`` says why no estimate can be given; ``unweighed``,
+         *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
+         *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
+         *     ingredients put in as 0, which the limiting method leaves out of count.
+         */
+        EstimateRead: {
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Batch Yield Qty */
+            batch_yield_qty: string;
+            /** Output Uom Symbol */
+            output_uom_symbol?: string | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["EstimateIngredientRead"][];
+            /** Planned Qty */
+            planned_qty?: string | null;
+            /** Batches */
+            batches?: string | null;
+            /** Weight In G */
+            weight_in_g?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Limiting Template Id */
+            limiting_template_id?: string | null;
+            /** Limiting Name */
+            limiting_name?: string | null;
+            /** Skipped */
+            skipped?: string[];
+            /** Problem */
+            problem?: ("weight" | "unit" | "fraction" | "nothing") | null;
+            /** Unweighed */
+            unweighed?: string[];
+            /** Mismatched */
+            mismatched?: string[];
+            /** Fractional */
+            fractional?: string[];
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
+        };
+        /**
+         * EstimateRequest
+         * @description Input for POST /production/orders/estimate.
+         *
+         *     Without ``ingredients`` the answer is for one batch of the recipe, which
+         *     is where the form starts; without ``method`` it is the recipe's own.
+         */
+        EstimateRequest: {
+            /**
+             * Output Template Id
+             * Format: uuid
+             */
+            output_template_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Method */
+            method?: ("WEIGHT" | "LIMITING") | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["IngredientInput"][] | null;
         };
         /**
          * ExpectedDeliveryRead
@@ -17710,7 +18012,7 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "inactive_products" | "inactive_locations" | "inactive_product_groups" | "inactive_stores" | "extra_barcodes" | "unit_conversions" | "units_as_pieces" | "prices_below_a_cent" | "default_best_before_days" | "pictures" | "parent_products" | "own_field_values" | "shopping_list_entries" | "recipes" | "meal_plan" | "chores" | "batteries" | "tasks" | "equipment";
+            what: "inactive_products" | "inactive_locations" | "inactive_product_groups" | "inactive_stores" | "extra_barcodes" | "unit_conversions" | "units_as_pieces" | "prices_below_a_cent" | "days_after_thawing" | "pictures" | "parent_products" | "own_field_values" | "shopping_list_entries" | "recipes" | "meal_plan" | "chores" | "batteries" | "tasks" | "equipment";
             /** Count */
             count: number;
             /**
@@ -17937,9 +18239,10 @@ export interface components {
          *     The same schema validates both doors. The name is what the row is keyed
          *     by, and the column holds 255 characters: a blank name normalizes to ''
          *     and matches every other nameless row, while a longer one fails the
-         *     INSERT. Refusing both here keeps the write away from the database. The
-         *     response schema stays permissive, because rows written before this rule
-         *     still have to be listed.
+         *     INSERT, as does a language code over 5 characters. A nutrition value is
+         *     never negative. Refusing all of this here keeps the write away from the
+         *     database. The response schema stays permissive, because rows written
+         *     before these rules still have to be listed.
          */
         IngredientDefaultCreate: {
             /** Name */
@@ -18039,6 +18342,27 @@ export interface components {
             updated_at: string;
         };
         /**
+         * IngredientInput
+         * @description How much of one ingredient of the recipe went in; 0 says none did.
+         *
+         *     A line that stands for a class ("Meat class I") may be filled with another
+         *     product than its own: ``template_id`` is then the product that went in, and
+         *     ``fills`` the line's own product, which names the line.
+         */
+        IngredientInput: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Qty */
+            qty: number | string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Fills */
+            fills?: string | null;
+        };
+        /**
          * IngredientLotChoice
          * @description One batch an ingredient is taken from, and how much of it.
          *
@@ -18118,6 +18442,52 @@ export interface components {
         IngredientPriceUpdate: {
             /** Unit Price */
             unit_price?: number | string | null;
+        };
+        /**
+         * IngredientRunInput
+         * @description What went into a run: every ingredient of the recipe, once each.
+         */
+        IngredientRunInput: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Ingredients */
+            ingredients: components["schemas"]["IngredientInput"][];
+        };
+        /**
+         * IngredientRunRead
+         * @description The ingredient side of a run started from what went in.
+         *
+         *     ``recipe_yield_qty`` is what one batch of the recipe gave on the day the
+         *     run was estimated. Once the run is closed ``batch_yield_qty`` is what a
+         *     batch's worth of these ingredients actually gave, and ``loss_percent`` and
+         *     ``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in
+         *     percent and in money. That figure is not rounded to the output's step as the
+         *     order's ``planned_qty`` is. Both are negative when more came out;
+         *     ``loss_cost`` is null when the run carries no cost.
+         */
+        IngredientRunRead: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "WEIGHT" | "LIMITING";
+            /** Batches */
+            batches: string;
+            /** Ingredients */
+            ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Recipe Yield Qty */
+            recipe_yield_qty: string;
+            /** Batch Yield Qty */
+            batch_yield_qty?: string | null;
+            /** Loss Percent */
+            loss_percent?: string | null;
+            /** Loss Cost */
+            loss_cost?: string | null;
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
         };
         /** IngredientTemplateLink */
         IngredientTemplateLink: {
@@ -18424,6 +18794,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -18604,6 +18976,12 @@ export interface components {
             removal_strategy?: ("FIFO" | "FEFO") | null;
             /** Sku */
             sku?: string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
         };
         /** ItemDeleteRequest */
         ItemDeleteRequest: {
@@ -18852,6 +19230,20 @@ export interface components {
             to_location_id: string;
             /** Notes */
             notes?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+        };
+        /**
+         * ItemQuantityAdd
+         * @description A step added to a record's quantity, not the figure it ends at.
+         *
+         *     The door adds it to the number read under the record's lock, so two
+         *     hands adding one each to the same record leave it two higher — the
+         *     counterpart of ``ItemConsumeRequest``, which takes a step off.
+         */
+        ItemQuantityAdd: {
+            /** Quantity */
+            quantity: number | string;
         };
         /** ItemQuantityUpdate */
         ItemQuantityUpdate: {
@@ -18906,6 +19298,12 @@ export interface components {
             removal_strategy?: ("FIFO" | "FEFO") | null;
             /** Sku */
             sku?: string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
         };
         /**
          * ItemUseByRequest
@@ -20411,6 +20809,13 @@ export interface components {
              * @default 0
              */
             overproduced_orders: number;
+            /**
+             * Unpriced Orders
+             * @default 0
+             */
+            unpriced_orders: number;
+            /** Unpriced Ingredients */
+            unpriced_ingredients?: string[];
         };
         /** MonthlyTrendItem */
         MonthlyTrendItem: {
@@ -22964,6 +23369,21 @@ export interface components {
             purchase_order_count: number;
         };
         /**
+         * PartnerPlace
+         * @description A place that stands at the partner: it names them, or a place above it does.
+         */
+        PartnerPlace: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Full Path */
+            full_path?: string | null;
+        };
+        /**
          * PartnerPricelistCreate
          * @description Create a new supplier price list entry.
          */
@@ -23124,6 +23544,43 @@ export interface components {
             updated_at: string;
             address?: components["schemas"]["PartnerAddressOut"] | null;
         };
+        /**
+         * PartnerSettlementCreate
+         * @description A partner's report for one of their places.
+         */
+        PartnerSettlementCreate: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Lines */
+            lines: components["schemas"]["PartnerSettlementLine"][];
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * PartnerSettlementLine
+         * @description One product of the settlement: what sold, or what is left on the shelf.
+         */
+        PartnerSettlementLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Sold Quantity */
+            sold_quantity?: number | string | null;
+            /** Left Quantity */
+            left_quantity?: number | string | null;
+            /** Unit Price */
+            unit_price?: number | string | null;
+        };
         /** PartnerSnapshot */
         PartnerSnapshot: {
             /** Name */
@@ -23140,6 +23597,84 @@ export interface components {
             email?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /**
+         * PartnerSold
+         * @description What sold at the partner's places from ``date_from`` to ``date_to``.
+         */
+        PartnerSold: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PartnerSoldLine"][];
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * PartnerSoldLine
+         * @description One product sold at the partner's places over the period.
+         */
+        PartnerSoldLine: {
+            /** Product Template Id */
+            product_template_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Value */
+            value?: string | null;
+        };
+        /**
+         * PartnerStock
+         * @description What stands at a partner's places: still the organization's stock and value.
+         */
+        PartnerStock: {
+            /**
+             * Places
+             * @default []
+             */
+            places: components["schemas"]["PartnerPlace"][];
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PartnerStockLine"][];
+            /** Total Value */
+            total_value?: string | null;
+            /** Currency */
+            currency?: string | null;
+        };
+        /**
+         * PartnerStockLine
+         * @description One product at the partner's places, summed across them.
+         */
+        PartnerStockLine: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Value */
+            value?: string | null;
         };
         /**
          * PartnerUpdate
@@ -23745,31 +24280,64 @@ export interface components {
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Input": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: number | string | null;
+            /** Wait Minutes */
+            wait_minutes?: number | string | null;
         };
         /**
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Output": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: string | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
+        };
+        /**
+         * ProcessingLossRead
+         * @description What a closed run lost by weight between going in and coming out.
+         *
+         *     ``lost_g`` and ``percent`` are of the weight put in, negative when the
+         *     output came out heavier. ``expected_percent`` is the loss the recipe
+         *     expected when the run closed (null when its batch could not be weighed),
+         *     and ``expected`` is false only for a loss above it by more than the
+         *     tolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``).
+         */
+        ProcessingLossRead: {
+            /** Weight In G */
+            weight_in_g: string;
+            /** Weight Out G */
+            weight_out_g: string;
+            /** Lost G */
+            lost_g: string;
+            /** Percent */
+            percent: string;
+            /** Expected Percent */
+            expected_percent?: string | null;
+            /**
+             * Expected
+             * @default true
+             */
+            expected: boolean;
         };
         /**
          * ProductLabelExport
@@ -23863,6 +24431,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
             /** Name */
             name: string;
             /** Sku */
@@ -23923,6 +24493,12 @@ export interface components {
             description?: string | null;
             /** Min Quantity */
             min_quantity?: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /**
              * Id
              * Format: uuid
@@ -24001,6 +24577,12 @@ export interface components {
             description?: string | null;
             /** Min Quantity */
             min_quantity?: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Opened Shelf Life Days */
+            opened_shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /** Meta Data */
             meta_data?: {
                 [key: string]: unknown;
@@ -24043,6 +24625,21 @@ export interface components {
              */
             min_quantity?: number | null;
             /**
+             * Shelf Life Days
+             * @description Days the goods keep sealed; None names no number
+             */
+            shelf_life_days?: number | null;
+            /**
+             * Opened Shelf Life Days
+             * @description Days the goods keep once opened; None names no number
+             */
+            opened_shelf_life_days?: number | null;
+            /**
+             * Frozen Shelf Life Days
+             * @description Days the goods keep frozen; None names no number
+             */
+            frozen_shelf_life_days?: number | null;
+            /**
              * Meta Data
              * @description Namespaced dict — modules use their own key
              */
@@ -24058,6 +24655,31 @@ export interface components {
             weight_uom_id?: string | null;
             /** @description Eager-loaded weight UOM (opened-pack detection); None when the relationship is not loaded */
             _weight_uom_dto?: components["schemas"]["UomDTO"] | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+        };
+        /**
+         * ProductTemplateDefinitionUpdate
+         * @description Request body for PATCH /items/product-templates/{id}.
+         *
+         *     Only the fields sent are written; a weight or volume sent as null is
+         *     cleared. A product keeps a name and a unit: neither takes a null, and
+         *     their defaults only make them optional to send.
+         */
+        ProductTemplateDefinitionUpdate: {
+            /** Name */
+            name?: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id?: string;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
             /** Volume Value */
             volume_value?: number | null;
             /** Volume Uom Id */
@@ -24087,6 +24709,10 @@ export interface components {
             description: string | null;
             /** Weight Value */
             weight_value: number | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /** Frozen Shelf Life Days */
+            frozen_shelf_life_days?: number | null;
             /**
              * Source
              * @default local
@@ -24123,6 +24749,8 @@ export interface components {
             total_quantity: string;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Has Records */
+            has_records: boolean;
         };
         /**
          * ProductionAttachmentRead
@@ -24161,10 +24789,15 @@ export interface components {
          *
          *     Besides the run, what closing it decides: the output batch's
          *     best-before (the run's day plus the product's shelf life when left
-         *     out) and, per ingredient, the batches it was taken from (the removal
-         *     order when left out).
+         *     out), per ingredient, the batches it was taken from (the removal
+         *     order when left out), and what it really used where that differs from
+         *     what the run takes.
          */
         ProductionMadeCreate: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /**
              * Output Template Id
              * Format: uuid
@@ -24173,7 +24806,8 @@ export interface components {
             /** Recipe Id */
             recipe_id?: string | null;
             /** Planned Qty */
-            planned_qty: number | string;
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
             /**
              * Output Location Id
              * Format: uuid
@@ -24191,6 +24825,8 @@ export interface components {
             best_before?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
+            /** Actual Qty */
+            actual_qty?: number | string | null;
         };
         /**
          * ProductionOrderCancel
@@ -24209,15 +24845,22 @@ export interface components {
          *     ``actual_qty`` is the real output quantity. When omitted, defaults to
          *     ``planned_qty`` (backward compatible). Must be > 0. When
          *     ``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting
-         *     gates acceptance.
+         *     gates acceptance. ``used`` is what ingredients really used where it
+         *     differs from what the run takes; the chosen batches add up to it.
          */
         ProductionOrderComplete: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
             /** Made On */
             made_on?: string | null;
             /** Best Before */
             best_before?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };
@@ -24238,7 +24881,8 @@ export interface components {
             /** Recipe Id */
             recipe_id?: string | null;
             /** Planned Qty */
-            planned_qty: number | string;
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
             /**
              * Output Location Id
              * Format: uuid
@@ -24258,11 +24902,18 @@ export interface components {
          * @description Optional request body for POST /orders/{id}/finish.
          *
          *     ``actual_qty`` is what the whole run made, portions already put on the
-         *     shelf included; the rest of it is put on the shelf now. ``finished_on``
+         *     shelf included; the rest of it is put on the shelf now. Left out, it is
+         *     what the portions add up to, or the plan for a run with no portion.
+         *     ``finished_on``
          *     is the day it closed and ``output_lot_name`` the batch of that closing
-         *     quantity.
+         *     quantity. ``used`` is what ingredients really used where it differs from
+         *     what the start took: the extra is taken now, the rest goes back.
          */
         ProductionOrderFinish: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
             /** Finished On */
@@ -24411,6 +25062,11 @@ export interface components {
             output_template_name?: string | null;
             /** Output Uom Symbol */
             output_uom_symbol?: string | null;
+            /**
+             * Planned Is Estimate
+             * @default false
+             */
+            planned_is_estimate: boolean;
             /** Cancel Reason */
             cancel_reason?: string | null;
             /** Produced Item Id */
@@ -24452,8 +25108,17 @@ export interface components {
             unshelved_cost?: string | null;
             /** Steps */
             steps?: components["schemas"]["ProductionStepRead"][];
+            processing_loss?: components["schemas"]["ProcessingLossRead"] | null;
+            /**
+             * Good Batch
+             * @default false
+             */
+            good_batch: boolean;
             /** Portions */
             portions?: components["schemas"]["ProductionPortionRead"][];
+            from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
         };
         /**
          * ProductionOrderStart
@@ -24482,6 +25147,8 @@ export interface components {
             production_date?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Good Batch */
+            good_batch?: boolean | null;
         };
         /**
          * ProductionPortionCreate
@@ -24525,6 +25192,37 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * ProductionPreviewRequest
+         * @description Input for POST /production/orders/preview — the run as the form has it.
+         */
+        ProductionPreviewRequest: {
+            /**
+             * Output Template Id
+             * Format: uuid
+             */
+            output_template_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Planned Qty */
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Production Date */
+            production_date?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
+            /** Actual Qty */
+            actual_qty?: number | string | null;
         };
         /**
          * ProductionPreviewResponse
@@ -24591,16 +25289,23 @@ export interface components {
             result_per_unit?: string | null;
             /** Shelf Life Days */
             shelf_life_days?: number | null;
+            /** Ingredient Batches */
+            ingredient_batches?: components["schemas"]["IngredientBatchPlan"][] | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
         };
         /**
          * ProductionStepRead
-         * @description One process step of a run in progress: its text, time and the day it was done.
+         * @description One process step of a run in progress: its text, its work and waiting
+         *     time in minutes, and the day it was done.
          */
         ProductionStepRead: {
             /** Text */
             text?: string | null;
             /** Minutes */
             minutes?: number | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
             /** Done On */
             done_on?: string | null;
         };
@@ -25227,6 +25932,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -25961,6 +26668,12 @@ export interface components {
             process_steps: components["schemas"]["ProcessStep-Output"][] | null;
             /** Reference Price */
             reference_price: string | null;
+            /**
+             * Consumption Rule
+             * @default WARN
+             * @enum {string}
+             */
+            consumption_rule: "ALLOW" | "WARN" | "BLOCK";
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -25981,6 +26694,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -26593,6 +27314,12 @@ export interface components {
             process_steps: components["schemas"]["ProcessStep-Output"][] | null;
             /** Reference Price */
             reference_price: string | null;
+            /**
+             * Consumption Rule
+             * @default WARN
+             * @enum {string}
+             */
+            consumption_rule: "ALLOW" | "WARN" | "BLOCK";
             /** Is Default */
             is_default: boolean;
             /** Source Recipe Id */
@@ -26613,6 +27340,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -26633,6 +27368,51 @@ export interface components {
             count: number;
             /** Color */
             color?: string | null;
+        };
+        /**
+         * RecipeYieldRun
+         * @description One closed run of a recipe: what went in, what came out, the yield.
+         */
+        RecipeYieldRun: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number?: string | null;
+            /** Day */
+            day?: string | null;
+            /** Ingredients */
+            ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Batches */
+            batches: string;
+            /** Actual Qty */
+            actual_qty: string;
+            /** Yield Qty */
+            yield_qty: string;
+        };
+        /**
+         * RecipeYields
+         * @description The yields of a recipe's recent runs from ingredients, with their average.
+         *
+         *     ``average_yield_qty`` is the mean of the listed runs' yields, to the
+         *     precision the recipe's own yield keeps; null when no run is listed.
+         */
+        RecipeYields: {
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Batch Yield Qty */
+            batch_yield_qty: string;
+            /** Output Uom Symbol */
+            output_uom_symbol?: string | null;
+            /** Average Yield Qty */
+            average_yield_qty?: string | null;
+            /** Runs */
+            runs?: components["schemas"]["RecipeYieldRun"][];
         };
         /**
          * ReconciliationResponse
@@ -26743,6 +27523,10 @@ export interface components {
             date: string;
             /** Partner Name */
             partner_name: string | null;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Target Location Id */
+            target_location_id: string | null;
             /** Source Location Name */
             source_location_name: string | null;
             /** Target Location Name */
@@ -27092,8 +27876,8 @@ export interface components {
          *
          *     Produced by ``purchase_orders.replenishment_service`` and exposed to
          *     the documents stock router via ``purchase_orders_api`` so callers
-         *     never import internal module code. Mirrors the alert dict that the
-         *     UI consumed before this DTO existed.
+         *     never import internal module code. Its fields are the ones the UI
+         *     reads for a replenishment alert.
          */
         ReplenishmentAlertDTO: {
             /**
@@ -27530,6 +28314,32 @@ export interface components {
             /** Quantity */
             quantity?: string | null;
         };
+        /**
+         * RunIngredientRead
+         * @description What went into a run, one ingredient, as the person wrote it.
+         *
+         *     On a line that stands for a class, ``group_name`` names the class and
+         *     ``fills`` the line's own product when another product filled it.
+         */
+        RunIngredientRead: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name?: string | null;
+            /** Qty */
+            qty: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Fills */
+            fills?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+        };
         /** SavingsOpportunity */
         SavingsOpportunity: {
             /** Product Name */
@@ -27666,27 +28476,6 @@ export interface components {
             closed_at: string;
             /** Counted As Zero */
             counted_as_zero: number;
-        };
-        /**
-         * ShelfLifeRead
-         * @description A product's shelf life in days, ``None`` when nobody named one.
-         */
-        ShelfLifeRead: {
-            /**
-             * Product Template Id
-             * Format: uuid
-             */
-            product_template_id: string;
-            /** Shelf Life Days */
-            shelf_life_days: number | null;
-        };
-        /**
-         * ShelfLifeUpdate
-         * @description Input for PUT /production/shelf-lives/{template_id}; ``None`` clears it.
-         */
-        ShelfLifeUpdate: {
-            /** Shelf Life Days */
-            shelf_life_days?: number | null;
         };
         /**
          * ShipmentCreate
@@ -28064,6 +28853,7 @@ export interface components {
             convertible: boolean;
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
+            in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
         };
         /**
          * ShortagePurchaseOrderResponse
@@ -28111,6 +28901,20 @@ export interface components {
              * @default 0
              */
             raised_count: number;
+        };
+        /**
+         * ShortageStockReading
+         * @description A shortage's figures in the ingredient's stock unit.
+         */
+        ShortageStockReading: {
+            /** Uom Symbol */
+            uom_symbol: string | null;
+            /** Needed */
+            needed: string;
+            /** Available */
+            available: string;
+            /** Shortage */
+            shortage: string;
         };
         /** SkuSchemaResponse */
         SkuSchemaResponse: {
@@ -28540,6 +29344,8 @@ export interface components {
             lot_status?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
         };
         /**
          * StockTakeComplete
@@ -29402,6 +30208,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
         };
         /** StorageLocationBreadcrumb */
         StorageLocationBreadcrumb: {
@@ -29443,6 +30253,8 @@ export interface components {
             context_schema?: string[] | null;
             /** Field Definitions */
             field_definitions?: components["schemas"]["CategoryFieldDefinitionInput"][] | null;
+            /** Partner Id */
+            partner_id?: string | null;
         };
         /**
          * StorageLocationNode
@@ -29468,6 +30280,8 @@ export interface components {
             sequence?: number | null;
             /** Context Tag */
             context_tag?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
             /**
              * Items Count
              * @default 0
@@ -29541,6 +30355,10 @@ export interface components {
              * @default internal
              */
             usage: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** At Partner Name */
+            at_partner_name?: string | null;
             /** Items Count */
             items_count: number;
             /**
@@ -29602,6 +30420,8 @@ export interface components {
             location_type_id?: string | null;
             /** Sequence */
             sequence?: number | null;
+            /** Partner Id */
+            partner_id?: string | null;
             /** Usage */
             usage?: ("internal" | "customer" | "inventory" | "production") | null;
             /** Relocation */
@@ -30247,7 +31067,10 @@ export interface components {
             /** Is System */
             is_system: boolean;
         };
-        /** UnitConversionUpdate */
+        /**
+         * UnitConversionUpdate
+         * @description An edit holds the create's rules for every value it sends.
+         */
         UnitConversionUpdate: {
             /** Ingredient Key */
             ingredient_key?: string | null;
@@ -30278,6 +31101,24 @@ export interface components {
             available_quantity: number;
             /** Available Uom */
             available_uom: string | null;
+        };
+        /**
+         * UnitOption
+         * @description A unit an ingredient's quantity may be written in.
+         *
+         *     ``factor`` is how much of the line's own unit one of this unit is, so a
+         *     form scales a quantity written in it without asking.
+         */
+        UnitOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /** Factor */
+            factor?: string | null;
         };
         /** UnitSchema */
         UnitSchema: {
@@ -30495,6 +31336,22 @@ export interface components {
              * @default
              */
             category_name: string;
+        };
+        /**
+         * UsedIngredient
+         * @description What one ingredient really used, in its stock unit.
+         *
+         *     The unit the batch plan and the run's lines answer in; ``0`` says none
+         *     of it was used.
+         */
+        UsedIngredient: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Qty */
+            qty: number | string;
         };
         /** User */
         User: {
@@ -30771,6 +31628,52 @@ export interface components {
             days_remaining: number;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /**
+         * WasteReport
+         * @description What was thrown away over the period, per product — see WasteReportDTO.
+         */
+        WasteReport: {
+            /** Products */
+            products: components["schemas"]["WastedProduct"][];
+            /** Product Count */
+            product_count: number;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Unmeasured Count */
+            unmeasured_count: number;
+            /** Value */
+            value: number | null;
+            /** Unpriced Count */
+            unpriced_count: number;
+        };
+        /** WastedProduct */
+        WastedProduct: {
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Quantities */
+            quantities: components["schemas"]["WastedQuantity"][];
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Value */
+            value: number | null;
+            /** Partly Unpriced */
+            partly_unpriced: boolean;
+        };
+        /** WastedQuantity */
+        WastedQuantity: {
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit?: string | null;
         };
         /** WebhookDeliveryResponse */
         WebhookDeliveryResponse: {
@@ -31555,7 +32458,7 @@ export interface components {
          *     ``state`` is read from what has happened to the source, never typed in:
          *     nothing recorded is ``todo``, an open session or recorded quantities is
          *     ``in_progress``, a source posted or recorded in the last day is ``done``
-         *     (listed only when asked for), and a cancelled one is no longer a task.
+         *     (listed only when asked for), and a cancelled one is not a task.
          *     A custom task is ``done`` when it is ticked, which nothing else can say.
          */
         WorkItemSchema: {
@@ -31978,6 +32881,13 @@ export interface components {
             is_default?: boolean;
             /** Source Recipe Id */
             source_recipe_id?: string | null;
+            /**
+             * Consumption Rule
+             * @enum {string}
+             */
+            consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /**
          * RecipeUpdate
@@ -31996,6 +32906,10 @@ export interface components {
             reference_price?: number | string | null;
             /** Is Default */
             is_default?: boolean | null;
+            /** Consumption Rule */
+            consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /** RecipeCreate */
         app__modules__recipes___schemas_recipe__RecipeCreate: {
@@ -36429,7 +37343,9 @@ export interface operations {
     create_item_api_v1_items_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -37264,6 +38180,41 @@ export interface operations {
             };
         };
     };
+    edit_product_template_api_v1_items_product_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTemplateDefinitionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     clone_product_template_api_v1_items_product_templates__template_id__clone_post: {
         parameters: {
             query?: never;
@@ -37402,7 +38353,10 @@ export interface operations {
     update_item_api_v1_items__item_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37455,6 +38409,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_item_quantity_api_v1_items__item_id__add_patch: {
+        parameters: {
+            query?: {
+                source_document_id?: string | null;
+            };
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemQuantityAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -37541,7 +38534,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37578,7 +38573,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37715,7 +38712,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37783,7 +38782,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37884,7 +38885,9 @@ export interface operations {
     use_item_partially_api_v1_items__item_id__use_partially_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38227,7 +39230,9 @@ export interface operations {
     assign_label_to_item_api_v1_labels_scan__short_code__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 short_code: string;
             };
@@ -39376,6 +40381,8 @@ export interface operations {
                 qty: number | string;
                 /** @description Formula to resolve; omit for the default one */
                 recipe_id?: string | null;
+                /** @description The draft asked about; a run from ingredients takes its own */
+                order_id?: string | null;
             };
             header?: never;
             path: {
@@ -39608,6 +40615,8 @@ export interface operations {
                 planned_qty: number | string;
                 output_location_id: string;
                 recipe_id?: string | null;
+                /** @description The draft asked about; a run from ingredients takes its own */
+                order_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -39837,6 +40846,39 @@ export interface operations {
             };
         };
     };
+    estimate_run_api_v1_maker_production_orders_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     record_made_production_api_v1_maker_production_orders_made_post: {
         parameters: {
             query?: never;
@@ -39879,7 +40921,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductionOrderCreate"];
+                "application/json": components["schemas"]["ProductionPreviewRequest"];
             };
         };
         responses: {
@@ -40505,72 +41547,6 @@ export interface operations {
             };
         };
     };
-    get_shelf_life_api_v1_maker_production_shelf_lives__template_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShelfLifeRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_shelf_life_api_v1_maker_production_shelf_lives__template_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ShelfLifeUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShelfLifeRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_recipes_api_v1_maker_recipes_get: {
         parameters: {
             query?: {
@@ -41057,6 +42033,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShortagePurchaseOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recipe_yields_api_v1_maker_recipes__recipe_id__yields_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeYields"];
                 };
             };
             /** @description Validation Error */
@@ -42318,7 +43325,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PartnerSchema"];
+                    "application/json": components["schemas"]["PartnerListItem"];
                 };
             };
             /** @description Validation Error */
@@ -42479,6 +43486,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_Item_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_partner_stock_api_v1_partners__partner_id__stock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerStock"];
                 };
             };
             /** @description Validation Error */
@@ -46551,7 +47589,9 @@ export interface operations {
     scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 recipe_id: string;
                 session_id: string;
@@ -50509,7 +51549,10 @@ export interface operations {
     update_document_api_v1_warehouse_documents__doc_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 doc_id: string;
             };
@@ -51417,7 +52460,9 @@ export interface operations {
     scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 doc_id: string;
                 package_id: string;
@@ -51863,7 +52908,9 @@ export interface operations {
     scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;
@@ -52256,7 +53303,9 @@ export interface operations {
             query?: {
                 confirm_surplus?: boolean;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;
@@ -52627,6 +53676,74 @@ export interface operations {
             };
         };
     };
+    settle_with_partner_api_v1_warehouse_partner_settlements_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerSettlementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sold_at_partner_api_v1_warehouse_partner_settlements_sold_get: {
+        parameters: {
+            query: {
+                partner_id: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSold"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_inventory_periods_api_v1_warehouse_periods_get: {
         parameters: {
             query?: {
@@ -52879,6 +53996,8 @@ export interface operations {
                 stock?: boolean;
                 /** @description Fold records nothing on a row can tell apart into one hit carrying the shelf total. Only for documents whose executor pulls across records — a transfer moves a single record and needs the rows one by one. */
                 merge?: boolean;
+                /** @description The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only. */
+                partner_id?: string | null;
             };
             header?: never;
             path?: never;

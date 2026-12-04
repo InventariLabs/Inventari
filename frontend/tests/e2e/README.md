@@ -4,6 +4,11 @@ Playwright specs live here. The suite **must** run against the isolated E2E
 stack (`make test-e2e-isolated`, via `scripts/dev2`, ports +100) — it pollutes
 whatever database it hits.
 
+A test here opens a page: an HTTP rule belongs in the backend suite, which
+checks it in milliseconds. `make check-frontend` refuses a test that never uses
+a browser (`scripts/check-e2e-opens-page.mjs`); the ones kept on purpose stand
+in `scripts/e2e-no-page-register.json`, with a reason each.
+
 ## The recipe for a clean run on a fresh stack
 
 Every step matters; skipping onboarding is the classic trap:
@@ -29,6 +34,11 @@ scripts/dev2 make create-admin email="admin@example.com" password="Admin123" nam
 #    password-reset-only _dev_token route and restores it afterwards)
 VITE_API_URL=http://127.0.0.1:5273 scripts/dev2 make test-e2e
 ```
+
+A failed test is retried, so every run ends with `Passed only on a retry: N`
+and the tests by name (`scripts/retried-tests-reporter.mjs`; on CI, in the job
+summary too). Do not pass `--reporter`: it replaces the config's reporters, that
+one included.
 
 `globalSetup.ts` then handles the rest per run: onboarding-if-needed, enabling
 all optional modules, English UI language, leftover-data cleanup, and baseline

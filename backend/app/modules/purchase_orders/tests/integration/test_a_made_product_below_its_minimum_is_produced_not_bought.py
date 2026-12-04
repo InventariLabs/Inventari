@@ -23,7 +23,7 @@ from app.modules.maker.models import BoMLine, MakerRecipe
 from app.modules.purchase_orders.models import ReorderRule
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _later() -> str:
@@ -164,6 +164,7 @@ class TestAMadeProductBelowItsMinimum:
         assert len(items) == 1
         task = items[0]
         assert (task['kind'], task['subject']) == ('produce', 'Bread')
+        assert task['place_id'] == str(location.id)
         # Maximum 20, three on the shelf: seventeen to make.
         assert Decimal(str(task['count'])) == Decimal('17')
         assert task['action_href'] == (f'/maker/production?plan={bread.id}&quantity=17')

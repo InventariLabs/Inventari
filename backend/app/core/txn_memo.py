@@ -4,7 +4,7 @@ A row lock, once granted, lasts to the end of the transaction, and asking for
 it again changes nothing. A caller that must not lock the same thing twice
 keeps its answer here: the memo is dropped when the outermost transaction ends
 and whenever any part of it is rolled back (a rolled-back savepoint gives its
-locks up), so it never claims a lock the database no longer holds.
+locks up), so it never claims a lock the database has released.
 """
 
 from __future__ import annotations

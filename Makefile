@@ -7,13 +7,15 @@
 DOCKER_COMPOSE := docker compose
 
 # The production stack, by the route the installation runs. A `.env` that names
-# COMPOSE_FILE (the published images: docker-compose.prod.yml plus
-# docker-compose.images.yml) already says which files make the stack, and
-# `-f docker-compose.prod.yml` would override it with the build file alone —
-# these targets would then build the images on the server. Without the line the
-# installation builds from source and the flag names the one file.
-PROD_ON_IMAGES := $(shell grep -qs '^COMPOSE_FILE=' .env && echo yes)
-PROD_COMPOSE := docker compose $(if $(PROD_ON_IMAGES),,-f docker-compose.prod.yml)
+# COMPOSE_FILE already says which files make the stack, and
+# `-f docker-compose.prod.yml` would override it with the build file alone, so
+# the flag is for an installation without the line. Only a list that names
+# docker-compose.images.yml runs the published images; any other (Tailscale
+# beside the build file, say) is built on the server. As in Compose, the last
+# COMPOSE_FILE line wins.
+PROD_NAMES_FILES := $(shell grep -qs '^COMPOSE_FILE=' .env && echo yes)
+PROD_ON_IMAGES := $(shell grep -s '^COMPOSE_FILE=' .env | tail -n 1 | grep -q 'docker-compose\.images\.yml' && echo yes)
+PROD_COMPOSE := docker compose $(if $(PROD_NAMES_FILES),,-f docker-compose.prod.yml)
 
 # One source of truth for the development admin account. `dev-up`, the isolated
 # dev2 stack and the E2E suite all read it, and the password must satisfy the
@@ -210,6 +212,10 @@ lint: ## Check code style with ruff
 	@python3 backend/scripts/check_internal_ids.py --public-tree
 	@echo "$(BLUE)[INFO]$(NC) Checking tests for dates that the clock will overtake..."
 	@python3 backend/scripts/check_time_bombs.py
+	@echo "$(BLUE)[INFO]$(NC) Checking tests for copies of the shared test helpers..."
+	@python3 backend/scripts/check_test_helper_copies.py
+	@echo "$(BLUE)[INFO]$(NC) Checking that backend tests read the held clock (baseline)..."
+	@python3 backend/scripts/check_wall_clock_reads.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that refusals do not print a stored status or type (baseline)..."
 	@python3 backend/scripts/check_raw_stored_values_in_refusals.py
 	@echo "$(BLUE)[INFO]$(NC) Checking that backend comments describe the code as it is (baseline)..."
@@ -312,6 +318,12 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:theme-colors
 	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
 	docker compose exec frontend npm run check:primary-tabs
+	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
+	docker compose exec frontend npm run check:test-casts
+	@echo "$(BLUE)[INFO]$(NC) Checking unit tests wait on a real timer no more than they did (baseline)..."
+	docker compose exec frontend npm run check:test-real-timers
+	@echo "$(BLUE)[INFO]$(NC) Checking every E2E test opens a page..."
+	docker compose exec frontend npm run check:e2e-opens-page
 	@echo "$(BLUE)[INFO]$(NC) Checking E2E specs do not sleep more than they did (baseline)..."
 	docker compose exec frontend npm run check:e2e-waits
 	@echo "$(BLUE)[INFO]$(NC) Checking no E2E spec still looks for a catalog text the branch removed..."
@@ -361,7 +373,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	@$(MAKE) --no-print-directory perf-phone
 
 # ─── frontend/package.json targets NO make target calls ───────────────────
-# Measured: 86 scripts, 53 called above/here, the rest are deliberate and
+# Measured: 92 scripts, 56 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
 #   dev / preview                    — interactive sessions, not gates.
 #   test / test:run                  — the Makefile drives vitest inside the
@@ -414,6 +426,9 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #   check:a11y-baseline:write /
 #   check:api-types-mirror:baseline /
 #   check:e2e-waits:baseline /
+#   check:test-casts:baseline /
+#   check:test-real-timers:baseline /
+#   check:e2e-opens-page:baseline /
 #   check:raw-machine-values:baseline /
 #   check:title-case:baseline /
 #   check:vocabulary:baseline /
@@ -584,7 +599,7 @@ test-frontend: ## Run only frontend tests
 	docker compose exec -T frontend npx vitest run --coverage
 
 # What test-e2e runs in frontend/ once the stack is ready for the browser.
-E2E_COMMAND = npx playwright test --reporter=list
+E2E_COMMAND = npx playwright test
 # The ref test-e2e-affected compares the tree with.
 BASE ?= origin/dev
 
@@ -650,7 +665,7 @@ e2e-example-module: ## Install the guide's example module, walk it in the browse
 	$(DOCKER_COMPOSE) restart backend >/dev/null; \
 	bcid=$$($(DOCKER_COMPOSE) ps -q backend); \
 	n=0; until [ "$$(docker inspect -f '{{.State.Health.Status}}' $$bcid 2>/dev/null)" = "healthy" ] || [ $$n -ge 90 ]; do n=$$((n+1)); sleep 1; done; \
-	cd frontend && E2E_EXAMPLE_MODULE=1 npx playwright test --project=example-module --retries=0 --reporter=list
+	cd frontend && E2E_EXAMPLE_MODULE=1 npx playwright test --project=example-module --retries=0
 
 test-e2e-ui: ## Run Playwright E2E tests with UI
 	cd frontend && npx playwright test --ui
@@ -823,9 +838,9 @@ db-shell: ## Run interactive PostgreSQL shell
 print-dev-admin: ## Print the development admin credentials (email then password)
 	@echo "$(DEV_ADMIN_EMAIL) $(DEV_ADMIN_PASSWORD)"
 
-create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [ALLOW_WEAK_PASSWORD=--allow-weak-password])
+create-admin: ## Create admin user (usage: make create-admin email="admin@example.com" password="securepassword" [name="Full Name"] [ALLOW_WEAK_PASSWORD=--allow-weak-password])
 	@echo "$(BLUE)[INFO]$(NC) Creating admin user..."
-	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" --name "$(name)" $(ALLOW_WEAK_PASSWORD)
+	$(BACKEND_EXEC) uv run python manage.py user create-admin --email "$(email)" --password "$(password)" $(if $(name),--name "$(name)") $(ALLOW_WEAK_PASSWORD)
 
 # A one-off container of its own, not `exec` into the running backend: the
 # import holds about 1 GB for the whole run, and in the backend's container an

@@ -5,6 +5,7 @@
  * is left to pack from the same answer that says the write landed.
  */
 import { api } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 
 export type PackingView = components["schemas"]["PackingView"];
@@ -66,11 +67,11 @@ export const packingApi = {
     packageId: string,
     code: string,
   ): Promise<PackingView> => {
-    const response = await api.post<PackingView>(
+    // One scan, one key: resent after a lost answer, it packs once.
+    return writeOnce.post<PackingView>(
       `/warehouse/documents/${documentId}/packages/${packageId}/scan`,
       { code },
     );
-    return response.data;
   },
 
   remove: async (

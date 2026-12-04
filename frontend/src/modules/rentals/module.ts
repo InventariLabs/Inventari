@@ -50,8 +50,15 @@ moduleRegistry.register({
   ],
   slots: [
     {
-      slot: "partner_detail_extra",
+      slot: "partner_tab",
       component: slotComponent(PartnerRentalHistory),
+      priority: 40,
+      tab: {
+        key: "rentals",
+        label: "rentals:navigation.title",
+        icon: CalendarClock,
+        permission: "rentals:read",
+      },
     },
     {
       slot: "asset_detail_extra",

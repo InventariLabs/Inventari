@@ -10,6 +10,7 @@ from app.core.deps import (
     get_async_db,
     get_current_user_context,
     require_org,
+    require_permission,
     require_read_write,
 )
 from app.core.exceptions import (
@@ -30,6 +31,7 @@ from app.schemas.partner import (
     PartnerImportResponse,
     PartnerListItem,
     PartnerSchema,
+    PartnerStock,
     PartnerUpdate,
 )
 from app.services import partner_service
@@ -160,14 +162,14 @@ async def list_partners(
     )
 
 
-@router.get('/{partner_id}', response_model=PartnerSchema)
+@router.get('/{partner_id}', response_model=PartnerListItem)
 async def get_partner(
     partner_id: uuid.UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     org_id = require_org(current_user)
-    partner = await partner_service.get_async(db, org_id, partner_id)
+    partner = await partner_service.get_with_stats_async(db, org_id, partner_id)
     if partner is None:
         raise NotFoundException('partner')
     return partner
@@ -264,3 +266,17 @@ async def get_partner_items(
         limit=limit,
         total=total,
     )
+
+
+@router.get('/{partner_id}/stock', response_model=PartnerStock)
+async def get_partner_stock(
+    partner_id: uuid.UUID,
+    _: object = require_permission(SystemPermission.ITEMS_READ),
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> Any:
+    """What stands at the partner's places, per product, in quantity and value."""
+    org_id = require_org(current_user)
+    if await partner_service.get_async(db, org_id, partner_id) is None:
+        raise NotFoundException('partner')
+    return await partner_service.stock_at_places_async(db, org_id, partner_id)

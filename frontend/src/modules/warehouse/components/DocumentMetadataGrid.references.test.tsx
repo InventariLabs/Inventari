@@ -59,7 +59,6 @@ function renderGrid(doc: WarehouseDocument) {
         doc={doc}
         isDraft={false}
         partners={[]}
-        storages={[]}
         notesEditValue={null}
         onNotesChange={() => {}}
         onNotesBlur={() => {}}

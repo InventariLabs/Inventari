@@ -53,6 +53,14 @@
   "itemPurged": "Produkt trwale usunięty",
   "noArchivedItems": "Brak zarchiwizowanych produktów",
   "noArchivedItemsDesc": "Usunięte produkty pojawią się tutaj. Możesz je przywrócić lub trwale usunąć.",
+  "swipeExit": {
+    "title": "Zużyte czy wyrzucone?",
+    "used": "Zużyte",
+    "thrown": "Wyrzucone",
+    "usedPending": "Zapisuję jako zużyte: „{{name}}”",
+    "thrownPending": "Zapisuję jako wyrzucone: „{{name}}”",
+    "hint": "Zużyte / wyrzucone"
+  },
   "deletionReasons": {
     "EXPIRED": "Przeterminowany",
     "DAMAGED": "Uszkodzony",
@@ -99,6 +107,7 @@
     "addFirst": "Dodaj pierwszy produkt do jednego z miejsc. Eksport włączy się, gdy pojawi się pierwszy produkt.",
     "definedWithoutStock": "Produkty, które istnieją tylko jako definicja — na przykład utworzone w przepisie lub recepturze — pojawią się tu, gdy będą mieć stan. Dodaj jeden do miejsca, żeby go zobaczyć.",
     "definedMatchTitle": "„{{name}}” nie jest jeszcze w żadnym miejscu",
+    "editProduct": "Edytuj produkt",
     "definedMatchDescription": "Produkt o tej nazwie istnieje, ale tylko jako definicja — na przykład utworzony w przepisie lub recepturze. Ta lista pokazuje produkty, gdy mają stan. Dodaj go do miejsca, żeby zobaczyć go tutaj.",
     "noSearchResultsTitle": "Brak pasujących produktów",
     "noSearchResultsDescription": "Brak wyników dla „{{term}}”",
@@ -250,8 +259,8 @@
         "extra_barcodes": "Dodatkowe kody kreskowe (produkt ma tu jeden)",
         "unit_conversions": "Przeliczniki jednostek, np. opakowanie = 6 sztuk",
         "units_as_pieces": "Jednostki liczone w sztukach",
-        "prices_below_a_cent": "Ceny poniżej grosza za jednostkę, np. za gram (cena jest zapisywana z dokładnością do grosza)",
-        "default_best_before_days": "Domyślne okresy przydatności",
+        "prices_below_a_cent": "Ceny poniżej setnej części grosza za jednostkę (cena jest zapisywana z dokładnością do czterech miejsc po przecinku)",
+        "days_after_thawing": "Dni po rozmrożeniu",
         "pictures": "Zdjęcia produktów (Grocy trzyma je poza tym plikiem)",
         "parent_products": "Produkty podpięte pod produkt nadrzędny (każdy przechodzi osobno)",
         "own_field_values": "Wartości własnych pól",
@@ -318,10 +327,10 @@
   "selectStorage": "Wybierz miejsce…",
   "messages": {
     "itemDeleted": "Produkt usunięty",
-    "deletePending": "„{{name}}” zostanie usunięty",
     "addedToShoppingList": "Dodano do listy zakupów!",
     "addToShoppingListFailed": "Nie udało się dodać do listy zakupów",
     "updateSuccess": "Produkt został zaktualizowany",
+    "changedMeanwhile": "Ktoś inny zapisał ten produkt w trakcie Twojej edycji. Odśwież, aby wczytać jego zapis; Twoje zmiany zostaną w edytowanych polach.",
     "updateFailed": "Nie udało się zapisać zmian",
     "deleteSuccess": "Produkt został usunięty",
     "fileAttached": "Plik załączony",
@@ -655,9 +664,24 @@
     "label": "Co wydawać najpierw",
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",
     "fefoHelp": "FEFO: najpierw wychodzi to, czemu najwcześniej kończy się termin, niezależnie od dnia przyjęcia.",
-    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić."
+    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić.",
+    "openFirstHelp": "W obu przypadkach otwarte opakowanie schodzi przed zamkniętym."
   },
   "addStorage": "Dodaj nowe miejsce",
   "restoreItemNamed": "Przywróć {{name}}",
-  "purgeItemNamed": "Usuń trwale {{name}}"
+  "purgeItemNamed": "Usuń trwale {{name}}",
+  "shelfLife": {
+    "title": "Przydatność",
+    "hint": "Jak długo produkt się przechowuje. Każda liczba podpowiada datę — przy dodaniu lub przyjęciu, po otwarciu i po włożeniu do zamrażarki — a datę zawsze możesz zmienić.",
+    "sealed": "Wytrzymuje",
+    "opened": "Po otwarciu",
+    "frozen": "Zamrożony",
+    "days": "dni",
+    "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc to, ile wytrzymuje, należy do katalogu i nie da się tego tu zmienić.",
+    "frozenExpiryLabel": "Nowa data ważności",
+    "frozenExpiryHint_one": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dzień. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_few": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
+    "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
+  }
 }

@@ -33,7 +33,7 @@ from app.modules.maker.models import (
     ProductionOrder,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _set_scope(db: Session, org: Organization, scope: str) -> None:

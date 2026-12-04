@@ -21,6 +21,7 @@ import {
 } from "@/test/scanner";
 import WmsPickingView from "./WmsPickingView";
 import type { WmsPickSession } from "@/modules/warehouse/api/documents";
+import { fakeClock, settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
@@ -734,8 +735,12 @@ describe("WmsPickingView", () => {
 
     const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
     await userEvent.clear(quantity);
-    // A hand is slower than 50 ms a key; user-event's default is not.
-    await userEvent.setup({ delay: 80 }).type(quantity, "12345{Enter}");
+    // A hand is slower than 50 ms a key; user-event's default is not. The
+    // pauses pass on a clock the test moves, so the scanner reads them whole.
+    fakeClock();
+    await userEvent
+      .setup({ delay: 80, advanceTimers: vi.advanceTimersByTime })
+      .type(quantity, "12345{Enter}");
 
     expect(quantity).toHaveValue(12345);
     expect(bodies).toHaveLength(0);
@@ -837,9 +842,7 @@ describe("WmsPickingView", () => {
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     // The wait runs inside act: the answer to the one request lands in it.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
     expect(bodies).toHaveLength(1);
   });
 

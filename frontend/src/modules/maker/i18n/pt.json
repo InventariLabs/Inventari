@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Concluir a produção?",
       "description": "Isso consome os ingredientes listados e gera o produto final. Enquanto nada do que foi produzido tiver sido usado, \"Desfazer produção\" reverte tudo.",
-      "actualQtyLabel": "Quantidade realmente produzida (opcional)",
+      "actualQtyLabel": "Quanto saiu",
       "madeOnLabel": "Dia de fabricação",
-      "actualQtyHint": "Deixe em branco para usar a quantidade planejada. Informe menos em caso de perda, mais em caso de superprodução. Os ingredientes são consumidos conforme o planejado, independentemente da quantidade real."
+      "actualQtyHint": "Pese ou conte o que saiu; o plano era {{planned}}. Os ingredientes usados indicam-se abaixo."
     },
     "cancelConfirm": {
       "title": "Cancelar a produção?",
@@ -203,19 +203,20 @@
       "notes": "Observações",
       "actualQty": "Produção real",
       "plannedSuffix": "planejado: {{qty}}",
-      "scrap": "Perda",
       "overproduced": "Superprodução",
       "resultPerUnit": "({{amount}} por {{unit}})",
       "totalCostAfterClosing": "Custo total após o fechamento",
       "unitCost": "{{amount}} por {{unit}}",
       "unshelvedCost": "{{amount}} do custo desta ordem não está no estoque: a produção foi vendida ou usada antes de a ordem ser encerrada.",
+      "unshelvedValue": "A produção vendida ou usada antes de a ordem ser encerrada saiu do estoque com {{amount}} a mais do que a ordem acabou custando.",
       "totalCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
       "totalCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
       "estimatedAtCompletion": "Estimativa na conclusão",
       "estimatedOver": "Custo real: {{amount}} acima da estimativa",
       "estimatedUnder": "Custo real: {{amount}} abaixo da estimativa",
       "estimatedOnTarget": "O custo real coincide com a estimativa",
-      "takenSoFar": "Retirado até agora"
+      "takenSoFar": "Retirado até agora",
+      "belowPlan": "Abaixo do plano"
     },
     "ingredients": "Ingredientes consumidos",
     "emptyLines": "Nenhum ingrediente foi registrado nesta produção.",
@@ -351,10 +352,7 @@
     "plannedShortageHint_one": "O consumo planejado excede o estoque — falta {{count}} ingrediente. A conclusão desta produção será recusada.",
     "plannedShortageHint_other": "O consumo planejado excede o estoque — faltam {{count}} ingredientes. A conclusão desta produção será recusada.",
     "ingredientsReturned": "Ingredientes retirados e devolvidos",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutos da etapa {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "As etapas do processo",
     "processStepsDiscardTitle": "Descartar a etapa não adicionada?",
     "processStepsDiscardMessage": "A etapa que você digitou não foi adicionada à lista. Fechar o editor a descarta.",
@@ -409,11 +407,20 @@
     "unitMismatch": "A unidade desta linha não pode ser lida como a unidade de estoque do ingrediente — defina uma antes da próxima produção.",
     "typedPrice": "Preço informado",
     "typedPriceUnused": "não usado — um custo de estoque ou um preço de fornecedor responde primeiro",
+    "typedPriceUnusedOwnBom": "não usado — este ingrediente é custeado pela própria lista de materiais",
+    "priceFromStock": "Do estoque: {{price}}",
+    "priceFromSupplier": "Do fornecedor: {{price}}",
+    "priceFromOwnBom": "Custeado pela própria lista de materiais",
     "typedPriceHint": "Usado quando não há custo de estoque nem preço de fornecedor. Fica salvo com o produto, então toda lista de materiais que o usa o custeia do mesmo jeito.",
     "setPrice": "Definir preço",
     "editPrice": "Editar preço",
     "priceSaved": "Preço salvo",
-    "priceSaveFailed": "Não foi possível salvar o preço"
+    "priceSaveFailed": "Não foi possível salvar o preço",
+    "perKgOfMeat": "{{qty}} por kg de carne",
+    "classLabel": "Classe (opcional)",
+    "classPlaceholder": "p. ex. Carne de classe I",
+    "classHint": "Uma linha com classe representa qualquer produto dessa classe: ao produzir, escolha a peça que tem. As outras linhas contam-se então por quilo de todas as classes juntas.",
+    "ingredientGuard": "O ingrediente a adicionar"
   },
   "tree": {
     "title": "Lista de materiais em vários níveis",
@@ -504,7 +511,9 @@
     "unitCostEstimated": "Custo unitário estimado",
     "estimateCostIncomplete_one": "1 ingrediente desta estimativa está sem custo de compra registrado.",
     "estimateCostIncomplete_other": "{{count}} ingredientes desta estimativa estão sem custo de compra registrado.",
-    "unitCostOverproduced": "A última produção rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram."
+    "unitCostOverproduced": "A última produção rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram.",
+    "unitCostMissingPrices_one": "Sem preço para 1 ingrediente",
+    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes"
   },
   "settings": {
     "title": "Configurações de produção",
@@ -556,6 +565,8 @@
     "unitMismatchHint": "Não falta quantidade: a unidade da linha não pode ser comparada com o estoque. Corrija a unidade na linha da lista de materiais."
   },
   "widget": {
+    "unpriced_one": "{{count}} produção fica de fora: sem custo registado para {{names}}.",
+    "unpriced_other": "{{count}} produções ficam de fora: sem custo registado para {{names}}.",
     "title": "{{result}} por mês",
     "viewAll": "Produção",
     "hintSource": "Definido nas configurações do módulo Produção",
@@ -584,6 +595,7 @@
   },
   "costSource": {
     "avco": "média das camadas",
+    "last_purchase": "preço da última compra",
     "fifo": "custo real (PEPS)",
     "none": "sem custo registrado neste estoque"
   },
@@ -592,8 +604,14 @@
       "partial_one": "1 ingrediente está sem taxa, então fica fora deste valor.",
       "partial_other": "{{count}} ingredientes estão sem taxa, então ficam fora deste valor.",
       "none_one": "Sem taxa para o único ingrediente — não há o que somar.",
-      "none_other": "Sem taxa para nenhum dos {{count}} ingredientes — não há o que somar."
-    }
+      "none_other": "Sem taxa para nenhum dos {{count}} ingredientes — não há o que somar.",
+      "perUnit_one": "1 ingrediente ainda não tem preço, por isso não há custo por unidade.",
+      "perUnit_other": "{{count}} ingredientes ainda não têm preço, por isso não há custo por unidade.",
+      "perUnitAndTotal_one": "1 ingrediente ainda não tem preço: não há custo por unidade e o total deixa-o de fora.",
+      "perUnitAndTotal_other": "{{count}} ingredientes ainda não têm preço: não há custo por unidade e o total deixa-os de fora."
+    },
+    "missingPrices": "Ainda sem preço: {{names}}",
+    "addPrices": "Adicionar os preços em falta"
   },
   "result": {
     "margin": {
@@ -606,7 +624,7 @@
     }
   },
   "overproduction": {
-    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Os ingredientes ficam como no plano, por isso o custo por unidade sairá muito mais baixo do que o de um lote real.",
+    "warning": "São {{extra}} a mais do que os {{planned}} previstos. Se você não mudar abaixo os ingredientes, o custo por unidade sairá muito mais baixo do que o de um lote real.",
     "confirm": "Sim, a produção rendeu essa quantidade"
   },
   "batches": {
@@ -654,7 +672,10 @@
     "bestBeforeFromShelfLife_one": "Proposta a partir da validade de {{count}} dia do produto.",
     "bestBeforeFromShelfLife_other": "Proposta a partir da validade de {{count}} dias do produto.",
     "bestBeforeNoShelfLife": "O produto não tem validade no cadastro, então nada é proposto. Deixe vazio para um lote sem data.",
-    "bestBeforeNoShelfLifeHome": "Defina na ficha do produto por quantos dias ele se conserva e, da próxima vez, a data se preenche sozinha."
+    "bestBeforeNoShelfLifeHome": "Defina na ficha do produto por quantos dias ele se conserva e, da próxima vez, a data se preenche sozinha.",
+    "keepsDays_one": "{{count}} dia",
+    "keepsDays_other": "{{count}} dias",
+    "bestBeforeShortcuts": "Conserva-se"
   },
   "record": {
     "costBasis": "Os ingredientes são custeados pelas camadas de custo mais antigas do produto (FIFO), não pelo preço do lote de onde o ingrediente foi retirado.",
@@ -697,13 +718,12 @@
     "ordered": "Ordem de compra em rascunho {{number}} criada com {{lines}} linhas.",
     "orderFailed": "Não foi possível criar a ordem de compra",
     "addStockTitle": "Adicionar o estoque que você tem",
-    "addStockHint": "Uma entrada por ingrediente: a quantidade e quanto custou. Cada uma abre um registro de estoque a esse preço.",
+    "addStockHint": "Escreva quanto você tem de cada ingrediente e, se souber, quanto custou essa quantidade: a produção usa o preço para calcular quanto custa um lote.",
     "location": "Local",
     "noLocations": "Nenhum local disponível",
-    "needs": "precisa de {{quantity}}",
     "quantity": "Quantidade",
-    "price": "Preço por unidade",
-    "priceHint": "Opcional — abre uma camada de custo.",
+    "paid": "Pago",
+    "rate": "{{price}} por {{unit}}",
     "stockFallbackName": "Ingrediente",
     "addStockSave": "Adicionar estoque ({{saved}})",
     "stockSaved": "Estoque salvo.",
@@ -726,8 +746,8 @@
       "title": "Concluir esta produção?",
       "description": "O que ainda falta sair da produção entra no estoque agora, e a produção fecha com o custo que teve."
     },
-    "finishQty": "Quantidade total produzida (opcional)",
-    "finishQtyHint": "As partes já adicionadas contam. Deixe vazio para usar a quantidade planejada.",
+    "finishQty": "Quanto deu toda a produção",
+    "finishQtyHint": "Pese ou conte o que deu toda a produção.",
     "finishDay": "Dia em que terminou",
     "finishSuccess": "Produção concluída",
     "finishFailed": "Não foi possível concluir a produção",
@@ -743,7 +763,9 @@
     "steps": "Etapas",
     "stepDay": "Dia em que “{{step}}” foi feita",
     "stepFailed": "Não foi possível salvar a etapa",
-    "cancelConfirm": "Cancelar devolve aos seus estoques os ingredientes que esta produção retirou, nos lotes de onde vieram. Uma produção que já adicionou rendimento em partes é concluída em vez disso."
+    "cancelConfirm": "Cancelar devolve aos seus estoques os ingredientes que esta produção retirou, nos lotes de onde vieram. Uma produção que já adicionou rendimento em partes é concluída em vez disso.",
+    "finishQtyPortions": "As porções já adicionadas contam. Se ficar vazio, a produção deu o que elas somam: {{sum}}.",
+    "portionOrFinish": "Adicione uma porção quando parte da produção estiver pronta: entra no stock já e a produção continua aberta. Termine a produção quando estiver feita: o que resta entra no stock e a produção fecha com o que custou."
   },
   "attachments": {
     "title": "Fotos e arquivos",
@@ -757,15 +779,6 @@
     "deleteFile": "Remover {{name}}",
     "confirmDeleteTitle": "Remover este arquivo?",
     "confirmDeleteMessage": "{{name}} será excluído da produção."
-  },
-  "shelfLife": {
-    "label": "Validade",
-    "hint": "Por quanto tempo o produto se conserva depois de fabricado. Uma produção data o lote com validade a partir do dia dela mais este prazo.",
-    "hintHome": "Por quantos dias ele se conserva depois de fabricado. Os potes tiram a validade daí.",
-    "days": "dias",
-    "saved": "Validade salva",
-    "saveFailed": "Não foi possível salvar a validade.",
-    "invalid": "Digite um número inteiro de dias, 1 ou mais."
   },
   "labelling": {
     "contains": "Contém",
@@ -904,6 +917,136 @@
       "planned_one": "{{count}} produção planejada",
       "planned_other": "{{count}} produções planejadas",
       "failed": "Não foi possível planejar as produções."
+    }
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Dimensionar a ordem por",
+      "output": "A produção",
+      "ingredients": "O que entra"
+    },
+    "wentIn": "O que entra",
+    "unitOf": "Unidade de {{name}}",
+    "method": {
+      "label": "Estimar a produção",
+      "weight": "Por peso",
+      "weightHint": "Peso total usado vezes o rendimento em peso de um lote. Para conservas, sopas e molhos.",
+      "limiting": "Pelo ingrediente limitante",
+      "limitingHint": "O ingrediente mais escasso define o número de lotes. Para confeitaria e peças contadas."
+    },
+    "estimating": "Estimando…",
+    "incomplete": "Informe uma quantidade para cada ingrediente; 0 no que ficou de fora.",
+    "requirement": "Informe o que entra para estimar a produção.",
+    "estimate": "Produção estimada: {{qty}}",
+    "byWeight": "{{putIn}} usados ÷ {{batch}} por lote = {{batches}} × lote de {{yield}}",
+    "byLimiting": "{{name}} limita: {{batches}} × lote de {{yield}}",
+    "skipped": "Ficaram de fora e não contam: {{names}}",
+    "noWeight": "Nada indica quanto pesa {{names}}, então não é possível estimar por peso. Dê ao produto um peso por unidade ou estime pelo ingrediente limitante.",
+    "useLimiting": "Estimar pelo ingrediente limitante",
+    "badUnit": "A unidade informada para {{names}} não pode ser convertida na da lista de materiais.",
+    "fraction": "A quantidade de {{names}} é mais fina do que a unidade de estoque permite: o que é contado em peças inteiras sai em peças inteiras.",
+    "nothing": "Nada entra ainda.",
+    "completeHint": "Pese ou conte o que saiu; a estimativa era {{planned}}. O que indicou como colocado sai do stock, saia o que sair, a menos que o altere abaixo.",
+    "quantityFixed": "A quantidade é estimada a partir dos ingredientes. Para mudar o que entra, planeje uma nova ordem.",
+    "plannedHint": "O que esta ordem vai consumir, conforme informado. Nada saiu do estoque ainda.",
+    "estimateSummary": "Estimado: {{qty}}",
+    "estimateSuffix": "estimado: {{qty}}",
+    "batchYield": "Rendimento desta ordem",
+    "perBatch": "{{qty}} por lote",
+    "recipeYield": "Lista: {{qty}} por lote",
+    "aboveYield": "Acima do rendimento da lista",
+    "percent": "{{value}}%",
+    "lostMoney": "{{amount}} do custo da ordem foi para o que falta",
+    "gainedMoney": "Vale {{amount}} ao custo da ordem",
+    "scaleFrom": "Indique quanto {{name}} tem; as outras linhas seguem na mesma proporção. Uma linha que alterar fica como a escreveu.",
+    "scaleFromClasses": "Indique quanta carne de cada classe tem; as outras linhas seguem o seu peso total. Uma linha que alterar fica como a escreveu.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Voltar a seguir a proporção",
+    "fillClass": "Outro produto para {{group}}",
+    "fillClassLabel": "Produto para {{group}}",
+    "fillWithOwn": "Voltar a {{name}}",
+    "split": "Divisão das classes: o que põe (a lista de materiais)",
+    "splitShare": "{{share}}% ({{planned}}%)",
+    "belowYield": "Abaixo da estimativa"
+  },
+  "yields": {
+    "title": "O que as últimas ordens renderam",
+    "average": "Em média {{qty}} por lote · lista de materiais: {{current}}",
+    "adopt": "Usar a média",
+    "wentIn": "Entrou: {{ingredients}}",
+    "cameOut": "Saiu: {{qty}}",
+    "confirmTitle": "Mudar o rendimento da lista de materiais?",
+    "confirmMessage": "O rendimento de um lote passa de {{from}} para {{to}}, e a alteração fica registrada no registro de auditoria."
+  },
+  "used": {
+    "heading": "Ingredientes usados",
+    "hint": "Cada um começa no que a produção consome. Troque pelo que realmente foi usado: é isso que sai do estoque.",
+    "hintFinish": "Cada um começa no que o início pegou. O que faltar sai do estoque agora, o que sobrar volta.",
+    "blocked": "Esta lista de materiais consome os ingredientes como estão escritos. A regra dela está na aba Composição.",
+    "difference": "{{change}} em relação à produção",
+    "warning": "Estes ingredientes diferem do que a produção consome:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Fechar a produção com estas quantidades",
+    "invalid": "Informe uma quantidade de 0 ou mais."
+  },
+  "consumptionRule": {
+    "label": "Outras quantidades ao fechar uma produção",
+    "allow": "Permitidas",
+    "warn": "Permitidas após um aviso",
+    "block": "Recusadas",
+    "hint": "Para uma produção fechada com outras quantidades de ingredientes que as da lista de materiais.",
+    "saved": "Regra salva",
+    "saveFailed": "Regra não salva"
+  },
+  "notes": {
+    "add": "Adicionar uma nota",
+    "edit": "Editar notas",
+    "hint": "Editáveis durante a produção e depois de fechada; cada mudança fica no registro de auditoria."
+  },
+  "processingLoss": {
+    "label": "Quebra de processamento",
+    "weights": "Entraram {{in}}, saíram {{out}}",
+    "expected": "Esperada: {{percent}}%",
+    "aboveExpected": "Mais do que os {{percent}}% esperados"
+  },
+  "closing": {
+    "batch": "Lote",
+    "batchNamedAfterDay": "Se ficar vazio, o lote recebe o nome do dia em que foi feito, por exemplo {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Lote especialmente bom",
+    "makeAgain": "Fazer de novo assim"
+  },
+  "expectedLoss": {
+    "stated": "Quebra de processamento: {{percent}}% esperada",
+    "implied": "Quebra de processamento pelo rendimento: {{percent}}%",
+    "none": "Indicar a quebra de processamento esperada",
+    "edit": "Alterar a quebra de processamento esperada",
+    "hint": "O que um lote de {{weight}} perde ao curar, fumar ou cozinhar. Define quanto dá um lote. Deixe vazio para o definir à mão; «Usar a média» abaixo tira-a dos lotes anteriores.",
+    "invalid": "Indique uma percentagem de 0 a menos de 100.",
+    "saved": "Quebra de processamento esperada guardada",
+    "saveFailed": "Não foi possível guardar a quebra de processamento esperada",
+    "leavesOut": "Sem peso, por isso não contado: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unidade: {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "dias"
+    },
+    "work": "Trabalho",
+    "wait": "Espera",
+    "waitOf": "Espera após o passo {{number}}",
+    "waits": "espera {{duration}}",
+    "waitHint": "A espera — cura, secagem, levedação — fica com o passo, mas não é trabalho: só o trabalho é custeado.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} dia",
+      "days_other": "{{value}} dias"
     }
   }
 }

@@ -24,7 +24,8 @@ class CoreValuationAPI:
         organization_id: UUID,
         product_template_ids: list[UUID],
     ) -> dict[UUID, UnitCostEstimate]:
-        """Estimate stock-unit costs: priced layers, supplier offers, unknown.
+        """Estimate stock-unit costs: priced layers, supplier offers, the last
+        purchase, a typed price, unknown.
 
         All prices are in the organization's money and stock units. A stated
         zero is a price, not a missing rate. This is for forecasts only:
@@ -32,6 +33,7 @@ class CoreValuationAPI:
         """
         from app.core.cost_estimates import supplier_rates_async, typed_rates_async
         from app.core.public_api import core_api
+        from app.services.valuation_service import ValuationService
 
         ids = list(dict.fromkeys(product_template_ids))
         if not ids:
@@ -41,8 +43,12 @@ class CoreValuationAPI:
         rates = await self.get_rates_batch_async(db, organization_id, ids)
         missing = [tid for tid in ids if rates.get(tid) is None]
         supplier = await supplier_rates_async(db, organization_id, missing, currency)
+        unquoted = [tid for tid in missing if tid not in supplier]
+        bought = await ValuationService.get_last_purchase_rates_batch_async(
+            db, organization_id, unquoted
+        )
         typed = await typed_rates_async(
-            db, organization_id, [tid for tid in missing if tid not in supplier]
+            db, organization_id, [tid for tid in unquoted if tid not in bought]
         )
         estimates = {}
         for tid in ids:
@@ -51,6 +57,10 @@ class CoreValuationAPI:
                 estimates[tid] = UnitCostEstimate(rate, currency, 'layers')
             elif tid in supplier:
                 estimates[tid] = UnitCostEstimate(supplier[tid], currency, 'supplier')
+            elif tid in bought:
+                estimates[tid] = UnitCostEstimate(
+                    bought[tid], currency, 'last_purchase'
+                )
             elif tid in typed:
                 estimates[tid] = UnitCostEstimate(typed[tid], currency, 'typed')
             else:
@@ -141,16 +151,19 @@ class CoreValuationAPI:
         *,
         user: UserContextDTO,
     ) -> Decimal:
-        """Put more value on a receipt layer that is already on the books.
+        """Change the value of a receipt layer that is already on the books.
 
         For a cost that is only known after the goods were received — the
         corks and labour of a production run whose bottles were put on the
         shelf before it closed. *amount* is the value of the whole receipt;
         only the part that belongs to the units still on the layer goes on
-        it, because the units that left took their cost with them. Answers
-        what was placed — zero when nothing of the layer is left, it was
-        already given a cost this way (a receipt's cost is closed once), or
-        the layer is not this organization's.
+        it, because the units that left took their cost with them. A
+        negative *amount* is a cost found lower — the run that turned out to
+        use less than its bottles were booked at: the units still there give
+        up their part, never more than they carry. Answers what was placed
+        (negative when taken off) — zero when nothing of the layer is left,
+        it was already given a cost this way (a receipt's cost is closed
+        once), or the layer is not this organization's.
 
         The cost dates from now: a report about an earlier instant reads the
         layer as it was. A layer that carried no cost, because nobody priced
@@ -163,8 +176,8 @@ class CoreValuationAPI:
         placed, template_id = await ValuationService.add_value_to_layer_async(
             db, organization_id, layer_id, amount
         )
-        if template_id is not None and placed > 0:
-            # The cost of the product's stock went up by an act nobody can read
+        if template_id is not None and placed != 0:
+            # The cost of the product's stock changed by an act nobody can read
             # off a receipt: say what was added, and on whose word.
             await core_api.audit_log.log_action_async(
                 db,

@@ -22,9 +22,19 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Numeric, exists, func, literal, select, tuple_, union_all
+from sqlalchemy import (
+    Numeric,
+    exists,
+    func,
+    literal,
+    select,
+    true,
+    tuple_,
+    union_all,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.open_package import OPENED_KEY
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
@@ -83,6 +93,9 @@ class DrawPlan:
 def records_in_removal_order(stmt: Any, strategy: str) -> Any:
     """Order a record query the way *strategy* hands stock out.
 
+    An opened package goes first under either strategy: it keeps worse than
+    a sealed one, and the sealed pack beside it stays sealed. Then:
+
     FEFO sorts by the earliest relevant date of the record's batch —
     ``use_by_date`` (food safety) before ``expiry_date`` (quality) when both
     are set, because the earlier one triggers first — with undated stock
@@ -99,13 +112,15 @@ def records_in_removal_order(stmt: Any, strategy: str) -> Any:
     them a draw takes, differently from one plan to the next.
     """
     stmt = stmt.outerjoin(StockLot, Item.lot_id == StockLot.id)
+    opened_first = Item.meta_data.has_key(OPENED_KEY).is_(true()).desc()
     if strategy == 'FEFO':
         return stmt.order_by(
+            opened_first,
             earliest_lot_date(Item.effective_expiry_date).asc().nulls_last(),
             Item.created_at.asc(),
             Item.id.asc(),
         )
-    return stmt.order_by(Item.created_at.asc(), Item.id.asc())
+    return stmt.order_by(opened_first, Item.created_at.asc(), Item.id.asc())
 
 
 def _counted(quantity: Any) -> Any:
@@ -231,9 +246,17 @@ async def plan_draw_async(
     batch that is earliest on one shelf comes before the later batch of
     another.
 
+    A draw that names no place — neither *storage_location_id* nor
+    *among_shelves* — passes over the places at a partner
+    (``services/storage/_partners.py``): their goods are the organization's
+    stock, but nobody else is offered them. A draw that names the place, or
+    a zone the caller chose, reaches what stands there.
+
     *quantity* None plans everything free. A plan that falls short is not
     refused here; the caller decides what a short draw means.
     """
+    from app.services.storage._partners import not_at_a_partner
+
     if strategy is None:
         template = await db.scalar(
             select(ProductTemplate).where(ProductTemplate.id == product_template_id)
@@ -249,6 +272,8 @@ async def plan_draw_async(
         place.append(Item.storage_location_id == storage_location_id)
     if among_shelves is not None:
         place.append(Item.storage_location_id.in_(list(among_shelves)))
+    if storage_location_id is None and among_shelves is None:
+        place.append(not_at_a_partner(organization_id, Item.storage_location_id))
 
     candidates = select(
         Item.id,

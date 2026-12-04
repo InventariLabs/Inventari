@@ -3,8 +3,8 @@ import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { AssignmentsTab } from "@/modules/equipment/components/AssetAssignmentsTab";
-import type { Item } from "@/types";
 import { onePage } from "@/test/mocks/page";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * The return day reproduction on the assignments tab.
@@ -27,12 +27,12 @@ const assignment = {
   checked_in_at: null,
 };
 
-const item = {
+const item = buildItem({
   id: "item-1",
   name: "ThinkPad T14",
   serial_number: "SN-9",
   metadata: { equipment: { equipment_status: "DEPLOYED" } },
-} as unknown as Item;
+});
 
 function inZone(zone: string, body: () => Promise<void> | void): Promise<void> {
   const original = process.env.TZ;

@@ -58,6 +58,8 @@ from app.modules.maker.models import (
 )
 from tests.integration._shelf import anchor_pending_records, put_on_shelf
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.fixture
 async def prod_org(real_async_db_session: AsyncSession) -> Organization:
@@ -1773,7 +1775,7 @@ class TestCompleteProduction:
             planned_qty=Decimal('1'),
         )
 
-        with pytest.raises(ValueError, match='Insufficient stock for template'):
+        with pytest.raises(ValueError, match='Not enough .* in stock'):
             await production_service.complete_production(
                 real_async_db_session, prod_org.id, order.id, prod_ctx
             )
@@ -2015,6 +2017,52 @@ class TestUpdateOrder:
         assert updated.notes is None
 
     @pytest.mark.asyncio
+    async def test_a_sent_null_clears_and_an_unsent_field_stays(
+        self,
+        real_async_db_session: AsyncSession,
+        prod_org: Organization,
+        prod_user: User,
+        prod_ctx: UserContextDTO,
+        prod_storage_type: StorageType,
+    ) -> None:
+        output = await _template(real_async_db_session, prod_org, name='Clear Out')
+        location = await _location(
+            real_async_db_session,
+            prod_org,
+            prod_user,
+            prod_storage_type,
+            name='Clear Loc',
+        )
+        await _recipe(real_async_db_session, prod_org, output_template_id=output.id)
+        order = await _draft_order(
+            real_async_db_session,
+            prod_org,
+            prod_ctx,
+            output_template=output,
+            output_location=location,
+        )
+
+        async def _patch(body: dict[str, object]) -> ProductionOrder:
+            return await production_service.update_order(
+                real_async_db_session,
+                prod_org.id,
+                order.id,
+                ProductionOrderUpdate.model_validate(body),
+                prod_ctx,
+            )
+
+        await _patch({'production_date': '2026-08-01', 'notes': 'to be removed'})
+        kept = await _patch({'planned_qty': '3'})
+        assert kept.production_date == date(2026, 8, 1)
+        assert kept.notes == 'to be removed'
+
+        cleared = await _patch({'production_date': None, 'notes': None})
+        await real_async_db_session.refresh(cleared)
+        assert cleared.production_date is None
+        assert cleared.notes is None
+        assert cleared.planned_qty == Decimal('3')
+
+    @pytest.mark.asyncio
     async def test_update_not_found(
         self,
         real_async_db_session: AsyncSession,
@@ -2059,7 +2107,7 @@ class TestUpdateOrder:
             real_async_db_session, prod_org.id, order.id, prod_ctx
         )
 
-        with pytest.raises(ValueError, match='only a draft can be edited'):
+        with pytest.raises(ValueError, match='only a draft can change its quantity'):
             await production_service.update_order(
                 real_async_db_session,
                 prod_org.id,
@@ -2603,10 +2651,12 @@ class TestExplodeQueryCount:
         # Constant per level: root recipe lookup + lazy ``lines`` load, one
         # batched recipe fetch (+ its batched ``lines``) per level, plus the
         # model's own selectin loads (``output_template``, ``cost_lines``),
-        # and one unit lookup for the free-text unit a line names with no id
-        # (these lines carry "pcs" as text; a line with a unit id costs none).
+        # one unit lookup for the free-text unit a line names with no id
+        # (these lines carry "pcs" as text; a line with a unit id costs none),
+        # and one read of the sub-assemblies' stock units per level, which
+        # their lines are converted into the yield unit by.
         # Two levels must stay well under a per-line cost.
-        assert large_queries <= 11, f'expected ≤11 queries, got {large_queries}'
+        assert large_queries <= 12, f'expected ≤12 queries, got {large_queries}'
 
 
 @pytest.mark.integration

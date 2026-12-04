@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
 import { BasicInfoSection } from "../components/BasicInfoSection";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
-import type { CategoryDTO } from "@/types";
+import { buildCategory } from "@/test/factories/category";
 
 const form: EquipmentFormData = {
   name: "",
@@ -19,7 +19,7 @@ const form: EquipmentFormData = {
 };
 
 const categories = [
-  {
+  buildCategory({
     id: "cat-1",
     name: "Laptops",
     code: "LAPTOPS",
@@ -27,8 +27,8 @@ const categories = [
     is_module_owned: false,
     context_tag: "equipment",
     icon: null,
-  },
-] as unknown as CategoryDTO[];
+  }),
+];
 
 const renderSection = (props: Record<string, unknown> = {}) =>
   render(

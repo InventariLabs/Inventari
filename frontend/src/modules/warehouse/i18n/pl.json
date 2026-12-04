@@ -398,6 +398,7 @@
     "lineNameRequired": "Każda ręczna pozycja wymaga nazwy",
     "itemIdRequiredForDispatch": "Ta pozycja musi wskazać stan, z którego schodzi — wybierz go z miejsca źródłowego",
     "createFailed": "Nie udało się utworzyć dokumentu",
+    "changedMeanwhile": "Ktoś inny zapisał ten dokument w trakcie Twojej edycji. Odśwież, aby otworzyć jego zapis; to, co wpisano w tym formularzu, nie zostanie zapisane.",
     "updateFailed": "Nie udało się zaktualizować dokumentu",
     "confirmFailed": "Nie udało się potwierdzić dokumentu",
     "completeFailed": "Nie udało się zakończyć dokumentu",
@@ -1074,7 +1075,7 @@
     "type_pl_pz": "PL PZ (Polski)",
     "type_packing_slip": "List pakowy",
     "type_pick_list": "Lista kompletacji",
-    "builtInNote": "Szablon zastępuje wbudowany układ tylko tam, gdzie jest domyślny dla typu dokumentu albo jest układem wydruku wybranym w ustawieniach dokumentów. Pozostałe dokumenty nadal drukują się we wbudowanym układzie.",
+    "builtInNote": "Szablon zastępuje wbudowany układ tylko tam, gdzie jest domyślny dla typu dokumentu albo jest układem wydruku wybranym w Magazyn → Konfiguracja. Pozostałe dokumenty nadal drukują się we wbudowanym układzie.",
     "builtInPreviewTitle": "Wbudowany układ",
     "builtInPreviewAction": "Zobacz wbudowane układy",
     "placeholders": {
@@ -1607,7 +1608,7 @@
     "write": "Zarządzanie dokumentami",
     "writeDesc": "Może tworzyć, akceptować i realizować dokumenty — to porusza stanem magazynu",
     "manage": "Operacje administracyjne na dokumentach",
-    "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać konfigurację dokumentów",
+    "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać ustawienia w Magazyn → Konfiguracja",
     "receiveOverTolerance": "Przyjmowanie ponad tolerancję",
     "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na linii zamówienia — ponad tolerancję nadwyżki."
   },
@@ -2538,5 +2539,31 @@
   "references": {
     "stockTake": "Inwentaryzacja",
     "recipeProduction": "Produkcja z receptury"
+  },
+  "partnerTab": {
+    "label": "Dokumenty",
+    "emptyTitle": "Brak dokumentów z tym partnerem",
+    "emptyDescription": "Tu pojawią się przyjęcia i wydania, na których jest ten partner.",
+    "showAll": "Wszystkie dokumenty"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Sprzedane u partnera",
+    "settle": "Rozlicz",
+    "noneSold": "W tym okresie nic nie poszło.",
+    "title": "Rozliczenie: {{partner}}",
+    "place": "Miejsce",
+    "modeLabel": "Partner podaje",
+    "modeLeft": "Ile zostało",
+    "modeSold": "Ile poszło",
+    "onRecord": "Według stanu: {{quantity}}",
+    "onRecordHeldBack": "Według stanu: {{quantity}} · nie liczone: {{held}} wstrzymane lub po terminie",
+    "onRecordSold": "{{onRecord}} · poszło: {{quantity}}",
+    "soldQuantity": "Poszło",
+    "leftQuantity": "Zostało",
+    "unitPrice": "Cena jednostkowa",
+    "nothingThere": "W tym miejscu nie ma twojego towaru.",
+    "submit": "Zaksięguj sprzedaż",
+    "settled": "Sprzedaż zaksięgowana jako {{number}}",
+    "failed": "Nie udało się zaksięgować rozliczenia"
   }
 }

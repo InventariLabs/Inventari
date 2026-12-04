@@ -5,11 +5,13 @@ from typing import Any
 from uuid import UUID
 
 import pandas as pd
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db_utils import acquire_advisory_lock, get_org_owned_or_404_async
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
+    NotFoundException,
     ServiceRejectionError,
     is_reader_facing_value_error,
     refusal_row,
@@ -27,7 +29,6 @@ from app.core.logging import get_logger
 from app.core.module_sdk import refused_rows_file
 from app.core.public_api import core_api
 from app.core.uom_resolver import UomResolverAsync
-from app.i18n.service import get_current_lang
 
 from . import document_types as dt
 from ._import_line_builder import _build_document_line, _extract_string
@@ -120,9 +121,22 @@ async def _acquire_document_import_lock(db: AsyncSession, doc_id: UUID) -> None:
 async def _load_draft_document_or_raise(
     db: AsyncSession, doc_id: UUID, org_id: UUID
 ) -> Document:
-    """Fetch the document, or raise 404/400 when not found or not in DRAFT status."""
-    lang = get_current_lang()
-    doc = await get_org_owned_or_404_async(db, Document, doc_id, org_id, lang=lang)
+    """Fetch the document, or raise 404/400 when not found or not in DRAFT status.
+
+    The document is read under its row lock, the one a confirm takes:
+    lines pasted while a confirm is in flight wait for it, and are refused
+    once the document has left draft.
+    """
+    doc = (
+        await db.execute(
+            select(Document)
+            .where(Document.id == doc_id, Document.organization_id == org_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if doc is None:
+        raise NotFoundException('document')
     if doc.status != 'DRAFT':
         raise ServiceRejectionError('import_only_draft')
     return doc
@@ -181,6 +195,7 @@ async def _name_the_stock_record(
     org_id: UUID,
     line: DocumentLine,
     source_location_id: UUID | None,
+    partner_id: UUID | None = None,
 ) -> bool:
     """Give a line that takes goods off a shelf the record it will take from.
 
@@ -190,21 +205,20 @@ async def _name_the_stock_record(
     draw would take: on the document's source shelf (every shelf when it
     names none), in the product's removal strategy's order, among the stock
     nobody has reserved, whoever owns it — the scope the dispatch itself
-    takes in. Returns False when there is nothing free to name.
+    takes in, a zone's places at a partner other than *partner_id* left out.
+    Returns False when there is nothing free to name.
     """
     if line.product_template_id is None:
         return False
     # A zone names the shelves under it as the place to draw from.
-    below = (
-        await core_api.locations.descendant_ids_async(db, org_id, source_location_id)
+    shelves = (
+        await core_api.locations.zone_shelves_async(
+            db, org_id, source_location_id, serving_partner_id=partner_id
+        )
         if source_location_id is not None
         else []
     )
-    among = (
-        [source_location_id, *below]
-        if source_location_id is not None and below
-        else None
-    )
+    among = shelves if len(shelves) > 1 else None
     plan = await core_api.stock.plan_draw_async(
         db,
         org_id,
@@ -301,6 +315,7 @@ async def _lines_from_rows(
     *,
     doc_type: str,
     source_location_id: UUID | None,
+    partner_id: UUID | None = None,
     doc_id: UUID | None,
     first_line_number: int,
     create_stubs_for_unmatched: bool,
@@ -366,7 +381,7 @@ async def _lines_from_rows(
                     )
                 if needs_stock_row:
                     without_stock = not await _name_the_stock_record(
-                        db, org_id, line, source_location_id
+                        db, org_id, line, source_location_id, partner_id
                     )
             created_lines.append(line)
             imported += 1
@@ -447,6 +462,7 @@ async def import_lines_from_dataframe(
         column_mapping,
         doc_type=doc.type,
         source_location_id=doc.source_location_id,
+        partner_id=doc.partner_id,
         doc_id=doc_id,
         first_line_number=len(doc.lines) + 1,
         create_stubs_for_unmatched=create_stubs_for_unmatched,

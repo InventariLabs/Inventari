@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from app.config import settings
+from app.core.testing import bearer
 from app.modules.printing.services.demo_label_sheet_service import (
     demo_label_sheet_async,
 )
@@ -50,10 +51,6 @@ def two_claims(demo_world, async_engine_fixture) -> list[tuple[uuid.UUID, uuid.U
     return [ids(pair) for pair in payload]
 
 
-def _auth(token: str) -> dict[str, str]:
-    return {'Authorization': f'Bearer {token}'}
-
-
 async def _sheet_codes(db: AsyncSession, org_id: uuid.UUID) -> list[str]:
     """The codes the sheet prints for *org_id*, read as the route reads it."""
     labels, png = await demo_label_sheet_async(db, org_id)
@@ -78,7 +75,7 @@ def test_the_sheet_prints_the_same_codes_and_they_scan_in_both_sandboxes(
     # organizations, before any sheet is compared or any code scanned.
     claimed_admins = set()
     for token in tokens:
-        me = client.get('/api/v1/auth/me', headers=_auth(token))
+        me = client.get('/api/v1/auth/me', headers=bearer(token))
         assert me.status_code == 200, me.text
         claimed_admins.add(me.json()['id'])
     assert claimed_admins == {str(admin_id) for _org_id, admin_id in two_claims}, (
@@ -88,7 +85,7 @@ def test_the_sheet_prints_the_same_codes_and_they_scan_in_both_sandboxes(
     # Each prints the sheet its own sandbox offers.
     sheets = []
     for token in tokens:
-        sheet = client.get(SHEET, headers=_auth(token))
+        sheet = client.get(SHEET, headers=bearer(token))
         assert sheet.status_code == 200, sheet.text
         assert sheet.headers['content-type'].startswith('image/png')
         sheets.append(sheet.content)
@@ -117,13 +114,13 @@ def test_the_sheet_prints_the_same_codes_and_they_scan_in_both_sandboxes(
     # Every printed code answers, in each of the two sandboxes.
     for token in tokens:
         for code in shelves:
-            scanned = client.get(f'/api/v1/labels/scan/{code}', headers=_auth(token))
+            scanned = client.get(f'/api/v1/labels/scan/{code}', headers=bearer(token))
             assert scanned.status_code == 200, f'{code}: {scanned.text}'
             body = scanned.json()
             assert body['status'] == 'storage_context'
             assert body['location'], f'{code} names no shelf'
         for code in products:
-            scanned = client.get(f'/api/v1/labels/scan/{code}', headers=_auth(token))
+            scanned = client.get(f'/api/v1/labels/scan/{code}', headers=bearer(token))
             assert scanned.status_code == 200, f'{code}: {scanned.text}'
             body = scanned.json()
             # The product answers — its stock, or the catalogue's card when

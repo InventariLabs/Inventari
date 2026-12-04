@@ -13,6 +13,7 @@ from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.logging import get_logger
+from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
 from app.i18n.service import stated_quantity
 
@@ -32,6 +33,7 @@ from ._stock_executor_helpers import (
     line_source_shelf,
     lock_document_stock_async,
 )
+from ._stock_executor_outbound import refuse_another_partners_place
 from .document_line_resolver import build_document_line
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
@@ -86,6 +88,11 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
     the row first, the stock after — so two doors meeting on one document
     serialize here, and each decides on the status the other left behind
     rather than on one that is already gone.
+
+    The row is read into the object again, not only locked: a session that
+    had read the document earlier (the approvals gate reads its state before
+    it releases it) would otherwise get back the instance it holds, with the
+    status from before the lock was granted.
     """
     from .models import Document as DocModel
 
@@ -93,12 +100,25 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
         select(DocModel)
         .where(DocModel.id == doc_id, DocModel.organization_id == org_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     doc = result.scalars().first()
     if not doc:
         raise ServiceRejectionError('document_not_found')
     await db.refresh(doc, attribute_names=['lines'])
     return doc
+
+
+async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
+    """The document as the page shows it, read under its row lock.
+
+    For a door that decides on the status and then writes: an edit or a
+    line's shelf takes the row the way a transition does, so it waits for a
+    confirm or a post in flight and decides on the status that one left.
+    The whole document follows, because the answer is the page's document.
+    """
+    await _get_doc_for_update(db, org_id, doc_id)
+    return await get_or_raise(db, org_id, doc_id)
 
 
 async def _record_stands_elsewhere(
@@ -230,9 +250,19 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     it, because a receipt's hold is on batchless goods.
     """
     await lock_document_stock_async(db, doc)
+    await _reserve_lines_async(db, doc, list(doc.lines))
+
+
+async def _reserve_lines_async(
+    db: AsyncSession, doc: Document, lines: list[DocumentLine]
+) -> None:
+    """Hold what *lines* of *doc* still expect, as confirmation holds a line.
+
+    The caller has locked the document's stock (``lock_document_stock_async``).
+    """
     below = await _shelves_below_the_source(db, doc)
     receipt_hold_left: dict[tuple[UUID, UUID], Decimal] = {}
-    for line in list(doc.lines):
+    for line in lines:
         item = (
             await core_api.items.get_async(db, doc.organization_id, line.item_id)
             if line.item_id
@@ -396,7 +426,10 @@ async def _hold_a_zone_line(
     """Split a dispatch line over the shelves under its zone, and hold each share.
 
     The plan takes the records of the product on every shelf of the zone in
-    the product's removal order, as one list. Each shelf it reaches becomes a
+    the product's removal order, as one list — every shelf but one that
+    stands at a partner other than the one served, unless the zone stands
+    there too (``core_api.locations.zone_shelves_async``); a line naming a
+    record on such a shelf is refused as a dispatch from it would be. Each shelf it reaches becomes a
     share of the line: the line itself keeps the first, each other share is a
     sibling line, pinned to its shelf, whose item is the first record the
     plan drew there. Then every share is held on its shelf like any line that
@@ -413,6 +446,11 @@ async def _hold_a_zone_line(
     subtree = [zone, *below]
     if item is not None and item.location_id not in subtree:
         raise await _record_stands_elsewhere(db, doc, item)
+    shelves = await core_api.locations.zone_shelves_async(
+        db, doc.organization_id, zone, serving_partner_id=doc.partner_id
+    )
+    if item is not None and item.location_id not in shelves:
+        await refuse_another_partners_place(db, doc, item.location_id)
     draws = await core_api.stock.plan_draw_async(
         db,
         doc.organization_id,
@@ -422,7 +460,7 @@ async def _hold_a_zone_line(
         any_owner=True,
         by_record=True,
         lot_id=await _resolve_lot(db, doc, line, create_if_missing=False),
-        among_shelves=subtree,
+        among_shelves=shelves,
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
@@ -562,6 +600,7 @@ async def create_document(
     currency: str | None = None,
     stock_already_applied: bool = False,
     post_key: str | None = None,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -579,6 +618,10 @@ async def create_document(
     ``stock_already_applied`` is the same kind of keyword: it marks a document
     that only records a movement another module already made, so confirming and
     completing it leave the shelves alone.
+
+    ``created_by_module`` names the module creating the document through
+    ``warehouse_api``; the document keeps it, and only that module may later
+    change its lines or cancel it through the module API.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -588,8 +631,8 @@ async def create_document(
         if made is not None:
             return made
 
-    # The closure dialog says documents dated in the month "can no longer be
-    # created or edited", so the guard checks the date before a document exists.
+    # The closure dialog says documents dated in the month cannot be
+    # created or edited, so the guard checks the date before a document exists.
     # A document born into a closed month is unusable — it cannot be confirmed,
     # completed, updated or cancelled — so it is refused at the
     # door, where the message can still be acted on by changing the date.
@@ -667,6 +710,7 @@ async def create_document(
         currency=currency,
         stock_already_applied=stock_already_applied,
         post_key=post_key,
+        created_by_module=created_by_module,
     )
     for i, line_data in enumerate(data.lines, 1):
         doc.lines.append(
@@ -703,6 +747,7 @@ async def create_document(
             # Who the goods come from, in the word the register prints: an id
             # is not an answer to that question months later.
             'partner_name': partner.name if partner else None,
+            **({'module': created_by_module} if created_by_module else {}),
         },
     )
     await db.flush()
@@ -954,11 +999,35 @@ async def update_document(
     doc_id: UUID,
     data: DocumentUpdate,
     user_id: UUID,
+    *,
+    if_match: str | None = None,
 ) -> Document:
-    doc = await get_or_raise(db, org_id, doc_id)
+    """Edit a draft's header and lines.
+
+    ``if_match`` is the ETag of the copy the edit was made on
+    (``app.core.edit_version``): naming a version the document has moved
+    past is refused before anything else is judged. The document's UPDATE
+    carries the version read here in its WHERE clause, so a save landing
+    between this read and that write is refused by the write itself.
+    """
+    doc = await _get_doc_to_change(db, org_id, doc_id)
+    if not if_match_holds(if_match, doc.version):
+        last = await core_api.audit_log.list_for_target_async(
+            db, org_id, AuditTargetType.DOCUMENT, doc.id, limit=1
+        )
+        raise stale_edit_refusal(
+            version=doc.version,
+            updated_at=doc.updated_at,
+            changed_by=last[0].user_id if last else None,
+        )
     await _check_document_period_open(db, org_id, doc)
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_update_status')
+    # An edit changes the document whatever part of it it touched: lines
+    # live in their own rows, so an edit of the lines alone would otherwise
+    # leave the header — and its version, the one a second open form names —
+    # where it was.
+    doc.updated_at = datetime.now(UTC)
 
     # Presence decides, not truthiness (AGENTS.md §2b): a key the payload
     # carried is the client's instruction — a null clearing the column — and
@@ -1117,7 +1186,7 @@ async def set_line_target_async(
     """
     from . import document_types as dt
 
-    doc = await get_or_raise(db, org_id, doc_id)
+    doc = await _get_doc_to_change(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if not dt.is_receipt(doc.type):
         raise ServiceRejectionError('line_target_receipt_only')
@@ -1142,6 +1211,10 @@ async def set_line_target_async(
         )
     old_target = line.target_location_id
     line.target_location_id = target_location_id
+    # The line is a row of its own: the header is written too, so the
+    # document's version moves and an edit form opened before this is
+    # refused rather than saving over the shelf.
+    doc.updated_at = datetime.now(UTC)
     # Naming the shelf is a planning decision somebody made: the log keeps
     # both shelves, because the answer "somewhere else" is not one.
     await core_api.audit_log.log_action_async(
@@ -1214,6 +1287,9 @@ async def set_module_meta_data_async(
     # A new dict, not the old one changed in place: the column is plain
     # JSONB, so only an assignment marks it as changed.
     target.meta_data = meta or None
+    # A line's fields leave the header untouched; writing it moves the
+    # document's version, as every other change of the document does.
+    doc.updated_at = datetime.now(UTC)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -1239,7 +1315,9 @@ async def delete_document(
     doc_id: UUID,
     user_id: UUID | None = None,
 ) -> None:
-    doc = await get_or_raise(db, org_id, doc_id)
+    # Under the row's lock, as a confirm takes it: a delete that read DRAFT
+    # before a confirm committed would remove the confirmed document.
+    doc = await _get_doc_for_update(db, org_id, doc_id)
     # A draft is a plan nobody confirmed: nothing was promised, no number
     # was given out, and throwing it away leaves the register whole. A
     # cancelled document is the opposite — it is an act that happened, with

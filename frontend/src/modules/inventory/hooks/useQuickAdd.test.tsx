@@ -16,6 +16,7 @@ import { onePage } from "@/test/mocks/page";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { serveLocations } from "@/test/serveLocations";
+import { settle } from "@/test/time";
 
 // jsdom has no canvas, so the real compressor never settles and the vision
 // tests below would time out rather than fail.
@@ -391,7 +392,7 @@ describe("useQuickAdd — which locations the form offers", () => {
     );
     // Given time to be cleared, were it judged not on offer: a place the form
     // arrived holding is offered whatever the stock scope says.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await settle();
     expect(result.current.formData.location_id).toBe("loc-equipment");
   });
 

@@ -241,7 +241,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `name` | `string` | Yes | Unique module identifier. Must match backend `manifest.json` name. |
 | `routes` | `ModuleRoute[]` | Yes | React Router routes registered by this module. |
 | `moduleNav` | `ModuleNavConfig` | No | Navigation tabs: the desktop bar rendered by `ModuleShell`, the phone bar by `AppShell`. |
-| `slots` | `SlotContribution[]` | No | UI components injected into predefined core slots. |
+| `slots` | `SlotContribution[]` | No | UI components injected into predefined core slots; a contribution to `partner_tab` names its tab in `tab` (`PartnerTab`). |
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
 | `settingsSections` | `SettingsSection[]` | No | Extra pages injected into Settings sidebar. |
 | `navOverrides` | `NavOverride[]` | No | Replace/hide navigation items per organization. |
@@ -373,6 +373,7 @@ moduleRegistry.register({
 | `storage_detail_extra` | Location page → Settings tab — below the warehouse strip | `storageId`, `storageTypeCode` (may be undefined) | Render site only (extension point) |
 | `storage_tree_row_extra` | Location tree — beside each location's name | `storageId` | Active |
 | `storage_warehouse_strip` | Location page → Settings tab — below the location's settings | `storageId`, `storageName`, `fullPath`, `sequence` | Active |
+| `partner_goods_extra` | Partner sheet — under the goods that stand at the partner's locations, when they hold any | `partnerId`, `partnerName`, `places` (each with its id, name and full path) | Active |
 | `storage_moves` | Location page → Moves tab | `storageId`, `storageTypeCode` (may be undefined) | Active |
 | `document_detail_extra` | Document detail page — below the lines and totals | `documentId`, `documentStatus`, `stockAlreadyApplied?`, `metaData?`, `saveMetaData?` | Active |
 | `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Render site only (extension point; `examples/lot_certificates` registers one) |
@@ -383,7 +384,8 @@ moduleRegistry.register({
 | `approval_decision_panel` | A queue card of a target module — the request's progress through its stages and the approve / reject panel | `approval`, `onApprove(request, notes?)`, `onReject(request, notes)` | Active |
 | `approval_parked_requests` | Above a target module's approval queue — the open requests parked at a stage nobody can decide | `targetType`, `targetHref(targetId)` | Active |
 | `document_approval_setup_notice` | The warehouse's document approval settings — what the threshold and types do given the workflows that exist | `approvalRequested` | Active |
-| `partner_detail_extra` | Partner detail sheet — below the related links | `partnerId`, `partnerName` | Active |
+| `partner_tab` | Partner page (`/partners/:id`) — one tab per contribution, after the partner's Details; the contribution's `tab` names it (see "A tab on the partner page") | `partner` | Active |
+| `partner_header_actions` | Partner page — the header, after **Edit** | `partner` | Render site only (extension point) |
 | `asset_detail_extra` | Equipment asset page → Timeline tab — below the asset timeline | `itemId`, `itemName` | Active |
 
 > **Status semantics — what does "Active" vs "Extension point" mean for you?**
@@ -396,6 +398,49 @@ moduleRegistry.register({
 > In practice: **you can register into any slot listed above**, regardless of status. The slot will render your component. "Extension point" just means "no module under `frontend/src/modules/` fills it yet"; where the status names an example outside that tree, copy from it.
 >
 > **SlotDataMap types** live in `frontend/src/lib/moduleRegistry/slotProps.ts`. Import `type { SlotDataMap }` for compile-time checking.
+
+### A tab on the partner page
+
+The partner page draws each contribution to `partner_tab` as a tab of its own,
+after the core's **Details**, in `priority` order (purchase orders register 20,
+the warehouse documents 30). The contribution's `tab` says what the tab shows:
+`key` is its address (`/partners/<id>?tab=<key>`, kept once published, since
+links carry it; `data` is the core's), `label` an i18n key, `icon` a Lucide
+icon, `count(partner)` the number beside the name — the partner carries the
+counts its list row carries — and `permission` the read your tab's content asks
+for, so a role without it is not offered a tab that would open on a refusal. A
+contribution without `tab` is not drawn. The partner's quick-view sheet links to
+each tab by the same name and number. Buttons for the page's header go into
+`partner_header_actions`.
+
+<!-- typecheck: components/PartnerOrdersTab.tsx -->
+
+```tsx
+import { Receipt } from "lucide-react";
+import { moduleRegistry, slotComponent, type SlotDataMap } from "@/module-sdk";
+
+const OrdersTab = ({ data }: { data: SlotDataMap["partner_tab"] }) => (
+  <p>Orders of {data.partner.name}</p>
+);
+
+moduleRegistry.register({
+  name: "my_feature",
+  routes: [],
+  slots: [
+    {
+      slot: "partner_tab",
+      component: slotComponent(OrdersTab),
+      priority: 10,
+      tab: {
+        key: "orders",
+        label: "my_feature:partnerTab",
+        icon: Receipt,
+        permission: "my_feature:read",
+      },
+    },
+  ],
+});
+```
 
 ### A slot of your own
 
@@ -838,7 +883,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 2. **Use `@/` imports.** Never use `../../` relative paths beyond one directory.
 3. **Never hardcode strings.** Always use `t("namespace:key")` from `react-i18next`.
 4. **Use UI components.** Import `<Button>`, `<Card>`, `<Input>`, `<Badge>` from `@/module-sdk` instead of raw HTML.
-5. **Keep functions small.** ESLint enforces `complexity` ≤ 25 and `max-lines-per-function` ≤ 300; it sets no line limit per file. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
+5. **Keep functions simple.** ESLint enforces `complexity` ≤ 25 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.

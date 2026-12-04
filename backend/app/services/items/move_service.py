@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -17,7 +18,7 @@ from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
-from app.services.audit_service import log_action_async
+from app.services.audit_service import audit_value, log_action_async
 
 from ._consumed_place import file_under_consumed_async
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
@@ -31,7 +32,7 @@ async def _location_name_async(db: AsyncSession, storage_id: UUID | None) -> str
 
     A row reading `storage_location_id: 4c3d… → 8f2a…` answers nothing at a
     glance; the reader is owed the names the map uses. The raw id is the
-    fallback for a location that no longer exists — the journal stays
+    fallback for a deleted location — the journal stays
     precise even when the tree has moved on.
     """
     if storage_id is None:
@@ -159,6 +160,18 @@ async def _reduce_quantity(
     return item
 
 
+def _redating(before: date | None, after: date | None, redated: bool) -> dict[str, Any]:
+    """The history's word on a date the move changed, or nothing."""
+    if not redated:
+        return {}
+    return {
+        'expiry_date': {
+            'old': before.isoformat() if before else None,
+            'new': after.isoformat() if after else None,
+        }
+    }
+
+
 async def move_item(
     db: AsyncSession,
     item: Item,
@@ -219,6 +232,14 @@ async def move_item(
 
     await lock_shelf_change_async(db, [item], move_data.to_location_id)
     item.storage_location_id = move_data.to_location_id
+    # A move may change how long the goods keep — into a freezer, say — and
+    # then names the new date. The record's own date is the one it changes.
+    expiry_before = item.expiry_date
+    redated = (
+        move_data.expiry_date is not None and move_data.expiry_date != expiry_before
+    )
+    if redated:
+        item.expiry_date = move_data.expiry_date
 
     if post_the_change:
         # Refuses when the source quant still holds reservations, and
@@ -241,6 +262,7 @@ async def move_item(
             'from': str(old_storage_id),
             'to': str(move_data.to_location_id),
             'notes': move_data.notes,
+            **_redating(expiry_before, item.expiry_date, redated),
             **(history_changes or {}),
         },
         user_id=user.id,
@@ -265,8 +287,14 @@ async def move_item(
         target_id=item.id,
         snapshot={
             'name': item.name,
-            'before': {'location': await _location_name_async(db, old_storage_id)},
-            'after': {'location': target_storage.name},
+            'before': {
+                'location': await _location_name_async(db, old_storage_id),
+                **({'expiry_date': audit_value(expiry_before)} if redated else {}),
+            },
+            'after': {
+                'location': target_storage.name,
+                **({'expiry_date': audit_value(item.expiry_date)} if redated else {}),
+            },
         },
         reason=audit_reason,
         meta_data=audit_extras or None,
@@ -278,7 +306,14 @@ async def move_item(
             {
                 'organization_id': str(user.organization_id),
                 'item': item,
-                'changes': {'storage_location_id': str(item.storage_location_id)},
+                'changes': {
+                    'storage_location_id': str(item.storage_location_id),
+                    **(
+                        {'expiry_date': item.expiry_date.isoformat()}
+                        if redated and item.expiry_date
+                        else {}
+                    ),
+                },
                 'user_id': str(user.id),
             }
         ),

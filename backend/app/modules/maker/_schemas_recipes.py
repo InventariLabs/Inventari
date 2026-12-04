@@ -16,6 +16,10 @@ from ._schemas_bom import BoMLineRead
 ReferenceDirection = Literal['SAVINGS', 'MARGIN']
 AvailabilityCheckScope = Literal['GLOBAL', 'PER_LOCATION']
 CreateOnShortageStrategy = Literal['ALLOW', 'WARN', 'BLOCK']
+#: What closing a run with another quantity of an ingredient than the formula's
+#: does: taken as it stands, taken once the differences named are confirmed, or
+#: refused.
+ConsumptionRule = Literal['ALLOW', 'WARN', 'BLOCK']
 #: The fixed costs of a batch the recipe screen offers, names and badges. The
 #: set is closed: a kind the screen cannot name came back to it as a raw code.
 CostLineKind = Literal['LABOR', 'PACKAGING', 'OVERHEAD', 'OTHER']
@@ -24,14 +28,16 @@ CostLineKind = Literal['LABOR', 'PACKAGING', 'OVERHEAD', 'OTHER']
 class ProcessStep(BaseModel):
     """One step of a formula's process, and how long it takes.
 
-    A step is a sentence and an optional duration, so a formula that takes two
-    hours to make says so, and its labour is costed per step instead of as a lump
-    sum typed per batch. The duration is optional: a step nobody timed still
-    reads, and costs no labour.
+    A step is a sentence and two optional durations, in minutes: the work it
+    takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+    of curing, a night of proofing). Only the work is labour: the formula's
+    labour is costed from ``minutes`` alone, and a step nobody timed still
+    reads and costs none.
     """
 
     text: str = Field(min_length=1, max_length=2000)
     minutes: Decimal | None = Field(None, ge=0, max_digits=8, decimal_places=2)
+    wait_minutes: Decimal | None = Field(None, ge=0, max_digits=9, decimal_places=2)
 
     @field_validator('text', mode='before')
     @classmethod
@@ -60,6 +66,12 @@ class RecipeCreate(BaseModel):
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     is_default: bool = False
     source_recipe_id: UUID | None = None
+    consumption_rule: ConsumptionRule = 'WARN'
+    #: The processing loss a batch is expected to have, in percent of what
+    #: goes in; when the ingredients are written, the yield follows from it.
+    expected_loss_pct: Decimal | None = Field(
+        None, ge=0, lt=100, max_digits=5, decimal_places=2
+    )
 
 
 class RecipeUpdate(BaseModel):
@@ -74,6 +86,13 @@ class RecipeUpdate(BaseModel):
     process_steps: list[ProcessStep | str] | None = None
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
     is_default: bool | None = None
+    consumption_rule: ConsumptionRule | None = None
+    #: The processing loss a batch is expected to have, in percent of what
+    #: goes in; the yield then follows from it. ``null`` takes it back and
+    #: leaves the yield as it stands. Left out, nothing changes.
+    expected_loss_pct: Decimal | None = Field(
+        None, ge=0, lt=100, max_digits=5, decimal_places=2
+    )
 
 
 class RecipeFromCulinaryCreate(BaseModel):
@@ -165,6 +184,9 @@ class BoMLineCreateForRecipe(BaseModel):
     #: An ingredient with a recipe of its own is made fresh on every run and
     #: never taken from its stock. The default takes stock first.
     make_fresh: bool = False
+    #: The class the line stands for ("Meat class I"), which a run started
+    #: from its ingredients may fill with any product; blank for none.
+    group_name: str | None = Field(None, max_length=60)
     notes: str | None = Field(None, max_length=500)
 
 
@@ -177,6 +199,8 @@ class BoMLineUpdate(BaseModel):
         None, ge=0, le=100, max_digits=5, decimal_places=2
     )
     make_fresh: bool | None = None
+    #: An empty text takes the line out of its class.
+    group_name: str | None = Field(None, max_length=60)
     notes: str | None = Field(None, max_length=500)
 
 
@@ -193,6 +217,7 @@ class RecipeRead(BaseModel):
     batch_yield_uom_id: UUID | None
     process_steps: list[ProcessStep] | None
     reference_price: Decimal | None
+    consumption_rule: ConsumptionRule = 'WARN'
 
     @field_validator('process_steps', mode='before')
     @classmethod
@@ -200,8 +225,8 @@ class RecipeRead(BaseModel):
         """Read a row whose steps are still bare sentences.
 
         ``018`` rewrites those rows, but an older process still writing steps
-        during a deploy can store one afterwards, and a formula that no longer
-        opens is worse than one whose steps have no duration. The write path
+        during a deploy can store one afterwards, and a formula that does not
+        open is worse than one whose steps have no duration. The write path
         normalises the same shape; this is the read side of that promise.
         """
         if not isinstance(value, list):
@@ -211,7 +236,7 @@ class RecipeRead(BaseModel):
             if isinstance(step, str):
                 text = step.strip()
                 if text:
-                    steps.append({'text': text, 'minutes': None})
+                    steps.append({'text': text, 'minutes': None, 'wait_minutes': None})
             else:
                 steps.append(step)
         return steps
@@ -227,6 +252,18 @@ class RecipeRead(BaseModel):
     """Unit of ``batch_yield_qty`` — the recipe's own, or the output
     product's when the recipe does not override it. Without it the yield is
     a bare number next to ingredients that all carry a measure."""
+
+    #: The processing loss the recipe states (the yield follows from it), or
+    #: None when it states its yield instead.
+    expected_loss_pct: Decimal | None = None
+    #: What one batch weighs going in, in grams, and the loss its yield
+    #: implies, in percent; None where something cannot be weighed. Detail
+    #: reads only.
+    batch_weight_g: Decimal | None = None
+    implied_loss_pct: Decimal | None = None
+    #: The ingredients nothing weighs (a casing by the metre), which that
+    #: weight leaves out. Detail reads only.
+    loss_leaves_out: list[str] = Field(default_factory=list)
 
     cost_lines: list[RecipeCostLineRead] = Field(default_factory=list)
     #: The batch's labour, from the timed steps at the organization's hourly

@@ -19,22 +19,15 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.email_job import EmailJob
 from app.models.notification import Notification
 from app.models.organization import Organization
 from app.services.email_jobs import enqueue_email_job, process_email_jobs_batch
-from app.services.token_service import create_access_token
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 SessionFactory = async_sessionmaker[AsyncSession]
-
-
-def _auth(user: Any) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture(autouse=True)
@@ -61,11 +54,13 @@ async def _approve(client: Any, db: AsyncSession, user: Any) -> Any:
         '/api/v1/auth/registration-request',
         json={'email': email, 'full_name': 'Wanted', 'preferred_language': 'en'},
     )
-    listed = await client.get('/api/v1/auth/registration-requests', headers=_auth(user))
+    listed = await client.get(
+        '/api/v1/auth/registration-requests', headers=auth_headers_for(user)
+    )
     request_id = next(r['id'] for r in listed.json()['items'] if r['email'] == email)
     return await client.post(
         f'/api/v1/auth/registration-requests/{request_id}/approve',
-        headers=_auth(user),
+        headers=auth_headers_for(user),
     )
 
 

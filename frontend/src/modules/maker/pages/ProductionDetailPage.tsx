@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
+import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
 import { RunSteps } from "@/modules/maker/components/RunSteps";
 import { OrderEditForm } from "@/modules/maker/components/OrderEditForm";
@@ -95,19 +96,21 @@ export default function ProductionDetailPage() {
   } = completeRun;
 
   useEffect(() => {
+    const planned = order && {
+      qty: formatQuantityLocalized(
+        t,
+        order.planned_qty,
+        order.output_uom_symbol,
+      ),
+    };
+    const summary = order?.from_ingredients
+      ? t("fromIngredients.estimateSummary", planned)
+      : t("detail.plannedSummary", planned);
     setHeader({
       // Name the run by what is being produced, not by a quantity: three screens
       // of the module would otherwise all be titled by their amount.
       title: order?.output_template_name ?? t("detail.title"),
-      subtitle: order
-        ? t("detail.plannedSummary", {
-            qty: formatQuantityLocalized(
-              t,
-              order.planned_qty,
-              order.output_uom_symbol,
-            ),
-          })
-        : t("detail.subtitle"),
+      subtitle: order ? summary : t("detail.subtitle"),
       backTo: "/maker/production",
     });
   }, [order, t, setHeader]);
@@ -191,7 +194,9 @@ export default function ProductionDetailPage() {
           initial={{
             // The rest of the module shows quantities trimmed; the edit form
             // was the one place that opened on a raw "1.0000".
-            planned_qty: formatDecimalQty(order.planned_qty),
+            planned_qty: order.from_ingredients
+              ? null
+              : formatDecimalQty(order.planned_qty),
             production_date: order.production_date,
             notes: order.notes,
           }}
@@ -201,17 +206,7 @@ export default function ProductionDetailPage() {
         <>
           <ProductionOrderStats order={order} />
           <OutputBatchCard order={order} />
-
-          {order.notes && (
-            <Card className="p-4">
-              <div className="text-xs uppercase tracking-widest text-on-muted font-medium mb-2">
-                {t("detail.card.notes", { defaultValue: "Notes" })}
-              </div>
-              <p className="text-sm text-on whitespace-pre-wrap">
-                {order.notes}
-              </p>
-            </Card>
-          )}
+          <RunNotesCard order={order} canWrite={canWrite} />
         </>
       )}
 
@@ -228,6 +223,7 @@ export default function ProductionDetailPage() {
         lines={completedLines}
         planned={plannedEntries}
         isPlanned={isPlanned}
+        stated={!!order.from_ingredients}
         returned={order.status === "CANCELLED" && completedLines.length > 0}
         shortages={shortages}
         shortageCount={order.shortage_count}

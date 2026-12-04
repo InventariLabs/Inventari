@@ -24,7 +24,7 @@ from app.modules.maker.models import BoMLine, MakerRecipe
 from app.modules.purchase_orders.models import ReorderRule
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 ALERTS = '/api/v1/purchase-orders/replenishment/alerts'
 DRAFTS = '/api/v1/purchase-orders/replenishment/draft-pos'

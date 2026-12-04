@@ -49,7 +49,6 @@ from app.modules.maker.models import (
     BoMLine,
     MakerLabelFacts,
     MakerRecipe,
-    MakerShelfLife,
     ProductionOrder,
 )
 from app.modules.purchase_orders.models import PurchaseOrder, PurchaseOrderLine
@@ -3670,18 +3669,9 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
         db.add(line)
         bom_count += 1
 
-    if not (
-        db.query(MakerShelfLife)
-        .filter_by(organization_id=org_id, product_template_id=parent_id)
-        .first()
-    ):
-        db.add(
-            MakerShelfLife(
-                organization_id=org_id,
-                product_template_id=parent_id,
-                shelf_life_days=MAKER_SHELF_LIFE_DAYS,
-            )
-        )
+    parent = db.get(ProductTemplate, parent_id)
+    if parent is not None and parent.shelf_life_days is None:
+        parent.shelf_life_days = MAKER_SHELF_LIFE_DAYS
 
     # The product's label name and what its kitchen may carry, and, for each
     # ingredient, that someone checked its card for allergens and found none.
@@ -3828,10 +3818,10 @@ DEMO_MAINTENANCE = [
 #: Who the demo lends to. A school and a foundation are the two lenders'
 #: customers a visitor recognizes; the other two are people outside the system.
 DEMO_RENTAL_BORROWERS = [
-    ('Szkoła Podstawowa nr 3', 'sekretariat@sp3.example.com'),
-    ('Fundacja Ogród', 'kontakt@ogrod.example.com'),
-    ('Jan Wiśniewski', 'jan.wisniewski@example.com'),
-    ('Studio Foto', 'studio@foto.example.com'),
+    ('Riverside Primary School', 'office@riverside-school.example.com'),
+    ('Green Garden Foundation', 'hello@greengarden.example.com'),
+    ('James Walker', 'james.walker@example.com'),
+    ('Northlight Photo Studio', 'studio@northlight.example.com'),
 ]
 
 #: The borrower without an account the demo keeps a partner profile for, as a

@@ -10,6 +10,8 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 
 from app.core.token_blacklist import TokenBlacklist
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 TOKEN = 'eyJhbGciOiJIUzI1NiJ9.test.token'
 
 

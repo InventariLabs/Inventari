@@ -16,14 +16,15 @@ from PIL import Image
 from sqlalchemy import inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.printing.models import PrintJob
 from app.modules.printing.schemas import PROTOCOL_VERSION
-from app.services.token_service import create_access_token
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 _PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 _BASE = '/api/v1/printing'
@@ -37,13 +38,6 @@ def _row_id(row: object) -> UUID:
     identity = state.identity
     assert identity is not None
     return UUID(str(identity[0]))
-
-
-def _auth(user: User) -> dict[str, str]:
-    user_id = _row_id(user)
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
 
 
 async def _org(db: AsyncSession, name: str) -> Organization:
@@ -89,7 +83,7 @@ async def _register(client: AsyncClient, user: User, name: str = 'office') -> st
             'agent_version': '1.0.0',
             'protocol_version': PROTOCOL_VERSION,
         },
-        headers=_auth(user),
+        headers=auth_headers_for(_row_id(user)),
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     return str(response.json()['id'])
@@ -126,7 +120,7 @@ async def test_a_viewer_cannot_act_as_a_print_agent(
     )
     await real_async_db_session.commit()
     agent_id, job_id = uuid4(), uuid4()
-    headers = _auth(viewer)
+    headers = auth_headers_for(_row_id(viewer))
     responses = [
         await real_async_client.post(
             f'{_BASE}/agent/register',
@@ -167,7 +161,7 @@ class TestTheJobLifeCycle:
         queued = await real_async_client.post(
             f'{_BASE}/jobs',
             json={'label_ids': [str(lbl.id) for lbl in chosen]},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         assert queued.status_code == status.HTTP_201_CREATED, queued.text
         job = queued.json()
@@ -176,14 +170,15 @@ class TestTheJobLifeCycle:
         assert job['short_codes'] == ['PICK-0001', 'PICK-0003']
 
         claim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         assert claim.status_code == status.HTTP_200_OK
         assert claim.json()['id'] == job['id']
         assert claim.json()['count'] == 2
 
         image = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(user)),
         )
         assert image.status_code == status.HTTP_200_OK
         assert image.content.startswith(_PNG_MAGIC)
@@ -193,7 +188,7 @@ class TestTheJobLifeCycle:
         report = await real_async_client.post(
             f'{_BASE}/agent/jobs/{job["id"]}/report',
             json={'agent_id': agent_id, 'attempt': 1, 'printed': True},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         assert report.status_code == status.HTTP_200_OK
         assert report.json()['status'] == 'printed'
@@ -215,17 +210,17 @@ class TestTheJobLifeCycle:
         await real_async_client.post(
             f'{_BASE}/jobs',
             json={'agent_id': office, 'label_ids': [str(pool[0].id)]},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         first = await real_async_client.post(
-            f'{_BASE}/agent/{office}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{office}/claim', headers=auth_headers_for(_row_id(user))
         )
         again = await real_async_client.post(
-            f'{_BASE}/agent/{office}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{office}/claim', headers=auth_headers_for(_row_id(user))
         )
         other = await real_async_client.post(
-            f'{_BASE}/agent/{garage}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{garage}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         assert first.status_code == status.HTTP_200_OK
@@ -245,11 +240,11 @@ class TestTheJobLifeCycle:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'short_codes': ['JAM-0000', 'JAM-0001']},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         failed = await real_async_client.post(
@@ -260,21 +255,23 @@ class TestTheJobLifeCycle:
                 'printed': False,
                 'error': 'tape jammed',
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         assert failed.json()['status'] == 'failed'
         assert failed.json()['error'] == 'tape jammed'
         assert await _printed_codes(real_async_db_session, pool) == set()
 
         retried = await real_async_client.post(
-            f'{_BASE}/jobs/{job["id"]}/retry', headers=_auth(user)
+            f'{_BASE}/jobs/{job["id"]}/retry', headers=auth_headers_for(_row_id(user))
         )
         assert retried.json()['status'] == 'queued'
         claim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         assert claim.json()['id'] == job['id']
-        listed = await real_async_client.get(f'{_BASE}/jobs', headers=_auth(user))
+        listed = await real_async_client.get(
+            f'{_BASE}/jobs', headers=auth_headers_for(_row_id(user))
+        )
         assert listed.json()['items'][0]['attempts'] == 2
 
     async def test_the_jobs_are_paged_newest_first_with_their_total(
@@ -291,16 +288,20 @@ class TestTheJobLifeCycle:
             response = await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(label.id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
             assert response.status_code == status.HTTP_201_CREATED, response.text
             queued.append(response.json()['id'])
 
         first = await real_async_client.get(
-            f'{_BASE}/jobs', headers=_auth(user), params={'limit': 2}
+            f'{_BASE}/jobs',
+            headers=auth_headers_for(_row_id(user)),
+            params={'limit': 2},
         )
         rest = await real_async_client.get(
-            f'{_BASE}/jobs', headers=_auth(user), params={'limit': 2, 'offset': 2}
+            f'{_BASE}/jobs',
+            headers=auth_headers_for(_row_id(user)),
+            params={'limit': 2, 'offset': 2},
         )
 
         assert first.json()['total'] == rest.json()['total'] == 3
@@ -322,12 +323,12 @@ class TestTheJobLifeCycle:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
 
         response = await real_async_client.post(
-            f'{_BASE}/jobs/{job["id"]}/retry', headers=_auth(user)
+            f'{_BASE}/jobs/{job["id"]}/retry', headers=auth_headers_for(_row_id(user))
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
@@ -346,11 +347,11 @@ class TestTheJobLifeCycle:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         await real_async_db_session.execute(
             update(PrintJob)
@@ -360,7 +361,7 @@ class TestTheJobLifeCycle:
         await real_async_db_session.commit()
 
         reclaim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         assert reclaim.status_code == status.HTTP_200_OK
@@ -382,11 +383,11 @@ class TestTheJobLifeCycle:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         first = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         await real_async_db_session.execute(
             update(PrintJob)
@@ -396,7 +397,7 @@ class TestTheJobLifeCycle:
         await real_async_db_session.commit()
         assert await _register(real_async_client, user) == agent_id
         second = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         stale = await real_async_client.post(
@@ -407,7 +408,7 @@ class TestTheJobLifeCycle:
                 'printed': False,
                 'error': 'woke up late',
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         current = await real_async_client.post(
             f'{_BASE}/agent/jobs/{job["id"]}/report',
@@ -416,7 +417,7 @@ class TestTheJobLifeCycle:
                 'attempt': second.json()['attempt'],
                 'printed': True,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert stale.status_code == status.HTTP_409_CONFLICT
@@ -439,17 +440,17 @@ class TestTheJobLifeCycle:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'agent_id': office, 'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{office}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{office}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         response = await real_async_client.post(
             f'{_BASE}/agent/jobs/{job["id"]}/report',
             json={'agent_id': garage, 'attempt': 1, 'printed': True},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_409_CONFLICT
@@ -471,7 +472,7 @@ class TestChoosingThePrinter:
         response = await real_async_client.post(
             f'{_BASE}/jobs',
             json={'label_ids': [str(pool[0].id)]},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -491,7 +492,7 @@ class TestChoosingThePrinter:
         response = await real_async_client.post(
             f'{_BASE}/jobs',
             json={'label_ids': [str(pool[0].id)]},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -504,7 +505,9 @@ class TestChoosingThePrinter:
         await _register(real_async_client, user, 'office')  # a restart
 
         agents = (
-            await real_async_client.get(f'{_BASE}/agents', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/agents', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items']
 
         assert [(a['name'], a['online'], a['printer_type']) for a in agents] == [
@@ -533,15 +536,16 @@ class TestChoosingThePrinter:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'location_ids': [str(shelf.id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         stored = await real_async_db_session.get(PrintJob, job['id'])
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         image = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert stored is not None
@@ -564,14 +568,14 @@ class TestChoosingThePrinter:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': ids, 'caption': 'Spices', 'copies': 2},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         bare = (
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': ids, 'caption': 'ignored', 'qr_only': True},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
 
@@ -604,7 +608,7 @@ class TestChoosingThePrinter:
         response = await real_async_client.post(
             f'{_BASE}/jobs',
             json={'label_ids': [str(pool[0].id)], 'short_codes': ['MIX-0000']},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -632,7 +636,7 @@ class TestTheHandshakeCarriesTheVersions:
                 'agent_version': '1.2.3',
                 'protocol_version': PROTOCOL_VERSION,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -641,7 +645,9 @@ class TestTheHandshakeCarriesTheVersions:
             response.json()['protocol_version'],
         ) == ('1.2.3', PROTOCOL_VERSION)
         agents = (
-            await real_async_client.get(f'{_BASE}/agents', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/agents', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items']
         assert [
             (a['name'], a['agent_version'], a['protocol_version']) for a in agents
@@ -658,7 +664,7 @@ class TestTheHandshakeCarriesTheVersions:
                 'agent_version': '1.2.3',
                 'protocol_version': PROTOCOL_VERSION,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.json()['server_protocol_version'] == PROTOCOL_VERSION
@@ -674,7 +680,7 @@ class TestTheHandshakeCarriesTheVersions:
                 'agent_version': '1.2.3',
                 'protocol_version': PROTOCOL_VERSION + 1,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -682,7 +688,9 @@ class TestTheHandshakeCarriesTheVersions:
         # The refusal says what this server speaks, in the agent's own log.
         assert str(PROTOCOL_VERSION) in response.json()['detail']['message']
         assert (
-            await real_async_client.get(f'{_BASE}/agents', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/agents', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items'] == []
 
     async def test_an_agent_that_names_no_protocol_is_refused(
@@ -691,13 +699,15 @@ class TestTheHandshakeCarriesTheVersions:
         response = await real_async_client.post(
             f'{_BASE}/agent/register',
             json={'name': 'office', **_TAPE, 'agent_version': '1.0.0'},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.json()['detail']['code'] == 'PRINT_AGENT_PROTOCOL_MISSING'
         assert (
-            await real_async_client.get(f'{_BASE}/agents', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/agents', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items'] == []
 
     async def test_the_registration_is_logged_with_its_versions(
@@ -715,7 +725,7 @@ class TestTheHandshakeCarriesTheVersions:
                     'agent_version': '1.2.3',
                     'protocol_version': PROTOCOL_VERSION,
                 },
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
 
         logged = [
@@ -755,15 +765,16 @@ class TestTheJobCarriesItsLabelSize:
                     'width_mm': 40.0,
                     'height_mm': 30.0,
                 },
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         claim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         printed = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(user)),
         )
         preview = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
@@ -776,7 +787,7 @@ class TestTheJobCarriesItsLabelSize:
                 'show_code': True,
                 'mark_printed': False,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert (job['width_mm'], job['height_mm']) == (40.0, 30.0)
@@ -804,15 +815,16 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': ids, 'width_mm': 50.06, 'height_mm': 24.0},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         claim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         printed = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(user)),
         )
         preview = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
@@ -822,7 +834,7 @@ class TestTheJobCarriesItsLabelSize:
                 'height': 24.0,
                 'mark_printed': False,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert job['width_mm'] == 50.06
@@ -844,15 +856,16 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)], 'qr_only': True},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         image = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert (job['width_mm'], job['height_mm']) == (50.0, 24.0)
@@ -876,17 +889,17 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)], 'qr_only': True},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         image = await real_async_client.get(
             f'{_BASE}/agent/jobs/{job["id"]}/image',
             params={'dpi': 180, 'max_height_px': 128},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         export = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
@@ -897,7 +910,7 @@ class TestTheJobCarriesItsLabelSize:
                 'max_height_px': 128,
                 'mark_printed': False,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert image.status_code == status.HTTP_200_OK, image.text
@@ -929,18 +942,20 @@ class TestTheJobCarriesItsLabelSize:
                     'label_ids': [str(label.id) for label in pool],
                     'qr_only': True,
                 },
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         url = f'{_BASE}/agent/jobs/{job["id"]}/image'
 
-        strip = await real_async_client.get(url, headers=_auth(user))
+        strip = await real_async_client.get(
+            url, headers=auth_headers_for(_row_id(user))
+        )
         singles = [
             await real_async_client.get(
-                url, params={'index': place}, headers=_auth(user)
+                url, params={'index': place}, headers=auth_headers_for(_row_id(user))
             )
             for place in range(3)
         ]
@@ -952,12 +967,12 @@ class TestTheJobCarriesItsLabelSize:
                     'qr_only': True,
                     'mark_printed': False,
                 },
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
             for label in pool
         ]
         past_the_end = await real_async_client.get(
-            url, params={'index': 3}, headers=_auth(user)
+            url, params={'index': 3}, headers=auth_headers_for(_row_id(user))
         )
 
         assert [single.status_code for single in singles] == [status.HTTP_200_OK] * 3
@@ -993,16 +1008,18 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)], 'qr_only': True},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
         raster = {'dpi': 180, 'max_height_px': 128, 'edge_to_edge': True}
 
         image = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', params=raster, headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            params=raster,
+            headers=auth_headers_for(_row_id(user)),
         )
         export = await real_async_client.get(
             '/api/v1/labels/pool/export/png',
@@ -1012,7 +1029,7 @@ class TestTheJobCarriesItsLabelSize:
                 'mark_printed': False,
                 **raster,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert image.status_code == status.HTTP_200_OK, image.text
@@ -1041,20 +1058,22 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         report = await real_async_client.post(
             f'{_BASE}/agent/jobs/{job["id"]}/report',
             json={'agent_id': agent_id, 'attempt': 1, 'printed': True, 'scale': 0.753},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
         listed = (
-            await real_async_client.get(f'{_BASE}/jobs', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/jobs', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items']
 
         assert report.status_code == status.HTTP_200_OK, report.text
@@ -1090,21 +1109,25 @@ class TestTheJobCarriesItsLabelSize:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(user)
+            f'{_BASE}/agent/{agent_id}/claim', headers=auth_headers_for(_row_id(user))
         )
 
         body: dict[str, object] = {'agent_id': agent_id, 'attempt': 1, 'printed': True}
         if scale is not None:
             body['scale'] = scale
         report = await real_async_client.post(
-            f'{_BASE}/agent/jobs/{job["id"]}/report', json=body, headers=_auth(user)
+            f'{_BASE}/agent/jobs/{job["id"]}/report',
+            json=body,
+            headers=auth_headers_for(_row_id(user)),
         )
         listed = (
-            await real_async_client.get(f'{_BASE}/jobs', headers=_auth(user))
+            await real_async_client.get(
+                f'{_BASE}/jobs', headers=auth_headers_for(_row_id(user))
+            )
         ).json()['items']
 
         assert report.status_code == status.HTTP_200_OK, report.text
@@ -1134,7 +1157,7 @@ class TestTheJobCarriesItsLabelSize:
                 'agent_version': '0.9.0',
                 'protocol_version': PROTOCOL_VERSION,
             },
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code == status.HTTP_200_OK, response.text
@@ -1149,7 +1172,7 @@ class TestTheJobCarriesItsLabelSize:
         response = await real_async_client.patch(
             f'{_BASE}/agents/{agent_id}',
             json={'media': 'sheet', 'width_mm': 40.0, 'height_mm': 30.0},
-            headers=_auth(user),
+            headers=auth_headers_for(_row_id(user)),
         )
 
         assert response.status_code in (
@@ -1174,24 +1197,30 @@ class TestTheQueueStaysInItsOrganization:
             await real_async_client.post(
                 f'{_BASE}/jobs',
                 json={'label_ids': [str(pool[0].id)]},
-                headers=_auth(user),
+                headers=auth_headers_for(_row_id(user)),
             )
         ).json()
         other_org = await _org(real_async_db_session, 'Queue Elsewhere')
         stranger = await _user(real_async_db_session, other_org)
 
-        jobs = await real_async_client.get(f'{_BASE}/jobs', headers=_auth(stranger))
-        agents = await real_async_client.get(f'{_BASE}/agents', headers=_auth(stranger))
+        jobs = await real_async_client.get(
+            f'{_BASE}/jobs', headers=auth_headers_for(_row_id(stranger))
+        )
+        agents = await real_async_client.get(
+            f'{_BASE}/agents', headers=auth_headers_for(_row_id(stranger))
+        )
         claim = await real_async_client.post(
-            f'{_BASE}/agent/{agent_id}/claim', headers=_auth(stranger)
+            f'{_BASE}/agent/{agent_id}/claim',
+            headers=auth_headers_for(_row_id(stranger)),
         )
         image = await real_async_client.get(
-            f'{_BASE}/agent/jobs/{job["id"]}/image', headers=_auth(stranger)
+            f'{_BASE}/agent/jobs/{job["id"]}/image',
+            headers=auth_headers_for(_row_id(stranger)),
         )
         queue_theirs = await real_async_client.post(
             f'{_BASE}/jobs',
             json={'agent_id': agent_id, 'label_ids': [str(pool[0].id)]},
-            headers=_auth(stranger),
+            headers=auth_headers_for(_row_id(stranger)),
         )
 
         assert jobs.json()['items'] == []

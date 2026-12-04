@@ -182,7 +182,8 @@
     "seeForProduct": "Em todos os locais",
     "seeForLocation": "Níveis de estoque deste local",
     "rows_one": "registro de estoque",
-    "rows_other": "registros de estoque"
+    "rows_other": "registros de estoque",
+    "atPartner": "em {{partner}}"
   },
   "lots": {
     "title": "Lotes",
@@ -279,7 +280,7 @@
     },
     "lines": {
       "receipts": "Recebimentos",
-      "internal_receipts": "Produzido e devolvido ao estoque",
+      "internal_receipts": "Produção, devoluções e correções",
       "used": "Consumo",
       "disposed": "Descarte",
       "dispatched": "Expedições",

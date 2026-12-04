@@ -54,6 +54,8 @@ own vocabulary, not a schema in different words. They carry no schema name, so
 neither check sees them. When one *does* collide with a schema's name, rename
 it; do not put a frontend shape under a wire name to keep the gate quiet.
 
+**Tests:** mock data and waiting follow [`TESTING.md`](TESTING.md).
+
 **Quantities and money follow `docs/TECHNICAL_DECISIONS.md` §18.** A stock
 quantity or an amount of money crosses the API as a string, never a JSON
 number; §18 lists what deliberately stays a float.
@@ -62,10 +64,10 @@ number; §18 lists what deliberately stays a float.
 Follow the **"Component-First, Isolation-Second"** pattern to minimize visual bugs:
 
 1.  **Atomic Design:** Build small, stateless **generic** components in `src/components/ui/` first.
-2.  **Size & Complexity:** No per-file LOC limit; ESLint guards functions — `complexity` ≤ 25 and
-    `max-lines-per-function` ≤ 300 (see `frontend/eslint.config.js`). A component nearing ~400 lines usually has
-    more than one responsibility — split it or move logic into hooks. Baseline overrides in `eslint.config.js`
-    are grandfathered, and `scripts/function-baseline.json` freezes each one of them per function:
+2.  **Size & Complexity:** No line limit, per file or per function; ESLint guards a function's branches —
+    `complexity` ≤ 25 (see `frontend/eslint.config.js`). A component split to fit a line count reads worse, not
+    better: split it where it holds more than one responsibility, or move logic into hooks. Baseline overrides in
+    `eslint.config.js` are grandfathered, and `scripts/function-baseline.json` freezes each one of them per function:
     `check:function-baseline` (part of `make check-frontend`) refuses a frozen function that grew, a new
     function above the limit in a listed file, and an entry that silences nothing. Only `--write-baseline`
     changes the numbers, never a hand edit — new code must comply.

@@ -5,6 +5,7 @@ Covers:
 - GET /equipment/{item_id}/valuation — single asset valuation
 """
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -62,6 +63,49 @@ def _make_item_with_price(
 @pytest.mark.integration
 class TestAssetValuationEndpoint:
     """Tests for GET /equipment/{item_id}/valuation."""
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_an_asset_priced_on_the_form_depreciates_from_that_price(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+    ) -> None:
+        """The price and date the add-asset form posts are what the card values.
+
+        Bought about two years into the default five-year life, the asset is
+        worth less than it cost and more than nothing.
+        """
+        bought = date.today() - timedelta(days=2 * 365 + 10)
+        created = client.post(
+            '/api/v1/items',
+            headers=eq_auth_headers,
+            json={
+                'name': 'Laptop priced on the form',
+                'quantity': 1,
+                'location_id': str(eq_storage_location.id),
+                'purchase_price': 1500,
+                'metadata': {
+                    'equipment': {
+                        'purchase_date': bought.isoformat(),
+                        'serial_number': 'SN-FORM-001',
+                    }
+                },
+            },
+        )
+        assert created.status_code in (200, 201), created.text
+
+        response = client.get(
+            f'/api/v1/equipment/{created.json()["id"]}/valuation',
+            headers=eq_auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        data = response.json()
+        assert data['is_depreciable'] is True
+        assert Decimal(data['purchase_price']) == Decimal('1500')
+        assert Decimal('0') < Decimal(data['book_value']) < Decimal('1500')
+        assert Decimal('0') < Decimal(data['depreciation_pct']) < Decimal('100')
 
     def test_valuation_returns_correct_fields(
         self,

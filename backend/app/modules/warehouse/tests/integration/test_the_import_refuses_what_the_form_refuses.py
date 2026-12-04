@@ -16,7 +16,7 @@ such a line from being confirmed.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +27,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document, DocumentLine
+from app.modules.warehouse.tests.integration._documents import create_document
 
 # A receipt takes only products on the list into stock: the flour the
 # document starts with is one, named by its code.
@@ -44,9 +45,10 @@ def _create_doc(
     partner_id: str,
     target_id: str,
 ) -> dict[str, Any]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': partner_id,
             'target_location_id': target_id,
@@ -58,10 +60,8 @@ def _create_doc(
                 }
             ],
         },
-        headers=headers,
     )
-    assert resp.status_code in (200, 201), resp.text
-    return cast(dict[str, Any], resp.json())
+    return resp
 
 
 @pytest.mark.integration

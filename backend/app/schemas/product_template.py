@@ -1,13 +1,14 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
-from uuid import UUID
+from typing import Annotated, Any, Literal
+from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.schemas.validators import (
     ProductMeasure,
     RemovalStrategy,
+    ShelfLifeDays,
     normalize_barcode,
     normalize_sku,
 )
@@ -27,6 +28,10 @@ class ProductTemplateLookupResult(BaseModel):
     image_url: str | None
     description: str | None
     weight_value: float | None
+    #: How many days the product keeps sealed and frozen, so a form adding a
+    #: record of it can propose the date; None when the card names no number.
+    shelf_life_days: int | None = None
+    frozen_shelf_life_days: int | None = None
     source: Literal['local', 'off'] = 'local'
 
 
@@ -45,6 +50,9 @@ class ProductTemplateStockResponse(BaseModel):
     #: dashboard tile and the purchasing engine read.
     total_quantity: Decimal
     uom_symbol: str | None = None
+    #: Whether the organization ever put the product anywhere. One that has no
+    #: records is edited on the product itself.
+    has_records: bool
 
 
 class ProductTemplateCountResponse(BaseModel):
@@ -92,6 +100,12 @@ class ProductTemplateBase(BaseModel):
     image_url: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=500)
     min_quantity: float | None = None
+    #: How many days the goods keep sealed, once opened and frozen; each
+    #: proposes the date of a record added, opened or frozen. None names no
+    #: number, and nothing is proposed from it.
+    shelf_life_days: ShelfLifeDays | None = None
+    opened_shelf_life_days: ShelfLifeDays | None = None
+    frozen_shelf_life_days: ShelfLifeDays | None = None
 
 
 class ProductTemplateCreate(ProductTemplateBase):
@@ -113,6 +127,26 @@ class ProductTemplateNutritionUpdate(BaseModel):
     """Lightweight schema for updating only nutrition_info on a template."""
 
     nutrition_info: dict[str, Any] | None = None
+
+
+class ProductTemplateDefinitionUpdate(BaseModel):
+    """Request body for PATCH /items/product-templates/{id}.
+
+    Only the fields sent are written; a weight or volume sent as null is
+    cleared. A product keeps a name and a unit: neither takes a null, and
+    their defaults only make them optional to send.
+    """
+
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ] = Field(default_factory=str)
+    uom_id: UUID = Field(default_factory=uuid4)
+    #: What one unit of the product weighs, and in which unit.
+    weight_value: ProductMeasure | None = None
+    weight_uom_id: UUID | None = None
+    #: What one unit of the product holds, and in which unit.
+    volume_value: ProductMeasure | None = None
+    volume_uom_id: UUID | None = None
 
 
 class ProductTemplateClone(BaseModel):

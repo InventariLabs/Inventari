@@ -12,6 +12,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+import time_machine
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +32,8 @@ from app.services.reconciliation_job import (
 )
 from app.services.token_service import create_access_token, get_password_hash
 from tests.integration._shelf import shelf_keeper
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 async def _location(db: AsyncSession, org_id, user_id) -> StorageLocation:
@@ -383,6 +386,7 @@ class TestAStandingDriftComesBackWeekly:
         real_async_db_session: AsyncSession,
         async_test_household,
         async_test_user,
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         db = real_async_db_session
         figures = {
@@ -393,7 +397,10 @@ class TestAStandingDriftComesBackWeekly:
         }
         start = datetime(2026, 9, 1, 6, 0, tzinfo=UTC)
 
+        # The notifications are read in the order of their stamps, so the held
+        # clock moves a second before each pass: the order is a fact, not a tie.
         for days, expected in ((0, 1), (6, 1), (7, 2), (8, 2), (13, 2), (14, 3)):
+            frozen_clock.shift(timedelta(seconds=1))
             await _record_pass_and_alert_admins_async(
                 db, async_test_household.id, figures, start + timedelta(days=days)
             )

@@ -30,10 +30,9 @@ first, sets them to NULL — the same thing its ``SET NULL`` does when the
 document is deleted, so the promise catches up with what the missing key
 let through — reports how many, and is built validated. The sibling
 ``schemafk01`` leaves its orphans ``NOT VALID`` for an operator to finish;
-here a reference to a document that no longer exists carries no
-information, the key promises ``SET NULL`` anyway, and an upgrade that
-stops mid-chain is the worse answer. Rows naming a real row pass through
-untouched.
+here a reference to a deleted document carries no information, the key
+promises ``SET NULL`` anyway, and an upgrade that stops mid-chain is the worse
+answer. Rows naming a real row pass through untouched.
 """
 
 from collections.abc import Sequence

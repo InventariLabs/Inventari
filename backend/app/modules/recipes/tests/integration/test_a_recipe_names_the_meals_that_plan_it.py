@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 RECIPE_URL = '/api/v1/recipes'
 PLAN_URL = '/api/v1/recipes/meal-plans'
 

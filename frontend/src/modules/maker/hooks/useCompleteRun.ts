@@ -4,6 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useCompleteProduction } from "@/modules/maker/hooks/useProduction";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
+import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
+import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { todayIso } from "@/utils/formatters";
 import {
@@ -31,6 +34,9 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
 
   const [showConfirm, setShowConfirmState] = useState(false);
   const [actualQty, setActualQty] = useState("");
+  // The batch the output goes into: the one the run was planned with until
+  // the person names another.
+  const [lotName, setLotName] = useState("");
   // The day the goods were made: today until the person names another. The
   // plan's day is where the run was meant to happen, not where it did.
   const [madeOn, setMadeOn] = useState(todayIso());
@@ -49,11 +55,19 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
             planned_qty: String(order.planned_qty),
             output_location_id: order.output_location_id,
             recipe_id: order.recipe_id ?? null,
+            order_id: order.id,
           }
         : null,
     [showConfirm, order],
   );
-  const batches = useBatchChoice(batchQuery);
+  const plannedBatches = useBatchChoice(batchQuery);
+  // What each ingredient really used: its field starts at the batch plan's
+  // need, and the batches chosen add up to what was typed.
+  const used = useUsedIngredients(
+    useMemo(() => rowsFromPlans(plannedBatches.plans), [plannedBatches.plans]),
+    order?.consumption_rule,
+  );
+  const batches = withUsedAmounts(plannedBatches, used.amounts);
 
   function setShowConfirm(open: boolean) {
     if (open) {
@@ -61,8 +75,10 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       // leaves nothing behind to be confirmed again by accident), today as
       // the day made and the best-before proposed from that day.
       setActualQty("");
+      setLotName(order?.output_lot_name ?? "");
       setMadeOn(todayIso());
       proposed.reset();
+      used.reset();
     }
     setShowConfirmState(open);
   }
@@ -83,7 +99,12 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       ...(actualQty.trim() !== "" && { actual_qty: actualQty.trim() }),
       ...(madeOn && { made_on: madeOn }),
       ...(bestBefore && { best_before: bestBefore }),
+      ...(lotName.trim() !== "" && { output_lot_name: lotName.trim() }),
       ...(batches.payload.length > 0 && { ingredient_lots: batches.payload }),
+      ...(used.payload.length > 0 && {
+        used: used.payload,
+        confirm_difference: used.confirmDifference,
+      }),
     };
 
     try {
@@ -132,11 +153,14 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setShowConfirm,
     actualQty,
     setActualQty,
+    lotName,
+    setLotName,
     madeOn,
     setMadeOn,
     bestBefore,
     setBestBefore,
     batches,
+    used,
     shortages,
     setShortages,
     shortAtCreate,

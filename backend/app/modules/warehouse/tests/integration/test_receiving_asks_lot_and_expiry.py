@@ -31,9 +31,9 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import confirm_document
 from app.modules.warehouse.tests.integration._records import sow
 from app.modules.warehouse.tests.integration.test_wms_receiving import (
-    _confirm_document,
     _create_in_document,
 )
 from app.services._stock_draw import plan_draw_async
@@ -84,7 +84,7 @@ def _confirmed_receipt(
     doc_id = _create_in_document(
         client, headers, location.id, partner.id, template.id, quantity=quantity
     )
-    _confirm_document(client, headers, doc_id)
+    confirm_document(client, headers, doc_id)
     return doc_id
 
 
@@ -235,7 +235,7 @@ class TestTheFirstScanOfADatedProductAsks:
         )
         assert resp.status_code == status.HTTP_201_CREATED, resp.text
         doc_id = resp.json()['id']
-        _confirm_document(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         session_id = _start_session(client, doc_auth_headers, doc_id)
 
         answer = _scan(client, doc_auth_headers, doc_id, session_id, fefo_template)

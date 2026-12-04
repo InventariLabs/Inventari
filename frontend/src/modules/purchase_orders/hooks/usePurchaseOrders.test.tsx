@@ -20,6 +20,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { PurchaseOrder } from "../types/purchase-orders";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -470,7 +471,7 @@ describe("usePOApprovalRequirement", () => {
       () => usePOApprovalRequirement({ id: "po-1", status: "CONFIRMED" }),
       { wrapper: createWrapper() },
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(result.current).toBeUndefined();
     expect(calls).toHaveLength(0);
   });

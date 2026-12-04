@@ -9,13 +9,15 @@ there. AGENTS.md, "Comments and docstrings", states the rule; this is the part
 that keeps it from eroding.
 
 What is counted: lines of *comments and docstrings* that match a phrase from
-``narrates`` -- ``used to``, ``previously``, ``formerly``, ``until now``, "the old
-code" and their kin. Python is read with ``tokenize`` (comments) and ``ast``
-(docstrings); TypeScript with a small scanner that skips string, template and
-regular-expression literals. A string literal or an identifier that happens to
-contain a phrase is never counted. A bare "no longer" is not a phrase: "a
-document that no longer exists" describes the present, and the wording is too
-often right to be worth a gate.
+``narrates`` -- ``used to``, ``previously``, ``formerly``, ``until now``,
+``no longer``, "Before this" opening a sentence, "before this ... existed",
+"the old code" and their kin. Python is read with ``tokenize`` (comments) and
+``ast`` (docstrings); TypeScript with a small scanner that skips string,
+template and regular-expression literals. A string literal or an identifier
+that happens to contain a phrase is never counted. "no longer" compares the
+present with a past even when it reads as a state ("a document that no longer
+exists"): name the state instead ("a deleted document"). A lowercase "before
+this" mid-sentence orders two steps ("before this call") and is not counted.
 
 The count per file is held against ``history-comments-baseline.json``:
 
@@ -82,6 +84,9 @@ _OTHER_PHRASES = re.compile(
             r'\bwas once\b',
             r'\bformerly\b',
             r'\buntil now\b',
+            r'\bno longer\b',
+            r'(?-i:\bBefore this\b)',
+            r'\bbefore this (?:[\w-]+ )?existed\b',
             r'\bbefore this (?:change|fix)\b',
             r'\b(?:old|earlier|previous) (?:code|version|behaviou?r|screen|form|query|path)\b',
             r'\bit once\b',

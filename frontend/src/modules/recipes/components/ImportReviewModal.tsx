@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { Textarea } from "@/components/ui/Textarea";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
+import { MarkdownToolbar } from "@/modules/shared/components/MarkdownToolbar";
 import {
   previewToDraft,
   composeDisplayText,
@@ -15,7 +16,6 @@ import {
   type DraftValue,
   type IngredientDraft,
 } from "./importReviewUtils";
-import { InstructionsMarkdownToolbar } from "./InstructionsMarkdownToolbar";
 import ImportIngredientsTab from "./ImportIngredientsTab";
 import type { RecipeCreateInput } from "@/modules/recipes/types/core";
 import type { RecipeImportPreview } from "@/modules/recipes/types/nutrition";
@@ -252,7 +252,7 @@ export default function ImportReviewModal({
           </TabsList>
 
           <TabsContent value="instructions" className="mt-4 space-y-2">
-            <InstructionsMarkdownToolbar
+            <MarkdownToolbar
               mdPreview={mdPreview}
               onTogglePreview={() => setMdPreview((v) => !v)}
               onBold={() =>
@@ -272,7 +272,6 @@ export default function ImportReviewModal({
               onHeading={() => applyLinePrefix("## ")}
               onBulletList={() => applyLinePrefix("- ")}
               onOrderedList={() => applyLinePrefix("1. ")}
-              t={t}
             />
 
             {mdPreview ? (

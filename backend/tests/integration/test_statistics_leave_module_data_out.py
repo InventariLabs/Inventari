@@ -30,7 +30,11 @@ from app.services.analytics.overview import get_overview_async
 from app.services.analytics.rotation import get_rotation_analysis_async
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 async def _pantry_and_a_laptop(

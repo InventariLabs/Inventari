@@ -23,6 +23,8 @@ from app.services.storage._queries import (
     item_counts_by_location_async,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

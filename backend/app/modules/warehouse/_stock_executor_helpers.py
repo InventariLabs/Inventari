@@ -11,11 +11,11 @@ from app.core.contracts import ItemDTO
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.public_api import core_api
 
-from .models import Document, DocumentLine, DocumentStatus
+from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
 
 class CorrectionItemMissingError(AppException):
-    """400 — a correction line references an item that no longer exists.
+    """400 — a correction line references a deleted item.
 
     carries a stable machine code plus the product name in the
        structured detail envelope so clients can render a translated message
@@ -81,6 +81,25 @@ def _base_history(doc: Document) -> dict[str, str]:
         'document_type': doc.type,
         'document_number': doc.number,
     }
+
+
+async def _is_a_return_async(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
+    """Whether the document gives back what another one moved.
+
+    The relation answers for the whole document: a line added to a return by
+    hand names no line of the original and is a returned line all the same.
+    """
+    relation = await db.scalar(
+        select(DocumentRelation.target_document_id)
+        .join(Document, Document.id == DocumentRelation.source_document_id)
+        .where(
+            Document.organization_id == org_id,
+            DocumentRelation.target_document_id == document_id,
+            DocumentRelation.relation_type == 'returns',
+        )
+        .limit(1)
+    )
+    return relation is not None
 
 
 async def _get_item_or_raise(
@@ -380,7 +399,7 @@ async def _release_the_quarantine_hold_async(
     out by name; the part of the leaving quantity the free stock cannot
     cover is what the receipt's rows release, before the movement is
     written, or the movement would be refused as leaving a hold standing on
-    goods that are no longer there.
+    goods that have left.
 
     Only the receipt's rows are released. A confirmed dispatch that reserved
     the same shelf's free stock keeps its reservation; ``release_unbacked``

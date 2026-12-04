@@ -26,6 +26,7 @@ from sqlalchemy import func, select
 from typer.testing import CliRunner
 
 from app.core.public_api import core_api
+from app.core.testing import bearer
 from app.core.token_blacklist import TokenBlacklist, token_blacklist
 from app.models.audit_log import AuditAction, AuditLog
 from app.models.item_history import ItemAction, ItemHistory
@@ -37,7 +38,7 @@ from app.services.auth_service import AuthService
 from app.services.gdpr_service import anonymize_user_async
 from manage import app as cli
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 cli_runner = CliRunner()
 
@@ -124,7 +125,7 @@ class TestAnonymizeUser:
 
         response = await real_async_client.get(
             '/api/v1/audit-log',
-            headers={'Authorization': f'Bearer {token}'},
+            headers=bearer(token),
         )
         assert response.status_code == 401
 

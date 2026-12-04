@@ -13,6 +13,7 @@ import { FinishRunAction } from "./FinishRunAction";
 import { StartRunAction } from "./StartRunAction";
 import { todayIso } from "@/utils/formatters";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -191,6 +192,9 @@ describe("FinishRunAction", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "9" },
+    });
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -204,9 +208,38 @@ describe("FinishRunAction", () => {
     );
   });
 
-  it("leaves the quantity out when none is typed, so the server uses the plan", async () => {
+  it("asks how much the run made instead of taking the plan", () => {
     render(<FinishRunAction order={order} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const qty = screen.getByTestId(
+      "maker-finish-actual-qty-input",
+    ) as HTMLInputElement;
+    expect(qty.placeholder).toBe("");
+    expect(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Finish run",
+      }),
+    ).toBeDisabled();
+  });
+
+  it("leaves the quantity out after portions, saying it is what they add up to", async () => {
+    render(
+      <FinishRunAction
+        order={
+          {
+            ...order,
+            portions: [
+              { id: "p1", qty: "1", made_on: "2026-12-01", created_at: "" },
+              { id: "p2", qty: "0.5", made_on: "2026-12-02", created_at: "" },
+            ],
+          } as ProductionOrder
+        }
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    expect(screen.getByText(/they add up to: 1\.5/)).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -216,6 +249,29 @@ describe("FinishRunAction", () => {
     });
 
     expect(mocks.finish.mock.calls[0][0].data.actual_qty).toBeUndefined();
+  });
+
+  it("opens on the run's own batch", async () => {
+    render(
+      <FinishRunAction
+        order={{ ...order, output_lot_name: "Barn smoke" } as ProductionOrder}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish run",
+        }),
+      );
+    });
+
+    expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
+      "Barn smoke",
+    );
   });
 
   it("keeps a refused finish open as typed, and opens on empty fields the next time", async () => {
@@ -263,7 +319,7 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("49");
-    expect(notice.textContent).toContain("ingredients stay as planned");
+    expect(notice.textContent).toContain("Unless you change the ingredients");
     expect(finishButton.disabled).toBe(true);
 
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
@@ -272,6 +328,49 @@ describe("FinishRunAction", () => {
       fireEvent.click(finishButton);
     });
     expect(mocks.finish.mock.calls[0][0].data.actual_qty).toBe("59");
+  });
+
+  it("says what each ingredient really used, starting at what the start took", async () => {
+    const started = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "10",
+      output_uom_symbol: "L",
+      consumption_rule: "WARN",
+      lines: [
+        productionOrderLine({
+          child_template_id: "tomatoes",
+          child_template_name: "Tomatoes",
+          unit: "kg",
+          consumed_qty: "5.0000",
+        }),
+      ],
+    });
+    render(<FinishRunAction order={started} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    const field = screen.getByTestId("maker-used-tomatoes") as HTMLInputElement;
+    expect(field.value).toBe("5");
+
+    fireEvent.change(field, { target: { value: "4" } });
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(screen.getByTestId("maker-used-warning").textContent).toContain(
+      "−1",
+    );
+    expect(finishButton.disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+    await act(async () => {
+      fireEvent.click(finishButton);
+    });
+
+    expect(mocks.finish.mock.calls[0][0].data).toMatchObject({
+      used: [{ template_id: "tomatoes", qty: "4.0000" }],
+      confirm_difference: true,
+    });
   });
 
   it("does not ask for a quantity within a quarter of the plan", async () => {

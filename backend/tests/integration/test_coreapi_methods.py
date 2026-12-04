@@ -598,6 +598,7 @@ class TestSearchRankedAsync:
 class TestListExpiringByTemplateAsync:
     """Tests for CoreItemsAPI.list_expiring_by_template_async."""
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_returns_items_in_expiry_window(
         self,
         real_async_db_session: AsyncSession,
@@ -665,6 +666,7 @@ class TestListExpiringByTemplateAsync:
         assert item_out.id not in ids
         assert item_no_exp.id not in ids
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_empty_template_ids_returns_empty(
         self,
         real_async_db_session: AsyncSession,
@@ -681,6 +683,7 @@ class TestListExpiringByTemplateAsync:
         )
         assert grouped == {}
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_groups_by_template_id(
         self,
         real_async_db_session: AsyncSession,
@@ -748,6 +751,7 @@ class TestListExpiringByTemplateAsync:
 class TestCountUsageAsync:
     """Tests for CoreAIUsageAPI.count_usage_async."""
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_counts_records_since_timestamp(
         self,
         real_async_db_session: AsyncSession,
@@ -801,6 +805,7 @@ class TestCountUsageAsync:
 
         assert count == 1  # Only the recent one
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_filters_by_action_type(
         self,
         real_async_db_session: AsyncSession,
@@ -856,6 +861,7 @@ class TestCountUsageAsync:
         assert count_scan == 1
         assert count_all == 2
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_returns_zero_for_no_records(
         self,
         real_async_db_session: AsyncSession,

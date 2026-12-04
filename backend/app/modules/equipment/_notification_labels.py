@@ -95,7 +95,7 @@ NO_SERIAL: dict[str, str] = {
     'pt': 'nenhum',
 }
 
-#: When the assignment or the log points at an item that is no longer there.
+#: When the assignment or the log points at a missing item.
 UNKNOWN_ITEM: dict[str, str] = {
     'en': 'Unknown item',
     'pl': 'Nieznany sprzęt',

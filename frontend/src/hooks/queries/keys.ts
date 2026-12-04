@@ -112,6 +112,8 @@ export const queryKeys = {
     // Under `overview` on purpose: every write that moves stock already
     // invalidates that prefix, and the short-product rows must follow it.
     lowStock: ["stats", "overview", "low-stock"] as const,
+    consumption: (days: number) =>
+      ["stats", "overview", "consumption", days] as const,
   },
 
   labels: {
@@ -268,6 +270,9 @@ export const queryKeys = {
   documents: {
     all: ["documents"] as const,
     detail: (id: string) => ["documents", id] as const,
+    /** What sold at a partner's places over a period. */
+    partnerSold: (partnerId: string, dateFrom: string, dateTo: string) =>
+      ["documents", "partner-sold", partnerId, dateFrom, dateTo] as const,
     sourceNumbers: (ids: string[]) =>
       ["documents", "source-numbers", ids] as const,
     corrections: (documentId: string) =>
@@ -345,6 +350,8 @@ export const queryKeys = {
   partners: {
     all: ["partners"] as const,
     detail: (id: string) => ["partners", id] as const,
+    /** What stands at the partner's places; under `detail`, so it goes with it. */
+    stock: (id: string) => ["partners", id, "stock"] as const,
     employees: (search: string) => ["partners", "employees", search] as const,
   },
 
@@ -456,6 +463,7 @@ export const queryKeys = {
   productTemplates: {
     all: ["product-templates"] as const,
     count: ["product-templates", "count"] as const,
+    detail: (templateId: string) => ["product-templates", templateId] as const,
     search: (term: string) => ["product-templates", "search", term] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,
@@ -575,9 +583,6 @@ export const queryKeys = {
     /** The photos and files filed under a run. */
     runAttachments: (orderId: string) =>
       ["maker", "production", orderId, "attachments"] as const,
-    /** A product's shelf life in days, as the maker keeps it. */
-    shelfLife: (templateId: string) =>
-      ["maker", "shelf-life", templateId] as const,
     /** Everything a label shows: a product's facts and every recipe's label. */
     labelAll: ["maker", "label"] as const,
     /** A product's label name, allergens and may-contain list. */
@@ -586,8 +591,25 @@ export const queryKeys = {
     /** What a recipe makes of its ingredients' label facts. */
     recipeLabel: (recipeId: string) =>
       ["maker", "label", "recipe", recipeId] as const,
-    breakdown: (templateId: string, qty: string, recipeId?: string | null) =>
-      ["maker", "breakdown", templateId, qty, recipeId ?? null] as const,
+    breakdown: (
+      templateId: string,
+      qty: string,
+      recipeId?: string | null,
+      orderId?: string,
+    ) =>
+      [
+        "maker",
+        "breakdown",
+        templateId,
+        qty,
+        recipeId ?? null,
+        orderId ?? null,
+      ] as const,
+    /** What stated ingredients would give. */
+    estimate: (request: unknown) => ["maker", "estimate", request] as const,
+    /** The yields of a recipe's recent runs from ingredients. */
+    recipeYields: (recipeId: string) =>
+      ["maker", "recipe-yields", recipeId] as const,
     /** Placeholder for a breakdown query that is disabled until a template is chosen. */
     breakdownNoop: ["maker", "breakdown", "noop"] as const,
     margin: (templateId: string) =>

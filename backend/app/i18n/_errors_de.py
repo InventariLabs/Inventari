@@ -33,6 +33,8 @@ ERRORS_DE: ErrorMessages = {
     'nicht in {stock_unit} umrechnen. Verwenden Sie eine Einheit derselben '
     'Art, oder hinterlegen Sie am Produkt, wie viel ein {stock_unit} wiegt '
     'oder fasst.',
+    'bom_line_unit_other_kind': 'Diese Zutat wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in der Zeile eine Einheit derselben Art.',
+    'bridge_line_unit_other_kind': 'Die Zutat „{name}“ wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in ihrer Zeile eine Einheit derselben Art.',
     'bom_line_self_reference': (
         'Eine Formelposition darf nicht auf das Produkt selbst verweisen — '
         'das Produkt würde damit zur Zutat der eigenen Formel.'
@@ -61,10 +63,17 @@ ERRORS_DE: ErrorMessages = {
         'dem Katalog und lässt sich nicht für eine einzelne '
         'Organisation ändern.'
     ),
+    'product_with_records': 'Dieses Produkt hat bereits Bestandseinträge und wird deshalb dort bearbeitet, in der Produktliste.',
+    'shared_product_edit': 'Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht für eine einzelne Organisation geändert werden.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '
         'nicht für eine einzelne Organisation ändern.'
+    ),
+    'shelf_life_of_shared_product': (
+        'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
+        'gehört seine Haltbarkeit dem Katalog und lässt sich nicht für '
+        'eine einzelne Organisation ändern.'
     ),
     'piece_unit_missing_from_catalogue': (
         'Der Einheitenkatalog dieser Installation enthält keine Stückeinheit, '
@@ -116,6 +125,7 @@ ERRORS_DE: ErrorMessages = {
     'storage_type_no_access': 'Sie haben keinen Zugriff auf diesen Lagerorttyp',
     'storage_type_in_use': 'Lagerorttyp wird von {count} Orten verwendet',
     'storage_usage_immutable': 'Der Zweck eines Lagerorts wird vom System festgelegt und kann nicht geändert werden.',
+    'storage_partner_internal_only': 'Nur ein eigener Lagerort kann bei einem Partner stehen; dieser wird vom System festgelegt.',
     'storage_type_system_modify': 'System-Lagerorttypen können nicht geändert werden',
     'storage_type_system_delete': 'System-Lagerorttypen können nicht gelöscht werden',
     'category_not_found': 'Kategorie nicht gefunden',
@@ -207,6 +217,7 @@ ERRORS_DE: ErrorMessages = {
     'field_select_shape': 'Das Feld „{field}“ muss genau eine Option enthalten',
     'item_limit_reached': 'Diese Organisation hat das Artikellimit erreicht. Wechseln Sie zu Inventari Cloud.',
     'item_archived': 'Der Artikel ist archiviert und kann aus dem Archiv wiederhergestellt werden',
+    'edit_conflict': 'Jemand anderes hat dies geändert, nachdem es geöffnet wurde. Neu laden, um den aktuellen Stand zu sehen.',
     'announcement_type_invalid': 'Ungültiger Ankündigungstyp. Erlaubt: {allowed}',
     'ai_provider_invalid': 'Ungültiger Anbieter. Erlaubt: {allowed}',
     'field_options_required': 'Ein Feld vom Typ {type} braucht eine nicht leere Liste von Optionen',
@@ -290,6 +301,7 @@ ERRORS_DE: ErrorMessages = {
     'unauthorized': 'Authentifizierung erforderlich',
     'forbidden': 'Zugriff verweigert',
     'organization_required': 'Organisation erforderlich',
+    'idempotency_key_reused': 'Dieser Idempotency-Key wurde bereits für eine andere Anfrage verwendet. Senden Sie für eine neue Aktion einen neuen Schlüssel.',
     'not_found': 'Ressource nicht gefunden',
     'conflict': 'Ressourcenkonflikt',
     'internal_error': 'Ein interner Fehler ist aufgetreten',
@@ -366,7 +378,7 @@ ERRORS_DE: ErrorMessages = {
     'stock_layer_unit_cost_above_ceiling': 'Der Kostenwert von {product} beträgt {cost} je Lagereinheit, und eine Kostenebene fasst höchstens {ceiling}.',
     'stock_layer_value_above_ceiling': 'Der Wert von {product} beträgt {value}, und eine Kostenebene fasst höchstens {ceiling}.',
     'receipt_needs_target_location': 'Der Wareneingangsbeleg hat keinen Zielort.',
-    'receipt_needs_quarantine_location': 'Der Wareneingang enthält beschädigte oder qualitätsgesperrte Ware, aber im Belegprofil ist kein Quarantäneort festgelegt. Legen Sie ihn in den Belegeinstellungen fest.',
+    'receipt_needs_quarantine_location': 'Der Wareneingang enthält beschädigte oder qualitätsgesperrte Ware, aber im Belegprofil ist kein Quarantäneort festgelegt. Legen Sie ihn unter Lager → Konfiguration fest.',
     'transfer_needs_target_location': 'Der Umlagerungsbeleg hat keinen Zielort.',
     'receiving_mode_needs_a_warehouse': 'Nur ein Lagerort der obersten Ebene wählt, wie er Ware annimmt.',
     'putaway_needs_another_location': 'Die Ware steht bereits hier: wähle den Lagerort, an den sie kommt.',
@@ -530,11 +542,29 @@ ERRORS_DE: ErrorMessages = {
     'production_run_not_in_progress': 'Dieser Produktionslauf hat den Status {status} — nur ein laufender Produktionslauf kann in Teilmengen gemeldet, abgehakt oder beendet werden.',
     'production_finish_below_portions': 'Dieser Produktionslauf hat bereits {made} in Teilmengen ins Lager gebracht und kann daher nicht mit weniger abgeschlossen werden.',
     'production_portion_above_plan': 'Eine Teilmenge darf den Produktionslauf nicht über die geplante Menge {planned} hinausheben — Mehrmengen kommen beim Abschließen ins Lager.',
+    'production_estimate_not_in_recipe': '{ingredient} ist keine Zutat dieser Formel.',
+    'production_estimate_ingredient_missing': 'Gib an, wie viel von {ingredient} verwendet wurde; trage 0 ein, wenn nichts.',
+    'production_estimate_no_weight': 'Die Ausbeute lässt sich nicht nach Gewicht schätzen: Es ist nicht bekannt, was {ingredient} wiegt. Hinterlege beim Produkt ein Gewicht je Einheit oder schätze nach der knappsten Zutat.',
+    'production_estimate_unit': 'Die für {ingredient} angegebene Einheit lässt sich nicht in die Einheit der Formel umrechnen.',
+    'production_estimate_fraction': 'Die Menge von {ingredient} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.',
+    'production_good_batch_not_closed': 'Nur ein abgeschlossener Lauf kann als gelungene Charge markiert werden: Vorher weiß niemand, wie er ausfällt.',
+    'recipe_loss_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht von {ingredient} ist nicht bekannt. Geben Sie dem Produkt ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'recipe_loss_output_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht einer Einheit des Erzeugnisses ist nicht bekannt. Geben Sie ihm ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'production_estimate_not_a_group': '{ingredient} ist keine Klasse der Formel, daher kann kein anderes Produkt dafür eingesetzt werden.',
+    'production_estimate_nothing': 'Es wurde nichts verwendet, also gibt es nichts zu schätzen.',
+    'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Produktionslauf fassen kann.',
+    'production_planned_from_ingredients': 'Die Menge dieses Produktionslaufs wird aus den Zutaten geschätzt. Plane einen neuen Lauf, um die Zutaten zu ändern.',
+    'production_run_one_size': 'Die Größe des Laufs wird auf eine Weise angegeben: die herzustellende Menge oder die verwendeten Zutaten.',
+    'production_actual_without_ingredients': 'Die erzeugte Menge gehört zu einem Lauf, der mit seinen Zutaten beginnt; sonst ist sie die herzustellende Menge.',
+    'production_estimate_ingredient_twice': 'Eine Zutat ist mehrfach aufgeführt.',
+    'production_used_not_in_run': '{ingredient} ist keine Zutat, die dieser Lauf verbraucht.',
+    'production_used_refused': 'Diese Formel verbraucht ihre Zutaten wie angegeben, eine andere Menge wird abgelehnt: {lines}. Ändern Sie ihre Regel für Abweichungen, um die tatsächlich verbrauchte Menge zu erfassen.',
+    'production_used_differs': 'Der Verbrauch weicht von dem ab, was der Lauf verbraucht: {lines}. Bestätigen Sie, um den Lauf mit diesen Mengen abzuschließen.',
     'production_cancel_has_portions': 'Dieser Produktionslauf hat bereits Erzeugnisse in Teilmengen ins Lager gebracht und kann nicht storniert werden — schließen Sie ihn stattdessen ab.',
     'production_step_not_found': 'Dieser Produktionslauf hat keinen solchen Schritt.',
     'production_update_not_draft': (
         'Dieser Produktionslauf hat bereits den Status {status} — nur ein '
-        'Entwurf kann bearbeitet werden.'
+        'Entwurf kann Menge oder Tag ändern; die Notizen bleiben bearbeitbar.'
     ),
     'production_actual_qty_must_be_positive': (
         'Die produzierte Menge muss größer als null sein.'
@@ -653,9 +683,6 @@ ERRORS_DE: ErrorMessages = {
     'equipment_bulk_scope_too_large': '{matched} Ressourcen entsprechen den Filtern; eine Aktion umfasst höchstens {limit}. Filter eingrenzen.',
     'equipment_assignment_already_active': 'Das Gerät hat bereits eine aktive Zuweisung',
     'equipment_assignment_already_checked_in': 'Zuweisung wurde bereits zurückgegeben',
-    'api_key_cannot_manage': 'API-Schlüssel können andere API-Schlüssel nicht verwalten',
-    'api_key_cannot_create': 'API-Schlüssel können keine anderen API-Schlüssel erstellen',
-    'api_key_cannot_revoke': 'API-Schlüssel können andere API-Schlüssel nicht widerrufen',
     'api_key_scope_refused': 'Dieser API-Schlüssel ist auf {scope} beschränkt und kann hier nicht verwendet werden',
     'api_key_scope_unknown': 'Es gibt keinen API-Schlüssel-Bereich namens „{scope}“',
     'api_key_permission_not_grantable': 'Ein API-Schlüssel kann die Berechtigung {permission} nicht erhalten: Sie besitzen sie nicht, oder kein Schlüssel trägt sie',
@@ -748,6 +775,11 @@ ERRORS_DE: ErrorMessages = {
     'document_insufficient_stock': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} verfügbar, {missing} fehlen',
     'document_zone_split_needs_stock_unit': 'Die Position für "{item_name}" ist in einer anderen Einheit als der Lagerbestandseinheit des Produkts geschrieben und lässt sich nicht auf mehrere Regalplätze verteilen; schreiben Sie sie in der Lagerbestandseinheit oder entnehmen Sie sie aus einem einzigen Regalplatz',
     'document_record_stands_elsewhere': 'Der Datensatz „{item_name}“ liegt auf „{record_shelf}“, aber das Dokument nimmt von „{document_shelf}“ — richten Sie das Dokument auf „{record_shelf}“ aus oder verschieben Sie zuerst den Datensatz',
+    'document_source_at_another_partner': '„{place}“ steht bei {partner}: die Ware von dort geht nur an {partner}. Holen Sie sie zuerst mit einer Umlagerung zurück oder liefern Sie sie an {partner}',
+    'partner_settlement_sold_or_left': 'Geben Sie für jedes Produkt entweder an, was verkauft wurde, oder was übrig ist — nicht beides',
+    'partner_settlement_place_not_at_partner': '„{place}“ steht nicht bei {partner}',
+    'partner_settlement_more_left_than_there': '{left} von {product} übrig ist mehr als die {there}, die laut Bestand dort sind',
+    'partner_settlement_nothing_sold': 'Nichts verkauft: jedes Produkt ist noch vollständig da, es gibt nichts abzurechnen',
     'document_insufficient_stock_record_elsewhere': 'Nicht genügend Bestand zum Bestätigen: {available} von {needed} auf „{document_shelf}“ verfügbar, {missing} fehlen; der Datensatz „{item_name}“ liegt auf „{record_shelf}“ — richten Sie das Dokument auf diesen Platz aus oder verschieben Sie zuerst den Datensatz',
     'stock_would_go_negative': 'Damit läge der Bestand unter null. Inzwischen hat jemand diese Ware bewegt — neu laden und erneut versuchen.',
     'stock_reserved_over_quantity': 'Damit wäre mehr Ware reserviert, als im Regal liegt. Geben Sie eine Reservierung frei oder zählen Sie erneut.',
@@ -781,7 +813,7 @@ ERRORS_DE: ErrorMessages = {
     'document_lines_need_stock_row_one': 'Ein Beleg vom Typ {type} nimmt Ware vom Lagerplatz, daher muss jede Position den Bestand nennen, von dem sie abgeht — Position {lines} nennt nur ein Produkt',
     'document_receipt_lines_need_product': 'Die Positionen {lines} nennen kein Produkt aus Ihrer Liste, und ein Wareneingang bucht nur Produkte ein — wählen Sie jede aus der Liste oder legen Sie sie als neues Produkt an',
     'document_receipt_lines_need_product_one': 'Die Position {lines} nennt kein Produkt aus Ihrer Liste, und ein Wareneingang bucht nur Produkte ein — wählen Sie es aus der Liste oder legen Sie es als neues Produkt an',
-    'document_partner_tax_id_required': 'Partner "{name}" hat keine Steuer-ID, die Belege dieser Organisation verlangen sie jedoch zur Bestätigung. Tragen Sie die Steuer-ID beim Partner ein, markieren Sie den Partner als Privatperson (Verbraucher) oder schalten Sie „Partner-Steuer-ID erforderlich“ in den Dokumenteinstellungen aus.',
+    'document_partner_tax_id_required': 'Partner "{name}" hat keine Steuer-ID, die Belege dieser Organisation verlangen sie jedoch zur Bestätigung. Tragen Sie die Steuer-ID beim Partner ein, markieren Sie den Partner als Privatperson (Verbraucher) oder schalten Sie „Partner-Steuer-ID erforderlich“ unter Lager → Konfiguration aus.',
     'document_complete_invalid_status': 'Ein Dokument im Status {status} kann nicht abgeschlossen werden',
     'document_complete_unanswered_lines': 'Der Abschluss ohne Antwort für jede Position würde die unbeantworteten Positionen als vollständig geliefert verbuchen. Unbeantwortete Positionen: {lines}. Senden Sie deren Mengen oder setzen Sie complete_as_planned=true, um sie wie geplant zu verbuchen',
     'document_complete_skipped_lines': 'Der Abschluss würde die übersprungenen Positionen als vollständig kommissioniert oder angenommen verbuchen, ohne dass jemand gesagt hätte, was daraus wird. Übersprungene Positionen: {lines}. Legen Sie jede vor dem Abschluss zurück auf die Liste oder beantworten Sie sie als Fehlmenge mit Grund — complete_as_planned deckt sie nicht ab',
@@ -789,6 +821,14 @@ ERRORS_DE: ErrorMessages = {
     'picking_lot_no_longer_available': 'Die Kommissionierung kann nicht abgeschlossen werden: Charge {lot} kann die entnommenen {quantity} Einheiten nicht mehr liefern',
     'document_active_approval_request': 'Für dieses Dokument ist bereits ein Genehmigungsantrag aktiv',
     'document_cancel_invalid_status': 'Nur Dokumente im Entwurfs-, Genehmigungs- oder Bestätigungsstatus können storniert werden',
+    'document_change_not_created_by_module': 'Dokument {number} wurde nicht vom Modul {module} erstellt, daher kann es das Dokument weder ändern noch stornieren',
+    'document_change_not_confirmed': 'Dokument {number} kann nur geändert werden, solange es bestätigt und nicht abgeschlossen ist',
+    'document_change_awaiting_approval': 'Dokument {number} wartet auf Genehmigung; es kann geändert werden, sobald darüber entschieden ist',
+    'document_change_in_session': 'Dokument {number} wird gerade im Lager kommissioniert oder vereinnahmt; es wurde nichts geändert',
+    'document_change_packed': 'Dokument {number} wird verpackt; es wurde nichts geändert',
+    'document_change_line_picked': 'Position {line} von Dokument {number} ({name}) ist bereits kommissioniert, daher kann sich ihre Menge nicht ändern',
+    'document_change_unknown_line': 'Die Änderung nennt eine Position, die nicht auf Dokument {number} steht',
+    'document_change_cannot_hold': '{name} kann für Dokument {number} nicht reserviert werden: {detail}',
     'document_fields_closed': 'Die Felder eines abgeschlossenen oder stornierten Dokuments können nicht mehr geändert werden',
     'approval_workflow_not_found': 'Genehmigungsworkflow nicht gefunden',
     'po_pdf_invalid_status': 'Ein PDF kann nur für bestätigte oder abgeschlossene Bestellungen erstellt werden. Aktueller Status: {status}',
@@ -1006,6 +1046,7 @@ ERRORS_DE: ErrorMessages = {
     'validation_decimal_whole_digits': 'Darf höchstens {whole_digits} Stellen vor dem Komma haben',
     'validation_decimal_max_digits': 'Darf insgesamt höchstens {max_digits} Stellen haben',
     'validation_decimal_max_places': 'Darf höchstens {decimal_places} Nachkommastellen haben',
+    'validation_decimal_max_places_one': 'Darf höchstens {decimal_places} Nachkommastelle haben',
     'validation_boolean': 'Muss wahr oder falsch sein',
     'validation_identifier': 'Muss eine gültige Kennung sein',
     'validation_date': 'Muss ein gültiges Datum sein',
@@ -1086,6 +1127,12 @@ ERRORS_DE: ErrorMessages = {
     'recipe_import_data_required': 'Für den JSON-Import sind Daten erforderlich',
     'recipe_import_unit_unknown': "Die Zutat '{ingredient}' verwendet die Einheit '{unit}', die diese Instanz nicht kennt",
     'recipe_ingredient_unit_missing': "Die Zutat '{ingredient}' hat eine Menge, aber keine Einheit",
+    'recipe_ingredient_quantity_above_ceiling': "Die Menge der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",
+    'recipe_ingredient_price_above_ceiling': "Der Preis der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",
+    'recipe_ingredient_calories_above_ceiling': "Die Kalorien der Zutat '{ingredient}' sind mehr, als ein Rezept fasst — höchstens {ceiling}",
+    'picking_quantity_above_ceiling': "Die umgerechnete Menge der Zutat '{ingredient}' ist größer, als eine Kommissionierungssitzung fasst — höchstens {ceiling}. Wähle weniger Portionen",
+    'ingredient_default_value_above_ceiling': "Ein Nährwert der Zutat '{ingredient}' ist größer, als sich speichern lässt — höchstens {ceiling}",
+    'unit_conversion_quantity_above_ceiling': 'Die metrische Menge ist größer, als eine Einheitenumrechnung fasst — höchstens {ceiling}',
     'recipe_import_url_required': 'Für den URL-Import ist eine URL erforderlich',
     'recipe_scrape_fetch_failed': 'Jina Reader konnte {url} nicht abrufen: {error}',
     'recipe_scrape_encoding_unsupported': 'Jina Reader hat komprimierte Inhalte zurückgegeben, die nicht sicher gelesen werden können. Verwenden Sie eine andere Importmethode.',
@@ -1106,7 +1153,7 @@ ERRORS_DE: ErrorMessages = {
     'template_other_organization': 'Die Vorlage gehört zu einer anderen Organisation',
     'template_in_use_by_items': 'Die Vorlage kann nicht gelöscht werden: Sie wird von {count} Artikel(n) verwendet',
     'barcode_already_exists': 'Der Barcode {barcode} existiert bereits',
-    'stock_insufficient_for_template': 'Nicht genug Bestand für die Vorlage {template_id}: angefordert {requested}, verfügbar {available}',
+    'stock_insufficient_for_template': 'Nicht genug Bestand an „{product}“: benötigt {requested}, verfügbar {available}',
     'stock_lot_not_consumable': 'Die Charge {lot} hat den Status {status} und kann weder verbraucht noch reserviert werden',
     'barcode_in_use': 'Der Barcode wird bereits verwendet: {barcode}',
     'serial_number_exists': 'Die Seriennummer existiert bereits: {serial_number}',

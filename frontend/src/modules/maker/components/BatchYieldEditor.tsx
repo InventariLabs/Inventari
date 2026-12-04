@@ -11,8 +11,9 @@ import {
   useOpenDraftsOfRecipe,
 } from "@/modules/maker/hooks/useOpenDraftsOfRecipe";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
-import { formatDecimalQty } from "@/utils/formatters";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { ExpectedLossEditor } from "@/modules/maker/components/ExpectedLossEditor";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface BatchYieldEditorProps {
@@ -43,7 +44,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   function askOrSaveYield() {
     if (yieldDraft === null) return;
-    const value = yieldDraft.trim();
+    const value = typedDecimal(yieldDraft);
     if (value === "" || Number.isNaN(Number(value)) || Number(value) <= 0) {
       // Closing the field on an invalid value looked exactly like a save: the
       // old number came back and nothing said why. Keep the field open and say it.
@@ -56,7 +57,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   async function saveYield() {
     if (yieldDraft === null) return;
-    const value = yieldDraft.trim();
+    const value = typedDecimal(yieldDraft);
     setConfirming(false);
     try {
       await updateRecipe.mutateAsync({
@@ -78,7 +79,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
           variant="ghost"
           className="h-7 min-h-11 md:min-h-0 shrink-0"
           onClick={() =>
-            setYieldDraft(formatDecimalQty(recipe.batch_yield_qty))
+            setYieldDraft(decimalForInput(recipe.batch_yield_qty, 4))
           }
           aria-label={t("composition.batchYieldEdit")}
           data-testid="maker-yield-edit"
@@ -97,9 +98,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
           </span>
           <Input
             wrapperClassName="w-20"
-            type="number"
-            step="any"
-            min="0"
+            inputMode="decimal"
             value={yieldDraft}
             onChange={(e) => setYieldDraft(e.target.value)}
             className="h-8 text-sm"
@@ -133,7 +132,10 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   return (
     <>
-      {field}
+      <div className="flex flex-col items-end gap-1 shrink-0">
+        {field}
+        {yieldDraft === null && <ExpectedLossEditor recipe={recipe} />}
+      </div>
       <ConfirmDialog
         open={confirming}
         title={t("composition.yieldConfirm.title")}

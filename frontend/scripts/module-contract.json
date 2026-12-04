@@ -1302,7 +1302,13 @@
                       "literal": "items_page_header_extra"
                     },
                     {
-                      "literal": "partner_detail_extra"
+                      "literal": "partner_goods_extra"
+                    },
+                    {
+                      "literal": "partner_header_actions"
+                    },
+                    {
+                      "literal": "partner_tab"
                     },
                     {
                       "literal": "quick_action_extra"
@@ -1339,6 +1345,74 @@
                     },
                     {
                       "literal": "storage_warehouse_strip"
+                    }
+                  ]
+                }
+              },
+              "tab": {
+                "optional": true,
+                "type": {
+                  "union": [
+                    "undefined",
+                    {
+                      "obj": {
+                        "count": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "fn": {
+                                  "params": [
+                                    {
+                                      "name": "partner",
+                                      "optional": false,
+                                      "type": {
+                                        "schema": "PartnerListItem"
+                                      }
+                                    }
+                                  ],
+                                  "returns": {
+                                    "union": [
+                                      "null",
+                                      "number",
+                                      "undefined"
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "icon": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "undefined",
+                              {
+                                "ext": "LucideIcon"
+                              }
+                            ]
+                          }
+                        },
+                        "key": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "label": {
+                          "optional": false,
+                          "type": "string"
+                        },
+                        "permission": {
+                          "optional": true,
+                          "type": {
+                            "union": [
+                              "string",
+                              "undefined"
+                            ]
+                          }
+                        }
+                      }
                     }
                   ]
                 }
@@ -1722,7 +1796,13 @@
               "literal": "items_page_header_extra"
             },
             {
-              "literal": "partner_detail_extra"
+              "literal": "partner_goods_extra"
+            },
+            {
+              "literal": "partner_header_actions"
+            },
+            {
+              "literal": "partner_tab"
             },
             {
               "literal": "quick_action_extra"
@@ -1761,6 +1841,69 @@
               "literal": "storage_warehouse_strip"
             }
           ]
+        }
+      },
+      "tab": {
+        "optional": true,
+        "type": {
+          "obj": {
+            "count": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "undefined",
+                  {
+                    "fn": {
+                      "params": [
+                        {
+                          "name": "partner",
+                          "optional": false,
+                          "type": {
+                            "schema": "PartnerListItem"
+                          }
+                        }
+                      ],
+                      "returns": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "icon": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "undefined",
+                  {
+                    "ext": "LucideIcon"
+                  }
+                ]
+              }
+            },
+            "key": {
+              "optional": false,
+              "type": "string"
+            },
+            "label": {
+              "optional": false,
+              "type": "string"
+            },
+            "permission": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "string",
+                  "undefined"
+                ]
+              }
+            }
+          }
         }
       }
     }
@@ -3320,7 +3463,7 @@
         ],
         "ext": "Record"
       },
-      "partner_detail_extra": {
+      "partner_goods_extra": {
         "obj": {
           "partnerId": {
             "optional": false,
@@ -3329,6 +3472,52 @@
           "partnerName": {
             "optional": false,
             "type": "string"
+          },
+          "places": {
+            "optional": false,
+            "type": {
+              "array": {
+                "obj": {
+                  "fullPath": {
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    }
+                  },
+                  "id": {
+                    "optional": false,
+                    "type": "string"
+                  },
+                  "name": {
+                    "optional": false,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "partner_header_actions": {
+        "obj": {
+          "partner": {
+            "optional": false,
+            "type": {
+              "schema": "PartnerListItem"
+            }
+          }
+        }
+      },
+      "partner_tab": {
+        "obj": {
+          "partner": {
+            "optional": false,
+            "type": {
+              "schema": "PartnerListItem"
+            }
           }
         }
       },
@@ -3533,6 +3722,16 @@
                     "name": {
                       "optional": false,
                       "type": "string"
+                    },
+                    "opened_shelf_life_days": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
                     },
                     "sku": {
                       "optional": true,

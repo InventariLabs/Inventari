@@ -35,7 +35,7 @@ from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 #: One past what a single statement may bind.
 _PAST_THE_LIMIT = 32_768

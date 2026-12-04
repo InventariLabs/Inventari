@@ -735,18 +735,98 @@ const dist = join(root, "dist");
  * 437.0 of 440, start 703.3 of 705, issue 649.5 of 650, history 674.8 of 675,
  * products 682.5 of 685).
  *
- * Re-measured 2026-11-28 on the branch that adds kits, borrower history and
- * reminders to the rentals module, merged with the development line at
- * 20fd523c9b: the issue screen measures 650.5 KiB gz and history 675.7, where
- * the line alone stands at 649.7 and 674.9. What both screens pay for is the
- * module's copy in six languages in the language chunk every first paint
- * loads, the Polish one growing from 162.4 to 163.8; the paging and refused-row
- * chunks regroup around the module SDK barrel and give about 0.5 back, and no
- * import walked into either screen. Both phone budgets move a step of five,
- * issue to 655 and history to 680; the other screens stand under theirs (app
- * first paint 418.4 of 420, login 423.4 of 425, launcher 438.3 of 440, start
- * 704.1 of 705, receive 495.9 of 500, products 683.3 of 685, initial 196.3
- * of 245).
+ * Re-measured 2026-11-28 on the receive sheet that reads a decimal comma and
+ * marks a refused value on its field: the development line at 20fd523c9b
+ * measures history 674.9, app first paint 417.1 and receive 495.1 KiB gz, the
+ * branch 675.1, 417.2 and 496.4. History pays 0.2 for shared code (the typed
+ * number helper in the formatters, which the first paint loads, and three
+ * more line fields in the refusal parser), not for an import that walked into
+ * it. That one phone budget moves a step of five, to 680; the others stand
+ * under theirs (initial 196.3 of 245, login 422.1 of 425, launcher 437.1 of
+ * 440, start 703.7 of 705, receive 496.4 of 500, issue 649.8 of 650, products
+ * 682.6 of 685).
+ *
+ * Re-measured 2026-11-28 on the branch that starts a production run from the
+ * ingredients put in: with the development line's sources the tree measures
+ * issue at 649.7 and history at 674.9 KiB gz, and the branch's copy — the
+ * form's ingredient fields and estimate, the run's yield and loss, the BOM's
+ * recent yields and their words in the audit log, in six languages — adds 1.0
+ * to every screen through the language chunk each first paint loads. No import
+ * walked into the startup path: the App chunk stays at 58.4. Those two phone
+ * budgets move a step of five, to 655 and 680; the others stand under theirs
+ * (app first paint 418.1 of 420, login 423.1 of 425, launcher 438.0 of 440,
+ * start 704.4 of 705, receive 496.1 of 500, products 683.5 of 685, initial
+ * 196.3 of 245). Merged with the development line at dbb29d0f99, issue
+ * measures 650.7, history 676.1, receive 497.3 and products 683.6, still
+ * inside those.
+ *
+ * Re-measured 2026-11-29 on the branch that records what each ingredient of a
+ * production run really used: with the development line's sources at
+ * 89bcbe13c1 the tree measures start at 704.6 KiB gz, and the branch's copy —
+ * the closing dialogs' ingredients-used fields and warning, the BOM's rule for
+ * different quantities, a run's notes and their words in the audit log, in six
+ * languages, already cut to fewer words once — adds 0.5 through the language
+ * chunk each first paint loads, to 705.1. No import walked into the startup
+ * path: the App chunk stays at 58.4. The start phone budget moves a step of
+ * five, to 710; the others stand under theirs (app first paint 418.5 of 420,
+ * login 423.5 of 425, launcher 438.4 of 440, receive 497.7 of 500, issue 651.1
+ * of 655, history 676.5 of 680, products 684.0 of 685, initial 196.3 of 245).
+ *
+ * Re-measured 2026-11-29 on the branch that gives a partner a page of its own
+ * with tabs modules fill: the development line alone at 117693ba45 measures
+ * receive 497.2, issue 651.0 and products 684.9 KiB gz, and the branch 504.0,
+ * 657.9 and 685.5. The page's tabs come to modules through @/module-sdk, and
+ * the bundler keeps that barrel as one chunk that statically loads everything
+ * it re-exports, so the receive and issue screens, which load the barrel,
+ * now fetch the Tabs component and its Radix package (3.4 and 3.0 KiB) they
+ * never draw — the only door the module boundary leaves the partners module.
+ * The rest is the tabs' words in six languages and the slot's lookup, 0.4 to
+ * 0.7 on every screen, which takes products over by 0.5. Those three phone
+ * budgets move a step of five, to 505, 660 and 690; the others stand under
+ * theirs (app first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of
+ * 440, start 705.2 of 710, history 676.5 of 680, initial 196.4 of 245).
+ *
+ * Re-measured 2026-11-29 on the branch that refuses an edit of a product or a
+ * document made on a copy somebody has saved over: with the development line's
+ * sources at 117693ba45 the tree measures products at 684.9 KiB gz, the branch
+ * 685.5. The branch's own code is the difference — the version header the items
+ * client sends, which the App chunk holds (58.4 to 58.7, a shared dialog also
+ * cut into a chunk of its own there), the notice with its Refresh button and
+ * its sentences in six languages, and the edit form's use of it. No outside
+ * library walked into the startup path. The products phone budget moves a step
+ * of five, to 690; the others stand under theirs (app first paint 419.5 of
+ * 420, login 424.5 of 425, launcher 439.4 of 440, start 705.5 of 710, receive
+ * 497.8 of 500, issue 651.6 of 655, history 676.7 of 680, initial 196.4 of
+ * 245).
+ *
+ * Re-measured 2026-11-29 on the branch that lets a product card say how long
+ * its goods keep: with the development line's sources at ee7226be82 the tree
+ * measures products at 684.9 KiB gz, and the branch takes it to 686.0. The
+ * products screen carries what the branch adds to it — the edit sheet's
+ * shelf-life section, the add form's and the freeze date's proposed expiry,
+ * the move dialog's date for a freezer and the shared date helper — with
+ * their words in six languages, which add 0.2 to every screen through the
+ * language chunk. No import walked into the startup path: the App chunk stays
+ * at 58.4. That phone budget moves a step of five, to 690 — the step the
+ * partner page's branch took for its own 0.5. Merged with the development
+ * line at c3141d7d6c, the screens measure app first paint 419.6 of 420, login
+ * 424.6 of 425, launcher 439.6 of 440, start 705.5 of 710, receive 504.3 of
+ * 505, issue 658.2 of 660, history 676.7 of 680, products 686.5 of 690 and
+ * initial 196.4 of 245.
+ *
+ * Both of the two above together, merged with the development line at
+ * 91bd818240, measure app first paint 412.7 of 420, login 417.6 of 425,
+ * launcher 432.6 of 440, start 701.7 of 710, receive 500.1 of 505, issue
+ * 653.6 of 660, history 672.3 of 680, products 682.3 of 690 and initial
+ * 196.4 of 245. No budget moves.
+ *
+ * Re-measured 2026-12-04 with the rentals module's kits, borrower history,
+ * reminders and printable sheets merged with the development line: the
+ * module's copy in six languages reaches the language chunk every first paint
+ * loads, and the screens measure app first paint 417.0 of 420, login 422.0 of
+ * 425, launcher 436.9 of 440, start 705.9 of 710, receive 504.1 of 505, issue
+ * 657.6 of 660, history 676.7 of 680, products 688.1 of 690 and initial 197.5
+ * of 245. Every budget holds as the development line leaves it, so none moves.
  */
 const BUDGETS = {
   initial: 245,

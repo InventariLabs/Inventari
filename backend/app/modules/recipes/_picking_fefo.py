@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
@@ -54,33 +54,42 @@ def is_past(item: StockedItem, today: date) -> bool:
     return (expiry := expiry_of(item)) is not None and expiry < today
 
 
+#: Sorts a record that says nothing of when it arrived after every one that does.
+_NEVER = datetime.max.replace(tzinfo=UTC)
+
+
+def _arrived(item: object) -> datetime:
+    """When the record was written, for "the oldest first"; never, if unsaid."""
+    created: Any = getattr(item, 'created_at', None)
+    return created if isinstance(created, datetime) and created.tzinfo else _NEVER
+
+
 def _fefo_sort_key(
     item: StockedItem, today: date
-) -> tuple[bool, bool, date, bool, Decimal | int]:
-    # First expiring, first out — among the goods still fit to use. Stock
-    # past its date goes last: still listed, never first, so a chicken that
-    # went off on Monday is never the pick while a fresh pack sits beside it.
-    #
-    # On the same date an opened pack goes first: it keeps worse than a
-    # sealed one, and the sealed bag beside it stays sealed. Then the larger
-    # quantity, so same-expiry items resolve deterministically (unified with
-    # _helpers._fefo_sort).
+) -> tuple[bool, bool, bool, date, datetime, Decimal | int]:
+    # Among the goods still fit to use, an opened pack goes first: it keeps
+    # worse than a sealed one, and the sealed bag beside it stays sealed —
+    # the order Core's draw takes stock in. Then first expiring, first out,
+    # then the oldest record. Stock past its date goes last: still listed,
+    # never first, so a chicken that went off on Monday is never the pick
+    # while a fresh pack sits beside it. The larger quantity settles what is
+    # still tied, so the order never depends on the order of the input.
     return (
         is_past(item, today),
+        not is_open_pack(item),
         expiry_of(item) is None,
         expiry_of(item) or date.max,
-        not is_open_pack(item),
+        _arrived(item),
         -(item.quantity or 0),
     )
 
 
 def fefo_order[T: StockedItem](items: Iterable[T], today: date) -> list[T]:
-    """Culinary FEFO: fit goods first, then expiry, then open before sealed, then quantity.
+    """Culinary order: fit goods first, the open pack, then expiry, then age.
 
-    This is a cooking suggestion, not the Core's removal strategy. Core
-    resolves configured FIFO/FEFO for stock posting; cooking keeps expired
-    goods visible but behind fit goods, and prefers the open pack, then the
-    larger one, when expiry ties. Availability and picking share this ordering.
+    Core's draw takes an open pack first, then its removal strategy's order;
+    cooking does the same with FEFO, and keeps goods past their date visible
+    but behind the fit ones. Availability and picking share this ordering.
     """
     return sorted(items, key=lambda item: _fefo_sort_key(item, today))
 

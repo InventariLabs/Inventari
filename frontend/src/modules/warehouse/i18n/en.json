@@ -352,6 +352,7 @@
     "lineNameRequired": "Each manual line requires an item name",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
     "createFailed": "Failed to create document",
+    "changedMeanwhile": "Someone else saved this document while you were editing it. Refresh to open what they saved; what you entered in this form is not saved.",
     "updateFailed": "Failed to update document",
     "confirmFailed": "Failed to confirm document",
     "completeFailed": "Failed to complete document",
@@ -984,7 +985,7 @@
     "type_pl_pz": "PL PZ (Polish)",
     "type_packing_slip": "Packing slip",
     "type_pick_list": "Pick list",
-    "builtInNote": "A template replaces the built-in layout only where it is the default for a document type, or the print layout chosen in the document settings. Every other document still prints with the built-in layout.",
+    "builtInNote": "A template replaces the built-in layout only where it is the default for a document type, or the print layout chosen under Warehouse → Configuration. Every other document still prints with the built-in layout.",
     "builtInPreviewTitle": "Built-in layout",
     "builtInPreviewAction": "See the built-in layouts",
     "placeholders": {
@@ -1487,7 +1488,7 @@
     "write": "Manage documents",
     "writeDesc": "Can create, confirm and complete documents — this moves stock",
     "manage": "Administrative document operations",
-    "manageDesc": "Can cancel and delete documents, close inventory periods and edit document configuration",
+    "manageDesc": "Can cancel and delete documents, close inventory periods and change the settings under Warehouse → Configuration",
     "receiveOverTolerance": "Receive over tolerance",
     "receiveOverToleranceDesc": "Can record more goods than expected — or more than is left on an order line — past the over-receipt tolerance."
   },
@@ -2354,5 +2355,31 @@
   "references": {
     "stockTake": "Stock take",
     "recipeProduction": "Recipe production"
+  },
+  "partnerTab": {
+    "label": "Documents",
+    "emptyTitle": "No documents with this partner yet",
+    "emptyDescription": "Receipts and deliveries that name this partner appear here.",
+    "showAll": "All documents"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Sold at this partner",
+    "settle": "Settle",
+    "noneSold": "Nothing sold in this period.",
+    "title": "Settle with {{partner}}",
+    "place": "Location",
+    "modeLabel": "The partner reports",
+    "modeLeft": "What is left",
+    "modeSold": "What sold",
+    "onRecord": "On record: {{quantity}}",
+    "onRecordHeldBack": "On record: {{quantity}} · not counted: {{held}} held or past its date",
+    "onRecordSold": "{{onRecord}} · sold: {{quantity}}",
+    "soldQuantity": "Sold",
+    "leftQuantity": "Still there",
+    "unitPrice": "Unit price",
+    "nothingThere": "Nothing of yours stands at this location.",
+    "submit": "Book the sale",
+    "settled": "Sale booked as {{number}}",
+    "failed": "The settlement could not be booked"
   }
 }

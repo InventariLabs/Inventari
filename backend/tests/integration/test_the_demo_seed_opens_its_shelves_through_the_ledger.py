@@ -28,11 +28,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.contracts import ItemAction
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.item_history import ItemHistory
 from app.models.stock_move import StockMove, StockMoveReferenceType
 from app.modules.maker.models import ProductionOrder
-from app.services.token_service import create_access_token
 from tests.integration._demo_world import ids, seeded_organization
 
 pytestmark = pytest.mark.integration
@@ -49,9 +49,7 @@ def test_the_seeded_organization_reconciles_in_both_pairs(
     client, db_session: Session, seeded
 ) -> None:
     org_id, user_id = seeded
-    headers = {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
+    headers = auth_headers_for(user_id)
 
     response = client.get('/api/v1/stats/reconciliation', headers=headers)
 
@@ -155,9 +153,7 @@ def test_the_seeded_transfer_draft_can_be_confirmed(
 ) -> None:
     """The demo's transfer names the stock it takes, so Confirm works."""
     _org_id, user_id = seeded
-    headers = {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user_id)})}'
-    }
+    headers = auth_headers_for(user_id)
     listing = client.get(
         '/api/v1/warehouse/documents',
         params={'type': 'INT', 'status': 'DRAFT'},

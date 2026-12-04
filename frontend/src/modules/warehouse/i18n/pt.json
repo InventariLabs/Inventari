@@ -352,6 +352,7 @@
     "lineNameRequired": "Cada linha manual exige um nome de item",
     "itemIdRequiredForDispatch": "Esta linha precisa indicar de qual estoque vem — escolha-o a partir do local de origem",
     "createFailed": "Falha ao criar o documento",
+    "changedMeanwhile": "Outra pessoa guardou este documento enquanto o editava. Atualize para abrir o que foi guardado; o que introduziu neste formulário não é guardado.",
     "updateFailed": "Falha ao atualizar o documento",
     "confirmFailed": "Falha ao confirmar o documento",
     "completeFailed": "Falha ao concluir o documento",
@@ -984,7 +985,7 @@
     "type_pl_pz": "PL PZ (polonês)",
     "type_packing_slip": "Romaneio de embalagem",
     "type_pick_list": "Lista de separação",
-    "builtInNote": "Um modelo substitui o layout integrado apenas onde é o padrão de um tipo de documento, ou o layout de impressão escolhido nas configurações de documentos. Os demais documentos continuam sendo impressos com o layout integrado.",
+    "builtInNote": "Um modelo substitui o layout integrado apenas onde é o padrão de um tipo de documento, ou o layout de impressão escolhido em Armazém → Configuração. Os demais documentos continuam sendo impressos com o layout integrado.",
     "builtInPreviewTitle": "Layout integrado",
     "builtInPreviewAction": "Ver os layouts integrados",
     "placeholders": {
@@ -1487,7 +1488,7 @@
     "write": "Gerenciar documentos",
     "writeDesc": "Pode criar, confirmar e concluir documentos — isto movimenta o estoque",
     "manage": "Operações administrativas de documentos",
-    "manageDesc": "Pode cancelar e excluir documentos, fechar períodos de estoque e editar a configuração dos documentos",
+    "manageDesc": "Pode cancelar e excluir documentos, fechar períodos de estoque e alterar os ajustes em Armazém → Configuração",
     "receiveOverTolerance": "Receber acima da tolerância",
     "receiveOverToleranceDesc": "Pode registrar mais mercadorias que o esperado — ou mais que o restante de uma linha do pedido — além da tolerância de recebimento excedente."
   },
@@ -2354,5 +2355,31 @@
       "saveFailed": "Não foi possível salvar a alíquota de imposto"
     },
     "countryLoadFailed": "Não foi possível carregar as alíquotas do país; ainda dá para adicionar alíquotas à mão."
+  },
+  "partnerTab": {
+    "label": "Documentos",
+    "emptyTitle": "Ainda não há documentos com este parceiro",
+    "emptyDescription": "Aqui aparecem as entradas e entregas que indicam este parceiro.",
+    "showAll": "Todos os documentos"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Vendido neste parceiro",
+    "settle": "Acertar",
+    "noneSold": "Nada vendido neste período.",
+    "title": "Acerto com {{partner}}",
+    "place": "Local",
+    "modeLabel": "O parceiro informa",
+    "modeLeft": "O que resta",
+    "modeSold": "O que vendeu",
+    "onRecord": "Segundo o estoque: {{quantity}}",
+    "onRecordHeldBack": "Segundo o estoque: {{quantity}} · não contados: {{held}} retidos ou vencidos",
+    "onRecordSold": "{{onRecord}} · vendido: {{quantity}}",
+    "soldQuantity": "Vendido",
+    "leftQuantity": "Resta",
+    "unitPrice": "Preço unitário",
+    "nothingThere": "Não há mercadoria sua neste local.",
+    "submit": "Lançar a venda",
+    "settled": "Venda lançada como {{number}}",
+    "failed": "Não foi possível lançar o acerto"
   }
 }

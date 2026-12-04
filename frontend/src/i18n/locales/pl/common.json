@@ -457,6 +457,7 @@
         "encryption": "Szyfrowanie",
         "ends_at": "Koniec",
         "equipment_status": "Status",
+        "estimate_method": "Jak szacować wynik",
         "event_types": "Subskrybowane zdarzenia",
         "expected_return_at": "Planowany zwrot",
         "expires_at": "Data ważności",
@@ -602,6 +603,7 @@
         "value_tracking_enabled": "Śledzenie wartości",
         "version": "Wersja",
         "visible_line_fields": "Widoczne kolumny pozycji",
+        "volume_uom_id": "Jednostka objętości",
         "volume_value": "Objętość",
         "weight_uom_id": "Jednostka wagi",
         "weight_value": "Waga",
@@ -677,6 +679,9 @@
         "skipped": "Pominięte wiersze",
         "approval": "Akceptacja",
         "labor_hourly_rate": "Stawka godzinowa pracy",
+        "shelf_life_days": "Wytrzymuje (dni)",
+        "opened_shelf_life_days": "Po otwarciu (dni)",
+        "frozen_shelf_life_days": "Zamrożony (dni)",
         "shelf_life_days_before": "Okres przydatności przed (dni)",
         "shelf_life_days_after": "Okres przydatności po (dni)",
         "typed_unit_price_before": "Cena wpisana przed",
@@ -711,7 +716,12 @@
         "reset_to_builtin": "Zresetowany do szablonu wbudowanego",
         "occurred_on": "Dzień, którego dotyczy",
         "order_lines": "Wiersze",
-        "purpose_label_key": "Przeznaczenie"
+        "purpose_label_key": "Przeznaczenie",
+        "partner_name": "Partner",
+        "consumption_rule": "Inne ilości przy zamknięciu zlecenia",
+        "expected_loss_pct": "Oczekiwany ubytek technologiczny",
+        "good_batch": "Wyjątkowo udana partia",
+        "group_name": "Klasa"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -731,12 +741,14 @@
         "document_execution": "Wykonanie dokumentu",
         "document_completed": "Zamknięcie dokumentu",
         "document_cancelled": "Anulowanie dokumentu",
+        "document_lines_changed": "Pozycje zmienione przez moduł",
         "recipe_picking": "Gotowanie — pobranie składników",
         "recipe_picking_undo": "Gotowanie — zwrot składnika",
         "recipe_picking_cancelled": "Gotowanie przerwane — zwrot stanu",
         "stock_take_adjustment": "Korekta z inwentaryzacji",
         "production_run": "Zlecenie produkcyjne",
         "production_run_reversed": "Zlecenie produkcyjne cofnięte",
+        "production_run_unused": "Zlecenie produkcyjne — niezużyte, odłożone",
         "package_opened": "Otwarcie opakowania",
         "circuit_breaker": "Odłączone przez bezpiecznik po powtarzających się niepowodzeniach dostawy",
         "workflow deactivated": "Przepływ wyłączony",
@@ -843,7 +855,12 @@
         "QUALITY_HOLD": "Blokada jakościowa",
         "approval_requested": "Wysłano do akceptacji",
         "approval_approved": "Zaakceptowano",
-        "approval_rejected": "Odrzucono"
+        "approval_rejected": "Odrzucono",
+        "estimate_method_LIMITING": "Według składnika, którego jest najmniej",
+        "estimate_method_WEIGHT": "Wagowo",
+        "consumption_rule_ALLOW": "Dozwolone",
+        "consumption_rule_WARN": "Dozwolone po ostrzeżeniu",
+        "consumption_rule_BLOCK": "Zablokowane"
       },
       "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
       "removedCollections": "Usunięte podkolekcje: {{names}}",
@@ -1525,8 +1542,43 @@
     "region": "Zapis zmian na tej stronie",
     "unsaved": "Masz niezapisane zmiany"
   },
+  "productDefinition": {
+    "title": "Edytuj produkt",
+    "name": "Nazwa",
+    "nameNeeded": "Produkt musi mieć nazwę.",
+    "unit": "Jednostka",
+    "unitChanged": "Wiersze receptur, które mierzą ten produkt innym rodzajem jednostki, też trzeba przestawić.",
+    "weighs": "Waga 1 {{unit}}",
+    "holds": "Objętość 1 {{unit}}",
+    "measureInvalid": "Wpisz liczbę większą od zera z jednostką albo zostaw pole puste.",
+    "saved": "Produkt zapisany",
+    "saveFailed": "Nie udało się zapisać produktu.",
+    "shared": "Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić.",
+    "hasRecords": "Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich.",
+    "openList": "Znajdź go na liście produktów",
+    "edit": "Edytuj produkt {{name}}"
+  },
+  "priceForAmount": {
+    "for": "{{currency}} za",
+    "amount": "Kupiona ilość",
+    "unit": "Jednostka zakupu",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Podaj ilość większą od zera"
+  },
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
+  },
+  "markdown": {
+    "bold": "Pogrubienie",
+    "italic": "Kursywa",
+    "heading": "Nagłówek",
+    "bulletList": "Lista",
+    "orderedList": "Lista numerowana",
+    "preview": "Podgląd",
+    "edit": "Edytuj",
+    "placeholderText": "tekst",
+    "empty": "Na razie nie ma czego pokazać…"
   }
 }

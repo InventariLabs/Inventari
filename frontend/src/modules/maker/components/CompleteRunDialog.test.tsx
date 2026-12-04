@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { keepsUntil } from "@/module-sdk";
+import { todayIso } from "@/utils/formatters";
 
 const mocks = vi.hoisted(() => ({ complete: vi.fn() }));
 
@@ -43,24 +45,98 @@ const order = {
 } as unknown as ProductionOrder;
 
 /** The dialog wired to the hook the order page wires it to. */
-function Harness() {
-  const run = useCompleteRun(order);
+function Harness({ of }: { of: ProductionOrder }) {
+  const run = useCompleteRun(of);
   return (
     <>
       <button onClick={() => run.setShowConfirm(true)}>open</button>
-      <CompleteRunDialog order={order} run={run} bomIsEmpty={false} />
+      <CompleteRunDialog order={of} run={run} bomIsEmpty={false} />
     </>
   );
 }
 
-function openDialog() {
+function openDialog(of: ProductionOrder = order) {
   render(
     <MemoryRouter>
-      <Harness />
+      <Harness of={of} />
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByText("open"));
 }
+
+const completeButton = () =>
+  within(screen.getByRole("alertdialog")).getByRole("button", {
+    name: "Complete run",
+  });
+
+describe("closing a run asks what it needs", () => {
+  it("asks how much came out and never takes the plan for it", () => {
+    openDialog();
+
+    const qty = screen.getByTestId("maker-complete-actual-qty-input");
+    expect(qty).not.toHaveAttribute("placeholder");
+    expect(screen.getByText(/the plan was 10 L/)).toBeInTheDocument();
+    expect(completeButton()).toBeDisabled();
+
+    fireEvent.change(qty, { target: { value: "0" } });
+    expect(completeButton()).toBeDisabled();
+    fireEvent.change(qty, { target: { value: "9.5" } });
+    expect(completeButton()).toBeEnabled();
+  });
+
+  it("opens on the run's batch and sends it", async () => {
+    openDialog({ ...order, output_lot_name: "Barn smoke" } as ProductionOrder);
+
+    expect(screen.getByTestId("maker-complete-batch")).toHaveValue(
+      "Barn smoke",
+    );
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    await act(async () => {
+      fireEvent.click(completeButton());
+    });
+
+    expect(mocks.complete.mock.calls[0][0].data.output_lot_name).toBe(
+      "Barn smoke",
+    );
+  });
+
+  it("says how a batch nobody names is named", () => {
+    openDialog();
+
+    expect(screen.getByTestId("maker-complete-batch")).toHaveValue("");
+    expect(
+      screen.getByText(/named after the day it was made, such as \d{8}-1/),
+    ).toBeInTheDocument();
+  });
+
+  it("offers keeping times in days, counted from the day made", async () => {
+    openDialog({ ...order, shelf_life_days: 10 } as ProductionOrder);
+
+    const shortcuts = within(screen.getByRole("group", { name: "Keeps for" }));
+    // The product's own ten days sit among the shortcuts, and are proposed.
+    expect(
+      shortcuts.getAllByRole("button").map((each) => each.textContent),
+    ).toEqual(["3 days", "7 days", "10 days", "14 days", "30 days"]);
+    expect(shortcuts.getByRole("button", { name: "10 days" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    fireEvent.click(shortcuts.getByRole("button", { name: "7 days" }));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    await act(async () => {
+      fireEvent.click(completeButton());
+    });
+
+    expect(mocks.complete.mock.calls[0][0].data.best_before).toBe(
+      keepsUntil(7, todayIso()),
+    );
+  });
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

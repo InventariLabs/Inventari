@@ -182,7 +182,11 @@ def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, 
         'original_quantity': ing_data.original_quantity,
         'original_unit_text': ing_data.original_unit_text,
         'price': ing_data.price,
-        'price_uom_id': ing_data.price_uom_id,
+        # A price is quoted in a unit: the one the form names, else the
+        # line's own, so that writing the line in another unit later never
+        # reads the same number per a different unit.
+        'price_uom_id': ing_data.price_uom_id
+        or (ing_data.uom_id if ing_data.price is not None else None),
         'price_currency': ing_data.price_currency,
         'allergens': ing_data.allergens,
     }
@@ -202,8 +206,8 @@ async def _apply_ingredient_changes(
         select(RecipeIngredient)
         .where(RecipeIngredient.recipe_id == recipe.id)
         # Two concurrent saves would otherwise each read the list before the
-        # other wrote it, and the loser's rows would be deleted as "no longer
-        # sent" — taking their picking trace out of reach with them.
+        # other wrote it, and the loser's rows would be deleted as rows the
+        # payload left out — taking their picking trace out of reach with them.
         .with_for_update()
     )
     existing = {row.id: row for row in existing_result.scalars().all()}

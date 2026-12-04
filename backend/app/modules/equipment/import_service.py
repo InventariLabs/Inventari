@@ -27,7 +27,7 @@ from app.core.file_import import (
 )
 from app.core.import_sheet import (
     SheetColumns,
-    explain,
+    explained_row,
     read_rows,
     row_text,
 )
@@ -160,11 +160,23 @@ _FIELD_ALIASES: dict[str, list[str]] = {
 }
 
 
+#: Cyrillic letters whose mark makes another letter, not another spelling of
+#: one: "мой" and "мои" are two words. "ё", commonly typed "е", is not one.
+_MARKED_LETTERS = frozenset('йїў')
+
+
 def _normalize_header(value: str) -> str:
-    """Lowercase, strip diacritics and any non-alphanumeric characters."""
-    decomposed = unicodedata.normalize('NFKD', value)
-    ascii_only = ''.join(c for c in decomposed if not unicodedata.combining(c))
-    return re.sub(r'[^a-z0-9]', '', ascii_only.lower())
+    """The key a header or a status cell is matched by: its letters and digits,
+    of any script, without case, diacritics, spaces or punctuation."""
+    folded = unicodedata.normalize('NFKC', value).casefold()
+    return ''.join(
+        part
+        for char in folded
+        for part in (
+            char if char in _MARKED_LETTERS else unicodedata.normalize('NFKD', char)
+        )
+        if part.isalnum()
+    )
 
 
 _FIELD_ALIAS_INDEX: dict[str, str] = {
@@ -202,6 +214,7 @@ _STATUS_WORDS: dict[str, list[str]] = {
         'verfügbar',
         'disponible',
         'disponível',
+        'доступно',
         'ready to deploy',
         'pending',
     ],
@@ -214,6 +227,7 @@ _STATUS_WORDS: dict[str, list[str]] = {
         'emprunté',
         'prestado',
         'entregue',
+        'выдано',
     ],
     'MAINTENANCE': [
         'maintenance',
@@ -222,6 +236,7 @@ _STATUS_WORDS: dict[str, list[str]] = {
         'wartung',
         'mantenimiento',
         'manutenção',
+        'на обслуживании',
         'out for repair',
         'broken',
     ],
@@ -232,6 +247,7 @@ _STATUS_WORDS: dict[str, list[str]] = {
         'retiré',
         'retirado',
         'baixado',
+        'выведено из эксплуатации',
         'archived',
         'lost/stolen',
     ],
@@ -414,7 +430,7 @@ async def execute_equipment_import(
             if isinstance(exc, AppException):
                 # A name an archived place still holds, a limit reached: the
                 # sentence the form would answer with.
-                errors.append({'row': row_num, 'error': explain(exc, mapping)})
+                errors.append(explained_row(exc, mapping, row=row_num))
             elif isinstance(exc, InterceptorError) or (
                 isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
             ):

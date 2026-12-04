@@ -104,7 +104,7 @@
       "jsx-a11y/no-static-element-interactions": 1
     },
     "src/modules/recipes/components/RecipeIngredientRow.tsx": {
-      "jsx-a11y/no-autofocus": 2
+      "jsx-a11y/no-autofocus": 1
     },
     "src/modules/recipes/components/TagRenameDialog.tsx": {
       "jsx-a11y/no-autofocus": 1

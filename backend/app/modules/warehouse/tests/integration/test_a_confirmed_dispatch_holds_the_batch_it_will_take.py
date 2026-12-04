@@ -9,11 +9,12 @@ for another document in between.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -28,10 +29,7 @@ from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.tests.integration._records import shelf_record, sow
 
-
-def _today() -> date:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return datetime.now(UTC).date()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _lot(
@@ -41,7 +39,7 @@ def _lot(
         organization_id=org_id,
         product_template_id=template_id,
         name=name,
-        use_by_date=_today() + timedelta(days=30 * months),
+        use_by_date=datetime.now(UTC).date() + timedelta(days=30 * months),
     )
     db.add(lot)
     db.flush()
@@ -63,6 +61,7 @@ def test_the_hold_follows_the_products_removal_strategy(
     db_session: Session,
     async_engine_fixture: AsyncEngine,
     doc_org: Organization,
+    frozen_clock: time_machine.Traveller,
 ) -> None:
     template = ModuleTestHelper(db_session).create_template(
         doc_org, name=f'Strategy {uuid4().hex[:6]}'
@@ -71,10 +70,13 @@ def test_the_hold_follows_the_products_removal_strategy(
     db_session.commit()
     db_session.refresh(template)
 
-    # Received first, expires last - then received second, expires first.
+    # Received first, expires last - then received second, expires first. The
+    # held clock moves a second between them, so "first" is a fact, not a tie.
     first = _lot(db_session, doc_org.id, template.id, 'RECEIVED-FIRST', 12)
+    frozen_clock.shift(timedelta(seconds=1))
     second = _lot(db_session, doc_org.id, template.id, 'EXPIRES-SOON', 3)
     for lot in (first, second):
+        frozen_clock.shift(timedelta(seconds=1))
         sow(
             db_session,
             async_engine_fixture,

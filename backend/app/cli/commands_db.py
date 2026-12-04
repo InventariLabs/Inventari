@@ -433,9 +433,8 @@ def doctor():
 
 
 #: The revision the chain was flattened to before v0.11.0. A database that grew
-#: through the previous chain carries a revision id this checkout no longer
-#: knows; it is stamped onto this one instead of replaying a chain that no
-#: longer exists.
+#: through that chain carries a revision id this checkout does not know; it
+#: is stamped onto this one instead of replaying the absent chain.
 LEGACY_CHAIN_BASELINE = 'baseline_002'
 
 #: The last revision the previous chain reached. Only a database that records
@@ -504,6 +503,7 @@ _ADDED_AFTER_BASELINE_INDEXES = {
     'ix_notifications_user_read_created',
     'uq_storage_locations_org_parent_name',
     'uq_storage_locations_org_root_name',
+    'ix_storage_locations_partner_id',
 }
 
 #: The same for the columns those revisions add, as ``(table, column)`` pairs.
@@ -512,10 +512,21 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('stock_valuation_layers', 'unit_cost_before'),
     ('stock_valuation_layers', 'cost_basis_before'),
     ('stock_valuation_layers', 'internal'),
+    ('storage_locations', 'partner_id'),
+    ('items', 'version'),
+    ('product_templates', 'shelf_life_days'),
+    ('product_templates', 'opened_shelf_life_days'),
+    ('product_templates', 'frozen_shelf_life_days'),
 }
 
+#: The foreign keys those revisions put on the columns they add, by name.
+_ADDED_AFTER_BASELINE_FOREIGN_KEYS = {'fk_storage_locations_partner_id'}
+
 #: The columns those revisions give another type, as ``(table, column)`` pairs.
-_RETYPED_AFTER_BASELINE_COLUMNS = {('ai_usage_logs', 'estimated_cost_usd')}
+_RETYPED_AFTER_BASELINE_COLUMNS = {
+    ('ai_usage_logs', 'estimated_cost_usd'),
+    ('items', 'purchase_price'),
+}
 
 
 def _added_after_baseline(gap) -> bool:
@@ -523,6 +534,9 @@ def _added_after_baseline(gap) -> bool:
     entries = gap if isinstance(gap, list) else [gap]
     return all(
         (entry[0] == 'add_index' and entry[1].name in _ADDED_AFTER_BASELINE_INDEXES)
+        or (
+            entry[0] == 'add_fk' and entry[1].name in _ADDED_AFTER_BASELINE_FOREIGN_KEYS
+        )
         or (
             entry[0] == 'add_column'
             and (entry[2], entry[3].name) in _ADDED_AFTER_BASELINE_COLUMNS
@@ -593,9 +607,9 @@ def stamp_baseline():
     earlier revision can look the same and still miss a data-only one, and a
     schema gap would stay hidden until something reads the missing column.
 
-    Run it once per installation, before the new release's backend starts:
-    the entrypoint migrates on boot and cannot get past the revision it does
-    not know. ``DEPLOYMENT.md`` has the command in the update procedure.
+    Each installation needs one run, before the new release's backend
+    starts: the entrypoint migrates on boot and cannot get past the revision
+    it does not know. ``DEPLOYMENT.md`` has the command in the update procedure.
     """
     from alembic.config import Config
     from alembic.runtime.migration import MigrationContext

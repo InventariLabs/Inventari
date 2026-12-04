@@ -4,6 +4,7 @@ import type { Item, LowStockProduct } from "@/types";
 import { partialPackage } from "@/utils/partialPackage";
 import { toAttentionItems } from "@/modules/inventory/components/dashboard/attentionItems";
 import type { AttentionGroup } from "@/modules/inventory/hooks/useDashboardAttention";
+import { buildItem } from "@/test/factories/item";
 
 // The keys are echoed with their values, so the test reads what the row says
 // without depending on a locale file.
@@ -26,13 +27,13 @@ function product(over: Partial<LowStockProduct>): LowStockProduct {
 
 describe("toAttentionItems — dated records", () => {
   it("links to the record's date, which is why the row is on the card", () => {
-    const record = {
+    const record = buildItem({
       id: "i-7",
       name: "Cottage Cheese",
       location_id: "l-1",
       expiry_date: "2026-10-29",
-      quantity: 10,
-    } as unknown as Item;
+      quantity: "10",
+    });
     const [row] = toAttentionItems(
       [{ key: "g-1", kind: "expired", items: [record] }] as AttentionGroup[],
       () => undefined,
@@ -44,13 +45,13 @@ describe("toAttentionItems — dated records", () => {
   });
 
   it("names the place the way the place is read elsewhere, by its path", () => {
-    const record = {
+    const record = buildItem({
       id: "i-7",
       name: "Cottage Cheese",
       location_id: "l-1",
       expiry_date: "2026-10-29",
-      quantity: 10,
-    } as unknown as Item;
+      quantity: "10",
+    });
     const [row] = toAttentionItems(
       [{ key: "g-1", kind: "expired", items: [record] }] as AttentionGroup[],
       (id) => (id === "l-1" ? "Kitchen → Fridge B" : undefined),
@@ -118,14 +119,20 @@ describe("toAttentionItems — a product held as two records", () => {
   // product with the same expiry: both counted in pieces, 2 and 0.5, on a
   // card that says a piece holds 1 l.
   const record = (id: string, quantity: string) =>
-    ({
+    buildItem({
       id,
       name: "Milk 3.2% 1 l",
       expiry_date: "2026-10-31",
       location_id: "loc-1",
       quantity,
-      uom: { symbol: "pcs", category_name: "Unit" },
-    }) as unknown as Item;
+      uom: {
+        id: "pcs",
+        symbol: "pcs",
+        name: "Piece",
+        rounding: "1",
+        category_name: "Unit",
+      },
+    });
   const group = (item: Item): AttentionGroup => ({
     key: `expiring:${item.id}`,
     kind: "expiring",

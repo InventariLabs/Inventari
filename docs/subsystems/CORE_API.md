@@ -271,9 +271,13 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_holding_stock_with_ancestors_async` | `(db: AsyncSession, organization_id: UUID, *, usage: str='internal') -> list[StorageDTO]` | READ | The locations of *usage* holding a live record, with the chains above them. |
 | `list_items_in_location_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, include_inside: bool=False, limit: int \| None=None, offset: int=0, claimed_tags: set[str] \| None=None) -> list[ItemDTO]` | READ | List non-deleted items in *storage_id* ordered by expiry ascending. |
 | `list_storage_ids_async` | `(db: AsyncSession, organization_id: UUID) -> list[UUID]` | READ | Return just the IDs of storage locations for *organization_id*. |
+| `partner_by_place_async` | `(db: AsyncSession, organization_id: UUID) -> dict[UUID, UUID]` | READ | Every place of the organization at a partner, and the partner it is at. |
+| `partner_of_place_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> UUID \| None` | READ | The partner *storage_id* stands at — its own or the nearest above — or None. |
+| `places_of_partner_async` | `(db: AsyncSession, organization_id: UUID, partner_id: UUID) -> list[UUID]` | READ | The places at *partner_id*: those that name it and every place below. |
 | `scannable_code_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> str \| None` | READ | The code that names *storage_id* when scanned — its own, or its label's. |
 | `subtree_and_ancestors_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> tuple[list[StorageDTO], list[StorageDTO]]` | READ | ``(subtree, ancestors)`` of a location, without reading the rest of the tree. |
 | `subtree_epochs_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> list[tuple[datetime \| None, datetime \| None, list[UUID]]] \| None` | READ | What stood in and below *storage_id* over time, or None for always today's. |
+| `zone_shelves_async` | `(db: AsyncSession, organization_id: UUID, zone_id: UUID, *, serving_partner_id: UUID \| None=None) -> list[UUID]` | READ | The zone and the places below it a draw from the zone may take from. |
 
 ---
 
@@ -411,6 +415,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `convert_for_product` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None, product: ProductTemplateDTO \| None, uoms_by_id: Mapping[UUID, UomDTO]) -> tuple[Decimal, bool]` | READ | :meth:`convert_quantity`, reading across kinds of unit through *product*: grams of something kept in litres or pieces, where its card states what one stock unit weighs or holds. |
 | `convert_quantity` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None) -> tuple[Decimal, bool]` | READ | Convert *qty* from *source* to *target* UoM (factor-ratio, same category). |
 | `existing_ids_async` | `(db: AsyncSession, uom_ids: set[UUID], organization_id: UUID) -> set[UUID]` | READ | Return the subset of *uom_ids* that exist for *organization_id* — one query. |
 | `get_async` | `(db: AsyncSession, uom_id: UUID, organization_id: UUID) -> UomDTO \| None` | READ | Return the UOM row for *uom_id*, or ``None``. |
@@ -473,6 +478,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_stats_by_category_async` | `(db: AsyncSession, organization_id: UUID) -> list[CategoryStatsDTO]` | READ | Item counts and stock value aggregated per category. |
 | `get_stats_by_storage_async` | `(db: AsyncSession, organization_id: UUID) -> list[StorageStatsDTO]` | READ | Item counts and expiry aggregates per storage location. |
 | `get_storage_display_names_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]) -> dict[UUID, str]` | READ | The name of each shelf these ids name, asked in one read. |
+| `list_often_used_async` | `(db: AsyncSession, organization_id: UUID, *, days: int=30, min_uses: int=3) -> list[OftenUsedProductDTO]` | READ | Products used at least *min_uses* times in the last *days* days that no record holds any more, most used first. |
 
 ---
 
@@ -538,8 +544,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `quantities_by_shelf_async` | `(db: AsyncSession, organization_id: UUID, storage_location_ids: list[UUID] \| None=None) -> dict[UUID, dict[UUID, Decimal]]` | READ | Shelf -> product -> quantity, batches and owners summed together. |
 | `quarantine_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, reason: str \| None=None, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Set a lot's status to QUARANTINED — blocks consumption/reservation. |
 | `release_for_document_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> None` | WRITE | Release all reservations for a specific document. |
+| `release_for_document_line_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID, document_line_id: UUID, *, keep: Decimal=Decimal('0')) -> Decimal` | WRITE | Release one document line's hold down to *keep*, newest rows first. |
 | `release_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Release a quarantined/held lot back to ACTIVE status. |
-| `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock can no longer cover. |
+| `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock cannot cover. |
 | `reserve_for_document_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, needed_qty: Decimal, removal_strategy: str \| None=None, *, document_id: UUID, document_line_id: UUID \| None=None, lot_id: UUID \| None=None, require_active_lot: bool=True) -> ReservationResultDTO` | WRITE | Atomically reserve stock for one document, under the groups' anchors. |
 | `resolve_removal_strategy` | `(template: object \| None, override: str \| None=None) -> str` | READ | Pick FIFO/FEFO for a (template, override) pair. |
 | `set_lot_status_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, status: str, reason: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | — |
@@ -589,8 +596,8 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Put more value on a receipt layer that is already on the books. |
-| `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, unknown. |
+| `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Change the value of a receipt layer that is already on the books. |
+| `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, the last purchase, a typed price, unknown. |
 | `get_current_rate_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID) -> Decimal \| None` | READ | Return the template's layer-average valuation rate, or None. |
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |
 | `lock_open_layers_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Iterable[UUID]) -> None` | READ | Lock and read the cost layers of these products in one statement. |
@@ -602,9 +609,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 319
+- **Total methods:** 326
 - **Namespaces:** 33
-- **Documented methods:** 319 (100%)
-- **READ methods:** 224 (70%)
-- **WRITE methods:** 95 (30%)
+- **Documented methods:** 326 (100%)
+- **READ methods:** 230 (71%)
+- **WRITE methods:** 96 (29%)
 

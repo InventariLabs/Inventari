@@ -14,7 +14,9 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy.orm import Session
+from time_machine import Traveller
 
+from app.core.testing import bearer
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.stock_lot import StockLot
@@ -167,7 +169,12 @@ def shelf_b(
 
 
 @pytest.fixture
-def lot(db_session: Session, mcp_org: Organization, shelf: StorageLocation) -> StockLot:
+def lot(
+    frozen_clock: Traveller,
+    db_session: Session,
+    mcp_org: Organization,
+    shelf: StorageLocation,
+) -> StockLot:
     from app.models.product_template import ProductTemplate
 
     product = ProductTemplate(organization_id=mcp_org.id, name='Olive Oil')
@@ -255,7 +262,7 @@ def mcp_tool(client):
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {key}',
+                **bearer(key),
                 'Mcp-Protocol-Version': _PROTOCOL,
                 'Mcp-Method': 'tools/call',
                 'Mcp-Name': name,
@@ -282,7 +289,7 @@ def mcp_call(client):
         query = '/api/v1/mcp-server/mcp'
         headers = {
             'Content-Type': 'application/json',
-            'Authorization': f'Bearer {key}',
+            **bearer(key),
             'Mcp-Protocol-Version': _PROTOCOL,
             'Mcp-Method': method,
         }

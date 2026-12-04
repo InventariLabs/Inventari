@@ -87,7 +87,7 @@ async def assert_lot_consumable_async(
     in. Outside this organization the answer is the same as for a lot that
     does not exist — nothing.
 
-    A lot that no longer exists is not this function's business: the caller
+    A deleted lot is not this function's business: the caller
     is about to find no records of it anyway, and says so better.
     """
     conditions = [StockLot.id == lot_id]
@@ -142,9 +142,11 @@ async def list_quants_async(
     ``drawable_only`` keeps out the batches a draw refuses — held,
     quarantined, recalled or past their date (``active_lot_predicate``) —
     for a reader that promises what can be taken, so that its answer and the
-    draw's agree.
+    draw's agree. Asked of no place, it keeps out the places at a partner
+    too, which a draw that names no place passes over.
     """
     from app.models.stock_quants_from_records import stock_quants_from_records
+    from app.services.storage._partners import not_at_a_partner
 
     view = stock_quants_from_records
     stmt = select(view).where(
@@ -153,6 +155,10 @@ async def list_quants_async(
     )
     if drawable_only:
         stmt = stmt.where(active_lot_predicate(view.c.lot_id))
+        if not storage_location_id and storage_location_ids is None:
+            stmt = stmt.where(
+                not_at_a_partner(organization_id, view.c.storage_location_id)
+            )
     if product_template_id:
         stmt = stmt.where(view.c.product_template_id == product_template_id)
     elif product_template_ids:
@@ -256,6 +262,7 @@ async def find_best_pick_group_for_picking_async(
     from app.models.stock_anchor import StockAnchor
     from app.models.stock_quants_from_records import stock_quants_from_records
     from app.models.stock_reservation import StockReservation
+    from app.services.storage._partners import not_at_a_partner
 
     view = stock_quants_from_records
     active_lots = (
@@ -294,6 +301,10 @@ async def find_best_pick_group_for_picking_async(
     ]
     if storage_location_id is not None:
         conditions.append(view.c.storage_location_id == storage_location_id)
+    else:
+        # The draw passes over the places at a partner when it names no
+        # place, so the picker is not sent to one either.
+        conditions.append(not_at_a_partner(organization_id, view.c.storage_location_id))
     template = await db.scalar(
         select(ProductTemplate).where(ProductTemplate.id == product_template_id)
     )

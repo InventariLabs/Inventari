@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Complete production run?",
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
-      "actualQtyLabel": "Actual quantity produced (optional)",
+      "actualQtyLabel": "How much came out",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Leave empty to use planned quantity. Enter less for scrap, more for overproduction. Ingredients are consumed as planned regardless of the actual quantity."
+      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below."
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -203,19 +203,20 @@
       "notes": "Notes",
       "actualQty": "Actual output",
       "plannedSuffix": "planned: {{qty}}",
-      "scrap": "Scrap",
       "overproduced": "Overproduced",
       "resultPerUnit": "({{amount}} per {{unit}})",
       "totalCostAfterClosing": "Total cost after closing",
       "unitCost": "{{amount}} per {{unit}}",
       "unshelvedCost": "{{amount}} of this run's cost is not in stock: its output was sold or used before the run closed.",
+      "unshelvedValue": "Output sold or used before this run closed left at {{amount}} more than the run came to cost.",
       "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "estimatedAtCompletion": "Estimated at completion",
       "estimatedOver": "Actual cost: {{amount}} above the estimate",
       "estimatedUnder": "Actual cost: {{amount}} below the estimate",
       "estimatedOnTarget": "Actual cost matches the estimate",
-      "takenSoFar": "Taken so far"
+      "takenSoFar": "Taken so far",
+      "belowPlan": "Below the plan"
     },
     "ingredients": "Consumed ingredients",
     "emptyLines": "No ingredients were recorded for this run.",
@@ -350,10 +351,7 @@
     "notFound": "Production order not found",
     "plannedShortageHint_one": "Planned consumption exceeds stock — {{count}} ingredient short. Completing this production will be refused.",
     "plannedShortageHint_other": "Planned consumption exceeds stock — {{count}} ingredients short. Completing this production will be refused.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutes for step {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "The process steps",
     "processStepsDiscardTitle": "Discard the unadded step?",
     "processStepsDiscardMessage": "The step you typed has not been added to the list. Closing the editor throws it away.",
@@ -404,6 +402,10 @@
     },
     "typedPrice": "Typed price",
     "typedPriceUnused": "not used — a stock cost or supplier price answers first",
+    "typedPriceUnusedOwnBom": "not used — this ingredient is costed from its own BOM",
+    "priceFromStock": "From stock: {{price}}",
+    "priceFromSupplier": "From the supplier: {{price}}",
+    "priceFromOwnBom": "Costed from its own BOM",
     "typedPriceHint": "Used when there is no stock cost and no supplier price. Stored with the product, so every BOM that uses it costs it the same.",
     "setPrice": "Set price",
     "editPrice": "Edit price",
@@ -413,7 +415,12 @@
       "title": "Change what this BOM makes?"
     },
     "openDraftsChange": "Open drafts that read this BOM and change with it: {{number}}.",
-    "openDraftsUnknown": "Any open drafts that read this BOM change with it; how many is not known."
+    "openDraftsUnknown": "Any open drafts that read this BOM change with it; how many is not known.",
+    "perKgOfMeat": "{{qty}} per kg of meat",
+    "classLabel": "Class (optional)",
+    "classPlaceholder": "e.g. Meat class I",
+    "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together.",
+    "ingredientGuard": "The ingredient being added"
   },
   "tree": {
     "title": "Multi-level BOM",
@@ -504,7 +511,9 @@
     "unitCostEstimated": "Estimated unit cost",
     "estimateCostIncomplete_one": "1 ingredient in this estimate has no purchase cost recorded.",
     "estimateCostIncomplete_other": "{{count}} ingredients in this estimate have no purchase cost recorded.",
-    "unitCostOverproduced": "The last run made more than it planned; this cost is spread over output the ingredients did not grow with."
+    "unitCostOverproduced": "The last run made more than it planned; this cost is spread over output the ingredients did not grow with.",
+    "unitCostMissingPrices_one": "No price for 1 ingredient",
+    "unitCostMissingPrices_other": "No price for {{count}} ingredients"
   },
   "settings": {
     "title": "Production settings",
@@ -556,6 +565,8 @@
     "unitMismatchHint": "No quantity is missing: the unit of the line cannot be compared with the stock. Fix the unit on the BOM line."
   },
   "widget": {
+    "unpriced_one": "{{count}} run is left out: no cost recorded for {{names}}.",
+    "unpriced_other": "{{count}} runs are left out: no cost recorded for {{names}}.",
     "title": "{{result}} by month",
     "viewAll": "Production",
     "hintSource": "Set in the Production module's settings",
@@ -584,6 +595,7 @@
   },
   "costSource": {
     "avco": "average of layers",
+    "last_purchase": "price from the last purchase",
     "fifo": "actual cost (FIFO)",
     "none": "no cost recorded for this stock"
   },
@@ -592,8 +604,14 @@
       "partial_one": "1 ingredient has no rate, so it is missing from this figure.",
       "partial_other": "{{count}} ingredients have no rate, so they are missing from this figure.",
       "none_one": "No rate for the only ingredient — there is nothing to add up.",
-      "none_other": "No rate for any of the {{count}} ingredients — there is nothing to add up."
-    }
+      "none_other": "No rate for any of the {{count}} ingredients — there is nothing to add up.",
+      "perUnit_one": "1 ingredient has no price yet, so there is no cost per unit.",
+      "perUnit_other": "{{count}} ingredients have no price yet, so there is no cost per unit.",
+      "perUnitAndTotal_one": "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      "perUnitAndTotal_other": "{{count}} ingredients have no price yet: there is no cost per unit, and the total leaves them out."
+    },
+    "missingPrices": "No price yet: {{names}}",
+    "addPrices": "Add the missing prices"
   },
   "result": {
     "margin": {
@@ -617,13 +635,12 @@
     "ordered": "Draft purchase order {{number}} created with {{lines}} lines.",
     "orderFailed": "Failed to create the purchase order",
     "addStockTitle": "Add the stock you have",
-    "addStockHint": "One entry per ingredient: the quantity and what it cost. Each one opens a stock record at that price.",
+    "addStockHint": "Type how much of each ingredient you have and, if you know it, what that amount cost: production uses the price to tell what a batch costs.",
     "location": "Location",
     "noLocations": "No location available",
-    "needs": "needs {{quantity}}",
     "quantity": "Quantity",
-    "price": "Price per unit",
-    "priceHint": "Optional — opens a cost layer.",
+    "paid": "Paid",
+    "rate": "{{price}} per {{unit}}",
     "stockFallbackName": "Ingredient",
     "addStockSave": "Add stock ({{saved}})",
     "stockSaved": "Stock saved.",
@@ -649,8 +666,8 @@
       "title": "Finish this run?",
       "description": "What is still to come out of the run is added to stock now, and the run closes at what it cost."
     },
-    "finishQty": "Quantity the whole run made (optional)",
-    "finishQtyHint": "Portions already added count. Leave empty to use the planned quantity.",
+    "finishQty": "How much the whole run made",
+    "finishQtyHint": "Weigh or count what the whole run made.",
     "finishDay": "Day it finished",
     "finishSuccess": "Run finished",
     "finishFailed": "Could not finish the run",
@@ -666,7 +683,9 @@
     "steps": "Steps",
     "stepDay": "Day “{{step}}” was done",
     "stepFailed": "Could not save the step",
-    "cancelConfirm": "Cancelling gives the ingredients this run took back to their stock, in the batches they came from. A run that has already added output in portions is finished instead."
+    "cancelConfirm": "Cancelling gives the ingredients this run took back to their stock, in the batches they came from. A run that has already added output in portions is finished instead.",
+    "finishQtyPortions": "Portions already added count. Left empty, the run made what they add up to: {{sum}}.",
+    "portionOrFinish": "Add a portion when part of the run is ready: it goes into stock now and the run stays open. Finish the run when it is done: what is left goes into stock and the run closes at what it cost."
   },
   "batches": {
     "heading": "Ingredient batches",
@@ -713,7 +732,10 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, no reason given"
-    }
+    },
+    "keepsDays_one": "{{count}} day",
+    "keepsDays_other": "{{count}} days",
+    "bestBeforeShortcuts": "Keeps for"
   },
   "record": {
     "title": "Batch record",
@@ -753,15 +775,6 @@
     "deleteFile": "Remove {{name}}",
     "confirmDeleteTitle": "Remove this file?",
     "confirmDeleteMessage": "{{name}} is deleted from the run."
-  },
-  "shelfLife": {
-    "label": "Shelf life",
-    "hint": "How long the product keeps once made. A run dates its batch best before its day plus this.",
-    "hintHome": "How many days it keeps once made. The jars get their best-before from it.",
-    "days": "days",
-    "saved": "Shelf life saved",
-    "saveFailed": "The shelf life could not be saved.",
-    "invalid": "Type a whole number of days, 1 or more."
   },
   "labelling": {
     "contains": "Contains",
@@ -903,7 +916,137 @@
     }
   },
   "overproduction": {
-    "warning": "That is {{extra}} more than the {{planned}} planned. The ingredients stay as planned, so the cost per unit will come out much lower than a real batch.",
+    "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",
     "confirm": "Yes, this run made that much"
+  },
+  "fromIngredients": {
+    "source": {
+      "label": "Size the run by",
+      "output": "The output",
+      "ingredients": "What goes in"
+    },
+    "wentIn": "What goes in",
+    "unitOf": "Unit of {{name}}",
+    "method": {
+      "label": "Estimate the output",
+      "weight": "By weight",
+      "weightHint": "Total weight put in, times what a batch gives by weight. Suits preserves, soups and sauces.",
+      "limiting": "By the limiting ingredient",
+      "limitingHint": "The ingredient there is least of sets the number of batches. Suits baking and counted pieces."
+    },
+    "estimating": "Estimating…",
+    "incomplete": "Enter a quantity for every ingredient; 0 for one you left out.",
+    "requirement": "Say what goes in, so the output can be estimated.",
+    "estimate": "Estimated output: {{qty}}",
+    "byWeight": "{{putIn}} put in ÷ {{batch}} per batch = {{batches}} × the batch of {{yield}}",
+    "byLimiting": "{{name}} limits it: {{batches}} × the batch of {{yield}}",
+    "skipped": "Left out, so not counted: {{names}}",
+    "noWeight": "Nothing says what {{names}} weighs, so the output cannot be estimated by weight. Give the product a weight per unit, or estimate by the limiting ingredient.",
+    "useLimiting": "Estimate by the limiting ingredient",
+    "badUnit": "The unit entered for {{names}} cannot be converted to the unit of the BOM.",
+    "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
+    "nothing": "Nothing is put in yet.",
+    "completeHint": "Weigh or count what came out; the estimate was {{planned}}. What you entered as put in is taken from stock, whatever came out, unless you change it below.",
+    "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new run.",
+    "plannedHint": "What this run will take, as entered. Nothing has left stock yet.",
+    "estimateSummary": "Estimated: {{qty}}",
+    "estimateSuffix": "estimated: {{qty}}",
+    "batchYield": "Yield of this run",
+    "perBatch": "{{qty}} per batch",
+    "recipeYield": "BOM: {{qty}} per batch",
+    "aboveYield": "Above the BOM yield",
+    "percent": "{{value}}%",
+    "lostMoney": "{{amount}} of the run’s cost went into what is missing",
+    "gainedMoney": "Worth {{amount}} at the run’s cost",
+    "scaleFrom": "Enter how much {{name}} you have; the other lines follow in proportion. A line you change stays as you typed it.",
+    "scaleFromClasses": "Enter how much meat of each class you have; the other lines follow its total weight. A line you change stays as you typed it.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Follow the proportion again",
+    "fillClass": "Another product for {{group}}",
+    "fillClassLabel": "Product for {{group}}",
+    "fillWithOwn": "Back to {{name}}",
+    "split": "Split of the classes: what you put in (the BOM’s)",
+    "splitShare": "{{share}}% ({{planned}}%)",
+    "belowYield": "Below the estimate"
+  },
+  "yields": {
+    "title": "What recent runs gave",
+    "average": "On average {{qty}} per batch · BOM: {{current}}",
+    "adopt": "Use the average",
+    "wentIn": "Went in: {{ingredients}}",
+    "cameOut": "Came out: {{qty}}",
+    "confirmTitle": "Change the yield of the BOM?",
+    "confirmMessage": "The yield of one batch changes from {{from}} to {{to}}, and the change is recorded in the audit log."
+  },
+  "used": {
+    "heading": "Ingredients used",
+    "hint": "Each starts at what the run takes. Change it to what really went in: that leaves stock.",
+    "hintFinish": "Each starts at what the start took. More is taken from stock now, less goes back.",
+    "blocked": "This BOM takes its ingredients as written. Its rule is on its Composition tab.",
+    "difference": "{{change}} against the run",
+    "warning": "These ingredients differ from what the run takes:",
+    "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
+    "confirm": "Close the run with these quantities",
+    "invalid": "Enter a quantity of 0 or more."
+  },
+  "consumptionRule": {
+    "label": "Different quantities when a run closes",
+    "allow": "Allowed",
+    "warn": "Allowed after a warning",
+    "block": "Refused",
+    "hint": "For a run closed with other ingredient quantities than the BOM’s.",
+    "saved": "Rule saved",
+    "saveFailed": "Rule not saved"
+  },
+  "notes": {
+    "add": "Add a note",
+    "edit": "Edit notes",
+    "hint": "Writable while the run is in progress and after it closes; each change is in the audit log."
+  },
+  "processingLoss": {
+    "label": "Processing loss",
+    "weights": "{{in}} went in, {{out}} came out",
+    "expected": "Expected: {{percent}}%",
+    "aboveExpected": "More than the expected {{percent}}%"
+  },
+  "closing": {
+    "batch": "Batch",
+    "batchNamedAfterDay": "Left empty, the batch is named after the day it was made, such as {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Especially good batch",
+    "makeAgain": "Make again like this"
+  },
+  "expectedLoss": {
+    "stated": "Processing loss: {{percent}}% expected",
+    "implied": "Processing loss from the yield: {{percent}}%",
+    "none": "State the expected processing loss",
+    "edit": "Change the expected processing loss",
+    "hint": "What a batch of {{weight}} loses in curing, smoking or cooking. It sets how much a batch makes. Leave empty to set that by hand; “Use the average” below takes it from past batches.",
+    "invalid": "Enter a percentage from 0 to below 100.",
+    "saved": "Expected processing loss saved",
+    "saveFailed": "Could not save the expected processing loss",
+    "leavesOut": "Without weight, so not counted: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unit of {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "days"
+    },
+    "work": "Work",
+    "wait": "Waiting",
+    "waitOf": "Waiting after step {{number}}",
+    "waits": "waits {{duration}}",
+    "waitHint": "Waiting — curing, drying, proving — stays with the step but is not labour: only work is costed.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} day",
+      "days_other": "{{value}} days"
+    }
   }
 }

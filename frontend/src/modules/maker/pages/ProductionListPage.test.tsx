@@ -31,6 +31,7 @@ const order: ProductionOrder = {
   recipe_id: null,
   number: null,
   planned_qty: "5",
+  planned_is_estimate: false,
   actual_qty: null,
   overproduced: false,
   scrap_qty: null,
@@ -52,6 +53,7 @@ const order: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 let listData: {
@@ -360,6 +362,13 @@ describe("ProductionListPage run card day and cost note", () => {
     showing({ ...order, production_date: "2026-03-27" });
 
     expect(screen.getByText(/Planned for/)).toHaveTextContent(/27/);
+  });
+
+  it("calls an estimated output estimated on its card", () => {
+    showing({ ...order, planned_is_estimate: true });
+
+    expect(screen.getByText(/Estimated: /)).toBeInTheDocument();
+    expect(screen.queryByText(/Planned: /)).not.toBeInTheDocument();
   });
 
   it("leaves the cost note off a cancelled run, which has no total to explain", () => {

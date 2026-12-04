@@ -29,6 +29,7 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -395,7 +396,7 @@ describe("useScopePreview", () => {
     const { result } = renderHook(() => useScopePreview("CATEGORY"), {
       wrapper: createWrapper(),
     });
-    await new Promise((r) => setTimeout(r, 50));
+    await settle();
     expect(asked).not.toHaveBeenCalled();
     expect(result.current.data).toBeUndefined();
   });

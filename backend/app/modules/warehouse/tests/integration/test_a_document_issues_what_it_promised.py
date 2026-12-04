@@ -35,6 +35,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    ask_to_confirm,
+    create_document,
+)
 from tests.integration._shelf import (
     put_on_shelf,
     run_in_async_session,
@@ -52,10 +57,10 @@ def _dispatch(
     template_id: UUID,
     quantity: int,
 ) -> tuple[int, str]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -68,18 +73,11 @@ def _dispatch(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    doc_id = cast(str, resp.json()['id'])
-    confirm = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
+    doc_id = cast(str, resp['id'])
+    confirm = ask_to_confirm(client, headers, doc_id)
     if confirm.status_code != status.HTTP_200_OK:
         return confirm.status_code, confirm.text
-    complete = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
+    complete = ask_to_complete(client, headers, doc_id)
     return complete.status_code, complete.text
 
 

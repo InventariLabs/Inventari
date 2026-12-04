@@ -13,6 +13,7 @@ import ItemMobileCard from "./items/ItemMobileCard";
 import ItemTable from "./items/ItemTable";
 import StockActionSheet from "./StockActionSheet";
 import { onePage } from "@/test/mocks/page";
+import { buildItem, buildItemTemplate } from "@/test/factories/item";
 
 /**
  * A record kept in pieces that is partly used reads in the weight or volume
@@ -51,11 +52,10 @@ const makeItem = (
     weight_uom_id: KG,
   },
 ): Item =>
-  ({
+  buildItem({
     id: "item-1",
     name: "Flour",
     quantity,
-    organization_id: "org-1",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     is_deleted: false,
@@ -67,8 +67,8 @@ const makeItem = (
       rounding: "1",
       category_name: "Unit",
     },
-    template,
-  }) as unknown as Item;
+    template: buildItemTemplate(template),
+  });
 
 const tableProps = {
   storages: [],
@@ -96,7 +96,7 @@ const cardProps = {
   consumingId: null,
   isSelected: false,
   onToggleSelect: vi.fn(),
-  onSwipeDelete: vi.fn(),
+  onSwipeExit: vi.fn(),
 };
 
 describe("a partly used package, in the list", () => {

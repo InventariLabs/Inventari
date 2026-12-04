@@ -352,6 +352,7 @@
     "lineNameRequired": "Jede manuelle Position benötigt einen Artikelnamen",
     "itemIdRequiredForDispatch": "Diese Position muss den Bestand nennen, von dem sie abgeht — wählen Sie ihn im Quelllagerort",
     "createFailed": "Dokument konnte nicht erstellt werden",
+    "changedMeanwhile": "Jemand anderes hat dieses Dokument gespeichert, während Sie es bearbeitet haben. Aktualisieren Sie, um den gespeicherten Stand zu öffnen; Ihre Eingaben in diesem Formular werden nicht gespeichert.",
     "updateFailed": "Dokument konnte nicht aktualisiert werden",
     "confirmFailed": "Dokument konnte nicht bestätigt werden",
     "completeFailed": "Dokument konnte nicht abgeschlossen werden",
@@ -984,7 +985,7 @@
     "type_pl_pz": "PL PZ (Polnisch)",
     "type_packing_slip": "Packliste",
     "type_pick_list": "Kommissionierliste",
-    "builtInNote": "Eine Vorlage ersetzt das eingebaute Layout nur dort, wo sie für einen Dokumenttyp als Standard gilt oder als Druckvorlage in den Dokumenteinstellungen gewählt ist. Alle anderen Dokumente werden weiterhin im eingebauten Layout gedruckt.",
+    "builtInNote": "Eine Vorlage ersetzt das eingebaute Layout nur dort, wo sie für einen Dokumenttyp als Standard gilt oder als Druckvorlage unter Lager → Konfiguration gewählt ist. Alle anderen Dokumente werden weiterhin im eingebauten Layout gedruckt.",
     "builtInPreviewTitle": "Integriertes Layout",
     "builtInPreviewAction": "Integrierte Layouts ansehen",
     "placeholders": {
@@ -1487,7 +1488,7 @@
     "write": "Dokumente verwalten",
     "writeDesc": "Kann Dokumente anlegen, bestätigen und abschließen — das bewegt Bestand",
     "manage": "Administrative Dokumentenvorgänge",
-    "manageDesc": "Kann Dokumente stornieren und löschen, Inventurperioden schließen und die Dokumentenkonfiguration bearbeiten",
+    "manageDesc": "Kann Dokumente stornieren und löschen, Inventurperioden schließen und die Einstellungen unter Lager → Konfiguration ändern",
     "receiveOverTolerance": "Über der Toleranz erfassen",
     "receiveOverToleranceDesc": "Kann mehr Ware erfassen als erwartet — oder mehr, als auf der Bestellposition offen ist — über die Überlieferungstoleranz hinaus."
   },
@@ -2354,5 +2355,31 @@
   "references": {
     "stockTake": "Inventur",
     "recipeProduction": "Rezeptproduktion"
+  },
+  "partnerTab": {
+    "label": "Dokumente",
+    "emptyTitle": "Noch keine Dokumente mit diesem Partner",
+    "emptyDescription": "Hier erscheinen Eingänge und Lieferungen, die diesen Partner nennen.",
+    "showAll": "Alle Dokumente"
+  },
+  "partnerSettlement": {
+    "soldTitle": "Bei diesem Partner verkauft",
+    "settle": "Abrechnen",
+    "noneSold": "In diesem Zeitraum nichts verkauft.",
+    "title": "Abrechnung mit {{partner}}",
+    "place": "Lagerort",
+    "modeLabel": "Der Partner meldet",
+    "modeLeft": "Was übrig ist",
+    "modeSold": "Was verkauft wurde",
+    "onRecord": "Laut Bestand: {{quantity}}",
+    "onRecordHeldBack": "Laut Bestand: {{quantity}} · nicht gezählt: {{held}} gesperrt oder abgelaufen",
+    "onRecordSold": "{{onRecord}} · verkauft: {{quantity}}",
+    "soldQuantity": "Verkauft",
+    "leftQuantity": "Noch da",
+    "unitPrice": "Stückpreis",
+    "nothingThere": "An diesem Lagerort steht keine Ware von Ihnen.",
+    "submit": "Verkauf buchen",
+    "settled": "Verkauf als {{number}} gebucht",
+    "failed": "Die Abrechnung konnte nicht gebucht werden"
   }
 }

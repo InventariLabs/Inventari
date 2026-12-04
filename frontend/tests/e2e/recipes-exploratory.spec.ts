@@ -304,12 +304,6 @@ test.describe("Recipes — exploratory: settings page tabs", () => {
       .catch(() => {});
   });
 
-  test("settings page loads with tabs", async ({ page, authenticatedPage }) => {
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
-      timeout: 10000,
-    });
-  });
-
   test("nutrition DB tab is active by default", async ({
     page,
     authenticatedPage,
@@ -494,17 +488,6 @@ test.describe("Recipes — exploratory: import modal", () => {
 });
 
 test.describe("Recipes — exploratory: meal planner navigation", () => {
-  test("meal planner page loads", async ({ page, authenticatedPage }) => {
-    await page.goto("/recipes/meal-planner");
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
-      timeout: 10000,
-    });
-  });
-
   test("meal planner has New Plan button", async ({
     page,
     authenticatedPage,
@@ -581,6 +564,11 @@ test.describe("Recipes — exploratory: navigation sidebar", () => {
     await expect(page).toHaveURL(/\/recipes\/ingredient-data/, {
       timeout: 10000,
     });
+    await nav.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page).toHaveURL(/\/recipes\/settings$/, { timeout: 10000 });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Recipes settings" }),
+    ).toBeVisible({ timeout: 10000 });
   });
 });
 

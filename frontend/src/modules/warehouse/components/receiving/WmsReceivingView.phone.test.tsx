@@ -11,6 +11,7 @@ import type {
   WmsReceiveLine,
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
+import { gate, nextTurn, settle, turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -654,7 +655,8 @@ describe("WmsReceivingView on a phone", () => {
       http.get(`${BASE}/session-1`, async () => {
         const stale = session([{ ...bolts, target_location_id: "shelf-a2" }]);
         await countLanded;
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // After the count's own answer has reached the screen.
+        await nextTurn(10);
         return HttpResponse.json(stale);
       }),
       http.post(`${BASE}/session-1/short-receive`, () => {
@@ -703,7 +705,7 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       await screen.findByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    await settle();
     expect(
       screen.getByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
@@ -1211,7 +1213,7 @@ describe("a burst of scans on a phone", () => {
 
   /** The server holds the counts; a scan that only identifies adds none. */
   function serveScans({
-    delayMs = 15,
+    answerAfter = () => nextTurn(2) as Promise<void>,
     refuse = [] as string[],
     onScanned = (_barcode: string) => {},
   } = {}) {
@@ -1226,7 +1228,7 @@ describe("a burst of scans on a phone", () => {
         };
         barcodes.push(body.barcode);
         onScanned(body.barcode);
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        await answerAfter();
         if (refuse.includes(body.barcode)) {
           return HttpResponse.json({ detail: "down" }, { status: 500 });
         }
@@ -1299,7 +1301,8 @@ describe("a burst of scans on a phone", () => {
   it("sends the scans still queued before it lets the worker leave", async () => {
     serveDocument();
     const user = userEvent.setup();
-    const { barcodes } = serveScans({ delayMs: 60 });
+    const answers = gate();
+    const { barcodes } = serveScans({ answerAfter: () => answers.promise });
     const onClose = vi.fn();
     render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
     await screen.findByRole("region", { name: "Jasmine Rice" });
@@ -1307,6 +1310,9 @@ describe("a burst of scans on a phone", () => {
     scanIntoField(PRODUCTS[1].barcode, field());
     scanIntoField(PRODUCTS[2].barcode, field());
     await user.click(screen.getByRole("button", { name: "Back" }));
+    await turns();
+    expect(onClose).not.toHaveBeenCalled();
+    answers.open();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     // By the time the view closed, both scans had been answered.

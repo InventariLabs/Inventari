@@ -20,10 +20,11 @@ from fastapi import status
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookEndpoint
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 
 
 @pytest.fixture
@@ -53,8 +54,7 @@ def member_headers(
     )
     db_session.add(user)
     db_session.commit()
-    token = create_access_token(data={'sub': str(user.id)})
-    return {'Authorization': f'Bearer {token}'}
+    return auth_headers_for(user)
 
 
 @pytest.fixture

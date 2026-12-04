@@ -4,7 +4,8 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
   CostBreakdownEntry,
   PlannedDraw,
@@ -26,6 +27,8 @@ interface ProductionIngredientsTableProps {
    * yet", a finished order's means "nothing" — the same table said both.
    */
   isPlanned?: boolean;
+  /** A run from ingredients: it takes what was entered, not the formula. */
+  stated?: boolean;
   /**
    * Whether the run was cancelled after it took its ingredients: the lines
    * are what it took, and cancelling put them back, so the section is
@@ -76,6 +79,10 @@ interface Row {
 }
 
 function fromLine(line: ProductionOrderLine): Row {
+  // An ingredient left out of a run from ingredients: nothing was taken, so
+  // it cost nothing and there is no rate or source to speak of.
+  const nothingTaken = Number(line.consumed_qty) === 0;
+  const priced = line.unit_cost_snapshot !== null;
   return {
     key: line.id,
     name: line.child_template_name ?? null,
@@ -84,10 +91,12 @@ function fromLine(line: ProductionOrderLine): Row {
     unit: line.unit,
     unitCost: line.unit_cost_snapshot,
     lineCost:
-      line.unit_cost_snapshot === null
-        ? null
-        : String(Number(line.unit_cost_snapshot) * Number(line.consumed_qty)),
-    costSource: line.cost_source,
+      priced || nothingTaken
+        ? String(
+            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+          )
+        : null,
+    costSource: nothingTaken && !priced ? null : line.cost_source,
     locationId: line.source_location_id,
     locationName: line.source_location_name,
     shortfall: line.shortfall_qty,
@@ -111,8 +120,11 @@ function effectsOf(line: ProductionOrderLine): {
   priceEffect: number | null;
   qtyEffect: number | null;
 } {
-  const actualRate = line.unit_cost_snapshot;
   const estimatedRate = line.estimated_unit_cost_snapshot;
+  // With nothing taken there is no price to differ: the whole difference is
+  // the quantity.
+  const actualRate =
+    Number(line.consumed_qty) === 0 ? estimatedRate : line.unit_cost_snapshot;
   if (actualRate === null || estimatedRate === null) {
     return { priceEffect: null, qtyEffect: null };
   }
@@ -139,16 +151,20 @@ function formatSigned(
   return `${prefix}${formatMoney(value, currency, language)}`;
 }
 
-function fromEntry(entry: CostBreakdownEntry): Row {
+function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   return {
-    key: entry.child_template_id,
+    // A run may take one ingredient on two lines, so the id alone is no key.
+    key: `${entry.child_template_id}:${index}`,
     name: entry.child_template_name ?? null,
     id: entry.child_template_id,
     qty: entry.consumed_qty,
     unit: entry.unit,
     unitCost: entry.unit_cost ?? null,
     lineCost: entry.cost ?? null,
-    costSource: null,
+    // A planned row names its source only where the figure is not the cost of
+    // stock on the shelf: nothing is left, so it is what was last paid.
+    costSource:
+      entry.cost_source === "last_purchase" ? entry.cost_source : null,
     plannedDraws: entry.planned_draws,
   };
 }
@@ -159,6 +175,7 @@ export function ProductionIngredientsTable({
   planned,
   isPlanned = false,
   returned = false,
+  stated = false,
   shortages,
   shortageCount,
 }: ProductionIngredientsTableProps) {
@@ -173,7 +190,9 @@ export function ProductionIngredientsTable({
         ? t("costSource.fifo")
         : source === "none"
           ? t("costSource.none")
-          : source;
+          : source === "last_purchase"
+            ? t("costSource.last_purchase")
+            : source;
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned
@@ -194,6 +213,31 @@ export function ProductionIngredientsTable({
   // numbers for one event with nothing saying which to trust. The ledger is
   // what the reader compares against: this table reads at the move's scale.
   const consumptionRounding = "0.001";
+  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg);
+  // its rate stays per the unit it is kept in, and says so beside it.
+  const readable = (
+    qty: string | number | null | undefined,
+    unit: string,
+    rounding?: string,
+  ) => {
+    const shown = readableQty(qty, unit);
+    return formatQuantityLocalized(
+      t,
+      shown.qty,
+      shown.symbol,
+      shown.finer ? undefined : rounding,
+    );
+  };
+  // The shortage reads as its row does: in the unit the ingredient is kept
+  // in, whatever the recipe line is written in.
+  const shortBy = (short: ShortageEntry) => {
+    const figures = short.in_stock_unit ?? short;
+    return readable(figures.shortage, figures.uom_symbol ?? "");
+  };
+  const perUnit = (amount: string, row: Row) =>
+    readableQty(row.qty, row.unit).finer
+      ? `${amount} / ${unitLabel(t, row.unit)}`
+      : amount;
   // The column header's words, under each figure, for the phone's card.
   const phoneLabel =
     "sm:hidden text-[10px] uppercase tracking-widest text-on-muted font-medium";
@@ -209,9 +253,13 @@ export function ProductionIngredientsTable({
       </h2>
       {isPlanned && rows.length > 0 && (
         <p className="text-xs text-on-muted px-1">
-          {isPlanned && shortCount > 0
+          {shortCount > 0
             ? t("detail.plannedShortageHint", { count: shortCount })
-            : t("detail.plannedIngredientsHint")}
+            : t(
+                stated
+                  ? "fromIngredients.plannedHint"
+                  : "detail.plannedIngredientsHint",
+              )}
         </p>
       )}
       {rows.length === 0 ? (
@@ -237,8 +285,13 @@ export function ProductionIngredientsTable({
               <span className="text-right">{t("detail.line.unitCost")}</span>
               <span className="text-right">{t("detail.line.lineCost")}</span>
             </div>
-            {rows.map((row) => {
-              const short = isPlanned ? shortages?.get(row.id) : undefined;
+            {rows.map((row, index) => {
+              // The shortage is the ingredient's: stated once, on the row
+              // where the draw runs out, when the run takes it on several.
+              const short =
+                isPlanned && !rows.slice(index + 1).some((r) => r.id === row.id)
+                  ? shortages?.get(row.id)
+                  : undefined;
               return (
                 <div
                   key={row.key}
@@ -255,12 +308,7 @@ export function ProductionIngredientsTable({
                   <div className="min-w-0 sm:text-right tabular-nums">
                     <div className={phoneLabel}>{t("detail.line.qty")}</div>
                     <div className="font-medium">
-                      {formatQuantityLocalized(
-                        t,
-                        row.qty,
-                        row.unit,
-                        consumptionRounding,
-                      )}
+                      {readable(row.qty, row.unit, consumptionRounding)}
                     </div>
                     {short && (
                       <div
@@ -273,7 +321,7 @@ export function ProductionIngredientsTable({
                         />
                         {short.shortage === null
                           ? t("detail.line.unmeasurableShort")
-                          : `${t("detail.line.shortLabel")} ${formatQuantityLocalized(t, short.shortage, short.uom_symbol)}`}
+                          : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
                       </div>
                     )}
                     {row.shortfall && (
@@ -282,8 +330,7 @@ export function ProductionIngredientsTable({
                         data-testid="maker-line-shortfall"
                       >
                         {t("detail.line.shortfall", {
-                          quantity: formatQuantityLocalized(
-                            t,
+                          quantity: readable(
                             row.shortfall,
                             row.unit,
                             consumptionRounding,
@@ -316,7 +363,7 @@ export function ProductionIngredientsTable({
                         ←{" "}
                         {placeName(draw.location_id, draw.location_name) ??
                           t("detail.line.unknownLocation")}{" "}
-                        · {formatQuantityLocalized(t, draw.quantity, row.unit)}
+                        · {readable(draw.quantity, row.unit)}
                       </div>
                     ))}
                   </div>
@@ -327,7 +374,10 @@ export function ProductionIngredientsTable({
                     <div className="font-medium">
                       {row.unitCost === null
                         ? "—"
-                        : formatMoney(row.unitCost, currency, i18n.language)}
+                        : perUnit(
+                            formatMoney(row.unitCost, currency, i18n.language),
+                            row,
+                          )}
                     </div>
                     {row.costSource && (
                       <div className="text-xs text-on-muted uppercase tracking-widest mt-0.5">

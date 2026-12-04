@@ -76,6 +76,7 @@ class TestABlankQuantityIsNotAOne:
                 'error': 'Column "Quantity": the quantity is empty. Fill it in, '
                 'or clear the quantity mapping and choose what a file without '
                 'quantities adds',
+                'code': 'IMPORT_COLUMN_QUANTITY_BLANK',
             }
         ]
         assert await _count_named(real_async_db_session, 'Flour') == 0

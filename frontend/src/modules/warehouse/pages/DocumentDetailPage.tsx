@@ -44,7 +44,7 @@ import { DocumentStatusTimeline } from "@/modules/warehouse/components/DocumentS
 import DocumentDetailModals from "@/modules/warehouse/components/DocumentDetailModals";
 import { DocumentScanSessionNotice } from "@/modules/warehouse/components/DocumentScanSessionNotice";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
-import { useDocumentPlaceNames } from "@/modules/warehouse/hooks/useDocumentPlaces";
+import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
   cancelReleasesStock,
   mayBePlanned,
@@ -183,13 +183,6 @@ function DocumentApprovalSlot({
   );
 }
 
-/** The sentence the confirm dialog asks with, kept here so the page's render
- * stays a render. Each action names the consequence the server's own rules
- * settle, so the message cannot promise an outcome the server overrules.
- *
- * `doc` is structural on purpose — the predicate in `cancelReleasesStock`
- * reads two fields, and this helper reaches no further than it does.
- */
 /**
  * The facts the confirm sentence is built from, read once.
  *
@@ -274,6 +267,13 @@ interface ConfirmFacts {
   deadEnd?: { reason: string | null; stage: string | null } | null;
 }
 
+/** The sentence the confirm dialog asks with, kept here so the page's render
+ * stays a render. Each action names the consequence the server's own rules
+ * settle, so the message cannot promise an outcome the server overrules.
+ *
+ * `doc` is structural on purpose: the sentence reads its type, its status and
+ * whether another step already posted its movement, and nothing else.
+ */
 export function confirmDialogMessage(
   confirmAction: ConfirmAction,
   doc: { type: string; status: string; stock_already_applied?: boolean },
@@ -365,10 +365,6 @@ export function confirmDialogMessage(
   return confirmAction ? t(`confirmDialog.${confirmAction}Message`) : "";
 }
 
-/** Whether the page shows the corrections card: a completed document the API
- * lets take a correction. A document that only records another step's
- * movement posted nothing, so it has no movement of its own to restate — the
- * card would offer a form no submission can pass. */
 function DocumentLoadFailed({
   error,
   onRetry,
@@ -386,6 +382,10 @@ function DocumentLoadFailed({
   );
 }
 
+/** Whether the page shows the corrections card: a completed document the API
+ * lets take a correction. A document that only records another step's
+ * movement posted nothing, so it has no movement of its own to restate — the
+ * card would offer a form no submission can pass. */
 function showsCorrections(doc: {
   status: string;
   type: string;
@@ -567,9 +567,8 @@ export default function DocumentDetailPage() {
   const { data: corrections, isError: correctionsFailed } =
     useDocumentCorrections(doc?.status === "COMPLETED" ? (id ?? "") : "");
   const { fieldProps: pp } = useDocumentPartnerOptions(doc); // the form's picker
-  // The grid names the two places the document stands between; each line's
-  // picker searches the shelves on the server (see DocumentFormModal).
-  const storages = useDocumentPlaceNames(doc);
+  // What the page prints names places by path; the forms keep the record.
+  const byPath = useDocumentByPath(doc);
   const setLineTarget = useSetLineTarget();
   const {
     confirmDocument,
@@ -723,6 +722,8 @@ export default function DocumentDetailPage() {
   const showApprovalSlot =
     !isDraft && doc.status !== "COMPLETED" && doc.status !== "CANCELLED";
 
+  const printed = byPath(doc);
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="warehouse" />
@@ -779,10 +780,9 @@ export default function DocumentDetailPage() {
 
       <Card className="p-4 sm:p-6 space-y-5">
         <DocumentMetadataGrid
-          doc={doc}
+          doc={printed}
           isDraft={isDraft}
           {...pp}
-          storages={storages}
           notesEditValue={notesEditValue}
           onNotesChange={setNotesEditValue}
           onNotesBlur={() => {
@@ -844,7 +844,7 @@ export default function DocumentDetailPage() {
       />
 
       <DocumentDetailLinesCard
-        document={doc}
+        document={printed}
         formatQuantity={formatQuantity}
         targetChangePending={setLineTarget.isPending}
         onLineTargetChange={(lineId, target) =>

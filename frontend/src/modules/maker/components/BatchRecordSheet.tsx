@@ -142,8 +142,11 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
 
       <Section title={t("record.ingredients")}>
         <ul className="space-y-3">
-          {(record.ingredients ?? []).map((line) => (
-            <li key={line.template_id} className="break-inside-avoid">
+          {(record.ingredients ?? []).map((line, index) => (
+            <li
+              key={`${line.template_id}:${index}`}
+              className="break-inside-avoid"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="text-sm font-medium text-on print:text-black">
                   {line.template_name ?? "—"}

@@ -14,7 +14,8 @@ import { withLanguage } from "@/test/mocks/i18n";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  deleteMutate: vi.fn(),
+  consumeMutate: vi.fn(),
+  discardMutate: vi.fn(),
   deleteMutateAsync: vi.fn(),
   consumeOptions: null as {
     onSuccess: (item: unknown) => void;
@@ -30,12 +31,13 @@ vi.mock("react-router-dom", async () => {
 vi.mock("./useItemMutations", () => ({
   useConsumeItem: () => ({
     mutate: (
-      _vars: unknown,
+      vars: unknown,
       options: {
         onSuccess: (item: unknown) => void;
         onError: (e: unknown) => void;
       },
     ) => {
+      mocks.consumeMutate(vars);
       mocks.consumeOptions = options;
     },
     mutateAsync: vi.fn(),
@@ -43,18 +45,18 @@ vi.mock("./useItemMutations", () => ({
     variables: null,
   }),
   useDeleteItem: () => ({
-    mutate: mocks.deleteMutate,
+    mutate: vi.fn(),
     mutateAsync: mocks.deleteMutateAsync,
     isPending: false,
     variables: null,
   }),
   useDiscardItem: () => ({
-    mutate: vi.fn(),
+    mutate: mocks.discardMutate,
     mutateAsync: vi.fn(),
     isPending: false,
     variables: null,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: vi.fn(),
     mutateAsync: vi.fn(),
     isPending: false,
@@ -206,24 +208,42 @@ describe("useItemsPageActions — the used-up toast leads back to the record", (
   });
 });
 
-describe("useItemsPageActions — a swipe carries no reason, a bulk delete asks once", () => {
+describe("useItemsPageActions — a swipe books the exit, a bulk delete asks once", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("swipes straight to the delete without naming a reason", () => {
-    // The five-second Undo window is the confirmation on this door, so it
-    // deletes at once and never opens the reason dialog.
+  it("books a swipe answered 'consumed' as a use of the whole quantity", () => {
     const { result } = renderActions();
 
-    result.current.handleSwipeDelete("item-1");
+    result.current.handleSwipeExit("item-1", 3, "USED");
 
-    expect(mocks.deleteMutate).toHaveBeenCalledTimes(1);
-    const [variables] = mocks.deleteMutate.mock.calls[0] as [
-      { itemId: string; reason?: string; notes?: string },
-    ];
-    expect(variables.reason).toBeUndefined();
-    expect(variables.itemId).toBe("item-1");
+    expect(mocks.consumeMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemId: "item-1",
+        quantity: 3,
+        reason: "USED",
+      }),
+    );
+    expect(mocks.discardMutate).not.toHaveBeenCalled();
+    expect(mocks.deleteMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("books a swipe answered 'thrown away' as a disposal", () => {
+    const { result } = renderActions();
+
+    result.current.handleSwipeExit("item-1", 0.75, "DISPOSED");
+
+    expect(mocks.discardMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemId: "item-1",
+        quantity: 0.75,
+        reason: "DISPOSED",
+      }),
+      expect.anything(),
+    );
+    expect(mocks.consumeMutate).not.toHaveBeenCalled();
+    expect(mocks.deleteMutateAsync).not.toHaveBeenCalled();
   });
 
   it("hands a selection to the reason dialog instead of deleting it", () => {

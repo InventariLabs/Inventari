@@ -12,6 +12,11 @@ day. An installation the installer made is a git checkout of a release tag in
 *Pulling the published images instead of building*), so every command of this
 guide applies to it typed without `-f docker-compose.prod.yml`.
 
+The installer, `scripts/init-env.sh`, the published images,
+`docker-compose.tailscale.yml` and publishing a `security.txt` come with
+releases from 0.14.0 on. An earlier release is installed by the steps below,
+built from source, with `.env` written by hand (*Step 4*).
+
 ## Prerequisites
 
 - VPS with Ubuntu 26.04 LTS or Debian 13. The steps below are tested on
@@ -44,7 +49,7 @@ sudo mkdir -p /opt/inventari && sudo chown $USER:$USER /opt/inventari
 cd /opt/inventari
 git clone https://github.com/InventariLabs/Inventari.git .
 git tag --list 'v*' --sort=-v:refname | head -3   # the releases, newest first
-git checkout v0.13.0                                # the one you install
+git checkout <release tag>                          # the one you install
 ```
 
 A fresh clone stands on `dev`, the branch where work in progress meets — not
@@ -116,6 +121,11 @@ line). It never overwrites an existing `.env`: replacing `FERNET_SALT` or
 `ENCRYPTION_KEY` would leave every stored secret unreadable, so a file that is
 already there is yours to edit by hand.
 
+A release without the script takes the same file by hand:
+`cp .env.production.example .env && chmod 600 .env`, then set `DOMAIN` and
+`ACME_EMAIL`, and give each of the six secrets a value of its own from
+`openssl rand -hex 32`.
+
 `.env` holds every secret the installation has, so only the account that runs
 Compose should read it. The script creates it at mode 600; keep it there,
 and again after any tool that rewrites the file (`ls -l .env` shows
@@ -185,8 +195,8 @@ set later in *Keeping the server's logs*. If you run a modified version, also
 point `SOURCE_CODE_URL` at your own source: AGPL-3.0 §13 requires it, and the
 About screen links it.
 
-`DEFAULT_LANGUAGE` (`en` unless set; `pl`, `de`, `fr` or `es`) is the language
-an account created without one starts in — the administrator of Step 6 too,
+`DEFAULT_LANGUAGE` (`en` unless set; `pl`, `de`, `fr`, `es` or `pt`) is the
+language an account created without one starts in — the administrator of Step 6 too,
 unless `--lang` names another — and the one the server answers a request in
 when the request names no language it speaks. Every user changes their own in
 Settings.
@@ -207,7 +217,7 @@ readable by the container:
 ```bash
 cat > security-txt/security.txt <<'EOF'
 Contact: mailto:security@example.com
-Expires: 2027-06-01T00:00:00.000Z
+Expires: <YYYY-MM-DD>T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://your.domain/.well-known/security.txt
 Policy: https://your.domain/security-policy
@@ -217,8 +227,9 @@ chmod 644 security-txt/security.txt
 
 The file is served as `text/plain; charset=utf-8` from the next request: a bind
 mount is live, so no recreate is needed unless the frontend container has not
-been started with the mount yet (a first-time install or the update that
-introduced it: `docker compose up -d frontend`). The address answers `404`
+been started with the mount yet
+(`docker compose -f docker-compose.prod.yml up -d frontend` starts it with the
+mount). The address answers `404`
 again when the file is removed. The fields are the ones in the example above:
 `Expires` must be in the future and no more than a year ahead (RFC 9116),
 `Contact` is the address you actually read, and `Canonical` is the address this
@@ -265,11 +276,10 @@ the profile in *Optional: the Open Food Facts database* below.
 
 ## Sizing the services to the host
 
-The compose file ships limits for a small host, and they stay where they were
+The compose file ships limits for a small host, and they stay where they are
 until `.env` says otherwise. A host with more memory should say so: the
 backend and the database are the two services whose work grows with the
-catalogue, and on an 8 GB host the shipped limits left half the memory idle
-while the backend's workers were killed for exceeding theirs.
+catalogue.
 
 | Variable | What it sets | Shipped |
 |---|---|---|
@@ -408,10 +418,11 @@ administrator first.
 
 ### Pulling the published images instead of building
 
-Every release tag publishes the three images this file builds — backend,
-frontend and the backup sidecar — to `ghcr.io/inventarilabs/inventari-backend`,
-`-frontend` and `-backup`, for `linux/amd64` and `linux/arm64`, tagged with the
-version (`0.13.0`) and, for a release that is not a pre-release, `latest`. A
+From 0.14.0 on, every release tag publishes the three images this file
+builds — backend, frontend and the backup sidecar — to
+`ghcr.io/inventarilabs/inventari-backend`, `-frontend` and `-backup`, for
+`linux/amd64` and `linux/arm64`, tagged with the version (the tag without its
+`v`) and, for a release that is not a pre-release, `latest`. A
 second compose file swaps the build for them, so the first start downloads
 instead of compiling — minutes on a small server, and the way a Raspberry Pi
 or another ARM machine gets the stack without building it:
@@ -448,6 +459,11 @@ Starting from `-f docker-compose.prod.yml` alone, with the line still in
 `.env`, is not enough: the next bare `docker compose up` reads the line again
 and returns to the images. From here on the commands of this guide carry the
 `-f docker-compose.prod.yml` flag again.
+
+An installation reached through Tailscale (*At home, without a domain*) keeps
+the line and takes only `docker-compose.images.yml` out of it:
+`COMPOSE_FILE=docker-compose.prod.yml:docker-compose.tailscale.yml`. Build with
+`docker compose up -d --build`, and keep typing the commands without `-f`.
 
 ## Step 6: Create the administrator, then start the proxy
 
@@ -541,8 +557,8 @@ the password with `python manage.py user create-admin` against the existing
 address (*Locked out: the administrator forgot the password*). Once any organization saves a
 server in **Settings → Email**, the screen promises mail.
 
-The same applies to the rest of the backend's tuning settings that
-`.env.example` marks *Ignored under Docker* (for example `LOG_LEVEL`,
+The same applies to the backend's other tuning settings in `.env.example` that
+`docker-compose.prod.yml` does not list (for example `LOG_LEVEL`,
 `RATE_LIMIT_PER_IP`, `MAX_REQUEST_BODY_SIZE`, `REFRESH_TOKEN_EXPIRE_DAYS`,
 `DB_RETRY_*`): the production containers run on the defaults shown there, and
 adding the line to `.env` changes nothing.
@@ -551,18 +567,45 @@ adding the line to `.env` changes nothing.
 
 ## Updating
 
-An update moves the checkout from one release tag to the next. Read the
-release's section in [CHANGELOG.md](CHANGELOG.md) first — an alpha can break
-things between releases, and the changelog says which. Each step below exists
-because skipping it leaves the installation in a state the next one does not
-expect:
+An update moves the checkout from one release tag to a later one. Read the
+section of every release on the way in [CHANGELOG.md](CHANGELOG.md) first: the
+version is 0.x, a minor release goes out every two weeks, on a Monday, and a
+change that breaks something is marked **Breaking** there, with what to do. Each
+step below exists because skipping it leaves the installation in a state the
+next one does not expect.
 
-An installation brought up before the project name was pinned, from a checkout
-whose directory is not called `inventari`, holds its volumes under that
-directory's name (`docker volume ls` shows it) and must, before pulling this
-release, either keep that name with `COMPOSE_PROJECT_NAME=<directory>` in `.env`
-or copy each volume of *Volumes* below to its `inventari_` name — otherwise the
-next `up` starts on empty volumes and leaves the data under the old names.
+**On the published images, one command takes these steps.** An installation the
+installer made, or any whose `COMPOSE_FILE` names `docker-compose.images.yml`,
+updates to the newest release with:
+
+```bash
+curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
+```
+
+Run it as the account that installed it: it stops under another one, `sudo`
+in front of `sh` included. It works in `/opt/inventari`; for another
+directory, write `INVENTARI_DIR=<directory>` before the `sh`. In order, it checks out the
+release's tag, stops if the new compose files require a value `.env` does not
+give (and lists the other names the example has and `.env` lacks), writes the
+release into `INVENTARI_VERSION`, downloads the images, takes a backup with the
+running backup service and copies it to
+`backups/before-update-<release>-<time>`, recreates the services, runs
+`db upgrade` and waits until the backend and the address answer. After a step
+that failed, the same line continues; while an update is unfinished the file
+`.inventari-update` in the installation records it, and once the services have
+been recreated a further run keeps the backup taken before them instead of
+backing up a database the new release has touched. It does not build from
+source and does not go back to an earlier release.
+
+The steps by hand:
+
+An installation brought up from the development line before v0.11.0 was
+tagged, from a checkout whose directory is not called `inventari`, can hold its
+volumes under that directory's name (`docker volume ls` shows it) and must,
+before it moves to a release, either keep that name with
+`COMPOSE_PROJECT_NAME=<directory>` in `.env` or copy each volume of *Volumes*
+below to its `inventari_` name — otherwise the next `up` starts on empty volumes
+and leaves the data under the old names.
 
 The commands below reach the services of the profiles `.env` names in
 `COMPOSE_PROFILES` (*Optional: the Open Food Facts database*, *Copy off the
@@ -638,10 +681,9 @@ Step 4b applies once, and only to a database created from the development
 line before v0.11.0 was tagged — the project's own installations, or one built
 from an untagged checkout: it moves that database onto the release's baseline.
 No release was published before v0.11.0, so an installation that began on a
-release tag has nothing to stamp. The chain used to grow through two roots and four merges;
-it now starts from a single baseline revision, and the revision an older
-database records is no longer in the tree, so `alembic upgrade` cannot resolve
-it. The stamp is not
+release tag has nothing to stamp. The releases' chain starts from a single
+baseline revision, and the revision such a database records is not in the tree,
+so `alembic upgrade` cannot resolve it. The stamp is not
 a blind write: it requires the database to record the previous chain's last
 revision (`docvis01`) and compares the live schema with the models, refusing
 on any difference (a column added by an older release, a missing index) and
@@ -660,10 +702,10 @@ age public key for encrypted backups, `FERNET_SALT`) is read as empty: a
 missing `DB_APP_PASSWORD` stops `docker compose up` before anything is recreated, which is at least
 loud (an empty `AGE_RECIPIENT` does not stop it — the backups are then simply
 unencrypted, and the log says so),
-while a dev install without `FERNET_SALT` silently generates a fresh salt per
-process and every previously encrypted value (stored API keys) becomes
-unreadable after a restart. The diff in step 3 turns that into a five-second
-check before anything restarts.
+while a dev install without `FERNET_SALT` generates a fresh salt per process,
+with only a warning in the log, and every previously encrypted value (stored
+API keys) becomes unreadable after a restart. The diff in step 3 turns that
+into a five-second check before anything restarts.
 
 A development stack (`docker-compose.yml`, the checkout you start with `make dev-up`)
 has no `docker-compose.prod.yml` and no `db-backup` service, and its `.env`
@@ -674,7 +716,7 @@ is not made from `.env.production.example`. Two steps read differently there:
   -Fc "$POSTGRES_DB"' > ~/inventari-before-update.dump`. Put it back with
   `pg_restore` into an empty database.
 - **Step 3** — compare against `.env.example`, and ask git what the release
-  added instead of diffing about fifty names that were always there:
+  added instead of diffing the dozens of names that were there already:
   `git diff <tag you came from> <new tag> -- .env.example`. Only the lines
   that diff adds are variables your `.env` may lack; an empty diff means the
   release gained none.
@@ -703,6 +745,11 @@ Migrations only move the database forward, so going back is not undoing them:
 it is the previous release with the backup from step 1 put back. Check out the
 tag you came from, rebuild, and follow *Putting a backup back* below with
 `FROM=before-update`:
+
+After the one-command `update`, the backup is the directory its messages name,
+`backups/before-update-<release>-<time>`: `FROM` is that directory's name
+without `backups/`, the tag you came from is the release in it with a `v`
+before it, and the steps are those of the published images.
 
 ```bash
 # The tag step 2 moved away from — the release the installation ran before
@@ -799,14 +846,15 @@ and its `.env`:
 | `inventari_module_data` | the tracking file of installed community modules | no — back it up with the checkout (*Community modules*) |
 | `inventari_caddy_data` | the TLS certificates and the ACME account | no — Caddy orders them again, within the certificate authority's rate limits |
 | `inventari_caddy_config` | Caddy's autosaved configuration | no — rebuilt on start |
-| `inventari_redis_data` | the response cache and rate-limit counters | no — fills itself |
-| `inventari_redis_critical_data` | the token store, including the JWT blacklist | no — see *Cache and token store* |
+| `inventari_redis_data` | the response cache | no — fills itself |
+| `inventari_redis_critical_data` | the token store, including the JWT blacklist, and the rate-limit counters | no — see *Cache and token store* |
 | `inventari_products_data` | the Open Food Facts database (`food` profile) | no — imported again |
 
 A backup that has to bring the installation back therefore covers `./backups/`,
 `.env`, the age private key and `inventari_module_data` — and, when community
 modules are installed, their code in the checkout, and, when an extra site is
-served (*Step 4*), the files in `caddy-extra/`; the rest is cache or
+served (*Step 4*), the files in `caddy-extra/`, and, when the instance
+publishes a `security.txt`, the file in `security-txt/`; the rest is cache or
 reproducible. The demo (`docker-compose.demo.yml`) runs as its own project,
 `inventari-demo`, so its volumes never overlap with these.
 
@@ -834,7 +882,7 @@ docker compose -f docker-compose.prod.yml exec backend du -sh /app/uploads
 ### What the nightly backup does not cover
 
 The service reaches the database and — through a read-only mount — the
-`uploads_data` volume. Five things an installation keeps are outside it, and
+`uploads_data` volume. Six things an installation keeps are outside it, and
 covering each is your own decision:
 
 - **The files stored in S3** (`FILE_STORAGE_BACKEND=s3`). Photographs and
@@ -854,6 +902,9 @@ covering each is your own decision:
 - **The extra sites in `caddy-extra/`** (or the directory `CADDY_EXTRA_DIR`
   names) — the `*.caddy` blocks and the files they serve. Git ignores them,
   so a checkout made again on a new server comes back without the site.
+- **The `security.txt` in `security-txt/`** (or the directory
+  `SECURITY_TXT_DIR` names) — see *security.txt*. Git ignores it too, so a
+  checkout made again answers `404` where the file was published.
 - **The TLS certificates in `inventari_caddy_data`.** Leaving them out
   costs a certificate, not the installation: Caddy orders new ones when the
   stack starts, inside the certificate authority's rate limits. Keep them
@@ -888,6 +939,11 @@ tar -czf "/opt/inventari-archives/module-code-$(date -u +%Y%m%d-%H%M%S).tgz" \
 # CADDY_EXTRA_DIR names when you set it.
 tar -czf "/opt/inventari-archives/caddy-extra-$(date -u +%Y%m%d-%H%M%S).tgz" \
   caddy-extra
+
+# The security.txt — only if you publish one; use the directory
+# SECURITY_TXT_DIR names when you set it.
+tar -czf "/opt/inventari-archives/security-txt-$(date -u +%Y%m%d-%H%M%S).tgz" \
+  security-txt
 ```
 
 Whether the nightly backups are encrypted is up to you, and
@@ -1014,7 +1070,8 @@ FROM=restore
 ```
 
 After a failed update, step 1 of *Updating* has done this already: use
-`FROM=before-update`. For an older backup, copy its two files from `daily/`,
+`FROM=before-update`, or the name of the directory the one-command `update`
+set aside. For an older backup, copy its two files from `daily/`,
 `weekly/` or `monthly/` into `backups/restore/` and use their names in place of
 the `-latest` ones below.
 
@@ -1102,8 +1159,8 @@ its lock cannot be longer than that, while a backup follows its own rotation
 (7 days, 4 weeks, 6 months) and may be locked for longer. Use a region that
 survives the loss of a data centre — Paris is 3-AZ (`eu-west-par`, endpoint
 `s3.eu-west-par.io.cloud.ovh.net`) — or Gravelines (`GRA`,
-`s3.gra.io.cloud.ovh.net`) where that is offered; either is another site from a
-server in Warsaw.
+`s3.gra.io.cloud.ovh.net`) where that is offered; whichever you take, make it
+another site than the server's own.
 
 1. In the OVHcloud panel create two buckets, each with **Object Lock** switched
    on (it can be switched on only when the bucket is created) and
@@ -1132,10 +1189,11 @@ server in Warsaw.
    ```
 
    (The endpoint and region follow the one you chose: `s3.eu-west-par.io.cloud.ovh.net`
-   and `eu-west-par` for Paris.) Then `chmod 600 rclone.conf`. The deploy
-   script excludes it (and `logs/`) from `--delete-after`: without that, the
-   next application deploy deletes the credentials, Docker mounts an empty
-   directory where the file was, and the offsite copy stops without a word.
+   and `eu-west-par` for Paris.) Then `chmod 600 rclone.conf`. If you deploy by
+   copying files onto the server with `rsync --delete-after` or the like,
+   exclude it (and `logs/`): without that, the next deploy deletes the
+   credentials, Docker mounts an empty directory where the file was, and the
+   offsite copy stops.
 3. Give both buckets a lifecycle rule that removes a version once its lock has
    run out. `rclone sync` deletes a file the local rotation removed with a
    DELETE, which on a versioned bucket only adds a delete marker: the object
@@ -1162,6 +1220,7 @@ server in Warsaw.
 
    ```bash
    aws s3api put-bucket-lifecycle-configuration --bucket <bucket> \
+     --endpoint-url https://<the endpoint> \
      --lifecycle-configuration file://lifecycle.json
    ```
 
@@ -1176,10 +1235,10 @@ server in Warsaw.
    echo throwaway > /tmp/throwaway
    rclone copyto --config ./rclone.conf /tmp/throwaway ovh:<logs-bucket>/throwaway
    rclone deletefile --config ./rclone.conf ovh:<logs-bucket>/throwaway
-   rclone lsjson --versions --config ./rclone.conf ovh:<logs-bucket>/ | grep throwaway
+   rclone lsjson --s3-versions --config ./rclone.conf ovh:<logs-bucket>/ | grep throwaway
    ```
 
-   The delete leaves a delete marker, and `--versions` still lists the object.
+   The delete leaves a delete marker, and `--s3-versions` still lists the object.
    A plain remote (Google Drive, say) works as well, but it can delete
    what it was given; the locked bucket is the one that survives a root on the
    server.
@@ -1227,10 +1286,11 @@ the local rotation removed is deleted at the remote too, but only as a delete
 marker: the locked version stays until its lock ends, and the lifecycle rule
 removes it a day later.
 
-**Upgrading with the copy already on.** `BACKUP_RCLONE_REMOTE` used to name the
-directory the backups landed in; it now names that directory's *parent*, and
-the service appends `backups/`. An installation whose backups are at
-`<remote>:<bucket>/<path>/backups` today sets
+**Upgrading with the copy already on.** Up to 0.12.0, `BACKUP_RCLONE_REMOTE`
+names the directory the backups land in; from 0.13.0 on it names that
+directory's *parent*, and the service appends `backups/`. Coming from the older
+meaning, an installation whose backups are at
+`<remote>:<bucket>/<path>/backups` sets
 `BACKUP_RCLONE_REMOTE=<remote>:<bucket>/<path>` and the next sync writes to
 the same place. One whose backups sit directly at `<remote>:<bucket>/<path>`
 sets `BACKUP_RCLONE_REMOTE=<remote>:<bucket>` and either moves `<path>` under
@@ -1290,7 +1350,8 @@ A lost server comes back from what was kept off it:
 - when community modules were installed, the `module-data-…` and
   `module-code-…` archives from *What the nightly backup does not cover*;
 - when an extra Caddy site was served, its `caddy-extra-…` archive from the
-  same place.
+  same place, and when a `security.txt` was published, its `security-txt-…`
+  archive.
 
 Two things are in no backup and need none: the Valkey cache and token store
 start empty and fill themselves, and the Open Food Facts database of the `food`
@@ -1389,8 +1450,8 @@ docker stats
 ### Keeping the server's logs
 
 The containers do not write to Docker's `json-file` log. Docker deletes that
-file with the container, and every deploy recreates the containers, so the
-requests an incident is investigated through were gone by the next release.
+file with the container, and every deploy recreates the containers, which would
+take with it the requests an incident is investigated through.
 They write to the host's journal instead (`docker-compose.prod.yml`), which
 survives a recreate. Two settings on the host decide how long it is kept and
 how much disk it may take; neither can be expressed per container:
@@ -1437,8 +1498,12 @@ already written:
 ```bash
 sudo apt-get install -y age      # once: Ubuntu's age package
 sudo crontab -e
-# 17 4 * * * cd /opt/inventari && set -a && . ./.env && set +a && ./scripts/export-logs.sh
+# 17 4 * * * cd /opt/inventari && ./scripts/export-logs.sh
 ```
+
+The script reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from `.env` as text.
+Do not source that file in a crontab line (`. ./.env`): it is written for
+Compose, and a shell would run parts of its values as commands, as root.
 
 It refuses to run without `AGE_RECIPIENT`: the journal holds visitors' network
 addresses, so the copy leaves the host encrypted or not at all.
@@ -1454,15 +1519,15 @@ age --decrypt -i key.txt /tmp/journal/journal-2026-11-21.log.gz.age | gunzip | l
 
 With one bucket, the journal is under `<bucket>/<path>/logs` instead; a file
 the local rotation has already removed is behind a delete marker, but still
-there: `rclone --s3-versions ls ovh:<logs-bucket>` lists it under the `-v…`
-name that `rclone copy --s3-versions` reads, until the lifecycle rule removes
-it.
+there: `rclone --s3-versions --config ./rclone.conf ls ovh:<logs-bucket>` lists
+it under the `-v…` name that `rclone copy --s3-versions` reads, until the
+lifecycle rule removes it.
 
 ### Stock consistency
 
 A record (`Item.quantity`, one row per batch and owner) **is** the stock; a
 quant is the records summed per product, shelf, batch and owner, read from the
-view `stock_quants_from_records` (the `stock_quants` table is gone — ADR-022).
+view `stock_quants_from_records` (there is no quant table — ADR-022).
 Nothing needs keeping in step, but two pairs can still quietly disagree: the
 shelf (the records' view) against the movement ledger, and the cost layers
 against the shelf. The check runs by itself every six hours and warns the
@@ -1573,14 +1638,15 @@ mappings seen in `docker-compose.yml` are dev-only conveniences.
 ## Cache and token store: Valkey, not Redis
 
 The `redis` and `redis-critical` services run **`valkey/valkey:9.1.3-alpine`**
-(BSD-3-Clause, Linux Foundation). Redis has been RSALv2/SSPLv1 since 7.4, which
-is not an open-source licence — Valkey is the fork that stayed permissive, and
+(BSD-3-Clause, Linux Foundation). Redis 7.4 moved to RSALv2/SSPLv1, which are
+not open-source licences — Valkey is the fork that stayed permissive, and
 it speaks the same protocol, so `REDIS_URL`, `REDIS_CRITICAL_URL` and every
 client library are unchanged. The service names stay `redis`/`redis-critical`
 so existing connection strings and firewall rules keep working.
 
-**Upgrading a deployment that already ran Redis** needs the volumes dropped.
-Valkey 8 will not load an RDB file written by Redis 7.4 — it exits with
+**Upgrading a deployment that ran Redis** — one from the development line
+before v0.11.0 was tagged — needs the volumes dropped. Valkey 8 will not load
+an RDB file written by Redis 7.4 — it exits with
 `Can't handle RDB format version 12` and the container restart-loops:
 
 ```bash
@@ -1589,10 +1655,7 @@ docker volume rm inventari_redis_data inventari_redis_critical_data
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-Coming from Valkey 8 the volumes stay: 9.1 loads an 8.1.9 RDB in place
-(measured with 9.1.1 on the dev stack, 2026-09-26 — `BGSAVE` on 8.1.9, then a
-restart on 9.1.1 with the same volume, all keys present and no RDB error in
-the log; 9.1.3 is a patch release of the same line).
+Coming from Valkey 8 the volumes stay: 9.1 loads an 8.1 RDB in place.
 
 What is lost with those volumes: the response cache and the rate-limit counters
 (both rebuild themselves) and **the JWT blacklist**. Without the blacklist,
@@ -1646,3 +1709,11 @@ sudo sshd -T | grep -i '^passwordauthentication'
 
 If it still prints `yes`, set the same line in the file under
 `/etc/ssh/sshd_config.d/` that says otherwise, restart `ssh` and check again.
+
+---
+
+**Stuck?** Ask in
+[GitHub Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+with the Inventari version, the step where it stopped and the output of the
+command. Questions are answered within a day. The page is public: leave out
+passwords, keys and the contents of `.env`.

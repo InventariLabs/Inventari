@@ -84,7 +84,11 @@ class _Layout:
 
 
 async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
-    """Read the whole location tree once, with the reserve shelves in it."""
+    """Read the whole location tree once, with the reserve shelves in it.
+
+    A place that stands at a partner is no reserve, whatever its role: its
+    goods are held for that partner, not for refilling a pick face.
+    """
     locations: dict[UUID, Any] = {}
     offset = 0
     while True:
@@ -115,7 +119,8 @@ async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
         roots=roots,
         reserve_ids={
             storage_id for storage_id, row in locations.items() if _is_reserve(row)
-        },
+        }
+        - (await core_api.locations.partner_by_place_async(db, org_id)).keys(),
     )
 
 
@@ -176,8 +181,8 @@ def _available_at_rule_location(
     """Available stock at the rule's own location, in the product's stock unit.
 
     *incoming* is what transfers have already promised into the shelf: the
-    goods are not there yet, but they are on their way and no longer part of
-    a shortage to buy for.
+    goods are not there yet, but they are on their way and outside the
+    shortage to buy for.
     """
     return incoming + sum(
         (
@@ -311,7 +316,7 @@ async def _shortages_async(
     lots = await _lots_by_id_async(db, org_id, template_ids)
     # A transfer that is already in flight holds its goods at the source and
     # has not moved them yet, so the pick face's records still read short.
-    # What it promised is no longer part of the shortage: without that, the
+    # What it promised is outside the shortage: counted in, the
     # same proposal acted on twice would carry the stock twice.
     in_flight = await _in_flight_inbound_async(db, org_id, template_ids)
     # Whether a batch is past its date is a question about the organization's
@@ -594,6 +599,7 @@ async def replenishment_work_items_async(
                         count=to_make,
                         unit=rule.uom_symbol,
                         place=target.name if target is not None else None,
+                        place_id=rule.storage_location_id,
                         next_action='produce',
                         action_href=(
                             f'/maker/production?plan={rule.product_template_id}'
@@ -612,6 +618,7 @@ async def replenishment_work_items_async(
                 count=Decimal(str(alert.proposed_move_quantity)),
                 unit=rule.uom_symbol,
                 place=target.name if target is not None else None,
+                place_id=rule.storage_location_id,
                 next_action='replenish',
                 action_href=f'/warehouse/todo?replenish={rule.id}',
             )
@@ -700,7 +707,7 @@ async def get_reserve_move_plan_async(
     stored, so one nobody acted on disappears with the shortage it answered.
     A shelf back at or above its threshold has no shortage left, and the
     sheet that showed it carries nothing — posting it is refused rather than
-    carrying stock the pick face no longer asks for.
+    carrying stock the pick face does not ask for.
 
     The quantity is what this rule claimed of the warehouse's reserve, not
     the whole rack: another pick face short of the same product may hold the

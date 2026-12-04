@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StorageDTO
 from app.core.contracts.dtos import UserContextDTO
-from app.core.deps import get_async_db, get_current_user_context, require_org
+from app.core.deps import (
+    Idempotency,
+    get_async_db,
+    get_current_user_context,
+    idempotency,
+    require_org,
+)
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
@@ -301,27 +307,36 @@ async def scan_picking(
     data: WmsPickScanRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
+    """Pick what one scan counted.
+
+    ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+    answered with the first answer instead of picking the units twice.
+    """
     org_id = require_org(current_user)
 
-    await _get_owned_session_for_document_async(
-        db,
-        session_id=session_id,
-        document_id=document_id,
-        org_id=org_id,
-        user_id=current_user.id,
-        resource='picking_session',
-    )
+    async def scan() -> Any:
+        await _get_owned_session_for_document_async(
+            db,
+            session_id=session_id,
+            document_id=document_id,
+            org_id=org_id,
+            user_id=current_user.id,
+            resource='picking_session',
+        )
 
-    result = await scan_pick_async(
-        db,
-        session_id,
-        org_id,
-        barcode=data.barcode,
-        quantity=data.quantity,
-        lot_name=data.lot_name,
-    )
-    return WmsPickScanResponse(**result)
+        result = await scan_pick_async(
+            db,
+            session_id,
+            org_id,
+            barcode=data.barcode,
+            quantity=data.quantity,
+            lot_name=data.lot_name,
+        )
+        return WmsPickScanResponse(**result)
+
+    return await once.run(scan)
 
 
 @router.post(
@@ -479,7 +494,7 @@ async def cancel_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder's own act: a screen that no longer holds this session — a
+    # The holder's own act: a screen that has lost this session — a
     # stale tab after a handover — must not discard the scans somebody else
     # is working. Letting go of another person's session is the release door.
     await _get_owned_session_for_document_async(

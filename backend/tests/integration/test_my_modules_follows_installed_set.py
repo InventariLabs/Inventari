@@ -16,20 +16,14 @@ from fastapi import status
 
 from app.core import cache as cache_module
 from app.core.module_registry import module_registry
+from app.core.testing import auth_headers_for
 from app.models.organization import Organization
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._fake_redis import FakeRedis
 
 MY_MODULES_URL = '/api/v1/modules/my'
 COMMUNITY_MODULE = 'outside_pack'
 _REGISTERED = tuple(module_registry.get_all())
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _installed(monkeypatch: pytest.MonkeyPatch, *, version: str | None) -> None:
@@ -88,12 +82,16 @@ class TestTheCachedListFollowsTheInstalledSet:
         user = await self._admin_of_an_org_listing_the_module(real_async_db_session)
 
         _installed(monkeypatch, version=None)
-        before = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        before = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert before.status_code == status.HTTP_200_OK, before.text
         assert COMMUNITY_MODULE not in before.json()
 
         _installed(monkeypatch, version='1.0.0')
-        after = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        after = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert COMMUNITY_MODULE in after.json()
 
     async def test_a_module_uninstalled_after_the_list_was_cached_is_dropped(
@@ -102,11 +100,15 @@ class TestTheCachedListFollowsTheInstalledSet:
         user = await self._admin_of_an_org_listing_the_module(real_async_db_session)
 
         _installed(monkeypatch, version='1.0.0')
-        before = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        before = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert COMMUNITY_MODULE in before.json()
 
         _installed(monkeypatch, version=None)
-        after = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        after = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
         assert COMMUNITY_MODULE not in after.json()
 
     async def test_the_list_is_still_served_from_the_cache_while_the_set_is_unchanged(
@@ -115,10 +117,10 @@ class TestTheCachedListFollowsTheInstalledSet:
         user = await self._admin_of_an_org_listing_the_module(real_async_db_session)
         _installed(monkeypatch, version='1.0.0')
 
-        await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        await real_async_client.get(MY_MODULES_URL, headers=auth_headers_for(user))
         fake = cache_module._redis
         sets_after_first = fake.commands.count('set')  # type: ignore[union-attr]
-        await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        await real_async_client.get(MY_MODULES_URL, headers=auth_headers_for(user))
 
         assert fake.commands.count('set') == sets_after_first  # type: ignore[union-attr]
 
@@ -131,13 +133,15 @@ class TestTheCachedListFollowsTheInstalledSet:
         the first request computes and stores the list again."""
         user = await self._admin_of_an_org_listing_the_module(real_async_db_session)
         _installed(monkeypatch, version='1.0.0')
-        await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        await real_async_client.get(MY_MODULES_URL, headers=auth_headers_for(user))
         fake = cache_module._redis
         assert isinstance(fake, FakeRedis)
         sets_before_upgrade = fake.commands.count('set')
 
         _installed(monkeypatch, version='1.1.0')
-        after = await real_async_client.get(MY_MODULES_URL, headers=_auth(user))
+        after = await real_async_client.get(
+            MY_MODULES_URL, headers=auth_headers_for(user)
+        )
 
         assert COMMUNITY_MODULE in after.json()
         assert fake.commands.count('set') == sets_before_upgrade + 1

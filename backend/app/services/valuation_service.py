@@ -35,6 +35,7 @@ from app.models.stock_valuation_layer import (
     UNIT_COST_MAX,
     CostBasis,
     StockValuationLayer,
+    layer_dated_at,
 )
 
 logger = get_logger(__name__)
@@ -374,9 +375,11 @@ class ValuationService:
         stands.
 
         *internal* marks goods that come from the organization's own books --
-        a production run's output, ingredients put back -- so that what was
-        spent is not counted a second time. A return (*reverses_line_id*) is
-        always one.
+        a production run's output, ingredients put back -- and a receipt that
+        corrects a record rather than buying from outside (a quantity raised
+        by hand or by a count), so that what was spent is not counted a second
+        time or counted for goods nobody bought. A return
+        (*reverses_line_id*) is always one.
         """
         if quantity <= 0:
             return None
@@ -479,11 +482,13 @@ class ValuationService:
         layer_id: UUID,
         amount: Decimal,
     ) -> tuple[Decimal, UUID | None]:
-        """Raise the cost of what is left of a receipt layer by its share of *amount*.
+        """Change the cost of what is left of a receipt layer by its share of *amount*.
 
         *amount* is for the whole receipt. The units already drained left at
         the cost they had; the units still there carry their share, spread on
-        the layer's per-unit cost. Answers what was placed (cents), zero when
+        the layer's per-unit cost. A negative *amount* is a cost found lower:
+        the units still there give up their share, never more than they carry.
+        Answers what was placed (cents, negative when taken off), zero when
         the layer is empty, was already revalued, or is not found in this
         organization, with the product the layer belongs to.
 
@@ -508,13 +513,17 @@ class ValuationService:
             or layer.revalued_at is not None
         ):
             return Decimal('0'), None
-        placed = quantise(amount * layer.remaining_qty / layer.quantity)
-        if placed <= 0:
-            return Decimal('0'), None
-        new_unit_cost = quantise(
-            layer.unit_cost + placed / layer.remaining_qty, COST_PLACES
+        placed = max(
+            quantise(amount * layer.remaining_qty / layer.quantity),
+            -quantise(layer.unit_cost * layer.remaining_qty),
         )
-        new_total_value = layer.total_value + placed
+        if placed == 0:
+            return Decimal('0'), None
+        new_unit_cost = max(
+            Decimal('0'),
+            quantise(layer.unit_cost + placed / layer.remaining_qty, COST_PLACES),
+        )
+        new_total_value = max(Decimal('0'), layer.total_value + placed)
         if abs(new_unit_cost) > UNIT_COST_MAX or abs(new_total_value) > TOTAL_VALUE_MAX:
             template = await _template_for_organization(
                 db, organization_id, layer.product_template_id
@@ -807,6 +816,52 @@ class ValuationService:
         return rates
 
     @staticmethod
+    async def get_last_purchase_rates_batch_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Return ``{template_id: what the latest priced purchase cost}``.
+
+        A rate for goods none of which is left: the newest receipt somebody
+        priced and paid for, whether or not any of it remains. Goods the
+        organization put on its own books (``internal``) and priceless
+        arrivals are not purchases. Only the organization's own money, as
+        :meth:`get_valuation_rates_batch_async` hands out; a product with no
+        such receipt is absent.
+        """
+        if not product_template_ids:
+            return {}
+        house = await _organization_currency(db, organization_id)
+        rows = await db.execute(
+            select(
+                StockValuationLayer.product_template_id,
+                StockValuationLayer.unit_cost,
+            )
+            .where(
+                StockValuationLayer.product_template_id.in_(set(product_template_ids)),
+                StockValuationLayer.organization_id == organization_id,
+                StockValuationLayer.direction == 'IN',
+                StockValuationLayer.cost_basis == CostBasis.STATED,
+                StockValuationLayer.internal.is_(False),
+                func.coalesce(StockValuationLayer.currency, house).is_not_distinct_from(
+                    house
+                ),
+            )
+            .distinct(StockValuationLayer.product_template_id)
+            .order_by(
+                StockValuationLayer.product_template_id,
+                layer_dated_at().desc(),
+                StockValuationLayer.created_at.desc(),
+                StockValuationLayer.id,
+            )
+        )
+        rates: dict[UUID, Decimal] = {}
+        for template_id, unit_cost in rows.all():
+            rates[template_id] = unit_cost
+        return rates
+
+    @staticmethod
     async def _post_delivery_async(
         db: AsyncSession,
         template: ProductTemplate,
@@ -834,7 +889,7 @@ class ValuationService:
         — a correction of a delivery, a return to the supplier. Those goods
         arrived on one identifiable layer at one identifiable price, so that
         layer is drained first and the rest of the queue only covers what it
-        can no longer cover itself. Draining strict FIFO instead took the
+        cannot cover itself. Draining strict FIFO instead took the
         cheapest delivery in the warehouse off the books and left the
         expensive one that is actually being sent back standing on them.
 

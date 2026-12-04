@@ -3,7 +3,16 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    text,
+)
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import InstrumentedAttribute, Mapped, mapped_column, relationship
@@ -40,6 +49,17 @@ class ProductTemplate(Base):
             'sku',
             unique=True,
             postgresql_where=text('sku IS NOT NULL'),
+        ),
+        *(
+            CheckConstraint(
+                f'{column} IS NULL OR {column} BETWEEN 1 AND 36500',
+                name=f'ck_product_templates_{column}',
+            )
+            for column in (
+                'shelf_life_days',
+                'opened_shelf_life_days',
+                'frozen_shelf_life_days',
+            )
         ),
     )
 
@@ -98,6 +118,15 @@ class ProductTemplate(Base):
     # Set per product: FEFO where the earliest expiry has to leave first,
     # FIFO where age alone decides.
     removal_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
+    # How long the goods keep, in days: sealed, once opened, and frozen. Each
+    # is optional, and each proposes a date where a record of the product is
+    # added, opened or frozen (``app.core.shelf_life``); the date stays the
+    # record's own, so a person may change it. A made product's batch is
+    # dated from the sealed days too.
+    shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    opened_shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    frozen_shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Module-owned enrichment payloads (nutrition, specs, etc.)
     # Each module writes under its own namespace key, e.g. meta_data['nutrition'].

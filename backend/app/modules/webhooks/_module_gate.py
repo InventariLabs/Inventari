@@ -2,13 +2,13 @@
 
 `require_module` guards the router, and the router is the part a person uses.
 What the module does without a person — matching an event to endpoints,
-retrying a failed delivery — never asked, so switching the module off took away
-the panel and left the behaviour: events kept going out to an address the admin
-could no longer see, signed with an HMAC the receiver reads as proof of origin,
-and there was no way left in the application to stop it. The way back to "I can
-take this away" ran through switching the module back *on*, which nothing said.
+retrying a failed delivery — asks here too. A router check alone would let
+switching the module off take away the panel and leave the behaviour: events
+going out to an address the admin cannot see, signed with an HMAC the receiver
+reads as proof of origin, with no way in the application to stop it short of
+switching the module back on.
 
-Both of those paths ask here now. The purpose card promises exactly this: "the
+The purpose card promises exactly this: "the
 outside world simply stops hearing" — and "whatever was listening must be able
 to tell that from an endpoint that is merely quiet". Those two sentences meet in
 one event: the announcement that this module itself went off. The switch is

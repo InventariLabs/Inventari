@@ -18,7 +18,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { useMoney } from "@/hooks/useMoney";
 import { extractApiError } from "@/lib/errors";
-import { formatDate, todayIso } from "@/utils/formatters";
+import { formatDate, todayIso, typedDecimal } from "@/utils/formatters";
 import {
   useAddCostVariance,
   useExtraCosts,
@@ -58,7 +58,7 @@ export function DocumentCostVariancesSection({
     add.mutate(
       {
         kind,
-        amount: amount.trim(),
+        amount: typedDecimal(amount),
         reason: reason.trim(),
         occurred_on: day,
       },

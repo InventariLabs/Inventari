@@ -32,7 +32,13 @@ from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
-from . import cost_rollup, production_service, recipe_service, stock_consumption
+from . import (
+    cost_rollup,
+    processing_loss,
+    production_service,
+    recipe_service,
+    stock_consumption,
+)
 from ._router_bom import _attach_child_names, _attach_unit_mismatch
 from ._schemas_bom import BoMLineRead
 from ._schemas_recipes import (
@@ -409,6 +415,29 @@ async def set_ingredient_price(
     return IngredientPriceRead(product_template_id=template_id, unit_price=price)
 
 
+def _line_price(
+    material: cost_rollup.CostRollup | None, template_id: UUID
+) -> dict[str, object]:
+    """What the estimate priced an ingredient line with, for its card.
+
+    The explosion goes through an ingredient that has a recipe of its own, so
+    such a line has no rate: its cost is that recipe's ingredients.
+    """
+    if material is None:
+        return {}
+    estimate = material.estimates.get(template_id)
+    if estimate is None:
+        return {'price_source': 'recipe'}
+    return {
+        'price_source': estimate.source,
+        'used_unit_price': estimate.unit_cost,
+        # The layers and a supplier quote answer first; only the last
+        # answer is the typed price. The card says so rather than showing a
+        # price that was not the one used.
+        'typed_unit_price_in_use': estimate.source == 'typed',
+    }
+
+
 @router.get('/{recipe_id}', response_model=RecipeRead)
 async def get_recipe(
     recipe_id: UUID,
@@ -425,7 +454,7 @@ async def get_recipe(
     lines = list(recipe.lines)
     cost_lines = list(recipe.cost_lines)
     await _attach_child_names(db, org_id, lines)
-    await _attach_unit_mismatch(db, org_id, lines)
+    stock_units = await _attach_unit_mismatch(db, org_id, lines)
     # The typed price is the product's, read for the page in one query, and
     # carried on the line the editor shows. It is not an attribute of the
     # ORM row, so the read is built rather than stamped on the instance.
@@ -462,13 +491,8 @@ async def get_recipe(
         BoMLineRead.model_validate(line).model_copy(
             update={
                 'typed_unit_price': typed_prices.get(line.child_template_id),
-                # The estimate asks the layers and a supplier quote first;
-                # only the last answer is the typed price. The card says so
-                # rather than showing a price that was not the one used.
-                'typed_unit_price_in_use': (
-                    material is not None
-                    and material.sources.get(line.child_template_id) == 'typed'
-                ),
+                'stock_uom_id': stock_units.get(line.child_template_id),
+                **_line_price(material, line.child_template_id),
             }
         )
         for line in lines
@@ -479,6 +503,11 @@ async def get_recipe(
         for k, v in recipe.__dict__.items()
         if not k.startswith('_') and k not in ('lines', 'cost_lines')
     }
+    (
+        batch_weight_g,
+        implied_loss_pct,
+        loss_leaves_out,
+    ) = await processing_loss.implied_loss(db, org_id, recipe)
     return RecipeRead(
         **data,
         output_template_name=name,
@@ -487,6 +516,9 @@ async def get_recipe(
         cost_lines=cost_lines,
         labour_cost=labour_cost,
         estimated_unit_cost=estimated_unit_cost,
+        batch_weight_g=batch_weight_g,
+        implied_loss_pct=implied_loss_pct,
+        loss_leaves_out=loss_leaves_out,
     )
 
 

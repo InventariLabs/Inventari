@@ -39,7 +39,7 @@ from app.services.items._date_meta import LEGACY_DATE_FIELDS
 from app.services.items._update import _AUDITED_TEMPLATE_FIELDS
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 BULK_URL = '/api/v1/items/bulk'
 

@@ -19,12 +19,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, UomDTO, UserContextDTO
 from app.core.db_utils import acquire_advisory_lock, escape_ilike, paginate_async
-from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
+from app.core.exceptions import (
+    CodedRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.module_sdk import UomResolverAsync
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
+from app.i18n.service import get_unit_label
 
-from . import bom_service
+from . import bom_service, processing_loss
 from ._schemas_recipes import (
     BoMLineCreateForRecipe,
     BoMLineUpdate,
@@ -65,6 +70,8 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
         'reference_price': quantise_or_none(recipe.reference_price, 2),
         'is_default': recipe.is_default,
         'process_steps': recipe.process_steps,
+        'consumption_rule': recipe.consumption_rule,
+        'expected_loss_pct': quantise_or_none(recipe.expected_loss_pct, 2),
     }
 
 
@@ -82,8 +89,14 @@ def _line_shape(line: BoMLine, uom_symbol: str | None = None) -> dict[str, Any]:
         'uom': uom_symbol,
         'yield_loss_pct': quantise_or_none(line.yield_loss_pct, 2),
         'make_fresh': line.make_fresh,
+        'group_name': line.group_name,
         'notes': line.notes,
     }
+
+
+def _group_name(name: str | None) -> str | None:
+    """A line's class as kept: trimmed, and blank for none."""
+    return (name or '').strip() or None
 
 
 async def _uom_symbol(
@@ -204,16 +217,17 @@ def _normalise_process_steps(steps: list[Any] | None) -> list[dict[str, Any]] | 
     normalised: list[dict[str, Any]] = []
     for step in steps:
         if isinstance(step, str):
-            text, minutes = step.strip(), None
+            text, minutes, wait = step.strip(), None, None
         else:
             text = step.text.strip()
-            minutes = step.minutes
+            minutes, wait = step.minutes, step.wait_minutes
         if not text:
             continue
         normalised.append(
             {
                 'text': text,
                 'minutes': str(minutes) if minutes is not None else None,
+                'wait_minutes': str(wait) if wait is not None else None,
             }
         )
     return normalised
@@ -247,6 +261,8 @@ async def create_recipe(
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
+        consumption_rule=data.consumption_rule,
+        expected_loss_pct=data.expected_loss_pct,
         source_recipe_id=data.source_recipe_id,
         # Any creation stamped with a culinary source is a frozen
         # snapshot — record when it was taken (the source itself is a
@@ -304,9 +320,16 @@ async def _is_measured_unit(
     db: AsyncSession, organization_id: UUID, uom: UomDTO
 ) -> bool:
     """Whether *uom* belongs to a weight or volume category."""
+    return await _is_unit_of(db, organization_id, uom, _MEASURED_UOM_CATEGORIES)
+
+
+async def _is_unit_of(
+    db: AsyncSession, organization_id: UUID, uom: UomDTO, names: frozenset[str]
+) -> bool:
+    """Whether *uom* belongs to one of the categories named."""
     categories = await core_api.uoms.list_categories_for_org_async(db, organization_id)
     return any(
-        category.id == uom.category_id and category.name in _MEASURED_UOM_CATEGORIES
+        category.id == uom.category_id and category.name in names
         for category in categories
     )
 
@@ -505,6 +528,14 @@ async def update_recipe(
         recipe.process_steps = _normalise_process_steps(data.process_steps)
     if data.reference_price is not None:
         recipe.reference_price = data.reference_price
+    if data.consumption_rule is not None:
+        recipe.consumption_rule = data.consumption_rule
+    if 'expected_loss_pct' in data.model_fields_set:
+        await processing_loss.state_expected_loss(
+            db, organization_id, recipe, data.expected_loss_pct
+        )
+    elif data.batch_yield_qty is not None or data.batch_yield_uom_id is not None:
+        await processing_loss.follow_stated_yield(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two
@@ -739,20 +770,55 @@ async def _refuse_unconvertible_unit(
         line_uom_id = await UomResolverAsync(db, organization_id).resolve(text)
     line_uom = uoms.get(line_uom_id) if line_uom_id is not None else None
 
-    if not bom_service.unit_reads_as_stock(line_uom_id, line_uom, text, stock_uom):
-        line_unit = line_uom.symbol if line_uom else text
-        stock_unit = stock_uom.symbol if stock_uom else '?'
-        if ingredient_name:
-            raise ServiceRejectionError(
-                'bridge_line_unit_not_convertible',
-                name=ingredient_name,
-                line_unit=line_unit,
-                stock_unit=stock_unit,
-            )
-        raise ServiceRejectionError(
-            'bom_line_unit_not_convertible', line_unit=line_unit, stock_unit=stock_unit
+    if not bom_service.unit_reads_as_stock(
+        line_uom_id, line_uom, text, stock_uom, product=template, uoms=uoms
+    ):
+        raise await _unit_refusal(
+            db, organization_id, line_uom, stock_uom, text, ingredient_name
         )
     return line_uom.symbol if line_uom else None
+
+
+async def _unit_refusal(
+    db: AsyncSession,
+    organization_id: UUID,
+    line_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    line_text: str,
+    ingredient_name: str | None,
+) -> CodedRejectionError:
+    """The refusal of a line whose unit the ingredient's stock cannot be read in.
+
+    Both units are named as the reader's screen names them. Recording what one
+    stock unit weighs or holds is offered only where it could help: a weight or
+    volume on the line, against a stock that is not itself a weight.
+    """
+    offer_measure = (
+        line_uom is not None
+        and stock_uom is not None
+        and await _is_measured_unit(db, organization_id, line_uom)
+        and not await _is_unit_of(db, organization_id, stock_uom, frozenset({'Weight'}))
+    )
+    context: dict[str, Any] = {
+        'line_unit': get_unit_label(line_uom.symbol) if line_uom else line_text,
+        'stock_unit': get_unit_label(stock_uom.symbol) if stock_uom else '?',
+    }
+    if ingredient_name:
+        return CodedRejectionError(
+            'bridge_line_unit_not_convertible'
+            if offer_measure
+            else 'bridge_line_unit_other_kind',
+            code='BRIDGE_LINE_UNIT_NOT_CONVERTIBLE',
+            name=ingredient_name,
+            **context,
+        )
+    return CodedRejectionError(
+        'bom_line_unit_not_convertible'
+        if offer_measure
+        else 'bom_line_unit_other_kind',
+        code='BOM_LINE_UNIT_NOT_CONVERTIBLE',
+        **context,
+    )
 
 
 async def add_bom_line(
@@ -816,6 +882,7 @@ async def add_bom_line(
         unit=(unit_symbol or data.unit)[:8],
         yield_loss_pct=data.yield_loss_pct,
         make_fresh=data.make_fresh,
+        group_name=_group_name(data.group_name),
         notes=data.notes,
     )
     db.add(line)
@@ -825,6 +892,7 @@ async def add_bom_line(
         raise DuplicateBomLineError(
             f'Recipe {recipe_id} already lists ingredient {data.child_template_id}'
         ) from exc
+    await processing_loss.follow_expected_loss(db, organization_id, recipe)
     await log_recipe_change(
         db,
         organization_id,
@@ -856,6 +924,7 @@ async def delete_bom_line(
     await db.delete(line)
     await db.flush()
     if recipe is not None:
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
         await log_recipe_change(
             db,
             organization_id,
@@ -910,6 +979,8 @@ async def update_bom_line(
         line.yield_loss_pct = data.yield_loss_pct
     if data.make_fresh is not None:
         line.make_fresh = data.make_fresh
+    if data.group_name is not None:
+        line.group_name = _group_name(data.group_name)
     if data.notes is not None:
         line.notes = data.notes
 
@@ -918,6 +989,8 @@ async def update_bom_line(
         before, _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
     )
     recipe = await get_recipe(db, organization_id, recipe_id)
+    if recipe is not None:
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if changed and recipe is not None:
         await log_recipe_change(
             db,
@@ -1183,6 +1256,7 @@ async def uncosted_line_counts(
         .where(
             ProductionOrderLine.production_order_id.in_(order_ids),
             ProductionOrderLine.unit_cost_snapshot.is_(None),
+            ProductionOrderLine.consumed_qty > 0,
         )
         .group_by(ProductionOrderLine.production_order_id)
     )

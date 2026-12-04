@@ -213,6 +213,12 @@ class Document(CoreModelBase):
     #: organization. Empty on every document nothing holds.
     held_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
+    #: The module that created this document through ``warehouse_api``,
+    #: written once when it is created. Only that module may change the
+    #: document's lines or cancel it through the module API
+    #: (``_module_documents``). Empty on a document a person created.
+    created_by_module: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
     #: The key the screen sent with the press that created and posted this
     #: document. A repeat of the same press (a double click, a retry after the
     #: answer was lost) finds the document by it and is answered with it
@@ -293,6 +299,14 @@ class Document(CoreModelBase):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    #: How many times the row was written, raised by the ORM with every
+    #: UPDATE and checked in its WHERE clause (``version_id_col``), the way
+    #: ``Item.version`` is: a save over a document somebody changed since it
+    #: was read matches nothing and is refused. The API sends it as the
+    #: document's ETag.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text('1')
+    )
     confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -302,6 +316,8 @@ class Document(CoreModelBase):
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    __mapper_args__ = {'version_id_col': version}
 
     creator = relationship('User', foreign_keys=[created_by], lazy='selectin')
     confirmer = relationship('User', foreign_keys=[confirmed_by], lazy='selectin')

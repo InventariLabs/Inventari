@@ -24,6 +24,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 
 
 def _set_country(db_session: Session, org: Organization, country: str | None) -> None:
@@ -46,10 +47,10 @@ def _create_in(
     location: StorageLocation,
     template: ProductTemplate,
 ) -> dict[str, Any]:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -62,8 +63,7 @@ def _create_in(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    payload: dict[str, Any] = response.json()
+    payload: dict[str, Any] = response
     return payload
 
 
@@ -428,10 +428,10 @@ def _create_out_to(
     template: ProductTemplate,
     location: StorageLocation,
 ) -> dict[str, Any]:
-    response = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    response = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': partner_id,
             'source_location_id': str(location.id),
@@ -444,8 +444,7 @@ def _create_out_to(
             ],
         },
     )
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-    payload: dict[str, Any] = response.json()
+    payload: dict[str, Any] = response
     return payload
 
 
@@ -534,7 +533,7 @@ class TestAPrivatePersonNeedsNoTaxId:
         message = refused.json()['detail']['message']
         assert 'Hurtownia Nowak' in message
         assert 'Osoba prywatna (konsument)' in message
-        assert 'Ustawienia' in message
+        assert 'Magazyn → Konfiguracja' in message
 
 
 @pytest.mark.integration

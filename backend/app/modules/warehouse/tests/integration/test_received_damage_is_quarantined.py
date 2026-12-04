@@ -34,6 +34,11 @@ from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
+from app.modules.warehouse.tests.integration._documents import (
+    ask_to_complete,
+    confirm_document,
+    create_document,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -62,10 +67,10 @@ def _receipt(
     quantity: int = 10,
     **line: Any,
 ) -> tuple[str, str]:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(target.id),
@@ -78,12 +83,8 @@ def _receipt(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc = resp.json()
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
+    doc = resp
+    confirm_document(client, headers, doc['id'])
     return str(doc['id']), str(doc['lines'][0]['id'])
 
 
@@ -105,11 +106,7 @@ def _complete(
         line['discrepancy_code'] = code
     if held is not None:
         line['held_quantity'] = held
-    return client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'lines': [line]},
-    )
+    return ask_to_complete(client, headers, doc_id, {'lines': [line]})
 
 
 def _name_quarantine_shelf(

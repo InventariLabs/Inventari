@@ -384,7 +384,10 @@
     "inheritedFrom": "from {{name}}",
     "inheritedFields": "Set on a level above",
     "labelAndCode": "Label and code",
-    "recordActions": "Actions for {{name}}"
+    "recordActions": "Actions for {{name}}",
+    "atPartner": "At a partner",
+    "atPartnerNone": "Not at a partner",
+    "atPartnerHint": "Goods in this location, and in the locations inside it, stay in your stock and value, but are not offered for picking, reservations or dispatches to anyone else."
   },
   "move": {
     "titleOne": "Move to…",
@@ -427,5 +430,6 @@
     "parentLabel": "Inside (optional)",
     "parentPlaceholder": "Top level",
     "created": "Location created"
-  }
+  },
+  "atPartnerLabel": "{{location}} · at {{partner}}"
 }

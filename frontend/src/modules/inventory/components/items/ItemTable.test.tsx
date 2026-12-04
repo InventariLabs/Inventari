@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -286,6 +287,26 @@ describe("ItemTable — the row name carries its metadata", () => {
     expect(row).toHaveAccessibleName(/Acme/);
     expect(row).toHaveAccessibleName(/SKU-9001/);
   });
+
+  // A label's prefix is chosen by whoever generates it: STM is only the one
+  // offered first.
+  it.each(["STM-K9XP", "B12-6UPR"])(
+    "shows the label code %s in place of the barcode",
+    (code) => {
+      render(
+        <ItemTable
+          {...baseProps}
+          items={[
+            makeItem("1", { label_code: code, barcode: "5901234123457" }),
+          ]}
+        />,
+      );
+
+      const row = screen.getByRole("button", { name: /^Item 1/ });
+      expect(row).toHaveTextContent(code);
+      expect(row).not.toHaveTextContent("5901234123457");
+    },
+  );
 
   it("keeps the thumbnail out of the name instead of saying it twice", () => {
     render(
@@ -609,6 +630,28 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(screen.getByTestId("item-location-parents").className).toContain(
       "truncate",
     );
+  });
+
+  it("names the partner a place stands at beside its leaf", () => {
+    // The goods at a café's place are counted, but offered to nobody else:
+    // a bare path would read as one's own shelf.
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: "Lipowa",
+          }),
+        ]}
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
   });
 
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {

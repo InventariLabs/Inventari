@@ -25,6 +25,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.ai_connection import AiConnection
 
 # Creating a connection resolves its host (SSRF guard); the lookup is answered
@@ -903,7 +904,6 @@ def _custom_admin_headers(db_session, organization, perms: list[str]) -> dict:
     """A member whose custom role carries *perms* and nothing else."""
     from app.models.role import Role, UserRole
     from app.models.user import User
-    from app.services.token_service import create_access_token
 
     user = User(
         email=f'custom_{uuid.uuid4().hex[:8]}@example.com',
@@ -922,9 +922,7 @@ def _custom_admin_headers(db_session, organization, perms: list[str]) -> dict:
     db_session.flush()
     db_session.add(UserRole(user_id=user.id, role_id=role.id))
     db_session.commit()
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
+    return auth_headers_for(user)
 
 
 @pytest.mark.integration

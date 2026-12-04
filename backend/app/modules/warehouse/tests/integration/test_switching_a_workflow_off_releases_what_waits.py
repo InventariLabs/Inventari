@@ -17,6 +17,10 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
 from app.modules.warehouse.models import DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 PROFILE = '/api/v1/warehouse/profile'
 
@@ -53,10 +57,10 @@ def _park_a_document(
             },
         )
         assert put.status_code == status.HTTP_200_OK, put.text
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner.id),
             'target_location_id': str(location.id),
@@ -65,12 +69,9 @@ def _park_a_document(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.json()['status'] == DocumentStatus.PENDING_APPROVAL.value
+    doc_id = cast(str, created['id'])
+    confirmed = confirm_document(client, headers, doc_id)
+    assert confirmed['status'] == DocumentStatus.PENDING_APPROVAL.value
     return doc_id
 
 

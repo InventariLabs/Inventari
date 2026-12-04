@@ -101,7 +101,7 @@ describe("PricingCalculator", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("keeps a price computed from a partly priced formula, and says so", async () => {
+  it("keeps the total of a partly priced formula but no price per unit", async () => {
     await preview({
       template_id: "t-1",
       produced_qty: "10",
@@ -113,12 +113,15 @@ describe("PricingCalculator", () => {
       unrated_ingredient_count: 1,
     });
 
-    expect(await screen.findByText(/2[.,]86/)).toBeInTheDocument();
+    expect(await screen.findByText(/20[.,]00/)).toBeInTheDocument();
+    // A price per unit built from part of the recipe is set a margin against.
+    expect(screen.queryByText(/2[.,]86/)).toBeNull();
+    expect(screen.queryByText(/^\D*2[.,]00\D*$/)).toBeNull();
     expect(
-      screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
-      ).length,
-    ).toBeGreaterThan(0);
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows what the cost is made of, so a figure that leaves one out cannot pass unseen", async () => {

@@ -30,7 +30,13 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
 from app.modules.warehouse.models import DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 from app.modules.warehouse.tests.integration._records import sow as _sow
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 #: What the requirement says about the stage when nobody is in its way.
 _SOLVABLE: dict[str, object] = {
@@ -38,13 +44,6 @@ _SOLVABLE: dict[str, object] = {
     'undecidable_reason': None,
     'undecidable_stage': None,
 }
-
-
-def _confirm(client: TestClient, headers: dict[str, str], doc_id: str) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
 
 
 def _create_in(
@@ -62,18 +61,17 @@ def _create_in(
     }
     if unit_price is not None:
         line['unit_price'] = unit_price
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _create_out(
@@ -85,10 +83,10 @@ def _create_out(
     template_id: uuid.UUID,
     item_id: uuid.UUID,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -102,8 +100,7 @@ def _create_out(
             ],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 def _add_document_workflow(client: TestClient, headers: dict[str, str]) -> None:
@@ -169,6 +166,13 @@ def _require_approval_for(
     _set_approval_rule(client, headers, types=types)
 
 
+def _approval_status(client: TestClient, headers: dict[str, str], doc_id: str) -> str:
+    """The status of the document's approval request, as its panel reads it."""
+    resp = client.get(f'/api/v1/approvals/documents/{doc_id}/approval', headers=headers)
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    return cast(str, resp.json()['status'])
+
+
 def _todo_next_action(
     client: TestClient, headers: dict[str, str], doc_id: str
 ) -> str | None:
@@ -215,6 +219,7 @@ class TestAWorkflowAloneDemandsApproval:
         )
         assert confirm.status_code == status.HTTP_200_OK, confirm.text
         assert confirm.json()['status'] == DocumentStatus.PENDING_APPROVAL.value
+        assert _approval_status(client, doc_auth_headers, doc_id) == 'PENDING'
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -234,6 +239,7 @@ class TestAWorkflowAloneDemandsApproval:
             f'/api/v1/approvals/documents/{doc_id}/approve', headers=doc_auth_headers
         )
         assert approved.status_code == status.HTTP_200_OK, approved.text
+        assert _approval_status(client, doc_auth_headers, doc_id) == 'APPROVED'
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -250,6 +256,10 @@ class TestAWorkflowAloneDemandsApproval:
             json={'complete_as_planned': True},
         )
         assert done.status_code == status.HTTP_200_OK, done.text
+        read = client.get(
+            f'/api/v1/warehouse/documents/{doc_id}', headers=doc_auth_headers
+        )
+        assert read.json()['status'] == DocumentStatus.COMPLETED.value
 
     def test_picking_start_and_the_panel_both_wait(
         self,
@@ -376,7 +386,7 @@ class TestThePanelNamesTheDeadEnd:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         approval = client.get(
             f'/api/v1/approvals/documents/{doc_id}/approval', headers=doc_auth_headers
@@ -416,7 +426,7 @@ class TestTheProfileClosesBothDoorsTogether:
             doc_partner.id,
             doc_template.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         start = client.post(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
@@ -457,7 +467,7 @@ class TestTheProfileClosesBothDoorsTogether:
             doc_template.id,
         )
         # No workflow yet, so confirmation has nothing to park behind.
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         _add_document_workflow(client, doc_auth_headers)
 
         requested = client.post(
@@ -745,7 +755,7 @@ class TestTheQueueDoesNotOfferAStartApprovalBlocks:
             template_id,
             doc_item.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         # No rule yet: the queue offers the pick it always did.
         assert _todo_next_action(client, doc_auth_headers, doc_id) == 'pick'
 
@@ -787,7 +797,7 @@ class TestTheQueueDoesNotOfferAStartApprovalBlocks:
             template_id,
             doc_item.id,
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
 
         _require_approval_for(client, doc_auth_headers, ['IN'])
 

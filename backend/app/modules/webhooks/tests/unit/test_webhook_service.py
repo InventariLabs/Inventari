@@ -15,6 +15,8 @@ from app.services.crypto_service import encrypt_module_secret, encrypt_value
 
 from .._signing_helpers import recording_transport, unreadable
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 class TestBuildOutboundPayload:
     def test_standard_fields_present(self) -> None:

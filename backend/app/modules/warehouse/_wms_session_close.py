@@ -440,6 +440,27 @@ async def close_session_if_complete_async(
     await journal_session_async(db, session, session.assigned_to)
 
 
+async def lock_session_documents_async(db: AsyncSession, session_id: UUID) -> None:
+    """Take the rows of the documents a session holds lines of, until commit.
+
+    Taken in one order, after the session and before its lines: a completion
+    or a cancel in flight finishes first, and what is read afterwards says
+    which documents it closed. A closed document keeps its lines.
+    """
+    await db.execute(
+        select(Document.id)
+        .where(
+            Document.id.in_(
+                select(DocumentLine.document_id)
+                .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
+                .where(WmsPickLine.session_id == session_id)
+            )
+        )
+        .order_by(Document.id)
+        .with_for_update()
+    )
+
+
 async def rollback_session_lines_async(
     db: AsyncSession, session_id: UUID
 ) -> dict[UUID, list[str]]:
@@ -465,7 +486,11 @@ async def rollback_session_lines_async(
     Returns what was dropped, per document, as ``"<product>: <quantity>"``
     for every line that had something scanned, so the journal can say what a
     discard cost.
+
+    Which documents are still open is read under their row locks (see
+    :func:`lock_session_documents_async`).
     """
+    await lock_session_documents_async(db, session_id)
     touched = (
         await db.scalars(
             select(WmsPickLine)

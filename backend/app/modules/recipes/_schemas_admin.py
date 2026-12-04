@@ -4,14 +4,17 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
     field_validator,
 )
 
 from app.core.exceptions import ServiceRejectionError
+from app.i18n.service import stated_quantity
 
 from ._name_matching import normalize_name, shows_a_character
 
@@ -72,6 +75,9 @@ class TagDeleteResponse(BaseModel):
 
 # === Ingredient Nutrition Defaults ===
 
+#: The largest size a nutrition value of the dictionary holds: numeric(8, 2).
+_NUTRIENT_MAX = Decimal('999999.99')
+
 
 class IngredientDefaultBase(BaseModel):
     name: str
@@ -85,21 +91,34 @@ class IngredientDefaultBase(BaseModel):
     salt_g: Decimal | None = None
 
 
+#: On the write schema only: a response answers a stored row as it is.
+_Nutrient = Annotated[Decimal, Field(ge=0)]
+
+
 class IngredientDefaultCreate(IngredientDefaultBase):
     """A row the form or the import writes.
 
     The same schema validates both doors. The name is what the row is keyed
     by, and the column holds 255 characters: a blank name normalizes to ''
     and matches every other nameless row, while a longer one fails the
-    INSERT. Refusing both here keeps the write away from the database. The
-    response schema stays permissive, because rows written before this rule
-    still have to be listed.
+    INSERT, as does a language code over 5 characters. A nutrition value is
+    never negative. Refusing all of this here keeps the write away from the
+    database. The response schema stays permissive, because rows written
+    before these rules still have to be listed.
     """
 
     name: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=255),
     ]
+    lang: str = Field('en', max_length=5)
+    calories_kcal: _Nutrient
+    protein_g: _Nutrient | None = None
+    fat_g: _Nutrient | None = None
+    carbs_g: _Nutrient | None = None
+    fiber_g: _Nutrient | None = None
+    sugar_g: _Nutrient | None = None
+    salt_g: _Nutrient | None = None
 
     @field_validator('name')
     @classmethod
@@ -116,6 +135,27 @@ class IngredientDefaultCreate(IngredientDefaultBase):
                 raise ServiceRejectionError('name_has_no_latin_form')
             raise ServiceRejectionError('ingredient_default_name_has_no_key')
         return v
+
+    @field_validator(
+        'calories_kcal',
+        'protein_g',
+        'fat_g',
+        'carbs_g',
+        'fiber_g',
+        'sugar_g',
+        'salt_g',
+    )
+    @classmethod
+    def _fits_the_column(
+        cls, value: Decimal | None, info: ValidationInfo
+    ) -> Decimal | None:
+        if value is not None and value > _NUTRIENT_MAX:
+            raise ServiceRejectionError(
+                'ingredient_default_value_above_ceiling',
+                ingredient=info.data.get('name', ''),
+                ceiling=stated_quantity(_NUTRIENT_MAX),
+            )
+        return value
 
 
 class IngredientDefaultSchema(IngredientDefaultBase):
@@ -159,6 +199,32 @@ class ImportDefaultsResult(BaseModel):
 
 # === Unit Conversions ===
 
+#: The largest size ``unit_conversions.metric_quantity`` holds: numeric(10, 3).
+_METRIC_QUANTITY_MAX = Decimal('9999999.999')
+
+
+def _metric_quantity_fits(value: Decimal) -> Decimal:
+    if value > _METRIC_QUANTITY_MAX:
+        raise ServiceRejectionError(
+            'unit_conversion_quantity_above_ceiling',
+            ceiling=stated_quantity(_METRIC_QUANTITY_MAX),
+        )
+    return value
+
+
+def _required_text(width: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=width)
+
+
+# On the write schemas only: a response answers a stored row as it is. The
+# widths are those of the ``unit_conversions`` columns.
+_MetricQuantity = Annotated[Decimal, Field(gt=0), AfterValidator(_metric_quantity_fits)]
+_IngredientKey = Annotated[str, _required_text(100)]
+_IngredientName = Annotated[str, _required_text(200)]
+_SourceUnit = Annotated[str, _required_text(50)]
+_MetricUnit = Annotated[str, _required_text(10)]
+_Category = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)]
+
 
 class UnitConversionBase(BaseModel):
     ingredient_key: str = Field(min_length=1)
@@ -171,16 +237,24 @@ class UnitConversionBase(BaseModel):
 
 
 class UnitConversionCreate(UnitConversionBase):
-    pass
+    ingredient_key: _IngredientKey
+    ingredient_name: _IngredientName
+    source_unit: _SourceUnit
+    metric_quantity: _MetricQuantity
+    metric_unit: _MetricUnit
+    category: _Category = 'other'
+    lang: str = Field('en', max_length=5)
 
 
 class UnitConversionUpdate(BaseModel):
-    ingredient_key: str | None = None
-    ingredient_name: str | None = None
-    source_unit: str | None = None
-    metric_quantity: Decimal | None = None
-    metric_unit: str | None = None
-    category: str | None = None
+    """An edit holds the create's rules for every value it sends."""
+
+    ingredient_key: _IngredientKey | None = None
+    ingredient_name: _IngredientName | None = None
+    source_unit: _SourceUnit | None = None
+    metric_quantity: _MetricQuantity | None = None
+    metric_unit: _MetricUnit | None = None
+    category: _Category | None = None
 
 
 class UnitConversionSchema(UnitConversionBase):

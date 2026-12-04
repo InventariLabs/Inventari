@@ -12,6 +12,12 @@ On that computer, run:
 curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- home
 ```
 
+This command, the ready-made images and the Tailscale route come with releases
+from 0.14.0 on; an earlier release is installed by hand, with Caddy's own
+authority, as *At home, without a domain* in
+[DEPLOYMENT.md](../DEPLOYMENT.md#at-home-without-a-domain) and the steps after
+it say.
+
 It asks for the administrator's e-mail address and password — 8 characters
 or more, with a lowercase letter, an uppercase letter and a digit. Then it
 puts the computer on [Tailscale](https://tailscale.com), a private network
@@ -22,7 +28,7 @@ Tailscale's admin page, and says where. Then it works on its own for a few
 minutes, and ends with the address:
 
 ```text
-Inventari 0.14.0 is running at
+Inventari <version> is running at
 
     https://box.tail1234.ts.net
 ```
@@ -181,10 +187,16 @@ before using them; until then, put `sudo` in front.
 - **Mail** is not set up. Invitations are still created and you pass the link
   on yourself; a forgotten password is reset on the computer (*Locked out* in
   [QUICK_DEPLOY.md](../QUICK_DEPLOY.md#troubleshooting)).
-- **Updating** is the section of that name in
-  [QUICK_DEPLOY.md](../QUICK_DEPLOY.md#updating): a backup first, then
-  *Updating* in DEPLOYMENT.md.
+- **Updating** is one command, the install line ending in `update`
+  ([QUICK_DEPLOY.md](../QUICK_DEPLOY.md#updating)). It takes a backup before it
+  changes any service.
 - **Changing the name later** — renaming the computer in Tailscale, or
   choosing another home-network name — means setting `DOMAIN` in `.env` to
   the new name and running `docker compose up -d`. Caddy gets a certificate
   for it from the same source, so the devices need nothing new.
+
+**Stuck?** Ask in
+[GitHub Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+with the Inventari version, the step where it stopped and the output of the
+command. Questions are answered within a day. The page is public: leave out
+passwords, keys and the contents of `.env`.

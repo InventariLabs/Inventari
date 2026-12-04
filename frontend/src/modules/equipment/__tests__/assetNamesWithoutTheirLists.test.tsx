@@ -8,7 +8,7 @@ import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { useAssetImage } from "../hooks/useAssetImage";
 import { useLocationLabel } from "../hooks/useLocationLabel";
-import type { Item } from "@/types";
+import { buildItem } from "@/test/factories/item";
 
 /**
  * Both hooks only decorate a row with something looked up in a list. A list
@@ -54,10 +54,10 @@ describe("useAssetImage — the models list failed", () => {
     server.use(failing("/api/v1/equipment/models"));
     const { result } = renderHook(() => useAssetImage(), { wrapper });
 
-    const own = { image_url: "/own.png" } as unknown as Item;
-    const bare = {
+    const own = buildItem({ image_url: "/own.png" });
+    const bare = buildItem({
       metadata: { equipment: { model_id: "m1" } },
-    } as unknown as Item;
+    });
     await waitFor(() =>
       expect(result.current(own)).toEqual({
         url: "/own.png",

@@ -19,7 +19,7 @@ from starlette.testclient import TestClient
 from app.models.uom import Uom
 from app.models.user import User
 
-pytestmark = [pytest.mark.integration]
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 PROVIDER_SHAPE = {
     'energy_kcal': 321,

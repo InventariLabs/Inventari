@@ -7,8 +7,6 @@
  * many existing `from "@/utils/helpers"` imports keep working; the dependency
  * runs one way only, helpers → formatters, so there is no import cycle.
  */
-import { enGB, enUS, pl, de, fr, es } from "date-fns/locale";
-import type { Locale } from "date-fns";
 import i18next from "i18next";
 import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 
@@ -306,26 +304,6 @@ export function formatMonthName(year: number, month: number): string {
   return formatter.format(new Date(year, month - 1, 1));
 }
 
-const DATE_FNS_LOCALES: Record<string, Locale> = {
-  en: enUS,
-  pl,
-  de,
-  fr,
-  es,
-};
-
-/**
- * The date-fns Locale matching the current i18n language, so weekday and
- * month names ("Fri 14 Aug") follow the interface language, and English its
- * region (`formatLocale`).
- * Falls back to enUS for unknown languages.
- */
-export function dateFnsLocale(): Locale {
-  const lang = (i18next.language || "en").split("-")[0];
-  if (lang === "en") return formatLocale() === "en-US" ? enUS : enGB;
-  return DATE_FNS_LOCALES[lang] ?? enUS;
-}
-
 /**
  * An amount written the way the reader's language writes money.
  *
@@ -380,6 +358,47 @@ export function formatMoney(
   } catch {
     const fallback = n.toFixed(2);
     return currency ? `${fallback} ${currency}` : `${fallback} ?`;
+  }
+}
+
+/**
+ * The price of one unit — a gram, a millilitre, a piece — as money.
+ *
+ * A rate below a grosz or cent is a real price (a 20 g bag for 2.50 is
+ * 0.125 a gram), and the currency's own two places would show it as 0.13.
+ * It keeps the places it has, up to the four a stored price keeps, and never
+ * fewer than the currency's own.
+ */
+export function formatUnitPrice(
+  amount: number | string | null | undefined,
+  currency: string | null | undefined,
+  locale?: string,
+): string {
+  if (amount == null || amount === "") return "\u2014";
+  const n = typeof amount === "string" ? parseFloat(amount) : amount;
+  if (!Number.isFinite(n)) return "\u2014";
+  const resolvedLocale = locale ?? i18next.language ?? "en";
+  // Without a currency, the number and a question mark, as formatMoney does.
+  if (!currency)
+    return `${new Intl.NumberFormat(resolvedLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(n)} ?`;
+  try {
+    const own =
+      new Intl.NumberFormat(resolvedLocale, {
+        style: "currency",
+        currency,
+      }).resolvedOptions().minimumFractionDigits ?? 2;
+    return new Intl.NumberFormat(resolvedLocale, {
+      style: "currency",
+      currency,
+      currencyDisplay: "symbol",
+      minimumFractionDigits: own,
+      maximumFractionDigits: Math.max(own, 4),
+    }).format(n);
+  } catch {
+    return formatMoney(n, currency, resolvedLocale);
   }
 }
 
@@ -640,6 +659,37 @@ export function formatNumberLocale(
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(n);
+}
+
+/**
+ * A number as typed into a text box, spelled the way the API reads one.
+ *
+ * In a language that writes a decimal comma, "12,5" is sent as "12.5".
+ * Elsewhere the text goes as typed: "1,250" is more than a thousand there, and
+ * turning its comma into a point would record 1.25 without a word.
+ */
+export function typedDecimal(text: string): string {
+  const written = text.trim();
+  return readsDecimalComma() ? written.replace(",", ".") : written;
+}
+
+/**
+ * A stored decimal as it opens in a text box: without the column's padding
+ * zeros and with the reader's decimal mark, so `typedDecimal` reads it back.
+ * No thousands separator, which the box could not be read back with.
+ */
+export function decimalForInput(
+  value: number | string | null | undefined,
+  maxDecimals = 6,
+): string {
+  const text = formatDecimalQty(value, maxDecimals);
+  return readsDecimalComma() ? text.replace(".", ",") : text;
+}
+
+function readsDecimalComma(): boolean {
+  return new Intl.NumberFormat(i18next.language ?? "en")
+    .format(1.5)
+    .includes(",");
 }
 
 /** How many decimals a percent keeps before a too-small value widens it. */

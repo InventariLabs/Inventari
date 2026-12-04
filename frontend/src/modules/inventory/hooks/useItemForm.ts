@@ -46,6 +46,7 @@ import type { StorageLocationSummary } from "@/types";
 import { useLocationsById } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
+import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
 export interface ItemFormData {
   // Index signature required because uom field is a nested object
   // and consumers assign ItemFormData to Record<string, unknown>
@@ -82,6 +83,11 @@ export interface ItemFormData {
   /** The order the product's stock leaves in — the template's, like the
    * threshold. Empty reads as FIFO. */
   removal_strategy?: string;
+  /** How many days the product keeps sealed, opened and frozen — the
+   * template's, like the threshold. Empty names no number. */
+  shelf_life_days?: string;
+  opened_shelf_life_days?: string;
+  frozen_shelf_life_days?: string;
   image_url?: string;
 }
 
@@ -89,6 +95,18 @@ export interface ItemFormData {
  * template's, or empty (read as FIFO) when it sets none. */
 function templateStrategy(data: UseItemFormProps["initialData"]): string {
   return data?.template?.removal_strategy ?? "";
+}
+
+/** How long the product keeps, as the form edits it — the template's three
+ * numbers, each empty when it names none. */
+function templateShelfLife(data: UseItemFormProps["initialData"]) {
+  const days = (value: number | null | undefined) =>
+    value == null ? "" : String(value);
+  return {
+    shelf_life_days: days(data?.template?.shelf_life_days),
+    opened_shelf_life_days: days(data?.template?.opened_shelf_life_days),
+    frozen_shelf_life_days: days(data?.template?.frozen_shelf_life_days),
+  };
 }
 
 /** The product's SKU, as the form edits it — the template's, or empty. */
@@ -114,6 +132,9 @@ interface UseItemFormProps {
       weight_value?: number | null;
       weight_uom_id?: string | null;
       removal_strategy?: string | null;
+      shelf_life_days?: number | null;
+      opened_shelf_life_days?: number | null;
+      frozen_shelf_life_days?: number | null;
     };
   };
   // The categories endpoints answer CategoryDTO; the form narrows its
@@ -185,15 +206,15 @@ function warnIfCategoryHidesFilledFields(
 }
 
 /**
- * A stored quantity as the form's input should hold it. The API sends the
- * column's full scale ("20.000"), and the Edit sheet printed it verbatim for
- * a product counted in pieces, where the add form, the list and the page say
- * 20. The padding goes; the value does not change.
+ * A stored quantity or price as the form's input should hold it. The API
+ * sends the column's full scale ("20.000", "0.1250"), where the add form,
+ * the list and the page say 20 and 0.125. The padding goes; the value does
+ * not change.
  */
-function editableQuantity(quantity: unknown, whenMissing = ""): string {
-  return quantity == null
+function editableDecimal(value: unknown, whenMissing = ""): string {
+  return value == null
     ? whenMissing
-    : formatDecimalQty(quantity as string | number);
+    : formatDecimalQty(value as string | number);
 }
 
 /** What the form holds before anybody touches it.
@@ -217,15 +238,15 @@ function initialFormState(
       name: "",
       location_id: "",
       ...initialData,
-      quantity: editableQuantity(initialData.quantity, "1"),
+      quantity: editableDecimal(initialData.quantity, "1"),
       metadata: initialData?.metadata || {},
       brand: initialData?.brand || "",
       description: initialData?.description || "",
       expiry_date: initialData?.expiry_date || "",
       freeze_date: initialData?.freeze_date || "",
-      // `??`, not `||`: a price of 0 is a price, and blanking it here is how
-      // a free item came back from the form with no price at all.
-      purchase_price: initialData?.purchase_price ?? "",
+      // A price of 0 is a price: only a missing one opens blank, so a free
+      // item keeps its price through the form.
+      purchase_price: editableDecimal(initialData?.purchase_price),
       shelf_location: initialData?.shelf_location || "",
       category_id: initialData?.category_id || "",
       weight: templateWeight(initialData).weight ?? "",
@@ -236,6 +257,7 @@ function initialFormState(
       min_quantity:
         initialData?.min_quantity ?? initialData?.template?.min_quantity ?? "",
       removal_strategy: templateStrategy(initialData),
+      ...templateShelfLife(initialData),
     };
   }
 
@@ -331,30 +353,16 @@ function useSoleStorageSeed({
   }, [soleId, chosenOffered, storageLocationId, setFormData, pristineRef]);
 }
 
-export function useItemForm({
-  initialData,
-  categories,
-  storageScope,
-  keepStorageId,
-  onSubmit,
-  form = "item_create",
-}: UseItemFormProps) {
-  const { t } = useTranslation(["items", "common"]);
-  const tDyn = makeTDynamic(t);
-  const { lastItem, setLastItem } = useFormMemoryStore();
-
-  const [formData, setFormData] = useState<ItemFormData>(() =>
-    initialFormState(initialData, lastItem),
-  );
-
+/**
+ * The record refetched under an open form, laid over it: the fields the
+ * reader has not touched follow the record, the ones they changed stay.
+ */
+function useRefillFromRecord(
+  initialData: UseItemFormProps["initialData"],
+  pristineRef: MutableRefObject<ItemFormData>,
+  setFormData: Dispatch<SetStateAction<ItemFormData>>,
+) {
   const lastAppliedInitialDataRef = useRef<string>("");
-  /**
-   * The form as it stood when it was last filled from the record — the
-   * yardstick for "are there unsaved changes". Seeded from the initial state
-   * so a form that was never re-filled still has one.
-   */
-  const pristineRef = useRef<ItemFormData>(formData);
-
   useEffect(() => {
     if (!initialData) return;
 
@@ -370,7 +378,10 @@ export function useItemForm({
     const displayData = { ...initialData, ...templateWeight(initialData) };
     delete displayData.template;
     if (initialData.quantity != null) {
-      displayData.quantity = editableQuantity(initialData.quantity);
+      displayData.quantity = editableDecimal(initialData.quantity);
+    }
+    if (initialData.purchase_price != null) {
+      displayData.purchase_price = editableDecimal(initialData.purchase_price);
     }
 
     // What the record says now, laid over the form as it was last filled.
@@ -390,6 +401,7 @@ export function useItemForm({
         before.min_quantity ??
         "",
       removal_strategy: templateStrategy(initialData),
+      ...templateShelfLife(initialData),
     };
     pristineRef.current = filled;
     // The record is refetched under an open form whenever something else
@@ -397,7 +409,32 @@ export function useItemForm({
     // reader has already changed stays as typed; every other field takes the
     // record's answer, so a form nobody touched still follows the record.
     setFormData((prev) => ({ ...filled, ...changedSince(before, prev) }));
-  }, [initialData]);
+  }, [initialData, pristineRef, setFormData]);
+}
+
+export function useItemForm({
+  initialData,
+  categories,
+  storageScope,
+  keepStorageId,
+  onSubmit,
+  form = "item_create",
+}: UseItemFormProps) {
+  const { t } = useTranslation(["items", "common"]);
+  const tDyn = makeTDynamic(t);
+  const { lastItem, setLastItem } = useFormMemoryStore();
+
+  const [formData, setFormData] = useState<ItemFormData>(() =>
+    initialFormState(initialData, lastItem),
+  );
+
+  /**
+   * The form as it stood when it was last filled from the record — the
+   * yardstick for "are there unsaved changes". Seeded from the initial state
+   * so a form that was never re-filled still has one.
+   */
+  const pristineRef = useRef<ItemFormData>(formData);
+  useRefillFromRecord(initialData, pristineRef, setFormData);
 
   /**
    * The single location the picker offers, put in the field rather than
@@ -463,6 +500,7 @@ export function useItemForm({
     isDifferentFromTemplate,
     unitLookupFailed,
     retryUnitLookup,
+    matchedTemplate,
   } = useUnitChoice({
     active: form === "item_create",
     name: formData.name as string | undefined,
@@ -470,6 +508,23 @@ export function useItemForm({
     onAdoptTemplateUnit: adoptTemplateUnit,
     onRevertToTemplateUnit: revertToTemplateUnit,
   });
+
+  // A new record of a product whose card says how long it keeps is dated
+  // from it; the date stays the reader's to change.
+  const setExpiry = useCallback(
+    (date: string) => setFormData((prev) => ({ ...prev, expiry_date: date })),
+    [],
+  );
+  useProposedExpiry(
+    form === "item_create" ? matchedTemplate : null,
+    formData.expiry_date,
+    setExpiry,
+  );
+  /** The days the product keeps frozen: a freeze date proposes the expiry. */
+  const frozenDays =
+    form === "item_create"
+      ? matchedTemplate?.frozenShelfLifeDays
+      : initialData?.template?.frozen_shelf_life_days;
 
   // The chosen place is read by id: the form needs its type and fields, not
   // the organization's catalogue.
@@ -566,7 +621,12 @@ export function useItemForm({
             );
           }
           setFormData(
-            (prev) => ({ ...prev, [name]: strValue }) as ItemFormData,
+            (prev) =>
+              ({
+                ...prev,
+                [name]: strValue,
+                ...frozenExpiry(name, strValue, frozenDays),
+              }) as ItemFormData,
           );
         }
       }
@@ -589,6 +649,7 @@ export function useItemForm({
       uomCategoryName,
       fieldDefinitions,
       askIfDifferent,
+      frozenDays,
     ],
   );
 

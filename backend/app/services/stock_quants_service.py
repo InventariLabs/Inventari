@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import StockQuantRowDTO
 from app.core.db_utils import count_window, escape_ilike, in_ids
 from app.models.item import Item
+from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
 from app.models.stock_lot import (
@@ -48,10 +49,11 @@ from app.models.stock_lot import (
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
+from app.services.storage._partners import places_at_partners
 from app.services.storage._queries import descendant_ids_async
 
 # Rendered into the statement, never bound. asyncpg prepares every statement,
-# and after five runs Postgres may plan it once for any parameters: a bound
+# and after five runs Postgres may plan it generically: a bound
 # ``0`` or ``LIMIT`` is then a number it does not know, it guesses how many
 # records hold stock and how many rows the page wants, and it sorts every
 # anchor of the organization to print fifty rows (1.9-2.8x today's page on
@@ -138,9 +140,16 @@ def _group_id(
 
 
 def _free_stock(
-    quantity: Decimal, reserved: Decimal, lot_status: str | None
+    quantity: Decimal,
+    reserved: Decimal,
+    lot_status: str | None,
+    at_partner: bool = False,
 ) -> Decimal:
     """What a picker could actually take off this shelf.
+
+    Nothing at a place that stands at a partner: those goods are counted in
+    the quantity, but no draw that names no place is offered them
+    (``services/storage/_partners.py``).
 
     Stock minus reservations, and nothing at all when the batch is one the
     engine will not release: ``active_lot_predicate`` keeps a held batch out
@@ -152,6 +161,8 @@ def _free_stock(
 
     Stock outside any batch has no batch status to obey and is unaffected.
     """
+    if at_partner:
+        return Decimal('0')
     if lot_status is not None and lot_status != LotStatus.ACTIVE:
         return Decimal('0')
     return (quantity or Decimal('0')) - (reserved or Decimal('0'))
@@ -285,6 +296,7 @@ async def list_rows_for_org_async(
         .scalar_subquery()
     )
 
+    at_partners = places_at_partners(organization_id)
     stmt = (
         select(
             StockAnchor.product_template_id,
@@ -308,6 +320,7 @@ async def list_rows_for_org_async(
             StorageLocation.name.label('location_name'),
             StockLot.name.label('lot_name'),
             effective_status_expression().label('lot_status'),
+            Partner.name.label('at_partner_name'),
         )
         .select_from(StorageLocation)
         .join(StockAnchor, StockAnchor.storage_location_id == StorageLocation.id)
@@ -315,6 +328,8 @@ async def list_rows_for_org_async(
         .join(group, true())
         .outerjoin(StockLot, StockLot.id == group.c.lot_id)
         .outerjoin(Uom, Uom.id == ProductTemplate.uom_id)
+        .outerjoin(at_partners, at_partners.c.location_id == StorageLocation.id)
+        .outerjoin(Partner, Partner.id == at_partners.c.partner_id)
         .where(
             StorageLocation.organization_id == organization_id,
             StockAnchor.organization_id == organization_id,
@@ -376,13 +391,19 @@ async def list_rows_for_org_async(
                 lot_id=row.lot_id,
                 quantity=quantity,
                 reserved_quantity=reserved,
-                available_quantity=_free_stock(quantity, reserved, row.lot_status),
+                available_quantity=_free_stock(
+                    quantity,
+                    reserved,
+                    row.lot_status,
+                    at_partner=row.at_partner_name is not None,
+                ),
                 product_name=row.product_name,
                 uom_symbol=row.uom_symbol,
                 location_name=row.location_name,
                 lot_name=row.lot_name,
                 lot_status=row.lot_status,
                 expiry_date=row.expiry_date,
+                at_partner_name=row.at_partner_name,
             )
         )
     return rows, int(total)

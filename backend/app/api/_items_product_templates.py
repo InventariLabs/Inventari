@@ -37,6 +37,7 @@ from app.schemas.product_template import (
     ProductTemplateClone,
     ProductTemplateCountResponse,
     ProductTemplateCreate,
+    ProductTemplateDefinitionUpdate,
     ProductTemplateLookupResult,
     ProductTemplateNutritionUpdate,
     ProductTemplateStockResponse,
@@ -45,7 +46,11 @@ from app.schemas.product_template import (
 from app.schemas.product_template import (
     ProductTemplate as ProductTemplateSchema,
 )
-from app.services._product_template_writes import create_product_template_async
+from app.services._product_template_writes import (
+    create_product_template_async,
+    edit_definition_async,
+    template_has_records_async,
+)
 from app.services.audit_service import audit_value
 from app.services.items._query_special import get_product_template_or_404
 from app.services.items._template import (
@@ -116,6 +121,8 @@ def _local_lookup_result(
     uom_name: str | None,
     image_url: str | None,
     description: str | None,
+    shelf_life_days: int | None,
+    frozen_shelf_life_days: int | None,
 ) -> ProductTemplateLookupResult:
     """One local template as the lookup answer, unit symbols included."""
     return ProductTemplateLookupResult(
@@ -130,6 +137,8 @@ def _local_lookup_result(
         image_url=image_url,
         description=description,
         weight_value=None,
+        shelf_life_days=shelf_life_days,
+        frozen_shelf_life_days=frozen_shelf_life_days,
         source='local',
     )
 
@@ -202,6 +211,8 @@ async def lookup_product_template(
                 uom_name=uom_name,
                 image_url=template_dto.image_url,
                 description=template_dto.description,
+                shelf_life_days=template_dto.shelf_life_days,
+                frozen_shelf_life_days=template_dto.frozen_shelf_life_days,
             )
         return None
 
@@ -224,6 +235,8 @@ async def lookup_product_template(
                 uom_name=uom_name,
                 image_url=local.image_url,
                 description=local.description,
+                shelf_life_days=local.shelf_life_days,
+                frozen_shelf_life_days=local.frozen_shelf_life_days,
             )
 
         module_enabled = await core_api.organizations.is_module_enabled_async(
@@ -254,7 +267,8 @@ async def lookup_product_template(
                     uom_id=None,
                     uom_symbol=None,
                     uom_name=None,
-                    image_url=off_data.get('image_url'),
+                    # Open Food Facts' picture is not handed on (fetch_product).
+                    image_url=None,
                     description=None,
                     weight_value=None,
                     source='off',
@@ -281,6 +295,8 @@ async def lookup_product_template(
         uom_name=uom_name,
         image_url=template.image_url,
         description=template.description,
+        shelf_life_days=template.shelf_life_days,
+        frozen_shelf_life_days=template.frozen_shelf_life_days,
     )
 
 
@@ -473,6 +489,7 @@ async def get_product_template_stock(
         product_template_id=template_id,
         total_quantity=total,
         uom_symbol=uom_symbol,
+        has_records=await template_has_records_async(db, org_id, template_id),
     )
 
 
@@ -506,6 +523,36 @@ async def get_product_template(
     )
     return ProductTemplateSchema.model_validate(template).model_copy(
         update={'current_valuation_rate': float(rate) if rate is not None else None}
+    )
+
+
+@router.patch(
+    '/product-templates/{template_id}',
+    response_model=ProductTemplateSchema,
+)
+async def edit_product_template(
+    template_id: UUID,
+    data: ProductTemplateDefinitionUpdate,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    _: object = require_permission(SystemPermission.ITEMS_WRITE),
+) -> Any:
+    """Edit a product that has no records yet: name, unit, weight and volume.
+
+    A product made from a recipe line has nothing on any shelf to open and
+    edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+    on them.
+    """
+    org_id = require_org(current_user)
+    template = await db.run_sync(
+        lambda s: get_product_template_or_404(s, template_id, org_id)
+    )
+    return await edit_definition_async(
+        db,
+        org_id,
+        template,
+        data.model_dump(exclude_unset=True),
+        user_id=current_user.id,
     )
 
 
@@ -544,4 +591,7 @@ async def create_product_template(
         volume_uom_id=data.volume_uom_id,
         min_quantity=data.min_quantity,
         user_id=current_user.id,
+        shelf_life_days=data.shelf_life_days,
+        opened_shelf_life_days=data.opened_shelf_life_days,
+        frozen_shelf_life_days=data.frozen_shelf_life_days,
     )

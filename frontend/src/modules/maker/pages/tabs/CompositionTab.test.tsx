@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { CompositionTab } from "./CompositionTab";
-import { withLanguage } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 import { QueryWrapper } from "@/test/queryWrapper";
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents_products";
@@ -58,7 +58,8 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: toastError },
 }));
 
-vi.mock("@/modules/shared/hooks/useUoms", () => ({
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
   useFlatUoms: () => ({
     data: unitsRead.failed
       ? undefined
@@ -158,6 +159,7 @@ const recipe: MakerRecipe = {
   ],
   reference_price: null,
   is_default: true,
+  consumption_rule: "WARN",
   source_recipe_id: null,
   source_snapshot_at: null,
   created_at: "2026-01-01T00:00:00Z",
@@ -267,7 +269,26 @@ describe("CompositionTab yield editing", () => {
     expect(screen.getByText("This BOM makes 12")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
-    expect(screen.getByTestId("maker-yield-input")).toHaveValue(12);
+    expect(screen.getByTestId("maker-yield-input")).toHaveValue("12");
+  });
+
+  it("reads and sends the yield with the reader's decimal mark", async () => {
+    await withLanguage("pl", async () => {
+      renderTab({ batch_yield_qty: "2.5000" });
+      fireEvent.click(screen.getByTestId("maker-yield-edit"));
+      const input = screen.getByTestId("maker-yield-input");
+      expect(input).toHaveValue("2,5");
+
+      fireEvent.change(input, { target: { value: "3,25" } });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("maker-yield-save"));
+      });
+
+      expect(updateRecipeMutate).toHaveBeenCalledWith({
+        recipeId: "r-1",
+        data: { batch_yield_qty: "3.25" },
+      });
+    });
   });
 
   it("refuses a zero yield out loud instead of silently restoring the old one", () => {
@@ -331,6 +352,7 @@ describe("CompositionTab ingredients", () => {
           uom_id: "uom-kg",
           yield_loss_pct: "0",
           notes: null,
+          group_name: null,
         },
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -382,6 +404,63 @@ describe("CompositionTab ingredients", () => {
     renderTab({ lines: [{ ...line, yield_loss_pct: "7.50" }] });
     expect(screen.getByText("2 kg")).toBeInTheDocument();
     expect(screen.getByText("+7.5%")).toBeInTheDocument();
+  });
+
+  it("opens a line's numbers as this reader writes them and sends them back", async () => {
+    signInWith(["maker:read", "maker:manage"]);
+    await withLanguage("pl", async () => {
+      renderTab({
+        lines: [{ ...line, qty_per_batch: "13.0000", yield_loss_pct: "0.00" }],
+      });
+      const t = tFor("maker");
+      fireEvent.click(screen.getByRole("button", { name: t("detail.edit") }));
+      const qty = screen.getByRole("textbox", {
+        name: t("detail.line.qtyLabel"),
+      });
+      const loss = screen.getByRole("textbox", {
+        name: t("detail.line.yieldLabel"),
+      });
+      expect(qty).toHaveValue("13");
+      expect(loss).toHaveValue("0");
+
+      fireEvent.change(qty, { target: { value: "13,5" } });
+      fireEvent.change(loss, { target: { value: "2,5" } });
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: tFor("common")("actions.save") }),
+        );
+      });
+
+      expect(updateBomLineMutate).toHaveBeenCalledWith({
+        recipeId: "r-1",
+        lineId: "line-1",
+        data: {
+          qty_per_batch: "13.5",
+          yield_loss_pct: "2.5",
+          uom_id: "uom-kg",
+          group_name: "",
+        },
+      });
+    });
+    signOut();
+  });
+
+  it("takes a new line's quantity with the reader's decimal mark", async () => {
+    await withLanguage("pl", () => {
+      renderTab();
+      fireEvent.click(screen.getByRole("button", { name: "pick-ingredient" }));
+      fireEvent.change(screen.getByTestId("maker-composition-qty-input"), {
+        target: { value: "1,5" },
+      });
+      fireEvent.click(screen.getByTestId("maker-composition-add-line"));
+
+      expect(addBomLineMutate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ qty_per_batch: "1.5" }),
+        }),
+        expect.anything(),
+      );
+    });
   });
 
   it("marks a line whose unit cannot be read as the stock unit", () => {
@@ -475,12 +554,70 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const pickers = screen.getAllByRole("button", { name: /^Unit\b/ });
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    // The rule card's own select lists its options; the unit picker none.
+    expect(
+      screen
+        .queryAllByRole("option")
+        .filter((o) => !o.closest('[data-testid="maker-consumption-rule"]')),
+    ).toHaveLength(0);
     expect(
       screen.getAllByRole("button", { name: "Unit kg" }).length,
     ).toBeGreaterThan(0);
     expect(pickers.every((b) => !b.textContent?.includes("Kilogram"))).toBe(
       true,
+    );
+  });
+});
+
+describe("CompositionTab line class", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    updateBomLineMutate.mockResolvedValue(undefined);
+    drafts.items = [];
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("puts a line written before classes into one", async () => {
+    renderTab({ lines: [line] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Class (optional)" }),
+      {
+        target: { value: "Meat class I" },
+      },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lineId: "line-1",
+        data: expect.objectContaining({ group_name: "Meat class I" }),
+      }),
+    );
+  });
+
+  it("takes a line out of its class when the class is cleared", async () => {
+    renderTab({ lines: [{ ...line, group_name: "Meat class I" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const field = screen.getByRole("textbox", { name: "Class (optional)" });
+    expect(field).toHaveValue("Meat class I");
+    fireEvent.change(field, { target: { value: "  " } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ group_name: "" }),
+      }),
     );
   });
 });
@@ -561,8 +698,8 @@ describe("CompositionTab process steps editing", () => {
       recipeId: "r-1",
       data: {
         process_steps: [
-          { text: "Heat oven", minutes: null },
-          { text: "Bake for 20 min", minutes: null },
+          { text: "Heat oven", minutes: null, wait_minutes: null },
+          { text: "Bake for 20 min", minutes: null, wait_minutes: null },
         ],
       },
     });
@@ -590,7 +727,9 @@ describe("CompositionTab process steps editing", () => {
 
     expect(updateRecipeMutate).toHaveBeenCalledWith({
       recipeId: "r-1",
-      data: { process_steps: [{ text: longStep, minutes: null }] },
+      data: {
+        process_steps: [{ text: longStep, minutes: null, wait_minutes: null }],
+      },
     });
   });
 

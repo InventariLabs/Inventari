@@ -11,10 +11,11 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { organizationsApi } from "@/lib/api/organizations";
 import { useAddressMatchesDirectory } from "./useAddressMatchesDirectory";
+import { fakeClock, passTime } from "@/test/time";
 
 vi.mock("@/lib/api/organizations", () => ({
   organizationsApi: {
@@ -54,22 +55,23 @@ function renderAddressHook(
   });
 }
 
+beforeEach(fakeClock);
+
 describe("useAddressMatchesDirectory — the check waits and asks politely", () => {
   it("asks the register once per settled address, not once per keystroke", async () => {
     const view = renderAddressHook();
 
-    // Seventeen keystrokes, one rerender each — every one inside the
-    // settle window, so exactly one of them survives the debounce.
+    // Seventeen keystrokes, one rerender each, 200 ms apart — every pause
+    // inside the settle window, so only the finished address is asked about.
     let email = "";
     for (const char of "ghost@example.com") {
       email += char;
       await act(async () => {
         view.rerender({ email, enabled: true, partnersEnabled: false });
       });
+      await passTime(200);
     }
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    });
+    await passTime(500);
 
     expect(mockedGetMembers).toHaveBeenCalledTimes(1);
     expect(mockedGetMembers).toHaveBeenLastCalledWith(
@@ -86,9 +88,7 @@ describe("useAddressMatchesDirectory — the check waits and asks politely", () 
       partnersEnabled: false,
     });
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    });
+    await passTime(500);
     await waitFor(() => {
       expect(mockedGetMembers).not.toHaveBeenCalled();
     });
@@ -114,9 +114,7 @@ describe("useAddressMatchesDirectory — a register that did not answer", () => 
       partnersEnabled: false,
     });
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    });
+    await passTime(500);
 
     await waitFor(() => expect(mockedGetMembers).toHaveBeenCalledTimes(1));
     expect(view.result.current.unmatched).toBe(false);

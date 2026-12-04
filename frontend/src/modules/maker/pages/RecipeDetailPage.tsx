@@ -28,6 +28,7 @@ import {
 } from "@/modules/maker/hooks/useRecipes";
 import { AvailabilityBadge } from "@/modules/maker/components/AvailabilityBadge";
 import { RecipeShortageNotice } from "@/modules/maker/components/RecipeShortageNotice";
+import { RecipeYieldsCard } from "@/modules/maker/components/RecipeYieldsCard";
 import { CompositionTab } from "@/modules/maker/pages/tabs/CompositionTab";
 import { CostResultTab } from "@/modules/maker/pages/tabs/CostResultTab";
 import { HistoryTab } from "@/modules/maker/pages/tabs/HistoryTab";
@@ -209,6 +210,8 @@ export default function RecipeDetailPage() {
         canOrder={canOrder}
       />
 
+      <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />
+
       <Tabs
         defaultValue="composition"
         value={activeTab}
@@ -233,7 +236,10 @@ export default function RecipeDetailPage() {
           <CompositionTab recipe={recipe} />
         </TabsContent>
         <TabsContent value="cost">
-          <CostResultTab recipe={recipe} />
+          <CostResultTab
+            recipe={recipe}
+            onAddPrices={() => setActiveTab("composition")}
+          />
         </TabsContent>
         <TabsContent value="label">
           <LabelTab recipe={recipe} />

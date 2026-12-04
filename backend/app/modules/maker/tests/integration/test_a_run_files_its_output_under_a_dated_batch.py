@@ -29,10 +29,9 @@ from app.models.storage_location import StorageLocation
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 ORDERS = '/api/v1/maker/production/orders'
-SHELF_LIVES = '/api/v1/maker/production/shelf-lives'
 
 
 def _template(db: Session, org: Organization, name: str) -> ProductTemplate:
@@ -100,33 +99,38 @@ def _made(
     return dict(response.json())
 
 
-def _set_shelf_life(
-    client: TestClient, headers: dict[str, str], template: ProductTemplate, days: int
-) -> None:
-    response = client.put(
-        f'{SHELF_LIVES}/{template.id}', headers=headers, json={'shelf_life_days': days}
-    )
-    assert response.status_code == 200, response.text
-    assert response.json()['shelf_life_days'] == days
+def _set_shelf_life(db: Session, template: ProductTemplate, days: int) -> None:
+    """The product's sealed days, on its card — where every product keeps them."""
+    template.shelf_life_days = days
+    db.commit()
 
 
-def test_a_product_keeps_its_shelf_life(
+def test_the_shelf_life_is_the_cards_and_the_module_keeps_none_of_its_own(
     client: TestClient,
+    db_session: Session,
     mk_auth_headers: dict[str, str],
+    mk_output_loc: StorageLocation,
     jam: dict[str, ProductTemplate],
 ) -> None:
-    # Fails without the change: the endpoints do not exist (404).
-    _set_shelf_life(client, mk_auth_headers, jam['jam'], 180)
+    _set_shelf_life(db_session, jam['jam'], 180)
 
-    read = client.get(f'{SHELF_LIVES}/{jam["jam"].id}', headers=mk_auth_headers)
-    cleared = client.put(
-        f'{SHELF_LIVES}/{jam["jam"].id}',
+    preview = client.post(
+        f'{ORDERS}/preview',
         headers=mk_auth_headers,
-        json={'shelf_life_days': None},
+        json={
+            'output_template_id': str(jam['jam'].id),
+            'planned_qty': '4',
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+    own = client.get(
+        f'/api/v1/maker/production/shelf-lives/{jam["jam"].id}',
+        headers=mk_auth_headers,
     )
 
-    assert read.json()['shelf_life_days'] == 180
-    assert cleared.json()['shelf_life_days'] is None
+    assert preview.status_code == 200, preview.text
+    assert preview.json()['shelf_life_days'] == 180
+    assert own.status_code == 404
 
 
 def test_the_batch_is_dated_by_the_run_day_and_the_shelf_life(
@@ -136,7 +140,7 @@ def test_the_batch_is_dated_by_the_run_day_and_the_shelf_life(
     mk_output_loc: StorageLocation,
     jam: dict[str, ProductTemplate],
 ) -> None:
-    _set_shelf_life(client, mk_auth_headers, jam['jam'], 180)
+    _set_shelf_life(db_session, jam['jam'], 180)
     # A few days back, so the batch is still in date whenever the suite runs.
     made_on = date.today() - timedelta(days=3)
 
@@ -170,7 +174,7 @@ def test_the_person_closing_the_run_names_another_best_before(
     mk_output_loc: StorageLocation,
     jam: dict[str, ProductTemplate],
 ) -> None:
-    _set_shelf_life(client, mk_auth_headers, jam['jam'], 180)
+    _set_shelf_life(db_session, jam['jam'], 180)
     draft = client.post(
         ORDERS,
         headers=mk_auth_headers,

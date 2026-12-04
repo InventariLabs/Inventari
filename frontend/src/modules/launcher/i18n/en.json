@@ -52,7 +52,7 @@
     "diffCascadeHint": "Disabled because they require a removed module",
     "diffConfigHint": "The workspace mode's defaults will overwrite current settings",
     "confirmConfigHint": "The workspace mode's defaults will overwrite current settings, and switching back does not bring them back",
-    "renumberOffer": "Your locations keep their codes and stickers. For codes that read like A-02-01, choose Renumber by template under Configuration → Location codes, labels and walk order; old stickers keep scanning."
+    "renumberOffer": "Your locations keep their codes and stickers. For codes that read like A-02-01, choose Renumber by template under Warehouse → Codes and labels; old stickers keep scanning."
   },
   "activeProfile": {
     "change": "Change"

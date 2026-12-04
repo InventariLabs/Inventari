@@ -173,19 +173,41 @@ class TestItemsList:
         assert aggregates.json()['count'] == 1
 
     def test_get_items_filter_by_category(
-        self, client, auth_headers, test_item, test_category
+        self,
+        client,
+        auth_headers,
+        db_session,
+        test_item,
+        test_category,
+        test_storage_location,
     ):
-        """Tests filtering items by category."""
+        """The category filter returns that category's items and no other."""
+        from app.models.category import Category
+        from app.models.item import Item
+
+        beef = Category(name='Beef', icon='🥩', sort_order=2)
+        db_session.add(beef)
+        db_session.flush()
+        db_session.add(
+            Item(
+                organization_id=test_storage_location.organization_id,
+                storage_location_id=test_storage_location.id,
+                category_id=beef.id,
+                name='Beef Brisket',
+                quantity=1,
+            )
+        )
+        anchor_pending_records(db_session)
+        db_session.commit()
+
         response = client.get(
             f'/api/v1/items?category_id={test_category.id}', headers=auth_headers
         )
 
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        items = data['items']
-        assert len(items) >= 1
-        assert any(item['id'] == str(test_item.id) for item in items)
+        assert [item['id'] for item in response.json()['items']] == [str(test_item.id)]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_items_filter_by_expiring(self, client, auth_headers, test_item):
         """Tests filtering expiring items."""
         # Create item expiring within 7 days
@@ -387,6 +409,7 @@ class TestItemsList:
 class TestItemsCreate:
     """Tests for item creation endpoint."""
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_create_item_success(
         self, client, auth_headers, test_storage_location, test_category
     ):
@@ -812,6 +835,7 @@ class TestItemUpdate:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_update_item_with_decimal_and_date(self, client, auth_headers, test_item):
         """Tests updating item with Decimal and Date fields (JSON bug reproduction)."""
         response = client.put(
@@ -1258,6 +1282,7 @@ class TestItemsArchived:
         assert data['items'] == []
         assert data['total'] == 0
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_with_data(
         self,
         client,
@@ -1294,6 +1319,7 @@ class TestItemsArchived:
         assert len(items) >= 1
         assert any(item_data['name'] == 'Archived product' for item_data in items)
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_finds_item_beyond_first_page(
         self,
         client,
@@ -1345,6 +1371,7 @@ class TestItemsArchived:
         assert data['total'] == 1
         assert [i['name'] for i in data['items']] == ['Projector Tripod']
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_matches_barcode(
         self,
         client,
@@ -1382,6 +1409,7 @@ class TestItemsArchived:
         assert data['total'] == 1
         assert data['items'][0]['name'] == 'Projector Tripod'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_search_scoped_to_organization(
         self,
         client,
@@ -1430,6 +1458,7 @@ class TestItemsArchived:
         assert data['total'] == 0
         assert data['items'] == []
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_get_archived_items_without_search_keeps_full_listing(
         self,
         client,
@@ -1546,6 +1575,40 @@ class TestItemsHistory:
         data = response.json()
         assert data['items'] == []
         assert data['has_more'] is False
+
+    def test_the_history_reads_back_a_use_a_move_and_a_disposal(
+        self,
+        client,
+        auth_headers,
+        db_session,
+        test_item,
+        test_storage_type_fridge,
+    ):
+        """What the item routes did is what the item's history lists."""
+        from app.models.storage_location import StorageLocation
+
+        fridge = StorageLocation(
+            organization_id=test_item.storage_location.organization_id,
+            created_by=test_item.storage_location.created_by,
+            storage_type_id=test_storage_type_fridge.id,
+            name='Kitchen fridge',
+        )
+        db_session.add(fridge)
+        db_session.commit()
+        url = f'/api/v1/items/{test_item.id}'
+        for action, body in (
+            ('consume', {'quantity': 1, 'reason': 'consumed'}),
+            ('move', {'to_location_id': str(fridge.id)}),
+            ('discard', {'quantity': 1, 'reason': 'expired'}),
+        ):
+            done = client.patch(f'{url}/{action}', headers=auth_headers, json=body)
+            assert done.status_code == status.HTTP_200_OK, (action, done.text)
+
+        response = client.get(f'{url}/history', headers=auth_headers)
+
+        assert response.status_code == status.HTTP_200_OK
+        actions = {entry['action'] for entry in response.json()['items']}
+        assert {'USED', 'MOVED', 'DISPOSED'} <= actions
 
     def test_get_item_history_with_data(
         self,

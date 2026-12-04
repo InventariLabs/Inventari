@@ -28,6 +28,7 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.warehouse_api import warehouse_api
 from tests.integration._shelf import run_in_async_session
 
@@ -95,9 +96,8 @@ def _receipt(
     }
     if meta is not None:
         body['meta_data'] = meta
-    created = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    return cast(dict[str, Any], created.json())
+    created = create_document(client, headers, body)
+    return created
 
 
 def _posted_receipt(

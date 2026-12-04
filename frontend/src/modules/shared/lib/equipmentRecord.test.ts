@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/types";
 import { isEquipmentRecord } from "./equipmentRecord";
+import { buildItem, buildItemCategory } from "@/test/factories/item";
 
-function record(over: Partial<Record<keyof Item, unknown>> = {}): Item {
-  return {
+function record(over: Partial<Item> = {}): Item {
+  return buildItem({
     id: "item-1",
     name: "Laptop",
     quantity: "1",
@@ -11,7 +12,7 @@ function record(over: Partial<Record<keyof Item, unknown>> = {}): Item {
     category: null,
     metadata: null,
     ...over,
-  } as unknown as Item;
+  });
 }
 
 /**
@@ -24,7 +25,9 @@ function record(over: Partial<Record<keyof Item, unknown>> = {}): Item {
 describe("isEquipmentRecord", () => {
   it("claims a record filed under a category carrying the equipment tag", () => {
     expect(
-      isEquipmentRecord(record({ category: { context_tag: "equipment" } })),
+      isEquipmentRecord(
+        record({ category: buildItemCategory({ context_tag: "equipment" }) }),
+      ),
     ).toBe(true);
   });
 
@@ -35,7 +38,7 @@ describe("isEquipmentRecord", () => {
     expect(
       isEquipmentRecord(
         record({
-          category: { context_tag: null },
+          category: buildItemCategory({ context_tag: null }),
           metadata: { equipment: { equipment_status: "AVAILABLE" } },
         }),
       ),

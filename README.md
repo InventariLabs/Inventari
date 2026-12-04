@@ -46,15 +46,16 @@ and [for small production](https://inventari.app/for/small-production/),
 [comparisons with other applications](https://inventari.app/compare/) and
 [the documentation in six languages](https://inventari.app/docs/).
 
-**Alpha release:** best for small teams today, with occasional breaking changes
-between releases — see [Alpha Release v0.13.0](#alpha-release-v0130).
+**Releases:** the version is 0.x and a minor release goes out every two weeks,
+on a Monday; a change that breaks something is marked **Breaking** in the
+changelog, with what to do about it — see [Releases](#releases).
 
 **Use Inventari:** [try the demo](https://demo.inventari.app),
 [run it locally](#quick-start), [deploy it on your server](QUICK_DEPLOY.md)
 or [install it on a computer at home](docs/HOME_INSTALL.md), no domain
-needed — either with one command. Each release publishes ready-made container
-images for amd64 and arm64, so a server or a Raspberry Pi downloads the stack
-instead of building it.
+needed. From release 0.14.0 on, either installs with one command, and each
+release publishes ready-made container images for amd64 and arm64, so a server
+or a Raspberry Pi downloads the stack instead of building it.
 
 **Build on Inventari:** [see what a module can do](#build-on-inventari),
 [create your first module](MODULE_QUICKSTART.md) or
@@ -90,7 +91,8 @@ neutral: it has already had to serve more than one purpose.
 have, and scan a label instead of typing it.
 
 **For IT** — laptops, monitors and phones with serials, warranties,
-maintenance and who signed for what. QR labels for every asset.
+maintenance and who signed for what, and bookings for the equipment that is
+lent out. QR labels for every asset.
 
 **For Business** — goods received, goods dispatched and internal transfers as
 numbered documents, with stock moved for you; goods received and picked with a
@@ -99,8 +101,10 @@ then packed and shipped with the carrier's tracking number; purchase orders
 matched against deliveries; stock takes that check the system against the
 shelf; FIFO valuation of what leaves.
 
-**For Makers** — bills of materials, production runs that take the materials
-off the shelf and put the product on it, and what every batch cost, from the cost layers its components came from.
+**For Makers** — bills of materials; production runs, done in a day or over
+several, that take the materials off the shelf and put the product on it as a
+dated batch with a best-before and labels; what every batch cost, from the cost
+layers its components came from; and a batch's trace for a recall.
 
 ## Build on Inventari
 
@@ -164,7 +168,7 @@ what a module package is held to; it is not the project's own review process.
 Modules integrate through documented extension points. A workflow that
 needs a new extension point starts with a proposal to add it. The
 [compatibility policy](docs/subsystems/CONTRACTS_STABILITY.md) identifies
-which interfaces are stable and which are experimental in 0.11.
+which interfaces are stable and which are experimental.
 
 ---
 
@@ -247,7 +251,7 @@ The warehouse, the labels, the statistics and the phone are one small
 business: Larkspur Trading Co., a fine-food wholesaler in Melbourne with two
 aisles of racks, four suppliers and a handful of cafés, delis and grocers as
 customers. It was set up through the onboarding wizard as *Equipment &
-Warehouse*, and its Saturday morning was entered through the application's own
+Warehouse*, and one morning of its work was entered through the application's own
 API — two deliveries received, two orders picked, packed and handed to DHL,
 two more being picked in one walk. The application stamps every entry with
 the moment it was made, and the morning was entered in one sitting, so those
@@ -269,7 +273,7 @@ to done, line by line. On the floor the same documents are received and picked
 with a phone's camera, packed into numbered packages and handed to a carrier
 with a tracking number.
 
-![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:03, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; below it, its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each with the shelf it was taken from, its price and its best-before date](docs/images/shipment.webp)
+![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:03, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; below it, its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each with the shelf it was taken from, its price and its expiry date](docs/images/shipment.webp)
 
 **A shipped delivery** — who wrote it, who confirmed it and who sent it, the
 carrier and the tracking number that opens the carrier's page, and every line
@@ -319,7 +323,7 @@ touches on the server. What you do not switch on, you do not see: the
 wholesaler above runs the business modules its launcher shows, the demo almost
 all of them.
 
-![The demo's module store: thirteen of the fifteen modules switched on — partners, API keys, approvals, equipment tracking, production, nutrition info, label printing, purchase orders, recipes, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](docs/images/app-store.webp)
+![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](docs/images/app-store.webp)
 
 ### In the dark
 
@@ -332,7 +336,7 @@ rather than a narrowed table.
 
 | | | |
 |---|---|---|
-| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with Sam's card to wrap the pallet for Northside Grocers and the delivery order for Laneway Espresso Bar, above the bottom bar of Start, Scan, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field with the note that a barcode scanner can be used, and the lines already picked with their shelf and best-before date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with five things to do today, partners and settings](docs/images/mobile-launcher.webp) |
+| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with Sam's card to wrap the pallet for Northside Grocers and the delivery order for Laneway Espresso Bar, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field with the note that a barcode scanner can be used, and the lines already picked with their shelf and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with five things to do today, partners and settings](docs/images/mobile-launcher.webp) |
 | **Start** — the day's work for the person holding the phone. | **Picking several orders at once** — one walk in the warehouse's order, every line naming the order it is for. | **The launcher** — the modules this business runs, with what waits in each. |
 
 ---
@@ -341,8 +345,14 @@ rather than a narrowed table.
 
 - **Stock** — a tree of locations of any depth, records with expiry and freeze
   dates, batches with a state (active, quarantined, recalled…), stock takes, a
-  journal of every movement, stock as it stood on a past date, and QR labels
-  for products and locations.
+  journal of every movement, stock as it stood on a past date and a statement
+  of what it was worth over a period, goods left at a partner that stay yours
+  and, with the warehouse, are settled by what sold, and QR labels for products
+  and locations.
+- **Moving in** — products, stock, locations and partners imported from a
+  spreadsheet, with columns suggested for the exports of Odoo, Sortly, inFlow,
+  Zoho, Katana, BoxHero and Homebox, and a Grocy household moved from Grocy's
+  database file.
 - **Kitchen** — recipes that know what is on the shelf and where, a weekly
   meal planner, shopping lists, and nutrition from Open Food Facts.
 - **Equipment** — serials, warranties, check-out to people with handover
@@ -354,13 +364,19 @@ rather than a narrowed table.
   labels; shipping with carrier and tracking number; purchase orders received
   in part or in full; putaway rules; closed periods; approval workflows; FIFO
   valuation.
-- **Production** — bills of materials, production runs and the cost of each
-  batch.
+- **Rentals** — equipment promised to a partner, a member or an outside
+  borrower for a window, a calendar of what is free, hand-out and return unit
+  by unit, and the loans that are late.
+- **Production** — bills of materials, production runs over a day or several,
+  started from the output wanted or from the ingredients put in, a plan of the
+  week with what is missing and orders for it, dated batches with best-before,
+  labels and a recall trace, the ingredient list, allergens and nutrition for a
+  product's label, and the cost of each batch.
 - **Photo recognition** — a product read from a photograph of its label.
 - **Around it** — several organizations on one installation, custom roles,
-  webhooks, API keys, a REST API with OpenAPI docs, six maintained
-  languages (EN · PL · DE · FR · ES · PT), and a phone-first interface with
-  dark mode.
+  webhooks, API keys, a REST API with OpenAPI docs, an MCP server through
+  which an AI agent reads and corrects stock, six maintained languages (EN · PL
+  · DE · FR · ES · PT), and a phone-first interface with dark mode.
 
 The [User Guide](docs/USER_GUIDE.md) walks through every one of them, screen by
 screen.
@@ -443,7 +459,7 @@ how to add your own.
 | **Warehouse** | Receive, issue, move and count stock — goods are received and picked with a phone's camera, several dispatches in one walk, packed into packages and shipped with a tracking number, and the numbered, registered documents behind each move are written in the background — with putaway rules |
 | **Purchase Orders** | Orders to suppliers, received in part or in full, with the goods receipt generated from the order |
 | **Stock Takes** | Periodic checks of the system against the shelf |
-| **Production** | Production runs, bills of materials (BOM) and cost rollup |
+| **Production** | Bills of materials (BOM), production runs planned by the week and filled over one day or several, dated batches with labels and a recall trace, and cost rollup |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
 
@@ -496,22 +512,23 @@ guide:
   module may import what, who owns a transaction, migrations kept with the
   module that owns their tables, a read-modify-write without a row lock.
 - **Tests.** Over 14,000 backend tests, over 11,000 frontend unit tests and over
-  800 end-to-end browser tests. The backend suite fails below 70% line
+  600 end-to-end browser tests. The backend suite fails below 70% line
   coverage, and a change has to cover at least 80% of the lines it touches.
 - **Types end to end.** mypy reports zero errors across the backend, and the
   frontend's TypeScript types are generated from the OpenAPI schema, with a
   check that fails when the two drift apart.
 - **An audit log the application cannot rewrite.** Updates and deletes on it
   are refused by a trigger in the database, not by application code.
-- **Measured at warehouse scale.** On a 4-core VPS with 8 GB of memory (about
-  7 EUR a month), an organization of 100 000 products, 300 000 records and a
-  building of about 1 000 locations fits in a 1.5 GB database: scans, record
-  cards and a shelf's stock answer in 20–70 ms, a page of products in under a
-  tenth of a second, the statistics in under two (the reconciliation and stock
-  as of a date in two to three), and a 200-line receipt is written in 1.5 s.
-  Posting a 200-line receipt takes about four and a half seconds, a full
-  spreadsheet export four minutes and an import 18 rows a second;
-  [the report](docs/SCALE_REPORT.md) has every figure and its cause.
+- **Measured at warehouse scale.** Version 0.13.0 on a 4-core VPS with 8 GB of
+  memory (about 7 EUR a month): an organization of 100 000 products, 300 000
+  records and a building of about 1 000 locations fits in a 1.5 GB database;
+  scans, record cards and a shelf's stock answered in 20–70 ms, a page of
+  products in under a tenth of a second, the statistics in under two (the
+  reconciliation, the valuation and stock as of a date in two to three), and a
+  200-line receipt was written in 1.5 s. Posting a 200-line receipt took about
+  four and a half seconds, a full spreadsheet export four minutes and an import
+  18 rows a second; [the report](docs/SCALE_REPORT.md) has every figure and its
+  cause.
 
 ---
 
@@ -604,6 +621,24 @@ the first login onwards.
 
 ---
 
+## Getting help
+
+- **Installing or using Inventari** — ask in
+  [Discussions, category Q&A](https://github.com/InventariLabs/Inventari/discussions/categories/q-a),
+  with the version, the step and what you saw (for a command, its output).
+  Questions are answered within a day.
+- **A feature or a module you miss** — describe it in
+  [Discussions, category Ideas](https://github.com/InventariLabs/Inventari/discussions/categories/ideas),
+  where others can upvote it.
+- **A bug** —
+  [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=bug_report.md).
+- **A private matter, or a business that needs a module for its own process** —
+  write to contact@inventari.app.
+- **A security problem** — never in public: [SECURITY.md](SECURITY.md) says how
+  to report it.
+
+---
+
 ## Development
 
 ### Tech Stack
@@ -655,7 +690,7 @@ backend uses `backend/uploads` instead, so nothing else needs setting. Set
 make test              # Run all tests in Docker
 make test-integration  # tests/integration only — module-local integration tests come with make test
 make format            # Format code (ruff + prettier)
-make lint              # Check code style
+make lint              # Backend lint, architecture lint and the repository's gates
 make db-migrate m="description"  # Generate DB migration
 make db-upgrade        # Apply pending migrations
 make shell             # Interactive Python shell with DB session
@@ -664,8 +699,8 @@ make shell             # Interactive Python shell with DB session
 ### Management CLI
 
 The application's own administration commands live in `backend/manage.py`
-— migrations, seeding, admin accounts, module install and upgrade,
-architecture linting, dependency licence checks, data backfills,
+— migrations, seeding, admin accounts and account erasure, module install and
+upgrade, architecture linting, dependency licence checks, data backfills,
 re-encrypting stored secrets after a key rotation, the demo reset, QA
 fixtures and an interactive shell. What is not part of the application —
 starting the stack, formatting, the test suites, the backup key pair — is
@@ -748,44 +783,37 @@ application-level rate limiting on the login, AI and vision endpoints.
 
 ---
 
-## Alpha Release v0.13.0
+## Releases
 
-Inventari 0.13.0 is an **alpha** release so that people can get to know the
-product. Three parts of the REST API have been stable since 0.11.0, each with
-a guard: every collection is a page (`items`, `total`, `limit`, `offset`,
-`has_more`, or `next_cursor` on the cursor feeds, with the deliberate
-exceptions marked beside their routes), business refusals carry
-machine-readable codes, and API keys have their own header, permissions per
-key and permission-bound scopes. The rest of the REST API is **experimental**
-in 0.x: its routes and bodies still follow the screens they serve. Contract
-DTOs, stable `core_api` namespaces, the module manifest and the webhook
-envelope have compatibility guards and are the surfaces to build on.
-The [compatibility policy](docs/subsystems/CONTRACTS_STABILITY.md) lists every
-public surface, its class and the promise that class makes; the
-[error-response contract](docs/api/ERRORS.md) is the one page a client needs
-for the `detail` envelope and its codes. What 0.13.0 changes, and what an
-installation of 0.12.0 has to do about it, is in the
+Inventari 0.13.0 is mostly the production module, which now follows a small
+producer's batch from the plan to the label and the recall; the rest makes
+Inventari something an AI agent can work with — a module package a coding agent
+can be handed, and an MCP server an agent can read and correct the stock
+through. What an installation of 0.12.0 has to do on the way is in the
 [changelog](CHANGELOG.md#v0130---2026-11-23).
 
-**Release rhythm:** a minor release every two weeks, on a Monday. A breaking
-change ships only in a minor release and is marked **Breaking** in the
-changelog with what to do about it; a patch release comes only for a security
-fix, data loss or an upgrade that breaks.
+**Release rhythm:** the version is 0.x, and a minor release goes out every two
+weeks, on a Monday. A change that breaks a client, a module or an installation
+ships only in a minor release and is marked **Breaking** in the changelog, with
+what to do about it; a patch release comes only for a security fix, data loss or
+an upgrade that breaks.
 
-**Production use:** suitable for small teams willing to accept occasional
-breaking changes between alpha releases. For enterprise use, wait for v1.0.
+**What you can build on:** the
+[compatibility policy](docs/subsystems/CONTRACTS_STABILITY.md) lists every
+public surface — the REST API's parts, `core_api`, the module SDK and the
+module APIs among them — with its class, stable or experimental, and the promise
+that class makes. The [error-response contract](docs/api/ERRORS.md) is the one
+page a client needs for the `detail` envelope and its codes.
 
 ---
 
 ## What's next
 
-0.11 makes the warehouse documents a light warehouse management system: a
-phone's camera on receiving and picking, several dispatches picked in one
-walk, packing and shipping with a tracking number. What it deliberately leaves
-out is where the work goes next — modules that talk to a carrier (buying its
-label, reading the parcel's status back), a returns process with authorisation
-and inspection, and waves that group dispatches by route or cut-off time. If
-you run a small warehouse and want a say in any of it,
+The next modules reach further than keeping stock: trade customers ordering
+through a private link of their own, customer returns and standing orders,
+handing shipped orders to the invoicing program you already use, charging for
+rentals, and keeping the papers of things — receipts and warranties — with the
+things they belong to. If you want a say in any of them,
 [open an issue](https://github.com/InventariLabs/Inventari/issues/new?template=feature_request.md)
 — that is where the work is discussed.
 

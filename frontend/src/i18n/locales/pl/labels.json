@@ -162,6 +162,7 @@
     "empty": "Puste",
     "amountLabel": "Zostało ({{unit}})",
     "useByLabel": "Zużyć do po otwarciu (opcjonalnie)",
+    "useByProposed": "Zaproponowana z tego, ile produkt wytrzymuje po otwarciu.",
     "save": "Zapisz",
     "markOpened": "Oznacz jako otwarte",
     "finished": "Skończone",

@@ -53,6 +53,14 @@
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
   "noArchivedItemsDesc": "Les produits que vous supprimez apparaîtront ici. Vous pouvez les restaurer ou les supprimer définitivement.",
+  "swipeExit": {
+    "title": "Consommé ou jeté ?",
+    "used": "Consommé",
+    "thrown": "Jeté",
+    "usedPending": "« {{name}} » va être noté comme consommé",
+    "thrownPending": "« {{name}} » va être noté comme jeté",
+    "hint": "Consommé / jeté"
+  },
   "deletionReasons": {
     "EXPIRED": "Expiré",
     "DAMAGED": "Endommagé",
@@ -94,6 +102,7 @@
     "addFirst": "Ajoutez votre premier produit à un emplacement. L'export sera disponible dès qu'il y aura un produit.",
     "definedWithoutStock": "Les produits qui n'existent que comme définition — par exemple ceux créés dans une recette ou une nomenclature — apparaissent ici dès qu'ils ont du stock. Ajoutez-en un à un emplacement pour le voir.",
     "definedMatchTitle": "« {{name}} » n'est encore dans aucun emplacement",
+    "editProduct": "Modifier le produit",
     "definedMatchDescription": "Un produit portant ce nom existe, mais seulement comme définition — par exemple créé dans une recette ou une nomenclature. Cette liste montre les produits dès qu'ils ont du stock. Ajoutez-le à un emplacement pour le voir ici.",
     "noSearchResultsTitle": "Aucun produit correspondant",
     "noSearchResultsDescription": "Aucun résultat pour « {{term}} »",
@@ -228,8 +237,8 @@
         "extra_barcodes": "Codes-barres supplémentaires (un produit en garde un ici)",
         "unit_conversions": "Conversions d'unités comme un paquet de six",
         "units_as_pieces": "Unités comptées en pièces",
-        "prices_below_a_cent": "Prix inférieurs à un centime par unité, par exemple au gramme (un prix est gardé au centime près)",
-        "default_best_before_days": "Durées de conservation par défaut",
+        "prices_below_a_cent": "Prix inférieurs à un centième de centime par unité (un prix est gardé à quatre décimales)",
+        "days_after_thawing": "Jours après décongélation",
         "pictures": "Photos des produits (Grocy les garde hors de ce fichier)",
         "parent_products": "Produits rattachés à un produit parent (chacun repris séparément)",
         "own_field_values": "Valeurs de vos propres champs",
@@ -279,10 +288,10 @@
   "selectStorage": "Sélectionner l'emplacement…",
   "messages": {
     "itemDeleted": "Produit supprimé",
-    "deletePending": "« {{name}} » va être supprimé",
     "addedToShoppingList": "Ajouté à la liste de courses !",
     "addToShoppingListFailed": "Échec de l'ajout à la liste de courses",
     "updateSuccess": "Mis à jour avec succès",
+    "changedMeanwhile": "Quelqu’un d’autre a enregistré ce produit pendant que vous le modifiiez. Actualisez pour charger sa version ; vos modifications restent dans les champs modifiés.",
     "updateFailed": "Échec de la mise à jour du produit",
     "deleteSuccess": "Supprimé avec succès",
     "fileAttached": "Fichier joint",
@@ -606,9 +615,22 @@
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",
     "fefoHelp": "FEFO : ce qui périme en premier sort en premier, quelle que soit sa date d’entrée.",
-    "sharedProduct": "Ce produit vient du catalogue partagé : l'ordre de sortie de son stock appartient au catalogue et ne peut pas être modifié ici."
+    "sharedProduct": "Ce produit vient du catalogue partagé : l'ordre de sortie de son stock appartient au catalogue et ne peut pas être modifié ici.",
+    "openFirstHelp": "Dans les deux cas, un paquet ouvert sort avant un paquet fermé."
   },
   "addStorage": "Ajouter un emplacement",
   "restoreItemNamed": "Restaurer {{name}}",
-  "purgeItemNamed": "Supprimer {{name}} définitivement"
+  "purgeItemNamed": "Supprimer {{name}} définitivement",
+  "shelfLife": {
+    "title": "Conservation",
+    "hint": "Combien de temps le produit se conserve. Chaque nombre propose une date — à l’ajout ou à la réception, à l’ouverture et à la mise au congélateur — et la date reste modifiable.",
+    "sealed": "Se conserve",
+    "opened": "Après ouverture",
+    "frozen": "Congelé",
+    "days": "jours",
+    "sharedProduct": "Ce produit vient du catalogue partagé : sa durée de conservation appartient au catalogue et ne peut pas être modifiée ici.",
+    "frozenExpiryLabel": "Nouvelle date de péremption",
+    "frozenExpiryHint_one": "Proposée d’après la conservation au congélateur : {{count}} jour. Vide, la date actuelle reste.",
+    "frozenExpiryHint_other": "Proposée d’après la conservation au congélateur : {{count}} jours. Vide, la date actuelle reste."
+  }
 }

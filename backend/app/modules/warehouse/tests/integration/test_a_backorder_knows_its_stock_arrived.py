@@ -35,6 +35,11 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.stock_takes.models import StockTake, StockTakeItem, StockTakeStatus
 from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 from tests.integration._shelf import (
     post_on_shelf,
     put_on_shelf,
@@ -42,10 +47,7 @@ from tests.integration._shelf import (
     shelf_keeper,
 )
 
-
-def _today() -> str:
-    """Today, read when the test runs, so a run that crosses midnight stays consistent."""
-    return date.today().isoformat()
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 @pytest.fixture
@@ -180,7 +182,7 @@ def _task(
     response = client.get(
         '/api/v1/warehouse/todo',
         headers=headers,
-        params={'date_to': _today(), 'limit': 50},
+        params={'date_to': date.today().isoformat(), 'limit': 50},
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     for item in response.json()['work_items']['items']:
@@ -204,12 +206,12 @@ def _document(
     **places: StorageLocation,
 ) -> None:
     """Create, confirm and complete a document in full."""
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': doc_type,
-            'scheduled_date': _today(),
+            'scheduled_date': date.today().isoformat(),
             **{f'{name}_location_id': str(place.id) for name, place in places.items()},
             'lines': [
                 {
@@ -220,21 +222,15 @@ def _document(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    document = created.json()
+    document = created
     done = {
         'lines': [
             {'line_id': line['id'], 'done_quantity': quantity}
             for line in document['lines']
         ]
     }
-    for step, body in (('confirm', None), ('complete', done)):
-        response = client.patch(
-            f'/api/v1/warehouse/documents/{document["id"]}/{step}',
-            headers=headers,
-            json=body,
-        )
-        assert response.status_code == status.HTTP_200_OK, response.text
+    confirm_document(client, headers, document['id'])
+    complete_document(client, headers, document['id'], done)
 
 
 def _receive(
@@ -429,6 +425,29 @@ class TestABackorderKnowsItsStockArrived:
         draft = _draft(db_session, org, user, template, warehouse)
 
         post_on_shelf(client, headers, template, quarantine.id, 8)
+
+        assert _cover(client, headers, draft) == 'none'
+
+    def test_stock_at_a_partners_place_does_not_make_a_draft_ready(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        storage_type: StorageType,
+        user: User,
+        template: ProductTemplate,
+        warehouse: StorageLocation,
+        shelf: StorageLocation,
+    ) -> None:
+        """The goods a café holds under the warehouse are held for the café."""
+        cafe = _place(h, db_session, org, storage_type, user, 'Café', warehouse)
+        cafe.partner_id = h.create_partner(org, user, name='Lipowa').id
+        db_session.commit()
+        draft = _draft(db_session, org, user, template, warehouse)
+
+        post_on_shelf(client, headers, template, cafe.id, 8)
 
         assert _cover(client, headers, draft) == 'none'
 

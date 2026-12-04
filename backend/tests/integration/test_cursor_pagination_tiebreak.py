@@ -12,16 +12,10 @@ from datetime import UTC, datetime
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
-from app.services.token_service import create_access_token
 
 pytestmark = pytest.mark.integration
-
-
-def _headers(user) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _make_item(db_session, user, storage, *, name: str, created_at) -> Item:
@@ -64,7 +58,7 @@ class TestCursorPaginationTieBreaker:
             resp = client.get(
                 '/api/v1/items/cursor-page',
                 params=params,
-                headers=_headers(test_user),
+                headers=auth_headers_for(test_user),
             )
             assert resp.status_code == 200
             body = resp.json()
@@ -84,6 +78,6 @@ class TestCursorPaginationTieBreaker:
         resp = client.get(
             '/api/v1/items/cursor-page',
             params={'cursor': legacy},
-            headers=_headers(test_user),
+            headers=auth_headers_for(test_user),
         )
         assert resp.status_code == 400

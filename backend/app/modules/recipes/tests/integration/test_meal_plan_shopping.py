@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
@@ -21,6 +22,8 @@ from tests.integration._shelf import (
     reserve_for_an_order,
     run_in_async_session,
 )
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 PLAN_URL = '/api/v1/recipes/meal-plans'
 RECIPE_URL = '/api/v1/recipes'
@@ -45,19 +48,22 @@ def _shelve(
     location: StorageLocation,
     *,
     name: str,
-    cans: int = 7,
+    cans: int | Decimal = 7,
     weight_value: Decimal | None = Decimal('400'),
     reserved: int = 0,
     expiry_date: date | None = None,
+    unit: str = 'pcs',
 ) -> ProductTemplate:
-    pcs = db.execute(text("SELECT id FROM uoms WHERE symbol = 'pcs'")).fetchone()
+    kept_in = db.execute(
+        text('SELECT id FROM uoms WHERE symbol = :unit'), {'unit': unit}
+    ).fetchone()
     grams = db.execute(text("SELECT id FROM uoms WHERE symbol = 'g'")).fetchone()
-    assert pcs is not None and grams is not None
+    assert kept_in is not None and grams is not None
     template = ProductTemplate(
         id=uuid.uuid4(),
         organization_id=user.organization_id,
         name=name,
-        uom_id=pcs[0],
+        uom_id=kept_in[0],
         weight_value=weight_value,
         weight_uom_id=grams[0] if weight_value is not None else None,
     )
@@ -142,6 +148,7 @@ class TestShoppingListGeneration:
             f'{PLAN_URL}/{plan_id}/generate-shopping-list', headers=auth_headers
         )
         assert r.status_code == 400
+        assert r.json()['detail']['code'] == 'MEAL_PLAN_EMPTY'
 
     def test_generate_shopping_list_with_recipe(
         self, client: TestClient, auth_headers: dict[str, str]
@@ -499,6 +506,39 @@ class TestShoppingListDeductsWhatIsOnTheShelf:
         assert stored['check_stock']['required_uom_id'] is not None
         assert stored['matched_by_name'] == 'Ciecierzyca w puszce'
 
+    def test_the_structured_note_keeps_the_fraction_on_hand(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        _shelve(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            name='Ciecierzyca w puszce',
+            cans=Decimal('0.75'),
+            # A volume, which no weight in the recipe can be set against.
+            unit='l',
+            weight_value=None,
+        )
+        plan_id = _plan_with(
+            client, auth_headers, db_session, ingredient_names=['Ciecierzyca z puszki']
+        )
+
+        result = _generate(client, auth_headers, plan_id)
+
+        list_r = client.get(
+            f'/api/v1/shopping-lists/{result["shopping_list_id"]}',
+            headers=auth_headers,
+        )
+        stored = list_r.json()['items'][0]['note_data']
+        assert stored['check_stock']['available_qty'] == 0.75
+
     def test_two_wordings_of_the_same_goods_buy_it_once(
         self,
         client: TestClient,
@@ -711,6 +751,45 @@ class TestStockPastItsDateIsNotInThePantry:
 
         assert result['available_count'] == 1
         assert result['to_buy_count'] == 0
+
+
+@pytest.mark.integration
+class TestGoodsAtAPartnerAreNotInThePantry:
+    """Cans at a café's place are still the organization's, but nobody cooks with them."""
+
+    def test_stock_at_a_partners_place_lands_on_the_list(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """Seven cans at the café against 800 g wanted: buy it all."""
+        cafe = Partner(
+            organization_id=test_user.organization_id, name='Lipowa', type='CUSTOMER'
+        )
+        db_session.add(cafe)
+        db_session.flush()
+        test_storage_location.partner_id = cafe.id
+        db_session.commit()
+        _shelve(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            name='Ciecierzyca w puszce',
+        )
+        plan_id = _plan_with(
+            client, auth_headers, db_session, ingredient_names=['Ciecierzyca z puszki']
+        )
+
+        result = _generate(client, auth_headers, plan_id)
+
+        assert result['available_count'] == 0
+        assert result['to_buy_count'] == 1
+        assert Decimal(str(result['items'][0]['quantity'])) == 800
 
 
 @pytest.mark.integration

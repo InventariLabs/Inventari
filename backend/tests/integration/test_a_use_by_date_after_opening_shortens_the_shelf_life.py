@@ -25,7 +25,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _uom_id(db: Session, symbol: str) -> uuid.UUID:
@@ -44,6 +44,7 @@ def _bags(
     count: int,
     weight_value: Decimal | None = Decimal('2'),
     unit: str = 'pcs',
+    opened_days: int | None = None,
 ) -> Item:
     """One record of *count* units on a card that weighs 2 kg a piece."""
     template = ProductTemplate(
@@ -53,6 +54,7 @@ def _bags(
         uom_id=_uom_id(db, unit),
         weight_value=weight_value,
         weight_uom_id=_uom_id(db, 'kg') if weight_value is not None else None,
+        opened_shelf_life_days=opened_days,
     )
     db.add(template)
     db.flush()
@@ -194,6 +196,71 @@ class TestAUseByAtOpening:
         body = response.json()
         assert body['use_by_date'] is None
         assert body['effective_expiry_date'] == body['expiry_date'] == _day(60)
+
+    def test_left_out_the_cards_days_after_opening_propose_one(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        item = _bags(
+            db_session, test_user, test_storage_location, count=3, opened_days=4
+        )
+
+        response = _use_partially(client, auth_headers, item, {})
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body['id'] != str(item.id)
+        assert body['use_by_date'] == _day(4)
+        assert body['effective_expiry_date'] == _day(4)
+        # The pack left sealed beside it is not opened, and proposes nothing.
+        sealed = next(r for r in _records(db_session, item) if r.id == item.id)
+        assert not sealed.meta_data
+
+    def test_a_use_by_cleared_on_purpose_is_not_proposed_again(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        item = _bags(
+            db_session, test_user, test_storage_location, count=3, opened_days=4
+        )
+
+        response = _use_partially(client, auth_headers, item, {'use_by': None})
+
+        assert response.status_code == 200, response.text
+        assert response.json()['use_by_date'] is None
+
+    def test_a_pack_opened_before_keeps_the_use_by_it_has(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        item = _bags(
+            db_session, test_user, test_storage_location, count=1, opened_days=4
+        )
+        opened = _use_partially(client, auth_headers, item, {'use_by': None})
+        assert opened.status_code == 200, opened.text
+
+        # Saying what is left of a pack already open is not an opening.
+        response = _use_partially(
+            client,
+            auth_headers,
+            item,
+            {'left': '1', 'left_uom_id': str(_uom_id(db_session, 'kg'))},
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()['use_by_date'] is None
 
     def test_it_can_be_edited_and_cleared_afterwards(
         self,

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import type { Item } from "@/types";
 import ItemMobileCard from "./ItemMobileCard";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), dismiss: vi.fn() },
@@ -36,7 +37,7 @@ const baseProps = () => ({
   consumingId: null,
   isSelected: false,
   onToggleSelect: vi.fn(),
-  onSwipeDelete: vi.fn(),
+  onSwipeExit: vi.fn(),
 });
 
 describe("ItemMobileCard — row as a button", () => {
@@ -344,10 +345,10 @@ describe("ItemMobileCard — the row name carries its metadata", () => {
 });
 
 /**
- * The Undo window is the confirmation, so the swipe deletes for real and the
- * wording promises exactly that.
+ * A left swipe asks one question, consumed or thrown away; the Undo window then
+ * stands in for a confirmation, and the answer is booked when it closes.
  */
-describe("ItemMobileCard — swipe to delete keeps its word", () => {
+describe("ItemMobileCard — swiping a record off asks what happened to it", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
@@ -359,6 +360,11 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
     fireEvent.touchEnd(card);
   };
 
+  const swipeAndAnswer = (answer: "Consumed" | "Thrown away") => {
+    swipeLeft(screen.getByTestId("item-row"));
+    fireEvent.click(screen.getByRole("button", { name: answer }));
+  };
+
   /** Renders the toast body sonner was handed, so its wording can be read. */
   const renderToastBody = () => {
     const body = vi.mocked(toast.success).mock.calls[0][0];
@@ -366,46 +372,79 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
     return render(<>{body()}</>);
   };
 
-  it("deletes once the Undo window closes, without a second question", () => {
+  it("asks first and books nothing until it is answered", () => {
     vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
     swipeLeft(screen.getByTestId("item-row"));
-
-    // Nothing yet: the window is the user's chance to take it back.
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
-
     act(() => {
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(6000);
     });
 
-    expect(props.onSwipeDelete).toHaveBeenCalledTimes(1);
-    expect(props.onSwipeDelete).toHaveBeenCalledWith("item-1");
+    expect(screen.getByText("Consumed or thrown away?")).toBeInTheDocument();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("says what is about to happen, in the user's language", () => {
+  it.each([
+    ["Consumed", "USED"],
+    ["Thrown away", "DISPOSED"],
+  ] as const)(
+    "books the whole quantity as %s once the Undo window closes",
+    (answer, reason) => {
+      vi.useFakeTimers();
+      const props = baseProps();
+      render(<ItemMobileCard item={makeItem()} {...props} />);
+
+      swipeAndAnswer(answer);
+      // Nothing yet: the window is the user's chance to take it back.
+      expect(props.onSwipeExit).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+      expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, reason);
+    },
+  );
+
+  it("says what is about to happen, with Undo", () => {
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Thrown away");
 
     const { getByText, getByRole } = renderToastBody();
     expect(
-      getByText(/Rack 42U Open Frame will be deleted/i),
+      getByText("Rack 42U Open Frame will be marked as thrown away"),
     ).toBeInTheDocument();
     expect(getByRole("button", { name: /undo/i })).toBeInTheDocument();
   });
 
-  it("cancels the deletion when Undo is pressed", () => {
+  it("keeps the Undo label on one line beside a long sentence", () => {
+    // jsdom lays nothing out, so the test reads the rule that does: the
+    // sentence may wrap, the button may neither shrink nor break its label.
+    const props = baseProps();
+    render(<ItemMobileCard item={makeItem()} {...props} />);
+
+    swipeAndAnswer("Thrown away");
+
+    const { getByRole } = renderToastBody();
+    const undo = getByRole("button", { name: /undo/i });
+    expect(undo).toHaveClass("shrink-0", "whitespace-nowrap");
+  });
+
+  it("books nothing when Undo is pressed", () => {
     // Fake timers from the start: the Undo click has to land inside the same
-    // window the deletion is waiting on. (fireEvent, not userEvent — the
+    // window the booking is waiting on. (fireEvent, not userEvent — the
     // latter schedules its own real timers.)
     vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Consumed");
 
     const { getByRole } = renderToastBody();
     fireEvent.click(getByRole("button", { name: /undo/i }));
@@ -414,16 +453,16 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
       vi.advanceTimersByTime(5000);
     });
 
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
     expect(toast.dismiss).toHaveBeenCalled();
   });
 
-  it("takes a scheduled delete back when the card unmounts inside the window", () => {
+  it("takes a pending booking back when the card unmounts inside the window", () => {
     vi.useFakeTimers();
     const props = baseProps();
     const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Consumed");
     unmount();
     act(() => {
       vi.advanceTimersByTime(6000);
@@ -431,27 +470,38 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
 
     // The positive control for the test below: the unmount alone does take
     // the pending window back.
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
   });
 
-  it("a second swipe takes the first promise back — no delete fires for a dead card", () => {
-    // Two swipes inside the window arm two timers. Overwriting the cancel
-    // ref without RELEASING the previous cancel orphans the first timer: it
-    // fired once after the card was gone (measured). The assertion sits
-    // behind the whole window, after the unmount — nothing may fire for an
-    // audience that has left.
+  it("a second answer takes the first promise back — nothing fires for a dead card", () => {
+    // Two answers inside the window arm two timers. Overwriting the cancel ref
+    // without releasing the previous cancel orphans the first timer, which
+    // then fires after the card is gone. The assertion sits behind the whole
+    // window, after the unmount — nothing may fire for an audience that has
+    // left.
     vi.useFakeTimers();
     const props = baseProps();
     const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Consumed");
+    swipeAndAnswer("Thrown away");
     unmount();
     act(() => {
       vi.advanceTimersByTime(6000);
     });
 
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of a record that holds nothing", () => {
+    const props = baseProps();
+    render(<ItemMobileCard item={makeItem({ quantity: "0" })} {...props} />);
+
+    swipeLeft(screen.getByTestId("item-row"));
+
+    expect(
+      screen.queryByText("Consumed or thrown away?"),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -626,5 +676,25 @@ describe("ItemMobileCard — the places are still on their way", () => {
     );
 
     expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+});
+
+describe("ItemMobileCard — a place at a partner", () => {
+  it("names the partner beside the place", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({ location_id: "stall" } as Partial<Item>)}
+        {...baseProps()}
+        storages={[
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            at_partner_name: "Lipowa",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Stoisko · at Lipowa")).toBeInTheDocument();
   });
 });

@@ -26,6 +26,8 @@ from app.services.ai_usage_service import (
 from app.services.ai_usage_stats_service import get_global_ai_stats_async
 from app.services.system_settings_service import set_setting_async
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

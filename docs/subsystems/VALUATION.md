@@ -136,9 +136,10 @@ Each line is signed as it changes the value, so opening plus every line is the
 closing. The ends replay the FIFO draw while the lines read the layers as
 posted, so they can differ by a cost added after a receipt or a rounding cent;
 that difference is the `other_changes` line, and the change in the value of
-production runs under way is `work_in_progress_change`. A count's surpluses and
-shortages are not marked on their layers, so they appear as receipts and
-other issues. The statement is nothing but value, so it follows the stats
+production runs under way is `work_in_progress_change`. A count's surpluses
+carry the same `internal` mark a hand-set number does, so they appear as
+internal receipts, and shortages as other issues. The statement is nothing but
+value, so it follows the stats
 module's `show_inventory_value` switch like the other stock-value surfaces: the
 screen says the value is hidden and the spreadsheet is refused
 (`STOCK_VALUE_HIDDEN`).
@@ -146,12 +147,19 @@ screen says the value is hidden and the spreadsheet is refused
 ## A cost added after the receipt
 
 A cost that is only known after goods were received — the corks and labour of a
-production run whose bottles went on the shelf before the run closed — is put
-on the receipt's layer with `core_api.valuation.add_value_to_layer_async`.
-*amount* is for the whole receipt; the units already drained left at the cost
-they had, so only the units still on the layer carry their share. A layer takes
-such a cost once (a second call places nothing), and a layer nobody priced
-(`unknown`) that takes one has a `stated` cost from then on. A receipt that will be given its cost this way is posted with `unpriced_stays_unknown` on `record_receipt_async`: with no price it is `unknown` instead of taking the rate of the product's older stock, which the added cost would otherwise sit on top of.
+production run whose bottles went on the shelf before the run closed — is put on
+the receipt's layer with `core_api.valuation.add_value_to_layer_async`. *amount*
+is for the whole receipt; the units already drained left at the cost they had,
+so only the units still on the layer carry their share. A negative *amount* is a
+cost found lower — a production run that turned out to use less than its
+portions were booked at: the units still on the layer give up their share, never
+more than they carry, and the call answers what it took off as a negative
+figure. A layer takes such a cost once (a second call places nothing), and a
+layer nobody priced (`unknown`) that takes one has a `stated` cost from then on.
+A receipt that will be given its cost this way is posted with
+`unpriced_stays_unknown` on `record_receipt_async`: with no price it is
+`unknown` instead of taking the rate of the product's older stock, which the
+added cost would otherwise sit on top of.
 
 The layer reads what it is worth now, which is what the stock value, the
 rates and the next drain need. A report about an earlier instant must not read
@@ -160,7 +168,8 @@ the layer read just before (`unit_cost_before`, `cost_basis_before`); the as-of
 valuation takes those for an instant before `revalued_at`. The report about an
 instant therefore says the same on the day it is asked and in a month: the added
 cost belongs to the day it became known, not to the day the goods came in. The
-journal says what was added on the product (`cost_added`).
+journal says what was added on the product (`cost_added`, negative when value
+was taken off).
 
 ## Cost basis
 
@@ -182,14 +191,37 @@ fallback applies. Core imports no feature module to do this.
 A record's `purchase_price` does not supply a second valuation mechanism:
 prices belong to receipt layers. A manually entered recipe ingredient price
 remains that module's final fallback, outside the shared product policy.
-Two reports are estimates from it, and say so: the stock value per category on
-the dashboard (`get_stats_by_category_async`, `app/services/analytics/dashboard.py`)
-and the spend per category in the cost report (`_compute_category_costs_async`,
-`app/services/analytics/cost.py`). Both multiply each record's purchase price by
-its quantity, mark their rows `value_source: purchase_price` and count the
-records that carry none (`unpriced_count`). A category belongs to the record, while a layer knows
-only the product, so the layers have no figure per category to give; neither
-report is read back into the cost history.
+Three reports are estimates from it, and say so: the stock value per category
+on the dashboard (`get_stats_by_category_async`,
+`app/services/analytics/dashboard.py`), the spend per category in the cost
+report (`_compute_category_costs_async`,
+`app/services/analytics/cost.py`) and the top cost-driver categories of the
+spending forecast (`_get_top_cost_drivers_async`,
+`app/services/analytics/forecast.py`). All three multiply each record's
+purchase price by a quantity: the dashboard by what the record holds now, the
+two spend reports by what was bought (the quantity a purchased record was born
+with, plus what receipts, upward receipt corrections, rescans and a module's
+declared purchases added to records in the period; customer returns and
+quantities edited by hand are left out, and a downward receipt correction
+takes nothing off, as it takes nothing off the total spent). They mark their
+rows `value_source: purchase_price` and count the records that carry none
+(`unpriced_count`). A category belongs to the record, while a layer knows only
+the product, so the layers have no figure per category to give; none of the
+reports is read back into the cost history. A purchase is recognised by the
+history rows of a hand entry, an import, a scan, an agent's add and a warehouse
+receipt; a module declares an inflow of its own a purchase by passing
+`purchase: true` in the record history it writes through Core, and the spend
+reports count it. Opening a unit, using part of it, moving it, discarding it
+or using it up leaves that figure alone; the purchase was the spend.
+
+Every layer of a customer's return is `internal`, so none of it counts as
+spent: the lines that reverse an outflow, lines added to the return by hand and
+later corrections of the return alike. A quantity raised by hand or by a count
+posts an `internal` layer too — a correction of the shelf, not goods bought —
+so the total spent, the monthly trend and the spending forecast leave it out.
+The one raise by number that is spending is a module's declared purchase:
+`core_api.items.update_quantity_async` with `purchase: true` in
+`history_changes` posts a layer that is not `internal`.
 Completed production still costs its consumed FIFO layers; estimates never
 write accounting cost history.
 

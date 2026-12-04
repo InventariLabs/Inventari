@@ -31,6 +31,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import create_document
 from app.modules.warehouse.tests.integration._records import (
     shelf_quant,
     shelf_record,
@@ -124,10 +125,10 @@ def _create_out(
     }
     if batch_number is not None:
         line['batch_number'] = batch_number
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'OUT',
             'partner_id': str(partner_id),
             'source_location_id': str(source_location_id),
@@ -135,8 +136,7 @@ def _create_out(
             'lines': [line],
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    return cast(str, resp['id'])
 
 
 @pytest.mark.integration
@@ -311,9 +311,8 @@ def _create_release(
         body['target_location_id'] = str(target_location_id)
     if doc_type == 'SCRAP':
         body['reason_code'] = 'DAMAGED'
-    resp = client.post('/api/v1/warehouse/documents', headers=headers, json=body)
-    assert resp.status_code == status.HTTP_201_CREATED, resp.text
-    return cast(str, resp.json()['id'])
+    resp = create_document(client, headers, body)
+    return cast(str, resp['id'])
 
 
 @pytest.mark.integration

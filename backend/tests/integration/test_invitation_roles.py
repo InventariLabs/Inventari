@@ -13,15 +13,10 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.services.token_service import create_access_token, get_password_hash
+from app.core.testing import auth_headers_for
+from app.services.token_service import get_password_hash
 
 pytestmark = pytest.mark.integration
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -88,7 +83,7 @@ class TestInvitationRole:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'manager', 'email': outsider.email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert issued.status_code == 200
         assert issued.json()['role'] == 'manager'
@@ -96,11 +91,13 @@ class TestInvitationRole:
         joined = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': issued.json()['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         assert joined.status_code == 200
 
-        me = await real_async_client.get('/api/v1/auth/me', headers=_auth(outsider))
+        me = await real_async_client.get(
+            '/api/v1/auth/me', headers=auth_headers_for(outsider)
+        )
         assert me.json()['role'] == 'manager'
 
     async def test_opening_an_invitation_for_your_own_organization_demotes_nobody(
@@ -116,19 +113,21 @@ class TestInvitationRole:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': admin.email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert issued.status_code == 200
 
         joined = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': issued.json()['code']},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert joined.status_code == 200
         assert joined.json()['id'] == str(async_test_household.id)
 
-        me = await real_async_client.get('/api/v1/auth/me', headers=_auth(admin))
+        me = await real_async_client.get(
+            '/api/v1/auth/me', headers=auth_headers_for(admin)
+        )
         assert me.json()['role'] == 'admin'
 
     async def test_a_live_code_for_another_role_is_not_reused(
@@ -140,12 +139,12 @@ class TestInvitationRole:
         first = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'viewer', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         second = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'manager', 'email': 'tomasz@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         assert first.json()['code'] != second.json()['code']
@@ -160,18 +159,19 @@ class TestInvitationRole:
         first = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         second = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'tomasz@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         assert first.json()['code'] != second.json()['code']
         assert first.json()['invited_email'] == 'anna@example.com'
         assert second.json()['invited_email'] == 'tomasz@example.com'
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_an_invitation_lives_a_week(
         self, real_async_client, async_test_household, admin
     ):
@@ -180,7 +180,7 @@ class TestInvitationRole:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         expires_at = datetime.fromisoformat(response.json()['expires_at'])
         assert (
@@ -195,7 +195,7 @@ class TestInvitationRole:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'superuser', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 400
         assert response.json()['detail']['code'] == 'INVALID_ROLE'
@@ -208,7 +208,7 @@ class TestInvitationRole:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role_id': str(uuid4()), 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 400
         assert response.json()['detail']['code'] == 'ROLE_NOT_IN_ORGANIZATION'
@@ -219,7 +219,7 @@ class TestInvitationRole:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['role'] == 'user'
@@ -233,12 +233,12 @@ class TestInvitationRole:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 422
 
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert listed.json()['items'] == []
 
@@ -258,14 +258,14 @@ class TestInvitationBinding:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         code = issued.json()['code']
 
         refused = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': code},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         # A live link opened by the wrong account says so (and the page offers
         # to sign out); it is not the 404 an expired or spent link answers.
@@ -276,7 +276,7 @@ class TestInvitationBinding:
         # Refusing must not burn the invitation — otherwise anyone holding a
         # leaked code could cancel it for the person it was meant for.
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert listed.json()['items'][0]['is_used'] is False
 
@@ -294,13 +294,13 @@ class TestInvitationBinding:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'manager', 'email': 'OUTSIDER@Example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         joined = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': issued.json()['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         assert joined.status_code == 200
 
@@ -335,7 +335,7 @@ class TestInvitationBinding:
         joined = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': code},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         assert joined.status_code == 200
 
@@ -350,7 +350,7 @@ class TestInvitationEmail:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'manager', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['email_sent'] is True
@@ -381,7 +381,7 @@ class TestInvitationEmail:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['email_sent'] is False
@@ -408,13 +408,13 @@ class TestInvitationEmail:
         response = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['email_sent'] is False
 
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert listed.json()['items'][0]['invited_email'] == 'anna@example.com'
 
@@ -422,12 +422,14 @@ class TestInvitationEmail:
         self, real_async_client, async_test_household, admin, sent
     ):
         role = await real_async_client.post(
-            '/api/v1/roles', headers=_auth(admin), json={'name': 'Night Shift'}
+            '/api/v1/roles',
+            headers=auth_headers_for(admin),
+            json={'name': 'Night Shift'},
         )
         await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role_id': role.json()['id'], 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert sent[0]['role'] == 'Night Shift'
 
@@ -444,12 +446,14 @@ class TestInvitationEmail:
         from app.models.audit_log import AuditLog
 
         role = await real_async_client.post(
-            '/api/v1/roles', headers=_auth(admin), json={'name': 'Night Shift'}
+            '/api/v1/roles',
+            headers=auth_headers_for(admin),
+            json={'name': 'Night Shift'},
         )
         await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role_id': role.json()['id'], 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         entry = await real_async_db_session.scalar(
             select(AuditLog).where(AuditLog.target_type == 'invitation')
@@ -465,15 +469,16 @@ class TestInvitationResend:
         await client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         listed = await client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         if sent_box is not None:
             sent_box.clear()
         return listed.json()['items'][0]
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_resending_extends_the_deadline_and_keeps_the_code(
         self,
         real_async_client,
@@ -498,7 +503,7 @@ class TestInvitationResend:
 
         response = await real_async_client.post(
             f'/api/v1/organizations/my/invitations/{entry["id"]}/resend',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 200
         assert response.json()['code'] == entry['code']
@@ -515,13 +520,13 @@ class TestInvitationResend:
         joined = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': entry['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         assert joined.status_code == 200
 
         response = await real_async_client.post(
             f'/api/v1/organizations/my/invitations/{entry["id"]}/resend',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 404
 
@@ -531,12 +536,12 @@ class TestInvitationResend:
         entry = await self._issue(real_async_client, admin, sent)
         await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{entry["id"]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         response = await real_async_client.post(
             f'/api/v1/organizations/my/invitations/{entry["id"]}/resend',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 404
 
@@ -555,7 +560,7 @@ class TestInvitationResend:
 
         response = await real_async_client.post(
             f'/api/v1/organizations/my/invitations/{entry["id"]}/resend',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 400
         assert sent == []
@@ -576,7 +581,7 @@ class TestInvitationRegistration:
         response = await client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == expect
         return response.json()
@@ -631,12 +636,12 @@ class TestInvitationRegistration:
     ):
         await self._issue(real_async_client, admin, 'anna@example.com')
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         entry = listed.json()['items'][0]
         await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{entry["id"]}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         response = await real_async_client.post(
@@ -679,23 +684,23 @@ class TestInvitationRevoke:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'outsider@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         invitation_id = listed.json()['items'][0]['id']
 
         revoked = await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{invitation_id}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert revoked.status_code == 204
 
         refused = await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': issued.json()['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
         assert refused.status_code == 404
 
@@ -705,23 +710,24 @@ class TestInvitationRevoke:
         await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         invitation_id = listed.json()['items'][0]['id']
 
         await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{invitation_id}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         after = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert after.json()['items'] == []
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_another_organizations_invitation_is_not_found(
         self, real_async_client, real_async_db_session, async_test_household, admin
     ):
@@ -741,7 +747,7 @@ class TestInvitationRevoke:
 
         response = await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{stranger.id}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         assert response.status_code == 404
 
@@ -753,16 +759,16 @@ class TestInvitationRevoke:
         await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'anna@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         invitation_id = listed.json()['items'][0]['id']
 
         await real_async_client.delete(
             f'/api/v1/organizations/my/invitations/{invitation_id}',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         from sqlalchemy import select
@@ -793,11 +799,11 @@ class TestInvitationList:
         issued = await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'viewer', 'email': outsider.email},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
 
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert listed.status_code == 200
         (entry,) = listed.json()['items']
@@ -808,11 +814,11 @@ class TestInvitationList:
         await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': issued.json()['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
 
         after = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert after.json()['items'][0]['is_used'] is True
 
@@ -822,10 +828,10 @@ class TestInvitationList:
         await real_async_client.post(
             '/api/v1/organizations/my/invitation-code',
             json={'role': 'user', 'email': 'outsider@example.com'},
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
         )
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         (entry,) = listed.json()['items']
         assert entry['invited_email'] == 'outsider@example.com'
@@ -835,15 +841,16 @@ class TestInvitationList:
         await real_async_client.post(
             '/api/v1/organizations/join',
             json={'code': entry['code']},
-            headers=_auth(outsider),
+            headers=auth_headers_for(outsider),
         )
 
         after = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert after.json()['items'][0]['used_by_user_id'] == str(outsider.id)
         assert after.json()['items'][0]['used_at'] is not None
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_long_dead_invitations_stop_piling_up(
         self, real_async_client, real_async_db_session, async_test_household, admin
     ):
@@ -868,14 +875,14 @@ class TestInvitationList:
         await real_async_db_session.commit()
 
         listed = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         codes = {entry['code'] for entry in listed.json()['items']}
         assert 'RECENT12' in codes
         assert 'ANCIENT1' not in codes
 
         again = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert {entry['code'] for entry in again.json()['items']} == {'RECENT12'}
 
@@ -896,7 +903,7 @@ class TestInvitationList:
         await real_async_db_session.commit()
 
         response = await real_async_client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(member)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(member)
         )
         assert response.status_code == 403
 
@@ -929,7 +936,7 @@ class TestInvitationDelivery:
     async def _invite(self, client, admin, email):
         response = await client.post(
             '/api/v1/organizations/my/invitation-code',
-            headers=_auth(admin),
+            headers=auth_headers_for(admin),
             json={'role': 'user', 'email': email},
         )
         assert response.status_code == 200, response.text
@@ -937,7 +944,7 @@ class TestInvitationDelivery:
 
     async def _listing(self, client, admin) -> dict[str, str | None]:
         response = await client.get(
-            '/api/v1/organizations/my/invitations', headers=_auth(admin)
+            '/api/v1/organizations/my/invitations', headers=auth_headers_for(admin)
         )
         assert response.status_code == 200, response.text
         return {

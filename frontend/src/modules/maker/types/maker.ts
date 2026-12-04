@@ -27,6 +27,17 @@ export type ProductionOrder = components["schemas"]["ProductionOrderRead"];
 export type ProductionOrderCreate =
   components["schemas"]["ProductionOrderCreate"];
 
+/** How a run's output is estimated from what went in. */
+export type EstimateMethod = components["schemas"]["EstimateRead"]["method"];
+export type EstimateRequest = components["schemas"]["EstimateRequest"];
+export type EstimateRead = components["schemas"]["EstimateRead"];
+export type EstimateIngredient =
+  components["schemas"]["EstimateIngredientRead"];
+export type ClassShare = components["schemas"]["ClassShare"];
+export type IngredientRunInput = components["schemas"]["IngredientRunInput"];
+export type RunIngredient = components["schemas"]["RunIngredientRead"];
+export type RecipeYields = components["schemas"]["RecipeYields"];
+
 export type ProductionOrderUpdate =
   components["schemas"]["ProductionOrderUpdate"];
 
@@ -53,6 +64,13 @@ export type ProductionMadeCreate =
 /** One batch an ingredient is taken from, and how much — the person's choice. */
 export type IngredientLotChoice = components["schemas"]["IngredientLotChoice"];
 
+/** What one ingredient really used, in its stock unit, as a closing states it. */
+export type UsedIngredient = components["schemas"]["UsedIngredient"];
+
+/** A recipe's rule for closing a run with other ingredient quantities. */
+export type ConsumptionRule =
+  components["schemas"]["RecipeRead"]["consumption_rule"];
+
 /** Per ingredient: what the run needs, the draw it makes, the batches on offer. */
 export type IngredientBatchPlan = components["schemas"]["IngredientBatchPlan"];
 
@@ -71,9 +89,6 @@ export type OutputBatch = components["schemas"]["OutputBatchRead"];
 
 /** One batch a run's output was filed under, as it stands now. */
 export type RunBatch = components["schemas"]["RunBatchRead"];
-
-/** A product's shelf life in days, as the maker keeps it. */
-export type ShelfLife = components["schemas"]["ShelfLifeRead"];
 
 /** What a product's card says for its label, and what its recipe adds. */
 export type LabelFacts = components["schemas"]["LabelFactsRead"];

@@ -28,11 +28,6 @@ END = datetime(2099, 12, 3, 16, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-def h(db_session: Session) -> ModuleTestHelper:
-    return ModuleTestHelper(db_session)
-
-
-@pytest.fixture
 def rental_org(h: ModuleTestHelper) -> Organization:
     return h.create_org(
         'Rentals Test Org',

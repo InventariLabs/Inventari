@@ -56,6 +56,14 @@ class MakerRecipe(Base):
             unique=True,
             postgresql_where=text('is_default'),
         ),
+        CheckConstraint(
+            "consumption_rule IN ('ALLOW', 'WARN', 'BLOCK')",
+            name='ck_maker_recipe_consumption_rule',
+        ),
+        CheckConstraint(
+            'expected_loss_pct >= 0 AND expected_loss_pct < 100',
+            name='ck_maker_recipe_expected_loss',
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -90,6 +98,24 @@ class MakerRecipe(Base):
         Boolean,
         nullable=False,
         default=False,
+    )
+    #: How a run started from its ingredients estimates its output unless the
+    #: person picks the other way: ``WEIGHT`` or ``LIMITING``. NULL until a
+    #: run of this recipe was started that way.
+    estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: What a run closed with another quantity of an ingredient than the
+    #: formula's does: ``ALLOW`` takes it, ``WARN`` takes it after the person
+    #: confirmed the differences named, ``BLOCK`` refuses it.
+    consumption_rule: Mapped[str] = mapped_column(
+        String(8), nullable=False, default='WARN', server_default='WARN'
+    )
+    #: The processing loss a batch is expected to have, in percent of the
+    #: weight put in: what smoking, drying or baking takes away. While it is
+    #: stated, ``batch_yield_qty`` follows from it — the batch's weight less
+    #: this share, in the output's unit (``processing_loss``). NULL: the
+    #: recipe states its yield instead.
+    expected_loss_pct: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), nullable=True
     )
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.
@@ -222,6 +248,10 @@ class BoMLine(Base):
         default=False,
         server_default='false',
     )
+    #: The class the line stands for ("Meat class I"): its product is the
+    #: usual one, and a run started from its ingredients may fill the line
+    #: with any other product. NULL: the line takes its own product.
+    group_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -367,6 +397,19 @@ class ProductionOrder(Base):
         server_default='false',
     )
 
+    #: The four columns of a run started from its ingredients, NULL on a run
+    #: planned by its output. How its output was estimated (``WEIGHT`` or
+    #: ``LIMITING``); how many batches' worth went in; what one batch of the
+    #: formula gave when it was estimated, so that ``planned_qty`` is that
+    #: many batches of it, on the output unit's step; and what went in, one
+    #: object per formula line (``ingredient_run.StatedIngredient``) — what
+    #: the run consumes.
+    estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    batches_put_in: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    estimate_yield_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    ingredient_inputs: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSONB, nullable=True
+    )
     #: The day the run was started, when it was started before it was
     #: finished: its ingredients left the records that day. NULL on a run
     #: that was completed in one step.
@@ -392,6 +435,21 @@ class ProductionOrder(Base):
     #: the day each was done; a copy, so a later edit of the formula does
     #: not move a run that is under way.
     steps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    #: What the ingredients a closed run took weighed, and what its output
+    #: weighed, in grams; the processing loss is the difference. NULL when
+    #: something the run took or made has no weight, and on runs closed
+    #: before the weights were kept.
+    weight_in_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    weight_out_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    #: The processing loss the recipe expected when the run closed, in
+    #: percent of the weight put in — the one the measured loss is read
+    #: beside. NULL when the recipe's batch could not be weighed.
+    expected_loss_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    #: The person marked the run as an especially good batch, one to make
+    #: again the same way.
+    good_batch: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default='false'
+    )
 
     # ORM relationship (no schema column — FK is output_template_id).
     # lazy='selectin' batches the load so list/detail avoid N+1.
@@ -526,48 +584,6 @@ class MakerIngredientPrice(Base):
     #: Per stock unit, in the organization's money — the same unit the
     #: layers and the supplier prices are held in.
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-        onupdate=utc_now,
-    )
-
-
-class MakerShelfLife(Base):
-    """How many days a product keeps once made, in one organization.
-
-    A run dates its output batch from it: best before is the run's day plus
-    these days, which the person closing the run may change. One row per
-    product and organization, for the reason the typed prices are kept here:
-    a product can be a catalogue row shared by every organization.
-    """
-
-    __tablename__ = 'maker_shelf_lives'
-    __table_args__ = (
-        UniqueConstraint(
-            'organization_id',
-            'product_template_id',
-            name='uq_maker_shelf_life_org_template',
-        ),
-        CheckConstraint('shelf_life_days > 0', name='ck_maker_shelf_life_positive'),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('organizations.id', ondelete='CASCADE'),
-        nullable=False,
-    )
-    product_template_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('product_templates.id', ondelete='CASCADE'),
-        nullable=False,
-    )
-    shelf_life_days: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

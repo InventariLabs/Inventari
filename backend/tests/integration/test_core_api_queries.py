@@ -38,7 +38,7 @@ from app.models.product_template import ProductTemplate
 from tests.integration._purchases import purchase_template, receipt_layer
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _make_template(

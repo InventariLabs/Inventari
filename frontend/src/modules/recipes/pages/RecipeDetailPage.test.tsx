@@ -15,6 +15,7 @@ import { recipesApi } from "@/modules/recipes/api/recipes";
 
 import { toast } from "sonner";
 import { formatNumberLocale } from "@/utils/formatters";
+import { settle } from "@/test/time";
 
 const axiosRefusal = Object.assign(
   new Error("Request failed with status code 413"),
@@ -287,7 +288,7 @@ describe("RecipeDetailPage", () => {
 
       await screen.findByText("Tomato pasta");
       await waitFor(() => expect(served).toBe(true));
-      await new Promise((r) => setTimeout(r, 50));
+      await settle();
       await waitFor(() => {
         expect(
           screen.queryAllByText(formatNumberLocale(46375, 0)).length > 0,
@@ -627,6 +628,21 @@ describe("RecipeDetailPage", () => {
       await screen.findByRole("button", { name: /try again|retry/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Recipe not found")).not.toBeInTheDocument();
+  });
+
+  it("answers an address that is no recipe id with not found, asking nothing", async () => {
+    // /recipes/<word> would reach the API's collection routes under that word.
+    const asked = vi.fn();
+    server.use(
+      http.get("*/api/v1/recipes/:id", ({ params }) => {
+        asked(params.id);
+        return HttpResponse.json({ detail: "Not found" }, { status: 404 });
+      }),
+    );
+    render(<RecipeDetailPage />, { wrapper: createWrapper("not-a-uuid") });
+
+    expect(await screen.findByText("Recipe not found")).toBeInTheDocument();
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

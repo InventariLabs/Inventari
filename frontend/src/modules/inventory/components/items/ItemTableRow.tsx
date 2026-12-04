@@ -29,6 +29,7 @@ import {
   splitLocationPath,
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
+import { useAtPartnerName } from "@/module-sdk";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
@@ -69,13 +70,16 @@ interface ItemTableRowProps {
  * are joined with `LOCATION_PATH_SEPARATOR` (§14.2: one concept, one word — and
  * one glyph), the separator the rest of the product speaks.
  * `getStorageLocationPath` is the shared answer: the backend's `full_path`
- * when the record carries one, the ancestor walk when it does not.
+ * when the record carries one, the ancestor walk when it does not. A place
+ * at a partner says so beside its name: its goods are offered to nobody
+ * else, and a bare path reads as one's own shelf.
  */
 function getStoragePath(
   storageId: string | null | undefined,
   shelfLocation: string | null | undefined,
   storages: StorageLocationSummary[] | undefined,
   t: ReturnType<typeof useTranslation>["t"],
+  atPartner: ReturnType<typeof useAtPartnerName>,
 ): string {
   const unknown = String(
     t("unknown", { ns: "common", defaultValue: "Unknown" }),
@@ -86,7 +90,15 @@ function getStoragePath(
   if (!storages) return "";
   const storage = storages.find((s) => s.id === storageId);
   if (!storage) return unknown;
-  return getStorageLocationPath(storage, shelfLocation, undefined, storages);
+  const path = getStorageLocationPath(
+    storage,
+    shelfLocation,
+    undefined,
+    storages,
+  );
+  return storage.at_partner_name
+    ? atPartner(path, storage.at_partner_name)
+    : path;
 }
 
 function getCategoryName(
@@ -109,6 +121,7 @@ function ItemLocation({
   storages: StorageLocationSummary[] | undefined;
 }) {
   const { t } = useTranslation(["items", "common"]);
+  const atPartner = useAtPartnerName();
   if (isInVirtualPlace(item.location_id, storages)) {
     return (
       <span className="text-sm text-on-muted">{t("items:usedUpPlace")}</span>
@@ -119,6 +132,7 @@ function ItemLocation({
     item.shelf_location,
     storages,
     t,
+    atPartner,
   );
   // While the places are on their way there is no name to link with, and a
   // link without one reads to a screen reader as "link" and nothing more.
@@ -393,8 +407,8 @@ function ItemTableRowBase({
               )}
             </div>
             <div className="flex flex-wrap gap-1.5 mt-1">
-              {item.label_code && item.label_code.startsWith("STM-") ? (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-600 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
+              {item.label_code ? (
+                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-700 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
                   <QrCode size={10} />
                   {item.label_code}
                 </span>

@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   CheckCircle,
   MapPin,
-  Trash2,
-  Undo2,
+  PackageMinus,
   Barcode,
   Hash,
   MoreVertical,
@@ -20,15 +19,16 @@ import Button from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
-import { toast } from "sonner";
 
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
+import { useAtPartnerName } from "@/module-sdk";
 import {
   badgeQuantity,
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
 import { partialPackageSentence } from "@/utils/partialPackage";
+import { useSwipeExit, type SwipeExit } from "./useSwipeExit";
 
 /** Once per app session the first card peeks sideways — see the effect below. */
 let swipeHintShown = false;
@@ -39,7 +39,7 @@ interface ItemMobileCardProps {
   categories?: CategoryDTO[];
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
-  /** Whether to offer consuming and the swipe-to-delete affordance. */
+  /** Whether to offer consuming and the swipe gestures. */
   canWrite?: boolean;
   onSetThreshold: (item: Item) => void;
   /** Opens the per-item actions sheet (owned by the list, like every modal). */
@@ -50,78 +50,11 @@ interface ItemMobileCardProps {
   /** List-driven selection mode: checkbox replaces the quantity badge, the
       row tap toggles selection, swipe and quick actions stand down. */
   selectionMode?: boolean;
-  /** Deletes for real once the Undo window closes — that window is the
- confirmation, so this path asks nothing further. */
-  onSwipeDelete?: (itemId: string) => void;
+  /** Books the whole record as used up or thrown away, as answered on a left
+      swipe, once the Undo window closes. */
+  onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
   swipeHint?: boolean;
-}
-
-/**
- * Promise a deletion, then keep the promise unless it is taken back.
- *
- * The undo window stands in for a confirmation dialog: the toast says the
- * deletion is pending and the deletion then happens, and no dialog asks again
- * once the reader has moved on.
- *
- * Outside the component because the card sits at the complexity ceiling and
- * this is a self-contained promise about a name and a callback.
- */
-function scheduleUndoableDelete(
-  name: string,
-  onConfirmed: () => void,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): () => void {
-  let undone = false;
-  let timerId: number | null = null;
-  const toastId = toast.success(
-    () => (
-      <div className="flex items-center justify-between gap-4 w-full">
-        <span className="font-medium text-sm">
-          {t("items:messages.deletePending", { name })}
-        </span>
-        <Button
-          onClick={() => {
-            undone = true;
-            toast.dismiss(toastId);
-          }}
-          variant="ghost"
-          size="sm"
-          className="font-semibold text-sm text-white bg-surface-card/10 hover:bg-surface-card/20"
-        >
-          <Undo2 size={14} />
-          {t("common:actions.undo")}
-        </Button>
-      </div>
-    ),
-    {
-      duration: 5000,
-      style: {
-        background: "#1F2937",
-        color: "#fff",
-        padding: "12px 16px",
-        borderRadius: "12px",
-        minWidth: "320px",
-      },
-    },
-  );
-
-  timerId = window.setTimeout(() => {
-    timerId = null;
-    if (!undone) onConfirmed();
-  }, 5000);
-
-  // The card owns this promise: the id travels back to whoever scheduled it,
-  // so an unmount inside the window takes the timer (and the toast that
-  // promises a deletion) back instead of firing the delete for an audience
-  // that has already left.
-  return () => {
-    if (timerId !== null) {
-      clearTimeout(timerId);
-      timerId = null;
-    }
-    toast.dismiss(toastId);
-  };
 }
 
 /**
@@ -291,11 +224,12 @@ export default memo(function ItemMobileCard({
   isSelected,
   onToggleSelect,
   selectionMode = false,
-  onSwipeDelete,
+  onSwipeExit,
   swipeHint = false,
   canWrite = true,
 }: ItemMobileCardProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
+  const atPartner = useAtPartnerName();
   // The card's swipe gestures write, and two different things stand them
   // down: selection mode, where a drag must scroll, and an account that may
   // not write at all. One name for both, because the swipes behave
@@ -307,17 +241,7 @@ export default memo(function ItemMobileCard({
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
-  // The undoable delete this card scheduled: unmount takes it back, because
-  // a deletion nobody can undo anymore must not fire for an audience that
-  // has already left.
-  const pendingDeleteCancelRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = null;
-    };
-  }, []);
+  const swipeExit = useSwipeExit(item, onSwipeExit);
 
   // Swipe affordance: gestures are shortcuts for the experienced,
   // never the only path — but a gesture nobody discovers is as good as none.
@@ -346,8 +270,8 @@ export default memo(function ItemMobileCard({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     // Swipe is the selection mode's enemy: while checkboxes are up, a drag
-    // must scroll, never consume or delete. Nor does a reader's drag do
-    // either — both ends of the gesture are writes.
+    // must scroll, never take stock off. Nor does a reader's drag — both ends
+    // of the gesture are writes.
     if (locked) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
@@ -373,22 +297,11 @@ export default memo(function ItemMobileCard({
       setSwipeX(0);
       setIsSwiping(false);
       onConsume(item.id);
-    } else if (swipeX < -threshold && onSwipeDelete) {
-      // Swipe left -> delete, with the Undo window standing in for the
-      // confirmation dialog. The toast promises a deletion that is
-      // still pending, and the deletion then happens.
+    } else if (swipeX < -threshold && swipeExit.ask) {
+      // Swipe left -> ask whether it was used up or thrown away.
       setSwipeX(0);
       setIsSwiping(false);
-
-      // A second swipe inside the window takes the first promise back before
-      // it is overwritten — a cancel nobody holds is a timer nobody owns,
-      // which is exactly the failure the gate on this file exists for.
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = scheduleUndoableDelete(
-        item.name,
-        () => onSwipeDelete(item.id),
-        t,
-      );
+      swipeExit.ask();
     } else {
       // Threshold not reached, return to initial position.
       setSwipeX(0);
@@ -411,8 +324,14 @@ export default memo(function ItemMobileCard({
     // A used-up record is filed under a system place: its name says nothing.
     if (isVirtualUsage(storage.usage)) return t("items:usedUpPlace");
 
-    // Show leaf name only (+ shelf if present)
-    return shelfLocation ? `${storage.name} · ${shelfLocation}` : storage.name;
+    // Show leaf name only (+ shelf if present), and the partner a place
+    // stands at: its goods are offered to nobody else.
+    const name = shelfLocation
+      ? `${storage.name} · ${shelfLocation}`
+      : storage.name;
+    return storage.at_partner_name
+      ? atPartner(name, storage.at_partner_name)
+      : name;
   };
 
   const getCategoryName = (categoryId: string | null | undefined) => {
@@ -427,7 +346,7 @@ export default memo(function ItemMobileCard({
     swipeX > 0
       ? `rgba(16, 185, 129, ${swipeProgress * 0.2})` // green for consume
       : swipeX < 0
-        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for delete
+        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for taking it off
         : "transparent";
 
   const hasThreshold = item.min_quantity != null;
@@ -442,7 +361,9 @@ export default memo(function ItemMobileCard({
   const partial = usePartialPackage()(item);
   const badge = badgeQuantity(t, item, partial);
 
-  return (
+  // The question renders beside the card, not inside it: the card's touch
+  // handlers would otherwise read a tap on the sheet as the start of a swipe.
+  const card = (
     <div
       ref={cardRef}
       data-testid="item-row"
@@ -462,12 +383,12 @@ export default memo(function ItemMobileCard({
           </span>
         </div>
         <div
-          className={`flex items-center gap-2 transition-opacity ${swipeX < -50 ? "opacity-100" : "opacity-0"}`}
+          className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
         >
           <span className="font-semibold text-red-600">
-            {t("common:actions.delete")}
+            {t("items:swipeExit.hint")}
           </span>
-          <Trash2 size={24} className="text-red-600" />
+          <PackageMinus size={24} className="text-red-600" />
         </div>
       </div>
 
@@ -591,13 +512,19 @@ export default memo(function ItemMobileCard({
       </Card>
     </div>
   );
+
+  return (
+    <>
+      {card}
+      {swipeExit.question}
+    </>
+  );
 });
 
 /**
  * The card's two quick actions, in their own component so the card stays
- * inside its frozen length — the same reason `scheduleUndoableDelete` lives
- * outside it. Each icon's words are one variable shared by its accessible
- * name and its tooltip, so the two cannot drift.
+ * inside its frozen length. Each icon's words are one variable shared by its
+ * accessible name and its tooltip, so the two cannot drift.
  */
 function ItemCardQuickActions({
   item,

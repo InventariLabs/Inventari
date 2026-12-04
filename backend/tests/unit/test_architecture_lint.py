@@ -707,10 +707,9 @@ def test_sync_async_module_level_pair_is_flagged(tmp_path):
 def test_sync_async_methods_in_separate_classes_not_flagged(tmp_path):
     """Parallel sync/async wrapper classes mirroring method names are allowed.
 
-    Regression guard for the scoped_session pattern: ``ModuleScopedSession``
-    (sync) and ``AsyncModuleScopedSession`` (async) intentionally expose the
-    same method names. The old ``ast.walk``-based check flattened every class
-    and falsely flagged this legitimate mirrored API.
+    A sync wrapper class and its async twin intentionally expose the same
+    method names, so the check compares methods within one class; flattening
+    every class would flag this legitimate mirrored API.
     """
     (tmp_path / 'scoped.py').write_text(
         'class ModuleScopedSession:\n'
@@ -1651,6 +1650,269 @@ class TestToctouRiskGuardrail:
         notices = [r for r in result if r.startswith('::notice')]
         assert errors == []
         assert len(notices) == 1
+
+
+class TestStatusDecidedWithoutTheRowLock:
+    """A function that decides on a row's status reads the row under its lock.
+
+    The shapes below are the ones the rule exists for: an edit and a delete
+    of a document, a line of it re-aimed, a release decided through a
+    predicate, a booking cancelled. Each loads the row without a lock,
+    compares its ``status`` and writes.
+    """
+
+    @staticmethod
+    def _check(tmp_path, source: str, baseline: set[str] | None = None):
+        from app.core.architecture_lint._quality_checks_status_lock import (
+            _check_status_decided_without_lock,
+        )
+
+        (tmp_path / 'service.py').write_text(source, encoding='utf-8')
+        return _check_status_decided_without_lock([tmp_path], baseline)
+
+    @staticmethod
+    def _errors(result):
+        return [r for r in result if r.startswith('::error')]
+
+    def test_an_edit_decided_on_a_plain_read_is_refused(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def update_document(db, org_id, doc_id, data):\n'
+            '    doc = await get_or_raise(db, org_id, doc_id)\n'
+            "    if doc.status != 'DRAFT':\n"
+            "        raise ServiceRejectionError('document_update_status')\n"
+            '    doc.notes = data.notes\n',
+        )
+        errors = self._errors(result)
+        assert len(errors) == 1
+        assert 'update_document()' in errors[0]
+        assert 'get_or_raise()' in errors[0]
+
+    def test_a_write_to_what_was_read_off_the_row_counts(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def set_line_target_async(db, org_id, doc_id, line_id, target):\n'
+            '    doc = await get_or_raise(db, org_id, doc_id)\n'
+            "    if doc.status not in ('DRAFT', 'CONFIRMED'):\n"
+            "        raise ServiceRejectionError('document_update_status')\n"
+            '    line = next(l for l in doc.lines if l.id == line_id)\n'
+            '    line.target_location_id = target\n',
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_delete_decided_on_a_plain_read_is_refused(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def delete_document(db, org_id, doc_id):\n'
+            '    doc = await get_or_raise(db, org_id, doc_id)\n'
+            "    if doc.status != 'DRAFT':\n"
+            "        raise ServiceRejectionError('document_delete_status')\n"
+            '    await db.delete(doc)\n',
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_status_written_after_a_predicate_is_refused(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'def _held_by(doc, module):\n'
+            "    return doc.status == 'PENDING_APPROVAL' and doc.held_by == module\n"
+            '\n'
+            'async def confirm_after_approval(db, org_id, doc_id, module):\n'
+            '    doc = await get_or_raise(db, org_id, doc_id)\n'
+            '    if not _held_by(doc, module):\n'
+            '        return doc\n'
+            "    doc.status = 'CONFIRMED'\n",
+        )
+        errors = self._errors(result)
+        assert len(errors) == 1
+        assert 'confirm_after_approval()' in errors[0]
+
+    def test_a_status_written_after_a_lock_on_something_else_is_refused(self, tmp_path):
+        """The lock comes after the decision, so the decision is unguarded."""
+        result = self._check(
+            tmp_path,
+            'async def pickup_booking(db, org_id, booking_id):\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            "        raise ServiceRejectionError('rental_pickup_not_reserved')\n"
+            '    await _lock(db, org_id, booking.lines)\n'
+            "    booking.status = 'PICKED_UP'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_locking_loader_is_not_flagged(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def delete_document(db, org_id, doc_id):\n'
+            '    doc = await _get_doc_for_update(db, org_id, doc_id)\n'
+            "    if doc.status != 'DRAFT':\n"
+            "        raise ServiceRejectionError('document_delete_status')\n"
+            '    await db.delete(doc)\n',
+        )
+        assert result == []
+
+    def test_a_locked_select_is_not_flagged(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, booking_id):\n'
+            '    booking = await db.scalar(\n'
+            '        select(Booking).where(Booking.id == booking_id).with_for_update()\n'
+            '    )\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert result == []
+
+    def test_a_helper_of_the_same_file_that_locks_is_a_locking_loader(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def _get_doc_to_change(db, org_id, doc_id):\n'
+            '    await _get_doc_for_update(db, org_id, doc_id)\n'
+            '    return await get_or_raise(db, org_id, doc_id)\n'
+            '\n'
+            'async def update_document(db, org_id, doc_id, data):\n'
+            '    doc = await _get_doc_to_change(db, org_id, doc_id)\n'
+            "    if doc.status != 'DRAFT':\n"
+            "        raise ServiceRejectionError('document_update_status')\n"
+            '    doc.notes = data.notes\n',
+        )
+        assert result == []
+
+    def test_a_lock_taken_before_the_decision_guards_it(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, org_id, booking_id):\n'
+            '    await _lock_booking(db, org_id, booking_id)\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert result == []
+
+    @pytest.mark.parametrize(
+        'call',
+        [
+            '_refuse_if_blocked(db, booking_id)',
+            'unlock_the_shelf(db, booking_id)',
+            "acquire_advisory_lock(db, f'rental_units:{org_id}')",
+            'first_default_lock_key(org_id)',
+        ],
+    )
+    def test_a_call_that_takes_no_row_lock_does_not_exempt(self, tmp_path, call):
+        """Neither "lock" inside another word nor an advisory lock holds a row."""
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, org_id, booking_id):\n'
+            f'    await {call}\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_helper_that_takes_only_an_advisory_lock_does_not_exempt(self, tmp_path):
+        """A function of the same file locks by what its body does, not its name."""
+        result = self._check(
+            tmp_path,
+            'async def _lock_units(db, org_id):\n'
+            "    await acquire_advisory_lock(db, f'rental_units:{org_id}')\n"
+            '\n'
+            'async def cancel(db, org_id, booking_id):\n'
+            '    await _lock_units(db, org_id)\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            '        return\n'
+            "    booking.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    @pytest.mark.parametrize(
+        'load',
+        [
+            '    po = await get_order(db, po_id, for_update=True)\n',
+            '    po = await get_order(db, po_id)\n'
+            '    await db.refresh(po, with_for_update=True)\n',
+        ],
+    )
+    def test_a_lock_asked_for_by_argument_counts(self, tmp_path, load):
+        result = self._check(
+            tmp_path,
+            'async def cancel(db, po_id):\n'
+            f'{load}'
+            "    if po.status != 'DRAFT':\n"
+            '        return\n'
+            "    po.status = 'CANCELLED'\n",
+        )
+        assert result == []
+
+    @pytest.mark.parametrize('asked', ['', ', for_update=False'])
+    def test_a_loader_that_locks_on_request_is_unlocked_unless_asked(
+        self, tmp_path, asked
+    ):
+        """A same-file loader with a ``for_update`` switch locks only when it is on."""
+        result = self._check(
+            tmp_path,
+            'async def get_order(db, po_id, *, for_update=False):\n'
+            '    stmt = select(Order).where(Order.id == po_id)\n'
+            '    if for_update:\n'
+            '        stmt = stmt.with_for_update()\n'
+            '    return await db.scalar(stmt)\n'
+            '\n'
+            'async def cancel(db, po_id):\n'
+            f'    po = await get_order(db, po_id{asked})\n'
+            "    if po.status != 'DRAFT':\n"
+            '        return\n'
+            "    po.status = 'CANCELLED'\n",
+        )
+        assert len(self._errors(result)) == 1
+
+    def test_a_status_read_that_writes_nothing_is_not_flagged(self, tmp_path):
+        result = self._check(
+            tmp_path,
+            'async def can_edit(db, org_id, doc_id):\n'
+            '    doc = await get_or_raise(db, org_id, doc_id)\n'
+            "    return doc.status == 'DRAFT'\n",
+        )
+        assert result == []
+
+    def test_a_baselined_function_emits_a_notice(self, tmp_path):
+        from app.core.architecture_lint._constants import _rel
+
+        key = f'{_rel(tmp_path / "service.py")}::cancel_booking'
+        result = self._check(
+            tmp_path,
+            'async def cancel_booking(db, org_id, booking_id):\n'
+            '    booking = await _require_booking(db, org_id, booking_id)\n'
+            "    if booking.status != 'RESERVED':\n"
+            "        raise ServiceRejectionError('rental_cancel_not_reserved')\n"
+            "    booking.status = 'CANCELLED'\n",
+            baseline={key},
+        )
+        assert self._errors(result) == []
+        assert len([r for r in result if r.startswith('::notice')]) == 1
+
+    def test_the_detections_are_the_keys_a_baseline_must_match(self, tmp_path):
+        from app.core.architecture_lint._quality_checks_status_lock import (
+            collect_status_decisions_without_lock,
+        )
+
+        (tmp_path / 'service.py').write_text(
+            'class Bookings:\n'
+            '    async def cancel(self, db, booking_id):\n'
+            '        booking = await db.get(Booking, booking_id)\n'
+            "        if booking.status != 'RESERVED':\n"
+            '            return\n'
+            "        booking.status = 'CANCELLED'\n",
+            encoding='utf-8',
+        )
+
+        keys = set(collect_status_decisions_without_lock([tmp_path]))
+
+        assert len(keys) == 1
+        assert next(iter(keys)).endswith('service.py::Bookings.cancel')
 
 
 class TestStaleBaselineEntries:

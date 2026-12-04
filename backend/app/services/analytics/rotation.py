@@ -24,6 +24,7 @@ from app.models import Category, Item, ItemHistory, StorageLocation
 from app.models.item_history import CONSUMPTION_ACTIONS, DISPOSAL_ACTIONS
 
 from ._common import org_today_async, rounded
+from .outflows import left_as
 
 _MAX_ROWS = 500
 
@@ -128,7 +129,7 @@ async def get_rotation_analysis_async(
             .where(
                 ItemHistory.organization_id == organization_id,
                 scope,
-                ItemHistory.action.in_(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
+                left_as(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
                 Item.added_date.isnot(None),
                 consumed_days > 0,
             )

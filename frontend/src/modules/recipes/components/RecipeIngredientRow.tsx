@@ -5,7 +5,6 @@ import {
   Flame,
   Pencil,
   Check,
-  Coins,
   Link2,
   ChevronDown,
   ChevronUp,
@@ -20,11 +19,11 @@ import {
 } from "@/modules/shared/hooks/useUoms";
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney, formatNumberLocale } from "@/utils/formatters";
+import { formatQuantityLocale } from "@/utils/formatters";
 import IngredientTemplateCombobox from "./IngredientTemplateCombobox";
 import { AllergenPicker } from "./AllergenPicker";
 import { ExclusionToggle } from "./ExclusionToggle";
+import { RecipeIngredientPrice } from "./RecipeIngredientPrice";
 import type { RecipeIngredientCreate } from "@/modules/recipes/types/core";
 import type { Uom, UomCategory } from "@/types";
 import type { TFunction } from "i18next";
@@ -32,12 +31,20 @@ import { unitLabel } from "@/lib/i18nHelpers";
 
 export interface IngredientDraft extends Omit<
   RecipeIngredientCreate,
-  "quantity" | "calories_kcal_per_100g" | "price" | "picking_skip"
+  | "quantity"
+  | "calories_kcal_per_100g"
+  | "price"
+  | "price_uom_id"
+  | "picking_skip"
 > {
   _key: number;
   quantity: string;
   calories_kcal_per_100g: string;
+  /** The price as a rate per `price_uom_id`; empty when none is typed. */
   price: string;
+  /** The unit the price is per — the price's own, so writing the line in
+   *  another unit never reads the same number per a different unit. */
+  price_uom_id: string | null;
   /** The row's tri-state exclusion: null leaves it to the server's heuristic. */
   picking_skip: boolean | null;
   // The wire keeps the unit's symbol optional-nullable, and so does the draft.
@@ -125,7 +132,7 @@ export default function RecipeIngredientRow({
   onNameBlur,
   stockUnit,
 }: RecipeIngredientRowProps) {
-  const { t, i18n } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
   // The stock unit's category tells a counted unit from a kilogram, so the
   // hint can name the card's per-unit measure only where it would unlock a
@@ -138,10 +145,7 @@ export default function RecipeIngredientRow({
     uomCategories,
     uomsFailed || categoriesFailed,
   );
-  const currency = useOrganizationCurrency();
-  const lang = i18n.language?.substring(0, 2) ?? "en";
   const [kcalEditing, setKcalEditing] = useState<Set<number>>(new Set());
-  const [priceEditing, setPriceEditing] = useState<Set<number>>(new Set());
   const [moreOptions, setMoreOptions] = useState<Set<number>>(new Set());
 
   const toggleMoreOptions = (key: number) =>
@@ -157,16 +161,6 @@ export default function RecipeIngredientRow({
 
   const stopKcalEdit = (key: number) =>
     setKcalEditing((prev) => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
-
-  const startPriceEdit = (key: number) =>
-    setPriceEditing((prev) => new Set(prev).add(key));
-
-  const stopPriceEdit = (key: number) =>
-    setPriceEditing((prev) => {
       const next = new Set(prev);
       next.delete(key);
       return next;
@@ -311,7 +305,8 @@ export default function RecipeIngredientRow({
             {ing.calories_kcal_per_100g !== "" && !kcalEditing.has(ing._key) ? (
               <>
                 <span className="text-xs text-on-secondary tabular-nums">
-                  {ing.calories_kcal_per_100g} {t("form.kcal_per_100g")}
+                  {formatQuantityLocale(ing.calories_kcal_per_100g)}{" "}
+                  {t("form.kcal_per_100g")}
                 </span>
                 <Button
                   type="button"
@@ -364,66 +359,7 @@ export default function RecipeIngredientRow({
             )}
           </div>
 
-          {/* Price */}
-          <div className="flex items-center gap-1 shrink-0">
-            <Coins size={11} className="text-success-500 shrink-0" />
-            {ing.price !== "" && !priceEditing.has(ing._key) ? (
-              <>
-                <span className="text-xs text-on-secondary tabular-nums">
-                  {formatMoney(ing.price, currency, lang)}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="inline"
-                  onClick={() => startPriceEdit(ing._key)}
-                  className="p-0.5 rounded text-on-muted hover:text-primary-500"
-                  aria-label={t("form.ingredient_price_label")}
-                >
-                  <Pencil size={16} />
-                </Button>
-              </>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  autoFocus={priceEditing.has(ing._key)}
-                  aria-label={t("form.ingredient_price_label")}
-                  value={ing.price}
-                  onFocus={() => startPriceEdit(ing._key)}
-                  onChange={(e) => onUpdate(ing._key, "price", e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === "Escape")
-                      stopPriceEdit(ing._key);
-                  }}
-                  placeholder={formatNumberLocale(0, 2)}
-                  wrapperClassName="w-20 shrink-0"
-                  className="w-full px-2 py-1.5 text-xs"
-                />
-                <span className="text-xs text-on-muted shrink-0">
-                  {ing.uom_symbol
-                    ? t("form.ingredient_price_per", {
-                        unit: unitLabel(t, ing.uom_symbol),
-                      })
-                    : t("form.ingredient_price_label")}
-                </span>
-                {priceEditing.has(ing._key) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="inline"
-                    onClick={() => stopPriceEdit(ing._key)}
-                    className="p-0.5 rounded text-primary-500 hover:text-primary-700"
-                    aria-label={t("common:a11y.confirm")}
-                  >
-                    <Check size={16} />
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+          <RecipeIngredientPrice ing={ing} onUpdate={onUpdate} />
 
           <span className="ml-auto">
             <ExclusionToggle name={ing.name} templateId={ing.template_id} />

@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, Field
 
 from app.core.scan_links import scanned_code
+from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
 
 _SKU_RE = re.compile(r'^[A-Z0-9][A-Z0-9\-_/]{0,49}$')
 
@@ -46,9 +47,11 @@ QUANTITY_MAX = Decimal(
 )
 
 #: ``items.purchase_price`` is numeric(PRICE_MAX_DIGITS, PRICE_SCALE): the
-#: ceiling is the largest value the column can hold.
-PRICE_MAX_DIGITS = 10
-PRICE_SCALE = 2
+#: ceiling is the largest value the column can hold. Four places, because the
+#: price is the rate of one stock unit, and a spice bought by the gram costs
+#: a fraction of a grosz or cent: a 20 g bag for 2.50 is 0.125 a gram.
+PRICE_MAX_DIGITS = 12
+PRICE_SCALE = 4
 PRICE_MAX = Decimal(f'{"9" * (PRICE_MAX_DIGITS - PRICE_SCALE)}.{"9" * PRICE_SCALE}')
 
 #: A record's unit price as a request names it: from zero, since nothing costs
@@ -69,6 +72,11 @@ ProductMeasure = Annotated[float, Field(ge=0, le=99_999_999)]
 #: ``app.services.stock_strategy.SUPPORTED_STRATEGIES`` resolves. A product
 #: carries one, a category names the one its new products start with.
 RemovalStrategy = Literal['FIFO', 'FEFO']
+
+#: How many days a product keeps — sealed, opened or frozen — as a request
+#: names it: a whole day at least, a hundred years at most
+#: (``app.core.shelf_life.SHELF_LIFE_MAX_DAYS``), the bounds the columns check.
+ShelfLifeDays = Annotated[int, Field(ge=1, le=SHELF_LIFE_MAX_DAYS)]
 
 
 def quantize_quantity(v: Any) -> Any:

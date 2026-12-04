@@ -32,7 +32,11 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from tests.integration._purchases import purchase_template
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 #: Comfortably past the old cap, so every truncation shows.
 _ROWS = 600

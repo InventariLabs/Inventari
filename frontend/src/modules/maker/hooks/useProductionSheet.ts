@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -13,15 +14,25 @@ import {
   useRecordMadeProduction,
 } from "@/modules/maker/hooks/useProduction";
 import { parseShortageError } from "@/modules/maker/lib/shortageError";
-import { defaultBestBefore } from "@/modules/maker/lib/bestBefore";
+import { keepsUntil } from "@/module-sdk";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
+import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
+import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
+import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
+import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
+import type { Reference } from "@/modules/maker/lib/scaleRun";
 import type { IngredientBatchQuery } from "@/modules/maker/api/batches";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type {
+  IngredientRunInput,
   ProductionMode,
+  ProductionPreviewResponse,
   ProductionOrderCreateInput,
   ShortageEntry,
 } from "@/modules/maker/types/maker";
+
+/** What sizes a run: how much it should make, or what goes into it. */
+export type RunSource = "output" | "ingredients";
 
 export interface PreselectedProduct {
   output_template_id: string;
@@ -31,6 +42,11 @@ export interface PreselectedProduct {
   quantity?: string;
   /** Opens the form as a plan rather than as a run already made. */
   mode?: ProductionMode;
+  /**
+   * What an earlier batch put in: the form opens sized by what goes in, each
+   * line starting at that batch's quantity and following the meat typed.
+   */
+  like?: Reference;
 }
 
 function preselectedOption(product: PreselectedProduct): ProductOption {
@@ -51,6 +67,9 @@ interface PayloadInput {
   mode: ProductionMode;
   selected: ProductOption | null;
   parsedQty: number;
+  source: RunSource;
+  /** What went in, once it can be estimated. */
+  stated: IngredientRunInput | null;
   storageId: string;
   productionDate: string;
   notes: string;
@@ -62,6 +81,8 @@ function buildPayload({
   mode,
   selected,
   parsedQty,
+  source,
+  stated,
   storageId,
   productionDate,
   notes,
@@ -69,10 +90,17 @@ function buildPayload({
   preselectedProduct,
 }: PayloadInput): ProductionOrderCreateInput | null {
   if (!selected || !storageId) return null;
-  if (Number.isNaN(parsedQty) || parsedQty <= 0) return null;
+  const hasQty = !Number.isNaN(parsedQty) && parsedQty > 0;
+  let size: Pick<
+    ProductionOrderCreateInput,
+    "planned_qty" | "from_ingredients"
+  > | null = null;
+  if (source === "output" && hasQty) size = { planned_qty: String(parsedQty) };
+  if (source === "ingredients" && stated) size = { from_ingredients: stated };
+  if (!size) return null;
   return {
     output_template_id: selected.product_template_id,
-    planned_qty: String(parsedQty),
+    ...size,
     output_location_id: storageId,
     notes: notes.trim() || null,
     output_lot_name: outputLotName.trim() || null,
@@ -83,11 +111,21 @@ function buildPayload({
       : {}),
     // Link the order to the source formula only while the preselected
     // product is still the selected one — a changed product has no recipe.
-    ...(preselectedProduct &&
-    selected.product_template_id === preselectedProduct.output_template_id
-      ? { recipe_id: preselectedProduct.recipe_id ?? null }
+    ...(recipeOf(selected, preselectedProduct) !== undefined
+      ? { recipe_id: recipeOf(selected, preselectedProduct) }
       : {}),
   };
+}
+
+/** The formula the form was opened from, while its product is still selected. */
+function recipeOf(
+  selected: ProductOption,
+  preselected: PreselectedProduct | undefined,
+): string | null | undefined {
+  return preselected &&
+    selected.product_template_id === preselected.output_template_id
+    ? (preselected.recipe_id ?? null)
+    : undefined;
 }
 
 /** The run the ingredient batch plan is asked for, once the form names one. */
@@ -97,7 +135,9 @@ function batchQueryOf(
   if (!payload) return null;
   return {
     output_template_id: payload.output_template_id,
-    planned_qty: String(payload.planned_qty),
+    ...(payload.from_ingredients
+      ? { from_ingredients: payload.from_ingredients }
+      : { planned_qty: String(payload.planned_qty) }),
     output_location_id: payload.output_location_id,
     recipe_id: payload.recipe_id ?? null,
   };
@@ -116,13 +156,104 @@ function missingQuantityHint(
   );
 }
 
+/** What the form still needs before the run can be previewed and saved. */
+function missingRequirements(
+  t: (key: string) => string,
+  has: {
+    product: boolean;
+    ingredients: boolean;
+    quantity: string | null;
+    storage: boolean;
+  },
+): string[] {
+  return [
+    has.product ? null : t("create.hints.product"),
+    has.ingredients ? null : t("fromIngredients.requirement"),
+    has.quantity,
+    has.storage ? null : t("create.hints.storage"),
+  ].filter((requirement) => requirement !== null);
+}
+
+/**
+ * The output's unit as the form shows it, and one batch of the recipe said
+ * beside the quantity of a run sized by it.
+ */
+function outputWords(
+  t: TFunction<"maker">,
+  {
+    mode,
+    preview,
+    symbol,
+    fromIngredients,
+  }: {
+    mode: ProductionMode;
+    preview: ProductionPreviewResponse | undefined;
+    symbol: string | null;
+    fromIngredients: boolean;
+  },
+) {
+  const unit = preview?.planned_uom_symbol ?? symbol;
+  const label = unit ? unitLabel(t, unit) : null;
+  // The recipe is written per batch; the person writes what came out.
+  const batchYield = preview?.batch_yield_qty;
+  if (fromIngredients || !batchYield) {
+    return { unit: label, batchHint: undefined };
+  }
+  // The hint's sentence ends the batch with its own full stop, and a unit
+  // written "szt." brings one of its own: one is enough.
+  const batch = formatQuantityLocalized(t, batchYield, unit).replace(/\.$/, "");
+  return {
+    unit: label,
+    batchHint:
+      mode === "made"
+        ? t("create.batchHintMade", { batch })
+        : t("create.batchHintPlanned", { batch }),
+  };
+}
+
+/**
+ * What the form's run takes and costs. Asked for the product, the size and
+ * the location — what the run needs depends on those, not on the notes or
+ * the day — and debounced as text, since a fresh object every render never
+ * settles.
+ */
+function useRunPreview(
+  open: boolean,
+  payload: ProductionOrderCreateInput | null,
+  /** What came out of a run recorded as made. */
+  made: number | null,
+) {
+  // A made run from ingredients costs a unit of what came out.
+  const actualQty =
+    payload?.from_ingredients && made !== null && made > 0
+      ? String(made)
+      : undefined;
+  const previewKey = useDebounce(
+    payload
+      ? JSON.stringify({
+          output_template_id: payload.output_template_id,
+          planned_qty: payload.planned_qty,
+          from_ingredients: payload.from_ingredients,
+          actual_qty: actualQty,
+          output_location_id: payload.output_location_id,
+          recipe_id: payload.recipe_id,
+        })
+      : null,
+    300,
+  );
+  const previewPayload = useMemo<ProductionOrderCreateInput | null>(
+    () => (previewKey ? JSON.parse(previewKey) : null),
+    [previewKey],
+  );
+  return {
+    previewPayload,
+    preview: useProductionPreview(open ? previewPayload : null),
+  };
+}
+
 /**
  * The production sheet's form: what is being recorded, where, how much, and
  * the live preview of what that run takes.
- *
- * The preview is asked for the product, the quantity and the location —
- * what the run needs depends on those, not on the notes or the day — and
- * debounced as text, since a fresh object every render never settles.
  */
 export function useProductionForm(
   open: boolean,
@@ -141,6 +272,7 @@ export function useProductionForm(
   const mode: ProductionMode = canRecordMade ? chosenMode : "planned";
   const [selected, setSelected] = useState<ProductOption | null>(null);
   const [qty, setQty] = useState("");
+  const [source, setSource] = useState<RunSource>("output");
   const [storageId, setStorageId] = useState("");
   const [productionDate, setProductionDate] = useState(todayIso);
   const [notes, setNotes] = useState("");
@@ -155,6 +287,7 @@ export function useProductionForm(
     setMode(startAs);
     setSelected(null);
     setQty("");
+    setSource("output");
     setStorageId("");
     setProductionDate(todayIso());
     setNotes("");
@@ -174,62 +307,75 @@ export function useProductionForm(
     setSelected(preselectedOption(preselectedProduct));
     if (preselectedProduct.quantity) setQty(preselectedProduct.quantity);
     if (preselectedProduct.mode) setMode(preselectedProduct.mode);
+    if (preselectedProduct.like) setSource("ingredients");
   }, [open, preselectedProduct]);
 
   const parsedQty = Number(qty);
-  const requirements = [
-    selected === null ? t("create.hints.product") : null,
-    missingQuantityHint(t, mode, parsedQty),
-    storageId === "" ? t("create.hints.storage") : null,
-  ].filter((requirement) => requirement !== null);
+  const fromIngredients = source === "ingredients";
+  const ingredients = useIngredientRun(
+    open && selected
+      ? {
+          templateId: selected.product_template_id,
+          recipeId: recipeOf(selected, preselectedProduct) ?? null,
+        }
+      : null,
+    fromIngredients,
+    // The batch made again is the start only while its product is selected.
+    selected && recipeOf(selected, preselectedProduct) !== undefined
+      ? preselectedProduct?.like
+      : undefined,
+  );
+  // A plan from ingredients asks no quantity: it is what they give.
+  const asksQuantity = !fromIngredients || mode === "made";
+  const requirements = missingRequirements(t, {
+    product: selected !== null,
+    ingredients: !fromIngredients || ingredients.planned !== null,
+    quantity: asksQuantity ? missingQuantityHint(t, mode, parsedQty) : null,
+    storage: storageId !== "",
+  });
 
   const payload = buildPayload({
     mode,
     selected,
     parsedQty,
+    source,
+    stated: ingredients.input,
     storageId,
     productionDate,
     notes,
     outputLotName,
     preselectedProduct,
   });
-  const previewKey = useDebounce(
-    payload
-      ? JSON.stringify({
-          output_template_id: payload.output_template_id,
-          planned_qty: payload.planned_qty,
-          output_location_id: payload.output_location_id,
-          recipe_id: payload.recipe_id,
-        })
-      : null,
-    300,
+  const { previewPayload, preview } = useRunPreview(
+    open,
+    payload,
+    mode === "made" ? parsedQty : null,
   );
-  const previewPayload = useMemo<ProductionOrderCreateInput | null>(
-    () => (previewKey ? JSON.parse(previewKey) : null),
-    [previewKey],
-  );
-  const preview = useProductionPreview(open ? previewPayload : null);
   // A run already made says which batches it took; a plan decides that when
   // it closes.
-  const batches = useBatchChoice(
+  const plannedBatches = useBatchChoice(
     open && mode === "made" ? batchQueryOf(previewPayload) : null,
   );
+  // What each ingredient really used, starting at what the run takes. A run
+  // from ingredients states that already, in the fields above.
+  const used = useUsedIngredients(
+    useMemo(
+      () => (fromIngredients ? [] : rowsFromPlans(plannedBatches.plans)),
+      [fromIngredients, plannedBatches.plans],
+    ),
+    preview.data?.consumption_rule,
+  );
+  const batches = withUsedAmounts(plannedBatches, used.amounts);
   const bestBefore =
-    typedBestBefore ??
-    defaultBestBefore(todayIso(), preview.data?.shelf_life_days);
+    typedBestBefore ?? keepsUntil(preview.data?.shelf_life_days, todayIso());
 
-  const unit = preview.data?.planned_uom_symbol ?? selected?.uom_symbol ?? null;
-  // The recipe is written per batch; the person writes what came out.
-  const batchYield = preview.data?.batch_yield_qty;
-  // The hint's sentence ends the batch with its own full stop, and a unit
-  // written "szt." brings one of its own: one is enough.
-  const batch = batchYield
-    ? formatQuantityLocalized(t, batchYield, unit).replace(/\.$/, "")
-    : "";
-  let batchHint: string | undefined;
-  if (batch && mode === "made")
-    batchHint = t("create.batchHintMade", { batch });
-  else if (batch) batchHint = t("create.batchHintPlanned", { batch });
+  const { unit, batchHint } = outputWords(t, {
+    mode,
+    preview: preview.data,
+    symbol:
+      ingredients.estimate?.output_uom_symbol ?? selected?.uom_symbol ?? null,
+    fromIngredients,
+  });
 
   return {
     mode,
@@ -240,6 +386,10 @@ export function useProductionForm(
     qty,
     setQty,
     parsedQty,
+    source,
+    setSource,
+    asksQuantity,
+    ingredients,
     storageId,
     setStorageId,
     productionDate,
@@ -252,11 +402,12 @@ export function useProductionForm(
     setBestBefore,
     shelfLifeDays: preview.data?.shelf_life_days ?? null,
     batches,
+    used,
     requirements,
     canPreview: requirements.length === 0,
     payload,
     preview,
-    unit: unit ? unitLabel(t, unit) : null,
+    unit,
     batchHint,
   };
 }
@@ -322,8 +473,16 @@ export function useProductionSave(
     if (form.mode === "made") {
       const made = {
         ...payload,
+        // A run sized by its output says what came out in `planned_qty`.
+        ...(payload.from_ingredients && {
+          actual_qty: String(form.parsedQty),
+        }),
         best_before: form.bestBefore || null,
         ingredient_lots: form.batches.payload,
+        ...(form.used.payload.length > 0 && {
+          used: form.used.payload,
+          confirm_difference: form.used.confirmDifference,
+        }),
       };
       madeMutation.mutate(made, {
         onSuccess: (order) => finish(order.id, t("create.successMade")),

@@ -13,14 +13,8 @@ was not cosmetic.
 import pytest
 from fastapi import status
 
+from app.core.testing import auth_headers_for
 from app.models.uom import Uom, UomCategory
-from app.services.token_service import create_access_token
-
-
-def _auth(user):
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.mark.integration
@@ -64,7 +58,7 @@ class TestProductTemplateCreateLogisticsFields:
 
         response = await real_async_client.post(
             '/api/v1/items/product-templates',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
             json={
                 'name': 'Canned Chickpeas',
                 'uom_id': str(piece.id),
@@ -87,7 +81,7 @@ class TestProductTemplateCreateLogisticsFields:
         # Re-read: the values must survive the round trip, not just echo.
         reread = await real_async_client.get(
             f'/api/v1/items/product-templates/{data["id"]}',
-            headers=_auth(async_test_user),
+            headers=auth_headers_for(async_test_user),
         )
         assert reread.status_code == status.HTTP_200_OK
         again = reread.json()

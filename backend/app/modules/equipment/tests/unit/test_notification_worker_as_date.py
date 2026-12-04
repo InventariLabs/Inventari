@@ -16,7 +16,7 @@ import pytest
 
 from app.modules.equipment.notification_worker import _as_date
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures('frozen_clock')]
 
 
 class TestAsDate:

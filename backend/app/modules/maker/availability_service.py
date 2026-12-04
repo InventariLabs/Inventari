@@ -23,7 +23,7 @@ Returned data shapes are consumed by:
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
@@ -36,7 +36,7 @@ from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.exceptions import EntityNotFoundError
 from app.core.public_api import core_api
 
-from . import bom_service, recipe_service
+from . import bom_service, ingredient_run, recipe_service
 from .models import MakerRecipe
 from .stock_first import StockPool
 
@@ -87,11 +87,23 @@ class AvailabilityResult:
 
 
 @dataclass(frozen=True)
+class StockReading:
+    """A shortage's figures in the ingredient's stock unit."""
+
+    uom_symbol: str | None
+    needed: Decimal
+    available: Decimal
+    shortage: Decimal
+
+
+@dataclass(frozen=True)
 class ShortageItem:
     """One ingredient in a shortage list (used by create/complete flows).
 
     ``shortage`` is ``None`` when the measures cannot meet: the ingredient
     still stops the order, but as "nobody can tell", not as a quantity.
+    ``in_stock_unit`` repeats the figures in the stock unit — the one a run
+    lists its ingredients in — where the line is written in another.
     """
 
     child_template_id: UUID
@@ -102,7 +114,11 @@ class ShortageItem:
     uom_symbol: str | None
     convertible: bool = True
     available_uom_symbol: str | None = None
+    in_stock_unit: StockReading | None = None
 
+
+#: One exploded line: ingredient, quantity, unit text, unit id.
+Leaf = tuple[UUID, Decimal, str, UUID | None]
 
 #: Last-place noise of a batch count: stock over a rounded per-batch need.
 _BATCH_NOISE = Decimal('1e-12')
@@ -169,6 +185,19 @@ def _line_unit_symbol(
     return (legacy_unit or '').strip() or stock_symbol
 
 
+async def _units_of(
+    product: ProductTemplateDTO | None,
+    get_uom: Callable[[UUID | None], Awaitable[UomDTO | None]],
+) -> dict[UUID, UomDTO]:
+    """The units a conversion through *product* reads: its stock unit and the
+    ones its weight and volume are stated in."""
+    if product is None:
+        return {}
+    ids = (product.uom_id, product.weight_uom_id, product.volume_uom_id)
+    found = [await get_uom(uom_id) for uom_id in ids]
+    return {uom.id: uom for uom in found if uom is not None}
+
+
 async def _measure_stock_against_recipe(
     db: AsyncSession,
     *,
@@ -203,6 +232,7 @@ async def _measure_stock_against_recipe(
         recipe_uom = await get_uom(line_uom_ids.get(child_id))
         template = template_cache.get(child_id)
         stock_uom = await get_uom(template.uom_id if template else None)
+        units = await _units_of(template, get_uom)
 
         converted = raw_stock
         convertible = bom_service.unit_reads_as_stock(
@@ -210,6 +240,8 @@ async def _measure_stock_against_recipe(
             recipe_uom,
             legacy_units.get(child_id),
             stock_uom,
+            product=template,
+            uoms=units,
         )
         if (
             convertible
@@ -217,8 +249,8 @@ async def _measure_stock_against_recipe(
             and stock_uom is not None
             and recipe_uom.id != stock_uom.id
         ):
-            converted, convertible = core_api.uoms.convert_quantity(
-                raw_stock, stock_uom, recipe_uom
+            converted, convertible = core_api.uoms.convert_for_product(
+                raw_stock, stock_uom, recipe_uom, template, units
             )
 
         converted_stocks[child_id] = converted
@@ -279,7 +311,7 @@ async def _max_batches_taking_stock_first(
     """The most whole batches the shelf supports once an intermediate is taken first.
 
     With no intermediate on the shelf the leaves' bottleneck (*leaf_batches*)
-    is the answer and nothing is searched. Otherwise the need is no longer
+    is the answer and nothing is searched. Otherwise the need is not
     proportional to the batches — the shelf's dough covers the first ones and
     the flour the rest — so the largest feasible count is searched for,
     asking the same explosion a run completes with. A need nobody can measure
@@ -300,7 +332,7 @@ async def _max_batches_taking_stock_first(
 
     async def feasible(batches: int) -> bool:
         flat = await explode(recipe.batch_yield_qty * batches, pool.fork())
-        needs, line_uom_ids, _units = _aggregate_needs(flat)
+        needs = dict.fromkeys((leaf[0] for leaf in flat), Decimal('0'))
         unread = [child_id for child_id in needs if child_id not in stocks]
         if unread:
             stocks.update({child_id: Decimal('0') for child_id in unread})
@@ -316,24 +348,27 @@ async def _max_batches_taking_stock_first(
                     db, organization_id, unnamed
                 )
             )
-        for child_id, need in needs.items():
+        unmeasured: set[UUID] = set()
+        for child_id, qty, _unit, line_uom_id in flat:
             template = templates.get(child_id)
             stock_uom_id = template.uom_id if template else None
-            line_uom_id = line_uom_ids.get(child_id)
-            in_stock_unit = need
             if (
                 line_uom_id is not None
                 and stock_uom_id is not None
                 and line_uom_id != stock_uom_id
             ):
-                in_stock_unit, ok = core_api.uoms.convert_quantity(
-                    need, uoms.get(line_uom_id), uoms.get(stock_uom_id)
+                qty, ok = core_api.uoms.convert_for_product(
+                    qty, uoms.get(line_uom_id), uoms.get(stock_uom_id), template, uoms
                 )
                 if not ok:
+                    unmeasured.add(child_id)
                     continue
-            if in_stock_unit - stocks.get(child_id, Decimal('0')) > _STOCK_NOISE:
-                return False
-        return True
+            needs[child_id] += qty
+        return not any(
+            need - stocks.get(child_id, Decimal('0')) > _STOCK_NOISE
+            for child_id, need in needs.items()
+            if child_id not in unmeasured
+        )
 
     low, high = 0, 1
     while low < _MAX_BATCH_SEARCH and await feasible(high):
@@ -350,7 +385,11 @@ async def _max_batches_taking_stock_first(
 
 
 def _quantity_to_buy(
-    shortage: Decimal | None, recipe_uom: UomDTO | None, stock_uom: UomDTO | None
+    shortage: Decimal | None,
+    recipe_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
 ) -> Decimal | None:
     """What a shortage comes to when bought, in the ingredient's stock unit.
 
@@ -367,10 +406,36 @@ def _quantity_to_buy(
         and stock_uom is not None
         and recipe_uom.id != stock_uom.id
     ):
-        missing, ok = core_api.uoms.convert_quantity(shortage, recipe_uom, stock_uom)
+        missing, ok = core_api.uoms.convert_for_product(
+            shortage, recipe_uom, stock_uom, product, uoms
+        )
         if not ok:
             missing = None
     return core_api.uoms.round_up(missing, stock_uom) if missing is not None else None
+
+
+def _stock_reading(
+    needed: Decimal,
+    in_stock: Decimal,
+    recipe_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
+) -> StockReading | None:
+    """A short requirement read in the stock unit; None where it already is."""
+    if recipe_uom is None or stock_uom is None or recipe_uom.id == stock_uom.id:
+        return None
+    converted, ok = core_api.uoms.convert_for_product(
+        needed, recipe_uom, stock_uom, product, uoms
+    )
+    if not ok:
+        return None
+    return StockReading(
+        uom_symbol=stock_uom.symbol,
+        needed=converted,
+        available=in_stock,
+        shortage=converted - in_stock,
+    )
 
 
 async def compute_availability(
@@ -381,6 +446,7 @@ async def compute_availability(
     batches: Decimal | None = None,
     planned_qty: Decimal | None = None,
     location_id: UUID | None = None,
+    formula: MakerRecipe | None = None,
 ) -> AvailabilityResult:
     """Check ingredient availability for a plan or a batch count of a recipe.
 
@@ -397,6 +463,9 @@ async def compute_availability(
         times 3 is a trillionth over.
     location_id
         If set, check stock only at this location. Otherwise check globally.
+    formula
+        What a run from ingredients takes (``ingredient_run.entered_formula``);
+        the plan is exploded from it instead of from the recipe's lines.
 
     Returns
     -------
@@ -431,20 +500,36 @@ async def compute_availability(
     if planned_qty is None and batches is not None:
         planned_qty = batches * recipe.batch_yield_qty
     pool = StockPool(db, organization_id, location_id)
+    planned_flat: list[Leaf] = []
+    if planned_qty is not None:
+        planned_flat = await bom_service.explode_by_recipe_with_uom(
+            db,
+            organization_id,
+            recipe_id,
+            planned_qty,
+            pool=pool.fork(),
+            formula=formula,
+        )
+        planned_flat = await bom_service.in_whole_pieces(
+            db, organization_id, planned_flat
+        )
+    # Both explosions are measured against one stock figure per ingredient, so
+    # they state each ingredient in one unit, the plan's where it names it.
+    planned_flat, one_batch_flat = await _one_unit_per_ingredient(
+        db, organization_id, planned_flat, one_batch_flat
+    )
     planned_needs: dict[UUID, Decimal] | None = None
     planned_uom_ids: dict[UUID, UUID | None] = {}
     planned_units: dict[UUID, str | None] = {}
     if planned_qty is not None:
-        planned_needs, planned_uom_ids, planned_units = _aggregate_needs(
-            await bom_service.explode_by_recipe_with_uom(
-                db, organization_id, recipe_id, planned_qty, pool=pool.fork()
-            )
-        )
+        planned_needs, planned_uom_ids, planned_units = _aggregate_needs(planned_flat)
 
     # Aggregate per-batch needs per template (explode can produce duplicates
     # via different sub-assembly paths). Keep the line UoM + legacy unit
     # string per leaf for conversion and display.
     per_batch_needs, line_uom_ids, legacy_units = _aggregate_needs(one_batch_flat)
+    line_uom_ids.update(planned_uom_ids)
+    legacy_units.update(planned_units)
     # An intermediate the plan takes from its stock is an ingredient of the
     # plan too, though the leaf-level explosion above never names it.
     measured_needs = dict(per_batch_needs)
@@ -494,7 +579,7 @@ async def compute_availability(
     if max_batches is not None or has_unknown:
         # The bottleneck above reads the leaves of the whole formula. With an
         # intermediate on the shelf the shelf supports more batches than that,
-        # and the answer is no longer a division.
+        # and the answer is not a division.
         max_batches = await _max_batches_taking_stock_first(
             db,
             organization_id,
@@ -523,7 +608,13 @@ async def compute_availability(
         template = template_cache.get(child_id)
         stock_uom = await _get_uom(template.uom_id if template else None)
 
-        to_buy = _quantity_to_buy(shortage, recipe_uom, stock_uom)
+        to_buy = _quantity_to_buy(
+            shortage,
+            recipe_uom,
+            stock_uom,
+            template,
+            await _units_of(template, _get_uom),
+        )
 
         ingredients.append(
             IngredientAvailability(
@@ -565,11 +656,13 @@ async def compute_shortage_list(
     planned_qty: Decimal,
     *,
     location_id: UUID | None = None,
+    formula: MakerRecipe | None = None,
 ) -> list[ShortageItem]:
     """Return only ingredients that are short for a given planned output qty.
 
     Used by create_on_shortage_strategy (WARN/BLOCK) and complete_production
-    (422 actionable list).
+    (422 actionable list). *formula* is what a run from ingredients takes, in
+    the recipe's place.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:
@@ -581,11 +674,14 @@ async def compute_shortage_list(
         recipe_id,
         planned_qty,
         pool=StockPool(db, organization_id, location_id),
+        formula=formula,
     )
 
     if not flat:
         return []
 
+    flat = await bom_service.in_whole_pieces(db, organization_id, flat)
+    (flat,) = await _one_unit_per_ingredient(db, organization_id, flat)
     needs, line_uom_ids, legacy_units = _aggregate_needs(flat)
     stocks = await _get_available_stock_batch(
         db, organization_id, list(needs), location_id=location_id
@@ -600,15 +696,171 @@ async def compute_shortage_list(
     )
 
 
+async def shortages_in_stock_units(
+    db: AsyncSession,
+    organization_id: UUID,
+    needs: dict[UUID, Decimal],
+    *,
+    location_id: UUID | None = None,
+) -> list[ShortageItem]:
+    """The shortages of *needs* already stated in each ingredient's stock unit.
+
+    What a person says a run really used is no formula line to explode: it is
+    a quantity of the product as its stock counts it, judged by the same
+    verdict as completion's own list.
+    """
+    if not needs:
+        return []
+    templates = await core_api.product_templates.get_many_async(
+        db, organization_id, list(needs)
+    )
+    stocks = await _get_available_stock_batch(
+        db, organization_id, list(needs), location_id=location_id
+    )
+    return await _shortages_from_needs(
+        db,
+        organization_id,
+        needs=needs,
+        line_uom_ids={
+            child_id: templates[child_id].uom_id if child_id in templates else None
+            for child_id in needs
+        },
+        legacy_units=dict.fromkeys(needs),
+        stocks=stocks,
+        templates=templates,
+    )
+
+
+def _reading(leaf: Leaf) -> tuple[UUID | None, str]:
+    """The unit a leaf is written in: its id, else its free text."""
+    _child_id, _qty, text, uom_id = leaf
+    return (uom_id, '' if uom_id is not None else (text or '').strip())
+
+
+def _written_in_two_units(flats: Sequence[list[Leaf]]) -> set[UUID]:
+    """The ingredients whose leaves, across *flats*, name different units."""
+    readings: dict[UUID, set[tuple[UUID | None, str]]] = {}
+    for flat in flats:
+        for leaf in flat:
+            readings.setdefault(leaf[0], set()).add(_reading(leaf))
+    return {child_id for child_id, read in readings.items() if len(read) > 1}
+
+
+def _restate_in_one_unit(
+    flats: Sequence[list[Leaf]],
+    templates: Mapping[UUID, ProductTemplateDTO | None],
+    uoms: Mapping[UUID, UomDTO],
+) -> list[list[Leaf]]:
+    """*flats* with every ingredient's leaves in one unit, so they can be added.
+
+    An ingredient written one way keeps that unit. One written in several — the
+    flour a bread takes in kilograms and its starter in grams — is restated in
+    its stock unit (a product with no stock unit: in its first line's), read
+    from the first of *flats* that names it. Where a line has no bridge to the
+    stock unit, the ingredient is stated in that line's unit and only what
+    converts to it is kept: the verdict is then "units cannot be compared", and
+    no number mixes the two.
+    """
+    mixed = _written_in_two_units(flats)
+    if not mixed:
+        return list(flats)
+
+    def unit_of(
+        reading: tuple[UUID | None, str], stock: UomDTO | None
+    ) -> UomDTO | None:
+        uom_id, text = reading
+        if uom_id is not None:
+            return uoms.get(uom_id)
+        return None if text else stock
+
+    def convert(
+        qty: Decimal,
+        source: UomDTO | None,
+        target: UomDTO | None,
+        product: ProductTemplateDTO | None,
+    ) -> Decimal | None:
+        if source is None or target is None:
+            return None
+        if source.id == target.id:
+            return qty
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, source, target, product, uoms
+        )
+        return converted if ok else None
+
+    targets: dict[UUID, tuple[tuple[UUID | None, str], UomDTO | None]] = {}
+    for child_id in mixed:
+        readings = next(
+            found
+            for flat in flats
+            if (found := [_reading(leaf) for leaf in flat if leaf[0] == child_id])
+        )
+        template = templates.get(child_id)
+        stock = uoms.get(template.uom_id) if template and template.uom_id else None
+        target = readings[0]
+        if stock is not None:
+            target = next(
+                (
+                    reading
+                    for reading in readings
+                    if convert(Decimal('1'), unit_of(reading, stock), stock, template)
+                    is None
+                ),
+                (stock.id, ''),
+            )
+        targets[child_id] = (target, stock)
+
+    restated: list[list[Leaf]] = []
+    for flat in flats:
+        leaves: list[Leaf] = []
+        for leaf in flat:
+            child_id, qty, text, _uom_id = leaf
+            if child_id not in targets:
+                leaves.append(leaf)
+                continue
+            target, stock = targets[child_id]
+            unit = unit_of(target, stock)
+            if _reading(leaf) != target:
+                converted = convert(
+                    qty, unit_of(_reading(leaf), stock), unit, templates.get(child_id)
+                )
+                if converted is not None:
+                    qty = converted
+                elif stock is not None:
+                    continue
+            leaves.append(
+                (child_id, qty, unit.symbol if unit else target[1], target[0])
+            )
+        restated.append(leaves)
+    return restated
+
+
+async def _one_unit_per_ingredient(
+    db: AsyncSession, organization_id: UUID, *flats: list[Leaf]
+) -> list[list[Leaf]]:
+    """:func:`_restate_in_one_unit`, reading the catalogue only when it is needed."""
+    mixed = _written_in_two_units(flats)
+    if not mixed:
+        return list(flats)
+    return _restate_in_one_unit(
+        flats,
+        await core_api.product_templates.get_many_async(
+            db, organization_id, sorted(mixed)
+        ),
+        {u.id: u for u in await core_api.uoms.list_for_org_async(db, organization_id)},
+    )
+
+
 def _aggregate_needs(
-    flat: list[tuple[UUID, Decimal, str, UUID | None]],
+    flat: list[Leaf],
 ) -> tuple[dict[UUID, Decimal], dict[UUID, UUID | None], dict[UUID, str | None]]:
     """Aggregate exploded leaves into per-template requirements.
 
     Kept from :func:`compute_shortage_list` when the listing's batched
     count needed the same aggregation: the needs of one explosion (a
     plan at its own quantity), answering with the same needs maps the
-    per-order path builds.
+    per-order path builds. The leaves of one ingredient are already in one
+    unit (:func:`_restate_in_one_unit`).
     """
     needs: dict[UUID, Decimal] = {}
     line_uom_ids: dict[UUID, UUID | None] = {}
@@ -662,6 +914,7 @@ async def _shortages_from_needs(
         recipe_uom = await _get_uom(line_uom_ids.get(child_id))
         template = templates.get(child_id)
         stock_uom = await _get_uom(template.uom_id if template else None)
+        units = await _units_of(template, _get_uom)
 
         converted = raw_stock
         convertible = bom_service.unit_reads_as_stock(
@@ -669,6 +922,8 @@ async def _shortages_from_needs(
             recipe_uom,
             legacy_units.get(child_id),
             stock_uom,
+            product=template,
+            uoms=units,
         )
         if (
             convertible
@@ -676,8 +931,8 @@ async def _shortages_from_needs(
             and stock_uom is not None
             and recipe_uom.id != stock_uom.id
         ):
-            converted, convertible = core_api.uoms.convert_quantity(
-                raw_stock, stock_uom, recipe_uom
+            converted, convertible = core_api.uoms.convert_for_product(
+                raw_stock, stock_uom, recipe_uom, template, units
             )
 
         # An ingredient nobody can measure against the requirement still
@@ -699,6 +954,11 @@ async def _shortages_from_needs(
                     convertible=convertible,
                     available_uom_symbol=stock_uom.symbol
                     if not convertible and stock_uom
+                    else None,
+                    in_stock_unit=_stock_reading(
+                        needed, raw_stock, recipe_uom, stock_uom, template, units
+                    )
+                    if convertible
                     else None,
                 )
             )
@@ -740,6 +1000,18 @@ async def shortage_signals_for_orders(
         )
     )
     yields: dict[UUID, Decimal] = {row[0]: row[1] for row in recipe_rows.all()}
+    # A run from ingredients takes what it states: it is exploded from its own
+    # formula, named by the order's id.
+    formulas = {
+        o.id: formula
+        for o in drafts
+        if (formula := ingredient_run.entered_formula(o)) is not None
+    }
+    yields.update({key: formula.batch_yield_qty for key, formula in formulas.items()})
+
+    def _exploded_by(order: ProductionOrder) -> UUID:
+        assert order.recipe_id is not None  # drafts is filtered on recipe_id
+        return order.id if order.id in formulas else order.recipe_id
 
     # The scope rule completion applies, decided through the same function
     # the single-order check reads — the setting is organisation-level, the
@@ -757,31 +1029,42 @@ async def shortage_signals_for_orders(
     # exactly enough stock would read as a trillionth short. A recipe whose
     # yield cannot scale a plan has no explosion to give (as before).
     plans = {
-        (o.recipe_id, o.planned_qty, _scope(o))
+        (_exploded_by(o), o.planned_qty, _scope(o))
         for o in drafts
-        if o.recipe_id is not None and (yields.get(o.recipe_id) or Decimal('0')) > 0
+        if (yields.get(_exploded_by(o)) or Decimal('0')) > 0
     }
     pools = {
         scope: StockPool(db, organization_id, scope)
         for scope in {scope for _recipe_id, _qty, scope in plans}
     }
+    flats = await bom_service.explode_by_recipes_with_uom(
+        db, organization_id, plans, pools=pools, formulas=formulas
+    )
+    # One template read and one unit read for the page, whatever it holds.
+    templates: dict[UUID, ProductTemplateDTO] = {}
+    if all_children := sorted({leaf[0] for flat in flats.values() for leaf in flat}):
+        templates = await core_api.product_templates.get_many_async(
+            db, organization_id, all_children
+        )
+    uoms: dict[UUID, UomDTO] = {}
+    if templates:
+        uoms = {
+            u.id: u for u in await core_api.uoms.list_for_org_async(db, organization_id)
+        }
     needs_by_plan: dict[
         tuple[UUID, Decimal, UUID | None],
         tuple[dict[UUID, Decimal], dict[UUID, UUID | None], dict[UUID, str | None]],
     ] = {}
-    for plan, flat in (
-        await bom_service.explode_by_recipes_with_uom(
-            db, organization_id, plans, pools=pools
-        )
-    ).items():
+    for plan, flat in flats.items():
         if flat:
+            flat = bom_service.whole_pieces(flat, uoms, templates)
+            (flat,) = _restate_in_one_unit([flat], templates, uoms)
             needs_by_plan[plan] = _aggregate_needs(flat)
 
     stocks_by_scope: dict[UUID | None, dict[UUID, Decimal]] = {}
     children_by_scope: dict[UUID | None, set[UUID]] = {}
     for o in drafts:
-        assert o.recipe_id is not None  # drafts is filtered on recipe_id
-        maps = needs_by_plan.get((o.recipe_id, o.planned_qty, _scope(o)))
+        maps = needs_by_plan.get((_exploded_by(o), o.planned_qty, _scope(o)))
         if maps is None:
             continue
         children_by_scope.setdefault(_scope(o), set()).update(maps[0])
@@ -790,17 +1073,10 @@ async def shortage_signals_for_orders(
             db, organization_id, sorted(children), location_id=scope
         )
 
-    templates: dict[UUID, ProductTemplateDTO] | None = None
     uom_cache: dict[UUID, UomDTO | None] = {}
-    all_children = sorted({c for m in needs_by_plan.values() for c in m[0]})
-    if all_children:
-        templates = await core_api.product_templates.get_many_async(
-            db, organization_id, all_children
-        )
     signals: dict[UUID, list[ShortageItem]] = {}
     for o in drafts:
-        assert o.recipe_id is not None  # drafts is filtered on recipe_id
-        maps = needs_by_plan.get((o.recipe_id, o.planned_qty, _scope(o)))
+        maps = needs_by_plan.get((_exploded_by(o), o.planned_qty, _scope(o)))
         if maps is None:
             continue
         needs, line_uom_ids, legacy_units = maps

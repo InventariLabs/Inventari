@@ -15,7 +15,6 @@ import uuid
 
 import pytest
 from fastapi import status
-from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
@@ -27,10 +26,6 @@ BASE = '/api/v1/approvals'
 
 @pytest.mark.integration
 class TestNamedApproverDelegation:
-    @pytest.fixture
-    def h(self, db_session: Session) -> ModuleTestHelper:
-        return ModuleTestHelper(db_session)
-
     @pytest.fixture
     def org(self, h: ModuleTestHelper) -> Organization:
         return h.create_org('Delegation Org', ['core', 'approvals'])

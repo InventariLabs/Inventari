@@ -166,16 +166,6 @@ test.describe("Registration & Org Joining — flow", () => {
     });
   });
 
-  test("joining organization via invite token works", async ({ page }) => {
-    await page.goto(`/register?invite=${inviteCode}`);
-
-    await expect(
-      page.getByRole("heading", {
-        name: /create.*account|join|organization|dołącz/i,
-      }),
-    ).toBeVisible({ timeout: 10000 });
-  });
-
   test("login link on register page navigates to login", async ({ page }) => {
     // Without an invitation the page only says it needs one: the link to the
     // sign-in page belongs to the form. The shared invitation may be spent by

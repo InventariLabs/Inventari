@@ -32,6 +32,13 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _create_and_complete_in(
@@ -43,10 +50,10 @@ def _create_and_complete_in(
     quantity: int = 5,
 ) -> dict[str, Any]:
     """Helper: create, confirm, and complete an IN document."""
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -59,21 +66,12 @@ def _create_and_complete_in(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc_id = resp.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == 200, done.text
+    doc_id = resp['id']
+    confirmed = confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     # The number is given out at confirmation: the create response was the
     # draft's identifier, and the register rows carry the number.
-    return cast(dict[str, Any], {**resp.json(), 'number': confirmed.json()['number']})
+    return cast(dict[str, Any], {**resp, 'number': confirmed['number']})
 
 
 def _enable_value_tracking(client: TestClient, headers: dict[str, str]) -> None:
@@ -289,6 +287,106 @@ class TestDocumentRegisterFilters:
         ).json()
 
         assert doc_target_location.name in [g['label'] for g in data['groups']]
+
+    def test_two_shelves_of_one_name_are_two_groups(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A location group is one place, whatever other place shares its name.
+
+        Its key is the place's id, which pages its rows; its label stays the
+        bare name for the reader to fall back on.
+        """
+        room = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            name='Back Room',
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(room)
+        db_session.flush()
+        namesake = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            parent_id=room.id,
+            name=doc_target_location.name,
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(namesake)
+        db_session.commit()
+        numbers = {
+            str(shelf.id): {
+                _create_and_complete_in(
+                    client,
+                    doc_auth_headers,
+                    shelf.id,
+                    doc_template.id,
+                    doc_partner.id,
+                )['number']
+                for _ in range(count)
+            }
+            for shelf, count in ((doc_target_location, 2), (namesake, 1))
+        }
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert {g['key']: g['document_count'] for g in groups} == {
+            key: len(held) for key, held in numbers.items()
+        }
+        assert [g['label'] for g in groups] == [doc_target_location.name] * 2
+        for key, held in numbers.items():
+            page = client.get(
+                _rows_url(today, today, key, group_by='location'),
+                headers=doc_auth_headers,
+            ).json()
+            assert {r['number'] for r in page['items']} == held
+            assert page['total'] == len(held)
+
+    def test_location_groups_read_in_the_order_of_their_names(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """The groups are listed by name, not by the ids that key them."""
+        # Ids in the reverse order of the names.
+        shelves = [
+            StorageLocation(
+                id=uuid.UUID(int=uuid.uuid4().int >> 4 | digit << 124),
+                organization_id=doc_target_location.organization_id,
+                name=name,
+                created_by=doc_target_location.created_by,
+            )
+            for digit, name in ((3, 'Aisle A'), (2, 'Aisle B'), (1, 'Aisle C'))
+        ]
+        db_session.add_all(shelves)
+        db_session.commit()
+        for shelf in shelves:
+            _create_and_complete_in(
+                client,
+                doc_auth_headers,
+                shelf.id,
+                doc_template.id,
+                doc_partner.id,
+            )
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert [g['label'] for g in groups] == ['Aisle A', 'Aisle B', 'Aisle C']
 
     def test_register_group_by_partner(
         self,
@@ -533,6 +631,31 @@ class TestDocumentRegisterRows:
         assert page['total'] > len(page['items'])
         assert (page['limit'], page['offset']) == (2, 0)
         assert page['has_more'] is True
+
+    def test_rows_carry_the_ids_of_their_places(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A row says which places it moves between, not only their names.
+
+        Two places may share a name; the id is what a reader names the
+        one meant by. A side the document has no place on stays empty.
+        """
+        self._make_three(
+            client, doc_auth_headers, doc_target_location, doc_template, doc_partner
+        )
+        today = date.today()
+        page = client.get(
+            _rows_url(today, today, 'IN'), headers=doc_auth_headers
+        ).json()
+        assert page['items'], 'expected rows in the IN group'
+        for row in page['items']:
+            assert row['target_location_id'] == str(doc_target_location.id)
+            assert row['source_location_id'] is None
 
 
 @pytest.mark.integration

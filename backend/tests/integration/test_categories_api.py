@@ -13,8 +13,8 @@ import pytest
 from fastapi import status
 from sqlalchemy import select
 
+from app.core.testing import auth_headers_for
 from app.models.user import User
-from app.services.token_service import create_access_token
 
 
 @pytest.mark.integration
@@ -987,14 +987,14 @@ class TestCategoryDelete:
         db.add(category)
         await db.commit()
 
-        headers = {
-            'Authorization': f'Bearer {create_access_token(data={"sub": str(async_test_user.id)})}'
-        }
+        headers = auth_headers_for(async_test_user)
         response = await real_async_client.delete(
             f'/api/v1/categories/{category.id}', headers=headers
         )
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
+        listed = await real_async_client.get('/api/v1/categories', headers=headers)
+        assert str(category.id) not in {row['id'] for row in listed.json()['items']}
 
     def test_delete_category_not_found(self, client, auth_headers):
         """Tests deleting non-existent category."""

@@ -4,12 +4,15 @@ import axios from "axios";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { useFormGuard } from "@/module-sdk";
 import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
+import { typedDecimal } from "@/utils/formatters";
 import type { ProductOption } from "@/modules/maker/api/products";
 
 interface RecipeIngredientFormProps {
@@ -46,11 +49,20 @@ export function RecipeIngredientForm({
   const [showMore, setShowMore] = useState(false);
   const [yieldLoss, setYieldLoss] = useState("0");
   const [notes, setNotes] = useState("");
+  // The class the line stands for ("Meat class I"): any product of it may
+  // fill the line at the run.
+  const [group, setGroup] = useState("");
   // A refusal about this line belongs next to the line, not in a toast that
   // is gone four seconds later: the rules this endpoint enforces are about
   // the product that was picked, and the reader needs the sentence still on
   // screen while picking a different one.
   const [error, setError] = useState<string | null>(null);
+  // A picked product or a typed class or note is work a click on another
+  // tab would throw away.
+  useFormGuard(
+    child !== null || group.trim() !== "" || notes.trim() !== "",
+    t("composition.ingredientGuard"),
+  );
 
   // Follow the picked product's own unit of measure — the common case is
   // "count this ingredient the way the ingredient is counted". A product the
@@ -70,7 +82,7 @@ export function RecipeIngredientForm({
   const stockSymbol = stockUomId
     ? (uoms.find((u) => u.id === stockUomId)?.symbol ?? "")
     : "";
-  const parsedQty = Number(qty);
+  const parsedQty = Number(typedDecimal(qty));
   const canSubmit =
     child !== null &&
     !Number.isNaN(parsedQty) &&
@@ -89,8 +101,9 @@ export function RecipeIngredientForm({
           qty_per_batch: String(parsedQty),
           unit: selectedUom.symbol,
           uom_id: selectedUom.id,
-          yield_loss_pct: yieldLoss.trim() || "0",
+          yield_loss_pct: typedDecimal(yieldLoss) || "0",
           notes: notes.trim() || null,
+          group_name: group.trim() || null,
         },
       },
       {
@@ -99,6 +112,7 @@ export function RecipeIngredientForm({
           setQty("1");
           setYieldLoss("0");
           setNotes("");
+          setGroup("");
           setShowMore(false);
           setError(null);
           toast.success(t("composition.ingredientAdded"));
@@ -156,7 +170,10 @@ export function RecipeIngredientForm({
               label={t("bom.childLabel")}
               placeholder={t("bom.childPlaceholder")}
               testId="maker-composition-child-search"
-              defaultUomId={uomId || undefined}
+              formUnit={{
+                uomId: uomId || null,
+                missingHint: t("createRecipe.unitFirst"),
+              }}
               excludeTemplateId={outputTemplateId}
               onSelect={(picked) => {
                 setChild(picked);
@@ -166,9 +183,7 @@ export function RecipeIngredientForm({
           )}
         </div>
         <Input
-          type="number"
-          step="any"
-          min="0"
+          inputMode="decimal"
           label={t("bom.qtyLabel")}
           value={qty}
           onChange={(e) => setQty(e.target.value)}
@@ -187,7 +202,11 @@ export function RecipeIngredientForm({
               inline
               value={uomId || null}
               onChange={(id) => setUomId(id)}
-              convertibleTo={stockUomId}
+              convertibleTo={
+                stockUomId
+                  ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
+                  : null
+              }
             />
           </div>
         </div>
@@ -201,7 +220,9 @@ export function RecipeIngredientForm({
             className="text-xs text-on-muted sm:order-last sm:basis-full"
             data-testid="uom-convertible-hint"
           >
-            {t("bom.unitMustBeConvertible", { unit: stockSymbol })}
+            {t("bom.unitMustBeConvertible", {
+              unit: unitLabel(t, stockSymbol),
+            })}
           </p>
         )}
         <Button
@@ -243,10 +264,7 @@ export function RecipeIngredientForm({
           <div className="mt-2 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-end gap-2">
               <Input
-                type="number"
-                step="any"
-                min="0"
-                max="100"
+                inputMode="decimal"
                 label={t("bom.yieldLabel")}
                 value={yieldLoss}
                 onChange={(e) => setYieldLoss(e.target.value)}
@@ -263,6 +281,21 @@ export function RecipeIngredientForm({
                 data-testid="maker-composition-notes-input"
               />
             </div>
+            <Input
+              label={t("composition.classLabel")}
+              value={group}
+              maxLength={60}
+              onChange={(e) => setGroup(e.target.value)}
+              placeholder={t("composition.classPlaceholder")}
+              aria-describedby="maker-composition-class-hint"
+              data-testid="maker-composition-class-input"
+            />
+            <p
+              id="maker-composition-class-hint"
+              className="text-xs text-on-muted"
+            >
+              {t("composition.classHint")}
+            </p>
             {/* The question this field does not answer is the one people bring
                 to it: "how much did I actually lose?". That is measured after
                 the fact, by entering what came out when the order is closed,

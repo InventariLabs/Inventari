@@ -19,16 +19,10 @@ from decimal import Decimal
 
 import pytest
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
-from app.services.token_service import create_access_token
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
-
-
-def _auth(user) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -60,7 +54,8 @@ class TestTheOverviewSaysWhatItLeftOut:
         self, real_async_client, priced_in_another_currency
     ):
         response = await real_async_client.get(
-            '/api/v1/stats/overview', headers=_auth(priced_in_another_currency)
+            '/api/v1/stats/overview',
+            headers=auth_headers_for(priced_in_another_currency),
         )
 
         assert response.status_code == 200
@@ -73,7 +68,8 @@ class TestTheOverviewSaysWhatItLeftOut:
     ):
         """A number whose source cannot be named is a number nobody can check."""
         response = await real_async_client.get(
-            '/api/v1/stats/overview', headers=_auth(priced_in_another_currency)
+            '/api/v1/stats/overview',
+            headers=auth_headers_for(priced_in_another_currency),
         )
 
         assert response.json()['value_source'] in ('purchase_price', 'valuation_layers')

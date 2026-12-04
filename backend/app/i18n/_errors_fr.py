@@ -31,6 +31,8 @@ ERRORS_FR: ErrorMessages = {
     'bom_line_unit_not_convertible': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas se '
     'lire en {stock_unit}. Utilisez une unité de même nature, ou indiquez sur '
     'le produit ce que pèse ou contient un {stock_unit}.',
+    'bom_line_unit_other_kind': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur la ligne une unité de même nature.',
+    'bridge_line_unit_other_kind': "L'ingrédient « {name} » est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur sa ligne une unité de même nature.",
     'bom_line_self_reference': (
         'Une ligne de formule ne peut pas référencer le produit lui-même — '
         'le produit deviendrait un ingrédient de sa propre formule.'
@@ -58,9 +60,16 @@ ERRORS_FR: ErrorMessages = {
         'son stock appartient au catalogue et ne peut pas être '
         'modifié pour une seule organisation.'
     ),
+    'product_with_records': 'Ce produit a déjà des fiches de stock : il se modifie sur celles-ci, dans la liste des produits.',
+    'shared_product_edit': 'Ce produit vient du catalogue partagé et ne peut pas être modifié pour une seule organisation.',
     'unit_weight_of_shared_product': (
         "Ce produit vient du catalogue partagé : le poids d'une pièce "
         'appartient au catalogue et ne peut pas être modifié pour une '
+        'seule organisation.'
+    ),
+    'shelf_life_of_shared_product': (
+        'Ce produit vient du catalogue partagé : sa durée de conservation '
+        'appartient au catalogue et ne peut pas être modifiée pour une '
         'seule organisation.'
     ),
     'piece_unit_missing_from_catalogue': (
@@ -112,6 +121,7 @@ ERRORS_FR: ErrorMessages = {
     'storage_type_no_access': "Vous n'avez pas accès à ce type d'emplacement",
     'storage_type_in_use': "Le type d'emplacement est utilisé par {count} emplacements",
     'storage_usage_immutable': "La destination d'un emplacement est définie par le système et ne peut pas être modifiée.",
+    'storage_partner_internal_only': 'Seul un emplacement à vous peut se trouver chez un partenaire ; celui-ci est défini par le système.',
     'storage_type_system_modify': "Les types d'emplacement système ne peuvent pas être modifiés",
     'storage_type_system_delete': "Les types d'emplacement système ne peuvent pas être supprimés",
     'category_not_found': 'Catégorie introuvable',
@@ -203,6 +213,7 @@ ERRORS_FR: ErrorMessages = {
     'field_select_shape': 'Le champ « {field} » doit avoir une seule option',
     'item_limit_reached': 'Cette organisation a atteint la limite d’articles. Passez à Inventari Cloud.',
     'item_archived': 'L’article est archivé et peut être restauré depuis les archives',
+    'edit_conflict': 'Quelqu’un d’autre l’a modifié depuis son ouverture. Rechargez pour voir la version actuelle.',
     'announcement_type_invalid': "Type d'annonce non valide. Autorisés : {allowed}",
     'ai_provider_invalid': 'Fournisseur non valide. Autorisés : {allowed}',
     'field_options_required': "Un champ de type {type} nécessite une liste d'options non vide",
@@ -286,6 +297,7 @@ ERRORS_FR: ErrorMessages = {
     'unauthorized': 'Authentification requise',
     'forbidden': 'Accès refusé',
     'organization_required': 'Organisation requise',
+    'idempotency_key_reused': 'Cette Idempotency-Key a déjà servi pour une autre requête. Envoyez une nouvelle clé pour une nouvelle action.',
     'not_found': 'Ressource introuvable',
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
@@ -362,7 +374,7 @@ ERRORS_FR: ErrorMessages = {
     'stock_layer_unit_cost_above_ceiling': 'Le coût de {product} atteint {cost} par unité de stock, et une couche de coût contient au plus {ceiling}.',
     'stock_layer_value_above_ceiling': 'La valeur de {product} atteint {value}, et une couche de coût contient au plus {ceiling}.',
     'receipt_needs_target_location': "Le document de réception n'a pas d'emplacement de destination.",
-    'receipt_needs_quarantine_location': "La réception contient des marchandises endommagées ou bloquées pour la qualité, mais le profil des documents n'indique aucun emplacement de quarantaine. Indiquez-en un dans les paramètres des documents.",
+    'receipt_needs_quarantine_location': "La réception contient des marchandises endommagées ou bloquées pour la qualité, mais le profil des documents n'indique aucun emplacement de quarantaine. Indiquez-en un dans Entrepôt → Configuration.",
     'transfer_needs_target_location': "Le document de transfert n'a pas d'emplacement de destination.",
     'receiving_mode_needs_a_warehouse': 'Seul un emplacement de premier niveau choisit sa façon de réceptionner.',
     'putaway_needs_another_location': "La marchandise est déjà ici : choisissez l'emplacement où elle va.",
@@ -526,11 +538,29 @@ ERRORS_FR: ErrorMessages = {
     'production_run_not_in_progress': 'Cet ordre de fabrication a le statut {status} — seul un ordre en cours peut recevoir des portions, des étapes cochées ou être terminé.',
     'production_finish_below_portions': 'Cet ordre a déjà mis {made} en stock par portions ; il ne peut donc pas se terminer avec moins.',
     'production_portion_above_plan': "Une portion ne peut pas amener l'ordre au-delà du prévu ({planned}) ; le surplus est mis en stock à la clôture.",
+    'production_estimate_not_in_recipe': "{ingredient} n'est pas un ingrédient de cette formule.",
+    'production_estimate_ingredient_missing': "Indiquez la quantité de {ingredient} utilisée ; saisissez 0 s'il n'y en a pas.",
+    'production_estimate_no_weight': "Impossible d'estimer la sortie au poids : rien n'indique combien pèse {ingredient}. Donnez au produit un poids par unité ou estimez d'après l'ingrédient limitant.",
+    'production_estimate_unit': "L'unité saisie pour {ingredient} ne peut pas être convertie dans l'unité de la formule.",
+    'production_estimate_fraction': 'La quantité de {ingredient} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort du stock en pièces entières.',
+    'production_good_batch_not_closed': 'Seule une production terminée peut être marquée comme lot réussi : avant la fin, personne ne sait comment elle a tourné.',
+    'recipe_loss_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids de {ingredient} n’est pas connu. Indiquez le poids unitaire du produit ou saisissez plutôt le rendement de la formule.',
+    'recipe_loss_output_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids d’une unité du produit fabriqué n’est pas connu. Indiquez son poids unitaire ou saisissez plutôt le rendement de la formule.',
+    'production_estimate_not_a_group': '{ingredient} n’est pas une classe de la formule : aucun autre produit ne peut le remplacer.',
+    'production_estimate_nothing': "Rien n'a été utilisé, il n'y a donc rien à estimer.",
+    'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’un ordre de fabrication peut contenir.',
+    'production_planned_from_ingredients': 'La quantité de cet ordre est estimée à partir de ses ingrédients. Planifiez un nouvel ordre pour changer ce qui entre.',
+    'production_run_one_size': 'La taille de l’ordre se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
+    'production_actual_without_ingredients': 'La quantité obtenue accompagne un ordre lancé à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
+    'production_estimate_ingredient_twice': 'Un ingrédient figure plus d’une fois.',
+    'production_used_not_in_run': '{ingredient} n’est pas un ingrédient que cette fabrication consomme.',
+    'production_used_refused': 'Cette formule consomme ses ingrédients tels qu’écrits, une autre quantité est donc refusée : {lines}. Changez sa règle pour les écarts afin d’enregistrer ce qui a vraiment été utilisé.',
+    'production_used_differs': 'Ce qui a été utilisé diffère de ce que la fabrication consomme : {lines}. Confirmez pour clôturer la fabrication avec ces quantités.',
     'production_cancel_has_portions': 'Cet ordre a déjà mis une partie de sa production en stock par portions ; il ne peut pas être annulé — terminez-le plutôt.',
     'production_step_not_found': "Cet ordre n'a pas cette étape.",
     'production_update_not_draft': (
         'Cet ordre de fabrication a déjà le statut {status} — seul un '
-        'brouillon peut être modifié.'
+        'brouillon peut changer de quantité ou de jour ; ses notes restent modifiables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La quantité produite doit être supérieure à zéro.'
@@ -649,9 +679,6 @@ ERRORS_FR: ErrorMessages = {
     'equipment_bulk_scope_too_large': '{matched} ressources correspondent aux filtres ; une action en couvre au plus {limit}. Affinez les filtres.',
     'equipment_assignment_already_active': "L'actif a déjà une attribution active",
     'equipment_assignment_already_checked_in': "L'attribution a déjà été retournée",
-    'api_key_cannot_manage': "Les clés API ne peuvent pas gérer d'autres clés API",
-    'api_key_cannot_create': "Les clés API ne peuvent pas créer d'autres clés API",
-    'api_key_cannot_revoke': "Les clés API ne peuvent pas révoquer d'autres clés API",
     'api_key_scope_refused': 'Cette clé API est limitée à {scope} et ne peut pas être utilisée ici',
     'api_key_scope_unknown': "Il n'existe pas de portée de clé API nommée « {scope} »",
     'api_key_permission_not_grantable': 'Une clé API ne peut pas recevoir la permission {permission} : vous ne la détenez pas, ou aucune clé ne la porte',
@@ -744,6 +771,11 @@ ERRORS_FR: ErrorMessages = {
     'document_insufficient_stock': 'Stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants',
     'document_zone_split_needs_stock_unit': "La ligne de « {item_name} » est saisie dans une unité autre que l'unité de stock du produit et ne peut pas être répartie sur plusieurs emplacements ; saisissez-la dans l'unité de stock ou prélevez-la sur un seul emplacement",
     'document_record_stands_elsewhere': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} » — visez « {record_shelf} » ou déplacez d'abord l'enregistrement",
+    'document_source_at_another_partner': "« {place} » est chez {partner} : ses marchandises ne partent que vers {partner}. Rapatriez-les d'abord par un transfert ou expédiez-les à {partner}",
+    'partner_settlement_sold_or_left': "Indiquez pour chaque produit soit ce qui s'est vendu, soit ce qui reste, pas les deux",
+    'partner_settlement_place_not_at_partner': "« {place} » n'est pas chez {partner}",
+    'partner_settlement_more_left_than_there': "{left} de {product} restants, c'est plus que les {there} que le stock indique sur place",
+    'partner_settlement_nothing_sold': "Rien de vendu : chaque produit est encore là en entier, il n'y a rien à régler",
     'document_insufficient_stock_record_elsewhere': "Stock insuffisant pour confirmer : {available} sur {needed} disponibles sur « {document_shelf} », {missing} manquants ; l'enregistrement « {item_name} » est sur « {record_shelf} » — visez cet emplacement ou déplacez d'abord l'enregistrement",
     'stock_would_go_negative': "Cela ferait passer le stock sous zéro. Quelqu'un a déplacé ces marchandises entre-temps — rechargez et réessayez.",
     'stock_reserved_over_quantity': "Cela réserverait plus de marchandises qu'il n'y en a en rayon. Libérez une réservation ou recomptez.",
@@ -777,7 +809,7 @@ ERRORS_FR: ErrorMessages = {
     'document_lines_need_stock_row_one': 'Un document de type {type} sort de la marchandise d’un emplacement : chaque ligne doit donc nommer le stock d’où elle sort — la ligne {lines} ne nomme qu’un produit',
     'document_receipt_lines_need_product': 'Les lignes {lines} ne nomment aucun produit de votre liste, et une réception ne met en stock que des produits — choisissez chacune dans la liste ou ajoutez-la comme nouveau produit',
     'document_receipt_lines_need_product_one': 'La ligne {lines} ne nomme aucun produit de votre liste, et une réception ne met en stock que des produits — choisissez-le dans la liste ou ajoutez-le comme nouveau produit',
-    'document_partner_tax_id_required': "Le partenaire \"{name}\" n'a pas d'identifiant fiscal, mais les documents de cette organisation l'exigent pour la confirmation. Ajoutez l'identifiant fiscal au partenaire, indiquez qu'il s'agit d'un particulier (consommateur) ou désactivez « Exiger l'ID fiscal du partenaire » dans les Paramètres des documents.",
+    'document_partner_tax_id_required': "Le partenaire \"{name}\" n'a pas d'identifiant fiscal, mais les documents de cette organisation l'exigent pour la confirmation. Ajoutez l'identifiant fiscal au partenaire, indiquez qu'il s'agit d'un particulier (consommateur) ou désactivez « Exiger l'ID fiscal du partenaire » dans Entrepôt → Configuration.",
     'document_complete_invalid_status': 'Impossible de terminer un document au statut {status}',
     'document_complete_unanswered_lines': 'Terminer sans réponse pour chaque ligne enregistrerait les lignes sans réponse comme livrées en totalité. Lignes sans réponse : {lines}. Envoyez leurs quantités ou indiquez complete_as_planned=true pour les enregistrer comme prévu',
     'document_complete_skipped_lines': "Terminer enregistrerait les lignes ignorées comme prélevées ou réceptionnées en totalité, sans que personne n'ait dit ce qu'elles deviennent. Lignes ignorées : {lines}. Remettez chacune dans la liste, ou répondez qu'elle est incomplète avec un motif, avant de terminer — complete_as_planned ne les couvre pas",
@@ -785,6 +817,14 @@ ERRORS_FR: ErrorMessages = {
     'picking_lot_no_longer_available': 'Impossible de clôturer le prélèvement : le lot {lot} ne peut plus fournir les {quantity} unités prélevées',
     'document_active_approval_request': "Une demande d'approbation active existe pour ce document",
     'document_cancel_invalid_status': "Seuls les documents brouillon, en attente d'approbation ou confirmés peuvent être annulés",
+    'document_change_not_created_by_module': "Le document {number} n'a pas été créé par le module {module}, qui ne peut donc ni le modifier ni l'annuler",
+    'document_change_not_confirmed': "Le document {number} ne peut être modifié que tant qu'il est confirmé et non terminé",
+    'document_change_awaiting_approval': 'Le document {number} attend une approbation ; il pourra être modifié une fois la décision prise',
+    'document_change_in_session': "Le document {number} est en cours de préparation ou de réception à l'entrepôt ; rien n'a été modifié",
+    'document_change_packed': "Le document {number} est en cours d'emballage ; rien n'a été modifié",
+    'document_change_line_picked': 'La ligne {line} du document {number} ({name}) est déjà préparée, sa quantité ne peut donc pas changer',
+    'document_change_unknown_line': "La modification désigne une ligne qui n'est pas sur le document {number}",
+    'document_change_cannot_hold': 'Impossible de réserver {name} pour le document {number} : {detail}',
     'document_fields_closed': "Les champs d'un document terminé ou annulé ne peuvent plus être modifiés",
     'approval_workflow_not_found': "Workflow d'approbation introuvable",
     'po_pdf_invalid_status': 'Le PDF ne peut être généré que pour les bons de commande confirmés ou terminés. Statut actuel : {status}',
@@ -1004,6 +1044,7 @@ ERRORS_FR: ErrorMessages = {
     'validation_decimal_whole_digits': 'Doit comporter au plus {whole_digits} chiffres avant la virgule',
     'validation_decimal_max_digits': 'Doit comporter au plus {max_digits} chiffres au total',
     'validation_decimal_max_places': 'Doit comporter au plus {decimal_places} décimales',
+    'validation_decimal_max_places_one': 'Doit comporter au plus {decimal_places} décimale',
     'validation_boolean': 'Doit être vrai ou faux',
     'validation_identifier': 'Doit être un identifiant valide',
     'validation_date': 'Doit être une date valide',
@@ -1084,6 +1125,12 @@ ERRORS_FR: ErrorMessages = {
     'recipe_import_data_required': "L'import JSON requiert des données",
     'recipe_import_unit_unknown': "L'ingrédient '{ingredient}' utilise l'unité '{unit}', que cette instance ne connaît pas",
     'recipe_ingredient_unit_missing': "L'ingrédient '{ingredient}' a une quantité mais pas d'unité",
+    'recipe_ingredient_quantity_above_ceiling': "La quantité de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",
+    'recipe_ingredient_price_above_ceiling': "Le prix de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",
+    'recipe_ingredient_calories_above_ceiling': "Les calories de l'ingrédient '{ingredient}' dépassent ce qu'une recette accepte — au maximum {ceiling}",
+    'picking_quantity_above_ceiling': "La quantité recalculée de l'ingrédient '{ingredient}' dépasse ce qu'une session de prélèvement accepte — au maximum {ceiling}. Choisissez moins de portions",
+    'ingredient_default_value_above_ceiling': "Une valeur nutritionnelle de l'ingrédient '{ingredient}' dépasse ce qui peut être enregistré — au maximum {ceiling}",
+    'unit_conversion_quantity_above_ceiling': "La quantité métrique dépasse ce qu'une conversion d'unités accepte — au maximum {ceiling}",
     'recipe_import_url_required': "L'import par URL requiert une URL",
     'recipe_scrape_fetch_failed': "Jina Reader n'a pas pu récupérer {url} : {error}",
     'recipe_scrape_encoding_unsupported': "Jina Reader a renvoyé un contenu compressé qui ne peut pas être lu en toute sécurité. Essayez une autre méthode d'import.",
@@ -1104,7 +1151,7 @@ ERRORS_FR: ErrorMessages = {
     'template_other_organization': 'Le modèle appartient à une autre organisation',
     'template_in_use_by_items': 'Impossible de supprimer le modèle : il est utilisé par {count} article(s)',
     'barcode_already_exists': 'Le code-barres {barcode} existe déjà',
-    'stock_insufficient_for_template': 'Stock insuffisant pour le modèle {template_id} : demandé {requested}, disponible {available}',
+    'stock_insufficient_for_template': 'Stock insuffisant de « {product} » : {requested} nécessaires, {available} disponibles',
     'stock_lot_not_consumable': 'Le lot {lot} est {status} et ne peut être ni consommé ni réservé',
     'barcode_in_use': 'Code-barres déjà utilisé : {barcode}',
     'serial_number_exists': 'Ce numéro de série existe déjà : {serial_number}',

@@ -294,8 +294,11 @@ class CoreStockAPI:
         ``owner_id`` (a consignor's, or without it the organization's own),
         one movement. ``require_active_lot=False`` lets a held batch be
         carried rather than consumed. ``records`` are the records this
-        movement is, stated inside the same locks beside the movement.
-        Valuation stays with the caller. Raises ``StockUnavailableError``
+        movement is, stated inside the same locks beside the movement; the
+        history of a record an inflow tops up says ``purchase: True`` when
+        the caller bought the goods, and the reports of what was spent count
+        the added quantity in the window it happened. Valuation stays with
+        the caller. Raises ``StockUnavailableError``
         (a ``ValueError``) when what leaves would leave the grain's
         reservations uncovered — the caller's transaction then takes it all
         back — and ``TypeError`` when neither location is given.
@@ -678,7 +681,7 @@ class CoreStockAPI:
         *,
         document_ids: Sequence[UUID] | None = None,
     ) -> Decimal:
-        """Release only the hold the remaining stock can no longer cover.
+        """Release only the hold the remaining stock cannot cover.
 
         A group of stock is shared by every record of one product at one
         place, and the reservations on it belong to documents, so stock
@@ -719,6 +722,31 @@ class CoreStockAPI:
         from app.services._stock_reservation import release_for_document_async
 
         await release_for_document_async(db, organization_id, document_id)
+
+    @writes
+    async def release_for_document_line_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        document_id: UUID,
+        document_line_id: UUID,
+        *,
+        keep: Decimal = Decimal('0'),
+    ) -> Decimal:
+        """Release one document line's hold down to *keep*, newest rows first.
+
+        *keep* is in the product's stock unit; ``0`` releases the line's whole
+        hold. Every other line's and every other document's reservation
+        stands, and nothing is reserved when the line holds *keep* or less.
+        Returns how much was released.
+        """
+        from app.services._stock_reservation import (
+            release_for_document_line_async,
+        )
+
+        return await release_for_document_line_async(
+            db, organization_id, document_id, document_line_id, keep=keep
+        )
 
     @reads
     async def find_best_pick_group_for_picking_async(

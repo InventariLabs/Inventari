@@ -120,7 +120,70 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
   });
 });
 
+describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
+  it("says a planned figure comes from the last purchase", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            child_template_id: "t1",
+            child_template_name: "Plums",
+            consumed_qty: "2",
+            unit: "kg",
+            unit_cost: "5",
+            cost: "10",
+            percentage_of_total: "100",
+            cost_source: "last_purchase",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(t("costSource.last_purchase"))).toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — one header, one meaning", () => {
+  // The shortage is the ingredient's, over both its rows: beside each of them
+  // it would read as twice as much missing.
+  it("states an ingredient's shortage once, where its last row runs out", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry, consumed_qty: "7" }]}
+        shortages={new Map([["tpl-wax", short("194")]])}
+      />,
+    );
+
+    const [first, second] = screen.getAllByTestId("maker-ingredient-row");
+    expect(within(first).queryByTestId("maker-planned-short")).toBeNull();
+    expect(within(second).getByTestId("maker-planned-short")).toHaveTextContent(
+      "194",
+    );
+  });
+
+  // One ingredient on its own line and inside a sub-recipe is two rows of a
+  // draft; rows sharing a key are left behind when the closed run replaces them.
+  it("keys each planned row of one ingredient apart", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry }]}
+        shortages={new Map()}
+      />,
+    );
+
+    expect(screen.getAllByTestId("maker-ingredient-row")).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("shows rate and line amount under their own named columns in a draft", () => {
     render(
       <ProductionIngredientsTable
@@ -203,6 +266,44 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
       screen.getByText(/planned consumption exceeds stock/i),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["2.4", "2400", "short 2.4 kg"],
+    ["0.018", "18", "short 18 g"],
+  ])(
+    "reads a shortage as the run reads the ingredient: %s kg",
+    (kilograms, grams, expected) => {
+      // The line is written in grams, the run lists the ingredient as it
+      // is kept.
+      render(
+        <ProductionIngredientsTable
+          lines={[]}
+          isPlanned
+          planned={[{ ...entry, consumed_qty: kilograms }]}
+          shortages={
+            new Map([
+              [
+                "tpl-wax",
+                {
+                  ...short(grams),
+                  uom_symbol: "g",
+                  in_stock_unit: {
+                    uom_symbol: "kg",
+                    needed: kilograms,
+                    available: "0",
+                    shortage: kilograms,
+                  },
+                },
+              ],
+            ])
+          }
+        />,
+      );
+      expect(screen.getByTestId("maker-planned-short")).toHaveTextContent(
+        expected,
+      );
+    },
+  );
 
   it("says so when the units cannot be compared", () => {
     render(
@@ -376,5 +477,26 @@ describe("ProductionIngredientsTable — where an ingredient came from", () => {
     await waitFor(() =>
       expect(screen.getByText(/Workshop.*Shelf 1/)).toBeInTheDocument(),
     );
+  });
+});
+
+describe("ProductionIngredientsTable — a small amount reads as a cook says it", () => {
+  it("writes it in grams, its rate per the unit it is kept in", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Salt",
+            consumed_qty: "0.0720",
+            unit_cost_snapshot: "2",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("72 g")).toBeInTheDocument();
+    expect(screen.getByText(/\$2\.00 \/ kg/)).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]072/)).toBeNull();
   });
 });

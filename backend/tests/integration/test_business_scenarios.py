@@ -18,21 +18,20 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.testing import ShelfRow
+from app.core.testing import ShelfRow, auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import post_on_shelf
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 def _shelf_sum(db: Session, org_id, template_id, location_id) -> Decimal:
@@ -110,7 +109,7 @@ def admin(db_session: Session, org: Organization) -> User:
 
 @pytest.fixture
 def headers(admin: User) -> dict:
-    return _auth(admin)
+    return auth_headers_for(admin)
 
 
 @pytest.fixture
@@ -196,30 +195,19 @@ def _create_partner(client, headers, name='Supplier Co', ptype='SUPPLIER'):
 def _create_and_complete_receipt(client, headers, loc_id, lines, partner_id=None):
     if partner_id is None:
         partner_id = _create_partner(client, headers)
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    doc = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': partner_id,
             'target_location_id': str(loc_id),
             'lines': lines,
         },
     )
-    assert resp.status_code == status.HTTP_201_CREATED
-    doc_id = resp.json()['id']
-
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK
-
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert resp.status_code == status.HTTP_200_OK
+    doc_id = doc['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

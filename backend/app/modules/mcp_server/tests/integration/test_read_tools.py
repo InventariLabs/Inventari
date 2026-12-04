@@ -10,13 +10,17 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import bearer
 from app.models.item import Item
 from app.models.organization import Organization
+from app.models.partner import Partner
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.mcp_server.tests.conftest import issue_key
 from tests.integration._shelf import anchor_pending_records
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _tool(client: TestClient, key: str, name: str, arguments: dict):
@@ -37,7 +41,7 @@ def _tool(client: TestClient, key: str, name: str, arguments: dict):
         },
         headers={
             'Content-Type': 'application/json',
-            'Authorization': f'Bearer {key}',
+            **bearer(key),
             'Mcp-Protocol-Version': '2026-07-28',
             'Mcp-Method': 'tools/call',
             'Mcp-Name': name,
@@ -208,6 +212,33 @@ class TestStockAndLots:
         rows = _structured(result)['rows']
         assert len(rows) == 1
         assert Decimal(str(rows[0]['available_quantity'])) == Decimal('5')
+
+    def test_get_stock_levels_offers_nothing_at_a_partners_place(
+        self,
+        client: TestClient,
+        mcp_key: str,
+        db_session: Session,
+        mcp_org: Organization,
+        shelf: StorageLocation,
+        item: Item,
+    ) -> None:
+        """Counted in the quantity, as the stock list counts it; available to nobody."""
+        cafe = Partner(organization_id=mcp_org.id, name='Lipowa', type='CUSTOMER')
+        db_session.add(cafe)
+        db_session.flush()
+        shelf.partner_id = cafe.id
+        db_session.commit()
+
+        result = _tool(
+            client,
+            mcp_key,
+            'get_stock_levels',
+            {'product_template_id': str(item.template_id)},
+        )
+
+        (row,) = _structured(result)['rows']
+        assert Decimal(str(row['quantity'])) == Decimal('5')
+        assert Decimal(str(row['available_quantity'])) == Decimal('0')
 
     def test_list_lots_answers_the_batches(
         self, client: TestClient, mcp_key: str, lot: StockLot
@@ -464,7 +495,7 @@ class TestResources:
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mcp_key}',
+                **bearer(mcp_key),
                 'Mcp-Protocol-Version': '2026-07-28',
                 'Mcp-Method': 'resources/read',
                 'Mcp-Name': 'inventari://org/overview',
@@ -495,7 +526,7 @@ class TestResources:
             },
             headers={
                 'Content-Type': 'application/json',
-                'Authorization': f'Bearer {mcp_key}',
+                **bearer(mcp_key),
                 'Mcp-Protocol-Version': '2026-07-28',
                 'Mcp-Method': 'resources/read',
                 'Mcp-Name': 'inventari://locations/tree',

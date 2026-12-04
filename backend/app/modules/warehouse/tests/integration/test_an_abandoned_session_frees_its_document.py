@@ -23,8 +23,11 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import WmsPickLine, WmsPickSession
+from app.modules.warehouse.tests.integration._documents import ask_to_complete
 
 from .test_wms_session_takeover import _confirmed_in, _confirmed_out
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _session(db_session: Session, session_id: str) -> WmsPickSession:
@@ -69,11 +72,7 @@ def _complete_with_the_scans(
         }
         for line in doc['lines']
     ]
-    return client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'lines': lines},
-    )
+    return ask_to_complete(client, headers, doc_id, {'lines': lines})
 
 
 @pytest.mark.integration

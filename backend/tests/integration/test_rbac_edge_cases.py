@@ -14,21 +14,15 @@ import pytest
 from fastapi import status
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import anchor_pending_records
-
-
-def _auth(user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
-
 
 # ============================================================================
 # Fixtures
@@ -107,17 +101,17 @@ def rbac_viewer(db_session: Session, rbac_org: Organization) -> User:
 
 @pytest.fixture
 def rbac_admin_headers(rbac_admin: User) -> dict:
-    return _auth(rbac_admin)
+    return auth_headers_for(rbac_admin)
 
 
 @pytest.fixture
 def rbac_user_headers(rbac_user: User) -> dict:
-    return _auth(rbac_user)
+    return auth_headers_for(rbac_user)
 
 
 @pytest.fixture
 def rbac_viewer_headers(rbac_viewer: User) -> dict:
-    return _auth(rbac_viewer)
+    return auth_headers_for(rbac_viewer)
 
 
 @pytest.fixture

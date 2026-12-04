@@ -28,10 +28,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.context import build_module_context
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
+from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
 from app.core.open_package import OPENED_KEY, USE_BY_KEY, opened_at, use_by_of
+from app.core.shelf_life import keeps_until
 from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.product_template import ProductTemplate
@@ -184,7 +187,9 @@ async def use_partially_async(
 
     ``set_use_by`` says a use-by date was given (``use_by`` may then be
     ``None`` to clear it); the date is kept beside the opening time and never
-    replaces the batch's own.
+    replaces the batch's own. A pack opened now with none given, and with
+    something left in it, takes the one its card's days after opening
+    propose; a card without them proposes none.
     """
     from .move_service import consume_item
 
@@ -238,6 +243,7 @@ async def use_partially_async(
             requested=format(remainder.normalize(), 'f'),
         )
 
+    used = available - remainder if left is not None else Decimal('0')
     # One unit of several is split off; a record that is the one unit (or the
     # open remainder already) is the package itself.
     if already_open or item.quantity == 1:
@@ -246,6 +252,13 @@ async def use_partially_async(
             target.meta_data = _with_opening(item.meta_data, when)
             await _log_opened(db, target, item, user, left=left, left_unit=left_unit)
     else:
+        if used > 0:
+            # The use is booked on the record split off below, which nothing
+            # refers to yet: whoever may refuse it is asked about the record
+            # the unit comes off.
+            await interceptor_pipeline.run_before_item_consume(
+                item.id, used, build_module_context(db, user.organization_id, user)
+            )
         before = item.quantity
         target = await _split_one_unit_async(db, item, user, when)
         # The record the person scanned lost a unit: say so on its own
@@ -278,12 +291,35 @@ async def use_partially_async(
 
     if set_use_by:
         await _apply_use_by_async(db, target, user, use_by)
-    used = available - remainder if left is not None else Decimal('0')
+    elif not already_open and (left is None or remainder > 0):
+        # Nobody said a use-by, and the pack has just been opened with
+        # something left in it: the card's days after opening propose one.
+        proposed = await _proposed_use_by_async(db, target)
+        if proposed is not None:
+            await _apply_use_by_async(db, target, user, proposed)
     if used > 0:
         await consume_item(
             db, target, ItemConsumeRequest(quantity=used, reason=None), user
         )
     return target
+
+
+async def _proposed_use_by_async(db: AsyncSession, item: Item) -> date | None:
+    """The use-by the card proposes for a pack opened today, if it names one.
+
+    Today is the organization's day; the days are the card's after opening.
+    """
+    if item.template_id is None:
+        return None
+    card = await db.get(ProductTemplate, item.template_id)
+    if card is None or not card.opened_shelf_life_days:
+        return None
+    from app.services.analytics._common import org_today_async
+
+    return keeps_until(
+        card.opened_shelf_life_days,
+        await org_today_async(db, item.organization_id),
+    )
 
 
 async def _log_opened(

@@ -1579,6 +1579,52 @@ describe("formatAuditValue statuses", () => {
       expect(values.REVERSED, `${language} REVERSED`).toBe(runs.reversed);
     },
   );
+
+  it.each([...Object.entries(CATALOGUES), ["pt", ptCommon] as const])(
+    "%s names how a recipe estimates its output as the run form does",
+    (language, common) => {
+      const { fields, values } = (
+        common as {
+          settings: { audit: { fields: unknown; values: unknown } };
+        }
+      ).settings.audit;
+      const form = (
+        moduleBundle("maker", language).fromIngredients as Record<
+          string,
+          unknown
+        >
+      ).method;
+      const method = wordMap(form);
+      expect(wordMap(fields).estimate_method, language).toBe(method.label);
+      expect(wordMap(values).estimate_method_WEIGHT, language).toBe(
+        method.weight,
+      );
+      expect(wordMap(values).estimate_method_LIMITING, language).toBe(
+        method.limiting,
+      );
+    },
+  );
+
+  it.each([...Object.entries(CATALOGUES), ["pt", ptCommon] as const])(
+    "%s names a recipe's rule for different quantities as its BOM card does",
+    (language, common) => {
+      const { fields, values } = (
+        common as {
+          settings: { audit: { fields: unknown; values: unknown } };
+        }
+      ).settings.audit;
+      const card = wordMap(
+        moduleBundle("maker", language).consumptionRule as Record<
+          string,
+          unknown
+        >,
+      );
+      expect(wordMap(fields).consumption_rule, language).toBe(card.label);
+      expect(wordMap(values).consumption_rule_ALLOW, language).toBe(card.allow);
+      expect(wordMap(values).consumption_rule_WARN, language).toBe(card.warn);
+      expect(wordMap(values).consumption_rule_BLOCK, language).toBe(card.block);
+    },
+  );
 });
 
 describe("auditChanges category field definitions", () => {

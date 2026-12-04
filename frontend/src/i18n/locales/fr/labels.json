@@ -154,6 +154,7 @@
     "empty": "Vide",
     "amountLabel": "Reste ({{unit}})",
     "useByLabel": "À consommer avant (après ouverture, facultatif)",
+    "useByProposed": "Proposée d’après la conservation après ouverture.",
     "save": "Enregistrer",
     "markOpened": "Marquer comme ouvert",
     "finished": "Terminé",

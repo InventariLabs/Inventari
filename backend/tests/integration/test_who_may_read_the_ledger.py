@@ -36,7 +36,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
@@ -44,7 +44,6 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token
 from tests.integration._shelf import put_on_shelf
 
 _NOW = datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
@@ -57,12 +56,6 @@ class _Ledger:
     def __init__(self) -> None:
         self.users: dict[str, User]
         self.lot_id: str
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -146,7 +139,7 @@ class TestEveryLevelMayReadTheLedger:
         params: dict[str, str],
     ) -> None:
         response = await real_async_client.get(
-            path, params=params, headers=_auth(ledger.users[level])
+            path, params=params, headers=auth_headers_for(ledger.users[level])
         )
 
         assert response.status_code == 200, (level, path, response.text)
@@ -156,7 +149,8 @@ class TestEveryLevelMayReadTheLedger:
         self, real_async_client: AsyncClient, ledger: _Ledger, level: str
     ) -> None:
         response = await real_async_client.get(
-            '/api/v1/stock-moves/export/xlsx', headers=_auth(ledger.users[level])
+            '/api/v1/stock-moves/export/xlsx',
+            headers=auth_headers_for(ledger.users[level]),
         )
 
         assert response.status_code == 200, level
@@ -170,7 +164,7 @@ class TestHoldingABatchBackIsWhereTheLevelsPart:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{ledger.lot_id}',
             json={'status': 'quarantined', 'reason': 'supplier notice 41/26'},
-            headers=_auth(ledger.users[level]),
+            headers=auth_headers_for(ledger.users[level]),
         )
 
         # An ordinary member holds the same `items:write` a manager does:
@@ -183,7 +177,7 @@ class TestHoldingABatchBackIsWhereTheLevelsPart:
         response = await real_async_client.patch(
             f'/api/v1/stock-lots/{ledger.lot_id}',
             json={'status': 'quarantined', 'reason': 'supplier notice 41/26'},
-            headers=_auth(ledger.users['viewer']),
+            headers=auth_headers_for(ledger.users['viewer']),
         )
 
         assert response.status_code == 403
@@ -202,7 +196,7 @@ class TestWhatEachLevelActuallySees:
         batch, on whose authority.
         """
         response = await real_async_client.get(
-            '/api/v1/stock-moves', headers=_auth(ledger.users[level])
+            '/api/v1/stock-moves', headers=auth_headers_for(ledger.users[level])
         )
 
         row = response.json()['items'][0]
@@ -229,7 +223,7 @@ class TestWhatEachLevelActuallySees:
         response = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': _NOW.isoformat()},
-            headers=_auth(ledger.users[level]),
+            headers=auth_headers_for(ledger.users[level]),
         )
 
         body = response.json()

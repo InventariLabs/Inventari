@@ -17,6 +17,12 @@ import pytest
 from fastapi import status
 from starlette.testclient import TestClient
 
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
 pytestmark = pytest.mark.integration
 
 
@@ -34,10 +40,10 @@ def _deliver_with_freight(
     location_id: str,
     template_id: str,
 ) -> str:
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': partner_id,
             'target_location_id': location_id,
@@ -50,27 +56,16 @@ def _deliver_with_freight(
             ],
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = created.json()['id']
+    doc_id = created['id']
     freight = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/extra-costs',
         headers=headers,
         json={'kind': 'freight', 'amount': '15.00'},
     )
     assert freight.status_code == status.HTTP_201_CREATED, freight.text
-    assert (
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-        ).status_code
-        == status.HTTP_200_OK
-    )
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == status.HTTP_200_OK, done.text
-    return str(done.json()['lines'][0]['item_id'])
+    confirm_document(client, headers, doc_id)
+    done = complete_document(client, headers, doc_id)
+    return str(done['lines'][0]['item_id'])
 
 
 class TestTheFooterMovesWithTheDelivery:

@@ -27,7 +27,7 @@ from app.modules.rentals.models import (
 from seed_demo_data import DEMO_RENTAL_PROFILE_CODE, clean_seed_data
 from tests.integration._demo_world import ids, seeded_organization
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 @pytest.fixture

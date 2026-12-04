@@ -24,6 +24,7 @@ from app.schemas.validators import (
     QUANTITY_MAX,
     ProductMeasure,
     RemovalStrategy,
+    ShelfLifeDays,
     UnitPrice,
     decimal_from_int_float,
     empty_string_to_none,
@@ -218,6 +219,11 @@ class ItemCreate(_QuantityAsNamed, ItemBase):
     #: unset, a card minted by this call takes the next one of the
     #: organization's numbering, as before.
     sku: str | None = None
+    #: How long the product keeps sealed, opened and frozen, in days, written
+    #: to the card like ``min_quantity``. Left unset, the card keeps its own.
+    shelf_life_days: ShelfLifeDays | None = None
+    opened_shelf_life_days: ShelfLifeDays | None = None
+    frozen_shelf_life_days: ShelfLifeDays | None = None
     # Bounded here and not on ``ItemBase``, which the response model shares.
     purchase_price: UnitPrice | None = None
 
@@ -273,6 +279,11 @@ class ItemUpdate(_QuantityAsNamed):
     removal_strategy: RemovalStrategy | None = None
     #: The product's SKU, changed on its card. ``None`` (or blank) clears it.
     sku: str | None = None
+    #: How long the product keeps sealed, opened and frozen, changed on its
+    #: card. ``None`` clears a number.
+    shelf_life_days: ShelfLifeDays | None = None
+    opened_shelf_life_days: ShelfLifeDays | None = None
+    frozen_shelf_life_days: ShelfLifeDays | None = None
 
     @field_validator('sku', mode='before')
     @classmethod
@@ -298,6 +309,10 @@ class ItemUpdate(_QuantityAsNamed):
 class ItemMove(BaseModel):
     to_location_id: UUID
     notes: str | None = None
+    #: The date the goods keep to once moved, when the move changes it —
+    #: into a freezer, where the card's frozen days propose one. Left out,
+    #: the record keeps its own.
+    expiry_date: date | None = None
 
 
 class ItemQuantityUpdate(_QuantityAsNamed):
@@ -319,6 +334,17 @@ class ItemQuantityUpdate(_QuantityAsNamed):
     @classmethod
     def to_store_precision(cls, v: Any) -> Any:
         return quantize_quantity(v)
+
+
+class ItemQuantityAdd(ItemQuantityUpdate):
+    """A step added to a record's quantity, not the figure it ends at.
+
+    The door adds it to the number read under the record's lock, so two
+    hands adding one each to the same record leave it two higher — the
+    counterpart of ``ItemConsumeRequest``, which takes a step off.
+    """
+
+    quantity: Decimal = Field(gt=0)
 
 
 class ItemImportMapping(BaseModel):
@@ -343,7 +369,7 @@ LeftBehindKind = Literal[
     'unit_conversions',
     'units_as_pieces',
     'prices_below_a_cent',
-    'default_best_before_days',
+    'days_after_thawing',
     'pictures',
     'parent_products',
     'own_field_values',
@@ -503,6 +529,9 @@ class Item(ItemBase):
     image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: The number of the record's last write, the one its ETag carries: an
+    #: edit that sends it back as ``If-Match`` is refused when it moved.
+    version: int
     category: Category | None = None
     template: ProductTemplate | None = None
     min_quantity: float | None = None  # from ProductTemplate via property

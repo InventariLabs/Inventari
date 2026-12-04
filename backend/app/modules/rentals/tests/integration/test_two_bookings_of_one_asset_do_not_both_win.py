@@ -29,7 +29,11 @@ from app.modules.rentals import service
 from app.modules.rentals.exceptions import RentalConflictError
 from app.modules.rentals.schemas import BookingCreate, BookingLineIn
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 
 def _async_url() -> str:

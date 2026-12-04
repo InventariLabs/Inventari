@@ -11,9 +11,14 @@ import { useFormGuard } from "@/module-sdk";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { SelectedProductCard } from "@/modules/maker/components/SelectedProductCard";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
+import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
+import { IngredientRunFields } from "@/modules/maker/components/IngredientRunFields";
 import { useIsHomeProfile } from "@/modules/maker/hooks/useIsHomeProfile";
 import { todayIso } from "@/utils/formatters";
-import type { ProductionForm } from "@/modules/maker/hooks/useProductionSheet";
+import type {
+  ProductionForm,
+  RunSource,
+} from "@/modules/maker/hooks/useProductionSheet";
 import type { ProductionMode } from "@/modules/maker/types/maker";
 
 interface ProductionRunFieldsProps {
@@ -38,6 +43,7 @@ export function ProductionRunFields({
   // navigation, which the guard does not stand in.
   useFormGuard(
     form.qty !== "" ||
+      form.ingredients.isTouched ||
       form.notes.trim() !== "" ||
       form.outputLotName.trim() !== "",
     t("create.guardName"),
@@ -71,22 +77,40 @@ export function ProductionRunFields({
         />
       )}
 
-      <Input
-        type="number"
-        step="any"
-        min="0"
-        label={
-          form.mode === "made" ? t("create.qtyLabelMade") : t("create.qtyLabel")
-        }
-        suffix={form.unit ?? undefined}
-        description={
-          form.batchHint ??
-          (form.selected === null ? t("create.qtyNeedsProduct") : undefined)
-        }
-        value={form.qty}
-        onChange={(e) => form.setQty(e.target.value)}
-        data-testid="maker-create-qty-input"
+      <ChoiceGroup
+        label={t("fromIngredients.source.label")}
+        options={[
+          { id: "output", label: t("fromIngredients.source.output") },
+          { id: "ingredients", label: t("fromIngredients.source.ingredients") },
+        ]}
+        value={form.source}
+        onChange={(id) => form.setSource(id as RunSource)}
       />
+
+      {form.source === "ingredients" && form.selected && (
+        <IngredientRunFields run={form.ingredients} />
+      )}
+
+      {form.asksQuantity && (
+        <Input
+          type="number"
+          step="any"
+          min="0"
+          label={
+            form.mode === "made"
+              ? t("create.qtyLabelMade")
+              : t("create.qtyLabel")
+          }
+          suffix={form.unit ?? undefined}
+          description={
+            form.batchHint ??
+            (form.selected === null ? t("create.qtyNeedsProduct") : undefined)
+          }
+          value={form.qty}
+          onChange={(e) => form.setQty(e.target.value)}
+          data-testid="maker-create-qty-input"
+        />
+      )}
 
       {locationField}
 
@@ -162,7 +186,12 @@ export function ProductionRunFields({
         </Button>
       </div>
 
-      {form.mode === "made" && <IngredientBatchPicker choice={form.batches} />}
+      {form.mode === "made" && (
+        <>
+          <UsedIngredientsFields used={form.used} />
+          <IngredientBatchPicker choice={form.batches} />
+        </>
+      )}
 
       <Textarea
         wrapperClassName="space-y-2"

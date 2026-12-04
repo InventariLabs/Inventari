@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeFieldDefinitions } from "./computeFieldDefinitions";
-import type { CategoryDTO } from "@/types";
+import { buildCategory } from "@/test/factories/category";
 
 const baseContext = {
   selectedCategory: undefined,
@@ -9,7 +9,7 @@ const baseContext = {
 } as const;
 
 const category = (context_tag: string | null) =>
-  ({ id: "c-1", name: "Cat", context_tag }) as unknown as CategoryDTO;
+  buildCategory({ id: "c-1", name: "Cat", context_tag });
 
 const visible = (
   fields: ReturnType<typeof computeFieldDefinitions>,

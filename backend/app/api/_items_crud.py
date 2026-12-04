@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import (
     APIRouter,
     Depends,
+    Header,
     Query,
+    Response,
     status,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +20,7 @@ from app.core.deps import (
     require_any_permission,
     require_permission,
 )
+from app.core.edit_version import etag_of
 from app.core.exceptions import (
     AppException,
     ConflictException,
@@ -65,6 +68,7 @@ _READS_ONE_ITEM = require_any_permission(SystemPermission.ITEMS_READ, *_MODULE_R
 @router.get('/{item_id}', response_model=ItemSchema)
 async def get_item(
     item_id: UUID,
+    response: Response,
     include_archived: bool = Query(
         False,
         description='Answer an archived product instead of the '
@@ -77,7 +81,7 @@ async def get_item(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = _READS_ONE_ITEM,
 ) -> Any:
-    """Product details."""
+    """Product details, with the version an edit names in ``If-Match`` as the ETag."""
     item = await get_item_or_404_async(
         db, item_id, user_storage_ids, include_archived=include_archived
     )
@@ -86,6 +90,7 @@ async def get_item(
         for module in module_scopes_held(current_user, _MODULE_READS)
     ):
         raise NotFoundException('item')
+    response.headers['ETag'] = etag_of(item.version)
     return item
 
 
@@ -93,23 +98,39 @@ async def get_item(
 async def update_item(
     item_id: UUID,
     item_in: ItemUpdate,
+    response: Response,
+    if_match: str | None = Header(
+        None,
+        description='The ETag of the copy the edit was made on. When the '
+        'product has been changed since, the edit is refused with 409 '
+        'EDIT_CONFLICT and nothing is written. Without it the edit is '
+        'applied whatever changed in the meantime.',
+    ),
     user_storage_ids: list[UUID] = Depends(get_user_storage_ids),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
-    """Update product."""
+    """Update product; the answer's ETag is the version the next edit names."""
     # A request carrying a quantity is a read-modify-write: the service
     # computes ``delta = new - old`` from what is read here, so two edits in
     # flight both measured against the same stale ``old`` and left the
     # record's cache and the stock it stands for at two different numbers.
+    # An edit naming the copy it was made on is compared with the version
+    # read here, so it takes the same lock: nobody can move the record
+    # between that comparison and the write.
     item = await get_item_or_404_async(
-        db, item_id, user_storage_ids, for_update=item_in.quantity is not None
+        db,
+        item_id,
+        user_storage_ids,
+        for_update=item_in.quantity is not None or if_match is not None,
     )
     try:
-        return await update_item_service(
-            db=db, item=item, item_in=item_in, user=current_user
+        updated = await update_item_service(
+            db=db, item=item, item_in=item_in, user=current_user, if_match=if_match
         )
+        response.headers['ETag'] = etag_of(updated.version)
+        return updated
     except InterceptorError as exc:
         raise AppException(
             status_code=422,

@@ -636,7 +636,9 @@ test.describe("Floor shelf card — put-away tasks", () => {
     ).toBeDisabled();
     await chooseShelf(sheet, shelf);
     await expect(sheet.getByText(shelf.code, { exact: true })).toBeVisible();
-    await expect(sheet.getByText(shelf.name, { exact: true })).toBeVisible();
+    await expect(
+      sheet.getByText(`${warehouse.name} › ${shelf.name}`, { exact: true }),
+    ).toBeVisible();
     await sheet.getByRole("button", { name: "Put away", exact: true }).click();
 
     await expect
@@ -703,7 +705,9 @@ test.describe("Floor shelf card — put-away tasks", () => {
         await chooseShelf(sheet, target);
       }
       await expect(sheet.getByText(target.code, { exact: true })).toBeVisible();
-      await expect(sheet.getByText(target.name, { exact: true })).toBeVisible();
+      await expect(
+        sheet.getByText(`${warehouse.name} › ${target.name}`, { exact: true }),
+      ).toBeVisible();
       await done().click();
       await declineHomeShelf(page);
       lastUsed = target;

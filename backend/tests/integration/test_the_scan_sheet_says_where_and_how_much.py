@@ -24,7 +24,7 @@ from app.models.storage_location import LocationUsage, StorageLocation
 from tests.integration._holds import hold_async
 from tests.integration._shelf import anchor_pending_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 async def _location(

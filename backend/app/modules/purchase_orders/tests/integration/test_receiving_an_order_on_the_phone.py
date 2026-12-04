@@ -17,6 +17,10 @@ from fastapi.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _confirmed_order(
@@ -57,22 +61,18 @@ def _session_for(
     lines: list[dict[str, Any]],
 ) -> tuple[str, dict[str, Any]]:
     """The receipt the phone saves and confirms, with its session started."""
-    created = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    created = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(location_id),
             'lines': lines,
         },
     )
-    assert created.status_code == status.HTTP_201_CREATED, created.text
-    doc_id = cast(str, created.json()['id'])
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    doc_id = cast(str, created['id'])
+    confirm_document(client, headers, doc_id)
     started = client.post(
         f'/api/v1/warehouse/documents/{doc_id}/receiving/start', headers=headers
     )

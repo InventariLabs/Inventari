@@ -371,7 +371,7 @@ async function totalsOfProducts(
         .then((stock) =>
           totals.set(templateId, {
             quantity: stock.total_quantity,
-            uom: stock.uom_symbol,
+            uom: stock.uom_symbol ?? null,
           }),
         )
         .catch(() => undefined),

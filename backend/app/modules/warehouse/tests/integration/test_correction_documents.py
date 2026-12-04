@@ -23,9 +23,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.testing import ModuleTestHelper
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 
 def _create_and_complete_in(
@@ -48,31 +54,22 @@ def _create_and_complete_in(
     # only tests make.
     if uom_id is not None:
         line['uom_id'] = str(uom_id)
-    create = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    create = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
             'lines': [line],
         },
     )
-    assert create.status_code == 201, create.text
-    doc_id = create.json()['id']
-    confirmed = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert confirmed.status_code == 200, confirmed.text
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert resp.status_code == 200, resp.text
+    doc_id = create['id']
+    confirmed = confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     # The number is given out at confirmation: the create response was the
     # draft's identifier, and the caller names the document by its number.
-    return {**create.json(), 'number': confirmed.json()['number']}
+    return {**create, 'number': confirmed['number']}
 
 
 @pytest.mark.integration
@@ -426,6 +423,40 @@ class TestCorrectionDocumentCreation:
         )
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
+    def test_correction_under_other_with_a_note_is_taken(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """Under OTHER a note that says something is the reason, and enough."""
+        original = _create_and_complete_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_template.id,
+            doc_partner.id,
+        )
+        line_number = original['lines'][0]['line_number']
+
+        response = client.post(
+            '/api/v1/warehouse/corrections',
+            headers=doc_auth_headers,
+            json={
+                'corrects_document_id': original['id'],
+                'reason_code': 'OTHER',
+                'notes': 'Counted twice at the dock',
+                'lines': [{'original_line_number': line_number, 'quantity_delta': -1}],
+            },
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        data = response.json()
+        assert data['reason_code'] == 'OTHER'
+        assert data['notes'] == 'Counted twice at the dock'
+
     def test_correction_reason_code_is_recorded(
         self,
         client: TestClient,
@@ -593,6 +624,51 @@ class TestCorrectionDocumentCreation:
         assert len(corrections) == 1
         assert corrections[0]['type'] == 'CORRECTION'
 
+    def test_another_organization_reads_no_corrections_of_the_document(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """The corrections of a document are read in its own organization only."""
+        original = _create_and_complete_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_template.id,
+            doc_partner.id,
+        )
+        corrected = client.post(
+            '/api/v1/warehouse/corrections',
+            headers=doc_auth_headers,
+            json={
+                'corrects_document_id': original['id'],
+                'reason_code': 'DATA_ENTRY_ERROR',
+                'lines': [
+                    {
+                        'original_line_number': original['lines'][0]['line_number'],
+                        'quantity_delta': -1,
+                    }
+                ],
+            },
+        )
+        assert corrected.status_code == 201, corrected.text
+        other_org = h.create_org('Another warehouse', ['core', 'items', 'warehouse'])
+        other_headers = h.get_auth_headers(
+            h.create_user(other_org, email='other-warehouse@example.com')
+        )
+
+        response = client.get(
+            f'/api/v1/warehouse/documents/{original["id"]}/corrections',
+            headers=other_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()['items'] == []
+
 
 @pytest.mark.integration
 class TestCorrectionStockExecution:
@@ -639,13 +715,8 @@ class TestCorrectionStockExecution:
         assert create.status_code == 201, create.text
         corr_id = create.json()['id']
 
-        client.patch(f'/api/v1/warehouse/documents/{corr_id}/confirm', headers=headers)
-        complete = client.patch(
-            f'/api/v1/warehouse/documents/{corr_id}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert complete.status_code == 200, complete.text
+        confirm_document(client, headers, corr_id)
+        complete_document(client, headers, corr_id)
 
     def test_complete_correction_negative_delta_removes_stock(
         self,
@@ -709,7 +780,7 @@ class TestCorrectionStockExecution:
         )
         assert create.status_code == 201, create.text
         corr_id: str = create.json()['id']
-        client.patch(f'/api/v1/warehouse/documents/{corr_id}/confirm', headers=headers)
+        confirm_document(client, headers, corr_id)
         return corr_id
 
     def test_explicit_positive_body_on_a_decrease_is_rejected(

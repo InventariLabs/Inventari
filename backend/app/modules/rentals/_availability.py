@@ -830,7 +830,7 @@ def check_line(
     ``taken`` and ``pinned_beside`` are what the request's sibling lines take
     of the same model, which only the caller that sees all lines knows (see
     ``model_pool``). A unit line needs them too: the unit it pins may be the
-    one a promise no longer has room for once the siblings are pinned beside
+    one a promise has no room left for once the siblings are pinned beside
     it.
     """
     conflicts: list[ConflictDetail] = []

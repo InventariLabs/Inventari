@@ -22,6 +22,13 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.models import Document
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _enable_value_tracking(client: TestClient, headers: dict[str, str]) -> None:
@@ -49,10 +56,10 @@ def _priced_receipt(
     partner_id: uuid.UUID,
     quantity: int = 2,
 ) -> str:
-    resp = client.post(
-        '/api/v1/warehouse/documents',
-        headers=headers,
-        json={
+    resp = create_document(
+        client,
+        headers,
+        {
             'type': 'IN',
             'partner_id': str(partner_id),
             'target_location_id': str(target_location_id),
@@ -67,15 +74,9 @@ def _priced_receipt(
             ],
         },
     )
-    assert resp.status_code == 201, resp.text
-    doc_id: str = resp.json()['id']
-    client.patch(f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers)
-    done = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert done.status_code == 200, done.text
+    doc_id: str = resp['id']
+    confirm_document(client, headers, doc_id)
+    complete_document(client, headers, doc_id)
     return doc_id
 
 

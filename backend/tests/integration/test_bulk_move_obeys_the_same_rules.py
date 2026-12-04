@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.testing import ShelfRow, seed_org_storage_types
+from app.core.testing import ShelfRow, auth_headers_for, seed_org_storage_types
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -28,7 +28,7 @@ from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.services.token_service import create_access_token, get_password_hash
+from app.services.token_service import get_password_hash
 from tests.integration._shelf import (
     put_on_shelf,
     reserve_for_an_order,
@@ -68,9 +68,7 @@ def bm_user(db_session: Session, bm_org: Organization) -> User:
 
 @pytest.fixture
 def bm_headers(bm_user: User) -> dict:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(bm_user.id)})}'
-    }
+    return auth_headers_for(bm_user)
 
 
 @pytest.fixture

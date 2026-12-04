@@ -16,8 +16,9 @@ interface ComputeContext {
    * resolved from `uom_id`. `null` when no unit is picked yet. */
   uomCategoryName: string | null;
   /** The stats module's "Show inventory value" switch
-   * (`useShowInventoryValue`). Off, the form drops the purchase price — see
-   * the rule below. Left out, the field is offered. */
+   * (`useShowInventoryValue`). Off, the form offers the purchase price only
+   * where the location tracks Price — see the rule below. Left out, the field
+   * is offered. */
   showInventoryValue?: boolean;
   /** The food database recognised the barcode (`metadata.off_enriched`).
    * Stands in for the category's context while none is chosen, so a scanned
@@ -135,14 +136,16 @@ export function computeFieldDefinitions({
       }
     }
 
-    // The purchase price feeds the stock value, and where the organization
-    // does not show that value (the home profile presets it off) the record
-    // overview hides the price as well: the field would collect a figure
-    // nothing on screen reads back, and on an edit it would show the stored
-    // price the overview has just hidden. The switch decides, not the
-    // profile, so a pantry whose admin turned the value on gets the field.
-    // After the storage context_schema block so no storage can re-show it.
-    if (!showInventoryValue && key === "purchase_price") {
+    // The "Show inventory value" switch decides aggregated stock value, not
+    // the price of one product. Off (the home profile presets it so), the
+    // form does not offer the price on its own, which keeps a home form
+    // short; a location that tracks Price — itself or on a level above —
+    // asks for it, and then the storage block above has the say.
+    if (
+      !showInventoryValue &&
+      key === "purchase_price" &&
+      !storageSchema.includes(key)
+    ) {
       fieldDef.visible = false;
     }
 

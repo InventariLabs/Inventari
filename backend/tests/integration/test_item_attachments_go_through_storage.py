@@ -16,6 +16,8 @@ from fastapi import status
 from app.core.file_storage.providers.base import FileInfo, StorageProvider
 from app.core.file_storage.service import FileStorageService
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 class InMemoryStorage(StorageProvider):
     def __init__(self) -> None:
@@ -108,6 +110,27 @@ class TestAttachmentsGoThroughStorage:
             f'/api/v1/items/{test_item.id}/attachments', headers=auth_headers
         ).json()['items']
         assert listed == []
+
+
+@pytest.mark.integration
+class TestTheBytesAreCheckedAgainstTheDeclaredType:
+    @pytest.mark.parametrize(
+        'content',
+        [b'plain text, not an image', b'\xff\xd8\xff\xe0' + b'\x00' * 200],
+        ids=['text', 'jpeg'],
+    )
+    def test_bytes_that_are_not_the_declared_image_are_refused(
+        self, client, auth_headers, test_item, bucket, content
+    ):
+        response = client.post(
+            f'/api/v1/items/{test_item.id}/attachments',
+            files={'file': ('photo.png', content, 'image/png')},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()['detail']['code'] == 'FILE_SIGNATURE_MISMATCH'
+        assert bucket.objects == {}
 
 
 @pytest.mark.integration

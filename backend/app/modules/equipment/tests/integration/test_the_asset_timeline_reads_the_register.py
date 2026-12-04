@@ -15,6 +15,7 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.testing import auth_headers_for
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -22,13 +23,6 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
 from app.services.auth_service import get_password_hash
-from app.services.token_service import create_access_token
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 @pytest.fixture
@@ -132,7 +126,7 @@ async def _timeline(
     client: AsyncClient, user: User, item_id: UUID
 ) -> list[dict[str, Any]]:
     response = await client.get(
-        f'/api/v1/equipment/assets/{item_id}/timeline', headers=_auth(user)
+        f'/api/v1/equipment/assets/{item_id}/timeline', headers=auth_headers_for(user)
     )
     assert response.status_code == status.HTTP_200_OK, response.text
     events: list[dict[str, Any]] = response.json()['events']
@@ -150,13 +144,14 @@ class TestAssetTimeline:
     ) -> None:
         """Retire the asset, bring it back: both transitions read back."""
         await real_async_client.post(
-            f'/api/v1/equipment/items/{tl_item.id}/retire', headers=_auth(tl_user)
+            f'/api/v1/equipment/items/{tl_item.id}/retire',
+            headers=auth_headers_for(tl_user),
         )
         # The app's own way back: the bulk status edit writes the same
         # STATUS_CHANGED history row the retirement does.
         restore = await real_async_client.patch(
             '/api/v1/equipment/assets/bulk',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_ids': [str(tl_item.id)],
                 'action': 'change_status',
@@ -180,7 +175,7 @@ class TestAssetTimeline:
         tl_user: User,
         tl_item: Item,
     ) -> None:
-        headers = _auth(tl_user)
+        headers = auth_headers_for(tl_user)
         checkout = await real_async_client.post(
             '/api/v1/equipment/assignments',
             headers=headers,
@@ -246,7 +241,7 @@ class TestAssetTimeline:
 
         checkout = await real_async_client.post(
             '/api/v1/equipment/assignments',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_id': str(tl_item.id),
                 'assigned_to_name': '',
@@ -261,6 +256,7 @@ class TestAssetTimeline:
         assert out['holder_kind'] == 'location'
         assert out['holder_email'] is None
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_repair_keeps_its_cost_on_the_timeline(
         self,
         real_async_client: AsyncClient,
@@ -271,7 +267,7 @@ class TestAssetTimeline:
 
         log = await real_async_client.post(
             '/api/v1/equipment/maintenance',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_id': str(tl_item.id),
                 'maintenance_type': 'REPAIR',
@@ -300,7 +296,7 @@ class TestAssetTimeline:
 
         await real_async_client.post(
             '/api/v1/equipment/maintenance',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_id': str(tl_item.id),
                 'maintenance_type': 'INSPECTION',
@@ -311,7 +307,8 @@ class TestAssetTimeline:
             },
         )
         await real_async_client.post(
-            f'/api/v1/equipment/items/{tl_item.id}/retire', headers=_auth(tl_user)
+            f'/api/v1/equipment/items/{tl_item.id}/retire',
+            headers=auth_headers_for(tl_user),
         )
 
         events = await _timeline(real_async_client, tl_user, tl_item.id)
@@ -341,7 +338,7 @@ class TestAssetTimeline:
 
         log = await real_async_client.post(
             '/api/v1/equipment/maintenance',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_id': str(tl_item.id),
                 'maintenance_type': 'REPAIR',
@@ -351,7 +348,8 @@ class TestAssetTimeline:
         )
         assert log.status_code == 201, log.text
         await real_async_client.post(
-            f'/api/v1/equipment/items/{tl_item.id}/retire', headers=_auth(tl_user)
+            f'/api/v1/equipment/items/{tl_item.id}/retire',
+            headers=auth_headers_for(tl_user),
         )
 
         events = await _timeline(real_async_client, tl_user, tl_item.id)
@@ -381,7 +379,7 @@ class TestAssetTimeline:
         ]:
             response = await real_async_client.post(
                 '/api/v1/equipment/maintenance',
-                headers=_auth(tl_user),
+                headers=auth_headers_for(tl_user),
                 json={
                     'item_id': str(tl_item.id),
                     'maintenance_type': 'INSPECTION',
@@ -598,7 +596,7 @@ class TestTheRegisterNeverWritesTheSentinel:
     ) -> None:
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{tl_item_no_status.id}/retire',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
         )
         assert response.status_code == 204, response.text
 
@@ -606,6 +604,7 @@ class TestTheRegisterNeverWritesTheSentinel:
         assert changes, 'retirement wrote no STATUS_CHANGED row'
         assert changes[-1] == {'old_status': None, 'new_status': 'RETIRED'}
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_maintenance_log_leaves_missing_status_unchanged(
         self,
         real_async_client: AsyncClient,
@@ -617,7 +616,7 @@ class TestTheRegisterNeverWritesTheSentinel:
 
         response = await real_async_client.post(
             '/api/v1/equipment/maintenance',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_id': str(tl_item_no_status.id),
                 'maintenance_type': 'REPAIR',
@@ -639,7 +638,7 @@ class TestTheRegisterNeverWritesTheSentinel:
     ) -> None:
         response = await real_async_client.patch(
             '/api/v1/equipment/assets/bulk',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
             json={
                 'item_ids': [str(tl_item_no_status.id)],
                 'action': 'change_status',
@@ -665,7 +664,7 @@ class TestTheRegisterNeverWritesTheSentinel:
 
         response = await real_async_client.post(
             f'/api/v1/equipment/items/{tl_item_no_status.id}/retire',
-            headers=_auth(tl_user),
+            headers=auth_headers_for(tl_user),
         )
         assert response.status_code == 204, response.text
 

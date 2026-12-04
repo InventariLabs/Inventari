@@ -38,7 +38,7 @@ vi.mock("./useItemMutations", () => ({
     mutateAsync: mocks.discardMutateAsync,
     isPending: false,
   }),
-  useUpdateItemQuantity: () => ({
+  useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     isPending: false,
   }),
@@ -49,16 +49,17 @@ vi.mock("./useItemMutations", () => ({
 }));
 
 import { useItemQuickActions } from "./useItemQuickActions";
+import { buildItem } from "@/test/factories/item";
 
 function item(over: Partial<Item> = {}): Item {
-  return {
+  return buildItem({
     id: "item-1",
     name: "Rice",
     quantity: "2",
     uom: null,
     category: null,
     ...over,
-  } as unknown as Item;
+  });
 }
 
 function lastOptions(mock: ReturnType<typeof vi.fn>): MutateOptions {
@@ -242,7 +243,7 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     const { action, onDone } = render(item());
     act(() => action("add_one")!.onClick());
     expect(mocks.quantityMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", quantity: 3 },
+      { itemId: "item-1", quantity: 1 },
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });

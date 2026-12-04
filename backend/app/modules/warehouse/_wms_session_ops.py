@@ -47,6 +47,7 @@ from ._wms_session_close import (
     destination_awaited,
     forget_lot_tallies_async,
     journal_session_async,
+    lock_session_documents_async,
     pin_picked_lots_async,
     rollback_session_lines_async,
 )
@@ -112,20 +113,32 @@ class SessionHeldByOtherUserError(ServiceRejectionError):
         super().__init__(key, owner=owner, **params)
 
 
-async def _line_document_async(db: AsyncSession, line: WmsPickLine) -> Document | None:
-    """The document a session line answers for — its own, not the session's."""
+async def _line_document_async(
+    db: AsyncSession, session_id: UUID, line_id: UUID
+) -> Document | None:
+    """The document a session line answers for, its row taken for the transaction.
+
+    The line's own document, not the session's. A door that rewrites the
+    line decides on that document's status, so it takes the row the way a
+    transition does and reads it again: a completion or a cancel in flight
+    finishes first, and the door sees the status it left. A door takes it
+    after the session and before the line, the order a scan takes them in.
+    """
     return cast(
         Document | None,
         await db.scalar(
             select(Document)
             .join(DocumentLine, DocumentLine.document_id == Document.id)
-            .where(DocumentLine.id == line.document_line_id)
+            .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
+            .where(WmsPickLine.id == line_id, WmsPickLine.session_id == session_id)
+            .with_for_update(of=Document)
+            .execution_options(populate_existing=True)
         ),
     )
 
 
 async def _refuse_unless_line_document_open_async(
-    db: AsyncSession, line: WmsPickLine
+    db: AsyncSession, session_id: UUID, line_id: UUID
 ) -> None:
     """Refuse to rewrite a line whose document has been closed.
 
@@ -134,7 +147,7 @@ async def _refuse_unless_line_document_open_async(
     for the others. Its lines are then that document's record: changing a
     tally on them would change a completed document behind its back.
     """
-    doc = await _line_document_async(db, line)
+    doc = await _line_document_async(db, session_id, line_id)
     if doc is not None and doc.status != DocumentStatus.CONFIRMED.value:
         raise ServiceRejectionError(
             'wms_line_document_closed', number=doc.number, status=doc.status
@@ -177,7 +190,11 @@ async def _reopen_for_skipped_line_async(
             WmsPickLine.status == 'skipped',
         )
     )
-    doc = await _line_document_async(db, line) if line is not None else None
+    doc = (
+        await _line_document_async(db, session_id, line_id)
+        if line is not None
+        else None
+    )
     if doc is None or doc.status != DocumentStatus.CONFIRMED.value:
         return None
     latest = await _finished_session_of_async(db, direction, org_id, doc)
@@ -246,6 +263,7 @@ async def confirm_short_async(
     """
     await _reopen_for_skipped_line_async(db, direction, session_id, org_id, line_id)
     session = await _get_active_session_async(db, session_id, org_id)
+    await _refuse_unless_line_document_open_async(db, session_id, line_id)
 
     line = await db.scalar(
         select(WmsPickLine)
@@ -262,7 +280,6 @@ async def confirm_short_async(
     )
     if not line:
         raise ServiceRejectionError('wms_line_not_found')
-    await _refuse_unless_line_document_open_async(db, line)
 
     # Zero is an answer — nothing arrived — and it is negative quantities
     # that cannot be true of a line's tally. The dialog at the other end of
@@ -377,11 +394,17 @@ async def complete_session_async(
     # scans, shorts and skips close the session themselves once the last
     # line resolves, so the explicit complete endpoint has to answer the
     # same thing twice instead of failing with "no active session".
+    # The row, then the documents, then the lines: the order a scan takes
+    # them in, so a completion waits for a scan or a cancel in flight and
+    # decides on what it left.
     session = await db.scalar(
-        select(WmsPickSession).where(
+        select(WmsPickSession)
+        .where(
             WmsPickSession.id == session_id,
             WmsPickSession.organization_id == org_id,
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if not session:
         raise ServiceRejectionError('wms_session_not_found')
@@ -391,6 +414,7 @@ async def complete_session_async(
     if session.status not in ('active', 'paused'):
         raise ServiceRejectionError('wms_session_not_found')
 
+    await lock_session_documents_async(db, session_id)
     lines = (
         await db.scalars(
             select(WmsPickLine)
@@ -481,6 +505,7 @@ async def undo_line_async(
         # last word on the dispatch would be a session that is not over.
         await journal_session_async(db, reopened, user_id)
     await _get_active_session_async(db, session_id, org_id)
+    await _refuse_unless_line_document_open_async(db, session_id, line_id)
 
     line = await db.scalar(
         select(WmsPickLine)
@@ -496,7 +521,6 @@ async def undo_line_async(
     )
     if not line:
         raise ServiceRejectionError('wms_nothing_to_undo')
-    await _refuse_unless_line_document_open_async(db, line)
 
     doc_line = await db.scalar(
         select(DocumentLine).where(
@@ -529,6 +553,7 @@ async def skip_line_async(
     line_id: UUID,
 ) -> WmsPickLine:
     session = await _get_active_session_async(db, session_id, org_id)
+    await _refuse_unless_line_document_open_async(db, session_id, line_id)
 
     line = await db.scalar(
         select(WmsPickLine).where(
@@ -722,9 +747,20 @@ async def list_sessions_for_document_async(
 
 
 async def load_document_async(
-    db: AsyncSession, org_id: UUID, document_id: UUID, *, confirmed_only: bool
+    db: AsyncSession,
+    org_id: UUID,
+    document_id: UUID,
+    *,
+    confirmed_only: bool,
+    for_update: bool = False,
 ) -> Document | None:
-    """The organization's document with what a session line is built from."""
+    """The organization's document with what a session line is built from.
+
+    *for_update* takes the document's row for the transaction and reads it
+    again, for a start that decides on the status and then writes: it waits
+    for a confirm, a completion or a cancel in flight, the way transitions
+    wait for each other, and decides on the status that one left.
+    """
     query = (
         select(Document)
         .where(
@@ -739,6 +775,10 @@ async def load_document_async(
     )
     if confirmed_only:
         query = query.where(Document.status == DocumentStatus.CONFIRMED.value)
+    if for_update:
+        query = query.with_for_update(of=Document).execution_options(
+            populate_existing=True
+        )
     return cast(Document | None, await db.scalar(query))
 
 
@@ -827,7 +867,9 @@ async def start_session_async(
     completes the document.
     """
     await acquire_advisory_lock(db, f'{direction.lock_prefix}:{document_id}')
-    doc = await load_document_async(db, org_id, document_id, confirmed_only=False)
+    doc = await load_document_async(
+        db, org_id, document_id, confirmed_only=False, for_update=True
+    )
     if doc is not None:
         # Parked for a module switched off since: worked as confirmed.
         await lift_a_stood_down_hold_async(db, org_id, doc, user_id)

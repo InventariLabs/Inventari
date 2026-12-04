@@ -15,6 +15,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.testing import bearer
 from app.services.email_service import EmailService
 from app.services.token_service import create_password_reset_token
 from tests.integration._fake_token_store import FakeTokenStore
@@ -286,7 +287,7 @@ class TestPasswordReset:
             assert (
                 client.get(
                     '/api/v1/auth/me',
-                    headers={'Authorization': f'Bearer {stolen_access}'},
+                    headers=bearer(stolen_access),
                 ).status_code
                 == 200
             )
@@ -307,7 +308,7 @@ class TestPasswordReset:
             assert (
                 client.get(
                     '/api/v1/auth/me',
-                    headers={'Authorization': f'Bearer {stolen_access}'},
+                    headers=bearer(stolen_access),
                 ).status_code
                 == 401
             )
@@ -341,7 +342,7 @@ class TestPasswordReset:
                 data={'username': test_user.email, 'password': 'testpassword123'},
             )
             access = login.json()['access_token']
-            headers = {'Authorization': f'Bearer {access}'}
+            headers = bearer(access)
 
             # Renaming leaves the session alone.
             assert (
@@ -424,7 +425,7 @@ class TestTokenTypeSeparation:
 
         response = client.get(
             '/api/v1/auth/me',
-            headers={'Authorization': f'Bearer {refresh_token}'},
+            headers=bearer(refresh_token),
         )
 
         assert response.status_code == 401
@@ -464,6 +465,7 @@ class TestTokenTypeSeparation:
         # claims, they are byte-identical.
         assert refreshed.json()['access_token']
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_token_without_type_claim_is_rejected(
         self, client: TestClient, test_user
     ) -> None:
@@ -481,9 +483,7 @@ class TestTokenTypeSeparation:
             algorithm=settings.ALGORITHM,
         )
 
-        response = client.get(
-            '/api/v1/auth/me', headers={'Authorization': f'Bearer {legacy}'}
-        )
+        response = client.get('/api/v1/auth/me', headers=bearer(legacy))
 
         assert response.status_code == 401
 

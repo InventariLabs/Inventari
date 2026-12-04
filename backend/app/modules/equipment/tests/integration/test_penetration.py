@@ -24,6 +24,8 @@ from starlette.testclient import TestClient
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 EQUIPMENT_URL = '/api/v1/equipment'
 
 
@@ -66,8 +68,8 @@ class TestAuthentication:
                 r = client.put(url, json={})
             elif method == 'DELETE':
                 r = client.delete(url)
-            assert r.status_code in (401, 405), (
-                f'{method} {url} should return 401 or 405, got {r.status_code}'
+            assert r.status_code == 401, (
+                f'{method} {url} should return 401, got {r.status_code}'
             )
 
     def test_invalid_token(self, client: TestClient) -> None:
@@ -160,7 +162,7 @@ class TestCrossOrgIsolation:
                 'performed_at': date.today().isoformat(),
             },
         )
-        assert r.status_code in (404, 403)
+        assert r.status_code == 404
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -240,8 +242,8 @@ class TestInputValidation:
                 'assigned_to_name': '<script>alert(1)</script>',
             },
         )
-        if r.status_code == 201:
-            assert r.json()['assigned_to_name'] == '<script>alert(1)</script>'
+        assert r.status_code == 201, r.text
+        assert r.json()['assigned_to_name'] == '<script>alert(1)</script>'
 
     def test_checkout_very_long_notes(
         self, client: TestClient, eq_auth_headers: dict[str, str], eq_item: Item
@@ -787,6 +789,29 @@ class TestModelCrud:
         # Cleanup
         client.delete(f'{EQUIPMENT_URL}/models/{model_id}', headers=eq_auth_headers)
 
+    def test_a_renamed_model_is_listed_under_its_new_name(
+        self, client: TestClient, eq_auth_headers: dict[str, str]
+    ) -> None:
+        created = client.post(
+            f'{EQUIPMENT_URL}/models',
+            headers=eq_auth_headers,
+            json={'name': 'ThinkPad T14', 'brand': 'Lenovo'},
+        )
+        assert created.status_code == 201, created.text
+        model_id = created.json()['id']
+
+        renamed = client.put(
+            f'{EQUIPMENT_URL}/models/{model_id}',
+            headers=eq_auth_headers,
+            json={'name': 'ThinkPad T14 Gen 5'},
+        )
+
+        assert renamed.status_code == 200, renamed.text
+        assert renamed.json()['name'] == 'ThinkPad T14 Gen 5'
+        listed = client.get(f'{EQUIPMENT_URL}/models', headers=eq_auth_headers)
+        names = {m['id']: m['name'] for m in listed.json()['items']}
+        assert names[model_id] == 'ThinkPad T14 Gen 5'
+
     def test_create_model_sql_injection_in_name(
         self, client: TestClient, eq_auth_headers: dict[str, str]
     ) -> None:
@@ -976,7 +1001,7 @@ class TestCampaignEdgeCases:
             f'{EQUIPMENT_URL}/campaigns/{uuid.uuid4()}/launch',
             headers=eq_auth_headers,
         )
-        assert r.status_code in (404, 400)
+        assert r.status_code == 400
 
     def test_get_nonexistent_campaign(
         self, client: TestClient, eq_auth_headers: dict[str, str]

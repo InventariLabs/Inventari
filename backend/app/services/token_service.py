@@ -190,9 +190,8 @@ async def verify_token_async(
     ``expected_type`` is enforced: a refresh token sent as
     ``Authorization: Bearer`` does not authenticate a request, as that would
     hand an attacker a 30-day access token outside the rotation
-    machinery. Tokens minted before this claim existed carry no ``type`` and
-    are rejected: the deployment logs everyone out once, a one-time cost of
-    closing the hole.
+    machinery. A token carrying no ``type`` claim is rejected too, rather
+    than trusted as either kind.
     """
     credentials_exception = catalogue_status_refusal(
         'token_invalid',

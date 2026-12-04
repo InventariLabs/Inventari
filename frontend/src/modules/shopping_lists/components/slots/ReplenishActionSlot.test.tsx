@@ -4,13 +4,14 @@
  * It reads the engine's own answer — the one the modal behind it shows — and
  * is a write: the modal's only answer puts rows on a list.
  */
-import { render, screen, act } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import ReplenishActionSlot from "./ReplenishActionSlot";
+import { settle } from "@/test/time";
 
 const canWrite = vi.hoisted(() => ({ value: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -43,12 +44,6 @@ function renderDoor(onOpen = vi.fn()) {
     </QueryClientProvider>,
   );
   return onOpen;
-}
-
-async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
-  });
 }
 
 describe("the replenish door", () => {

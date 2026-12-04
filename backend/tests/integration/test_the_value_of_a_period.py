@@ -29,8 +29,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
-from app.core.testing import ModuleTestHelper
+from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.item import Item
+from app.models.item_history import ItemHistory
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
@@ -40,11 +41,10 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentLine
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
-from app.services.items import consume_item, discard_item
-from app.services.token_service import create_access_token
+from app.services.items import consume_item, delete_item, discard_item
 from tests.integration._shelf import put_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _today() -> datetime:
@@ -71,12 +71,6 @@ class _Books:
     sugar: ProductTemplate
     flour_record: Item
     sugar_record: Item
-
-
-def _auth(user: User) -> dict[str, str]:
-    return {
-        'Authorization': f'Bearer {create_access_token(data={"sub": str(user.id)})}'
-    }
 
 
 async def _dated(db: AsyncSession, since: datetime, day: datetime) -> None:
@@ -193,7 +187,7 @@ async def _period(
             'date_from': (date_from or _days_ago(_FROM).date()).isoformat(),
             'date_to': (date_to or _days_ago(_TO).date()).isoformat(),
         },
-        headers=_auth(books.user),
+        headers=auth_headers_for(books.user),
     )
 
 
@@ -251,6 +245,43 @@ class TestThePeriodStatement:
         assert Decimal(body['other_issues']) == Decimal('0.00')
         assert Decimal(body['used']) == Decimal('-8.00')
 
+    async def test_a_deleted_record_is_told_apart_by_its_reason(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        db = real_async_db_session
+        await delete_item(
+            db,
+            books.sugar_record,
+            UserContextDTO(id=books.user.id, organization_id=books.org.id),
+            reason='EXPIRED',
+        )
+        # Both rows the deletion wrote move inside the period.
+        layer = await db.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.item_id == books.sugar_record.id,
+                StockValuationLayer.direction == 'OUT',
+                StockValuationLayer.reason.is_(None),
+            )
+        )
+        deletion = await db.scalar(
+            select(ItemHistory).where(
+                ItemHistory.item_id == books.sugar_record.id,
+                ItemHistory.action == 'DELETED',
+            )
+        )
+        assert layer is not None and deletion is not None
+        layer.created_at = deletion.created_at = _days_ago(_INSIDE)
+        await db.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # Two flour damaged, and the four sugar left on the record.
+        assert Decimal(body['disposed']) == Decimal('-20.00')
+        assert Decimal(body['other_issues']) == Decimal('0.00')
+
     async def test_it_says_what_opened_moved_and_closed(
         self, real_async_client: AsyncClient, books: _Books
     ) -> None:
@@ -268,6 +299,33 @@ class TestThePeriodStatement:
         assert Decimal(body['disposed']) == Decimal('-4.00')
         # The sugar used after the period belongs to no line of it.
         assert Decimal(body['closing_value']) == Decimal('28.00')
+        assert Decimal(body['other_changes']) == Decimal('0.00')
+
+    async def test_a_quantity_raised_by_hand_is_not_a_receipt_from_outside(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        record = books.sugar_record
+        await real_async_db_session.refresh(record)
+        await core_api.items.update_quantity_async(
+            real_async_db_session,
+            books.org.id,
+            record.id,
+            record.quantity + Decimal('3'),
+            user_id=books.user.id,
+        )
+        await _dated(real_async_db_session, mark, _days_ago(_INSIDE))
+        await real_async_db_session.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # The five bought stand alone; the three typed in, at the sugar's own
+        # 4.00, are on the line of what came from no purchase.
+        assert Decimal(body['receipts']) == Decimal('20.00')
+        assert Decimal(body['internal_receipts']) == Decimal('12.00')
         assert Decimal(body['other_changes']) == Decimal('0.00')
 
     async def test_the_opening_plus_the_movements_is_the_closing_to_the_cent(
@@ -300,7 +358,7 @@ class TestThePeriodStatement:
         on_the_day = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': last_day.isoformat()},
-            headers=_auth(books.user),
+            headers=auth_headers_for(books.user),
         )
 
         assert on_the_day.status_code == status.HTTP_200_OK
@@ -318,7 +376,7 @@ class TestThePeriodStatement:
         evening_before = await real_async_client.get(
             '/api/v1/stock-as-of',
             params={'as_of': (first_day - timedelta(days=1)).isoformat()},
-            headers=_auth(books.user),
+            headers=auth_headers_for(books.user),
         )
 
         assert Decimal(statement['opening_value']) == Decimal(

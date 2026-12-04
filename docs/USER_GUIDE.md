@@ -6,10 +6,11 @@ and then one chapter per area — the kitchen, equipment, the warehouse,
 purchasing and production. Names of screens, tabs and buttons are written the
 way the English interface shows them, in **bold**.
 
-The pictures are screens of the demo organization, rebuilt from its seed. The
-picking and packing screens in 10.10 add one delivery to it, written and picked
-through the application ([gallery](GALLERY.md#warehouse) says how).
-The [gallery](GALLERY.md) shows more of them, module by module.
+The pictures come from two places, as in the [gallery](GALLERY.md): the
+launcher, the product list, the warehouse and the purchase order are a
+wholesaler set up and entered through the application; the label pool, the
+module store, equipment, the kitchen, production and the stock take are the
+demo organization, rebuilt from its seed. The gallery shows more of them.
 
 What you see depends on two things:
 
@@ -44,11 +45,15 @@ What you see depends on two things:
 
 ### 1.1 Your account
 
-- **The first account on a new installation becomes its administrator.** Open
-  the address, choose **Create new account**, and fill in **Email address**,
-  a **Full name (optional)** and a password of at least 8 characters with a
-  lowercase letter, an uppercase letter and a digit. Do this before you tell
-  anyone the address — see [QUICK_DEPLOY.md](../QUICK_DEPLOY.md).
+- **The first account on a new installation becomes its administrator.** The
+  install command creates it for you, asking for its email and password
+  ([QUICK_DEPLOY.md](../QUICK_DEPLOY.md)). On an installation that has no
+  account yet, open the address, choose **Create new account**, and fill in
+  **Email address**, a **Full name (optional)** and a password of at least 8
+  characters with a lowercase letter, an uppercase letter and a digit. Do this
+  before you tell anyone the address — [DEPLOYMENT.md](../DEPLOYMENT.md)
+  shows how to create the account from the server before the address is
+  public.
 - **A development install already has one.** `make dev-up` creates an
   administrator and prints its email and password when it finishes. On a
   server, `manage.py user create-admin` does the same from the command line.
@@ -75,7 +80,7 @@ this up*.
 |---|---|
 | **Food & Home** | Recipes, Shopping Lists, Stock Takes, Statistics, nutrition data and photo recognition. Starts with the locations *Fridge*, *Shelf A* and *Freezer*. |
 | **Equipment & Warehouse** | Equipment Tracking, Warehouse, Purchase Orders, Partners, Approvals, Stock Takes and Statistics. Starts with *Main Warehouse*, *Server Room*, *IT Storage* and *Quarantine*. |
-| **Custom** | Only the always-on core (products, locations and categories) and Stock Takes. Starts with one location, *Main Storage*. |
+| **Custom** | Only what is always on (products, locations, categories, statistics and label printing) and Stock Takes. Starts with one location, *Main Storage*. |
 | **Just one module** | One module is the whole app and everything else steps back (focus mode — see [Focus mode](FOCUS_MODE.md)). A second step, **Which module?**, lists the modules that can stand on their own: Equipment Tracking, Production, Recipes, Shopping Lists and Warehouse. |
 
 The first three land on the launcher (section 1.3) — a mode colours the app, it
@@ -97,11 +102,11 @@ Organization modules** (chapter 14).
 
 - **The launcher** (click the Inventari logo) shows one tile per module. On a
   desktop you can drag tiles to reorder them. A tile carries a small badge when
-  its module has something to show — *low stock* on Inventory, *warranty
-  alerts* on Equipment Tracking, *to do today* on Warehouse. Beside the
-  tiles, when there is something to show, are **To do** — stock takes in
-  progress and, for people who may decide them, approvals waiting — and the
-  places you **Recently visited**.
+  its module has something to show — *needs attention* on Inventory,
+  *warranties ending soon* on Equipment Tracking, *to do today* on Warehouse.
+  Beside the tiles, when there is something to show, are **To do** — stock
+  takes in progress and, for people who may decide them, approvals waiting —
+  and the places you **Recently visited**.
 - **The module switcher**, next to the logo inside a module, jumps between
   modules without going back to the launcher.
 - **Search** — the **Search or jump to…** box, or ⌘K / Ctrl+K — finds products
@@ -155,9 +160,11 @@ narrower view over the same tree: the locations that hold equipment
   from its **Settings** tab (its children move up a level).
 - Click a location in the tree to open it in the pane on the right. It shows
   what is in it under the tabs **Contents**, **Products**, **Settings** and
-  **Moves**, and offers **Add location inside**, **Add product here** (with
-  the location already filled in), **Move to…** and — once the location has a
-  code — **Print Preview**, which downloads the location's QR label.
+  **Moves** (the last only with a module that records movements, chapter 6),
+  and offers **Add location inside**, **Add product here** (with the location
+  already filled in), **Move to…** and — once the location has a code —
+  **Download label**, which downloads the location's QR label, with **Send to
+  printer** beside it once a print agent is connected (chapter 5).
 - The **Settings** tab lets you rename the location, describe *How to get
   there*, choose its location type and tracked fields, add custom fields and
   put it under another parent (**Lies in**). Its *Walk order* number — the
@@ -233,8 +240,9 @@ there too.
   choose where they go first. Locations inside it are not archived with it
   and keep their own products. An archived location comes back with **Restore**
   on the **Archived locations** page, linked under the tree.
-- **Delete** works only on a location that holds nothing and that no recorded
-  movement has ever passed through. Otherwise Inventari tells you to archive it.
+- **Delete** works only on a location that holds nothing, that no recorded
+  movement has ever passed through and that no equipment is or was ever checked
+  out to. Otherwise Inventari tells you to archive it.
 
 ### Capacity
 
@@ -248,6 +256,28 @@ On a shelf with several products, each product's limit is its own room, and
 the shelf is full when the shares add up to 100%: 20 of 40 bags of rice and
 25 of 50 kg of plums fill it. A product without a limit adds no share; the
 occupancy says that part of the shelf is not counted.
+
+### A location at a partner
+
+Goods you leave with someone else — jars on a café's counter, prints in a
+gallery, tools at a client's site — can stay in Inventari as a location of
+their own. In the location's **Settings**, **At a partner** names the partner
+it stands at (any partner from the directory, with the **Partners** module on).
+The link reaches every location inside it.
+
+The goods there are still yours: they count in your stock and its value, and
+lists and pickers show the location as *Café Lipowa · at Lipowa*. What changes
+is who is offered them. A reservation, a delivery or a production run that
+names no location passes over them, and so does a delivery or an issue from a
+warehouse the location stands in, unless it goes to that partner. Picking does
+not send anyone there, the item search on a delivery offers them only when the
+delivery goes to that partner, recipes do not count them as in the pantry, and
+on **Stock levels** their row shows 0 available with the partner's name beside
+it. A delivery from such a location goes to that partner only. Taking goods there
+and back is an ordinary move.
+
+The partner's sheet (chapter 13) lists what stands at their locations and how
+it sold.
 
 ### Locations you do not create
 
@@ -275,8 +305,8 @@ optional.
 | **Shelf Location** | Free text, such as "Shelf A, rack 2" |
 | **Quantity** and **Unit** | How much, in pieces, kilograms, litres, packs… |
 | **Weight / volume per piece** | For products counted in pieces; the total is worked out for you |
-| **Expiry date** | With shortcuts for 6 months, 1 year and 3 years |
-| **Freeze date** | For your information; no rule or alert uses it |
+| **Expiry date** | With shortcuts for 6 months, 1 year and 3 years. For a product whose card says how long it keeps, filled in for you (*How long a product keeps*, 3.5) |
+| **Freeze date** | The day it went into the freezer. Set it, and a product whose card says how long it keeps frozen has its expiry date filled in from that day |
 | **Purchase price per unit** | The price of one unit, not of the whole quantity |
 | **Serial Number**, **Description / Notes** | |
 | **SKU** | The product's own stock-keeping number, letters, digits, dashes, underscores and slashes, up to 50 characters, kept in upper case. Leave it empty and the organization's numbering gives one, where it is switched on. It belongs to the product: changing it on **Edit** changes it for every record of it, and the change is in the audit log |
@@ -311,20 +341,24 @@ It needs an AI connection for *Read a product from a photo*
 
 **From a barcode.** Scan it (chapter 4). When the nutrition module is on and
 your administrator has installed the Open Food Facts product database, an
-unknown barcode fills in the name, brand, photo and nutrition from it. That nutrition comes from a community
-database: check it against the label, and see the note on allergens and nutrition in chapter 8.
+unknown barcode fills in the name, brand and nutrition from it. That nutrition comes from a community
+database: check it against the label, and see the note on allergens and nutrition in chapter 8. The
+product's photo is not taken from it — that picture lives on Open Food Facts' own server, and showing it
+would have your browser tell that server what you scanned — so add your own in the form if you want one.
 
 ### 3.2 The product list
 
 - **Active** and **Archived** tabs, a search box, and **Filter** by location and
   category.
-- Chips: **Running low**, **Show used up** (records at zero), **Group by
+- Chips: **Needs attention** (the records behind that number on the
+  overview), **Running low**, **Show used up** (records at zero), **Group by
   category**, **BOM** when Production is on, and last **Only expiring soon**
   (within 7 days, today included) and **Expired** (when your locations track
   expiry). A list opened already narrowed by one of these two, from a
   statistics card or with Back, shows both first.
 - The number above the list counts records, one per batch or shelf a product
-  stands on, not products; the category cards count products.
+  stands on, and names the number of products beside it where the two differ;
+  the category cards count products.
 - Sorting by date added, name, quantity or expiry.
 - **Import** reads XLSX or CSV, and can create missing locations and
   categories as it goes (more under *Importing a sheet* below). Its
@@ -335,7 +369,9 @@ database: check it against the label, and see the note on allergens and nutritio
   it shows what the file holds, what it would create and what stays in Grocy
   — recipes, chores, pictures, extra barcodes, whatever is switched off in
   Grocy and the like. Every batch of stock becomes a record with its
-  best-before date, price, purchase date, shelf, store and opened mark;
+  best-before date, price, purchase date, shelf, store and opened mark, and
+  each product keeps Grocy's default days sealed, after opening and frozen
+  (only the days after thawing stay behind);
   prices are read in the organization's currency. With **Shopping lists** on,
   Grocy's shopping lists come across too; if they cannot be brought, the
   summary says so and counts their entries among what stays. Running the same
@@ -344,7 +380,9 @@ database: check it against the label, and see the note on allergens and nutritio
   product's is refused with both units named. **Export** downloads what the
   list currently shows as XLSX, with the SKU, description, stock alert, the
   values of the category's custom fields and each location as its full path;
-  its second sheet says which columns an import reads back.
+  its second sheet says which columns an import reads back. An export of more
+  than 5,000 records is prepared in the background: a notice says how far it
+  has got, and the file downloads by itself when it is ready.
 
 **Importing a sheet.** After the file is chosen, each product field is matched
 to a column; the dialog suggests the columns of this app's own export and of
@@ -399,9 +437,14 @@ alert** and a **Sublocation**.
   with your columns and the reason beside each: correct them and upload that
   file on its own. The partner, equipment, document-line and opening-stock
   imports offer the same file.
-- Each row has **Remove 1 unit**, **Add 1 unit**, **Edit**, **Delete** and a bell,
-  **Set stock alert**, for the minimum below which the product counts as
-  running low. Clicking a row opens its quick actions.
+- Each row has **Remove 1 unit**, **Add 1 unit**, **Edit** and **Delete**; on
+  a phone the card keeps **Remove 1 unit** and puts the rest in its **⋮** menu.
+  Pressing the quantity opens **Set stock alert**, for the minimum below which
+  the product counts as running low. Clicking a row opens its quick actions.
+- On a phone, swipe a card to the right to remove an amount. Swipe it to the
+  left to take all of it off stock: answer **Consumed** or **Thrown away**, and
+  after five seconds, unless you press **Undo**, that is booked. A record that
+  holds nothing has nothing to swipe off.
 - Tick several rows to **Bulk Edit** their location, category, price, brand or
   expiry date, to delete them, or to **Print labels** with their barcodes
   (chapter 5).
@@ -434,8 +477,14 @@ The actions at the bottom:
 The **Remove from stock** dialog (the row's **Remove 1 unit**) asks how much
 and why:
 
-- **Used** and **Other** count as consumed.
+- **Consumed** and **Other** count as consumed.
 - **Disposed**, **Damaged** and **Expired** are booked as disposals: the reports count them as waste, not as use.
+
+**Delete** asks why too, and the reports count the answer: **Consumed** as use,
+**Expired** and **Damaged** as waste, and **Lost**, **No longer in use**,
+**Test / erroneous data** and **Other** as neither. Deletions made earlier count
+by the reason they were given; a record you restore stops counting. Stock takes
+and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
 Inventari keeps for itself (chapter 2). **Show used up** brings such records
@@ -457,6 +506,32 @@ restores a quantity.
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
 
+**How long a product keeps.** A product's **Edit product** form has a
+**Shelf life** section with three numbers of days, each optional: **Keeps for**
+(sealed), **After opening** and **Frozen**. Each one fills in a date where you
+date the goods, and every such date stays yours to change:
+
+- **Adding.** The product form fills in the expiry date as soon as it
+  recognises the product — today plus *Keeps for* — unless you have already
+  typed a date or a photo read one off the pack.
+- **Receiving.** A delivery line that names no date takes the day the goods
+  arrive plus *Keeps for*; the document shows that date on the line. A line
+  naming a batch you already have keeps the batch's date.
+- **Opening.** **Use partially** opens with the use-by date filled in from
+  *After opening*; clear it and the pack has none. A pack opened while you
+  cook gets the same date.
+- **Freezing.** Setting a freeze date fills in the expiry date from that day
+  plus *Frozen*, and **Move** into a location whose type is a freezer offers
+  a new expiry date the same way; empty the field and the record keeps its
+  date.
+
+A product without a number gets no date from it. Production uses *Keeps for*
+too (chapter 12.3), and a move from Grocy brings all three numbers.
+
+Wherever stock is taken — cooking, a production run, a delivery — an opened
+pack goes before a sealed one, then the order the product's stock leaves in
+(chapter 6, *Batches*).
+
 ### 3.6 Units
 
 Units come in groups — weight, volume, length and counts. Quantities convert
@@ -471,7 +546,8 @@ product to a unit from another group clears its quantity.
 
 **Inventory → Scan** on a phone (or **Scan barcode** in search) opens the
 camera; on a desktop, **Start Camera**, or type the code under **Or type code
-manually**. It reads QR codes and EAN/UPC barcodes.
+manually**. While the camera runs, **Type a code** takes a label that will not
+scan. It reads QR codes and EAN/UPC barcodes.
 
 | You scan | What happens |
 |---|---|
@@ -480,7 +556,7 @@ manually**. It reads QR codes and EAN/UPC barcodes.
 | A label already on a product | The product's quick actions. |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (first to expire)**, **Add to location**, **Add to shopping list** and **View all details**. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (first to expire)**, **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | A new product form, filled in from it. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
@@ -491,8 +567,8 @@ On the *In Stock* sheet, **−** takes one unit from that location, and
 as it acts as a keyboard — most do, and so do the scanning keyboards on
 Android phones. The phone's camera has been tried on these screens with a real
 phone; a hardware scanner has not yet been tried with real hardware. These screens listen for it and say *A barcode scanner can be used on this screen*:
-**Inventory → Scan**, **Warehouse → Scan** (the phone's middle tab; on a
-desktop it opens from **Start** — **Scan a code** — and from inside an
+**Inventory → Scan**, **Warehouse → Scan document** (the phone's middle tab;
+on a desktop it opens from **Start** — **Scan a code** — and from inside an
 action), the **Scan picking** and **Scan
 receiving** sheets of a document, and the **Documents** list, where the code
 becomes the search. The code is taken wherever the cursor is, except inside
@@ -608,8 +684,8 @@ same trace as a spreadsheet to hand to an inspector.
 
 Which batch leaves first is set on the product, under **Which stock leaves
 first** in its **Edit product** form: **FIFO** sends out what came in first,
-**FEFO** what expires first, whenever it came in. A product with neither set
-goes FIFO; its page shows the order under **Issue order**. A category's
+**FEFO** what expires first, whenever it came in. Either way an opened pack
+leaves before a sealed one. A product with neither set goes FIFO; its page shows the order under **Issue order**. A category's
 **Issue order for new products** (**Inventory → Categories**, in the category's
 form) is the order a product created in that category starts with; changing
 it later leaves existing products as they are.
@@ -757,16 +833,19 @@ nutrition and cost without changing the recipe.
   want on a meal-plan shopping list.
 - **Add missing to shopping list** adds the ingredients you lack, in the
   quantity you are short of — what the recipe asks for less what the shelf
-  holds — to your newest shopping list (or to a new list named after the
-  recipe). Ingredients marked *Always at Home* are left out. One already on
+  holds — to your newest open shopping list (or to a new list named after the
+  recipe). With several open lists, **Add to list** beside the button picks
+  another, and this browser remembers the choice for the next recipe.
+  Ingredients marked *Always at Home* are left out. One already on
   the list is raised only by what the recipe needs beyond it: pressed again at
   more servings, or with less left on the shelf, the line grows by the
   difference, and pressed again at the same need it stays as it is. (A
   "Similar" shelf match buys the whole requirement: a name guess is not a
   deduction.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap
-  one. **Each pick takes the stock off the shelf at once**, suggesting the
-  batch that expires first. **Undo** puts one pick back, **Cancel picking**
+  one. **Each pick takes the stock off the shelf at once**, suggesting an
+  opened pack first, then the batch that expires first; when a sealed pack
+  expires before the open one, both are listed and you choose. **Undo** puts one pick back, **Cancel picking**
   puts them all back, and **Finish picking** finishes.
 - **Cook step by step** shows the instructions one step at a time, with timers,
   and at the end asks *Take the ingredients off your stock?*.
@@ -802,8 +881,8 @@ slots you use (breakfast, lunch, dinner, snack) and servings per meal.
 - **Copy to another week** makes a new plan with the same meals, shifted.
 - **Generate Shopping List** (with Shopping Lists on) collects what the whole
   plan needs, adds only what you are short of, and leaves out anything marked
-  *Always at Home*. The list is made once: meals added to the plan later are
-  not added to it.
+  *Always at Home*. Meals added to the plan later reach the list only when you
+  press **Update list**, which also raises a line the plan now needs more of.
 
 ### 8.4 Ingredient data
 
@@ -817,6 +896,9 @@ Home* list.
 — several at once, with the shelf counted once against what they need
 together.
 
+- The suggestions of what to buy include what you use up often: a product used
+  at least three times in the last 30 days that nothing holds any more. All the
+  records of a product count together, and what you threw away does not count.
 - Ticking an item marks it **purchased** — it does **not** put anything into
   stock. Bring the shopping in as products (chapter 3) or through a receipt
   (chapter 10).
@@ -830,7 +912,7 @@ together.
 
 **Equipment Tracking** keeps a register of assets — laptops, monitors, phones,
 network gear, servers — with who has them, where they are, their warranty and
-their book value.
+their book value. The **Rentals** module on top of it books assets ahead (9.6).
 
 ![The equipment overview: ten assets need attention — warranties ending within weeks and a server in maintenance — above the totals, 84 assets with four checked out, and the fleet by category as bars: network devices, laptops, phones and tablets, servers, peripherals and desktop computers, each with its size and, in colour, the share that is checked out or has a warranty ending soon](images/equipment-overview.webp)
 
@@ -839,7 +921,8 @@ their book value.
 - **Overview** — assets that need attention, the fleet by category, recent
   check-outs and the fleet's value.
 - **Assets** — the register, with **Active** and **Archived** tabs, filters,
-  **Import** (CSV or XLSX) and **Add Asset**. Select several to change their
+  **Import** (CSV or XLSX), **Export** and **Add Asset**. Select several to
+  change their
   **Status** or **Location**, **Assign** them, **Return Selected**, **Retire
   Selected**, **Archive** or **Print labels**.
 - **My Assets** — what is checked out to you.
@@ -880,6 +963,9 @@ over the useful life — and **Attachments** such as invoices and manuals),
 | **Retire** | The asset stays in the register but can no longer be checked out. Not while it is checked out. |
 | **Archive** | Moves it to **Archived**, from where **Restore** brings it back and, when permanent deletion is allowed in **Settings**, **Delete Permanently** removes it. |
 
+While an asset is checked out it stays in stock: deleting it, using it up and
+throwing it away are refused until it is returned.
+
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.
 
@@ -913,6 +999,44 @@ default — the *Equipment & Warehouse* mode starts at 60 — changed in
 **Settings**); it is in maintenance and nobody holds it; its warranty
 has ended.
 
+### 9.6 Rentals
+
+With the **Rentals** module (**Settings → Modules**; it needs Equipment
+Tracking) an asset is booked for a period, handed out and taken back. The
+module opens on **Today** — the loans that are late, what is to be handed out
+and taken back today, and what is in service — beside **Calendar**,
+**Bookings** and **Service blocks**; **How it works** explains the steps on the
+screen. The built-in Manager, Member and Administrator roles book and hand
+out; a Viewer reads.
+
+- **New booking** asks **Who is taking it** — a **Partner**, a **Member** or
+  **Someone outside the system** with a name and an e-mail — the **Pickup**
+  and the **Return**, and the equipment: a model with a number of units, or one
+  specific unit. A line that does not fit says what is in the way and offers
+  fewer units or the nearest window of the same length in which enough are
+  free. **Book** saves it; until the hand-out, **Cancel booking** frees the
+  window and keeps the booking in history.
+- **Hand out** takes a scan (barcode, serial number or asset tag) or a choice
+  for every unit, and is confirmed only when every line is covered. Each unit
+  is then checked out in the equipment register to the borrower, due on the
+  booking's return. A hand-out before the booking starts holds the unit from
+  that moment, and is refused if somebody else has it before then. A booking
+  whose time is over has to be extended before it is handed out.
+- **Take back** records each unit's condition: **Working**, **Damaged but
+  working** or **Needs service**. *Needs service* asks what happened and until
+  when, and blocks the unit for that time; if a later booking would lose its
+  unit, the screen offers another free unit of the model, or to end the block
+  before that booking. As with any damaged return (9.3), a unit taken back as
+  damaged or needing service goes into maintenance in the equipment register
+  and cannot be handed out again until its status is changed there. Every unit
+  of a booking is handed out and taken back together.
+- **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
+  and returned time beside service blocks and buffer hours. A booking for a
+  model that has no unit picked yet stands in the *any unit* row.
+- **Service blocks** keeps a unit out of bookings for a time you set, and
+  **Buffer time** keeps hours free before and after every booking of a model or
+  a category.
+
 ---
 
 ## 10. Warehouse
@@ -923,8 +1047,8 @@ stock.
 
 The module opens on **Start**, with **Board**, **History**, **Codes and
 labels** and **Configuration** beside it; on a phone the bar is **Start**,
-**Scan** and **History**, with **Codes and labels** and **Configuration**
-under **More**. Start is the floor's
+**Scan document** and **History**, with **Codes and labels** and
+**Configuration** under **More**. Start is the floor's
 front door: four actions — **Receive goods**, **Issue goods**, **Move** and
 **Count**. The first three write and post their numbered document in one
 press; **Count** walks a location and, once the count is completed, posts what
@@ -1049,8 +1173,9 @@ code** — Shortage, Damage, Quality hold, Count variance or Other. A line that
 came in above what was expected takes **Surplus from supplier**: in a
 receiving session the *Receive more than expected?* question is answered by
 **Receive the surplus**, and how far a receipt may go past the expected
-quantity is set under **Receiving and scanning** (10.9). **Confirm &
-Complete** then moves the stock; what each code does to it is described under
+quantity is set under **Receiving and scanning** (10.9). The button at the
+foot of the panel, named like the one that opened it, then completes the
+document and moves the stock; what each code does to it is described under
 *Reason codes on a receipt* below. For warehouse work on a phone, **Scan
 receiving** and **Scan picking** count lines by scanning instead.
 
@@ -1195,11 +1320,13 @@ on which nothing was picked has no destination to confirm.
   change in quantity and a reason. **Apply correction** confirms and completes
   it at once. Only quantities can be corrected.
 - **Returns.** A completed receipt, delivery or transfer offers **Create
-  Return**. A receipt's return is a delivery back to the supplier, taken off
+  return**. A receipt's return is a delivery back to the supplier, taken off
   the shelf the goods were received onto.
 - **Delivery costs.** Before a receipt is completed, freight, duty, insurance
   and other costs can be added and split by value, quantity or weight; they
-  become part of what the goods cost.
+  become part of what the goods cost. A cost that arrives after the receipt is
+  posted cannot be added to the goods: **Costs that reached no product** on the
+  receipt records it with a reason, and it stays out of every stock value.
 - **Duplicate** copies a document into a new draft. On a delivery, issue,
   transfer or scrap each line keeps the stock it was picked from; a line whose
   stock has since been deleted is named when the copy is confirmed, so it can
@@ -1264,7 +1391,7 @@ completes the document with the carrier you typed.
 A delivery or an internal issue can record who took it away. Wherever such a
 document is completed — **Complete and book** on the picking summary of one
 document, **Complete dispatch**
-under **Packing**, or **Confirm & Complete** in the execution panel — a
+under **Packing**, or **Pick items** in the execution panel — a
 **Shipping** box asks for the **Carrier** and the **Tracking number**.
 
 - Both are optional. Leave them empty when nothing goes with a carrier (your
@@ -1376,7 +1503,7 @@ reason.
   against the day it was written. A month can be reopened; both are recorded
   with who and when. How these records stand up to an audit is set out in 10.11.
 
-![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Scan, History and More](images/mobile-documents.webp)
+![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Scan document, History and More](images/mobile-documents.webp)
 
 ### 10.9 Configuration
 
@@ -1542,11 +1669,13 @@ authority accepts, which is for the business and its adviser to settle.
   details and location names as they are now.
 - The **audit log** cannot be edited or deleted by anybody, administrators
   included: the database itself refuses to change or remove a row. No timer
-  deletes documents, movements or audit entries. Two timers do delete: the
-  webhook delivery logs, kept 30 days unless the **Webhooks** settings name
-  another period, and archived products, once an organization has set an
-  archive retention period (none is set by default). No screen sets that
-  period: it is the `archive_retention_days` key of the organization's
+  deletes documents, movements or audit entries. The installation clears its
+  own finished bookkeeping on a schedule — old notifications, sent and failed
+  mail, published events, and finished background imports and exports. Of the
+  rest, two timers delete: the webhook delivery logs, kept 30 days unless the
+  **Webhooks** settings name another period, and archived products, once an
+  organization has set an archive retention period (none is set by default).
+  No screen sets that period: it is the `archive_retention_days` key of the organization's
   settings, written through the API (`PUT /organizations`), and a product
   archived longer than that many days is then deleted for good, through the
   same checks as **Delete permanently**.
@@ -1677,13 +1806,15 @@ active batches, oldest batch first, from the reserve shelf holding the most — 
 lists it on **To do** and the work board. **Replenish** opens the transfer with
 its lines prepared; posting it moves the stock like any other **Move**, with a
 shelf scan first where the document profile asks for one. **Create draft POs**
-then covers only what reserve cannot, one draft order per supplier, for the
-quantity that brings stock back to the maximum. Reserve is counted once: when
-two pick faces of the same product are short, they share what the racks hold,
-so the same carton is never promised to both and never bought twice. A move
-that has not posted yet — still waiting for a signature, or already picked —
-counts as promised, so the shelf is not asked for it again. Nothing is ordered
-automatically.
+then covers only what neither the reserve nor what is already on its way —
+open purchase orders, drafts included — will cover, one draft order per
+supplier, for the quantity that brings stock back to the maximum. For a product
+you make, unfinished production runs count the same way. Reserve is counted
+once: when two pick faces of the same product are short, they share what the
+racks hold, so the same carton is never promised to both and never bought
+twice. A move that has not posted yet — still waiting for a signature, or
+already picked — counts as promised, so the shelf is not asked for it again.
+Nothing is ordered automatically.
 
 **Settings** decide when an order needs approval: always, or above a net total.
 
@@ -1705,7 +1836,10 @@ batch yields. The first BOM of a product becomes its **Default**.
   that has a BOM of its own it says how much is on the shelf; tick **Always make
   fresh** on it to make it every time instead of using that stock (see 12.2).
   **Process steps** describe the work, and each can say how many minutes it
-  takes (see *Labour from the steps* below).
+  takes (see *Labour from the steps* below). **Different quantities when a
+  run closes** decides what happens when a run of this BOM is closed with
+  other ingredient quantities than the BOM's: **Allowed**, **Allowed after a
+  warning** (the default) or **Refused — always the BOM's quantities**.
 - **Price of an ingredient with no stock and no quote** — an ingredient made an
   hour ago has no cost yet, so the formula would read as free. On its line,
   **Set price** takes a price per unit. The price belongs to the product, so
@@ -1738,6 +1872,16 @@ uses the product's default BOM). Enter the quantity and where the output goes.
 *What are you recording?* — **Already made**, saved with **Save as made**, or
 **Planning to make**, written with **Plan the run**.
 
+When you know what went in rather than what will come out, set **Size the run
+by** to **What goes in**. The lines start at one batch of the BOM; change each
+to what you used, in any unit that converts to the line's, and enter 0 for one
+you left out. The output is estimated as you type, **By weight** or **By the
+limiting ingredient** (the one there is least of), and the BOM remembers which.
+What you entered is what leaves stock, unless you correct it when the run
+closes, and coming out above the estimate is never refused. A closed run of this kind shows its yield beside the BOM's, with
+the loss in percent and in money. The BOM's page lists what recent such runs
+gave, and **Use the average** makes that average the BOM's own yield.
+
 ![The list of production runs as cards: four planned runs of plum butter, three covered and one partly covered, one run in progress with $79.47 taken so far in the batch DAMSON-A, and one completed run of 12 kg with its cost of $95.36 and a margin of $109.90](images/production-runs.webp)
 
 **Production → Plan** shows the planned runs of a week or a month by day (a list
@@ -1759,11 +1903,22 @@ run says how much would be left of an ingredient after the runs planned before
 it. 12.5 describes the screen that shows all planned runs together.
 
 **Complete run** takes the materials off the shelves and puts the product into
-stock at the target location. You may enter the quantity actually produced; the
-materials used are always the full planned amount. A quantity above the plan is
-refused unless **Allow overproduction** is on in the Production settings. The run's cost is what those
-exact materials cost when they came in (FIFO), plus the fixed costs, and the
-product enters stock at that cost per unit.
+stock at the target location. You may enter the quantity actually produced.
+Unless the run was sized by what goes in, a quantity above the plan is refused
+when **Allow overproduction** is off in the Production settings. Under
+**Ingredients used** every ingredient is filled in with what the run takes (for
+a run sized by what goes in, what you entered); change a line to what really
+went in — 6 kg of tomatoes where the BOM says 5 — and that is what leaves
+stock, and what the batches chosen below add up to. A changed line says by how
+much. When the BOM warns, the dialog lists every changed line with its amounts
+before the run closes and asks you to tick **Close the run with these
+quantities**; when it refuses, the quantities are shown without a field. The
+run's cost is what those exact materials cost when they came in (FIFO), plus
+the fixed costs, and the product enters stock at that cost per unit. On the
+finished run each ingredient's line shows what it used and what that cost,
+beside the estimate for what the BOM would have taken for what came out, so the
+difference reads as a quantity effect. **Save as made** asks the same of a run
+you record afterwards.
 
 An ingredient that has a BOM of its own — the dough in the bread, a sauce in a
 dish — is taken from its own stock first, and only what the stock does not
@@ -1778,12 +1933,20 @@ progress**; the run shows in To do until it is finished. Under **Output so far**
 **Add portion** puts part of the output on the shelf with its own day and batch
 (bottling part of a vat), and the **Steps** of the BOM are ticked with the day
 each was done. **Finish run** takes the quantity the whole run made, portions
-included, and the day it closed; the run's cost is what the start took plus the
-fixed costs, divided by everything that came out; the cost the portions did not carry lands on what is put on the shelf at the finish, or on the portions already on the shelf when they hold the whole output. Portions made of ingredients that were never priced read as not yet valued until the finish, which puts the run's cost on them; they are not valued at what older bottles of the same product cost. A part of the cost whose bottles were sold before the run closed has nowhere to go; the run says under its cost how much of it is no longer in stock, and closes anyway. What a run in progress took is
+included, the day it closed, and under **Ingredients used** what each
+ingredient really went in at, starting at what the start took: more is taken
+from stock at the finish, less goes back to the batch it came from. The run's
+cost is what the materials it kept cost plus the fixed costs, divided by
+everything that came out; the cost the portions did not carry lands on what is put on the shelf at the finish, or on the portions already on the shelf when they hold the whole output. Portions made of ingredients that were never priced read as not yet valued until the finish, which puts the run's cost on them; they are not valued at what older bottles of the same product cost. A part of the cost whose bottles were sold before the run closed has nowhere to go; the run says under its cost how much of it is no longer in stock, and closes anyway. What a run in progress took is
 still counted in the stock value, so the warehouse does not look poorer while
 the batch matures. **Cancel run** on a run in progress gives the materials back
 to the batches they came from — unless it has already put portions on the
-shelf, in which case finish it instead.
+shelf, in which case finish it instead. **Undo run** on a finished run gives
+back what it really took.
+
+**Notes** on a run can be written while it runs and after it closes — the
+reading on day two, the jars that did not seal — with **Add a note** or **Edit
+notes** on its page. Each change is kept in the audit log and moves no stock.
 
 ![A production run in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
@@ -1803,8 +1966,9 @@ Every run puts what it made into a batch. Name it in **Batch of the output (opti
 when you start the run, or leave the field empty and the run names one itself
 from its day and a counter — `20261115-1`, then `20261115-2` for the second run
 of that product that day. The batch carries the day the run was made and a
-**Best before** date: the product's **Shelf life** — set in days on the
-product's card, for a product that has a BOM — added to that day. Closing a
+**Best before** date: the product's **Keeps for** days — set under
+**Shelf life** in the product's **Edit product** form (chapter 3.5) — added to
+that day. Closing a
 run, or saving one as already made, proposes that date; change it if this batch
 keeps for less or longer. The stock the run puts away carries the same date, so
 the expiry lists, To do and the earliest-date-first order treat it like goods
@@ -1825,7 +1989,7 @@ A finished run shows its batch with the day it was made and its best-before:
   quantity, every ingredient with the batches and quantities taken, the costs,
   who planned and who closed the run, the notes and the files. **Print** sends
   it to A4.
-- **Put on hold** stops the batch from being used — no run, pick or dispatch
+- **Quarantine** stops the batch from being used — no run, pick or dispatch
   takes from it — until **Release**. The reason goes into the batch's history.
   A run filled in portions can have several batches, one per name its portions
   were put under: the page lists them all, each with a button for its own
@@ -1934,6 +2098,30 @@ ingredient with neither a supplier nor a list is counted as left over. A product
 you make that falls below its reorder minimum is proposed as a production run
 in To do and in the reorder alerts, not as a purchase.
 
+### 12.6 One batch packed into jars of several sizes
+
+A pot of jam goes into 250 g jars and 500 g jars. Make it in two steps, so the
+stock, the batch and the cost of each size are right:
+
+1. **The bulk product.** Give the jam itself a product counted by the
+   kilogram — *Plum jam (bulk)* — and a BOM for it: the fruit, the sugar, and
+   a yield of what one pot gives, say 10 kg. Its run puts the kilograms that
+   came out on a shelf, under a batch of their own.
+2. **A packing BOM per size.** *Plum jam 250 g* takes 0.25 kg of the bulk
+   product, one 250 ml jar and one lid, and yields one jar; *Plum jam 500 g*
+   takes 0.5 kg, a 500 ml jar and a lid. Each size has its own price, label
+   and stock.
+
+Then pack: a run of *Plum jam 250 g* for twenty jars takes 5 kg of the bulk
+jam from its shelf — the packing run lists the bulk jam, not the fruit it was
+made of — and twenty jars and lids. If only 4.8 kg went into the jars, write
+4.8 under **Ingredients used**: 4.8 kg leaves the bulk stock and the jars cost
+what really went into them. A packing BOM often allows such differences
+(**Allowed** under *Different quantities when a run closes*), since the last
+spoonfuls never divide evenly. What is left of the bulk jam stays on its shelf
+for the next packing run, with the batch and best-before of the pot it came
+from.
+
 ---
 
 ## 13. Partners and approvals
@@ -1951,22 +2139,52 @@ deactivated rather than deleted. The API can also delete one outright
 (`DELETE /partners/{id}`) while no open purchase order names it: the products,
 documents and orders that named it then name no partner, a document already
 confirmed keeps the details it copied, and the audit log keeps who the partner
-was. Its details link to its warehouse documents and purchase
-orders. Warehouse documents copy the partner's details when they are confirmed, so later
+was. Warehouse documents copy the partner's details when they are confirmed, so later
 changes to the partner do not rewrite them.
+
+A click on a partner in the list opens a quick look at its details, with the
+number of its documents, its turnover and its last activity. **Open the
+partner's page** leads to a page of its own: its header names the partner and
+holds **Edit** and the actions the modules add, and its tabs start with
+**Details** — the partner's fields, switched off or back on there — followed by
+one tab for each module that keeps the partner's records: **Purchases** with the
+purchase orders placed with it, **Documents** with its warehouse documents.
+A module's tab carries the number the partners list shows (documents without
+drafts, purchase orders of every status) and lists the latest ten, newest first,
+with a button to the full list filtered to the partner. The quick look links to
+each tab by the same name and number, and a tab's address
+(`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
+while its module is on, and only to a role that may read that module's
+records.
+
+A partner who holds your goods at one of their locations (chapter 2, *A
+location at a partner*) shows them on their sheet, and on the **Details** tab
+of their page, under **Goods at this partner**: each product with its quantity and its value at your own cost. With
+the **Warehouse** module on, **Sold at this partner** lists what sold there
+over the dates you choose, each delivery on the date the document register
+files it under, and **Settle** books what the partner reports: pick
+the location, say whether you enter **What is left** or **What sold**, and give
+each product its quantity and, if you like, a unit price. What is left is
+taken from what the records say is there — a batch held or past its date
+cannot be sold, so the sheet names it beside the figure instead of counting it
+— and the sheet shows beside each product what that leaves sold before you
+book it; the difference leaves the
+location as one delivery to that partner, posted in one press; the rest stays.
+Inventari refuses more left than there is, or a settlement where nothing sold.
 
 An organization in Poland, France or Spain needs the partner's tax ID before a
 document naming that partner can be confirmed — the country's law or business
 practice asks it of businesses. German law asks for no recipient tax ID on a
 delivery or a receipt, so a German organization confirms without one; it can
-turn **Require partner tax ID** on in the document settings if it wants the
-check. A private person has none: tick **Private person (consumer)** on the
+turn **Require partner tax ID** on in the Warehouse configuration if it wants
+the check. A private person has none: tick **Private person (consumer)** on the
 partner and their documents confirm without it. The quick form that opens from a
 document's partner field asks for the tax ID and the tick too, so a new customer
 is ready without leaving the document. If a confirmation is refused, the message
 names the partner and the three ways out: add the tax ID, mark the partner as a
-private person, or turn off **Require partner tax ID** under **Partner
-Requirements** in the document settings.
+private person, or turn off **Require partner tax ID**, which stands under
+**Partner requirements** in **Warehouse → Configuration → Numbering and
+prices**.
 
 ### Approvals
 
@@ -1992,7 +2210,8 @@ a link to the source code; the rest is for administrators.
   Also whether products used by modules show in general lists, and whether
   permanent deletion is allowed — for archived products and for archived
   equipment assets alike. Changing the currency does not convert
-  amounts already recorded.
+  amounts already recorded. At the foot, **Export** downloads a copy of your
+  products and **Import** adds products in bulk.
 - **My profile** — your name, the language the app speaks to you and your
   password.
 - **Organization modules** — the one place that decides which modules the workspace
@@ -2002,8 +2221,9 @@ a link to the source code; the rest is for administrators.
   that can stand alone has a switch worded **Show only** followed by its name:
   it narrows the whole workspace to that module and switches the others off,
   and turning it off again shows all of them.
-- **Modules** — every module with **Activate** and **Deactivate**. Switching a
-  module off hides its screens; its data stays.
+- **Modules** — every module with **Activate** and **Deactivate**, except
+  Statistics and Label Printing, which are always on. Switching a module off
+  hides its screens; its data stays.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never
   arrived, going back 120 days unless the installation is set up otherwise.
@@ -2025,7 +2245,14 @@ a link to the source code; the rest is for administrators.
 **Log retention (days)** says otherwise.
 - **Approvals** and **Statistics** — the settings of those modules.
 
-![The demo's module store: thirteen of the fifteen modules switched on — partners, API keys, approvals, equipment tracking, production, nutrition info, label printing, purchase orders, recipes, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
+The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
+workspace over the Model Context Protocol. Its page, opened from the **MCP
+Server** tile on the launcher, shows the address the agent connects to. The
+agent sends an API key that has **Use the MCP endpoint**; what it may read and
+change follows the key's other permissions. An administrator lists the hosts
+the address answers on in **MCP Server settings**.
+
+![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
 
 ---
 
@@ -2039,6 +2266,10 @@ a link to the source code; the rest is for administrators.
 - **Analytics** — stock age and rotation, alerts (forgotten products, missing
   staples, things expiring or expired, low stock, price spikes), a spending
   forecast and purchase patterns.
+- **Waste** — what was thrown away over the last 7, 30, 90 or 365 days, per
+  product: the quantity, the weight or volume where the unit or the product's
+  unit weight says it, and the value where the goods have a price. Without
+  prices you still see the quantities.
 - **Reconciliation** — a check that your stock agrees with its history: the
   shelf against the movement journal, and the cost history against the shelf.
   It runs by itself every six hours and tells administrators when the picture

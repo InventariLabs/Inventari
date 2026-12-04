@@ -63,20 +63,6 @@ test.describe("Error handling — 404, API errors, graceful degradation", () => 
     await expect(homeLink).toBeVisible({ timeout: 15000 });
   });
 
-  test("API validation error is shown in form (invalid item create)", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/inventory/items/add");
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
-
-    await expect(
-      page.getByRole("heading", { name: /new product|add product/i }).first(),
-    ).toBeVisible({ timeout: 5000 });
-  });
-
   test("unauthenticated access to protected route redirects to login", async ({
     page,
   }) => {

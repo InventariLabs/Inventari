@@ -34,7 +34,7 @@ from app.modules.purchase_orders.models import (
 )
 from tests.integration._shelf import post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _monday() -> date:

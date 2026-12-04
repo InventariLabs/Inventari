@@ -18,6 +18,7 @@ import {
   useReplenishmentProposal,
 } from "@/modules/warehouse/hooks/useWorkItems";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { workItemSentence } from "./workItemText";
 
@@ -71,6 +72,10 @@ export function ReplenishSheet({
     );
 
   const lines = proposal?.lines ?? [];
+  const placeName = useStorageLocationLabels([
+    proposal?.target_location_id,
+    ...lines.map((line) => line.source_location_id),
+  ]);
 
   return (
     <Sheet
@@ -117,7 +122,10 @@ export function ReplenishSheet({
                   <div className="flex flex-wrap gap-x-3 text-xs text-on-secondary">
                     <span>
                       {t("todo.replenishSheet.from", {
-                        location: line.source_location_name,
+                        location: placeName(
+                          line.source_location_id,
+                          line.source_location_name,
+                        ),
                       })}
                     </span>
                     {line.lot_name && (
@@ -131,7 +139,11 @@ export function ReplenishSheet({
             </ul>
             <p className="text-sm text-on-secondary">
               {t("todo.replenishSheet.to", {
-                location: proposal?.target_location_name ?? "",
+                location:
+                  placeName(
+                    proposal?.target_location_id,
+                    proposal?.target_location_name,
+                  ) ?? "",
               })}
             </p>
           </>

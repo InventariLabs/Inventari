@@ -2,7 +2,7 @@ import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
@@ -10,6 +10,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import InventoryDashboard from "../pages/InventoryDashboard";
+import { settle } from "@/test/time";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -72,9 +73,7 @@ describe("the records count and the list underneath it", () => {
     expect(await screen.findByText(/^In all: 5 records/)).toBeInTheDocument();
     expect(screen.queryByText(/^In all: 7 records/)).toBeNull();
     expect(askedToHideModuleData).toBe("true");
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100));
-    });
+    await settle();
   });
 
   it("counts one product held as two records as two records", async () => {

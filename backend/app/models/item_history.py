@@ -13,7 +13,14 @@ if TYPE_CHECKING:
     from app.models.organization import Organization
     from app.models.user import User
 
-__all__ = ['ItemAction', 'ItemHistory', 'CONSUMPTION_ACTIONS', 'DISPOSAL_ACTIONS']
+__all__ = [
+    'ItemAction',
+    'ItemHistory',
+    'CONSUMPTION_ACTIONS',
+    'DISPOSAL_ACTIONS',
+    'DELETION_REASON_ACTIONS',
+    'CARD_UNITS_PER_PREVIOUS_UNIT',
+]
 
 
 # Canonical action groupings for queries: what the reports count as a use and
@@ -21,6 +28,22 @@ __all__ = ['ItemAction', 'ItemHistory', 'CONSUMPTION_ACTIONS', 'DISPOSAL_ACTIONS
 # cannot drift into counting half the story.
 CONSUMPTION_ACTIONS: tuple[str, ...] = (ItemAction.USED.value,)
 DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value,)
+
+#: What a deletion's reason says happened to the goods. A reason that is not
+#: here (lost, retired, test data, other, none) is neither a use nor a disposal.
+DELETION_REASON_ACTIONS: dict[str, str] = {
+    'USED': ItemAction.USED.value,
+    'EXPIRED': ItemAction.DISPOSED.value,
+    'DAMAGED': ItemAction.DISPOSED.value,
+    'DISPOSED': ItemAction.DISPOSED.value,
+}
+
+
+#: The key of an ``UPDATED`` row that converted a record into its card's unit:
+#: how many of the card's units one unit of the previous one is. The record's
+#: quantity and unit price are converted; the numbers recorded before the row
+#: stay in the previous unit, and whoever reads them applies this.
+CARD_UNITS_PER_PREVIOUS_UNIT = 'card_units_per_previous_unit'
 
 
 class ItemHistory(Base):

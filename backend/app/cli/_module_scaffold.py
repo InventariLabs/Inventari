@@ -384,10 +384,10 @@ ones agents break first; the full documents are linked at the end.
 - Frontend: import Core UI, `api` and hooks only from `@/module-sdk`.
   That is the whole set of components a package may use (`Button`, `Card`,
   `ConfirmDialog`, `EmptyState`, `Input`, `NativeSelect`, `Badge`,
-  `QueryResult`, `Pagination` and the rest of its exports). The UI guidelines
-  name a few the SDK does not export (`Sheet`, `ListControlBar`, `DateInput`):
-  a package builds its screens without them, for example add and edit on pages
-  of their own, and never reaches into `@/components` for them.
+  `QueryResult`, `Pagination`, `Sheet`, `DateInput` and the rest of its
+  exports). The UI guidelines name some the SDK does not export
+  (`ListControlBar`, `ActionMenu`, `SearchableCombobox`): a package builds
+  its screens without them and never reaches into `@/components` for them.
 - Every route has a permission dependency and is filtered by the caller's
   organization (`require_org`); a list endpoint answers a
   `PaginatedResponse`, never a bare list.
@@ -470,7 +470,7 @@ scaffold's 0.1.0. The package must be signed again after an edit.
 """
 
 
-def scaffold_community_module(  # noqa: PLR0915 - existing complexity/size
+def scaffold_community_module(
     module_name: str, *, output_dir: str = '.', languages: Iterable[str] = ()
 ) -> None:
     """Generate a standalone community module package in *output_dir*/<module_name>/.

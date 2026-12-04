@@ -27,7 +27,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.services.items._import import import_items
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _csv(rows: list[dict]) -> bytes:

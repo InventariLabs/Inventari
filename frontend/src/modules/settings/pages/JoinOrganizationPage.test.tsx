@@ -10,6 +10,8 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
+import { fakeClock, nextTurn, settle, turns } from "@/test/time";
+import { queryKeys } from "@/hooks/queries/keys";
 
 /**
  * The join link is the one door into an existing organization for somebody
@@ -169,7 +171,7 @@ describe("JoinOrganizationPage", () => {
     server.use(
       http.post("/api/v1/organizations/join", async () => {
         joinAttempts += 1;
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await nextTurn(2);
         return HttpResponse.json(
           { detail: "Organization not found" },
           { status: 404 },
@@ -185,15 +187,12 @@ describe("JoinOrganizationPage", () => {
         "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
       ),
     ).toBeInTheDocument();
-    // The refusal must latch. A guard that re-arms on every failed mutation
-    // fired this POST in an unbounded loop behind the card — 800+ requests
-    // in ~15 s measured in the browser — until the endpoint's rate limit locked
-    // the reader out for an hour. The card shows, but only ever one POST.
-    // The handler delay is what makes the loop observable here: without it
-    // pending and refused states land in one React commit, no effect
-    // dependency ever changes, and the storm this test exists for does not
-    // exist in this environment — a green that proved nothing.
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    // The refusal is final: nothing behind the card asks again, or the
+    // endpoint's rate limit locks the reader out for an hour. A join effect
+    // dependency that changes with the mutation's state loops here; the
+    // handler answering turns later keeps pending and refused in separate
+    // React commits, so that such a change is seen.
+    await turns(50);
     expect(joinAttempts).toBe(1);
   });
 
@@ -247,22 +246,19 @@ describe("JoinOrganizationPage", () => {
 
   it("spends a code on one attempt even under StrictMode's double effect-invoke", async () => {
     // The app mounts inside React.StrictMode (main.tsx), which invokes the
-    // effect twice per mount in the same commit — before any state has
-    // moved. A latch read from mutation state sees an idle mutation on both
-    // invocations and fires two POSTs: the first joins, the second is
-    // judged dead, and the card then calls a working link invalid — measured
-    // in review on a live code (POST join 404 then 200, dead-link card on
-    // screen after the success). RTL does not wrap in StrictMode on its own,
-    // so the count-of-one assertions above are green over a count the app
-    // never produces; this render does wrap, and the ref latch has to hold
-    // under it.
+    // effect twice in the mount commit, before any state has moved. The join
+    // is sent from that commit when the organization is already cached, so
+    // only a latch that holds between the two invocations keeps it to one
+    // POST; a second one is judged dead and calls a working link invalid.
     useAuthStore.setState({ isAuthenticated: true, isLoading: false });
     vi.spyOn(logger, "error").mockImplementation(() => {});
     let joinAttempts = 0;
+    const own = { id: "org-own", name: "Own Org" };
     server.use(
+      http.get("/api/v1/organizations/my", () => HttpResponse.json(own)),
       http.post("/api/v1/organizations/join", async () => {
         joinAttempts += 1;
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await nextTurn(2);
         return HttpResponse.json(
           { detail: "Organization not found" },
           { status: 404 },
@@ -273,6 +269,7 @@ describe("JoinOrganizationPage", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+    queryClient.setQueryData(queryKeys.organization.detail, own);
     render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
@@ -287,9 +284,37 @@ describe("JoinOrganizationPage", () => {
     );
 
     expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await turns(50);
     expect(joinAttempts).toBe(1);
   });
+
+  it("spends a code once when joining moves the reader to another organization", async () => {
+    // A successful join refreshes the organization, which the join effect
+    // reads: the same code must not be sent again, or its answer ("you are
+    // already in") is announced over the arrival. The fake clock keeps the
+    // page reload scheduled after the arrival from firing.
+    fakeClock();
+    useAuthStore.setState({ isAuthenticated: true, isLoading: false });
+    const joined = { id: "org-new", name: "New Org" };
+    let current = { id: "org-old", name: "Old Org" };
+    let joinAttempts = 0;
+    server.use(
+      http.get("/api/v1/organizations/my", () => HttpResponse.json(current)),
+      http.post("/api/v1/organizations/join", () => {
+        joinAttempts += 1;
+        current = joined;
+        return HttpResponse.json(joined);
+      }),
+    );
+
+    renderJoin("/join?code=NEWCODE1");
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await settle();
+    expect(joinAttempts).toBe(1);
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
   it("says the reader is already a member when the link is for their own organization", async () => {
     // The endpoint answers 200 either way (nothing is written and the code
     // stays unspent for a member), so the page compares the organization it

@@ -28,10 +28,9 @@ Two gates defend the door:
   hook base fails the architecture lint and needs a deliberate, reviewed
   change.
 
-The modules shipped before this door existed import Core directly; their
-current reaches are frozen in ``module_import_surface_baseline.txt`` and only
-ever shrink. New code in a module — in this tree or outside it — imports from
-here.
+Some shipped modules import Core directly; those reaches are frozen in
+``module_import_surface_baseline.txt`` and only ever shrink. New code in a
+module — in this tree or outside it — imports from here.
 
 Six registrations stay Core's own for now and are deliberately not re-exported:
 export enrichers (``app.core.export_enrichers``), record placement
@@ -86,6 +85,7 @@ from app.core.deps import (
     require_permission,
     require_read_write,
 )
+from app.core.edit_version import etag_of, if_match_holds, stale_edit_refusal
 from app.core.exceptions import (
     AppException,
     ConflictException,
@@ -131,6 +131,7 @@ from app.core.open_package import effective_expiry
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
+from app.core.shelf_life import keeps_until
 from app.core.uom_resolver import UomResolverAsync
 from app.core.upload_validation import (
     ATTACHMENT_CONTENT_TYPES,
@@ -237,6 +238,7 @@ __all__ = [
     'create_table_if_absent',
     'define_module',
     'effective_expiry',
+    'etag_of',
     'format_date_for',
     'format_datetime_for',
     'general_rows',
@@ -250,9 +252,11 @@ __all__ = [
     'get_module_error_message',
     'hidden_module_tags_async',
     'hit_constraint',
+    'if_match_holds',
     'interceptor_pipeline',
     'join_location_path',
     'journal_config_change',
+    'keeps_until',
     'map_service_errors',
     'paginate_async',
     'pick_by_lang',
@@ -272,6 +276,7 @@ __all__ = [
     'rows_to_csv',
     'scan_registry',
     'served_url',
+    'stale_edit_refusal',
     'stored_reference',
     'utc_now',
 ]

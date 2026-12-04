@@ -21,8 +21,16 @@ export function useCreateItem() {
 
 export function useUpdateItem() {
   return useAppMutation(
-    ({ id, data }: { id: string; data: Record<string, unknown> }) =>
-      itemsApi.update(id, data as ItemUpdate),
+    ({
+      id,
+      data,
+      version,
+    }: {
+      id: string;
+      data: Record<string, unknown>;
+      /** The copy the edit was made on; a newer one refuses it (409). */
+      version?: number;
+    }) => itemsApi.update(id, data as ItemUpdate, version),
     (qc, _result, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(id) });
       invalidation.items(qc);
@@ -91,10 +99,13 @@ export function useMoveItem() {
     ({
       itemId,
       storageLocationId,
+      expiryDate,
     }: {
       itemId: string;
       storageLocationId: string;
-    }) => itemsApi.move(itemId, storageLocationId),
+      /** The record's new date, when the move changes it. */
+      expiryDate?: string;
+    }) => itemsApi.move(itemId, storageLocationId, undefined, expiryDate),
     (qc, _result, { itemId }) => {
       // The item screen reads the detail query under the ["items"] root,
       // not the lists —
@@ -108,10 +119,11 @@ export function useMoveItem() {
   );
 }
 
-export function useUpdateItemQuantity() {
+/** Adds `quantity` units to a record (the step, not the figure it ends at). */
+export function useAddItemQuantity() {
   return useAppMutation(
     ({ itemId, quantity }: { itemId: string; quantity: number }) =>
-      itemsApi.updateQuantity(itemId, quantity),
+      itemsApi.addQuantity(itemId, quantity),
     (qc, _result, { itemId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(itemId) });
       invalidation.items(qc);

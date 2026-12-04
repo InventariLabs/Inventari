@@ -23,7 +23,7 @@ from .models import (
     StockTakeItem,
     StockTakeStatus,
 )
-from .stock_take_service import claim_location_for_counting
+from .stock_take_service import claim_location_for_counting, records_on
 
 
 async def create_schedule(
@@ -189,20 +189,21 @@ async def generate_cycle_count(
     # already counting would post a second set of corrections against one
     # stock. This also resolves the location, so a missing one is refused
     # here rather than by a separate lookup.
-    await claim_location_for_counting(db, org_id, location_uuid)
+    tree_ids, _family_ids, location_paths = await claim_location_for_counting(
+        db, org_id, location_uuid
+    )
     cat_uuid: uuid.UUID | None = None
     if schedule.scope == CycleCountScope.CATEGORY:
         category_id = scope_filter.get('category_id')
         if category_id:
             cat_uuid = uuid.UUID(category_id)
 
-    items = await core_api.items.list_async(
-        db,
-        org_id,
-        storage_location_id=location_uuid,
-        category_id=cat_uuid,
-    )
-    item_list = list(items)
+    # The whole tree the claim covers, as a count opened by hand lists it.
+    item_list = [
+        item
+        for location_id in tree_ids
+        for item in await records_on(db, org_id, location_id, category_id=cat_uuid)
+    ]
 
     if schedule.sample_size and len(item_list) > schedule.sample_size:
         item_list = random.sample(item_list, schedule.sample_size)
@@ -234,6 +235,8 @@ async def generate_cycle_count(
             item_brand=getattr(item, 'brand', None),
             system_quantity=item.quantity,
             storage_location_id=item.location_id,
+            location_in_storage=item.shelf_location
+            or location_paths.get(item.location_id),
         )
         db.add(st_item)
 
