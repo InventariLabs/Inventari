@@ -14507,7 +14507,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
             /**
              * Starts At
              * Format: date-time
@@ -14562,7 +14562,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
             /** Label */
             label: string;
             /**

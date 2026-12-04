@@ -70,6 +70,7 @@
       "late": "Late",
       "returned": "Returned",
       "block": "Service (block)",
+      "maintenance": "Maintenance (no date)",
       "buffer": "Buffer time",
       "now": "Now"
     },
@@ -121,6 +122,7 @@
     "removeLine": "Remove line",
     "doesNotFit": "Only {{available}} of {{requested}} are free in this window",
     "blocked": "In service until {{date}} · {{reason}}",
+    "inMaintenance": "In maintenance, no return date set",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reduce to {{count}} unit",
     "reduceTo_other": "Reduce to {{count}} units",

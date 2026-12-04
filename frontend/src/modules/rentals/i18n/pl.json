@@ -72,6 +72,7 @@
       "late": "Spóźnione",
       "returned": "Zwrócone",
       "block": "Serwis (blokada)",
+      "maintenance": "W serwisie (bez daty)",
       "buffer": "Czas buforowy",
       "now": "Teraz"
     },
@@ -131,6 +132,7 @@
     "removeLine": "Usuń pozycję",
     "doesNotFit": "W tym czasie wolne są tylko {{available}} z {{requested}}",
     "blocked": "W serwisie do {{date}} · {{reason}}",
+    "inMaintenance": "W serwisie, bez daty powrotu",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Zmniejsz do {{count}} sztuki",
     "reduceTo_few": "Zmniejsz do {{count}} sztuk",

@@ -70,6 +70,7 @@
       "late": "Überfällig",
       "returned": "Zurückgenommen",
       "block": "Service (Sperre)",
+      "maintenance": "Wartung (ohne Datum)",
       "buffer": "Pufferzeit",
       "now": "Jetzt"
     },
@@ -121,6 +122,7 @@
     "removeLine": "Position entfernen",
     "doesNotFit": "In diesem Zeitraum sind nur {{available}} von {{requested}} frei",
     "blocked": "Im Service bis {{date}} · {{reason}}",
+    "inMaintenance": "In Wartung, kein Rückgabedatum festgelegt",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
     "reduceTo_other": "Auf {{count}} Geräte reduzieren",

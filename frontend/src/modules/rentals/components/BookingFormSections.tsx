@@ -402,7 +402,10 @@ function LineConflict({
       <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 text-xs text-on-danger">
         {conflicts.slice(0, 6).map((conflict, conflictIndex) => {
           let text: string;
-          if (conflict.kind === "block") {
+          if (conflict.kind === "maintenance") {
+            // A repair nobody gave an end: there is no date to name.
+            text = t("form.inMaintenance");
+          } else if (conflict.kind === "block") {
             text = t("form.blocked", {
               reason: conflict.reason ?? conflict.label,
               date: conflict.ends_at

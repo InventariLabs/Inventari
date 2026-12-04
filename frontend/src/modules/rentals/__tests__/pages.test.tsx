@@ -524,6 +524,137 @@ describe("rentals screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("a unit in maintenance with no end says so and names no date", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: false,
+          lines: [
+            {
+              index: 0,
+              ok: false,
+              label: "Projektor 4K #1",
+              requested: 1,
+              available: 0,
+              conflicts: [
+                {
+                  item_id: ITEM_ID,
+                  item_name: "Projektor 4K #1",
+                  item_serial_number: "PRJ-1",
+                  kind: "maintenance",
+                  label: "",
+                  starts_at: daysFromNow(0),
+                  ends_at: null,
+                  booking_id: null,
+                  reason: null,
+                },
+              ],
+              max_quantity: 0,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
+    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    expect(
+      await screen.findByText(
+        "Projektor 4K #1 · PRJ-1: In maintenance, no return date set",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("the calendar draws a repair with no end as maintenance", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              units: [
+                {
+                  ...group.units[0],
+                  bars: [
+                    {
+                      kind: "maintenance",
+                      label: "",
+                      starts_at: daysFromNow(0),
+                      ends_at: daysFromNow(12, 0),
+                      booking_id: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    expect(
+      await screen.findByText("In maintenance, no return date set"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Maintenance (no date)")).toBeInTheDocument();
+  });
+
+  it("a hand-out refused for a repair says the unit is in maintenance", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [{ ...booking.lines[0], quantity: 1 }],
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings/:id/pickup", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "RENTAL_PICKUP_ASSET_TAKEN",
+              message: "taken",
+              units: [
+                {
+                  item_id: ITEM_ID,
+                  item_name: "Projektor 4K #1",
+                  item_serial_number: "PRJ-1",
+                  reasons: [
+                    {
+                      kind: "maintenance",
+                      label: "",
+                      starts_at: daysFromNow(0),
+                      ends_at: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    await user.selectOptions(
+      await screen.findByLabelText(/Choose Projektor 4K · any unit/),
+      ITEM_ID,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirm the hand-out" }),
+    );
+    expect(
+      await screen.findByText(
+        "Projektor 4K #1 · PRJ-1 is taken: In maintenance, no return date set. Pick another unit.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("pickup is confirmed only after every unit is chosen", async () => {
     let posted: { item_ids: string[] } | null = null;
     server.use(

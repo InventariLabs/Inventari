@@ -38,16 +38,21 @@ const LEGEND_KEYS: Record<string, string> = {
   late: "calendar.legend.late",
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
+  maintenance: "calendar.legend.maintenance",
   buffer: "calendar.legend.buffer",
 };
+
+const HATCHED =
+  "border-gray-400 bg-[repeating-linear-gradient(135deg,rgb(var(--color-gray-200))_0_6px,rgb(var(--color-gray-100))_6px_12px)]";
 
 const BAR_STYLES: Record<string, string> = {
   reserved: "border-blue-200 bg-blue-100 text-on-info",
   out: "border-success-300 bg-success-100 text-on-success",
   late: "border-red-200 bg-red-100 text-on-danger",
   returned: "border-border bg-surface-raised text-on-secondary",
-  block:
-    "border-gray-400 bg-[repeating-linear-gradient(135deg,rgb(var(--color-gray-200))_0_6px,rgb(var(--color-gray-100))_6px_12px)] text-on-secondary",
+  block: `${HATCHED} text-on-secondary`,
+  // Out of service like a block, but with no end anybody has set.
+  maintenance: `${HATCHED} text-on-warning`,
   buffer:
     "border-primary-200 bg-[repeating-linear-gradient(135deg,rgb(var(--color-primary-100))_0_3px,rgb(var(--surface-card))_3px_6px)] text-on-secondary",
 };
@@ -174,7 +179,15 @@ export default function CalendarPage() {
       <ScrollRow className="text-xs text-on-secondary">
         <div className="flex flex-wrap gap-4">
           {(
-            ["reserved", "out", "late", "returned", "block", "buffer"] as const
+            [
+              "reserved",
+              "out",
+              "late",
+              "returned",
+              "block",
+              "maintenance",
+              "buffer",
+            ] as const
           ).map((kind) => (
             <span key={kind} className="flex items-center gap-1.5">
               <span
@@ -402,7 +415,9 @@ function Row({
               ? ""
               : bar.kind === "block"
                 ? `${t("calendar.legend.block")} · ${bar.label}`
-                : bar.label;
+                : bar.kind === "maintenance"
+                  ? t("form.inMaintenance")
+                  : bar.label;
           return (
             <div
               key={`${bar.kind}-${index}`}

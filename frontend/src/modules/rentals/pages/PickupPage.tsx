@@ -51,6 +51,7 @@ const BAR_KIND_KEYS: Record<string, string> = {
   late: "calendar.legend.late",
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
+  maintenance: "form.inMaintenance",
   buffer: "calendar.legend.buffer",
 };
 

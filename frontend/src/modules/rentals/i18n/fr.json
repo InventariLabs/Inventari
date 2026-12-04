@@ -70,6 +70,7 @@
       "late": "En retard",
       "returned": "Rendu",
       "block": "Service (blocage)",
+      "maintenance": "Maintenance (sans date)",
       "buffer": "Temps tampon",
       "now": "Maintenant"
     },
@@ -121,6 +122,7 @@
     "removeLine": "Retirer la ligne",
     "doesNotFit": "Seuls {{available}} sur {{requested}} sont libres sur cette période",
     "blocked": "En service jusqu’au {{date}} · {{reason}}",
+    "inMaintenance": "En maintenance, sans date de retour",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Réduire à {{count}} bien",
     "reduceTo_other": "Réduire à {{count}} biens",
