@@ -41,8 +41,14 @@ export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
 // The QR label pool: generating, assigning, freeing and exporting labels.
 export { labelsApi } from "@/lib/api/labels";
-// Cuts product-search text to what the product-template endpoint accepts.
-export { clampProductSearch } from "@/lib/api/productTemplates";
+// Products as definitions: searching, reading and creating them, and editing
+// one that has no records yet. `clampProductSearch` cuts search text to what
+// the endpoint accepts.
+export {
+  clampProductSearch,
+  productTemplatesApi,
+} from "@/lib/api/productTemplates";
+export type { ProductTemplate } from "@/lib/api/productTemplates";
 
 // Helpers a module screen needs: class names, dynamic translation keys, and a
 // copy action that explains itself when the browser refuses.
@@ -240,6 +246,8 @@ export {
   SheetFooter,
   SheetActions,
 } from "@/components/ui/Sheet";
+// The cancel-and-save row of a form in a sheet.
+export { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 // A date field (the value is `yyyy-MM-dd`), for a window a screen asks a day at
 // a time and turns into an instant with the organization's clock.
 export { DateInput } from "@/components/ui/DateInput";

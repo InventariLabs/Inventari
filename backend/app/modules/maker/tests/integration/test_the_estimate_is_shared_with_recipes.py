@@ -263,3 +263,64 @@ async def test_other_organizations_prices_do_not_supply_an_estimate(
     assert len(result) == 2
     assert all(estimate.unit_cost is None for estimate in result.values())
     assert await core_api.valuation.estimate_unit_cost_async(db, org.id, []) == {}
+
+
+async def test_an_ingredient_used_up_is_estimated_at_its_last_purchase_price(
+    real_async_db_session: AsyncSession,
+    async_test_household: Organization,
+    async_test_user: User,
+) -> None:
+    """Fruit bought for one batch and used up keeps what it last cost.
+
+    The latest priced purchase answers; goods the organization put on its own
+    books (a run's output, a put-back) and arrivals nobody priced do not.
+    """
+    db = real_async_db_session
+    org = async_test_household
+    org.currency = 'USD'
+    plums = ProductTemplate(
+        organization_id=org.id, name='Plums', sku=f'P-{uuid4().hex}'
+    )
+    output = ProductTemplate(organization_id=org.id, name='Jam', sku=f'J-{uuid4().hex}')
+    maker = MakerRecipe(
+        organization_id=org.id,
+        output_template_id=output.id,
+        name='Jam',
+        batch_yield_qty=Decimal('1'),
+        is_default=True,
+    )
+    db.add_all([plums, output])
+    await db.flush()
+    maker.output_template_id = output.id
+    db.add(maker)
+    await db.flush()
+    db.add(
+        BoMLine(
+            organization_id=org.id,
+            recipe_id=maker.id,
+            parent_template_id=output.id,
+            child_template_id=plums.id,
+            qty_per_batch=Decimal('2'),
+            unit='pc',
+        )
+    )
+    for price, bought in (('3', date(2026, 6, 1)), ('5', date(2026, 7, 1))):
+        await core_api.valuation.record_receipt_async(
+            db, org.id, plums.id, Decimal('10'), Decimal(price), document_date=bought
+        )
+    await core_api.valuation.record_receipt_async(
+        db, org.id, plums.id, Decimal('1'), Decimal('9'), internal=True
+    )
+    await core_api.valuation.record_delivery_async(db, org.id, plums.id, Decimal('21'))
+    await db.commit()
+
+    estimates = await core_api.valuation.estimate_unit_cost_async(
+        db, org.id, [plums.id]
+    )
+    breakdown = await compute_breakdown(db, org.id, output.id, Decimal('1'))
+
+    assert estimates[plums.id].unit_cost == Decimal('5.0000')
+    assert estimates[plums.id].source == 'last_purchase'
+    assert breakdown.entries[0].cost_source == 'last_purchase'
+    assert breakdown.entries[0].cost == Decimal('10.00')
+    assert breakdown.missing_cost_lines == []

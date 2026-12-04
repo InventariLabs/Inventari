@@ -2809,7 +2809,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Product Template
+         * @description Edit a product that has no records yet: name, unit, weight and volume.
+         *
+         *     A product made from a recipe line has nothing on any shelf to open and
+         *     edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+         *     on them.
+         */
+        patch: operations["edit_product_template_api_v1_items_product_templates__template_id__patch"];
         trace?: never;
     };
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -20625,6 +20633,13 @@ export interface components {
              * @default 0
              */
             overproduced_orders: number;
+            /**
+             * Unpriced Orders
+             * @default 0
+             */
+            unpriced_orders: number;
+            /** Unpriced Ingredients */
+            unpriced_ingredients?: string[];
         };
         /** MonthlyTrendItem */
         MonthlyTrendItem: {
@@ -24469,6 +24484,31 @@ export interface components {
             /** Volume Uom Id */
             volume_uom_id?: string | null;
         };
+        /**
+         * ProductTemplateDefinitionUpdate
+         * @description Request body for PATCH /items/product-templates/{id}.
+         *
+         *     Only the fields sent are written; a weight or volume sent as null is
+         *     cleared. A product keeps a name and a unit: neither takes a null, and
+         *     their defaults only make them optional to send.
+         */
+        ProductTemplateDefinitionUpdate: {
+            /** Name */
+            name?: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id?: string;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+        };
         /** ProductTemplateLookupResult */
         ProductTemplateLookupResult: {
             /** Product Template Id */
@@ -24533,6 +24573,8 @@ export interface components {
             total_quantity: string;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Has Records */
+            has_records: boolean;
         };
         /**
          * ProductionAttachmentRead
@@ -28635,6 +28677,7 @@ export interface components {
             convertible: boolean;
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
+            in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
         };
         /**
          * ShortagePurchaseOrderResponse
@@ -28682,6 +28725,20 @@ export interface components {
              * @default 0
              */
             raised_count: number;
+        };
+        /**
+         * ShortageStockReading
+         * @description A shortage's figures in the ingredient's stock unit.
+         */
+        ShortageStockReading: {
+            /** Uom Symbol */
+            uom_symbol: string | null;
+            /** Needed */
+            needed: string;
+            /** Available */
+            available: string;
+            /** Shortage */
+            shortage: string;
         };
         /** SkuSchemaResponse */
         SkuSchemaResponse: {
@@ -37914,6 +37971,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_product_template_api_v1_items_product_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTemplateDefinitionUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

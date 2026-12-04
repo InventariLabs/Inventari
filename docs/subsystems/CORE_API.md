@@ -415,6 +415,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `convert_for_product` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None, product: ProductTemplateDTO \| None, uoms_by_id: Mapping[UUID, UomDTO]) -> tuple[Decimal, bool]` | READ | :meth:`convert_quantity`, reading across kinds of unit through *product*: grams of something kept in litres or pieces, where its card states what one stock unit weighs or holds. |
 | `convert_quantity` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None) -> tuple[Decimal, bool]` | READ | Convert *qty* from *source* to *target* UoM (factor-ratio, same category). |
 | `existing_ids_async` | `(db: AsyncSession, uom_ids: set[UUID], organization_id: UUID) -> set[UUID]` | READ | Return the subset of *uom_ids* that exist for *organization_id* — one query. |
 | `get_async` | `(db: AsyncSession, uom_id: UUID, organization_id: UUID) -> UomDTO \| None` | READ | Return the UOM row for *uom_id*, or ``None``. |
@@ -594,7 +595,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | Method | Signature | R/W | Description |
 |---|---|---|---|
 | `add_value_to_layer_async` | `(db: AsyncSession, organization_id: UUID, layer_id: UUID, amount: Decimal, *, user: UserContextDTO) -> Decimal` | WRITE | Change the value of a receipt layer that is already on the books. |
-| `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, unknown. |
+| `estimate_unit_cost_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, UnitCostEstimate]` | READ | Estimate stock-unit costs: priced layers, supplier offers, the last purchase, a typed price, unknown. |
 | `get_current_rate_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID) -> Decimal \| None` | READ | Return the template's layer-average valuation rate, or None. |
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |
 | `lock_open_layers_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Iterable[UUID]) -> None` | READ | Lock and read the cost layers of these products in one statement. |
@@ -606,9 +607,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 323
+- **Total methods:** 324
 - **Namespaces:** 33
-- **Documented methods:** 323 (100%)
-- **READ methods:** 227 (70%)
+- **Documented methods:** 324 (100%)
+- **READ methods:** 228 (70%)
 - **WRITE methods:** 96 (30%)
 

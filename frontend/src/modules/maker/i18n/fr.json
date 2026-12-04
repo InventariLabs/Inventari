@@ -565,6 +565,8 @@
     "unitMismatchHint": "Aucune quantité ne manque : l'unité de la ligne ne peut pas être comparée au stock. Corrigez l'unité de la ligne de la formule."
   },
   "widget": {
+    "unpriced_one": "{{count}} opération n'est pas comptée : aucun coût enregistré pour {{names}}.",
+    "unpriced_other": "{{count}} opérations ne sont pas comptées : aucun coût enregistré pour {{names}}.",
     "title": "{{result}} par mois",
     "viewAll": "Production",
     "hintSource": "Défini dans les paramètres du module Production",
@@ -593,6 +595,7 @@
   },
   "costSource": {
     "avco": "moyenne des couches",
+    "last_purchase": "prix du dernier achat",
     "fifo": "coût réel (FIFO)",
     "none": "aucun coût enregistré pour ce stock"
   },

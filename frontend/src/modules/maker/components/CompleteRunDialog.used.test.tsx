@@ -107,7 +107,7 @@ describe("closing a draft with what each ingredient really used", () => {
     const complete = openDialog("WARN");
 
     expect(field("tomatoes").value).toBe("5");
-    expect(field("salt").value).toBe("0.1");
+    expect(field("salt").value).toBe("100");
     await act(async () => {
       fireEvent.click(complete);
     });
@@ -158,7 +158,7 @@ describe("closing a draft with what each ingredient really used", () => {
   it("takes a difference without asking when the BOM allows it", async () => {
     const complete = openDialog("ALLOW");
 
-    fireEvent.change(field("salt"), { target: { value: "0.2" } });
+    fireEvent.change(field("salt"), { target: { value: "200" } });
 
     expect(screen.queryByTestId("maker-used-warning")).toBeNull();
     expect(complete.disabled).toBe(false);

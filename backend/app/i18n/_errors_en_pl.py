@@ -912,6 +912,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'read as {stock_unit}. Use a unit of the same kind, or record what '
             'one {stock_unit} weighs or holds on the product.'
         ),
+        'bom_line_unit_other_kind': 'This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line.',
+        'bridge_line_unit_other_kind': 'The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line.',
         'bom_line_self_reference': (
             'A BOM line cannot reference the product itself — it would make '
             'the product an ingredient of its own BOM.'
@@ -942,6 +944,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             "its stock leaves in is the catalogue's and cannot be changed "
             'for one organization.'
         ),
+        'product_with_records': 'This product has stock records, so it is edited on them, in the Products list.',
+        'shared_product_edit': 'This product comes from the shared catalogue, so it cannot be changed for one organization.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
@@ -2116,6 +2120,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'bom_line_unit_not_convertible': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się '
         'przeliczyć na {stock_unit}. Podaj jednostkę tego samego rodzaju albo '
         'zapisz przy produkcie, ile waży lub mieści jeden {stock_unit}.',
+        'bom_line_unit_other_kind': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w wierszu jednostkę tego samego rodzaju.',
+        'bridge_line_unit_other_kind': 'Składnik „{name}” prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w jego wierszu jednostkę tego samego rodzaju.',
         'bom_line_self_reference': (
             'Linia receptury nie może odwoływać się do samego produktu — '
             'produkt stałby się składnikiem własnej receptury.'
@@ -2147,6 +2153,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'wydawania jego zapasu należy do katalogu i nie da się jej '
             'zmienić dla jednej organizacji.'
         ),
+        'product_with_records': 'Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich, na liście produktów.',
+        'shared_product_edit': 'Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić dla jednej organizacji.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '

@@ -1,3 +1,4 @@
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
   IngredientBatchPlan,
   ProductionOrder,
@@ -5,23 +6,44 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * One ingredient a closing run lists: what the run takes of it, in its stock
- * unit — the figure the field starts from.
+ * One ingredient a closing run lists: what the run takes of it — the figure
+ * the field starts from — in the unit it reads in: its stock unit, or the
+ * finer one for a small amount, as the run's list of ingredients does.
  */
 export interface UsedRow {
   templateId: string;
   name: string;
   unit: string | null;
   taken: number;
+  /** How many of ``unit`` make one stock unit, the one that is sent. */
+  perStock: number;
 }
 
-/** Ingredient → what the person typed as really used. */
+/** Ingredient → what the person typed as really used, in the row's unit. */
 export type UsedValues = Record<string, string>;
 
 /** An ingredient typed as used in another quantity than the run takes. */
 export interface UsedDifference {
   row: UsedRow;
   used: number;
+}
+
+/** A row from what the run takes, given in the stock unit. */
+function usedRow(
+  templateId: string,
+  name: string,
+  unit: string | null,
+  stockTaken: number,
+): UsedRow {
+  const taken = Number(stockTaken.toFixed(PLACES));
+  const shown = readableQty(taken, unit);
+  return {
+    templateId,
+    name,
+    unit: shown.symbol,
+    taken: shown.finer ? Number(shown.qty) : taken,
+    perStock: shown.finer ? Math.round(Number(shown.qty) / taken) : 1,
+  };
 }
 
 /** The places the server compares a quantity at: the run's lines keep four. */
@@ -33,29 +55,34 @@ function same(a: number, b: number): boolean {
 
 /** The rows of a draft's closing: one per ingredient of its batch plan. */
 export function rowsFromPlans(plans: IngredientBatchPlan[]): UsedRow[] {
-  return plans.map((plan) => ({
-    templateId: plan.template_id,
-    name: plan.template_name ?? "—",
-    unit: plan.uom_symbol ?? null,
-    taken: Number(plan.needed),
-  }));
+  return plans.map((plan) =>
+    usedRow(
+      plan.template_id,
+      plan.template_name ?? "—",
+      plan.uom_symbol ?? null,
+      Number(plan.needed),
+    ),
+  );
 }
 
 /** The rows of a started run's finish: what its start took of each ingredient. */
 export function rowsFromLines(lines: ProductionOrder["lines"]): UsedRow[] {
-  const rows = new Map<string, UsedRow>();
+  const taken = new Map<string, number>();
   for (const line of lines ?? []) {
-    const row = rows.get(line.child_template_id);
-    if (row) row.taken += Number(line.consumed_qty);
-    else
-      rows.set(line.child_template_id, {
-        templateId: line.child_template_id,
-        name: line.child_template_name ?? "—",
-        unit: line.unit || null,
-        taken: Number(line.consumed_qty),
-      });
+    taken.set(
+      line.child_template_id,
+      (taken.get(line.child_template_id) ?? 0) + Number(line.consumed_qty),
+    );
   }
-  return [...rows.values()];
+  return [...taken].map(([templateId, qty]) => {
+    const line = lines?.find((each) => each.child_template_id === templateId);
+    return usedRow(
+      templateId,
+      line?.child_template_name ?? "—",
+      line?.unit || null,
+      qty,
+    );
+  });
 }
 
 /** The typed quantity, or null when the field holds none (blank, below 0). */
@@ -81,22 +108,27 @@ export function usedDifferences(
 ): UsedDifference[] {
   return rows.flatMap((row) => {
     const used = parseUsed(values[row.templateId]);
-    return used === null || same(used, row.taken) ? [] : [{ row, used }];
+    return used === null || same(used / row.perStock, row.taken / row.perStock)
+      ? []
+      : [{ row, used }];
   });
 }
 
-/** What the closing sends: only the ingredients that differ. */
+/** What the closing sends: only the ingredients that differ, in stock units. */
 export function usedPayload(
   rows: UsedRow[],
   values: UsedValues,
 ): UsedIngredient[] {
   return usedDifferences(rows, values).map(({ row, used }) => ({
     template_id: row.templateId,
-    qty: used.toFixed(PLACES),
+    qty: (used / row.perStock).toFixed(PLACES),
   }));
 }
 
-/** Ingredient → the quantity the run takes of it after what was typed. */
+/**
+ * Ingredient → the quantity, in stock units, the run takes of it after what
+ * was typed.
+ */
 export function usedAmounts(
   rows: UsedRow[],
   values: UsedValues,
@@ -104,7 +136,7 @@ export function usedAmounts(
   return Object.fromEntries(
     usedDifferences(rows, values).map(({ row, used }) => [
       row.templateId,
-      used,
+      used / row.perStock,
     ]),
   );
 }

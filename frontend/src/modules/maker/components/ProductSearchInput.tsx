@@ -17,12 +17,6 @@ interface ProductSearchInputProps {
   placeholder?: string;
   /** Test id prefix for the input + result buttons. */
   testId?: string;
-  /**
-   * Unit of measure to seed the quick-create select with. Callers that
-   * already hold a unit for the line (the recipe ingredient form) pass it
-   * down, so the panel does not re-ask for an answer that is on screen.
-   */
-  defaultUomId?: string | null;
   /** See `ProductQuickCreateSearch`: the caller asks the unit itself. */
   formUnit?: { uomId: string | null; missingHint: string };
   /**
@@ -54,7 +48,6 @@ export function ProductSearchInput({
   label,
   placeholder,
   testId = "maker-product-search",
-  defaultUomId,
   formUnit,
   excludeTemplateId,
   formulaBadge = false,
@@ -84,7 +77,6 @@ export function ProductSearchInput({
         label={label}
         placeholder={placeholder ?? t("create.searchPlaceholder")}
         testId={testId}
-        defaultUomId={defaultUomId}
         formUnit={formUnit}
         renderOptionMeta={
           formulaBadge

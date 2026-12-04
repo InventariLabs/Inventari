@@ -124,6 +124,8 @@ async def _attach_unit_mismatch(
                 uoms.get(line_uom_id) if line_uom_id is not None else None,
                 line.unit,
                 stock_uom,
+                product=template,
+                uoms=uoms,
             ),
         )
     return {template_id: template.uom_id for template_id, template in templates.items()}

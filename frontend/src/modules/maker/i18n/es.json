@@ -565,6 +565,8 @@
     "unitMismatchHint": "No falta ninguna cantidad: la unidad de la línea no se puede comparar con el stock. Corrija la unidad de la línea de la fórmula."
   },
   "widget": {
+    "unpriced_one": "{{count}} producción queda fuera: no hay coste registrado para {{names}}.",
+    "unpriced_other": "{{count}} producciones quedan fuera: no hay coste registrado para {{names}}.",
     "title": "{{result}} por mes",
     "viewAll": "Producción",
     "hintSource": "Se configura en los ajustes del módulo Producción",
@@ -593,6 +595,7 @@
   },
   "costSource": {
     "avco": "media de capas",
+    "last_purchase": "precio de la última compra",
     "fifo": "coste real (FIFO)",
     "none": "sin coste registrado para este stock"
   },

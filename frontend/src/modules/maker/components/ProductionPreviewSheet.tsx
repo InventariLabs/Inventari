@@ -168,6 +168,11 @@ export function ProductionPreviewSheet({
                         entry.unit,
                       )}
                     </div>
+                    {entry.cost_source === "last_purchase" && (
+                      <div className="text-xs text-on-muted">
+                        {t("costSource.last_purchase")}
+                      </div>
+                    )}
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-sm font-semibold text-on">

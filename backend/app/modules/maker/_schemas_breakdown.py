@@ -48,7 +48,9 @@ class CostBreakdownEntry(BaseModel):
     # and labour included, so the ingredients' shares add up to less than 100
     # when the formula has either.
     percentage_of_total: Decimal | None
-    cost_source: str  # 'avco' | 'supplier' (estimates) | 'fifo' (actual) | 'none'
+    # 'avco' | 'supplier' | 'last_purchase' | 'typed' (estimates) | 'fifo'
+    # (actual) | 'none'
+    cost_source: str
     # Denormalised display name (None when the template was deleted).
     child_template_name: str | None = None
     # Where the ingredient would come from, shelf by shelf, in the order the

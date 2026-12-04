@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UomCategoryDTO, UomDTO
+from app.core.contracts import ProductTemplateDTO, UomCategoryDTO, UomDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads
 
@@ -77,6 +78,26 @@ class CoreUomsAPI:
         from app.services.uom_service import convert_quantity
 
         return convert_quantity(qty, source, target)
+
+    @reads
+    def convert_for_product(
+        self,
+        qty: Decimal,
+        source: UomDTO | None,
+        target: UomDTO | None,
+        product: ProductTemplateDTO | None,
+        uoms_by_id: Mapping[UUID, UomDTO],
+    ) -> tuple[Decimal, bool]:
+        """:meth:`convert_quantity`, reading across kinds of unit through
+        *product*: grams of something kept in litres or pieces, where its card
+        states what one stock unit weighs or holds. *uoms_by_id* must hold the
+        stock unit and the units those measures are stated in.
+
+        Pure computation (no I/O) — hence sync.
+        """
+        from app.services.uom_service import convert_quantity_for_product
+
+        return convert_quantity_for_product(qty, source, target, product, uoms_by_id)
 
     @reads
     def quantity_step(self, uom: UomDTO | None) -> Decimal:

@@ -424,11 +424,8 @@ class TestBeforeSaving:
     ) -> None:
         """The list is shopped in the ingredient's unit: 1.5 pieces is 2 pieces.
 
-        The shortfall was rounded to the store's three places whatever the
-        ingredient was counted in, so a run half a piece short asked the
-        shopper to buy 1,5 szt. — part of a piece, which no shelf holds. The
-        preview says the same quantity, so the button that puts the shortfall
-        on the list states what the list will receive.
+        A run takes whole pieces, so the panel states two short and the button
+        that puts the shortfall on the list states what the list receives.
         """
         plums = _template(db_session, org, name='Damson Plums')
         pieces = db_session.scalars(select(Uom).where(Uom.symbol == 'pcs')).one()
@@ -464,7 +461,7 @@ class TestBeforeSaving:
         )
         assert preview.status_code == 200, preview.text
         [plums_short] = preview.json()['ingredients']
-        assert Decimal(plums_short['shortage']) == Decimal('1.5')
+        assert Decimal(plums_short['shortage']) == Decimal('2')
         assert Decimal(plums_short['to_buy']) == Decimal('2')
         assert plums_short['to_buy_uom_symbol'] == 'pcs'
 

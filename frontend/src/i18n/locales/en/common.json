@@ -601,6 +601,7 @@
         "value_tracking_enabled": "Value tracking",
         "version": "Version",
         "visible_line_fields": "Visible line fields",
+        "volume_uom_id": "Volume unit",
         "volume_value": "Volume",
         "weight_uom_id": "Weight unit",
         "weight_value": "Weight",
@@ -1483,6 +1484,22 @@
   "settingsSave": {
     "region": "Save the changes on this page",
     "unsaved": "You have unsaved changes"
+  },
+  "productDefinition": {
+    "title": "Edit product",
+    "name": "Name",
+    "nameNeeded": "The product needs a name.",
+    "unit": "Unit",
+    "unitChanged": "A recipe line that measures this product in another kind of unit needs its unit changed too.",
+    "weighs": "What 1 {{unit}} weighs",
+    "holds": "What 1 {{unit}} holds",
+    "measureInvalid": "Enter a number above zero and its unit, or leave the field empty.",
+    "saved": "Product saved",
+    "saveFailed": "The product could not be saved.",
+    "shared": "This product comes from the shared catalogue, so it cannot be changed.",
+    "hasRecords": "This product has stock records, so it is edited on them.",
+    "openList": "Find it on the Products list",
+    "edit": "Edit product {{name}}"
   },
   "priceForAmount": {
     "for": "{{currency}} for",

@@ -187,16 +187,19 @@ def planned_day(order: ProductionOrder) -> tuple[bool, date]:
 def _to_stock_unit(
     qty: Decimal,
     line_uom_id: UUID | None,
-    stock_uom_id: UUID | None,
+    template: ProductTemplateDTO | None,
     uoms: dict[UUID, UomDTO],
 ) -> Decimal | None:
     """*qty* in the ingredient's stock unit; ``None`` when no bridge exists."""
+    stock_uom_id = template.uom_id if template else None
     if line_uom_id is None or stock_uom_id is None or line_uom_id == stock_uom_id:
         return qty
     source, target = uoms.get(line_uom_id), uoms.get(stock_uom_id)
     if source is None or target is None:
         return qty
-    converted, ok = core_api.uoms.convert_quantity(qty, source, target)
+    converted, ok = core_api.uoms.convert_for_product(
+        qty, source, target, template, uoms
+    )
     return converted if ok else None
 
 
@@ -209,9 +212,7 @@ def _asked(
     asked: dict[UUID, tuple[bool, Decimal | None]] = {}
     for need in needs:
         template = templates.get(need.child_template_id)
-        qty = _to_stock_unit(
-            need.qty, need.uom_id, template.uom_id if template else None, uoms
-        )
+        qty = _to_stock_unit(need.qty, need.uom_id, template, uoms)
         has_recipe, total = asked.get(need.child_template_id, (False, Decimal('0')))
         asked[need.child_template_id] = (
             has_recipe or need.has_recipe,

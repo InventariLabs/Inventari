@@ -52,6 +52,13 @@ effective_qty(line) = batches * qty_per_batch * (1 + yield_loss_pct / 100)
   same stock twice. A line with `make_fresh` never asks it. The catalogue's
   per-batch formula cost (`cost_rollup`) still explodes whole: it prices the
   formula, not the shelf.
+- **Whole pieces** — an ingredient whose stock unit steps in whole units
+  (pieces, packs) is rounded up over everything one run takes of it
+  (`bom_service.whole_pieces`): the preview and `/maker/breakdown`, the
+  availability and shortage checks, the list of needs, the shelf plan and the
+  draw agree. The catalogue's formula cost counts the share used. A product
+  counted so is not planned as a fraction: create, preview and a resize refuse
+  it (`uom_quantity_requires_whole_number`).
 - A run planned by its output (the rest of this list) is sized by
   `planned_qty`; a run started from what went in is described under *A run
   from its ingredients*.
@@ -277,7 +284,9 @@ ingredient of a new formula used to price at zero and the formula's margin
 said nothing. Three inputs now close that gap, and the estimate policy keeps
 one order: **cost layers** (what the stock actually cost), then a **supplier
 quote** (a live offer, registered by the purchase-orders module through
-`register_supplier_price_provider`), then the **typed price** — one per
+`register_supplier_price_provider`), then the **last purchase** (what a
+product with none left was last bought for; goods a run made or put back and
+unpriced arrivals do not count), then the **typed price** — one per
 product per organization in `maker_ingredient_prices`, written from the
 formula's ingredient card or bought through the shortage notice. A typed
 price is a fallback, never an override: a product with stock or a quote is

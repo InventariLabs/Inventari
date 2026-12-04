@@ -1,13 +1,23 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { EyeOff, Package, Plus, SearchX, Settings, X } from "lucide-react";
+import {
+  EyeOff,
+  Package,
+  Pencil,
+  Plus,
+  SearchX,
+  Settings,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useDebounce } from "@/module-sdk";
 import { itemsApi } from "@/lib/api/items";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
+import { ProductDefinitionSheet } from "@/modules/shared/components/ProductDefinitionSheet";
 
 interface ItemsEmptyStateProps {
   hasFilters: boolean;
@@ -64,6 +74,7 @@ function SearchEmptyState({
   // at all. The endpoint refuses a one-letter search, and the lookup follows
   // the settled term — the one the list waits for — not every key.
   const lookupTerm = useDebounce(searchTerm, SEARCH_SETTLE_MS);
+  const [editing, setEditing] = useState<string | null>(null);
   const lookupEnabled = lookupTerm.length >= 2;
   const { data: definedMatch, isPending } = useQuery({
     queryKey: queryKeys.productTemplates.search(lookupTerm),
@@ -84,22 +95,42 @@ function SearchEmptyState({
 
   if (definedMatch) {
     return (
-      <EmptyState
-        icon={Package}
-        title={t("empty.definedMatchTitle", { name: definedMatch.name })}
-        description={t("empty.definedMatchDescription")}
-        primaryAction={
-          canWrite ? (
-            <Link
-              to={`/inventory/items/add?name=${encodeURIComponent(definedMatch.name)}`}
-            >
-              <Button size="lg" leftIcon={<Plus size={20} />}>
-                {t("addProduct")}
+      <>
+        {editing && (
+          <ProductDefinitionSheet
+            templateId={editing}
+            onClose={() => setEditing(null)}
+          />
+        )}
+        <EmptyState
+          icon={Package}
+          title={t("empty.definedMatchTitle", { name: definedMatch.name })}
+          description={t("empty.definedMatchDescription")}
+          primaryAction={
+            canWrite ? (
+              <Link
+                to={`/inventory/items/add?name=${encodeURIComponent(definedMatch.name)}`}
+              >
+                <Button size="lg" leftIcon={<Plus size={20} />}>
+                  {t("addProduct")}
+                </Button>
+              </Link>
+            ) : undefined
+          }
+          secondaryAction={
+            canWrite ? (
+              <Button
+                size="lg"
+                variant="outline"
+                leftIcon={<Pencil size={20} />}
+                onClick={() => setEditing(definedMatch.id)}
+              >
+                {t("empty.editProduct")}
               </Button>
-            </Link>
-          ) : undefined
-        }
-      />
+            ) : undefined
+          }
+        />
+      </>
     );
   }
   return (
