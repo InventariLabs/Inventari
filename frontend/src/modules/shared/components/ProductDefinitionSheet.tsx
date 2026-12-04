@@ -210,7 +210,7 @@ function DefinitionForm({
           }
         />
         <div className="space-y-1">
-          <p className="text-xs font-medium text-on-secondary">
+          <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
             {t("productDefinition.unit")}
           </p>
           <div className="w-28">
