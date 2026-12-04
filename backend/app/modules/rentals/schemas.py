@@ -19,7 +19,9 @@ from app.core.module_sdk import ServiceRejectionError
 BookingStatus = Literal['RESERVED', 'PICKED_UP', 'RETURNED', 'CANCELLED']
 Condition = Literal['GOOD', 'DAMAGED', 'NEEDS_REPAIR']
 BlockSource = Literal['MANUAL', 'SERVICE']
-BarKind = Literal['reserved', 'out', 'late', 'returned', 'block', 'buffer']
+BarKind = Literal[
+    'reserved', 'out', 'late', 'returned', 'block', 'maintenance', 'buffer'
+]
 BorrowerKind = Literal['partner', 'user', 'external']
 
 

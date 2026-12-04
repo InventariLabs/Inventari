@@ -44,6 +44,7 @@ from ._availability import (
     load_world,
     model_pool,
     organization_today,
+    slot_detail,
 )
 from ._blocks import block_schema
 from .exceptions import RentalConflictError, payload
@@ -672,16 +673,7 @@ def _blocked_units(
             booking.ends_at,
             exclude_booking_id=booking.id,
         )
-        reasons = [
-            ConflictDetail(
-                kind=slot.kind,
-                label=slot.label,
-                starts_at=slot.starts_at,
-                ends_at=slot.ends_at,
-                booking_id=slot.booking_id,
-            )
-            for slot in conflicts
-        ]
+        reasons = [slot_detail(slot) for slot in conflicts]
         # A scanned unit is new to this booking for the whole hold. A booked
         # unit's window was judged when it was booked, so only the time an
         # early hand-out adds before it is asked about.

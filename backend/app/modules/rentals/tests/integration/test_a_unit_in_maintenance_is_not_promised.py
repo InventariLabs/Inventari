@@ -15,7 +15,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
+from app.models.item import Item
 from app.modules.rentals.models import RentalBlock
 from app.modules.rentals.tests.conftest import booking_payload
 
@@ -79,8 +81,59 @@ def test_a_unit_returned_damaged_is_refused_for_a_later_booking(
     assert refused.status_code == 409, refused.text
     detail = refused.json()['detail']
     assert detail['code'] == 'RENTAL_BOOKING_CONFLICT'
-    kinds = {conflict['kind'] for conflict in detail['lines'][0]['conflicts']}
-    assert kinds == {'block'}
+    conflicts = detail['lines'][0]['conflicts']
+    # Nobody set a date the unit is back: the refusal says it is in
+    # maintenance and names no end.
+    assert [(c['kind'], c['ends_at']) for c in conflicts] == [('maintenance', None)]
+
+
+def test_the_calendar_and_the_hand_out_name_the_repair_without_an_end(
+    client: TestClient,
+    rental_auth: dict[str, str],
+    projectors,
+    db_session: Session,
+) -> None:
+    now = datetime.now(UTC)
+    pinned = client.post(
+        f'{RENTALS}/bookings',
+        headers=rental_auth,
+        json=booking_payload(
+            item_id=projectors[1].id,
+            starts_at=now - timedelta(hours=1),
+            ends_at=now + timedelta(days=1),
+        ),
+    ).json()
+    _returned_as(client, rental_auth, projectors[0].id, 'DAMAGED')
+    unit = db_session.get(Item, projectors[1].id)
+    assert unit is not None and unit.meta_data is not None
+    unit.meta_data['equipment']['equipment_status'] = 'MAINTENANCE'
+    flag_modified(unit, 'meta_data')
+    db_session.commit()
+
+    calendar = client.get(
+        f'{RENTALS}/calendar',
+        headers=rental_auth,
+        params={
+            'starts_at': now.isoformat(),
+            'ends_at': (now + timedelta(days=7)).isoformat(),
+        },
+    )
+    handed = client.post(
+        f'{RENTALS}/bookings/{pinned["id"]}/pickup',
+        headers=rental_auth,
+        json={'item_ids': [str(projectors[1].id)]},
+    )
+
+    assert calendar.status_code == 200, calendar.text
+    bars = {
+        unit['item_id']: [bar['kind'] for bar in unit['bars']]
+        for group in calendar.json()['groups']
+        for unit in group['units']
+    }
+    assert 'maintenance' in bars[str(projectors[0].id)]
+    assert handed.status_code == 409, handed.text
+    reasons = handed.json()['detail']['units'][0]['reasons']
+    assert [(r['kind'], r['ends_at']) for r in reasons] == [('maintenance', None)]
 
 
 def test_a_model_counts_a_unit_in_maintenance_as_taken(
