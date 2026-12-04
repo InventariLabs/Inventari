@@ -43,6 +43,7 @@ from .availability_service import (
     _aggregate_needs,
     _get_available_stock_batch,
     _resolve_scope,
+    _restate_in_one_unit,
     _shortages_from_needs,
 )
 from .models import MakerRecipe, ProductionOrder
@@ -343,9 +344,12 @@ async def coverage_for_drafts(
     for run in walk.runs:
         if not run.needs:
             continue
-        needs, line_uom_ids, legacy_units = _aggregate_needs(
-            [(n.child_template_id, n.qty, n.unit, n.uom_id) for n in run.needs]
+        (flat,) = _restate_in_one_unit(
+            [[(n.child_template_id, n.qty, n.unit, n.uom_id) for n in run.needs]],
+            walk.templates,
+            walk.uoms,
         )
+        needs, line_uom_ids, legacy_units = _aggregate_needs(flat)
         short = {
             c.template_id: c for c in run.claims if c.needed is None or c.unmet > 0
         }
