@@ -285,8 +285,8 @@ says what the release does rather than what changed since them.
   on the scale: type how much meat you have and every other line follows in
   proportion, rounded up to three figures and never finer than its stock is
   kept in (85 g of salt, 11.4 g of pepper); a line you type stays as typed, with a link to follow the
-  proportion again. A BOM line can stand for a class of meat ("Meat class
-  I"): at the run any cut fills it, the form shows the split of the classes
+  proportion again. A BOM line, new or already written, can stand for a
+  class of meat ("Meat class I"): at the run any cut fills it, the form shows the split of the classes
   put in beside the recipe's as a hint, and the composition says how much of
   each other line goes on a kilogram of the meat. A recipe states its
   expected processing loss beside what a batch makes, and the yield follows
@@ -294,8 +294,10 @@ says what the release does rather than what changed since them.
   out of that weight, and named; "Use the average" moves both. A closed run that
   can be weighed shows its processing loss — what went in, what came out,
   the expected loss — amber only past the expected range. A completed run
-  can be marked as an especially good batch and made again like this, the
-  new run starting at what it put in.
+  can be marked as an especially good batch and made again like this: a run
+  from its ingredients starts again at what it put in, a run sized by its
+  output at the quantity it was made for.
+
 ### Changed
 
 - Closing a production run asks how much came out. Completing or finishing
