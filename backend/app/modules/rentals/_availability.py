@@ -196,6 +196,9 @@ async def load_world(
         if span[0] is not None:
             load_start = min(load_start, span[0])
             load_end = max(load_end, span[1])
+        load_start, load_end = await _span_of_linked_promises(
+            db, org_id, load_start, load_end, pad
+        )
 
     world = World(
         organization_id=org_id,
@@ -271,6 +274,50 @@ async def load_world(
     for slots in world.slots_by_item.values():
         slots.sort(key=lambda slot: slot.starts_at)
     return world
+
+
+#: How many times the loaded span may grow along a chain of promises.
+_PROMISE_CHAIN_STEPS = 20
+
+
+async def _span_of_linked_promises(
+    db: AsyncSession,
+    org_id: UUID,
+    load_start: datetime,
+    load_end: datetime,
+    pad: timedelta,
+) -> tuple[datetime, datetime]:
+    """Widen the span until no promise reaching into it reaches out of it.
+
+    Two promises of a model compete for its units whenever their windows
+    meet, and a promise that meets one of them is part of the same contest,
+    however far along the chain it sits. The schedule that answers a check
+    (``model_pool``) has to see the whole chain, so the span grows promise by
+    promise until it stops.
+    """
+    promises = select(RentalBookingLine.id).where(
+        RentalBookingLine.booking_id == RentalBooking.id,
+        RentalBookingLine.model.is_not(None),
+    )
+    for _step in range(_PROMISE_CHAIN_STEPS):
+        span = (
+            await db.execute(
+                select(
+                    func.min(RentalBooking.starts_at),
+                    func.max(RentalBooking.ends_at),
+                ).where(
+                    RentalBooking.organization_id == org_id,
+                    RentalBooking.status == 'RESERVED',
+                    promises.exists(),
+                    RentalBooking.starts_at < load_end + pad,
+                    RentalBooking.ends_at > load_start - pad,
+                )
+            )
+        ).one()
+        if span[0] is None or (span[0] >= load_start and span[1] <= load_end):
+            break
+        load_start, load_end = min(load_start, span[0]), max(load_end, span[1])
+    return load_start, load_end
 
 
 def _booking_kind(booking: RentalBooking, now: datetime) -> str:
@@ -548,6 +595,128 @@ def item_busy_conflicts(
     )
 
 
+#: The end of a hold that lasts until somebody records it over.
+_NO_END = datetime.max.replace(tzinfo=UTC)
+
+Interval = tuple[datetime, datetime]
+
+
+def _unit_holds(
+    world: World, unit_id: UUID, exclude_booking_id: UUID | None
+) -> list[Interval]:
+    """Every stretch a unit cannot carry a promise in, open-ended ones to no end."""
+    return [
+        (slot.starts_at, _NO_END if slot.open_ended else slot.ends_at)
+        for slot in world.slots_by_item.get(unit_id, [])
+        if slot.kind != 'returned'
+        and not (
+            exclude_booking_id is not None and slot.booking_id == exclude_booking_id
+        )
+    ]
+
+
+def _promised_windows(
+    world: World, model: str | None, exclude_booking_id: UUID | None
+) -> list[Interval]:
+    """One window per unit the model's bookings still wait for, buffer included."""
+    before, after = world.buffer_for_model(model or '')
+    windows: list[Interval] = []
+    for booking in world.bookings:
+        if booking.id == exclude_booking_id or booking.status not in ACTIVE_STATUSES:
+            continue
+        window = (
+            booking.starts_at - timedelta(hours=before),
+            booking.ends_at + timedelta(hours=after),
+        )
+        for line in booking.lines:
+            if line.model == model and line.unresolved_count > 0:
+                windows.extend([window] * line.unresolved_count)
+    return windows
+
+
+def _meets(interval: Interval, others: list[Interval]) -> bool:
+    return any(_overlaps(*interval, *other) for other in others)
+
+
+def _linked(promises: list[Interval], seeds: list[Interval]) -> list[Interval]:
+    """The promises a chain of overlapping windows links to any of ``seeds``.
+
+    Promises that never meet the new stretches, directly or through one
+    another, keep whatever schedule they had: no unit they need is asked for
+    at the same time.
+    """
+    reach = list(seeds)
+    rest = list(promises)
+    linked: list[Interval] = []
+    grew = True
+    while grew:
+        grew = False
+        for promise in list(rest):
+            if _meets(promise, reach):
+                rest.remove(promise)
+                reach.append(promise)
+                linked.append(promise)
+                grew = True
+    return linked
+
+
+def _schedule_exists(
+    unit_ids: list[UUID],
+    holds: dict[UUID, list[Interval]],
+    windows: list[Interval],
+) -> bool:
+    """Whether each window can be given a unit of its own, free for all of it.
+
+    Windows are placed earliest first, each on the free unit whose next
+    commitment comes soonest, so the units free for long stretches stay for
+    the long windows. A schedule found is a real one, so a booking it lets
+    through can be handed out; one not found refuses, which can be stricter
+    than the best schedule but never lets two bookings share a unit.
+    """
+    taken = {unit_id: list(holds.get(unit_id, [])) for unit_id in unit_ids}
+    for start, end in sorted(windows):
+        chosen: UUID | None = None
+        chosen_next = _NO_END
+        for unit_id in unit_ids:
+            held = taken[unit_id]
+            if _meets((start, end), held):
+                continue
+            next_hold = min((s for s, _e in held if s >= end), default=_NO_END)
+            if chosen is None or next_hold < chosen_next:
+                chosen, chosen_next = unit_id, next_hold
+        if chosen is None:
+            return False
+        taken[chosen].append((start, end))
+    return True
+
+
+def promises_hold(
+    world: World,
+    model: str | None,
+    *,
+    windows: list[Interval] = (),  # type: ignore[assignment]
+    unit_holds: dict[UUID, list[Interval]] | None = None,
+    exclude_booking_id: UUID | None = None,
+) -> bool:
+    """Whether every promise of the model still gets a unit, with these added.
+
+    ``windows`` are new promises of some unit; ``unit_holds`` new stretches
+    on named units. Only the promises linked to them are scheduled again.
+    """
+    unit_holds = unit_holds or {}
+    unit_ids = [unit.id for unit in world.assets_by_model.get(model, [])]
+    holds = {
+        unit_id: _unit_holds(world, unit_id, exclude_booking_id)
+        + unit_holds.get(unit_id, [])
+        for unit_id in unit_ids
+    }
+    seeds = list(windows) + [
+        stretch for stretches in unit_holds.values() for stretch in stretches
+    ]
+    linked = _linked(_promised_windows(world, model, exclude_booking_id), seeds)
+    return _schedule_exists(unit_ids, holds, linked + list(windows))
+
+
 def model_pool(
     world: World,
     model: str | None,
@@ -566,14 +735,18 @@ def model_pool(
     buffer when it differs from the model's (a specific unit's category).
     ``taken`` counts units already promised by the caller's own request (a
     sibling model line), and ``pinned_beside`` names the units its sibling
-    lines pin. No pool query can see either before the booking exists. A
-    pinned unit that is busy for this window anyway takes nothing more.
+    lines pin. No pool query can see either before the booking exists.
+
+    ``free`` is how many more units a schedule can still give this window
+    (``promises_hold``); ``busy`` and ``waiting`` are what the screen names
+    as standing in the way.
     """
     model_before, model_after = world.buffer_for_model(model or '')
     before = model_before if busy_before is None else busy_before
     after = model_after if busy_after is None else busy_after
     window_start = starts_at - timedelta(hours=before)
     window_end = ends_at + timedelta(hours=after)
+    window = (window_start, window_end)
     units = world.assets_by_model.get(model, [])
     busy: list[tuple[EquipmentAssetDTO, list[Slot]]] = []
     for unit in units:
@@ -602,34 +775,34 @@ def model_pool(
                 window_end,
             ):
                 waiting.append((booking, line))
-    physically_free = max(0, len(units) - len(busy))
-    held = sum(line.unresolved_count for _booking, line in waiting)
-    busy_ids = {unit.id for unit, _slots in busy}
-    beside = sum(
-        1 for unit in units if unit.id in pinned_beside and unit.id not in busy_ids
-    )
-    # The excluded booking's own pinned units are committed to its other
-    # lines, so its remaining model promise cannot count on them.
-    own_taken = 0
+    # The units the request pins beside this line, and the ones the excluded
+    # booking pins on its other lines, are committed for the whole window.
+    committed = set(pinned_beside)
     if exclude_booking_id is not None:
         excluded = next(
             (booking for booking in world.bookings if booking.id == exclude_booking_id),
             None,
         )
         if excluded is not None:
-            own_taken = sum(
-                1
-                for unit in excluded.units
-                if unit.item_id not in busy_ids
-                and unit.item_id in world.assets_by_id
-                and world.assets_by_id[unit.item_id].model == model
-            )
+            committed.update(unit.item_id for unit in excluded.units)
+    unit_holds = {unit.id: [window] for unit in units if unit.id in committed}
+    free = 0
+    for count in range(1, len(units) + 1):
+        if not promises_hold(
+            world,
+            model,
+            windows=[window] * (taken + count),
+            unit_holds=unit_holds,
+            exclude_booking_id=exclude_booking_id,
+        ):
+            break
+        free = count
     return PoolResult(
         units=units,
         busy=busy,
         waiting=waiting,
-        physically_free=physically_free,
-        free=max(0, physically_free - held - own_taken - taken - beside),
+        physically_free=max(0, len(units) - len(busy)),
+        free=free,
     )
 
 
@@ -668,6 +841,7 @@ def displaced_bookings(
         return []
     model_before, model_after = world.buffer_for_model(asset.model or '')
     displaced: list[DisplacedBooking] = []
+    reached: list[DisplacedBooking] = []
     for booking in world.bookings:
         if booking.id == exclude_booking_id:
             continue
@@ -692,32 +866,40 @@ def displaced_bookings(
             for line in booking.lines
             if line.model == asset.model and line.unresolved_count > 0
         ]
-        if not lines:
-            continue
-        if not _overlaps(
+        if lines and _overlaps(
             booking.starts_at - timedelta(hours=model_before),
             booking.ends_at + timedelta(hours=model_after),
             starts_at,
             ends_at,
         ):
-            continue
-        pool = model_pool(
-            world,
-            asset.model,
-            booking.starts_at,
-            booking.ends_at,
-            exclude_booking_id=booking.id,
-            taken=taken,
-            pinned_beside=pinned_beside,
-        )
-        # A unit that is already busy for this booking is not taken from it
-        # by the new stretch; only a free unit is.
-        already_busy = {unit.id for unit, _slots in pool.busy}
-        lost = 0 if item_id in already_busy else 1
-        need = sum(line.unresolved_count for line in lines)
-        if max(0, pool.free - lost) < need:
-            displaced.append(DisplacedBooking(booking, None, lines[0]))
+            reached.append(DisplacedBooking(booking, None, lines[0]))
+    if reached and not _promises_survive(
+        world, asset, (starts_at, ends_at), taken=taken, pinned_beside=pinned_beside
+    ):
+        displaced.extend(reached)
     return displaced
+
+
+def _promises_survive(
+    world: World,
+    asset: EquipmentAssetDTO,
+    stretch: Interval,
+    *,
+    taken: int,
+    pinned_beside: frozenset[UUID],
+) -> bool:
+    """Whether the model's promises still get their units with ``stretch`` taken.
+
+    The world as it stands counts in full, the caller's own booking included:
+    an extension or a hand-out already put its new holds into it, and the
+    stretch is judged on top of them.
+    """
+    unit_holds = {asset.id: [stretch]}
+    for unit_id in pinned_beside:
+        unit_holds.setdefault(unit_id, []).append(stretch)
+    return promises_hold(
+        world, asset.model, windows=[stretch] * taken, unit_holds=unit_holds
+    )
 
 
 def promise_conflicts(
