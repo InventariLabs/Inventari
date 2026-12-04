@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { RecipeProcessSteps } from "./RecipeProcessSteps";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
@@ -151,6 +152,56 @@ describe("RecipeProcessSteps in-place editing", () => {
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
       { text: "Cure", minutes: "15", wait_minutes: "14400" },
     ]);
+  });
+
+  it("keeps a time typed key by key as it was typed", async () => {
+    const user = userEvent.setup();
+    renderSteps([{ text: "Smoke", minutes: null, wait_minutes: null }]);
+
+    await user.selectOptions(
+      screen.getByTestId("maker-steps-minutes-0-unit"),
+      "hours",
+    );
+    const work = screen.getByTestId("maker-steps-minutes-0");
+    await user.type(work, "1.05");
+    expect(work).toHaveValue(1.05);
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Smoke", minutes: "63", wait_minutes: null },
+    ]);
+  });
+
+  it("reads the number first and the unit chosen after it together", async () => {
+    const user = userEvent.setup();
+    renderSteps([{ text: "Cure", minutes: null, wait_minutes: null }]);
+
+    const wait = screen.getByTestId("maker-steps-wait-0");
+    await user.type(wait, "10");
+    await user.selectOptions(
+      screen.getByTestId("maker-steps-wait-0-unit"),
+      "days",
+    );
+    expect(wait).toHaveValue(10);
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Cure", minutes: null, wait_minutes: "14400" },
+    ]);
+  });
+
+  it("clears the add row's times once the step is added", async () => {
+    const user = userEvent.setup();
+    renderSteps([]);
+
+    await user.type(screen.getByTestId("maker-steps-input"), "Rest");
+    const work = screen.getByTestId("maker-steps-minutes-input");
+    await user.type(work, "15");
+    await user.click(screen.getByRole("button", { name: "Add step" }));
+
+    expect(work).toHaveValue(null);
   });
 
   it("reads a stored time in the unit it fills", () => {
