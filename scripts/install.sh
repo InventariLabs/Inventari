@@ -1,10 +1,11 @@
 #!/bin/sh
 # Install Inventari with one command, on a server with a domain or on a Linux
-# computer at home.
+# computer at home, and update it with one.
 #
 #   curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- vps
 #   curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- home
 #   curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- home --local-ca
+#   curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
 #
 # vps               A server whose domain has an A record pointing at it; Let's
 #                   Encrypt issues the certificate (QUICK_DEPLOY.md). It asks for
@@ -19,19 +20,29 @@
 # home --local-ca   The same computer without a Tailscale account: Caddy issues
 #                   the certificate from an authority of its own for a name on
 #                   the home network, and each device is told once to trust it.
+# update            An installation on the published images, moved to the release
+#                   this copy installs (DEPLOYMENT.md, "Updating"). It asks
+#                   nothing.
 #
-# What it does, each step skipped when it is already done: installs Docker
-# and git when missing, fetches the release into /opt/inventari (a git
-# checkout of its tag, which is what DEPLOYMENT.md's updates move), writes
-# .env with scripts/init-env.sh, downloads the release's published images,
-# starts everything but the proxy, waits until the backend answers, creates
-# the administrator, then starts the proxy, waits until the address answers
-# over HTTPS and prints it. The proxy starts last because its certificate is
+# What an install does, each step skipped when it is already done: installs
+# Docker and git when missing, fetches the release into /opt/inventari (a git
+# checkout of its tag, which is what an update moves), writes .env with
+# scripts/init-env.sh, downloads the release's published images, starts
+# everything but the proxy, waits until the backend answers, creates the
+# administrator, then starts the proxy, waits until the address answers over
+# HTTPS and prints it. The proxy starts last because its certificate is
 # published in public logs the moment it is issued, and an installation that
 # is reachable before it has an account belongs to whoever registers first.
 #
-# Run again on a finished installation it changes nothing and says so. After a
-# step that failed it continues from that step.
+# What update does, in this order: checks the release's tag out in the
+# installation's directory, stops if its compose files require a value .env
+# does not give, writes the release into .env, downloads its images, takes a
+# backup and sets it aside, recreates the services, migrates the database and
+# waits until the address answers. No service changes before the backup.
+#
+# Run again on a finished installation, or on one already at its release, it
+# changes nothing and says so. After a step that failed it continues from that
+# step.
 #
 # With no terminal to ask on, the answers come from options: --domain and
 # --email (vps), --name (home --local-ca), --admin-email, and the password in
@@ -56,6 +67,7 @@ repo_default="https://github.com/InventariLabs/Inventari.git"
 guide_vps="https://github.com/InventariLabs/Inventari/blob/main/QUICK_DEPLOY.md"
 guide_home="https://github.com/InventariLabs/Inventari/blob/main/docs/HOME_INSTALL.md"
 guide_manual="https://github.com/InventariLabs/Inventari/blob/main/DEPLOYMENT.md"
+changelog="https://github.com/InventariLabs/Inventari/blob/main/CHANGELOG.md"
 
 # Docker Compose 2.24.4 is the first that reads the !reset and !override tags
 # of docker-compose.images.yml.
@@ -75,12 +87,25 @@ say() { printf '%s\n' "$*"; }
 step() { printf '\n==> %s\n' "$*"; }
 
 # fail <what failed> [what to do ...] — stop, saying both, and how to go on.
+# way_back, once set, says how to leave an update instead of finishing it.
 fail() {
     {
         printf '\nStopped: %s\n' "$1"
         shift
         for line in "$@"; do printf '%s\n' "$line"; done
         printf 'Then run the same command again: it continues from this step.\n'
+        [ -z "${way_back:-}" ] || printf '\n%s\n' "$way_back"
+    } >&2
+    exit 1
+}
+
+# refuse <why> [what to do ...] — stop before changing anything, where running
+# the same command again would end the same way.
+refuse() {
+    {
+        printf '\nStopped: %s\n' "$1"
+        shift
+        for line in "$@"; do printf '%s\n' "$line"; done
     } >&2
     exit 1
 }
@@ -90,10 +115,13 @@ usage() {
 usage: install.sh vps  [--domain <name>] [--email <address>] [--admin-email <address>]
        install.sh home [--admin-email <address>]
        install.sh home --local-ca [--name <name>] [--admin-email <address>]
+       install.sh update
 
 vps    a server with a domain (QUICK_DEPLOY.md)
 home   a Linux computer at home, through Tailscale; --local-ca without it
        (docs/HOME_INSTALL.md)
+update an installation on the published images, to this copy's release
+       (DEPLOYMENT.md, "Updating")
 
 The password comes from the INVENTARI_ADMIN_PASSWORD environment variable
 when there is no terminal to ask for it on.
@@ -110,7 +138,7 @@ parse_args() {
     local_name=""
     while [ $# -gt 0 ]; do
         case "$1" in
-            vps|home)
+            vps|home|update)
                 [ -z "$mode" ] || usage
                 mode="$1"
                 shift ;;
@@ -129,6 +157,10 @@ parse_args() {
         esac
     done
     [ -n "$mode" ] || usage
+    if [ "$mode" = update ] && [ -n "$local_ca$domain$cert_email$admin_email$local_name" ]; then
+        say "update takes no options: the installation's .env has the answers." >&2
+        exit 2
+    fi
     if [ -n "$local_ca" ] && [ "$mode" != home ]; then
         say "--local-ca belongs to the home install: install.sh home --local-ca" >&2
         exit 2
@@ -480,10 +512,12 @@ start_without_proxy() {
         || fail "The services could not be started (Docker's message is above)." "This shows their state: cd $dir && $docker compose ps"
 }
 
+backend_ready() { dc exec -T backend curl -sf http://localhost:8000/health/ready >/dev/null 2>&1; }
+
 wait_for_backend() {
-    step "Waiting for the backend (the first start sets up the database: about a minute)"
+    step "Waiting for the backend (a start that sets up or migrates the database takes about a minute)"
     waited=0
-    until dc exec -T backend curl -sf http://localhost:8000/health/ready >/dev/null 2>&1; do
+    until backend_ready; do
         [ "$waited" -lt "$backend_wait" ] \
             || fail "The backend did not answer within $((backend_wait / 60)) minutes." "Its log says why: cd $dir && $docker compose logs backend"
         sleep 5
@@ -552,7 +586,191 @@ wait_for_https() {
     done
 }
 
+# ── Updating ───────────────────────────────────────────────────────────────
+# .inventari-update in the installation's directory is there from the moment an
+# update writes into .env until it finishes: the release it left (from), the one
+# it moves to (to) and, once the backup is set aside, where (backup). The
+# services are recreated only after the backup is recorded.
+
+update_value() { sed -n "s/^$1=//p" "$dir/.inventari-update" 2>/dev/null | tail -n 1; }
+
+record_update() {
+    printf 'from=%s\nto=%s\nbackup=%s\n' "$from" "$version" "$backup" >"$dir/.inventari-update" \
+        || fail "$dir/.inventari-update could not be written (the reason is above)."
+}
+
+# Sets from and backup. A backup an unfinished run recorded stands for this run
+# when the new services may have touched the database since: the same update
+# resumed, or a later release while the backend does not answer. A copy taken
+# now would be of that database. It does not stand when .env names the old
+# release again (the installation went back by hand and has been in use), nor
+# when a later release finds the backend answering.
+resume_update() {
+    from=$(update_value from)
+    backup=$(update_value backup)
+    [ -n "$from" ] || from="$installed"
+    [ -n "$backup" ] || return 0
+    if [ "$installed" != "$from" ] \
+        && { [ "$(update_value to)" = "$version" ] || ! backend_ready; }; then
+        return 0
+    fi
+    from="$installed"
+    backup=""
+}
+
+checkout_release() {
+    tagged=$(git -C "$dir" rev-parse -q --verify "refs/tags/v$version^{commit}" 2>/dev/null) || tagged=""
+    if [ -n "$tagged" ] && [ "$(git -C "$dir" rev-parse HEAD)" = "$tagged" ]; then
+        say "$dir already holds the files of $version."
+        return 0
+    fi
+    step "Fetching the files of $version into $dir"
+    git -C "$dir" fetch --quiet --tags origin \
+        || fail "Release $version could not be fetched (git's message is above)." \
+            "Check this machine's connection to github.com."
+    git -C "$dir" -c advice.detachedHead=false checkout --quiet "v$version" \
+        || fail "The files of $version could not be checked out (git's message is above)." \
+            "A file of the release changed by hand can stop this: git -C $dir status shows it; move your change aside."
+}
+
+env_names() { grep -oE '^[A-Z0-9_]+' "$1" | sort -u; }
+
+# check_compose <which files> — stop where Compose cannot use them with .env.
+# It refuses a missing value the files require, naming it.
+check_compose() {
+    dc config -q \
+        || fail "docker compose cannot use $1 with $dir/.env (its message is above)." \
+            "A value it calls required goes into $dir/.env; $dir/.env.production.example says what it is."
+}
+
+# .env belongs to the installation, and a release writes none of its new
+# variables into it. A required one stops the update; the rest of what the
+# example has and .env lacks is listed.
+check_env() {
+    check_compose "the files of $version"
+    env_names "$dir/.env" >"$tmp/env-names"
+    unset_names=$(env_names "$dir/.env.production.example" | comm -13 "$tmp/env-names" -)
+    [ -n "$unset_names" ] || return 0
+    say "$dir/.env.production.example names these and .env does not. None is required;"
+    say "the example says what each does:"
+    printf '%s\n' "$unset_names" | sed 's/^/    /'
+}
+
+set_release() {
+    sed -i "s/^INVENTARI_VERSION=.*/INVENTARI_VERSION=$version/" "$dir/.env" \
+        || fail "The release could not be written into $dir/.env."
+}
+
+# The backup service that is running takes it: the old release's tools on the
+# old release's database, whatever the checkout holds by now. The copy leaves
+# last/, which keeps only the newest run, before the recreate starts the
+# service and it backs up again.
+backup_before_update() {
+    step "Taking a backup, the way back to $from"
+    dc exec -T -e BACKUP_ONCE=true db-backup /usr/local/bin/backup.sh \
+        || fail "The backup could not be taken, so no service was changed (the messages are above)." \
+            "This shows the backup service: cd $dir && $docker compose logs db-backup"
+    aside="backups/before-update-$from-$(date -u +%Y%m%d-%H%M%S)"
+    as_root cp -a "$dir/backups/last" "$dir/$aside" \
+        || fail "The backup could not be copied to $dir/$aside, so no service was changed."
+    backup="$aside"
+    record_update
+}
+
+way_back_text() {
+    say "The backup of $from taken before the update is $dir/$backup."
+    say "To go back instead, follow \"When an update fails\" in $guide_manual"
+    say "with FROM=${backup#backups/}"
+}
+
+recreate() {
+    step "Recreating the services on $version"
+    dc up -d --force-recreate --pull never \
+        || fail "The services could not be recreated (Docker's message is above)." \
+            "This shows their state: cd $dir && $docker compose ps"
+    step "Migrating the database"
+    dc exec -T backend python manage.py db upgrade \
+        || fail "The database could not be migrated (the reason is above)." \
+            "The backend's log says more: cd $dir && $docker compose logs backend"
+}
+
+update() {
+    [ -f "$dir/.env" ] && [ -d "$dir/.git" ] \
+        || refuse "$dir holds no installation to update." \
+            "Install with the vps or home line, or name the installation's directory in INVENTARI_DIR."
+    # Under sudo git still checks out for another account's installation, and
+    # leaves it files that account cannot replace.
+    [ "$(stat -c %u "$dir/.git")" = "$(id -u)" ] \
+        || refuse "$dir belongs to another account than the one running this." \
+            "Run the line as the account that installed it: without sudo in front of sh, unless it was installed that way."
+    case "$(env_value COMPOSE_FILE)" in
+        *docker-compose.images.yml*) ;;
+        *) refuse "The installation in $dir builds from source, which update does not do." \
+            "Follow \"Updating\" in $guide_manual" ;;
+    esac
+    installed=$(env_value INVENTARI_VERSION)
+    unfinished=""
+    [ ! -f "$dir/.inventari-update" ] || unfinished=1
+    # Unfinished at this release, unless the release is the one the unfinished
+    # update left: then the installation went back to it by hand.
+    if [ "$installed" = "$version" ] \
+        && { [ -z "$unfinished" ] || [ "$(update_value from)" = "$version" ]; }; then
+        rm -f "$dir/.inventari-update"
+        say "$dir already runs Inventari $installed. Nothing was changed."
+        return 0
+    fi
+    version_at_least "$version" "$installed" \
+        || refuse "This installer is for $version, older than the $installed in $dir; an update only moves forward." \
+            "Use the installer of the newest release."
+
+    need_docker
+    need_git
+    domain=$(env_value DOMAIN)
+    route=$(route_of "$domain")
+    # Recreating starts the proxy, which must not happen on an installation
+    # that never got as far as its administrator.
+    if [ -z "$unfinished" ] && ! caddy_running; then
+        # Compose lists nothing for files it cannot use, and an update stopped
+        # at a value the new files require leaves them checked out.
+        check_compose "the files in $dir"
+        refuse "Inventari in $dir is not running, and an update starts from a finished, running installation." \
+            "Run the line it was installed with (vps or home): it finishes or restarts it. Then update."
+    fi
+    resume_update
+
+    step "Updating Inventari $from to $version"
+    say "Every release on the way has its section in $changelog;"
+    say "a change marked Breaking says there what it asks of you."
+    [ -z "$backup" ] || way_back=$(way_back_text)
+    checkout_release
+    check_env
+    # From here .env no longer says what is running, so the record does.
+    record_update
+    set_release
+    pull_images
+    if [ -z "$backup" ]; then
+        backup_before_update
+        way_back=$(way_back_text)
+    else
+        say "The backup taken before the services changed stays the way back: $dir/$backup"
+    fi
+    recreate
+    wait_for_backend
+    wait_for_https
+    rm -f "$dir/.inventari-update"
+    closing_update
+}
+
 # ── What the reader is told ────────────────────────────────────────────────
+
+closing_update() {
+    printf '\nInventari %s is running at\n\n    https://%s\n\n' "$version" "$domain"
+    say "It was updated from $from. The backup taken before the update is"
+    say "$dir/$backup"
+    say "Once the new release has run for a while, remove it:"
+    say "sudo rm -r $dir/$backup"
+    say "A variable you added to .env belongs in the copy you keep off this machine too."
+}
 
 closing() {
     who="${admin_email:-the administrator}"
@@ -587,8 +805,10 @@ report_installed() {
     if https_answers; then
         say "Inventari $installed is installed in $dir and answers at https://$domain."
         say "Nothing was changed."
-        if [ -n "$version" ] && [ "$version" != "$installed" ]; then
-            say "This installer is for $version; an update follows \"Updating\" in $guide_manual"
+        if [ -n "$version" ] && [ "$version" != "$installed" ] \
+            && version_at_least "$version" "$installed"; then
+            say "This installer is for $version. To update, run its line ending in"
+            say "\"sh -s -- update\" (\"Updating\" in $guide_manual)."
         fi
         return 0
     fi
@@ -596,6 +816,13 @@ report_installed() {
     say "does not answer from this machine. Nothing was changed."
     say "Caddy's log says why: cd $dir && $docker compose logs caddy"
     return 1
+}
+
+need_release() {
+    case "$version" in
+        ""|*[!0-9A-Za-z.-]*) fail "This copy of the installer names no release to install." \
+            "Use the one each release publishes: $guide_vps" ;;
+    esac
 }
 
 main() {
@@ -615,6 +842,12 @@ main() {
     trap 'stty echo </dev/tty 2>/dev/null || true; rm -rf "$tmp"' EXIT
     trap 'exit 130' INT TERM
 
+    if [ "$mode" = update ]; then
+        need_release
+        update
+        return
+    fi
+
     if [ -f "$dir/.env" ]; then
         domain=$(env_value DOMAIN)
         route=$(route_of "$domain")
@@ -624,10 +857,7 @@ main() {
         fi
         say "The installation in $dir (https://$domain) stopped before it finished; it continues."
     else
-        case "$version" in
-            ""|*[!0-9A-Za-z.-]*) fail "This copy of the installer names no release to install." \
-                "Use the one each release publishes: $guide_vps" ;;
-        esac
+        need_release
         if [ "$mode" = vps ]; then
             route=vps
             ask_domain

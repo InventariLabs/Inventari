@@ -33,6 +33,8 @@ ERRORS_DE: ErrorMessages = {
     'nicht in {stock_unit} umrechnen. Verwenden Sie eine Einheit derselben '
     'Art, oder hinterlegen Sie am Produkt, wie viel ein {stock_unit} wiegt '
     'oder fasst.',
+    'bom_line_unit_other_kind': 'Diese Zutat wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in der Zeile eine Einheit derselben Art.',
+    'bridge_line_unit_other_kind': 'Die Zutat „{name}“ wird in {stock_unit} geführt, und {line_unit} lässt sich nicht in {stock_unit} umrechnen. Verwenden Sie in ihrer Zeile eine Einheit derselben Art.',
     'bom_line_self_reference': (
         'Eine Formelposition darf nicht auf das Produkt selbst verweisen — '
         'das Produkt würde damit zur Zutat der eigenen Formel.'
@@ -61,6 +63,8 @@ ERRORS_DE: ErrorMessages = {
         'dem Katalog und lässt sich nicht für eine einzelne '
         'Organisation ändern.'
     ),
+    'product_with_records': 'Dieses Produkt hat bereits Bestandseinträge und wird deshalb dort bearbeitet, in der Produktliste.',
+    'shared_product_edit': 'Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht für eine einzelne Organisation geändert werden.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '
@@ -213,6 +217,7 @@ ERRORS_DE: ErrorMessages = {
     'field_select_shape': 'Das Feld „{field}“ muss genau eine Option enthalten',
     'item_limit_reached': 'Diese Organisation hat das Artikellimit erreicht. Wechseln Sie zu Inventari Cloud.',
     'item_archived': 'Der Artikel ist archiviert und kann aus dem Archiv wiederhergestellt werden',
+    'edit_conflict': 'Jemand anderes hat dies geändert, nachdem es geöffnet wurde. Neu laden, um den aktuellen Stand zu sehen.',
     'announcement_type_invalid': 'Ungültiger Ankündigungstyp. Erlaubt: {allowed}',
     'ai_provider_invalid': 'Ungültiger Anbieter. Erlaubt: {allowed}',
     'field_options_required': 'Ein Feld vom Typ {type} braucht eine nicht leere Liste von Optionen',
@@ -296,6 +301,7 @@ ERRORS_DE: ErrorMessages = {
     'unauthorized': 'Authentifizierung erforderlich',
     'forbidden': 'Zugriff verweigert',
     'organization_required': 'Organisation erforderlich',
+    'idempotency_key_reused': 'Dieser Idempotency-Key wurde bereits für eine andere Anfrage verwendet. Senden Sie für eine neue Aktion einen neuen Schlüssel.',
     'not_found': 'Ressource nicht gefunden',
     'conflict': 'Ressourcenkonflikt',
     'internal_error': 'Ein interner Fehler ist aufgetreten',
@@ -541,6 +547,10 @@ ERRORS_DE: ErrorMessages = {
     'production_estimate_no_weight': 'Die Ausbeute lässt sich nicht nach Gewicht schätzen: Es ist nicht bekannt, was {ingredient} wiegt. Hinterlege beim Produkt ein Gewicht je Einheit oder schätze nach der knappsten Zutat.',
     'production_estimate_unit': 'Die für {ingredient} angegebene Einheit lässt sich nicht in die Einheit der Formel umrechnen.',
     'production_estimate_fraction': 'Die Menge von {ingredient} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.',
+    'production_good_batch_not_closed': 'Nur ein abgeschlossener Lauf kann als gelungene Charge markiert werden: Vorher weiß niemand, wie er ausfällt.',
+    'recipe_loss_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht von {ingredient} ist nicht bekannt. Geben Sie dem Produkt ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'recipe_loss_output_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht einer Einheit des Erzeugnisses ist nicht bekannt. Geben Sie ihm ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'production_estimate_not_a_group': '{ingredient} ist keine Klasse der Formel, daher kann kein anderes Produkt dafür eingesetzt werden.',
     'production_estimate_nothing': 'Es wurde nichts verwendet, also gibt es nichts zu schätzen.',
     'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Produktionslauf fassen kann.',
     'production_planned_from_ingredients': 'Die Menge dieses Produktionslaufs wird aus den Zutaten geschätzt. Plane einen neuen Lauf, um die Zutaten zu ändern.',
@@ -1142,7 +1152,7 @@ ERRORS_DE: ErrorMessages = {
     'template_other_organization': 'Die Vorlage gehört zu einer anderen Organisation',
     'template_in_use_by_items': 'Die Vorlage kann nicht gelöscht werden: Sie wird von {count} Artikel(n) verwendet',
     'barcode_already_exists': 'Der Barcode {barcode} existiert bereits',
-    'stock_insufficient_for_template': 'Nicht genug Bestand für die Vorlage {template_id}: angefordert {requested}, verfügbar {available}',
+    'stock_insufficient_for_template': 'Nicht genug Bestand an „{product}“: benötigt {requested}, verfügbar {available}',
     'stock_lot_not_consumable': 'Die Charge {lot} hat den Status {status} und kann weder verbraucht noch reserviert werden',
     'barcode_in_use': 'Der Barcode wird bereits verwendet: {barcode}',
     'serial_number_exists': 'Die Seriennummer existiert bereits: {serial_number}',

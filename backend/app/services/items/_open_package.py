@@ -28,8 +28,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.context import build_module_context
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
+from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
 from app.core.open_package import OPENED_KEY, USE_BY_KEY, opened_at, use_by_of
 from app.core.shelf_life import keeps_until
@@ -241,6 +243,7 @@ async def use_partially_async(
             requested=format(remainder.normalize(), 'f'),
         )
 
+    used = available - remainder if left is not None else Decimal('0')
     # One unit of several is split off; a record that is the one unit (or the
     # open remainder already) is the package itself.
     if already_open or item.quantity == 1:
@@ -249,6 +252,13 @@ async def use_partially_async(
             target.meta_data = _with_opening(item.meta_data, when)
             await _log_opened(db, target, item, user, left=left, left_unit=left_unit)
     else:
+        if used > 0:
+            # The use is booked on the record split off below, which nothing
+            # refers to yet: whoever may refuse it is asked about the record
+            # the unit comes off.
+            await interceptor_pipeline.run_before_item_consume(
+                item.id, used, build_module_context(db, user.organization_id, user)
+            )
         before = item.quantity
         target = await _split_one_unit_async(db, item, user, when)
         # The record the person scanned lost a unit: say so on its own
@@ -287,7 +297,6 @@ async def use_partially_async(
         proposed = await _proposed_use_by_async(db, target)
         if proposed is not None:
             await _apply_use_by_async(db, target, user, proposed)
-    used = available - remainder if left is not None else Decimal('0')
     if used > 0:
         await consume_item(
             db, target, ItemConsumeRequest(quantity=used, reason=None), user

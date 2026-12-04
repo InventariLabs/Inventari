@@ -36,6 +36,7 @@ import {
   useStartCount,
   useWorkMeasures,
 } from "@/modules/warehouse/hooks/useWorkItems";
+import { useTaskPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import type { TranslateFn } from "@/types/i18n";
 import type { WorkItem } from "@/modules/warehouse/types";
 
@@ -167,6 +168,7 @@ export default function DocumentsBoardPage() {
       ),
     [todoData, progressData, doneData],
   );
+  const { byPath } = useTaskPlaces(shown);
 
   // Everyone who has had a card on screen, plus everyone who could be given
   // one, so a reader who cannot assign still sees whose cards there are, and
@@ -261,7 +263,7 @@ export default function DocumentsBoardPage() {
                 {cards(state).map((item) => (
                   <BoardCard
                     key={item.key}
-                    item={item}
+                    item={byPath(item)}
                     byPermission={byPermission}
                     canWrite={canWrite}
                     canAssign={!membersFailed}

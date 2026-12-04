@@ -2276,6 +2276,9 @@ export interface paths {
          *     (``QuotaExceededError``) in the same envelope the scan door gives it, and
          *     nothing else that travels this chain as a ``PermissionError`` borrows the
          *     limit's words.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made instead of a second one.
          */
         post: operations["create_item_api_v1_items_post"];
         delete?: never;
@@ -2806,7 +2809,15 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Product Template
+         * @description Edit a product that has no records yet: name, unit, weight and volume.
+         *
+         *     A product made from a recipe line has nothing on any shelf to open and
+         *     edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+         *     on them.
+         */
+        patch: operations["edit_product_template_api_v1_items_product_templates__template_id__patch"];
         trace?: never;
     };
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -2892,12 +2903,12 @@ export interface paths {
         };
         /**
          * Get Item
-         * @description Product details.
+         * @description Product details, with the version an edit names in ``If-Match`` as the ETag.
          */
         get: operations["get_item_api_v1_items__item_id__get"];
         /**
          * Update Item
-         * @description Update product.
+         * @description Update product; the answer's ETag is the version the next edit names.
          */
         put: operations["update_item_api_v1_items__item_id__put"];
         post?: never;
@@ -2931,6 +2942,9 @@ export interface paths {
          *     "+1 unit" sends the one it adds, and the number it is added to is read
          *     under the record's lock, so two devices adding one each leave the record
          *     two higher.
+         *
+         *     ``Idempotency-Key`` names the step: sent again, it is answered with the
+         *     first answer instead of adding a second time.
          */
         patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
         trace?: never;
@@ -3099,6 +3113,9 @@ export interface paths {
         /**
          * Update Item Quantity
          * @description Change product quantity.
+         *
+         *     ``Idempotency-Key`` names the change: sent again, it is answered with the
+         *     first answer instead of changing the stock a second time.
          */
         patch: operations["update_item_quantity_api_v1_items__item_id__quantity_patch"];
         trace?: never;
@@ -3158,6 +3175,8 @@ export interface paths {
          *
          *     Answers with the record that is now the open package: the same one when
          *     it held a single unit, a new one split off when it held several.
+         *     Sent again under the same ``Idempotency-Key``, it is answered with the
+         *     record the first request opened rather than opening another unit.
          */
         post: operations["use_item_partially_api_v1_items__item_id__use_partially_post"];
         delete?: never;
@@ -3364,6 +3383,9 @@ export interface paths {
          *
          *     The canonical mapping answers its refusals, the item limit included, in
          *     the shapes the form door (``POST /items``) answers them with.
+         *
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
+         *     record the first save made or added to instead of writing a second time.
          */
         post: operations["assign_label_to_item_api_v1_labels_scan__short_code__assign_post"];
         delete?: never;
@@ -7545,7 +7567,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking Endpoint */
+        /**
+         * Scan Picking Endpoint
+         * @description Take what one scan, or one tap on the checklist, names.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it
+         *     is answered with the first answer instead of being picked again.
+         */
         post: operations["scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -9462,9 +9490,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Document */
+        /**
+         * Get Document
+         * @description One document, with the version an edit names in ``If-Match`` as the ETag.
+         */
         get: operations["get_document_api_v1_warehouse_documents__doc_id__get"];
-        /** Update Document */
+        /**
+         * Update Document
+         * @description Edit a draft; the answer's ETag is the version the next edit names.
+         */
         put: operations["update_document_api_v1_warehouse_documents__doc_id__put"];
         post?: never;
         /** Delete Document */
@@ -9949,6 +9983,9 @@ export interface paths {
         /**
          * Scan Into Package
          * @description Put one more of the scanned product into the package.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of packing the unit twice.
          */
         post: operations["scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post"];
         delete?: never;
@@ -10216,7 +10253,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Picking */
+        /**
+         * Scan Picking
+         * @description Pick what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of picking the units twice.
+         */
         post: operations["scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -10420,7 +10463,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Receiving */
+        /**
+         * Scan Receiving
+         * @description Receive what one scan counted.
+         *
+         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it is
+         *     answered with the first answer instead of counting the units twice. Two
+         *     scans of the same code are two keys and count twice.
+         */
         post: operations["scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post"];
         delete?: never;
         options?: never;
@@ -12145,6 +12195,10 @@ export interface paths {
          *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
          *     calls). Browser-native requests (``<img>``, attachment download) that can't
          *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *
+         *     Every file carries an ETag of its bytes and may be kept by the browser
+         *     only (``private``): a cover named by its digest for a year without asking
+         *     again, any other file revalidated on each use, unchanged costing a 304.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
@@ -13644,6 +13698,8 @@ export interface components {
             yield_loss_pct?: number | string;
             /** Make Fresh */
             make_fresh?: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -13690,6 +13746,8 @@ export interface components {
              * @default false
              */
             make_fresh: boolean;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes: string | null;
             /**
@@ -13713,6 +13771,14 @@ export interface components {
              * @default false
              */
             typed_unit_price_in_use: boolean;
+            /** Price Source */
+            price_source?: ("layers" | "supplier" | "typed" | "recipe" | "unknown") | null;
+            /** Used Unit Price */
+            used_unit_price?: string | null;
+            /** Stock Uom Id */
+            stock_uom_id?: string | null;
+            /** Qty Taken */
+            qty_taken?: string | null;
             /** Stock On Hand */
             stock_on_hand?: string | null;
             /**
@@ -13734,6 +13800,8 @@ export interface components {
             yield_loss_pct?: number | string | null;
             /** Make Fresh */
             make_fresh?: boolean | null;
+            /** Group Name */
+            group_name?: string | null;
             /** Notes */
             notes?: string | null;
         };
@@ -15202,6 +15270,21 @@ export interface components {
             expected_return_at?: string | null;
         };
         /**
+         * ClassShare
+         * @description One class of a recipe: its share of the classes' weight in the recipe
+         *     and in what went in, in percent, and the product that filled it.
+         */
+        ClassShare: {
+            /** Group Name */
+            group_name: string;
+            /** Product Name */
+            product_name: string;
+            /** Recipe Percent */
+            recipe_percent: string;
+            /** Percent */
+            percent?: string | null;
+        };
+        /**
          * ClosedLocation
          * @description A shelf the counter closed, and who closed it.
          *
@@ -15261,6 +15344,7 @@ export interface components {
             total_wasted_value: number | null;
             /** Consumption By Category */
             consumption_by_category: components["schemas"]["CategoryConsumption"][];
+            waste: components["schemas"]["WasteReport"];
         };
         /**
          * ConvertToPORequest
@@ -16666,6 +16750,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -17042,6 +17128,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -17212,6 +17300,12 @@ export interface components {
             uom_symbol?: string | null;
             /** Unit Options */
             unit_options?: components["schemas"]["UnitOption"][];
+            /** Grams Per Unit */
+            grams_per_unit?: string | null;
+            /** Qty Step */
+            qty_step?: string | null;
+            /** Group Name */
+            group_name?: string | null;
         };
         /**
          * EstimateRead
@@ -17262,6 +17356,8 @@ export interface components {
             mismatched?: string[];
             /** Fractional */
             fractional?: string[];
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
         };
         /**
          * EstimateRequest
@@ -18159,6 +18255,10 @@ export interface components {
         /**
          * IngredientInput
          * @description How much of one ingredient of the recipe went in; 0 says none did.
+         *
+         *     A line that stands for a class ("Meat class I") may be filled with another
+         *     product than its own: ``template_id`` is then the product that went in, and
+         *     ``fills`` the line's own product, which names the line.
          */
         IngredientInput: {
             /**
@@ -18170,6 +18270,8 @@ export interface components {
             qty: number | string;
             /** Uom Id */
             uom_id?: string | null;
+            /** Fills */
+            fills?: string | null;
         };
         /**
          * IngredientLotChoice
@@ -18295,6 +18397,8 @@ export interface components {
             loss_percent?: string | null;
             /** Loss Cost */
             loss_cost?: string | null;
+            /** Class Split */
+            class_split?: components["schemas"]["ClassShare"][];
         };
         /** IngredientTemplateLink */
         IngredientTemplateLink: {
@@ -18601,6 +18705,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             category?: components["schemas"]["Category"] | null;
             template?: components["schemas"]["ProductTemplate"] | null;
             /** Min Quantity */
@@ -20527,6 +20633,13 @@ export interface components {
              * @default 0
              */
             overproduced_orders: number;
+            /**
+             * Unpriced Orders
+             * @default 0
+             */
+            unpriced_orders: number;
+            /** Unpriced Ingredients */
+            unpriced_ingredients?: string[];
         };
         /** MonthlyTrendItem */
         MonthlyTrendItem: {
@@ -23991,31 +24104,64 @@ export interface components {
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Input": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: number | string | null;
+            /** Wait Minutes */
+            wait_minutes?: number | string | null;
         };
         /**
          * ProcessStep
          * @description One step of a formula's process, and how long it takes.
          *
-         *     A step is a sentence and an optional duration, so a formula that takes two
-         *     hours to make says so, and its labour is costed per step instead of as a lump
-         *     sum typed per batch. The duration is optional: a step nobody timed still
-         *     reads, and costs no labour.
+         *     A step is a sentence and two optional durations, in minutes: the work it
+         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+         *     of curing, a night of proofing). Only the work is labour: the formula's
+         *     labour is costed from ``minutes`` alone, and a step nobody timed still
+         *     reads and costs none.
          */
         "ProcessStep-Output": {
             /** Text */
             text: string;
             /** Minutes */
             minutes?: string | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
+        };
+        /**
+         * ProcessingLossRead
+         * @description What a closed run lost by weight between going in and coming out.
+         *
+         *     ``lost_g`` and ``percent`` are of the weight put in, negative when the
+         *     output came out heavier. ``expected_percent`` is the loss the recipe
+         *     expected when the run closed (null when its batch could not be weighed),
+         *     and ``expected`` is false only for a loss above it by more than the
+         *     tolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``).
+         */
+        ProcessingLossRead: {
+            /** Weight In G */
+            weight_in_g: string;
+            /** Weight Out G */
+            weight_out_g: string;
+            /** Lost G */
+            lost_g: string;
+            /** Percent */
+            percent: string;
+            /** Expected Percent */
+            expected_percent?: string | null;
+            /**
+             * Expected
+             * @default true
+             */
+            expected: boolean;
         };
         /**
          * ProductLabelExport
@@ -24338,6 +24484,31 @@ export interface components {
             /** Volume Uom Id */
             volume_uom_id?: string | null;
         };
+        /**
+         * ProductTemplateDefinitionUpdate
+         * @description Request body for PATCH /items/product-templates/{id}.
+         *
+         *     Only the fields sent are written; a weight or volume sent as null is
+         *     cleared. A product keeps a name and a unit: neither takes a null, and
+         *     their defaults only make them optional to send.
+         */
+        ProductTemplateDefinitionUpdate: {
+            /** Name */
+            name?: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id?: string;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+        };
         /** ProductTemplateLookupResult */
         ProductTemplateLookupResult: {
             /** Product Template Id */
@@ -24402,6 +24573,8 @@ export interface components {
             total_quantity: string;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Has Records */
+            has_records: boolean;
         };
         /**
          * ProductionAttachmentRead
@@ -24510,6 +24683,8 @@ export interface components {
             made_on?: string | null;
             /** Best Before */
             best_before?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };
@@ -24551,7 +24726,9 @@ export interface components {
          * @description Optional request body for POST /orders/{id}/finish.
          *
          *     ``actual_qty`` is what the whole run made, portions already put on the
-         *     shelf included; the rest of it is put on the shelf now. ``finished_on``
+         *     shelf included; the rest of it is put on the shelf now. Left out, it is
+         *     what the portions add up to, or the plan for a run with no portion.
+         *     ``finished_on``
          *     is the day it closed and ``output_lot_name`` the batch of that closing
          *     quantity. ``used`` is what ingredients really used where it differs from
          *     what the start took: the extra is taken now, the rest goes back.
@@ -24755,6 +24932,12 @@ export interface components {
             unshelved_cost?: string | null;
             /** Steps */
             steps?: components["schemas"]["ProductionStepRead"][];
+            processing_loss?: components["schemas"]["ProcessingLossRead"] | null;
+            /**
+             * Good Batch
+             * @default false
+             */
+            good_batch: boolean;
             /** Portions */
             portions?: components["schemas"]["ProductionPortionRead"][];
             from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
@@ -24788,6 +24971,8 @@ export interface components {
             production_date?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Good Batch */
+            good_batch?: boolean | null;
         };
         /**
          * ProductionPortionCreate
@@ -24935,13 +25120,16 @@ export interface components {
         };
         /**
          * ProductionStepRead
-         * @description One process step of a run in progress: its text, time and the day it was done.
+         * @description One process step of a run in progress: its text, its work and waiting
+         *     time in minutes, and the day it was done.
          */
         ProductionStepRead: {
             /** Text */
             text?: string | null;
             /** Minutes */
             minutes?: number | null;
+            /** Wait Minutes */
+            wait_minutes?: string | null;
             /** Done On */
             done_on?: string | null;
         };
@@ -25568,6 +25756,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Version */
+            version: number;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Completed At */
@@ -26328,6 +26518,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -26966,6 +27164,14 @@ export interface components {
             output_template_name?: string | null;
             /** Batch Yield Uom Symbol */
             batch_yield_uom_symbol?: string | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Batch Weight G */
+            batch_weight_g?: string | null;
+            /** Implied Loss Pct */
+            implied_loss_pct?: string | null;
+            /** Loss Leaves Out */
+            loss_leaves_out?: string[];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -27141,6 +27347,10 @@ export interface components {
             date: string;
             /** Partner Name */
             partner_name: string | null;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Target Location Id */
+            target_location_id: string | null;
             /** Source Location Name */
             source_location_name: string | null;
             /** Target Location Name */
@@ -27931,6 +28141,9 @@ export interface components {
         /**
          * RunIngredientRead
          * @description What went into a run, one ingredient, as the person wrote it.
+         *
+         *     On a line that stands for a class, ``group_name`` names the class and
+         *     ``fills`` the line's own product when another product filled it.
          */
         RunIngredientRead: {
             /**
@@ -27946,6 +28159,10 @@ export interface components {
             uom_id?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Fills */
+            fills?: string | null;
+            /** Group Name */
+            group_name?: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
@@ -28460,6 +28677,7 @@ export interface components {
             convertible: boolean;
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
+            in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
         };
         /**
          * ShortagePurchaseOrderResponse
@@ -28507,6 +28725,20 @@ export interface components {
              * @default 0
              */
             raised_count: number;
+        };
+        /**
+         * ShortageStockReading
+         * @description A shortage's figures in the ingredient's stock unit.
+         */
+        ShortageStockReading: {
+            /** Uom Symbol */
+            uom_symbol: string | null;
+            /** Needed */
+            needed: string;
+            /** Available */
+            available: string;
+            /** Shortage */
+            shortage: string;
         };
         /** SkuSchemaResponse */
         SkuSchemaResponse: {
@@ -30690,6 +30922,9 @@ export interface components {
         /**
          * UnitOption
          * @description A unit an ingredient's quantity may be written in.
+         *
+         *     ``factor`` is how much of the line's own unit one of this unit is, so a
+         *     form scales a quantity written in it without asking.
          */
         UnitOption: {
             /**
@@ -30699,6 +30934,8 @@ export interface components {
             id: string;
             /** Symbol */
             symbol: string;
+            /** Factor */
+            factor?: string | null;
         };
         /** UnitSchema */
         UnitSchema: {
@@ -31203,6 +31440,52 @@ export interface components {
             days_remaining: number;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /**
+         * WasteReport
+         * @description What was thrown away over the period, per product — see WasteReportDTO.
+         */
+        WasteReport: {
+            /** Products */
+            products: components["schemas"]["WastedProduct"][];
+            /** Product Count */
+            product_count: number;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Unmeasured Count */
+            unmeasured_count: number;
+            /** Value */
+            value: number | null;
+            /** Unpriced Count */
+            unpriced_count: number;
+        };
+        /** WastedProduct */
+        WastedProduct: {
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Category Code */
+            category_code?: string | null;
+            /** Quantities */
+            quantities: components["schemas"]["WastedQuantity"][];
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Volume L */
+            volume_l: number | null;
+            /** Value */
+            value: number | null;
+            /** Partly Unpriced */
+            partly_unpriced: boolean;
+        };
+        /** WastedQuantity */
+        WastedQuantity: {
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit?: string | null;
         };
         /** WebhookDeliveryResponse */
         WebhookDeliveryResponse: {
@@ -32415,6 +32698,8 @@ export interface components {
              * @enum {string}
              */
             consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /**
          * RecipeUpdate
@@ -32435,6 +32720,8 @@ export interface components {
             is_default?: boolean | null;
             /** Consumption Rule */
             consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: number | string | null;
         };
         /** RecipeCreate */
         app__modules__recipes___schemas_recipe__RecipeCreate: {
@@ -36868,7 +37155,9 @@ export interface operations {
     create_item_api_v1_items_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -37703,6 +37992,41 @@ export interface operations {
             };
         };
     };
+    edit_product_template_api_v1_items_product_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTemplateDefinitionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     clone_product_template_api_v1_items_product_templates__template_id__clone_post: {
         parameters: {
             query?: never;
@@ -37841,7 +38165,10 @@ export interface operations {
     update_item_api_v1_items__item_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -37911,7 +38238,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38017,7 +38346,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38054,7 +38385,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38191,7 +38524,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38259,7 +38594,9 @@ export interface operations {
             query?: {
                 source_document_id?: string | null;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38360,7 +38697,9 @@ export interface operations {
     use_item_partially_api_v1_items__item_id__use_partially_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 item_id: string;
             };
@@ -38703,7 +39042,9 @@ export interface operations {
     assign_label_to_item_api_v1_labels_scan__short_code__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 short_code: string;
             };
@@ -47060,7 +47401,9 @@ export interface operations {
     scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 recipe_id: string;
                 session_id: string;
@@ -50802,7 +51145,10 @@ export interface operations {
     update_document_api_v1_warehouse_documents__doc_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime. */
+                "if-match"?: string | null;
+            };
             path: {
                 doc_id: string;
             };
@@ -51710,7 +52056,9 @@ export interface operations {
     scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 doc_id: string;
                 package_id: string;
@@ -52156,7 +52504,9 @@ export interface operations {
     scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;
@@ -52549,7 +52899,9 @@ export interface operations {
             query?: {
                 confirm_surplus?: boolean;
             };
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 document_id: string;
                 session_id: string;

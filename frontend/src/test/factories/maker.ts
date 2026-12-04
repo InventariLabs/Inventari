@@ -1,4 +1,5 @@
 import type {
+  BomLine,
   IngredientBatchPlan,
   MakerRecipe,
   ProductionOrder,
@@ -27,6 +28,7 @@ export function productionOrder(
     completed_at: null,
     planned_is_estimate: false,
     uncosted_ingredients: 0,
+    good_batch: false,
     consumption_rule: "WARN",
     ...overrides,
   };
@@ -45,6 +47,27 @@ export function productionOrderLine(
     source_location_id: null,
     unit_cost_snapshot: null,
     cost_source: null,
+    ...overrides,
+  };
+}
+
+/** One line of a BOM as a line write answers it. */
+export function bomLine(overrides: Partial<BomLine> = {}): BomLine {
+  return {
+    id: "bom-1",
+    organization_id: "org-1",
+    recipe_id: "rec-1",
+    parent_template_id: "tpl-output",
+    child_template_id: "tpl-ingredient",
+    qty_per_batch: "1",
+    unit: "kg",
+    yield_loss_pct: "0",
+    make_fresh: false,
+    typed_unit_price_in_use: false,
+    unit_mismatch: false,
+    notes: null,
+    created_at: "2026-11-29T08:00:00Z",
+    updated_at: "2026-11-29T08:00:00Z",
     ...overrides,
   };
 }

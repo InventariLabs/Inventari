@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Terminer l'ordre ?",
       "description": "Consomme les ingrédients listés et fabrique le produit. Tant que rien de ce qu'elle a fabriqué n'a été utilisé, « Annuler la production » la reprend.",
-      "actualQtyLabel": "Quantité réelle produite (facultatif)",
+      "actualQtyLabel": "Quantité obtenue",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Laisser vide pour la quantité prévue. Moins pour les pertes, plus pour la surproduction. Les ingrédients utilisés se saisissent plus bas."
+      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas."
     },
     "cancelConfirm": {
       "title": "Annuler l'ordre ?",
@@ -203,7 +203,6 @@
       "notes": "Notes",
       "actualQty": "Production réelle",
       "plannedSuffix": "prévu : {{qty}}",
-      "scrap": "Perte",
       "overproduced": "Surproduction",
       "resultPerUnit": "({{amount}} / {{unit}})",
       "totalCostAfterClosing": "Coût total après clôture",
@@ -216,7 +215,8 @@
       "estimatedOver": "Coût réel : {{amount}} au-dessus de l'estimation",
       "estimatedUnder": "Coût réel : {{amount}} en dessous de l'estimation",
       "estimatedOnTarget": "Le coût réel correspond à l'estimation",
-      "takenSoFar": "Prélevé jusqu’ici"
+      "takenSoFar": "Prélevé jusqu’ici",
+      "belowPlan": "Sous le plan"
     },
     "ingredients": "Ingrédients consommés",
     "emptyLines": "Aucun ingrédient n'a été enregistré pour cet ordre.",
@@ -351,10 +351,7 @@
     "notFound": "Ordre de production introuvable",
     "plannedShortageHint_one": "La consommation prévue dépasse le stock — il manque {{count}} ingrédient. La clôture de cette production sera refusée.",
     "plannedShortageHint_other": "La consommation prévue dépasse le stock — il manque {{count}} ingrédients. La clôture de cette production sera refusée.",
-    "processStepMinutes": "{{minutes}} min",
     "processStepMinutesLabel": "Minutes de l'étape {{number}}",
-    "minutesShort": "min",
-    "minutesPlaceholder": "min",
     "processStepsGuard": "Les étapes du procédé",
     "processStepsDiscardTitle": "Abandonner l'étape non ajoutée ?",
     "processStepsDiscardMessage": "L'étape saisie n'a pas été ajoutée à la liste. Fermer l'éditeur la supprime.",
@@ -405,6 +402,10 @@
     },
     "typedPrice": "Prix saisi",
     "typedPriceUnused": "non utilisée — le coût du stock ou le prix fournisseur passe d’abord",
+    "typedPriceUnusedOwnBom": "non utilisé — cet ingrédient est calculé d’après sa propre formule",
+    "priceFromStock": "D’après le stock : {{price}}",
+    "priceFromSupplier": "Du fournisseur : {{price}}",
+    "priceFromOwnBom": "Calculé d’après sa propre formule",
     "typedPriceHint": "Utilisé quand il n'y a ni coût de stock ni prix fournisseur. Enregistré sur le produit, donc chaque formule qui l'utilise le compte pareil.",
     "setPrice": "Définir le prix",
     "editPrice": "Modifier le prix",
@@ -414,7 +415,12 @@
       "title": "Modifier ce que produit cette formule ?"
     },
     "openDraftsChange": "Brouillons ouverts qui lisent cette formule et changent avec elle : {{number}}.",
-    "openDraftsUnknown": "Les brouillons ouverts qui lisent cette formule changent avec elle ; leur nombre n'est pas connu."
+    "openDraftsUnknown": "Les brouillons ouverts qui lisent cette formule changent avec elle ; leur nombre n'est pas connu.",
+    "perKgOfMeat": "{{qty}} par kg de viande",
+    "classLabel": "Classe (facultatif)",
+    "classPlaceholder": "p. ex. Viande de classe I",
+    "classHint": "Une ligne avec une classe représente n’importe quel produit de cette classe : à la fabrication, choisissez le morceau que vous avez. Les autres lignes se comptent alors par kilogramme de toutes les classes.",
+    "ingredientGuard": "L’ingrédient en cours d’ajout"
   },
   "tree": {
     "title": "Nomenclature multi-niveaux",
@@ -505,7 +511,9 @@
     "unitCostEstimated": "Coût unitaire estimé",
     "estimateCostIncomplete_one": "1 ingrédient de cette estimation n'a pas de prix d'achat enregistré.",
     "estimateCostIncomplete_other": "{{count}} ingrédients de cette estimation n'ont pas de prix d'achat enregistré.",
-    "unitCostOverproduced": "La dernière production a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître."
+    "unitCostOverproduced": "La dernière production a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître.",
+    "unitCostMissingPrices_one": "Pas de prix pour 1 ingrédient",
+    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients"
   },
   "settings": {
     "title": "Paramètres de production",
@@ -557,6 +565,8 @@
     "unitMismatchHint": "Aucune quantité ne manque : l'unité de la ligne ne peut pas être comparée au stock. Corrigez l'unité de la ligne de la formule."
   },
   "widget": {
+    "unpriced_one": "{{count}} opération n'est pas comptée : aucun coût enregistré pour {{names}}.",
+    "unpriced_other": "{{count}} opérations ne sont pas comptées : aucun coût enregistré pour {{names}}.",
     "title": "{{result}} par mois",
     "viewAll": "Production",
     "hintSource": "Défini dans les paramètres du module Production",
@@ -585,6 +595,7 @@
   },
   "costSource": {
     "avco": "moyenne des couches",
+    "last_purchase": "prix du dernier achat",
     "fifo": "coût réel (FIFO)",
     "none": "aucun coût enregistré pour ce stock"
   },
@@ -593,8 +604,14 @@
       "partial_one": "1 ingrédient n'a pas de taux, il manque donc dans ce montant.",
       "partial_other": "{{count}} ingrédients n'ont pas de taux, ils manquent donc dans ce montant.",
       "none_one": "Le seul ingrédient n'a pas de taux — il n'y a rien à additionner.",
-      "none_other": "Aucun des {{count}} ingrédients n'a de taux — il n'y a rien à additionner."
-    }
+      "none_other": "Aucun des {{count}} ingrédients n'a de taux — il n'y a rien à additionner.",
+      "perUnit_one": "1 ingrédient n’a pas encore de prix, il n’y a donc pas de coût par unité.",
+      "perUnit_other": "{{count}} ingrédients n’ont pas encore de prix, il n’y a donc pas de coût par unité.",
+      "perUnitAndTotal_one": "1 ingrédient n’a pas encore de prix : il n’y a pas de coût par unité, et le total l’omet.",
+      "perUnitAndTotal_other": "{{count}} ingrédients n’ont pas encore de prix : il n’y a pas de coût par unité, et le total les omet."
+    },
+    "missingPrices": "Encore sans prix : {{names}}",
+    "addPrices": "Ajouter les prix manquants"
   },
   "result": {
     "margin": {
@@ -618,13 +635,12 @@
     "ordered": "Brouillon de commande {{number}} créé avec {{lines}} lignes.",
     "orderFailed": "Impossible de créer la commande",
     "addStockTitle": "Ajouter le stock que vous avez",
-    "addStockHint": "Une ligne par ingrédient : quantité et prix d'achat. Chacune ouvre une entrée de stock à ce prix.",
+    "addStockHint": "Indiquez la quantité de chaque ingrédient que vous avez et, si vous le savez, ce que cette quantité a coûté : la production s'en sert pour calculer le coût d'un lot.",
     "location": "Emplacement",
     "noLocations": "Aucun emplacement disponible",
-    "needs": "besoin {{quantity}}",
     "quantity": "Quantité",
-    "price": "Prix unitaire",
-    "priceHint": "Facultatif — crée une couche de coût.",
+    "paid": "Payé",
+    "rate": "{{price}} par {{unit}}",
     "stockFallbackName": "Ingrédient",
     "addStockSave": "Ajouter le stock ({{saved}})",
     "stockSaved": "Stock enregistré.",
@@ -650,8 +666,8 @@
       "title": "Terminer cet ordre ?",
       "description": "Ce qui reste à sortir de l’ordre est mis en stock maintenant, et l’ordre se clôt à son coût."
     },
-    "finishQty": "Quantité fabriquée par l’ordre entier (facultatif)",
-    "finishQtyHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre la quantité prévue.",
+    "finishQty": "Quantité obtenue par toute la production",
+    "finishQtyHint": "Pesez ou comptez ce que toute la production a donné.",
     "finishDay": "Jour de fin",
     "finishSuccess": "Ordre terminé",
     "finishFailed": "Impossible de terminer l’ordre",
@@ -667,7 +683,9 @@
     "steps": "Étapes",
     "stepDay": "Jour où « {{step}} » a été fait",
     "stepFailed": "Impossible d’enregistrer l’étape",
-    "cancelConfirm": "L’annulation remet les ingrédients prélevés par cet ordre dans leur stock, dans les lots d’où ils venaient. Un ordre qui a déjà mis de la production en stock se termine à la place."
+    "cancelConfirm": "L’annulation remet les ingrédients prélevés par cet ordre dans leur stock, dans les lots d’où ils venaient. Un ordre qui a déjà mis de la production en stock se termine à la place.",
+    "finishQtyPortions": "Les portions déjà ajoutées comptent. Laissé vide, la production a donné leur total : {{sum}}.",
+    "portionOrFinish": "Ajoutez une portion quand une partie de la production est prête : elle entre en stock tout de suite et la production reste ouverte. Terminez la production quand tout est prêt : le reste entre en stock et la production se clôt à ce qu’elle a coûté."
   },
   "batches": {
     "heading": "Lots des ingrédients",
@@ -714,7 +732,10 @@
       },
       "heldBecause": "{{batch}} — {{state}} : {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, sans motif indiqué"
-    }
+    },
+    "keepsDays_one": "{{count}} jour",
+    "keepsDays_other": "{{count}} jours",
+    "bestBeforeShortcuts": "Se conserve"
   },
   "record": {
     "title": "Fiche de lot",
@@ -910,7 +931,6 @@
       "ingredients": "Ce qui entre"
     },
     "wentIn": "Ce qui entre",
-    "wentInHint": "Part d’un lot de la formule. Indiquez ce que vous avez utilisé ; 0 pour ce que vous avez omis.",
     "unitOf": "Unité de {{name}}",
     "method": {
       "label": "Estimer la sortie",
@@ -931,8 +951,7 @@
     "badUnit": "L’unité saisie pour {{names}} ne peut pas être convertie dans celle de la formule.",
     "fraction": "La quantité de {{names}} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort en pièces entières.",
     "nothing": "Rien n’entre encore.",
-    "completeHint": "Laissez vide pour reprendre l’estimation. Ce que vous avez indiqué comme utilisé sort du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
-    "finishHint": "Les portions déjà en stock comptent. Laissez vide pour reprendre l’estimation.",
+    "completeHint": "Pesez ou comptez ce qui est sorti ; l’estimation était de {{planned}}. Ce que vous avez saisi comme mis est retiré du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
     "quantityFixed": "La quantité est estimée à partir des ingrédients. Pour changer ce qui entre, planifiez un nouvel ordre.",
     "plannedHint": "Ce que cet ordre prendra, tel que saisi. Rien n’est encore sorti du stock.",
     "estimateSummary": "Estimé : {{qty}}",
@@ -940,11 +959,20 @@
     "batchYield": "Rendement de cet ordre",
     "perBatch": "{{qty}} par lot",
     "recipeYield": "Formule : {{qty}} par lot",
-    "loss": "Perte",
     "aboveYield": "Au-dessus du rendement de la formule",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} du coût de l’ordre est parti dans ce qui manque",
-    "gainedMoney": "Vaut {{amount}} au coût de l’ordre"
+    "gainedMoney": "Vaut {{amount}} au coût de l’ordre",
+    "scaleFrom": "Indiquez combien de {{name}} vous avez ; les autres lignes suivent dans la même proportion. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
+    "scaleFromClasses": "Indiquez combien de viande de chaque classe vous avez ; les autres lignes suivent son poids total. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Suivre à nouveau la proportion",
+    "fillClass": "Un autre produit pour {{group}}",
+    "fillClassLabel": "Produit pour {{group}}",
+    "fillWithOwn": "Revenir à {{name}}",
+    "split": "Répartition des classes : ce que vous mettez (la formule)",
+    "splitShare": "{{share}} % ({{planned}} %)",
+    "belowYield": "Sous l’estimation"
   },
   "yields": {
     "title": "Ce qu’ont donné les derniers ordres",
@@ -979,5 +1007,51 @@
     "add": "Ajouter une note",
     "edit": "Modifier les notes",
     "hint": "Modifiables pendant la fabrication et après sa clôture ; chaque modification est dans le journal d’audit."
+  },
+  "processingLoss": {
+    "label": "Perte de fabrication",
+    "weights": "{{in}} mis, {{out}} obtenus",
+    "expected": "Attendue : {{percent}} %",
+    "aboveExpected": "Plus que les {{percent}} % attendus"
+  },
+  "closing": {
+    "batch": "Lot",
+    "batchNamedAfterDay": "Laissé vide, le lot porte le nom du jour de fabrication, par exemple {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Lot particulièrement réussi",
+    "makeAgain": "Refaire comme celui-ci"
+  },
+  "expectedLoss": {
+    "stated": "Perte de fabrication : {{percent}} % attendus",
+    "implied": "Perte de fabrication selon le rendement : {{percent}} %",
+    "none": "Indiquer la perte de fabrication attendue",
+    "edit": "Modifier la perte de fabrication attendue",
+    "hint": "Ce qu’un lot de {{weight}} perd au saumurage, au fumage ou à la cuisson. Elle fixe ce que donne un lot. Laissez vide pour le fixer à la main ; « Reprendre la moyenne » plus bas la tire des lots passés.",
+    "invalid": "Saisissez un pourcentage de 0 à moins de 100.",
+    "saved": "Perte de fabrication attendue enregistrée",
+    "saveFailed": "Impossible d’enregistrer la perte de fabrication attendue",
+    "leavesOut": "Sans poids, donc non compté : {{names}}."
+  },
+  "steps": {
+    "unitOf": "Unité : {{label}}",
+    "units": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "jours"
+    },
+    "work": "Travail",
+    "wait": "Attente",
+    "waitOf": "Attente après l’étape {{number}}",
+    "waits": "attente {{duration}}",
+    "waitHint": "L’attente — saumurage, séchage, pousse — reste avec l’étape mais n’est pas du travail : seul le travail est chiffré.",
+    "duration": {
+      "minutes_one": "{{value}} min",
+      "minutes_other": "{{value}} min",
+      "hours_one": "{{value}} h",
+      "hours_other": "{{value}} h",
+      "days_one": "{{value}} jour",
+      "days_other": "{{value}} jours"
+    }
   }
 }

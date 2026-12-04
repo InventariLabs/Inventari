@@ -140,6 +140,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'field_select_shape': 'The field "{field}" must be a single option',
         'item_limit_reached': 'Item limit reached for this organization. Upgrade to Inventari Cloud.',
         'item_archived': 'Item is archived and can be restored from the archive',
+        'edit_conflict': 'Someone else changed this after you opened it. Reload to see the current version.',
         'announcement_type_invalid': 'Invalid announcement type. Allowed: {allowed}',
         'ai_provider_invalid': 'Invalid provider. Allowed: {allowed}',
         'field_options_required': 'A field of type {type} needs a non-empty list of options',
@@ -223,6 +224,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'unauthorized': 'Authentication required',
         'forbidden': 'Access denied',
         'organization_required': 'Organization required',
+        'idempotency_key_reused': 'This Idempotency-Key was already used for a different request. Send a new key for a new action.',
         'not_found': 'Resource not found',
         'conflict': 'Resource conflict',
         'internal_error': 'An internal error occurred',
@@ -467,6 +469,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_estimate_no_weight': 'The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient.',
         'production_estimate_unit': 'The unit entered for {ingredient} cannot be converted to the unit of the BOM.',
         'production_estimate_fraction': 'The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.',
+        'production_good_batch_not_closed': 'Only a finished run can be marked as a good batch: until it closes, nobody knows how it turned out.',
+        'recipe_loss_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the BOM’s yield instead.',
+        'recipe_loss_output_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the BOM’s yield instead.',
+        'production_estimate_not_a_group': '{ingredient} is not a class of the BOM, so no other product can stand in for it.',
         'production_estimate_nothing': 'Nothing was put in, so there is no output to estimate.',
         'production_estimate_too_large': 'These quantities give more output than a production run can hold.',
         'production_planned_from_ingredients': 'The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in.',
@@ -906,6 +912,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'read as {stock_unit}. Use a unit of the same kind, or record what '
             'one {stock_unit} weighs or holds on the product.'
         ),
+        'bom_line_unit_other_kind': 'This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line.',
+        'bridge_line_unit_other_kind': 'The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line.',
         'bom_line_self_reference': (
             'A BOM line cannot reference the product itself — it would make '
             'the product an ingredient of its own BOM.'
@@ -936,6 +944,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             "its stock leaves in is the catalogue's and cannot be changed "
             'for one organization.'
         ),
+        'product_with_records': 'This product has stock records, so it is edited on them, in the Products list.',
+        'shared_product_edit': 'This product comes from the shared catalogue, so it cannot be changed for one organization.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
@@ -1159,7 +1169,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_other_organization': 'Template belongs to a different organization',
         'template_in_use_by_items': 'Cannot delete template: it is used by {count} item(s)',
         'barcode_already_exists': 'Barcode {barcode} already exists',
-        'stock_insufficient_for_template': 'Insufficient stock for template {template_id}: requested {requested}, available {available}',
+        'stock_insufficient_for_template': 'Not enough {product} in stock: {requested} needed, {available} available',
         'stock_lot_not_consumable': 'Batch {lot} is {status} and cannot be consumed or reserved',
         'barcode_in_use': 'Barcode already in use: {barcode}',
         'serial_number_exists': 'Serial number already exists: {serial_number}',
@@ -1337,6 +1347,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'field_select_shape': 'Pole „{field}” musi mieć jedną opcję',
         'item_limit_reached': 'Ta organizacja osiągnęła limit produktów. Przejdź na Inventari Cloud.',
         'item_archived': 'Produkt jest w archiwum i można go stamtąd przywrócić',
+        'edit_conflict': 'Ktoś inny zmienił te dane, odkąd je otwarto. Wczytaj je ponownie, aby zobaczyć aktualną wersję.',
         'announcement_type_invalid': 'Nieprawidłowy typ ogłoszenia. Dozwolone: {allowed}',
         'ai_provider_invalid': 'Nieprawidłowy dostawca. Dozwoleni: {allowed}',
         'field_options_required': 'Pole typu {type} wymaga niepustej listy opcji',
@@ -1420,6 +1431,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'unauthorized': 'Wymagane uwierzytelnienie',
         'forbidden': 'Odmowa dostępu',
         'organization_required': 'Organizacja jest wymagana',
+        'idempotency_key_reused': 'Ten klucz Idempotency-Key został już użyty dla innego żądania. Wyślij nowy klucz dla nowej czynności.',
         'not_found': 'Zasób nie został znaleziony',
         'conflict': 'Konflikt zasobów',
         'internal_error': 'Wystąpił błąd wewnętrzny',
@@ -1673,6 +1685,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_estimate_no_weight': 'Nie da się oszacować wyniku wagowo: nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo licz według składnika, którego jest najmniej.',
         'production_estimate_unit': 'Jednostki podanej dla składnika {ingredient} nie da się przeliczyć na jednostkę z receptury.',
         'production_estimate_fraction': 'Ilość składnika {ingredient} jest drobniejsza, niż pozwala jednostka magazynowa: rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.',
+        'production_good_batch_not_closed': 'Jako udaną partię można oznaczyć tylko zakończone zlecenie: przed końcem nie wiadomo, jak wyszło.',
+        'recipe_loss_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo wpisz w recepturze, ile wychodzi.',
+        'recipe_loss_output_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży jednostka wyrobu. Podaj na jego karcie wagę jednostki albo wpisz w recepturze, ile wychodzi.',
+        'production_estimate_not_a_group': '{ingredient} nie jest klasą w recepturze, więc nie można go zastąpić innym produktem.',
         'production_estimate_nothing': 'Nic nie weszło, więc nie ma czego szacować.',
         'production_estimate_too_large': 'Z tych ilości wychodzi więcej, niż może pomieścić zlecenie produkcji.',
         'production_planned_from_ingredients': 'Ilość w tym zleceniu jest szacowana ze składników. Aby zmienić to, co ma wejść, zaplanuj nowe zlecenie.',
@@ -2104,6 +2120,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'bom_line_unit_not_convertible': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się '
         'przeliczyć na {stock_unit}. Podaj jednostkę tego samego rodzaju albo '
         'zapisz przy produkcie, ile waży lub mieści jeden {stock_unit}.',
+        'bom_line_unit_other_kind': 'Ten składnik prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w wierszu jednostkę tego samego rodzaju.',
+        'bridge_line_unit_other_kind': 'Składnik „{name}” prowadzony jest w {stock_unit}, a {line_unit} nie da się przeliczyć na {stock_unit}. Podaj w jego wierszu jednostkę tego samego rodzaju.',
         'bom_line_self_reference': (
             'Linia receptury nie może odwoływać się do samego produktu — '
             'produkt stałby się składnikiem własnej receptury.'
@@ -2135,6 +2153,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'wydawania jego zapasu należy do katalogu i nie da się jej '
             'zmienić dla jednej organizacji.'
         ),
+        'product_with_records': 'Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich, na liście produktów.',
+        'shared_product_edit': 'Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić dla jednej organizacji.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '
@@ -2365,7 +2385,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_in_use_by_items_one': 'Nie można usunąć szablonu: używa go {count} produkt',
         'template_in_use_by_items_few': 'Nie można usunąć szablonu: używa go {count} produkty',
         'barcode_already_exists': 'Kod kreskowy {barcode} już istnieje',
-        'stock_insufficient_for_template': 'Za mało towaru dla szablonu {template_id}: żądano {requested}, dostępne {available}',
+        'stock_insufficient_for_template': 'Za mało produktu „{product}” na stanie: potrzeba {requested}, dostępne {available}',
         'stock_lot_not_consumable': 'Partia {lot} ma status {status} i nie można jej zużyć ani zarezerwować',
         'barcode_in_use': 'Kod kreskowy jest już używany: {barcode}',
         'serial_number_exists': 'Numer seryjny już istnieje: {serial_number}',

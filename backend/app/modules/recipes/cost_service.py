@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.cost_estimates import UnitCostEstimate
 from app.core.money import quantise
 from app.core.public_api import core_api
@@ -27,7 +27,8 @@ if TYPE_CHECKING:
 
 
 # Price provenance kept compatible with the recipe response.
-_PriceSource = str  # 'avco' | 'supplier' | 'ingredient' | 'none'
+# 'avco' | 'supplier' | 'last_purchase' | 'typed' | 'ingredient' | 'none'
+_PriceSource = str
 
 
 async def get_recipe_cost(
@@ -192,7 +193,14 @@ def _ingredient_cost(
     )
     if cost is not None:
         return cost, currency, source
-    own = _own_price_cost(ingredient, required_qty, ingredient_uom, org_currency)
+    own = _own_price_cost(
+        ingredient,
+        required_qty,
+        ingredient_uom,
+        org_currency,
+        resolve_template(ingredient, context),
+        uoms_by_id,
+    )
     if own is not None:
         return own[0], own[1], 'ingredient'
     return cost, currency, source
@@ -203,23 +211,35 @@ def _own_price_cost(
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     org_currency: str | None,
+    template: ProductTemplateDTO | None,
+    uoms_by_id: dict[UUID, UomDTO],
 ) -> tuple[Decimal, str | None] | None:
-    """The requirement priced by the ingredient's own "price per unit".
+    """The requirement priced by the ingredient's own price.
 
-    The editor asks for the price per the ingredient's own unit, so the
-    quantity is multiplied as it stands.
+    The price is quoted per ``price_uom_id`` — a kilogram of curing salt, a
+    gram of saffron — so the requirement is converted into that unit before
+    it is multiplied: 220 g at 4 a kilogram is 0.88. A price with no unit of
+    its own is read per the line's unit. When the two measures cannot meet,
+    the ingredient is unpriced rather than priced per the wrong unit.
     """
     if ingredient.price is None or ingredient.price < 0:
         return None
-    if ingredient_uom is not None and ingredient.price_uom_id not in (
-        None,
-        ingredient_uom.id,
+    price_uom = (
+        uoms_by_id.get(ingredient.price_uom_id) if ingredient.price_uom_id else None
+    )
+    quantity: Decimal | None = required_qty
+    if price_uom is not None and (
+        ingredient_uom is None or price_uom.id != ingredient_uom.id
     ):
-        # A price quoted in another unit than the line asks for: no honest
-        # estimate without a conversion this field was never given.
+        quantity = convert_qty_for_template(
+            required_qty, ingredient_uom, price_uom, template, uoms_by_id
+        )
+    elif ingredient.price_uom_id is not None and price_uom is None:
+        return None
+    if quantity is None:
         return None
     return (
-        Decimal(str(ingredient.price)) * required_qty,
+        Decimal(str(ingredient.price)) * quantity,
         ingredient.price_currency or org_currency,
     )
 

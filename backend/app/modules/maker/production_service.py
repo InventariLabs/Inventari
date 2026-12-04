@@ -20,7 +20,7 @@ any raise rolls back the entire production.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
@@ -53,6 +53,7 @@ from . import (
     ingredient_batches,
     ingredient_run,
     output_batch,
+    processing_loss,
     production_reversal,
     recipe_service,
     stock_consumption,
@@ -178,13 +179,17 @@ class _MonthBucket:
     result: Decimal = Decimal('0')
     orders: int = 0
     overproduced_orders: int = 0
+    #: Runs that state no result because an ingredient they took had no cost,
+    #: and the ingredients that lacked one.
+    unpriced_runs: set[UUID] = field(default_factory=set)
+    unpriced_templates: set[UUID] = field(default_factory=set)
 
 
 async def monthly_result(
     db: AsyncSession,
     organization_id: UUID,
     months: int = 6,
-) -> list[dict[str, str | Decimal | int]]:
+) -> list[dict[str, str | Decimal | int | list[str]]]:
     """Aggregate the monthly financial result from order snapshots.
 
     For every COMPLETED order with a result snapshot, the month outcome is
@@ -248,15 +253,76 @@ async def monthly_result(
         if row.overproduced:
             bucket.overproduced_orders += 1
 
+    names = await _bucket_unpriced_runs(db, organization_id, start, tz, buckets)
+
     return [
         {
             'month': key,
             'result': quantise(value.result),
             'orders': value.orders,
             'overproduced_orders': value.overproduced_orders,
+            'unpriced_orders': len(value.unpriced_runs),
+            'unpriced_ingredients': sorted(
+                names[template_id]
+                for template_id in value.unpriced_templates
+                if template_id in names
+            ),
         }
         for key, value in sorted(buckets.items())
     ]
+
+
+async def _bucket_unpriced_runs(
+    db: AsyncSession,
+    organization_id: UUID,
+    start: datetime,
+    tz: tzinfo,
+    buckets: dict[str, _MonthBucket],
+) -> dict[UUID, str]:
+    """File into *buckets* the runs a missing price keeps out of the result.
+
+    A run priced for sale states no result when an ingredient it took had no
+    cost; the month says how many such runs there were and what they lacked,
+    instead of reading as a month with nothing made. Returns the names of the
+    ingredients concerned.
+    """
+    rows = await db.execute(
+        select(
+            ProductionOrder.completed_at,
+            ProductionOrder.id,
+            ProductionOrderLine.child_template_id,
+        )
+        .join(
+            ProductionOrderLine,
+            ProductionOrderLine.production_order_id == ProductionOrder.id,
+        )
+        .where(
+            ProductionOrder.organization_id == organization_id,
+            ProductionOrder.status == 'COMPLETED',
+            ProductionOrder.completed_at.is_not(None),
+            ProductionOrder.completed_at >= start,
+            ProductionOrder.result_per_unit.is_(None),
+            ProductionOrder.reference_price_snapshot.is_not(None),
+            ProductionOrderLine.unit_cost_snapshot.is_(None),
+            ProductionOrderLine.consumed_qty > 0,
+        )
+    )
+    templates: set[UUID] = set()
+    for completed_at, order_id, template_id in rows.all():
+        local = completed_at.astimezone(tz)
+        bucket = buckets.setdefault(
+            f'{local.year:04d}-{local.month:02d}', _MonthBucket()
+        )
+        bucket.unpriced_runs.add(order_id)
+        if template_id is not None:
+            bucket.unpriced_templates.add(template_id)
+            templates.add(template_id)
+    if not templates:
+        return {}
+    found = await core_api.product_templates.get_many_async(
+        db, organization_id, list(templates)
+    )
+    return {template_id: template.name for template_id, template in found.items()}
 
 
 PR_DOC_TYPE = 'PR'
@@ -486,6 +552,22 @@ class _Plan:
     inputs: list[dict[str, object]] | None = None
 
 
+async def _refuse_a_part_of_a_piece(
+    db: AsyncSession, organization_id: UUID, output_template_id: UUID, qty: Decimal
+) -> None:
+    """A product counted in whole pieces is not planned as a fraction."""
+    output = await core_api.product_templates.get_async(
+        db, organization_id, output_template_id
+    )
+    if output is None or output.uom_id is None:
+        return
+    uom = await core_api.uoms.get_async(db, output.uom_id, organization_id)
+    if uom is not None and core_api.uoms.quantity_step(uom) >= 1:
+        await core_api.uoms.validate_quantity_precision_async(
+            db, uom.id, qty, organization_id
+        )
+
+
 async def _plan_of(
     db: AsyncSession,
     organization_id: UUID,
@@ -500,6 +582,9 @@ async def _plan_of(
     stated = data.from_ingredients
     if stated is None:
         assert data.planned_qty is not None  # the schema asks for one of the two
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, data.output_template_id, data.planned_qty
+        )
         return _Plan(data.planned_qty)
     result = await ingredient_run.estimate(
         db, organization_id, recipe, stated.method, stated.ingredients
@@ -582,6 +667,7 @@ def _plan_shape(order: ProductionOrder) -> dict[str, object]:
             order.production_date.isoformat() if order.production_date else None
         ),
         'notes': order.notes,
+        'good_batch': order.good_batch,
     }
 
 
@@ -723,6 +809,7 @@ async def _explode_planned_consumption(
         order.planned_qty,
         recipe_id=order.recipe_id,
         pool=pool,
+        whole=True,
     )
 
     # A run that explodes to nothing would still create the output item and
@@ -1474,6 +1561,7 @@ async def complete_production(
     ingredient_lots: list[IngredientLotChoice] | None = None,
     made_on: date | None = None,
     used: UsedAtClosing | None = None,
+    lot_name: str | None = None,
 ) -> ProductionOrder:
     """Execute the full atomic production pipeline (see module docstring).
 
@@ -1502,6 +1590,8 @@ async def complete_production(
     - ``used``: what ingredients really used, where it differs from what the
       run takes; the run takes that instead, under the recipe's rule
       (``used_ingredients``), and the batches chosen add up to it.
+    - ``lot_name``: the batch the output goes into, else the one the run was
+      planned with, else a name of the run's day.
     """
     order = await _lock_order(db, organization_id, order_id)
     run_day = await _run_day(db, organization_id, made_on)
@@ -1552,6 +1642,7 @@ async def complete_production(
         user,
         run_day=run_day,
         best_before=output_best_before,
+        lot_name=lot_name,
         a_zero_cost_is_stated=not uncosted,
     )
     # The layer this run put on the shelf, kept so undoing the run takes its
@@ -1563,6 +1654,7 @@ async def complete_production(
     order.actual_qty = actual_qty
     order.overproduced = overproduced
     order.scrap_qty = scrap_qty
+    await processing_loss.record_closing_weights(db, organization_id, order, recipe)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
     # The planned day gives way to the day the run was made: the stamp the
@@ -1670,6 +1762,7 @@ async def start_production(
         {
             'text': step.get('text'),
             'minutes': step.get('minutes'),
+            'wait_minutes': step.get('wait_minutes'),
             'done_on': None,
         }
         for step in (recipe.process_steps or [] if recipe is not None else [])
@@ -2029,7 +2122,8 @@ async def finish_production(
 
     *actual_qty* is what the whole run made, portions included; what is still
     to come out of it is the difference, put on the shelf now. Omitted, it is
-    what was planned (or what the portions already add up to, if more).
+    what the portions add up to — nothing more comes out than was bottled —
+    and, for a run that put no portion on the shelf, what was planned.
     The run's cost is what the start took plus its fixed costs and labour,
     and its unit cost divides that by everything that came out. The closing
     quantity carries the part of the cost the portions did not.
@@ -2047,9 +2141,10 @@ async def finish_production(
     day = await _run_day(db, organization_id, finished_on)
     portions = await list_portions(db, organization_id, order_id)
     made = sum((portion.qty for portion in portions), Decimal('0'))
-    total_actual = (
-        actual_qty if actual_qty is not None else max(order.planned_qty, made)
-    )
+    if actual_qty is not None:
+        total_actual = actual_qty
+    else:
+        total_actual = made if portions else order.planned_qty
     if total_actual <= 0:
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
     if total_actual < made:
@@ -2149,6 +2244,7 @@ async def finish_production(
     order.total_cost = total_cost
     order.actual_qty = total_actual
     order.overproduced, order.scrap_qty = _against_the_plan(order, total_actual)
+    await processing_loss.record_closing_weights(db, organization_id, order, recipe)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
     # The plan's day stays on the run when it was finished on another.
@@ -2253,6 +2349,10 @@ async def preview_production(
     from .availability_service import compute_availability, resolve_check_location
 
     planned_qty, formula, batched_qty = data.planned_qty, None, None
+    if planned_qty is not None:
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, data.output_template_id, planned_qty
+        )
     if data.from_ingredients is not None:
         recipe = await _recipe_of(
             db, organization_id, data.output_template_id, data.recipe_id
@@ -2272,6 +2372,7 @@ async def preview_production(
         output_location_id=data.output_location_id,
         formula=formula,
         overheads_qty=batched_qty,
+        whole=True,
     )
     preview = ProductionPreviewResponse(**breakdown.model_dump())
     if breakdown.recipe_id is None:
@@ -2423,6 +2524,7 @@ async def create_shortage_purchase_order(
         recipe.batch_yield_qty,
         recipe_id=recipe.id,
         pool=StockPool(db, organization_id, check_location_id),
+        whole=True,
     ):
         needs[child_id] = needs.get(child_id, Decimal('0')) + child_qty
     stocks = await _get_available_stock_batch(
@@ -2534,6 +2636,7 @@ async def add_shortages_to_shopping_list(
         recipe_id=recipe.id,
         pool=StockPool(db, organization_id, check_location_id),
         formula=plan.formula,
+        whole=True,
     ):
         needs[child_id] = needs.get(child_id, Decimal('0')) + child_qty
     stocks = await _get_available_stock_batch(
@@ -2711,7 +2814,9 @@ async def update_order(
     ``planned_qty`` and ``production_date`` move a DRAFT's plan only. The
     ``notes`` stay writable while the run is in progress and after it closed
     — the work is when there is something to note — and moving them moves no
-    stock; every change is journalled with both sides.
+    stock; every change is journalled with both sides. ``good_batch`` marks a
+    closed run as one to make again, and is refused before the run closed:
+    nobody knows yet how it turned out.
     """
     order = await get_order(db, organization_id, order_id)
     if order is None:
@@ -2735,6 +2840,11 @@ async def update_order(
     )
     if planned_qty_changed and order.batches_put_in is not None:
         raise ServiceRejectionError('production_planned_from_ingredients')
+    if planned_qty_changed:
+        assert data.planned_qty is not None  # what a changed quantity means
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, order.output_template_id, data.planned_qty
+        )
     if data.planned_qty is not None:
         order.planned_qty = data.planned_qty
     # A field left out stays as it is; one sent as null is cleared.
@@ -2742,6 +2852,10 @@ async def update_order(
         order.production_date = data.production_date
     if 'notes' in data.model_fields_set:
         order.notes = data.notes
+    if data.good_batch is not None and data.good_batch != order.good_batch:
+        if order.status != 'COMPLETED':
+            raise ServiceRejectionError('production_good_batch_not_closed')
+        order.good_batch = data.good_batch
     # The flag answers "was this run ever satisfiable?" — a changed planned
     # quantity changes the answer, so it is recomputed with the new one.
     if planned_qty_changed and order.recipe_id is not None:

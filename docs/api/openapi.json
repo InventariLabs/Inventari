@@ -7699,7 +7699,7 @@
           "Items"
         ],
         "summary": "Create Item",
-        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):\na unit that differs from the matched product template's is a deliberate\nchoice, and the request has to say so before the record is written.\n\nRefusals are answered by the canonical mapping: the item limit\n(``QuotaExceededError``) in the same envelope the scan door gives it, and\nnothing else that travels this chain as a ``PermissionError`` borrows the\nlimit's words.",
+        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):\na unit that differs from the matched product template's is a deliberate\nchoice, and the request has to say so before the record is written.\n\nRefusals are answered by the canonical mapping: the item limit\n(``QuotaExceededError``) in the same envelope the scan door gives it, and\nnothing else that travels this chain as a ``PermissionError`` borrows the\nlimit's words.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made instead of a second one.",
         "operationId": "create_item_api_v1_items_post",
         "security": [
           {
@@ -7707,6 +7707,26 @@
           },
           {
             "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -9534,6 +9554,66 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Items"
+        ],
+        "summary": "Edit Product Template",
+        "description": "Edit a product that has no records yet: name, unit, weight and volume.\n\nA product made from a recipe line has nothing on any shelf to open and\nedit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited\non them.",
+        "operationId": "edit_product_template_api_v1_items_product_templates__template_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductTemplateDefinitionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductTemplate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/items/product-templates/{template_id}/clone": {
@@ -9718,7 +9798,7 @@
           "Items"
         ],
         "summary": "Get Item",
-        "description": "Product details.",
+        "description": "Product details, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_item_api_v1_items__item_id__get",
         "security": [
           {
@@ -9780,7 +9860,7 @@
           "Items"
         ],
         "summary": "Update Item",
-        "description": "Update product.",
+        "description": "Update product; the answer's ETag is the version the next edit names.",
         "operationId": "update_item_api_v1_items__item_id__put",
         "security": [
           {
@@ -9800,6 +9880,24 @@
               "format": "uuid",
               "title": "Item Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the product has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -9902,7 +10000,7 @@
           "Items"
         ],
         "summary": "Add To Item Quantity",
-        "description": "Add to a product's quantity: the step, as consume takes one off.\n\n\"+1 unit\" sends the one it adds, and the number it is added to is read\nunder the record's lock, so two devices adding one each leave the record\ntwo higher.",
+        "description": "Add to a product's quantity: the step, as consume takes one off.\n\n\"+1 unit\" sends the one it adds, and the number it is added to is read\nunder the record's lock, so two devices adding one each leave the record\ntwo higher.\n\n``Idempotency-Key`` names the step: sent again, it is answered with the\nfirst answer instead of adding a second time.",
         "operationId": "add_to_item_quantity_api_v1_items__item_id__add_patch",
         "security": [
           {
@@ -9938,6 +10036,24 @@
                 }
               ],
               "title": "Source Document Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -10153,6 +10269,24 @@
               ],
               "title": "Source Document Id"
             }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -10231,6 +10365,24 @@
                 }
               ],
               "title": "Source Document Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -10500,6 +10652,24 @@
               ],
               "title": "Source Document Id"
             }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -10604,7 +10774,7 @@
           "Items"
         ],
         "summary": "Update Item Quantity",
-        "description": "Change product quantity.",
+        "description": "Change product quantity.\n\n``Idempotency-Key`` names the change: sent again, it is answered with the\nfirst answer instead of changing the stock a second time.",
         "operationId": "update_item_quantity_api_v1_items__item_id__quantity_patch",
         "security": [
           {
@@ -10640,6 +10810,24 @@
                 }
               ],
               "title": "Source Document Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -10797,7 +10985,7 @@
           "Items"
         ],
         "summary": "Use Item Partially",
-        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when\nit held a single unit, a new one split off when it held several.",
+        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when\nit held a single unit, a new one split off when it held several.\nSent again under the same ``Idempotency-Key``, it is answered with the\nrecord the first request opened rather than opening another unit.",
         "operationId": "use_item_partially_api_v1_items__item_id__use_partially_post",
         "security": [
           {
@@ -10816,6 +11004,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Item Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -11600,7 +11806,7 @@
           "Labels"
         ],
         "summary": "Assign Label To Item",
-        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nThe canonical mapping answers its refusals, the item limit included, in\nthe shapes the form door (``POST /items``) answers them with.",
+        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nThe canonical mapping answers its refusals, the item limit included, in\nthe shapes the form door (``POST /items``) answers them with.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made or added to instead of writing a second time.",
         "operationId": "assign_label_to_item_api_v1_labels_scan__short_code__assign_post",
         "security": [
           {
@@ -11618,6 +11824,24 @@
             "schema": {
               "type": "string",
               "title": "Short Code"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -27208,6 +27432,7 @@
           "Recipes"
         ],
         "summary": "Scan Picking Endpoint",
+        "description": "Take what one scan, or one tap on the checklist, names.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it\nis answered with the first answer instead of being picked again.",
         "operationId": "scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post",
         "security": [
           {
@@ -27236,6 +27461,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Session Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -34893,6 +35136,7 @@
           "Warehouse"
         ],
         "summary": "Get Document",
+        "description": "One document, with the version an edit names in ``If-Match`` as the ETag.",
         "operationId": "get_document_api_v1_warehouse_documents__doc_id__get",
         "security": [
           {
@@ -34942,6 +35186,7 @@
           "Warehouse"
         ],
         "summary": "Update Document",
+        "description": "Edit a draft; the answer's ETag is the version the next edit names.",
         "operationId": "update_document_api_v1_warehouse_documents__doc_id__put",
         "security": [
           {
@@ -34961,6 +35206,24 @@
               "format": "uuid",
               "title": "Doc Id"
             }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime.",
+              "title": "If-Match"
+            },
+            "description": "The ETag of the copy the edit was made on. When the document has been changed since, the edit is refused with 409 EDIT_CONFLICT and nothing is written. Without it the edit is applied whatever changed in the meantime."
           }
         ],
         "requestBody": {
@@ -36641,7 +36904,7 @@
           "Warehouse"
         ],
         "summary": "Scan Into Package",
-        "description": "Put one more of the scanned product into the package.",
+        "description": "Put one more of the scanned product into the package.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of packing the unit twice.",
         "operationId": "scan_into_package_api_v1_warehouse_documents__doc_id__packages__package_id__scan_post",
         "security": [
           {
@@ -36670,6 +36933,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Package Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -37482,6 +37763,7 @@
           "Warehouse"
         ],
         "summary": "Scan Picking",
+        "description": "Pick what one scan counted.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of picking the units twice.",
         "operationId": "scan_picking_api_v1_warehouse_documents__document_id__picking__session_id__scan_post",
         "security": [
           {
@@ -37510,6 +37792,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Session Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -38236,6 +38536,7 @@
           "Warehouse"
         ],
         "summary": "Scan Receiving",
+        "description": "Receive what one scan counted.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it is\nanswered with the first answer instead of counting the units twice. Two\nscans of the same code are two keys and count twice.",
         "operationId": "scan_receiving_api_v1_warehouse_documents__document_id__receiving__session_id__scan_post",
         "security": [
           {
@@ -38274,6 +38575,24 @@
               "type": "boolean",
               "default": false,
               "title": "Confirm Surplus"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -44255,7 +44574,7 @@
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
-        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.",
+        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.\n\nEvery file carries an ETag of its bytes and may be kept by the browser\nonly (``private``): a cover named by its digest for a year without asking\nagain, any other file revalidated on each use, unchanged costing a 304.",
         "operationId": "serve_upload_uploads__filepath__get",
         "parameters": [
           {
@@ -48503,6 +48822,18 @@
             "title": "Make Fresh",
             "default": false
           },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
           "notes": {
             "anyOf": [
               {
@@ -48581,6 +48912,17 @@
             "title": "Make Fresh",
             "default": false
           },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
           "notes": {
             "anyOf": [
               {
@@ -48639,6 +48981,58 @@
             "type": "boolean",
             "title": "Typed Unit Price In Use",
             "default": false
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "layers",
+                  "supplier",
+                  "typed",
+                  "recipe",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "used_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Unit Price"
+          },
+          "stock_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Uom Id"
+          },
+          "qty_taken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Taken"
           },
           "stock_on_hand": {
             "anyOf": [
@@ -48729,6 +49123,18 @@
               }
             ],
             "title": "Make Fresh"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           },
           "notes": {
             "anyOf": [
@@ -50313,7 +50719,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -52661,6 +53067,41 @@
         "title": "CheckoutApprovalAsk",
         "description": "The checkout an approval request asks for, from the checkout dialog.\n\nThe approver decides about a hand-out to somebody until some day, and the\napproval covers that hand-out: a checkout to a different holder needs a\nrequest of its own. The fields are the dialog's, as the checkout itself\ntakes them."
       },
+      "ClassShare": {
+        "properties": {
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "recipe_percent": {
+            "type": "string",
+            "title": "Recipe Percent"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group_name",
+          "product_name",
+          "recipe_percent"
+        ],
+        "title": "ClassShare",
+        "description": "One class of a recipe: its share of the classes' weight in the recipe\nand in what went in, in percent, and the product that filled it."
+      },
       "ClosedLocation": {
         "properties": {
           "location_id": {
@@ -52857,6 +53298,9 @@
             },
             "type": "array",
             "title": "Consumption By Category"
+          },
+          "waste": {
+            "$ref": "#/components/schemas/WasteReport"
           }
         },
         "type": "object",
@@ -52866,7 +53310,8 @@
           "waste_event_rate",
           "total_consumed_value",
           "total_wasted_value",
-          "consumption_by_category"
+          "consumption_by_category",
+          "waste"
         ],
         "title": "ConsumptionStats"
       },
@@ -55058,7 +55503,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -57519,6 +57964,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -57693,6 +58142,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",
@@ -58647,6 +59097,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -58831,7 +59285,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "EquipmentAssetItem",
         "description": "Core Item payload extended with the equipment list columns.\n\n``location_name`` and the open assignment's holder are filled by\nthe module list endpoint \u2014 they stay out of the core Item schema, which\nmust remain vertical-agnostic. The holder travels as a name plus its\nkind (``person`` / ``location``): a deployment names the place, and the\nreader words the two differently."
@@ -59222,6 +59677,39 @@
             },
             "type": "array",
             "title": "Unit Options"
+          },
+          "grams_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Unit"
+          },
+          "qty_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Step"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           }
         },
         "type": "object",
@@ -59381,6 +59869,13 @@
             },
             "type": "array",
             "title": "Fractional"
+          },
+          "class_split": {
+            "items": {
+              "$ref": "#/components/schemas/ClassShare"
+            },
+            "type": "array",
+            "title": "Class Split"
           }
         },
         "type": "object",
@@ -61595,6 +62090,18 @@
               }
             ],
             "title": "Uom Id"
+          },
+          "fills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fills"
           }
         },
         "type": "object",
@@ -61603,7 +62110,7 @@
           "qty"
         ],
         "title": "IngredientInput",
-        "description": "How much of one ingredient of the recipe went in; 0 says none did."
+        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line."
       },
       "IngredientLotChoice": {
         "properties": {
@@ -61865,6 +62372,13 @@
               }
             ],
             "title": "Loss Cost"
+          },
+          "class_split": {
+            "items": {
+              "$ref": "#/components/schemas/ClassShare"
+            },
+            "type": "array",
+            "title": "Class Split"
           }
         },
         "type": "object",
@@ -62736,6 +63250,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "category": {
             "anyOf": [
               {
@@ -62883,7 +63401,8 @@
           "location_id",
           "added_date",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "version"
         ],
         "title": "Item"
       },
@@ -63235,7 +63754,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -64086,7 +64605,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -64574,7 +65093,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -67942,6 +68461,18 @@
             "type": "integer",
             "title": "Overproduced Orders",
             "default": 0
+          },
+          "unpriced_orders": {
+            "type": "integer",
+            "title": "Unpriced Orders",
+            "default": 0
+          },
+          "unpriced_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced Ingredients"
           }
         },
         "type": "object",
@@ -74940,7 +75471,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -76904,6 +77435,21 @@
               }
             ],
             "title": "Minutes"
+          },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
           }
         },
         "type": "object",
@@ -76911,7 +77457,7 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and an optional duration, so a formula that takes two\nhours to make says so, and its labour is costed per step instead of as a lump\nsum typed per batch. The duration is optional: a step nobody timed still\nreads, and costs no labour."
+        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
       },
       "ProcessStep-Output": {
         "properties": {
@@ -76931,6 +77477,17 @@
               }
             ],
             "title": "Minutes"
+          },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
           }
         },
         "type": "object",
@@ -76938,7 +77495,52 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and an optional duration, so a formula that takes two\nhours to make says so, and its labour is costed per step instead of as a lump\nsum typed per batch. The duration is optional: a step nobody timed still\nreads, and costs no labour."
+        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
+      },
+      "ProcessingLossRead": {
+        "properties": {
+          "weight_in_g": {
+            "type": "string",
+            "title": "Weight In G"
+          },
+          "weight_out_g": {
+            "type": "string",
+            "title": "Weight Out G"
+          },
+          "lost_g": {
+            "type": "string",
+            "title": "Lost G"
+          },
+          "percent": {
+            "type": "string",
+            "title": "Percent"
+          },
+          "expected_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Percent"
+          },
+          "expected": {
+            "type": "boolean",
+            "title": "Expected",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_in_g",
+          "weight_out_g",
+          "lost_g",
+          "percent"
+        ],
+        "title": "ProcessingLossRead",
+        "description": "What a closed run lost by weight between going in and coming out.\n\n``lost_g`` and ``percent`` are of the weight put in, negative when the\noutput came out heavier. ``expected_percent`` is the loss the recipe\nexpected when the run closed (null when its batch could not be weighed),\nand ``expected`` is false only for a loss above it by more than the\ntolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``)."
       },
       "ProductLabelExport": {
         "properties": {
@@ -78080,6 +78682,74 @@
         ],
         "title": "ProductTemplateDTO"
       },
+      "ProductTemplateDefinitionUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          },
+          "weight_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Value"
+          },
+          "weight_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Uom Id"
+          },
+          "volume_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Value"
+          },
+          "volume_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Uom Id"
+          }
+        },
+        "type": "object",
+        "title": "ProductTemplateDefinitionUpdate",
+        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight or volume sent as null is\ncleared. A product keeps a name and a unit: neither takes a null, and\ntheir defaults only make them optional to send."
+      },
       "ProductTemplateLookupResult": {
         "properties": {
           "product_template_id": {
@@ -78283,12 +78953,17 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "has_records": {
+            "type": "boolean",
+            "title": "Has Records"
           }
         },
         "type": "object",
         "required": [
           "product_template_id",
-          "total_quantity"
+          "total_quantity",
+          "has_records"
         ],
         "title": "ProductTemplateStockResponse",
         "description": "How much of one product the organization has on its shelves.\n\nThe number a threshold is measured against, so the screen that sets\none can name it. That screen shows the product's total across its shelves,\nnever the quantity of the single record the reader has opened, so the two\nare not confused with a field governing the product as a whole."
@@ -78572,6 +79247,18 @@
             ],
             "title": "Best Before"
           },
+          "output_lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Lot Name"
+          },
           "ingredient_lots": {
             "items": {
               "$ref": "#/components/schemas/IngredientLotChoice"
@@ -78753,7 +79440,7 @@
         },
         "type": "object",
         "title": "ProductionOrderFinish",
-        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. ``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
+        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. Left out, it is\nwhat the portions add up to, or the plan for a run with no portion.\n``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
       },
       "ProductionOrderLineRead": {
         "properties": {
@@ -79392,6 +80079,21 @@
             "type": "array",
             "title": "Steps"
           },
+          "processing_loss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingLossRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "good_batch": {
+            "type": "boolean",
+            "title": "Good Batch",
+            "default": false
+          },
           "portions": {
             "items": {
               "$ref": "#/components/schemas/ProductionPortionRead"
@@ -79512,6 +80214,17 @@
               }
             ],
             "title": "Notes"
+          },
+          "good_batch": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Batch"
           }
         },
         "type": "object",
@@ -79966,6 +80679,17 @@
             ],
             "title": "Minutes"
           },
+          "wait_minutes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Minutes"
+          },
           "done_on": {
             "anyOf": [
               {
@@ -79981,7 +80705,7 @@
         },
         "type": "object",
         "title": "ProductionStepRead",
-        "description": "One process step of a run in progress: its text, time and the day it was done."
+        "description": "One process step of a run in progress: its text, its work and waiting\ntime in minutes, and the day it was done."
       },
       "ProductionStepTick": {
         "properties": {
@@ -80495,7 +81219,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.99,
+                "maximum": 99999999.9999,
                 "minimum": 0.0
               },
               {
@@ -81852,6 +82576,10 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -82036,6 +82764,7 @@
           "confirmed_by",
           "created_at",
           "updated_at",
+          "version",
           "confirmed_at",
           "completed_at",
           "total_net",
@@ -84018,6 +84747,46 @@
             ],
             "title": "Batch Yield Uom Symbol"
           },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
+          },
+          "batch_weight_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Weight G"
+          },
+          "implied_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implied Loss Pct"
+          },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
+          },
           "cost_lines": {
             "items": {
               "$ref": "#/components/schemas/RecipeCostLineRead"
@@ -85841,6 +86610,46 @@
             ],
             "title": "Batch Yield Uom Symbol"
           },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
+          },
+          "batch_weight_g": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Weight G"
+          },
+          "implied_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implied Loss Pct"
+          },
+          "loss_leaves_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Loss Leaves Out"
+          },
           "cost_lines": {
             "items": {
               "$ref": "#/components/schemas/RecipeCostLineRead"
@@ -86318,6 +87127,30 @@
             ],
             "title": "Partner Name"
           },
+          "source_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Location Id"
+          },
+          "target_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Location Id"
+          },
           "source_location_name": {
             "anyOf": [
               {
@@ -86426,6 +87259,8 @@
           "status",
           "date",
           "partner_name",
+          "source_location_id",
+          "target_location_id",
           "source_location_name",
           "target_location_name",
           "total_net",
@@ -88326,6 +89161,29 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "fills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fills"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
           }
         },
         "type": "object",
@@ -88334,7 +89192,7 @@
           "qty"
         ],
         "title": "RunIngredientRead",
-        "description": "What went into a run, one ingredient, as the person wrote it."
+        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it."
       },
       "SavingsOpportunity": {
         "properties": {
@@ -89677,6 +90535,16 @@
               }
             ],
             "title": "Available Uom Symbol"
+          },
+          "in_stock_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortageStockReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -89770,6 +90638,42 @@
         "type": "object",
         "title": "ShortageShoppingListResponse",
         "description": "Output for POST /production/orders/shortages/shopping-list.\n\nThe result of an action, not a collection: it names the list that was\ntouched and counts the lines added and raised, and carries no rows to page."
+      },
+      "ShortageStockReading": {
+        "properties": {
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "needed": {
+            "type": "string",
+            "title": "Needed"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "shortage": {
+            "type": "string",
+            "title": "Shortage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uom_symbol",
+          "needed",
+          "available",
+          "shortage"
+        ],
+        "title": "ShortageStockReading",
+        "description": "A shortage's figures in the ingredient's stock unit."
       },
       "SkuSchemaResponse": {
         "properties": {
@@ -95513,6 +96417,17 @@
           "symbol": {
             "type": "string",
             "title": "Symbol"
+          },
+          "factor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor"
           }
         },
         "type": "object",
@@ -95521,7 +96436,7 @@
           "symbol"
         ],
         "title": "UnitOption",
-        "description": "A unit an ingredient's quantity may be written in."
+        "description": "A unit an ingredient's quantity may be written in.\n\n``factor`` is how much of the line's own unit one of this unit is, so a\nform scales a quantity written in it without asking."
       },
       "UnitSchema": {
         "properties": {
@@ -96633,6 +97548,176 @@
           "assigned_to"
         ],
         "title": "WarrantyAlert"
+      },
+      "WasteReport": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/WastedProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "unmeasured_count": {
+            "type": "integer",
+            "title": "Unmeasured Count"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unpriced_count": {
+            "type": "integer",
+            "title": "Unpriced Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "product_count",
+          "weight_kg",
+          "volume_l",
+          "unmeasured_count",
+          "value",
+          "unpriced_count"
+        ],
+        "title": "WasteReport",
+        "description": "What was thrown away over the period, per product \u2014 see WasteReportDTO."
+      },
+      "WastedProduct": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/WastedQuantity"
+            },
+            "type": "array",
+            "title": "Quantities"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "volume_l": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume L"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "partly_unpriced": {
+            "type": "boolean",
+            "title": "Partly Unpriced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "quantities",
+          "weight_kg",
+          "volume_l",
+          "value",
+          "partly_unpriced"
+        ],
+        "title": "WastedProduct"
+      },
+      "WastedQuantity": {
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WastedQuantity"
       },
       "WebhookDeliveryResponse": {
         "properties": {
@@ -100032,6 +101117,22 @@
             ],
             "title": "Consumption Rule",
             "default": "WARN"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
           }
         },
         "type": "object",
@@ -100146,6 +101247,22 @@
               }
             ],
             "title": "Consumption Rule"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
           }
         },
         "type": "object",

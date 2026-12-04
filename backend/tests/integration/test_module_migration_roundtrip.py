@@ -463,7 +463,7 @@ class TestMakerMigration003Backfill:
     asserts the 003 backfill results and the 005 FK constraints.
     """
 
-    def test_backfill_from_legacy_bom_lines(self, isolated_db_url):  # noqa: PLR0915 - migration roundtrip backfill test; refactor tracked separately
+    def test_backfill_from_legacy_bom_lines(self, isolated_db_url):
         """Legacy lines get recipes + resolved uom_id; 005 adds the FKs."""
         _create_core_tables(isolated_db_url, 'maker', MAKER_TABLES)
         # Pre-003 schema: maker_bom_lines has qty_per_unit/unit but none of

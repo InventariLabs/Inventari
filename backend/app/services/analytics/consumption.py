@@ -1,7 +1,8 @@
 """Consumption (usage + disposal) read-model.
 
 Quantities come from ItemHistory, which records every such event whether or
-not the record has a product template. Values come from the valuation
+not the record has a product template — a use, a disposal, or a deletion whose
+reason means one of them (``outflows``). Values come from the valuation
 ledger, where an outflow is priced once, at the moment it happens, and never
 recomputed — see ``_outflow_value``. Domain-neutral: tracks how stock is used
 and wasted across food, equipment, and warehouse verticals.
@@ -29,12 +30,14 @@ from app.models import Category, Item, ItemHistory
 from app.models.item_history import CONSUMPTION_ACTIONS, DISPOSAL_ACTIONS
 from app.services.analytics._outflow_value import (
     consumed_value_by_item_async,
-    wasted_value_by_item_async,
+    outflow_cost_by_item_async,
     window_is_valued_async,
 )
 from app.services.storage._queries import list_storage_ids_async
 
 from ._common import org_window_start_async, rounded
+from .outflows import left_as, outflow_action, outflow_quantity
+from .waste import waste_report_async
 
 logger = get_logger(__name__)
 
@@ -122,38 +125,48 @@ async def get_consumption_stats_async(
     hidden = await hidden_module_tags_async(db, organization_id)
 
     # Summed where the rows live: one line per record and kind, however many
-    # events the window holds. The quantity is ``qty`` — the key the consume
-    # and discard path actually writes; a row without it adds nothing but
-    # still counts as an event. ``->>`` reads it straight out of the JSON
-    # column, so nothing is parsed row by row in Python.
+    # events the window holds. A use or a disposal says its quantity as
+    # ``qty``, a deletion as the quantity the record held; a row without it
+    # adds nothing but still counts as an event. ``->>`` reads it straight out
+    # of the JSON column, so nothing is parsed row by row in Python.
     #
     # The organization filter is what lets the window ride
     # ``ix_item_history_org_action_created``; the storage filter keeps the
     # report to records that are on the organization's shelves.
-    quantity = func.coalesce(func.sum(ItemHistory.changes['qty'].as_float()), 0.0)
+    events = (
+        select(
+            outflow_action().label('action'),
+            ItemHistory.item_id,
+            outflow_quantity().label('quantity'),
+        )
+        .where(
+            ItemHistory.organization_id == organization_id,
+            left_as(_QUERIED_ACTIONS),
+            ItemHistory.created_at >= date_from,
+        )
+        .subquery()
+    )
+    quantity = func.coalesce(func.sum(events.c.quantity), 0.0)
     rows = (
         await db.execute(
             select(
-                ItemHistory.action,
-                ItemHistory.item_id,
+                events.c.action,
+                events.c.item_id,
                 Item.name,
                 Category.name.label('category_name'),
                 Category.code.label('category_code'),
                 quantity.label('quantity'),
                 func.count().label('events'),
             )
-            .join(Item, ItemHistory.item_id == Item.id)
+            .join(Item, events.c.item_id == Item.id)
             .outerjoin(Category, Item.category_id == Category.id)
             .where(
-                ItemHistory.organization_id == organization_id,
-                ItemHistory.action.in_(_QUERIED_ACTIONS),
-                ItemHistory.created_at >= date_from,
                 in_ids(Item.storage_location_id, storage_ids),
                 general_rows(hidden),
             )
             .group_by(
-                ItemHistory.action,
-                ItemHistory.item_id,
+                events.c.action,
+                events.c.item_id,
                 Item.name,
                 Category.name,
                 Category.code,
@@ -180,7 +193,10 @@ async def get_consumption_stats_async(
 
     # The ledger, once per report rather than once per row.
     consumed_value = await consumed_value_by_item_async(db, organization_id, date_from)
-    wasted_value = await wasted_value_by_item_async(db, organization_id, date_from)
+    wasted_cost = await outflow_cost_by_item_async(
+        db, organization_id, date_from, DISPOSAL_ACTIONS
+    )
+    wasted_value = {item_id: value for item_id, (value, _) in wasted_cost.items()}
 
     def _aggregate(
         rows: Sequence[Any], value_by_item: dict[UUID, Decimal]
@@ -248,4 +264,7 @@ async def get_consumption_stats_async(
         total_consumed_value=rounded(total_consumed_value) if valued else None,
         total_wasted_value=rounded(total_wasted_value) if valued else None,
         consumption_by_category=_by_category(consumed_by_product),
+        waste=await waste_report_async(
+            db, organization_id, by_kind['wasted'], wasted_cost
+        ),
     )

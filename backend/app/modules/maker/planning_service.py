@@ -43,6 +43,7 @@ from .availability_service import (
     _aggregate_needs,
     _get_available_stock_batch,
     _resolve_scope,
+    _restate_in_one_unit,
     _shortages_from_needs,
 )
 from .models import MakerRecipe, ProductionOrder
@@ -186,16 +187,19 @@ def planned_day(order: ProductionOrder) -> tuple[bool, date]:
 def _to_stock_unit(
     qty: Decimal,
     line_uom_id: UUID | None,
-    stock_uom_id: UUID | None,
+    template: ProductTemplateDTO | None,
     uoms: dict[UUID, UomDTO],
 ) -> Decimal | None:
     """*qty* in the ingredient's stock unit; ``None`` when no bridge exists."""
+    stock_uom_id = template.uom_id if template else None
     if line_uom_id is None or stock_uom_id is None or line_uom_id == stock_uom_id:
         return qty
     source, target = uoms.get(line_uom_id), uoms.get(stock_uom_id)
     if source is None or target is None:
         return qty
-    converted, ok = core_api.uoms.convert_quantity(qty, source, target)
+    converted, ok = core_api.uoms.convert_for_product(
+        qty, source, target, template, uoms
+    )
     return converted if ok else None
 
 
@@ -208,9 +212,7 @@ def _asked(
     asked: dict[UUID, tuple[bool, Decimal | None]] = {}
     for need in needs:
         template = templates.get(need.child_template_id)
-        qty = _to_stock_unit(
-            need.qty, need.uom_id, template.uom_id if template else None, uoms
-        )
+        qty = _to_stock_unit(need.qty, need.uom_id, template, uoms)
         has_recipe, total = asked.get(need.child_template_id, (False, Decimal('0')))
         asked[need.child_template_id] = (
             has_recipe or need.has_recipe,
@@ -343,9 +345,12 @@ async def coverage_for_drafts(
     for run in walk.runs:
         if not run.needs:
             continue
-        needs, line_uom_ids, legacy_units = _aggregate_needs(
-            [(n.child_template_id, n.qty, n.unit, n.uom_id) for n in run.needs]
+        (flat,) = _restate_in_one_unit(
+            [[(n.child_template_id, n.qty, n.unit, n.uom_id) for n in run.needs]],
+            walk.templates,
+            walk.uoms,
         )
+        needs, line_uom_ids, legacy_units = _aggregate_needs(flat)
         short = {
             c.template_id: c for c in run.claims if c.needed is None or c.unmet > 0
         }

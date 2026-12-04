@@ -17,6 +17,7 @@ import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
 import * as scanSessionHooks from "@/modules/warehouse/hooks/useDocumentScanSession";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
@@ -295,6 +296,14 @@ function approvalSlotProps() {
 
 let locationRequests: URLSearchParams[] = [];
 
+/** The page reads this document, already loaded. */
+function showDocument(data: WarehouseDocument) {
+  vi.mocked(documentHooks.useDocument).mockReturnValue({
+    data,
+    isLoading: false,
+  } as unknown as ReturnType<typeof documentHooks.useDocument>);
+}
+
 describe("DocumentDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -331,10 +340,7 @@ describe("DocumentDetailPage", () => {
     vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
       data: undefined,
     } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: buildDocument(),
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+    showDocument(buildDocument());
     vi.mocked(partnerHooks.usePartners).mockReturnValue({
       data: {
         items: [
@@ -1621,5 +1627,65 @@ describe("DocumentDetailPage", () => {
       { id: "doc-1", data: { notes: null } },
       expect.anything(),
     );
+  });
+
+  it("names every place it prints by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    const line = {
+      document_id: "doc-1",
+      item_id: null,
+      product_template_id: null,
+    };
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "CONFIRMED",
+        source_location_id: "shelf-1",
+        source_location_name: "Shelf A",
+        target_location_id: "shelf-2",
+        target_location_name: "Shelf A",
+        lines: [
+          documentLine({
+            ...line,
+            id: "planned",
+            line_number: 1,
+            planned_location_id: "shelf-1",
+            planned_location_name: "Shelf A",
+            planned_source: "line",
+            source_location_id: "shelf-2",
+            source_location_name: "Shelf A",
+          }),
+          documentLine({
+            ...line,
+            id: "landed",
+            line_number: 2,
+            executed_location_id: "shelf-1",
+            executed_location_name: "Shelf A",
+          }),
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    const room1 = "Main Store › Room 1 › Shelf A";
+    const room2 = "Main Store › Room 2 › Shelf A";
+    // The header's two ends.
+    expect(
+      await screen.findByText(room1, { selector: "p.text-on" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(room2, { selector: "p.text-on" }),
+    ).toBeInTheDocument();
+    // Each line's sentences, in the table and on the phone's cards alike.
+    for (const sentence of [
+      `→ ${room1} · named on the line`,
+      `Taken from ${room2}`,
+      `Put away at ${room1}`,
+    ]) {
+      expect(
+        screen.getAllByText((text) => text.includes(sentence)),
+      ).toHaveLength(2);
+    }
   });
 });

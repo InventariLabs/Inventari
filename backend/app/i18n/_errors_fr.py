@@ -31,6 +31,8 @@ ERRORS_FR: ErrorMessages = {
     'bom_line_unit_not_convertible': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas se '
     'lire en {stock_unit}. Utilisez une unité de même nature, ou indiquez sur '
     'le produit ce que pèse ou contient un {stock_unit}.',
+    'bom_line_unit_other_kind': 'Cet ingrédient est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur la ligne une unité de même nature.',
+    'bridge_line_unit_other_kind': "L'ingrédient « {name} » est suivi en {stock_unit}, et {line_unit} ne peut pas être converti en {stock_unit}. Utilisez sur sa ligne une unité de même nature.",
     'bom_line_self_reference': (
         'Une ligne de formule ne peut pas référencer le produit lui-même — '
         'le produit deviendrait un ingrédient de sa propre formule.'
@@ -58,6 +60,8 @@ ERRORS_FR: ErrorMessages = {
         'son stock appartient au catalogue et ne peut pas être '
         'modifié pour une seule organisation.'
     ),
+    'product_with_records': 'Ce produit a déjà des fiches de stock : il se modifie sur celles-ci, dans la liste des produits.',
+    'shared_product_edit': 'Ce produit vient du catalogue partagé et ne peut pas être modifié pour une seule organisation.',
     'unit_weight_of_shared_product': (
         "Ce produit vient du catalogue partagé : le poids d'une pièce "
         'appartient au catalogue et ne peut pas être modifié pour une '
@@ -209,6 +213,7 @@ ERRORS_FR: ErrorMessages = {
     'field_select_shape': 'Le champ « {field} » doit avoir une seule option',
     'item_limit_reached': 'Cette organisation a atteint la limite d’articles. Passez à Inventari Cloud.',
     'item_archived': 'L’article est archivé et peut être restauré depuis les archives',
+    'edit_conflict': 'Quelqu’un d’autre l’a modifié depuis son ouverture. Rechargez pour voir la version actuelle.',
     'announcement_type_invalid': "Type d'annonce non valide. Autorisés : {allowed}",
     'ai_provider_invalid': 'Fournisseur non valide. Autorisés : {allowed}',
     'field_options_required': "Un champ de type {type} nécessite une liste d'options non vide",
@@ -292,6 +297,7 @@ ERRORS_FR: ErrorMessages = {
     'unauthorized': 'Authentification requise',
     'forbidden': 'Accès refusé',
     'organization_required': 'Organisation requise',
+    'idempotency_key_reused': 'Cette Idempotency-Key a déjà servi pour une autre requête. Envoyez une nouvelle clé pour une nouvelle action.',
     'not_found': 'Ressource introuvable',
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
@@ -537,6 +543,10 @@ ERRORS_FR: ErrorMessages = {
     'production_estimate_no_weight': "Impossible d'estimer la sortie au poids : rien n'indique combien pèse {ingredient}. Donnez au produit un poids par unité ou estimez d'après l'ingrédient limitant.",
     'production_estimate_unit': "L'unité saisie pour {ingredient} ne peut pas être convertie dans l'unité de la formule.",
     'production_estimate_fraction': 'La quantité de {ingredient} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort du stock en pièces entières.',
+    'production_good_batch_not_closed': 'Seule une production terminée peut être marquée comme lot réussi : avant la fin, personne ne sait comment elle a tourné.',
+    'recipe_loss_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids de {ingredient} n’est pas connu. Indiquez le poids unitaire du produit ou saisissez plutôt le rendement de la formule.',
+    'recipe_loss_output_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids d’une unité du produit fabriqué n’est pas connu. Indiquez son poids unitaire ou saisissez plutôt le rendement de la formule.',
+    'production_estimate_not_a_group': '{ingredient} n’est pas une classe de la formule : aucun autre produit ne peut le remplacer.',
     'production_estimate_nothing': "Rien n'a été utilisé, il n'y a donc rien à estimer.",
     'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’un ordre de fabrication peut contenir.',
     'production_planned_from_ingredients': 'La quantité de cet ordre est estimée à partir de ses ingrédients. Planifiez un nouvel ordre pour changer ce qui entre.',
@@ -1140,7 +1150,7 @@ ERRORS_FR: ErrorMessages = {
     'template_other_organization': 'Le modèle appartient à une autre organisation',
     'template_in_use_by_items': 'Impossible de supprimer le modèle : il est utilisé par {count} article(s)',
     'barcode_already_exists': 'Le code-barres {barcode} existe déjà',
-    'stock_insufficient_for_template': 'Stock insuffisant pour le modèle {template_id} : demandé {requested}, disponible {available}',
+    'stock_insufficient_for_template': 'Stock insuffisant de « {product} » : {requested} nécessaires, {available} disponibles',
     'stock_lot_not_consumable': 'Le lot {lot} est {status} et ne peut être ni consommé ni réservé',
     'barcode_in_use': 'Code-barres déjà utilisé : {barcode}',
     'serial_number_exists': 'Ce numéro de série existe déjà : {serial_number}',

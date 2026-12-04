@@ -56,6 +56,7 @@ from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.schemas.item import ItemCreate
+from app.schemas.validators import PRICE_SCALE
 
 from ._create import _default_piece_uom_id_async, create_item_async
 from ._import_locations import default_storage_type_id
@@ -183,20 +184,20 @@ def left_behind(
     ]
 
 
-#: The smallest price a record holds: its price is kept to the cent.
-_CENT = Decimal('0.01')
+#: The smallest price a record holds: its unit price keeps four places.
+_SMALLEST_PRICE = Decimal(1).scaleb(-PRICE_SCALE)
 
 
 def _price_held(price: Decimal | None) -> Decimal | None:
     """A batch's price as a record keeps it, or ``None`` when it cannot.
 
-    A record keeps its unit price to the cent, and Grocy prices a product
-    counted in grams per gram: 0.0035 would be kept as 0.00, a price of
-    nothing. Such a price is left behind and counted, not written as zero.
+    A record keeps its unit price to four places, so Grocy's price per gram
+    (0.0035 for flour) moves in as it is. A price that rounds to nothing at
+    four places is left behind and counted, not written as zero.
     """
     if price is None or price <= 0:
         return None
-    held = price.quantize(_CENT)
+    held = price.quantize(_SMALLEST_PRICE)
     return held if held > 0 else None
 
 

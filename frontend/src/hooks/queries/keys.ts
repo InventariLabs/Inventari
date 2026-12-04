@@ -112,6 +112,8 @@ export const queryKeys = {
     // Under `overview` on purpose: every write that moves stock already
     // invalidates that prefix, and the short-product rows must follow it.
     lowStock: ["stats", "overview", "low-stock"] as const,
+    consumption: (days: number) =>
+      ["stats", "overview", "consumption", days] as const,
   },
 
   labels: {
@@ -461,6 +463,7 @@ export const queryKeys = {
   productTemplates: {
     all: ["product-templates"] as const,
     count: ["product-templates", "count"] as const,
+    detail: (templateId: string) => ["product-templates", templateId] as const,
     search: (term: string) => ["product-templates", "search", term] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,

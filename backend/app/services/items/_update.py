@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import ModuleContext, build_module_context
 from app.core.contracts import UserContextDTO
+from app.core.edit_version import if_match_holds, stale_edit_refusal
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
@@ -70,12 +72,21 @@ async def update_item(
     user: UserContextDTO,
     *,
     bulk: bool = False,
+    if_match: str | None = None,
 ) -> Item:
     """Update item dynamically.
 
     ``bulk`` says the edit is one of a batch: its journal entry carries
     ``meta_data.bulk``, the way every other batch edit's does.
+
+    ``if_match`` is the ETag of the copy the edit was made on
+    (``app.core.edit_version``): an edit naming a version the record has
+    moved past is refused before anything is written. The caller reads the
+    record under its row lock when it passes one, so nobody moves it between
+    this comparison and the write.
     """
+    if not if_match_holds(if_match, item.version):
+        raise await _stale_edit_refusal_async(db, item)
     update_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
 
     await _validate_uniqueness(db, item, update_data, user)
@@ -138,6 +149,7 @@ async def update_item(
         await lock_shelf_change_async(db, [item], update_data['storage_location_id'])
     if 'quantity' in update_data or 'storage_location_id' in update_data:
         await lock_record_stock_async(db, item)
+    version_read = item.version
     code_change = (
         await place_edited_product_code_async(
             db, user.organization_id, item, update_data
@@ -180,10 +192,23 @@ async def update_item(
     template_changes = code_change | await _sync_template_fields(
         db, item, update_data, user
     )
+    await stamp_card_change_async(db, item, template_changes, version_read=version_read)
     await _log_and_emit(
         db, item, update_data, old_values, template_changes, user, context, bulk=bulk
     )
     return item
+
+
+async def _stale_edit_refusal_async(db: AsyncSession, item: Item) -> Exception:
+    """The 409 for an edit made on an old copy, naming the record's last writer."""
+    from app.services.item_history_service import list_for_item_async
+
+    last = await list_for_item_async(db, item.id, item.organization_id, limit=1)
+    return stale_edit_refusal(
+        version=item.version,
+        updated_at=item.updated_at,
+        changed_by=last[0].user_id if last else None,
+    )
 
 
 async def _validate_uniqueness(
@@ -472,7 +497,12 @@ async def _handle_quantity_change(
         new_qty = update_data['quantity']
         if old_qty != new_qty:
             await apply_quantity_change_async(
-                db, item, new_qty, old_quantity=old_qty, user_id=user.id
+                db,
+                item,
+                new_qty,
+                old_quantity=old_qty,
+                user_id=user.id,
+                internal=True,
             )
 
 
@@ -582,6 +612,50 @@ async def _sync_template_fields(
             setattr(template, field, value)
         db.add(template)
     return changed
+
+
+async def stamp_card_change_async(
+    db: AsyncSession,
+    item: Item,
+    card_changes: dict[str, tuple[Any, Any]],
+    *,
+    version_read: int | None,
+) -> None:
+    """Move the version of every record that shows a card a change has written.
+
+    The card's fields live in the card's row, and the edit form of each of its
+    records posts them, so a copy of any of those records made before the
+    change would write the old value back. Their version, the one a form names
+    in ``If-Match``, therefore moves with the card. Nothing is stamped when
+    nothing on the card moved (a form posting its whole state changes nothing
+    by doing so).
+
+    *item* is the record the change arrived through. An edit stamps it like
+    any edited record, once: not again when the edit has written its row since
+    *version_read*. A newly created record passes ``version_read=None``: it is
+    born with the card's new values, no copy of it is old, and only the
+    records already on the card move. The card's other live records only have
+    their version raised: ``updated_at`` stays their own last write, which the
+    low-stock list and the forgotten-product alert read. The session's copies
+    of them follow by the same step (``evaluate``), never by reading the row
+    back, so a copy somebody else has written since it was loaded still fails
+    its next write as a stale one.
+    """
+    if not card_changes:
+        return
+    if version_read is not None and item.version == version_read:
+        item.updated_at = datetime.now(UTC)
+    await db.execute(
+        update(Item)
+        .where(
+            Item.organization_id == item.organization_id,
+            Item.template_id == item.template_id,
+            Item.is_deleted.is_(False),
+            Item.id != item.id,
+        )
+        .values(version=Item.version + 1, updated_at=Item.updated_at)
+        .execution_options(synchronize_session='evaluate')
+    )
 
 
 def _changed_fields(
@@ -765,6 +839,14 @@ async def update_quantity(
 ) -> Item:
     """Set a record's quantity, with its movement, history and journal entry.
 
+    A number set through this door is a correction of the record — typed by
+    hand, counted, or adjusted by an agent — not a purchase. The receipt layer
+    a raise posts is marked internal, so the spending reports leave it out;
+    goods bought from outside arrive through the create, scan and document
+    doors, which value their own receipt. The one exception is a caller whose
+    *history_changes* declares the raise a purchase (:func:`declares_a_purchase`):
+    its receipt layer counts as spent.
+
     *file_when_emptied* is for a door that takes stock out of the record (a
     pick, a draw, a run's reversal): a record it leaves with nothing is filed
     under the Consumed place like one used up by hand. A count or an edit
@@ -772,7 +854,7 @@ async def update_quantity(
     back to a record in the Consumed place returns it to its shelf.
     """
     from app.core.period_guard import check_period_not_closed
-    from app.services.analytics._common import org_today_async
+    from app.services.analytics._common import declares_a_purchase, org_today_async
 
     # Inventory period lock. Which day it is decides whether the edit passes
     # at all, so it is the organization's day, not the server's — a
@@ -809,6 +891,9 @@ async def update_quantity(
         move_reference_type=move_reference_type,
         move_reference_id=move_reference_id,
         user_id=user_id,
+        # This door states a number; the goods were already the
+        # organization's, unless the caller says it bought them.
+        internal=not declares_a_purchase(history_changes),
     )
     if file_when_emptied and item.quantity <= 0 and (old_quantity or Decimal('0')) > 0:
         await file_under_consumed_async(db, item, user_id)

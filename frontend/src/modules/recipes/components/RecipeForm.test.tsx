@@ -13,6 +13,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import RecipeForm from "./RecipeForm";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 import type { IngredientDefaultLookupResponse } from "@/modules/recipes/types/nutrition-defaults";
+import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
 vi.mock("../hooks/useIngredientDefaults", () => ({
   useDebouncedIngredientLookup: () => vi.fn(),
@@ -35,7 +36,7 @@ vi.mock("../hooks/useMealPlans", () => ({
 
 function renderForm(
   props: React.ComponentProps<typeof RecipeForm>,
-  options?: { strict?: boolean; seedUoms?: boolean },
+  options?: { strict?: boolean; seedUoms?: boolean; seedKilogram?: boolean },
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -54,6 +55,18 @@ function renderForm(
             factor: 1,
             is_reference: true,
           },
+          ...(options.seedKilogram
+            ? [
+                {
+                  id: "kilogram",
+                  category_id: "weight",
+                  name: "Kilogram",
+                  symbol: "kg",
+                  factor: 1000,
+                  is_reference: false,
+                },
+              ]
+            : []),
         ],
       },
     ]);
@@ -571,7 +584,101 @@ describe("RecipeForm — zero is a value", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     const [saved] = onSubmit.mock.calls[0][0].ingredients;
     expect(saved.calories_kcal_per_100g).toBe(0);
-    expect(saved.price).toBe(0);
+    // Money crosses the API as text (TECHNICAL_DECISIONS §18).
+    expect(saved.price).toBe("0");
+  });
+});
+
+describe("RecipeForm — an ingredient's price names its unit", () => {
+  const curingSalt = (
+    overrides: Partial<RecipeIngredient> = {},
+  ): RecipeIngredient => ({
+    id: "ing-salt",
+    recipe_id: "r1",
+    // One letter: too short for the defaults lookup.
+    name: "S",
+    template_id: null,
+    ingredient_group_name: null,
+    quantity: "220.000",
+    uom_id: "gram",
+    uom_symbol: "g",
+    is_optional: false,
+    is_spice: false,
+    picking_skip: null,
+    sort_order: 0,
+    calories_kcal_per_100g: null,
+    display_text: null,
+    original_quantity: null,
+    original_unit_text: null,
+    price: null,
+    price_uom_id: null,
+    price_currency: null,
+    allergens: [],
+    ...overrides,
+  });
+
+  async function saved(ingredient: RecipeIngredient) {
+    const onSubmit = vi.fn();
+    renderForm(
+      {
+        initial: {
+          id: "r1",
+          name: "Kielbasa",
+          servings: 1,
+          ingredients: [ingredient],
+        },
+        onSubmit,
+        onCancel: vi.fn(),
+      },
+      { seedUoms: true, seedKilogram: true },
+    );
+    return onSubmit;
+  }
+
+  it("sends 4 typed for 1 kg on a gram line as 4 per kilogram, in text", async () => {
+    const user = userEvent.setup();
+    const onSubmit = await saved(curingSalt());
+
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.type(screen.getByLabelText("Price"), "4");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [ingredient] = onSubmit.mock.calls[0][0].ingredients;
+    expect(ingredient.price_uom_id).toBe("kilogram");
+    expect(ingredient.price).toBe("4");
+  });
+
+  it("keeps the unit a stored price is per when the line moves to another unit", async () => {
+    // A price stored without a unit of its own is per the line's unit as it
+    // was loaded: writing the line in kilograms must not make 2 a gram read
+    // as 2 a kilogram.
+    const user = userEvent.setup();
+    const onSubmit = await saved(curingSalt({ price: "2.0000" }));
+
+    const unit = await screen.findByRole("button", { name: /unit g/i });
+    await waitFor(() => expect(unit).toBeEnabled());
+    await user.click(unit);
+    await user.click(await screen.findByRole("button", { name: /kilogram/i }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [ingredient] = onSubmit.mock.calls[0][0].ingredients;
+    expect(ingredient.uom_id).toBe("kilogram");
+    expect(ingredient.price_uom_id).toBe("gram");
+    expect(ingredient.price).toBe("2");
+  });
+
+  it("sends no unit for a price nobody typed", async () => {
+    const user = userEvent.setup();
+    const onSubmit = await saved(curingSalt());
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [ingredient] = onSubmit.mock.calls[0][0].ingredients;
+    expect(ingredient.price).toBeNull();
+    expect(ingredient.price_uom_id).toBeNull();
   });
 });
 

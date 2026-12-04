@@ -206,15 +206,15 @@ function warnIfCategoryHidesFilledFields(
 }
 
 /**
- * A stored quantity as the form's input should hold it. The API sends the
- * column's full scale ("20.000"), and the Edit sheet printed it verbatim for
- * a product counted in pieces, where the add form, the list and the page say
- * 20. The padding goes; the value does not change.
+ * A stored quantity or price as the form's input should hold it. The API
+ * sends the column's full scale ("20.000", "0.1250"), where the add form,
+ * the list and the page say 20 and 0.125. The padding goes; the value does
+ * not change.
  */
-function editableQuantity(quantity: unknown, whenMissing = ""): string {
-  return quantity == null
+function editableDecimal(value: unknown, whenMissing = ""): string {
+  return value == null
     ? whenMissing
-    : formatDecimalQty(quantity as string | number);
+    : formatDecimalQty(value as string | number);
 }
 
 /** What the form holds before anybody touches it.
@@ -238,15 +238,15 @@ function initialFormState(
       name: "",
       location_id: "",
       ...initialData,
-      quantity: editableQuantity(initialData.quantity, "1"),
+      quantity: editableDecimal(initialData.quantity, "1"),
       metadata: initialData?.metadata || {},
       brand: initialData?.brand || "",
       description: initialData?.description || "",
       expiry_date: initialData?.expiry_date || "",
       freeze_date: initialData?.freeze_date || "",
-      // `??`, not `||`: a price of 0 is a price, and blanking it here is how
-      // a free item came back from the form with no price at all.
-      purchase_price: initialData?.purchase_price ?? "",
+      // A price of 0 is a price: only a missing one opens blank, so a free
+      // item keeps its price through the form.
+      purchase_price: editableDecimal(initialData?.purchase_price),
       shelf_location: initialData?.shelf_location || "",
       category_id: initialData?.category_id || "",
       weight: templateWeight(initialData).weight ?? "",
@@ -378,7 +378,10 @@ function useRefillFromRecord(
     const displayData = { ...initialData, ...templateWeight(initialData) };
     delete displayData.template;
     if (initialData.quantity != null) {
-      displayData.quantity = editableQuantity(initialData.quantity);
+      displayData.quantity = editableDecimal(initialData.quantity);
+    }
+    if (initialData.purchase_price != null) {
+      displayData.purchase_price = editableDecimal(initialData.purchase_price);
     }
 
     // What the record says now, laid over the form as it was last filled.

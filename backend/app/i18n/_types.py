@@ -158,6 +158,7 @@ class ErrorMessages(TypedDict):
     webhook_url_unresolved: str
     webhook_url_rebinding: str
     organization_required: str
+    idempotency_key_reused: str
     reg_request_new_title: str
     reg_request_new_content: str
     reg_request_approved_title: str
@@ -193,6 +194,7 @@ class ErrorMessages(TypedDict):
     field_select_shape: str
     item_limit_reached: str
     item_archived: str
+    edit_conflict: str
     announcement_type_invalid: str
     ai_provider_invalid: str
     field_options_required: str
@@ -439,6 +441,10 @@ class ErrorMessages(TypedDict):
     production_estimate_no_weight: str
     production_estimate_unit: str
     production_estimate_fraction: str
+    production_good_batch_not_closed: str
+    recipe_loss_unweighed: str
+    recipe_loss_output_unweighed: str
+    production_estimate_not_a_group: str
     production_estimate_nothing: str
     production_estimate_too_large: str
     production_planned_from_ingredients: str
@@ -743,6 +749,8 @@ class ErrorMessages(TypedDict):
     unknown_bulk_action: str
     bridge_line_unit_not_convertible: str
     bom_line_unit_not_convertible: str
+    bom_line_unit_other_kind: str
+    bridge_line_unit_other_kind: str
     bom_line_self_reference: str
     bom_line_cycle: str
     item_unit_change_blocked_by_stock: str
@@ -755,6 +763,8 @@ class ErrorMessages(TypedDict):
     uom_quantity_too_many_decimal_places: str
     piece_unit_missing_from_catalogue: str
     removal_strategy_of_shared_product: str
+    product_with_records: str
+    shared_product_edit: str
     unit_weight_of_shared_product: str
     shelf_life_of_shared_product: str
     ai_connection_not_found: str

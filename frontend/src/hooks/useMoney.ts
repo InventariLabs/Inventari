@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 
 /**
  * Format an amount the way this organization writes money.
@@ -28,4 +28,20 @@ export function useMoney(): (
 
   return (amount, currency) =>
     formatMoney(amount, currency ?? orgCurrency, locale);
+}
+
+/**
+ * Format the price of one unit the way this organization writes money,
+ * keeping the places a price below a grosz or cent has (0.125 a gram), up
+ * to the four a stored price keeps. `useMoney` is for amounts of money;
+ * this is for rates.
+ */
+export function useUnitPrice(): (
+  amount: number | string | null | undefined,
+) => string {
+  const orgCurrency = useOrganizationCurrency();
+  const { i18n } = useTranslation();
+  const locale = i18n.language || "en";
+
+  return (amount) => formatUnitPrice(amount, orgCurrency, locale);
 }

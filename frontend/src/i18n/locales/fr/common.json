@@ -601,6 +601,7 @@
         "value_tracking_enabled": "Suivi de valeur",
         "version": "Version",
         "visible_line_fields": "Colonnes de ligne visibles",
+        "volume_uom_id": "Unité de volume",
         "volume_value": "Volume",
         "weight_uom_id": "Unité de poids",
         "weight_value": "Poids",
@@ -715,7 +716,10 @@
         "order_lines": "Lignes",
         "purpose_label_key": "Usage",
         "partner_name": "Partenaire",
-        "consumption_rule": "Autres quantités à la clôture d’une fabrication"
+        "consumption_rule": "Autres quantités à la clôture d’une fabrication",
+        "expected_loss_pct": "Perte de fabrication attendue",
+        "good_batch": "Lot particulièrement réussi",
+        "group_name": "Classe"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -1496,8 +1500,43 @@
     "region": "Enregistrer les modifications de cette page",
     "unsaved": "Vous avez des modifications non enregistrées"
   },
+  "productDefinition": {
+    "title": "Modifier le produit",
+    "name": "Nom",
+    "nameNeeded": "Le produit a besoin d'un nom.",
+    "unit": "Unité",
+    "unitChanged": "Les lignes de recette qui mesurent ce produit dans un autre type d'unité sont aussi à modifier.",
+    "weighs": "Poids de 1 {{unit}}",
+    "holds": "Contenance de 1 {{unit}}",
+    "measureInvalid": "Saisissez un nombre supérieur à zéro avec son unité, ou laissez le champ vide.",
+    "saved": "Produit enregistré",
+    "saveFailed": "Impossible d'enregistrer le produit.",
+    "shared": "Ce produit vient du catalogue partagé et ne peut pas être modifié.",
+    "hasRecords": "Ce produit a déjà des fiches de stock : il se modifie sur celles-ci.",
+    "openList": "Le chercher dans la liste des produits",
+    "edit": "Modifier le produit {{name}}"
+  },
+  "priceForAmount": {
+    "for": "{{currency}} pour",
+    "amount": "Quantité achetée",
+    "unit": "Unité achetée",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Saisissez une quantité supérieure à zéro"
+  },
   "shoppingOverlap": {
     "toast": "Déjà sur une autre liste ouverte : {{where}}",
     "onList": "{{names}} sur « {{list}} »"
+  },
+  "markdown": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "preview": "Aperçu",
+    "edit": "Modifier",
+    "placeholderText": "texte",
+    "empty": "Rien à prévisualiser pour l'instant…"
   }
 }

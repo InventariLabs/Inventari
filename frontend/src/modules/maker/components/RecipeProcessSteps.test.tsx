@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { RecipeProcessSteps } from "./RecipeProcessSteps";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
@@ -54,8 +55,8 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Mix the oats", minutes: "10" },
-      { text: "Bake for 25 minutes", minutes: "20" },
+      { text: "Mix the oats", minutes: "10", wait_minutes: null },
+      { text: "Bake for 25 minutes", minutes: "20", wait_minutes: null },
     ]);
   });
 
@@ -71,9 +72,9 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Mix the oats", minutes: "10" },
-      { text: "Bake for 20 minutes", minutes: "20" },
-      { text: "Shape and bake at 160 C", minutes: "40" },
+      { text: "Mix the oats", minutes: "10", wait_minutes: null },
+      { text: "Bake for 20 minutes", minutes: "20", wait_minutes: null },
+      { text: "Shape and bake at 160 C", minutes: "40", wait_minutes: null },
     ]);
   });
 
@@ -109,6 +110,7 @@ describe("RecipeProcessSteps in-place editing", () => {
     expect(updateRecipe.mock.calls[0][0].data.process_steps[0]).toEqual({
       text: "Mix the oats\nthen the honey",
       minutes: "10",
+      wait_minutes: null,
     });
   });
 
@@ -121,7 +123,7 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Bake for 20 minutes", minutes: "20" },
+      { text: "Bake for 20 minutes", minutes: "20", wait_minutes: null },
     ]);
   });
 
@@ -131,8 +133,114 @@ describe("RecipeProcessSteps in-place editing", () => {
 
     await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
     expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
-      { text: "Rest", minutes: null },
+      { text: "Rest", minutes: null, wait_minutes: null },
     ]);
+  });
+
+  it("keeps a step's waiting apart from its work, typed in days", async () => {
+    renderSteps([{ text: "Cure", minutes: "15", wait_minutes: null }]);
+
+    fireEvent.change(screen.getByTestId("maker-steps-wait-0-unit"), {
+      target: { value: "days" },
+    });
+    fireEvent.change(screen.getByTestId("maker-steps-wait-0"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Cure", minutes: "15", wait_minutes: "14400" },
+    ]);
+  });
+
+  it("keeps a time typed key by key as it was typed", async () => {
+    const user = userEvent.setup();
+    renderSteps([{ text: "Smoke", minutes: null, wait_minutes: null }]);
+
+    await user.selectOptions(
+      screen.getByTestId("maker-steps-minutes-0-unit"),
+      "hours",
+    );
+    const work = screen.getByTestId("maker-steps-minutes-0");
+    await user.type(work, "1.05");
+    expect(work).toHaveValue(1.05);
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Smoke", minutes: "63", wait_minutes: null },
+    ]);
+  });
+
+  it("reads the number first and the unit chosen after it together", async () => {
+    const user = userEvent.setup();
+    renderSteps([{ text: "Cure", minutes: null, wait_minutes: null }]);
+
+    const wait = screen.getByTestId("maker-steps-wait-0");
+    await user.type(wait, "10");
+    await user.selectOptions(
+      screen.getByTestId("maker-steps-wait-0-unit"),
+      "days",
+    );
+    expect(wait).toHaveValue(10);
+    fireEvent.click(screen.getByTestId("maker-steps-save"));
+
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    expect(updateRecipe.mock.calls[0][0].data.process_steps).toEqual([
+      { text: "Cure", minutes: null, wait_minutes: "14400" },
+    ]);
+  });
+
+  it("clears the add row's times once the step is added", async () => {
+    const user = userEvent.setup();
+    renderSteps([]);
+
+    await user.type(screen.getByTestId("maker-steps-input"), "Rest");
+    const work = screen.getByTestId("maker-steps-minutes-input");
+    await user.type(work, "15");
+    await user.click(screen.getByRole("button", { name: "Add step" }));
+
+    expect(work).toHaveValue(null);
+  });
+
+  it("reads a stored time in the unit it fills", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            { text: "Smoke", minutes: "60", wait_minutes: "14400" },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("maker-step-minutes-0").textContent).toBe("1 h");
+    expect(screen.getByTestId("maker-step-wait-0").textContent).toBe(
+      "waits 10 days",
+    );
+  });
+
+  it("writes a step in a field sized for an instruction, with the formatting toolbar", () => {
+    renderSteps();
+    const field = screen.getByTestId(
+      "maker-steps-edit-0",
+    ) as HTMLTextAreaElement;
+    expect(field.rows).toBeGreaterThanOrEqual(4);
+    expect(
+      (screen.getByTestId("maker-steps-input") as HTMLTextAreaElement).rows,
+    ).toBeGreaterThanOrEqual(4);
+    // One toolbar per step being edited and one over the add row.
+    expect(screen.getAllByRole("button", { name: "Bold" })).toHaveLength(3);
+
+    field.focus();
+    field.setSelectionRange(8, 12);
+    fireEvent.click(screen.getAllByRole("button", { name: "Bold" })[0]);
+    expect(field).toHaveValue("Mix the **oats**");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Preview" })[0]);
+    expect(screen.getByText("oats").tagName).toBe("STRONG");
   });
 
   it("shows how long a step takes beside it", () => {
@@ -142,6 +250,42 @@ describe("RecipeProcessSteps in-place editing", () => {
     );
     expect(screen.getByTestId("maker-step-minutes-1").textContent).toBe(
       "20 min",
+    );
+  });
+
+  it("shows a step written in Markdown formatted, with its HTML left inert", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            {
+              text: "Heat to **80 C**\n\n- stir\n- skim\n\n<img src=x onerror=alert(1)>",
+              minutes: null,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("80 C").tagName).toBe("STRONG");
+    expect(screen.getByText("stir").tagName).toBe("LI");
+    expect(screen.getByText("skim").tagName).toBe("LI");
+    expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("keeps the line breaks of a step written without Markdown", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            { text: "Mix the oats\nthen the honey", minutes: null },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/Mix the oats/).textContent).toBe(
+      "Mix the oats\nthen the honey",
     );
   });
 });

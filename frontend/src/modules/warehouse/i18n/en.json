@@ -352,6 +352,7 @@
     "lineNameRequired": "Each manual line requires an item name",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
     "createFailed": "Failed to create document",
+    "changedMeanwhile": "Someone else saved this document while you were editing it. Refresh to open what they saved; what you entered in this form is not saved.",
     "updateFailed": "Failed to update document",
     "confirmFailed": "Failed to confirm document",
     "completeFailed": "Failed to complete document",

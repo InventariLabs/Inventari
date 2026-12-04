@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type {
   AvailabilityResponse,
   BomLine,
@@ -20,6 +21,8 @@ export interface BomLineUpdate {
   yield_loss_pct?: string;
   make_fresh?: boolean;
   notes?: string | null;
+  /** The class the line stands for; empty takes it away. */
+  group_name?: string | null;
 }
 
 export interface BomLineCreate {
@@ -30,6 +33,8 @@ export interface BomLineCreate {
   yield_loss_pct?: string;
   make_fresh?: boolean;
   notes?: string | null;
+  /** The class the line stands for, which any product of it may fill. */
+  group_name?: string | null;
 }
 
 export const recipeApi = {
@@ -162,7 +167,7 @@ export const recipeApi = {
     quantity: string;
     purchase_price: string | null;
   }): Promise<void> => {
-    await api.post("/items", {
+    await writeOnce.post("/items", {
       ...data,
       purchase_price: data.purchase_price === "" ? null : data.purchase_price,
     });

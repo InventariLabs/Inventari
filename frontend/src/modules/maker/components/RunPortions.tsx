@@ -68,6 +68,9 @@ export function RunPortions({
       <h2 id="run-portions-title" className="text-base font-medium text-on">
         {t("progress.portions")}
       </h2>
+      {canWrite && canMoveStock && (
+        <p className="text-sm text-on-muted">{t("progress.portionOrFinish")}</p>
+      )}
       {portions.length === 0 ? (
         <p className="text-sm text-on-muted">{t("progress.noPortions")}</p>
       ) : (

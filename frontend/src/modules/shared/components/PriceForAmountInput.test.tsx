@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { Uom, UomCategory } from "@/types";
+import {
+  PriceForAmountInput,
+  type PriceForAmount,
+} from "./PriceForAmountInput";
+
+const unit = (
+  id: string,
+  symbol: string,
+  category_id: string,
+  factor: string,
+): Uom => ({
+  id,
+  category_id,
+  name: symbol,
+  symbol,
+  factor,
+  is_reference: factor === "1",
+  is_system: true,
+  rounding: "0.001",
+});
+
+const catalogue = vi.hoisted(() => ({
+  categories: undefined as UomCategory[] | undefined,
+}));
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
+  useUoms: () => ({ data: catalogue.categories, isError: false }),
+}));
+catalogue.categories = [
+  {
+    id: "weight",
+    name: "Weight",
+    uoms: [
+      unit("u-kg", "kg", "weight", "1000"),
+      unit("u-g", "g", "weight", "1"),
+    ],
+  },
+  { id: "unit", name: "Unit", uoms: [unit("u-pcs", "pcs", "unit", "1")] },
+];
+
+function renderInput(
+  props: Partial<React.ComponentProps<typeof PriceForAmountInput>> = {},
+) {
+  const onChange = vi.fn<(price: PriceForAmount) => void>();
+  const view = render(
+    <PriceForAmountInput
+      baseUomId="u-g"
+      currency="PLN"
+      label="Price"
+      onChange={onChange}
+      {...props}
+    />,
+  );
+  return { onChange, ...view };
+}
+
+const paidField = () => screen.getByLabelText("Price");
+const amountField = () => screen.getByLabelText("Amount bought");
+const unitField = () => screen.getByRole("combobox", { name: "Unit bought" });
+const offeredUnits = () =>
+  within(unitField())
+    .getAllByRole("option")
+    .map((o) => o.textContent);
+
+describe("PriceForAmountInput — what was paid, for how much", () => {
+  it("asks a gram line for the price of one kilogram", () => {
+    renderInput();
+
+    expect(unitField()).toHaveValue("u-kg");
+    expect(amountField()).toHaveValue(1);
+    expect(
+      offeredUnits(),
+      "the units of the line's own category, and only those",
+    ).toEqual(["g", "kg"]);
+  });
+
+  it("gives the price of a kilogram as the rate per kilogram", () => {
+    const { onChange } = renderInput();
+
+    fireEvent.change(paidField(), { target: { value: "4" } });
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      paid: "4",
+      amount: "1",
+      uomId: "u-kg",
+      rate: "4",
+    });
+  });
+
+  it("gives a 20 g bag bought for 2.50 as 0.125 a gram, and says so", () => {
+    const { onChange, rerender } = renderInput();
+
+    fireEvent.change(unitField(), { target: { value: "u-g" } });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ uomId: "u-g" }),
+    );
+    // The parent keeps the unit it was told, and hands it back.
+    rerender(
+      <PriceForAmountInput
+        baseUomId="u-g"
+        uomId="u-g"
+        currency="PLN"
+        label="Price"
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(paidField(), { target: { value: "2.50" } });
+    fireEvent.change(amountField(), { target: { value: "20" } });
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      paid: "2.50",
+      amount: "20",
+      uomId: "u-g",
+      rate: "0.125",
+    });
+    expect(screen.getByTestId("price-for-amount-rate")).toHaveTextContent(
+      "= PLN 0.125 / g",
+    );
+  });
+
+  it("says no rate while the amount is one, since the price is the rate", () => {
+    renderInput();
+
+    fireEvent.change(paidField(), { target: { value: "4" } });
+
+    expect(
+      screen.queryByTestId("price-for-amount-rate"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("takes a price below a grosz", () => {
+    renderInput();
+
+    // A step of 0.01 made the browser refuse 0.125 as an invalid value.
+    expect(paidField()).toHaveAttribute("step", "any");
+    expect(amountField()).toHaveAttribute("step", "any");
+  });
+
+  it("starts from a stored rate in the unit it is quoted per", () => {
+    renderInput({ initialRate: "0.125", uomId: "u-g" });
+
+    expect(paidField()).toHaveValue(0.125);
+    expect(unitField()).toHaveValue("u-g");
+  });
+
+  it("refuses an amount of nothing instead of dropping the price", () => {
+    const { onChange } = renderInput();
+
+    fireEvent.change(paidField(), { target: { value: "4" } });
+    fireEvent.change(amountField(), { target: { value: "0" } });
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rate: null }),
+    );
+    expect(amountField()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter an amount above zero",
+    );
+  });
+
+  it("asks only for the price when the line has no unit", () => {
+    const { onChange } = renderInput({ baseUomId: null });
+
+    expect(screen.queryByLabelText("Amount bought")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Unit bought")).not.toBeInTheDocument();
+    fireEvent.change(paidField(), { target: { value: "3" } });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rate: "3", uomId: null }),
+    );
+  });
+
+  it("keeps the unit a price was quoted in after the line moved to another", () => {
+    // Quoted per kilogram, the line now counted in pieces: the select still
+    // names the kilogram rather than showing a unit the price is not per.
+    renderInput({ baseUomId: "u-pcs", uomId: "u-kg", initialRate: "4" });
+
+    expect(unitField()).toHaveValue("u-kg");
+    expect(offeredUnits()).toEqual(["pcs.", "kg"]);
+  });
+
+  it("wraps on a phone rather than pushing the unit off the row", () => {
+    renderInput();
+
+    expect(paidField().closest(".flex-wrap")).not.toBeNull();
+  });
+});

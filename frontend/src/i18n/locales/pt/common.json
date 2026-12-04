@@ -596,6 +596,7 @@
         "value_tracking_enabled": "Controle de valor",
         "version": "Versão",
         "visible_line_fields": "Campos de linha visíveis",
+        "volume_uom_id": "Unidade de volume",
         "volume_value": "Volume",
         "weight_uom_id": "Unidade de peso",
         "weight_value": "Peso",
@@ -715,7 +716,10 @@
         "order_lines": "Linhas",
         "purpose_label_key": "Finalidade",
         "partner_name": "Parceiro",
-        "consumption_rule": "Outras quantidades ao fechar uma produção"
+        "consumption_rule": "Outras quantidades ao fechar uma produção",
+        "expected_loss_pct": "Quebra de processamento esperada",
+        "good_batch": "Lote especialmente bom",
+        "group_name": "Classe"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -1494,8 +1498,43 @@
     "region": "Salvar as alterações desta página",
     "unsaved": "Você tem alterações não salvas"
   },
+  "productDefinition": {
+    "title": "Editar produto",
+    "name": "Nome",
+    "nameNeeded": "O produto precisa de um nome.",
+    "unit": "Unidade",
+    "unitChanged": "As linhas de receita que medem este produto noutro tipo de unidade também têm de ser alteradas.",
+    "weighs": "Quanto pesa 1 {{unit}}",
+    "holds": "Quanto leva 1 {{unit}}",
+    "measureInvalid": "Introduza um número acima de zero com a unidade, ou deixe o campo vazio.",
+    "saved": "Produto guardado",
+    "saveFailed": "Não foi possível guardar o produto.",
+    "shared": "Este produto vem do catálogo partilhado e não pode ser alterado.",
+    "hasRecords": "Este produto já tem registos de stock, por isso é editado neles.",
+    "openList": "Procurá-lo na lista de produtos",
+    "edit": "Editar o produto {{name}}"
+  },
+  "priceForAmount": {
+    "for": "{{currency}} por",
+    "amount": "Quantidade comprada",
+    "unit": "Unidade comprada",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Digite uma quantidade maior que zero"
+  },
   "shoppingOverlap": {
     "toast": "Já está em outra lista aberta: {{where}}",
     "onList": "{{names}} em «{{list}}»"
+  },
+  "markdown": {
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "heading": "Título",
+    "bulletList": "Lista com marcadores",
+    "orderedList": "Lista numerada",
+    "preview": "Pré-visualizar",
+    "edit": "Editar",
+    "placeholderText": "texto",
+    "empty": "Ainda não há nada para pré-visualizar…"
   }
 }

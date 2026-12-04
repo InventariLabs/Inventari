@@ -270,7 +270,7 @@ export function WorkItemRow({
             {item.place && (
               <span className="inline-flex items-center gap-1 min-w-0">
                 <MapPin size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">{item.place}</span>
+                <span className="break-words">{item.place}</span>
               </span>
             )}
             {(!canWrite || onTake) && item.assignee_name && (

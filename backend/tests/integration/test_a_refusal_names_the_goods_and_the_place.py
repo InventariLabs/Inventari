@@ -116,13 +116,14 @@ async def test_a_shelf_holding_less_than_asked_says_both_numbers(
 
     assert refusal.value.code == StockUnavailableError.NOT_ENOUGH
     said = str(refusal.value)
+    # The amounts read as the screens write them, not at the store's scale.
     assert said == get_error_message(
         'stock_not_enough',
         'en',
         product=PRODUCT,
         location=async_test_storage_location.name,
-        available=Decimal('2.000'),
-        requested=Decimal('5'),
+        available='2',
+        requested='5',
     )
     assert PRODUCT in said
     assert str(template.id) not in said

@@ -7,6 +7,11 @@ out of a stranger's hands — the administrator first, the proxy and its public
 certificate after — and can be run again: a finished installation is left as
 it is, and a failed step is where the next run continues.
 
+Its ``update`` mode moves such an installation to a later release the same way:
+a backup before any service changes, one that a resumed run does not replace
+with a copy of a half-migrated database, and a stop at whatever the new release
+needs and ``.env`` lacks.
+
 The script runs for real here, under the system's ``sh``, with ``git`` cloning
 a local repository that carries the release tag and ``scripts/init-env.sh``
 writing the real ``.env``. The commands that need a server — ``docker``,
@@ -68,15 +73,34 @@ if [ "$1" != compose ]; then
     exit $?
 fi
 shift
+# The value named in `required` is one the files of the later releases require:
+# without it in .env, Compose reads nothing of them.
+unreadable() {
+    [ -e "$state/required" ] && grep -q '^SETTING_OF_' .env.production.example || return 1
+    name=$(cat "$state/required")
+    ! grep -q "^$name=." .env || return 1
+    echo "required variable $name is missing a value" >&2
+}
 case "$*" in
     "version --short") echo 2.40.3 ;;
-    "ps --status running --services") cat "$state/running" 2>/dev/null || true ;;
+    "ps --status running --services")
+        ! unreadable || exit 15
+        cat "$state/running" 2>/dev/null || true ;;
     "pull --ignore-pull-failures") true ;;
     "config --images") printf 'ghcr.io/inventarilabs/inventari-backend:1\npostgres:17-alpine\n' ;;
     "up -d --pull never --scale caddy=0") printf 'db\nbackend\nfrontend\n' > "$state/running" ;;
+    "config -q") ! unreadable || exit 15 ;;
+    "exec -T -e BACKUP_ONCE=true db-backup /usr/local/bin/backup.sh")
+        [ ! -e "$state/backup-fails" ] || exit 1
+        mkdir -p backups/last && grep '^INVENTARI_VERSION=' .env > backups/last/dump ;;
+    "up -d --force-recreate --pull never")
+        rm -f "$state/backend-down"
+        printf 'db\nbackend\nfrontend\ncaddy\n' > "$state/running" ;;
+    "exec -T backend python manage.py db upgrade")
+        [ ! -e "$state/migration-fails" ] || { echo 'deadlock detected' >&2; exit 1; } ;;
     "up -d --pull never")
         [ ! -e "$state/proxy-fails" ] && printf 'db\nbackend\nfrontend\ncaddy\n' > "$state/running" ;;
-    "exec -T backend curl -sf http://localhost:8000/health/ready") true ;;
+    "exec -T backend curl -sf http://localhost:8000/health/ready") [ ! -e "$state/backend-down" ] ;;
     "exec -T backend curl -sf http://localhost:8000/api/v1/auth/init-status")
         if [ -e "$state/admin" ]; then echo '{"is_initialized":true,"is_demo":false}'
         else echo '{"is_initialized":false,"is_demo":false}'; fi ;;
@@ -137,9 +161,14 @@ def _version() -> str:
     return found.group(1)
 
 
+#: Two releases after the installed one; the first adds a setting to the example.
+_NEXT = '99.0.0'
+_AFTER_NEXT = '99.0.1'
+
+
 @pytest.fixture(scope='module')
 def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A repository holding the release's files under the release's tag."""
+    """A repository holding a release under its tag, and two later ones."""
     origin = tmp_path_factory.mktemp('origin')
     for name in _RELEASE_FILES:
         (origin / name).parent.mkdir(parents=True, exist_ok=True)
@@ -159,6 +188,14 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
         [_GIT, 'tag', f'v{_version()}'],
     ):
         subprocess.run(command, cwd=origin, env=env, check=True)
+    for later in (_NEXT, _AFTER_NEXT):
+        with (origin / '.env.production.example').open('a') as example:
+            example.write(f'SETTING_OF_{later.replace(".", "_")}=\n')
+        for command in (
+            [_GIT, 'commit', '-q', '-a', '-m', 'release'],
+            [_GIT, 'tag', f'v{later}'],
+        ):
+            subprocess.run(command, cwd=origin, env=env, check=True)
     return origin
 
 
@@ -415,6 +452,352 @@ class TestItStopsBeforeChangingAnything:
         assert 'names no release' in result.stderr
 
 
+def _update(
+    machine: Path, release: Path, to: str = _NEXT, *args: str
+) -> subprocess.CompletedProcess[str]:
+    return _install(
+        machine,
+        release,
+        'update',
+        *args,
+        INVENTARI_VERSION=to,
+        INVENTARI_ADMIN_PASSWORD='',
+    )
+
+
+@pytest.fixture
+def installed(machine: Path, release: Path) -> Path:
+    """A finished server install, with the record of its calls emptied."""
+    result = _server(machine, release)
+    assert result.returncode == 0, result.stderr
+    (machine / 'calls').write_text('', encoding='utf-8')
+    return machine
+
+
+def _checked_out(machine: Path) -> str:
+    return subprocess.run(
+        [_GIT, 'describe', '--tags', '--exact-match'],
+        cwd=machine.parent / 'opt-inventari',
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, 'GIT_CONFIG_GLOBAL': '/dev/null'},
+    ).stdout.strip()
+
+
+def _backups_set_aside(machine: Path) -> list[Path]:
+    return sorted((machine.parent / 'opt-inventari/backups').glob('before-update-*'))
+
+
+def _backups_taken(machine: Path) -> int:
+    return sum('BACKUP_ONCE=true' in call for call in _calls(machine))
+
+
+_RECREATE = 'compose up -d --force-recreate --pull never'
+_MIGRATE = 'compose exec -T backend python manage.py db upgrade'
+
+
+def _changed_services(machine: Path) -> list[str]:
+    return [c for c in _calls(machine) if c.startswith('compose up') or c == _MIGRATE]
+
+
+class TestAnUpdate:
+    def test_it_moves_the_installation_to_the_installers_release(
+        self, installed: Path, release: Path
+    ) -> None:
+        secrets_before = _env(installed)['FERNET_SALT']
+
+        result = _update(installed, release)
+
+        assert result.returncode == 0, result.stderr
+        assert _checked_out(installed) == f'v{_NEXT}'
+        assert _env(installed)['INVENTARI_VERSION'] == _NEXT
+        assert _env(installed)['FERNET_SALT'] == secrets_before
+        assert 'https://inv.example.com' in result.stdout
+        assert f'updated from {_version()}' in result.stdout
+        assert not (installed.parent / 'opt-inventari/.inventari-update').exists()
+
+    def test_the_images_and_the_backup_come_before_any_service_changes(
+        self, installed: Path, release: Path
+    ) -> None:
+        _update(installed, release)
+        calls = _calls(installed)
+
+        pulled = calls.index('compose pull --ignore-pull-failures')
+        backup = next(i for i, c in enumerate(calls) if 'BACKUP_ONCE=true' in c)
+        recreated = calls.index(_RECREATE)
+        assert pulled < backup < recreated < calls.index(_MIGRATE)
+        assert not [c for c in calls[:recreated] if c.startswith('compose up')]
+
+    def test_the_backup_is_set_aside_and_named(
+        self, installed: Path, release: Path
+    ) -> None:
+        """db-backup keeps only the newest run in last/, and backs up at start."""
+        result = _update(installed, release)
+
+        (aside,) = _backups_set_aside(installed)
+        assert (aside / 'dump').read_text() == f'INVENTARI_VERSION={_NEXT}\n'
+        assert str(aside) in result.stdout
+
+    def test_settings_the_example_has_and_env_lacks_are_listed(
+        self, installed: Path, release: Path
+    ) -> None:
+        result = _update(installed, release)
+
+        assert 'SETTING_OF_99_0_0' in result.stdout
+        assert 'DB_APP_PASSWORD' not in result.stdout
+
+    def test_run_again_it_changes_nothing_and_says_so(
+        self, installed: Path, release: Path
+    ) -> None:
+        _update(installed, release)
+        (installed / 'calls').write_text('', encoding='utf-8')
+
+        again = _update(installed, release)
+
+        assert again.returncode == 0, again.stderr
+        assert 'Nothing was changed' in again.stdout
+        assert _calls(installed) == []
+
+    def test_an_install_line_of_a_later_release_names_the_update(
+        self, installed: Path, release: Path
+    ) -> None:
+        result = _server(installed, release, INVENTARI_VERSION=_NEXT)
+
+        assert result.returncode == 0, result.stderr
+        assert 'sh -s -- update' in result.stdout
+
+
+class TestAnUpdateThatStops:
+    def test_at_a_variable_the_new_release_requires_and_continues_once_set(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'required').write_text('NEW_SECRET')
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        assert 'required variable NEW_SECRET' in stopped.stderr
+        assert 'run the same command again' in stopped.stderr
+        assert _changed_services(installed) == []
+        assert _env(installed)['INVENTARI_VERSION'] == _version()
+
+        too_soon = _update(installed, release)
+
+        assert too_soon.returncode != 0
+        assert 'required variable NEW_SECRET' in too_soon.stderr
+        assert 'run the same command again' in too_soon.stderr
+        assert 'is not running' not in too_soon.stderr
+        assert _changed_services(installed) == []
+
+        with (installed.parent / 'opt-inventari/.env').open('a') as env_file:
+            env_file.write('NEW_SECRET=set\n')
+        resumed = _update(installed, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+        assert f'updated from {_version()}' in resumed.stdout
+
+    def test_at_images_not_there_yet_with_no_service_changed(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'pull-fails').touch()
+        (installed / 'no-local-images').touch()
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        assert 'could not be downloaded' in stopped.stderr
+        assert _changed_services(installed) == []
+
+        (installed / 'pull-fails').unlink()
+        resumed = _update(installed, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+        assert f'updated from {_version()}' in resumed.stdout
+        assert _backups_taken(installed) == 1
+
+    def test_at_a_file_changed_by_hand_leaving_nothing_behind(
+        self, installed: Path, release: Path
+    ) -> None:
+        """A run that could not touch the files must not look half done."""
+        directory = installed.parent / 'opt-inventari'
+        example = directory / '.env.production.example'
+        released = example.read_text()
+        example.write_text(released + 'MINE=1\n')
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        assert 'could not be checked out' in stopped.stderr
+        assert not (directory / '.inventari-update').exists()
+        assert _changed_services(installed) == []
+
+        example.write_text(released)
+        resumed = _update(installed, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+
+    def test_at_a_backup_that_fails_with_no_service_changed(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'backup-fails').touch()
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        assert 'backup could not be taken' in stopped.stderr
+        assert _changed_services(installed) == []
+
+    def test_at_a_failed_migration_it_names_the_way_back(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'migration-fails').touch()
+
+        stopped = _update(installed, release)
+
+        assert stopped.returncode != 0
+        (aside,) = _backups_set_aside(installed)
+        assert 'When an update fails' in stopped.stderr
+        assert f'FROM={aside.name}' in stopped.stderr
+        assert _version() in stopped.stderr
+
+    @pytest.mark.parametrize('backend_answers', [True, False])
+    def test_resumed_after_the_recreate_it_keeps_the_backup_from_before(
+        self, installed: Path, release: Path, backend_answers: bool
+    ) -> None:
+        """A second backup would be of the database the new release touched."""
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        (aside,) = _backups_set_aside(installed)
+        (installed / 'migration-fails').unlink()
+        if not backend_answers:
+            (installed / 'backend-down').touch()
+
+        resumed = _update(installed, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+        assert _backups_taken(installed) == 1
+        assert str(aside) in resumed.stdout
+        assert f'updated from {_version()}' in resumed.stdout
+
+    def test_a_later_release_that_repairs_it_keeps_the_backup_too(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        (installed / 'migration-fails').unlink()
+        (installed / 'backend-down').touch()
+
+        repaired = _update(installed, release, _AFTER_NEXT)
+
+        assert repaired.returncode == 0, repaired.stderr
+        assert _checked_out(installed) == f'v{_AFTER_NEXT}'
+        assert _backups_taken(installed) == 1
+        assert f'updated from {_version()}' in repaired.stdout
+
+    def test_after_going_back_by_hand_it_takes_a_new_backup(
+        self, installed: Path, release: Path
+    ) -> None:
+        """The installation has been in use since: the old copy is behind it."""
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        (installed / 'migration-fails').unlink()
+        env_file = installed.parent / 'opt-inventari/.env'
+        env_file.write_text(
+            env_file.read_text().replace(
+                f'INVENTARI_VERSION={_NEXT}', f'INVENTARI_VERSION={_version()}'
+            )
+        )
+
+        again = _update(installed, release)
+
+        assert again.returncode == 0, again.stderr
+        assert _backups_taken(installed) == 2
+
+    def test_after_going_back_the_old_releases_installer_changes_nothing(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        env_file = installed.parent / 'opt-inventari/.env'
+        env_file.write_text(
+            env_file.read_text().replace(
+                f'INVENTARI_VERSION={_NEXT}', f'INVENTARI_VERSION={_version()}'
+            )
+        )
+        (installed / 'calls').write_text('', encoding='utf-8')
+
+        again = _update(installed, release, _version())
+
+        assert again.returncode == 0, again.stderr
+        assert 'Nothing was changed' in again.stdout
+        assert _calls(installed) == []
+
+    def test_finished_by_hand_the_next_release_takes_a_new_backup(
+        self, installed: Path, release: Path
+    ) -> None:
+        (installed / 'migration-fails').touch()
+        _update(installed, release)
+        (installed / 'migration-fails').unlink()
+
+        later = _update(installed, release, _AFTER_NEXT)
+
+        assert later.returncode == 0, later.stderr
+        assert _backups_taken(installed) == 2
+        assert f'updated from {_NEXT}' in later.stdout
+
+
+class TestWhatAnUpdateRefuses:
+    def _refused(self, machine: Path, result: subprocess.CompletedProcess[str]) -> str:
+        assert result.returncode != 0
+        assert _changed_services(machine) == []
+        assert _backups_taken(machine) == 0
+        return result.stderr
+
+    def test_a_machine_with_no_installation(self, machine: Path, release: Path) -> None:
+        said = self._refused(machine, _update(machine, release))
+
+        assert 'holds no installation' in said
+        assert not (machine.parent / 'opt-inventari').exists()
+
+    def test_an_installation_that_builds_from_source(
+        self, installed: Path, release: Path
+    ) -> None:
+        env_file = installed.parent / 'opt-inventari/.env'
+        env_file.write_text(re.sub(r'(?m)^COMPOSE_FILE=.*\n', '', env_file.read_text()))
+
+        said = self._refused(installed, _update(installed, release))
+
+        assert 'builds from source' in said
+        assert _checked_out(installed) == f'v{_version()}'
+
+    def test_an_installer_older_than_the_installation(
+        self, installed: Path, release: Path
+    ) -> None:
+        said = self._refused(installed, _update(installed, release, '0.0.1'))
+
+        assert 'only moves forward' in said
+
+    def test_an_installation_that_never_started_its_proxy(
+        self, installed: Path, release: Path
+    ) -> None:
+        """Recreating it would publish an installation that may have no account."""
+        (installed / 'running').write_text('db\nbackend\nfrontend\n')
+
+        said = self._refused(installed, _update(installed, release))
+
+        assert 'is not running' in said
+        assert _checked_out(installed) == f'v{_version()}'
+
+    def test_an_option_that_belongs_to_an_install(
+        self, installed: Path, release: Path
+    ) -> None:
+        result = _update(installed, release, _NEXT, '--domain', 'other.example.com')
+
+        assert result.returncode == 2
+        assert _calls(installed) == []
+
+
 class TestAtHome:
     def test_through_tailscale_the_address_is_the_machines_tailnet_name(
         self, machine: Path, release: Path
@@ -543,8 +926,18 @@ class TestTheGuidesOpenWithTheLine:
     def test_the_line_is_the_one_the_installer_describes(self) -> None:
         header = _INSTALLER.read_text(encoding='utf-8')
 
-        for mode in ('vps', 'home', 'home --local-ca'):
+        for mode in ('vps', 'home', 'home --local-ca', 'update'):
             assert f'#   {_ONE_LINE.format(mode=mode)}' in header
+
+
+class TestTheGuidesUpdateWithOneLine:
+    def test_quick_deploy_updates_with_the_installer(self) -> None:
+        text = (_REPO_ROOT / 'QUICK_DEPLOY.md').read_text(encoding='utf-8')
+        updating = text.split('\n## Updating', 1)[1].split('\n## ', 1)[0]
+        first_block = re.search(r'```(?:bash|sh)\n(.*?)```', updating, flags=re.S)
+
+        assert first_block is not None
+        assert first_block.group(1).strip() == _ONE_LINE.format(mode='update')
 
 
 class TestTheHomeGuideExplainsHttpsFirst:

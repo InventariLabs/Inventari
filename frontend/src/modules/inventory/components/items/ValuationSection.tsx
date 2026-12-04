@@ -17,8 +17,8 @@ interface ValuationSectionProps {
  *
  * A profile that does not show stock value (`show_inventory_value`) keeps
  * no ledger for this rate to be read back from, so the whole section is
- * absent rather than empty (the same decision the add form makes about the
- * purchase-price field).
+ * absent rather than empty. The product's own purchase price is a field, not
+ * this aggregate, and follows the field rules.
  */
 export function ValuationSection({
   template,

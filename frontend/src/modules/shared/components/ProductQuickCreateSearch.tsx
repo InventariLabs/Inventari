@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -88,13 +88,12 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
         (defaultUomId && u.id === defaultUomId) ||
         (!defaultUomId && defaultUomSymbol && u.symbol === defaultUomSymbol),
     )?.id ?? "";
-  const [quickCreateUomId, setQuickCreateUomId] = useState(defaultId);
+  // Only what the reader picked here is kept; until then the select follows
+  // the caller's default, which may arrive after the panel or change with the
+  // line it serves.
+  const [pickedUomId, setPickedUomId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  // The default arrives with its hook data; a state seeded before the list
-  // loaded would keep an empty select the caller did not mean.
-  useEffect(() => {
-    setQuickCreateUomId((current) => current || defaultId);
-  }, [defaultId]);
+  const quickCreateUomId = pickedUomId ?? defaultId;
   const createUomId = formUnit ? (formUnit.uomId ?? "") : quickCreateUomId;
 
   async function handleQuickCreate(
@@ -140,7 +139,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
             <NativeSelect
               label={t("productQuickCreate.uom")}
               value={quickCreateUomId}
-              onChange={(e) => setQuickCreateUomId(e.target.value)}
+              onChange={(e) => setPickedUomId(e.target.value)}
               data-testid={`${testId}-uom`}
             >
               <option value="">{t("productQuickCreate.uomPlaceholder")}</option>

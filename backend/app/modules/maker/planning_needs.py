@@ -362,11 +362,11 @@ def _best_offer(
                 entry.uom_id or template.uom_id,
             )
         else:
-            converted, ok = core_api.uoms.convert_quantity(
-                missing, stock_uom, offer_uom
+            converted, ok = core_api.uoms.convert_for_product(
+                missing, stock_uom, offer_uom, template, uoms
             )
-            one, one_ok = core_api.uoms.convert_quantity(
-                Decimal('1'), offer_uom, stock_uom
+            one, one_ok = core_api.uoms.convert_for_product(
+                Decimal('1'), offer_uom, stock_uom, template, uoms
             )
             if not ok or not one_ok or one <= 0:
                 continue

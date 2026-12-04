@@ -10,10 +10,12 @@ two resolvers owned by Core; modules register their own via the
 
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contributions import OwnedFileMeta, UploadPathResolver
 from app.core.public_api import core_api
+from app.models.item import Item
 
 # file extension → MIME type, for cover images that have no DB content_type.
 _EXT_TO_MIME: dict[str, str] = {
@@ -30,8 +32,9 @@ class ItemCoverResolver(UploadPathResolver):
     """Resolve ``<org_id>/items/<item_id>/cover.<digest>.<ext>`` — the item cover image.
 
     Cover uploads (_items_images.py) write the file and set ``item.image_url``
-    but never create an attachment row, so ownership is verified by loading the
-    item itself (``core_api.items.get_any_async`` is already org-scoped). The
+    but never create an attachment row, so ownership is verified by finding
+    the item's id in the asking organization — one query, not the record with
+    its relations, since a list of cards asks this once per picture. The
     read reaches archived records too: an archive is a soft delete, the record
     keeps its cover, and its card still renders it. Removing the cover stays
     live-only on its own route. The
@@ -64,8 +67,12 @@ class ItemCoverResolver(UploadPathResolver):
         if not filename.startswith('cover.'):
             return None
 
-        item = await core_api.items.get_any_async(db, organization_id, item_id)
-        if item is None:
+        owned = await db.scalar(
+            select(Item.id).where(
+                Item.id == item_id, Item.organization_id == organization_id
+            )
+        )
+        if owned is None:
             return None
 
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''

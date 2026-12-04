@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
 import { withLanguage } from "@/test/mocks/i18n";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 // The result's name follows the organization's setting; these screens read
@@ -104,10 +106,10 @@ describe("ProductionOrderStats", () => {
     );
     expect(screen.getByText("Overproduced")).toBeInTheDocument();
     expect(screen.getByText("+2")).toBeInTheDocument();
-    expect(screen.queryByText("Scrap")).not.toBeInTheDocument();
+    expect(screen.queryByText("Below the plan")).not.toBeInTheDocument();
   });
 
-  it("shows the scrap tile when not overproduced", () => {
+  it("says in plain words what came out below the plan", () => {
     render(
       <ProductionOrderStats
         order={order({
@@ -118,8 +120,52 @@ describe("ProductionOrderStats", () => {
         } as never)}
       />,
     );
-    expect(screen.getByText("Scrap")).toBeInTheDocument();
+    const tile = screen.getByText("Below the plan").closest("div.p-4");
+    expect(tile?.innerHTML).not.toContain("amber");
     expect(screen.queryByText("Overproduced")).not.toBeInTheDocument();
+  });
+
+  describe("a weighed run's processing loss", () => {
+    const weighed = (expected: boolean) =>
+      order({
+        status: "COMPLETED",
+        actual_qty: "3.1",
+        overproduced: false,
+        scrap_qty: "0.9",
+        output_uom_symbol: "kg",
+        processing_loss: {
+          weight_in_g: "4072.40",
+          weight_out_g: "3100.00",
+          lost_g: "972.00",
+          percent: expected ? "23.9" : "38.6",
+          expected_percent: "25.00",
+          expected,
+        },
+      });
+
+    it("says it beside the expected loss, without a warning inside the range", () => {
+      render(<ProductionOrderStats order={weighed(true)} />);
+
+      expect(screen.getByText("Processing loss")).toBeInTheDocument();
+      expect(screen.getByText("23.9%")).not.toHaveClass("text-amber-600");
+      expect(
+        screen.getByText("4.07 kg went in, 3.1 kg came out"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Expected: 25%")).toBeInTheDocument();
+      // One name for it: no shortfall against the plan beside it.
+      expect(screen.queryByText("Below the plan")).not.toBeInTheDocument();
+    });
+
+    it("turns amber only past the expected range", () => {
+      render(<ProductionOrderStats order={weighed(false)} />);
+
+      expect(screen.getByText("38.6%").closest("div")).toHaveClass(
+        "text-amber-600",
+      );
+      expect(
+        screen.getByText("More than the expected 25%"),
+      ).toBeInTheDocument();
+    });
   });
 
   it("renders the result tile with its per-unit note", () => {
@@ -321,6 +367,28 @@ describe("ProductionOrderStats", () => {
       expect(line).not.toHaveTextContent("0.00");
     });
 
+    it("states no cost per unit while one ingredient has no cost, and says where to price it", () => {
+      render(
+        <MemoryRouter>
+          <ProductionOrderStats
+            order={{
+              ...closed([priced, unpriced]),
+              recipe_id: "recipe-1",
+              output_uom_symbol: "kg",
+            }}
+          />
+        </MemoryRouter>,
+      );
+
+      const line = screen.getByText(/per kg/);
+      expect(line).toHaveTextContent("— per kg");
+      expect(line).not.toHaveTextContent("18.00");
+      expect(screen.getByTestId("maker-run-add-prices")).toHaveAttribute(
+        "href",
+        "/maker/recipes/recipe-1",
+      );
+    });
+
     it("does not claim the preview estimated the missing cost", () => {
       render(<ProductionOrderStats order={closed([priced, unpriced])} />);
       expect(
@@ -395,6 +463,35 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     expect(
       screen.getByText("Actual cost matches the estimate"),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["nothing it took had a recorded cost", "0.00", [null, null]],
+    ["part of what it took had no recorded cost", "40.00", ["4.00", null]],
+  ])("says nothing of a difference when %s", (_case, total, rates) => {
+    // The total is then missing what those lines cost, so any gap to the
+    // estimate is not a saving.
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: total,
+          estimated_total_cost: "78.42",
+          lines: rates.map((rate, index) =>
+            productionOrderLine({
+              id: `line-${index}`,
+              child_template_id: `t${index}`,
+              child_template_name: `Ingredient ${index}`,
+              consumed_qty: "10",
+              unit_cost_snapshot: rate,
+            }),
+          ),
+        })}
+      />,
+    );
+    expect(screen.getByText("PLN 78.42")).toBeInTheDocument();
+    expect(screen.queryByText(/Actual cost/)).not.toBeInTheDocument();
   });
 
   it("shows no estimate on a run that closed before one was kept", () => {

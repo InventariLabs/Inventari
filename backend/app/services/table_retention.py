@@ -22,9 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.file_storage.errors import StoredFileNotFoundError
 from app.core.file_storage.service import FileStorageService
+from app.core.idempotency import KEPT_FOR as IDEMPOTENCY_KEPT_FOR
 from app.core.logging import get_logger
 from app.models.email_job import EmailJob
 from app.models.event_outbox import EventOutbox
+from app.models.idempotency_key import IdempotencyKey
 from app.models.item_export_job import ItemExportJob
 from app.models.item_import_job import ItemImportJob
 from app.models.notification import Notification
@@ -146,12 +148,24 @@ async def purge_old_import_jobs(db: AsyncSession) -> int:
     )
 
 
+async def purge_expired_idempotency_keys(db: AsyncSession) -> int:
+    """Delete the answers kept for idempotency keys once their keys expired.
+
+    An expired key is read as absent already; this only stops the rows piling up.
+    """
+    written_before = datetime.now(UTC) - IDEMPOTENCY_KEPT_FOR
+    return await _delete_in_batches(
+        db, IdempotencyKey, IdempotencyKey.created_at < written_before
+    )
+
+
 _PURGES: tuple[tuple[str, Callable[[AsyncSession], Awaitable[int]]], ...] = (
     ('event_outbox', purge_published_outbox),
     ('email_jobs', purge_finished_email_jobs),
     ('notifications', purge_old_notifications),
     ('item_export_jobs', purge_old_export_jobs),
     ('item_import_jobs', purge_old_import_jobs),
+    ('idempotency_keys', purge_expired_idempotency_keys),
 )
 
 

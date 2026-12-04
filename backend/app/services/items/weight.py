@@ -76,6 +76,32 @@ def total_weight(
     return _to_stored_unit(Decimal(str(quantity)) * per_unit)
 
 
+def line_measure(
+    quantity: Decimal | float | None,
+    *,
+    uom_category: str | None,
+    uom_factor: Decimal | float | None,
+    weight_value: Decimal | float | None,
+    weight_uom_factor: Decimal | float | None,
+    weight_uom_category: str | None,
+) -> tuple[Decimal, str] | None:
+    """A quantity as a weight or a volume, with the unit: ``kg`` or ``l``.
+
+    A weight or volume unit says it itself; anything else takes the unit weight
+    of its product. ``None`` where neither does.
+    """
+    category: str | None
+    if uom_category in CONTINUOUS_UOM_CATEGORIES:
+        measure = quantity_as_weight(quantity, uom_factor)
+        category = uom_category
+    else:
+        measure = total_weight(quantity, weight_value, weight_uom_factor)
+        category = weight_uom_category
+    if measure is None:
+        return None
+    return measure, 'l' if category == VOLUME_UOM_CATEGORY else 'kg'
+
+
 def _to_stored_unit(value: Decimal) -> Decimal:
     """Round a converted weight to the unit it was converted from."""
     return value.quantize(Decimal(10) ** -STORED_UNIT_PLACES, rounding=ROUND_HALF_UP)

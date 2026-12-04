@@ -30,6 +30,7 @@ from . import (
     ingredient_run,
     output_batch,
     planning_service,
+    processing_loss,
     production_reversal,
     production_service,
     recipe_service,
@@ -262,6 +263,8 @@ def _to_read(
         material_cost=order.material_cost,
         unshelved_cost=order.unshelved_cost,
         steps=[ProductionStepRead.model_validate(step) for step in order.steps or []],
+        processing_loss=processing_loss.loss_read(order),
+        good_batch=order.good_batch,
         portions=[
             ProductionPortionRead.model_validate(portion) for portion in portions or []
         ],
@@ -540,6 +543,7 @@ async def complete_production_order(
             ingredient_lots=data.ingredient_lots,
             made_on=data.made_on,
             used=data,
+            lot_name=data.output_lot_name,
         )
     except InsufficientStockError as exc:
         raise _shortage_refusal(

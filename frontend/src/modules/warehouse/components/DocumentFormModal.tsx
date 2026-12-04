@@ -34,10 +34,8 @@ import {
 import { documentTypeName } from "@/modules/warehouse/lib/documentTypeName";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
-import {
-  useCreateDocument,
-  useUpdateDocument,
-} from "@/modules/warehouse/hooks/useDocuments";
+import { useCreateDocument } from "@/modules/warehouse/hooks/useDocuments";
+import { useDocumentEdit } from "@/modules/warehouse/hooks/useDocumentEdit";
 import { useDocumentWorkspaceState } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 import type {
   DocumentInitialLine,
@@ -471,8 +469,8 @@ export default function DocumentFormModal({
   const prefilledLocations = useRef(openedAt(initialSourceLocationId));
 
   const createMutation = useCreateDocument();
-  const updateMutation = useUpdateDocument();
-  const isLoading = createMutation.isPending || updateMutation.isPending;
+  const edit = useDocumentEdit(document, onClose);
+  const isLoading = createMutation.isPending || edit.isPending;
 
   // Live validation is derived in render (see `errors` below): once the
   // user has attempted submit, client errors add and clear as fields are
@@ -582,16 +580,7 @@ export default function DocumentFormModal({
 
   const save = () => {
     if (isEdit && document) {
-      updateMutation.mutate(
-        { id: document.id, data: toUpdatePayload() },
-        {
-          onSuccess: () => {
-            toast.success(t("toast.updated"));
-            onClose();
-          },
-          onError: handleApiError,
-        },
-      );
+      edit.save(document.id, toUpdatePayload(), handleApiError);
       return;
     }
 
@@ -684,6 +673,7 @@ export default function DocumentFormModal({
             isEdit={isEdit}
             docType={docType}
             onClose={handleSheetClose}
+            conflict={edit.conflict}
           />
 
           <form

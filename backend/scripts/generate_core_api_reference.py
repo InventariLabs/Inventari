@@ -244,7 +244,7 @@ def _namespace_descriptions() -> dict[str, str]:
     return descs
 
 
-def _generate_markdown() -> str:  # noqa: PLR0915 - doc generator with many sections
+def _generate_markdown() -> str:
     """Generate the full Markdown document by introspecting CoreAPI."""
     descs = _namespace_descriptions()
     namespaces = _collect_namespaces()

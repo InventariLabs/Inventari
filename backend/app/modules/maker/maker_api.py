@@ -398,6 +398,7 @@ async def _shortfall_counts(
                 number=order.number,
                 subject=template.name if template else None,
                 place=storage.name if storage else None,
+                place_id=location_id,
                 count=line.shortfall_qty,
                 next_action=None if recounted else 'count',
                 action_href=None

@@ -151,9 +151,9 @@ export function ProductionPreviewSheet({
               <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
                 {t("preview.ingredients")}
               </h3>
-              {breakdown.entries.map((entry) => (
+              {breakdown.entries.map((entry, index) => (
                 <Card
-                  key={entry.child_template_id}
+                  key={`${entry.child_template_id}:${index}`}
                   className="p-4 flex items-center justify-between gap-4"
                 >
                   <div className="flex-1 min-w-0">
@@ -168,6 +168,11 @@ export function ProductionPreviewSheet({
                         entry.unit,
                       )}
                     </div>
+                    {entry.cost_source === "last_purchase" && (
+                      <div className="text-xs text-on-muted">
+                        {t("costSource.last_purchase")}
+                      </div>
+                    )}
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-sm font-semibold text-on">

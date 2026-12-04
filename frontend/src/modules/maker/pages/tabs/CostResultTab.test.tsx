@@ -67,10 +67,10 @@ const recipe: MakerRecipe = {
   estimated_unit_cost: null,
 };
 
-function renderTab() {
+function renderTab(onAddPrices?: () => void) {
   render(
     <QueryWrapper>
-      <CostResultTab recipe={recipe} />
+      <CostResultTab recipe={recipe} onAddPrices={onAddPrices} />
     </QueryWrapper>,
   );
 }
@@ -153,15 +153,68 @@ describe("CostResultTab when some ingredients are priced", () => {
     signOut();
   });
 
+  it("says which ingredient is priced from the last purchase", () => {
+    breakdown = {
+      ...breakdown!,
+      entries: [{ ...breakdown!.entries[0], cost_source: "last_purchase" }],
+    };
+    renderTab();
+
+    expect(
+      screen.getByText("price from the last purchase"),
+    ).toBeInTheDocument();
+  });
+
+  it("states no unit cost from part of the recipe, naming what has no price", () => {
+    const onAddPrices = vi.fn();
+    renderTab(onAddPrices);
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toContain("—");
+    expect(tile?.textContent).not.toMatch(/2[.,]00/);
+    expect(
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "No price yet: Oats",
+    );
+    fireEvent.click(screen.getByTestId("maker-cost-add-prices"));
+    expect(onAddPrices).toHaveBeenCalled();
+  });
+
+  it("writes a small amount in grams, as the recipe does", () => {
+    breakdown = {
+      ...breakdown!,
+      entries: [
+        {
+          ...entry,
+          child_template_name: "Curing salt",
+          consumed_qty: "0.018000",
+          unit: "kg",
+          unit_cost: "4.00",
+          cost: "0.07",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    renderTab();
+
+    expect(screen.getByText("18 g")).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]018/)).toBeNull();
+  });
+
   it("keeps the partial total and marks what it leaves out", () => {
     renderTab();
 
     expect(screen.getAllByText(/10[.,]00/).length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
-      ).length,
-    ).toBeGreaterThan(0);
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("reads the unit cost from the estimate's total, which already carries the fixed lines and the labour", () => {

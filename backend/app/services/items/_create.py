@@ -43,6 +43,7 @@ from ._unit_choice import (
     log_unit_chosen_over_template_async,
     refuse_unconfirmed_unit_difference_async,
 )
+from ._update import stamp_card_change_async
 from .history import log_history_async
 
 
@@ -511,11 +512,11 @@ async def create_item_async(
     # (money / multi-select / select value-shape contract).
     await _validate_metadata_against_category_async(db, item_data)
 
-    template, template_created = await resolve_template_for_create_async(
+    template, template_created, card_changes = await resolve_template_for_create_async(
         db, item_in, item_data, org_id
     )
 
-    await place_product_code_async(
+    card_changes |= await place_product_code_async(
         db,
         org_id,
         item_data,
@@ -583,6 +584,12 @@ async def create_item_async(
 
     await _lock_record_group_async(db, org_id, item)
     await _insert_the_record_async(db, item)
+    # A record that arrives on an existing card has written the card's fields
+    # the payload named. The records already on that card post those same
+    # fields from their own edit forms, so their versions move too: a form
+    # opened before this create cannot write the old values back. The new
+    # record itself is born with the values and is no stale copy of anything.
+    await stamp_card_change_async(db, item, card_changes, version_read=None)
     await read_back_a_new_record(
         db, item, storage=storage, category=category, template=template
     )

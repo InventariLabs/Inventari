@@ -33,6 +33,7 @@ export type EstimateRequest = components["schemas"]["EstimateRequest"];
 export type EstimateRead = components["schemas"]["EstimateRead"];
 export type EstimateIngredient =
   components["schemas"]["EstimateIngredientRead"];
+export type ClassShare = components["schemas"]["ClassShare"];
 export type IngredientRunInput = components["schemas"]["IngredientRunInput"];
 export type RunIngredient = components["schemas"]["RunIngredientRead"];
 export type RecipeYields = components["schemas"]["RecipeYields"];

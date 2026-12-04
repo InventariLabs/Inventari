@@ -178,9 +178,9 @@
     "completeConfirm": {
       "title": "Produktionslauf abschließen?",
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
-      "actualQtyLabel": "Tatsächliche Produktionsmenge (optional)",
+      "actualQtyLabel": "Wie viel herauskam",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Leer lassen für geplante Menge. Weniger für Ausschuss, mehr für Überproduktion. Verbrauchte Zutaten tragen Sie unten ein."
+      "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein."
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -203,7 +203,6 @@
       "notes": "Notizen",
       "actualQty": "Tatsächliche Menge",
       "plannedSuffix": "geplant: {{qty}}",
-      "scrap": "Ausschuss",
       "overproduced": "Mehrproduktion",
       "resultPerUnit": "({{amount}} pro {{unit}})",
       "totalCostAfterClosing": "Gesamtkosten nach Abschluss",
@@ -216,7 +215,8 @@
       "estimatedOver": "Tatsächliche Kosten: {{amount}} über der Schätzung",
       "estimatedUnder": "Tatsächliche Kosten: {{amount}} unter der Schätzung",
       "estimatedOnTarget": "Tatsächliche Kosten entsprechen der Schätzung",
-      "takenSoFar": "Bisher entnommen"
+      "takenSoFar": "Bisher entnommen",
+      "belowPlan": "Unter dem Plan"
     },
     "ingredients": "Verbrauchte Zutaten",
     "emptyLines": "Für diesen Lauf wurden keine Zutaten erfasst.",
@@ -351,10 +351,7 @@
     "notFound": "Produktionslauf nicht gefunden",
     "plannedShortageHint_one": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutat fehlt. Der Abschluss dieser Produktion wird abgelehnt.",
     "plannedShortageHint_other": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutaten fehlen. Der Abschluss dieser Produktion wird abgelehnt.",
-    "processStepMinutes": "{{minutes}} Min.",
     "processStepMinutesLabel": "Minuten für Schritt {{number}}",
-    "minutesShort": "Min.",
-    "minutesPlaceholder": "Min.",
     "processStepsGuard": "Die Prozessschritte",
     "processStepsDiscardTitle": "Nicht hinzugefügten Schritt verwerfen?",
     "processStepsDiscardMessage": "Der eingegebene Schritt wurde der Liste nicht hinzugefügt. Beim Schließen des Editors geht er verloren.",
@@ -405,6 +402,10 @@
     },
     "typedPrice": "Eingetragener Preis",
     "typedPriceUnused": "nicht verwendet — Lagerkosten oder Lieferantenpreis gelten zuerst",
+    "typedPriceUnusedOwnBom": "nicht verwendet — diese Zutat wird aus ihrer eigenen Formel berechnet",
+    "priceFromStock": "Aus dem Lagerbestand: {{price}}",
+    "priceFromSupplier": "Vom Lieferanten: {{price}}",
+    "priceFromOwnBom": "Aus eigener Formel berechnet",
     "typedPriceHint": "Gilt, wenn es keinen Lagerkostenwert und keinen Lieferantenpreis gibt. Am Produkt gespeichert, damit jede Formel mit dieser Zutat gleich rechnet.",
     "setPrice": "Preis festlegen",
     "editPrice": "Preis ändern",
@@ -414,7 +415,12 @@
       "title": "Ändern, was diese Formel ergibt?"
     },
     "openDraftsChange": "Offene Entwürfe, die diese Formel lesen und sich mit ihr ändern: {{number}}.",
-    "openDraftsUnknown": "Offene Entwürfe, die diese Formel lesen, ändern sich mit ihr; wie viele es sind, ist nicht bekannt."
+    "openDraftsUnknown": "Offene Entwürfe, die diese Formel lesen, ändern sich mit ihr; wie viele es sind, ist nicht bekannt.",
+    "perKgOfMeat": "{{qty}} je kg Fleisch",
+    "classLabel": "Klasse (optional)",
+    "classPlaceholder": "z. B. Fleischklasse I",
+    "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Teilstück, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen.",
+    "ingredientGuard": "Die Zutat, die Sie hinzufügen"
   },
   "tree": {
     "title": "Mehrstufige Formel",
@@ -505,7 +511,9 @@
     "unitCostEstimated": "Geschätzte Stückkosten",
     "estimateCostIncomplete_one": "Für 1 Zutat dieser Schätzung ist kein Einkaufspreis hinterlegt.",
     "estimateCostIncomplete_other": "Für {{count}} Zutaten dieser Schätzung ist kein Einkaufspreis hinterlegt.",
-    "unitCostOverproduced": "Der letzte Lauf hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind."
+    "unitCostOverproduced": "Der letzte Lauf hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
+    "unitCostMissingPrices_one": "Kein Preis für 1 Zutat",
+    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten"
   },
   "settings": {
     "title": "Produktionseinstellungen",
@@ -557,6 +565,8 @@
     "unitMismatchHint": "Es fehlt keine Menge: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen. Korrigieren Sie die Einheit in der Formelzeile."
   },
   "widget": {
+    "unpriced_one": "{{count}} Lauf ist nicht enthalten: keine Kosten erfasst für {{names}}.",
+    "unpriced_other": "{{count}} Läufe sind nicht enthalten: keine Kosten erfasst für {{names}}.",
     "title": "{{result}} pro Monat",
     "viewAll": "Produktion",
     "hintSource": "Wird in den Einstellungen des Produktionsmoduls gesetzt",
@@ -585,6 +595,7 @@
   },
   "costSource": {
     "avco": "Schichtdurchschnitt",
+    "last_purchase": "Preis vom letzten Einkauf",
     "fifo": "Ist-Kosten (FIFO)",
     "none": "für diesen Bestand ist kein Preis erfasst"
   },
@@ -593,8 +604,14 @@
       "partial_one": "Für 1 Zutat ist kein Satz hinterlegt, sie fehlt daher in diesem Betrag.",
       "partial_other": "Für {{count}} Zutaten ist kein Satz hinterlegt, sie fehlen daher in diesem Betrag.",
       "none_one": "Für die einzige Zutat ist kein Satz hinterlegt — es gibt nichts zu addieren.",
-      "none_other": "Für keine der {{count}} Zutaten ist ein Satz hinterlegt — es gibt nichts zu addieren."
-    }
+      "none_other": "Für keine der {{count}} Zutaten ist ein Satz hinterlegt — es gibt nichts zu addieren.",
+      "perUnit_one": "1 Zutat hat noch keinen Preis, daher gibt es keine Kosten pro Einheit.",
+      "perUnit_other": "{{count}} Zutaten haben noch keinen Preis, daher gibt es keine Kosten pro Einheit.",
+      "perUnitAndTotal_one": "1 Zutat hat noch keinen Preis: Es gibt keine Kosten pro Einheit, und die Summe lässt sie aus.",
+      "perUnitAndTotal_other": "{{count}} Zutaten haben noch keinen Preis: Es gibt keine Kosten pro Einheit, und die Summe lässt sie aus."
+    },
+    "missingPrices": "Noch ohne Preis: {{names}}",
+    "addPrices": "Fehlende Preise ergänzen"
   },
   "result": {
     "margin": {
@@ -618,13 +635,12 @@
     "ordered": "Bestellentwurf {{number}} mit {{lines}} Positionen angelegt.",
     "orderFailed": "Bestellung konnte nicht angelegt werden",
     "addStockTitle": "Vorhandenen Bestand hinzufügen",
-    "addStockHint": "Ein Eintrag pro Zutat: Menge und Einkaufspreis. Jeder legt einen Bestandseintrag zu diesem Preis an.",
+    "addStockHint": "Geben Sie an, wie viel Sie von jeder Zutat haben und, falls bekannt, was diese Menge gekostet hat: Aus dem Preis berechnet die Produktion, was eine Charge kostet.",
     "location": "Ort",
     "noLocations": "Kein Ort verfügbar",
-    "needs": "Bedarf {{quantity}}",
     "quantity": "Menge",
-    "price": "Preis pro Einheit",
-    "priceHint": "Optional — legt eine Kostenebene an.",
+    "paid": "Bezahlt",
+    "rate": "{{price}} pro {{unit}}",
     "stockFallbackName": "Zutat",
     "addStockSave": "Bestand hinzufügen ({{saved}})",
     "stockSaved": "Bestand gespeichert.",
@@ -650,8 +666,8 @@
       "title": "Diesen Lauf abschließen?",
       "description": "Was aus dem Lauf noch kommt, wird jetzt eingelagert, und der Lauf schließt mit seinen Kosten ab."
     },
-    "finishQty": "Menge des gesamten Laufs (optional)",
-    "finishQtyHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die geplante Menge zu übernehmen.",
+    "finishQty": "Wie viel der ganze Lauf ergab",
+    "finishQtyHint": "Wiegen oder zählen Sie, was der ganze Lauf ergab.",
     "finishDay": "Abschlusstag",
     "finishSuccess": "Lauf abgeschlossen",
     "finishFailed": "Der Lauf konnte nicht abgeschlossen werden",
@@ -667,7 +683,9 @@
     "steps": "Schritte",
     "stepDay": "Tag, an dem „{{step}}“ erledigt wurde",
     "stepFailed": "Der Schritt konnte nicht gespeichert werden",
-    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Lauf entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Lauf, der schon Erzeugnisse eingelagert hat, wird stattdessen abgeschlossen."
+    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Lauf entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Lauf, der schon Erzeugnisse eingelagert hat, wird stattdessen abgeschlossen.",
+    "finishQtyPortions": "Bereits hinzugefügte Portionen zählen mit. Leer gelassen, ergab der Lauf so viel wie sie zusammen: {{sum}}.",
+    "portionOrFinish": "Fügen Sie eine Portion hinzu, wenn ein Teil des Laufs fertig ist: Sie kommt sofort in den Bestand, und der Lauf bleibt offen. Schließen Sie den Lauf ab, wenn er fertig ist: Der Rest kommt in den Bestand, und der Lauf schließt mit den Kosten, die er hatte."
   },
   "batches": {
     "heading": "Chargen der Zutaten",
@@ -714,7 +732,10 @@
       },
       "heldBecause": "{{batch}} — {{state}}: {{reason}}",
       "heldNoReason": "{{batch}} — {{state}}, ohne Angabe eines Grundes"
-    }
+    },
+    "keepsDays_one": "{{count}} Tag",
+    "keepsDays_other": "{{count}} Tage",
+    "bestBeforeShortcuts": "Hält sich"
   },
   "record": {
     "title": "Chargenprotokoll",
@@ -905,7 +926,6 @@
       "ingredients": "Den Zutaten"
     },
     "wentIn": "Was hineinkommt",
-    "wentInHint": "Beginnt mit einer Charge der Formel. Ändern Sie auf die verwendete Menge; 0 für Weggelassenes.",
     "unitOf": "Einheit von {{name}}",
     "method": {
       "label": "Ausbringung schätzen",
@@ -926,8 +946,7 @@
     "badUnit": "Die für {{names}} gewählte Einheit lässt sich nicht in die Einheit der Formel umrechnen.",
     "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
     "nothing": "Noch ist nichts eingesetzt.",
-    "completeHint": "Leer lassen, um die Schätzung zu übernehmen. Vom Bestand geht ab, was als eingesetzt eingetragen ist, unabhängig vom Ergebnis, außer Sie ändern es unten.",
-    "finishHint": "Bereits eingelagerte Teilmengen zählen mit. Leer lassen, um die Schätzung zu übernehmen.",
+    "completeHint": "Wiegen oder zählen Sie, was herauskam; geschätzt waren {{planned}}. Was Sie als eingesetzt angegeben haben, wird vom Bestand genommen, egal was herauskam, es sei denn, Sie ändern es unten.",
     "quantityFixed": "Die Menge wird aus den Zutaten geschätzt. Planen Sie einen neuen Lauf, um die Zutaten zu ändern.",
     "plannedHint": "Was dieser Lauf laut Eingabe verbraucht. Noch ist nichts abgebucht.",
     "estimateSummary": "Geschätzt: {{qty}}",
@@ -935,11 +954,20 @@
     "batchYield": "Ausbeute dieses Laufs",
     "perBatch": "{{qty}} je Charge",
     "recipeYield": "Formel: {{qty}} je Charge",
-    "loss": "Verlust",
     "aboveYield": "Über der Ausbeute der Formel",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} der Laufkosten stecken im Fehlenden",
-    "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs"
+    "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs",
+    "scaleFrom": "Geben Sie ein, wie viel {{name}} Sie haben; die übrigen Zeilen folgen im selben Verhältnis. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
+    "scaleFromClasses": "Geben Sie ein, wie viel Fleisch jeder Klasse Sie haben; die übrigen Zeilen folgen seinem Gesamtgewicht. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Wieder im Verhältnis rechnen",
+    "fillClass": "Anderes Produkt für {{group}}",
+    "fillClassLabel": "Produkt für {{group}}",
+    "fillWithOwn": "Zurück zu {{name}}",
+    "split": "Aufteilung der Klassen: was Sie einsetzen (in der Formel)",
+    "splitShare": "{{share}} % ({{planned}} %)",
+    "belowYield": "Unter der Schätzung"
   },
   "yields": {
     "title": "Was die letzten Läufe ergaben",
@@ -974,5 +1002,51 @@
     "add": "Notiz hinzufügen",
     "edit": "Notizen bearbeiten",
     "hint": "Während des Laufs und nach dem Abschluss bearbeitbar; jede Änderung steht im Audit-Protokoll."
+  },
+  "processingLoss": {
+    "label": "Verarbeitungsverlust",
+    "weights": "{{in}} eingesetzt, {{out}} herausgekommen",
+    "expected": "Erwartet: {{percent}} %",
+    "aboveExpected": "Mehr als die erwarteten {{percent}} %"
+  },
+  "closing": {
+    "batch": "Charge",
+    "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Besonders gute Charge",
+    "makeAgain": "Noch einmal so machen"
+  },
+  "expectedLoss": {
+    "stated": "Verarbeitungsverlust: {{percent}} % erwartet",
+    "implied": "Verarbeitungsverlust laut Ausbeute: {{percent}} %",
+    "none": "Erwarteten Verarbeitungsverlust angeben",
+    "edit": "Erwarteten Verarbeitungsverlust ändern",
+    "hint": "Was eine Charge von {{weight}} beim Pökeln, Räuchern oder Garen verliert. Danach richtet sich, wie viel eine Charge ergibt. Leer lassen, um das von Hand anzugeben; „Durchschnitt übernehmen“ unten nimmt ihn aus früheren Chargen.",
+    "invalid": "Geben Sie einen Prozentsatz von 0 bis unter 100 ein.",
+    "saved": "Erwarteter Verarbeitungsverlust gespeichert",
+    "saveFailed": "Erwarteter Verarbeitungsverlust konnte nicht gespeichert werden",
+    "leavesOut": "Ohne Gewicht, daher nicht mitgezählt: {{names}}."
+  },
+  "steps": {
+    "unitOf": "Einheit: {{label}}",
+    "units": {
+      "minutes": "Min.",
+      "hours": "Std.",
+      "days": "Tage"
+    },
+    "work": "Arbeit",
+    "wait": "Wartezeit",
+    "waitOf": "Wartezeit nach Schritt {{number}}",
+    "waits": "wartet {{duration}}",
+    "waitHint": "Wartezeit — Pökeln, Trocknen, Gehen — bleibt beim Schritt, ist aber keine Arbeit: nur Arbeit wird berechnet.",
+    "duration": {
+      "minutes_one": "{{value}} Min.",
+      "minutes_other": "{{value}} Min.",
+      "hours_one": "{{value}} Std.",
+      "hours_other": "{{value}} Std.",
+      "days_one": "{{value}} Tag",
+      "days_other": "{{value}} Tage"
+    }
   }
 }

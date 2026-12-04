@@ -40,11 +40,14 @@ async def compute_breakdown(
     output_location_id: UUID | None = None,
     formula: MakerRecipe | None = None,
     overheads_qty: Decimal | None = None,
+    whole: bool = False,
 ) -> CostBreakdownResponse:
     """Resolve the multi-level BOM and compute per-ingredient cost & percentage.
 
     *formula* is what a run from ingredients takes, in the recipe's place, and
     *overheads_qty* the output its fixed costs and labour are scaled to.
+    *whole* asks what a run takes, an ingredient counted in whole pieces
+    taken whole; without it a piece is costed by the share used of it.
 
     ``recipe_id`` picks a specific formula, the way completing a
     production order does. Without it the template's default formula
@@ -109,6 +112,7 @@ async def compute_breakdown(
             ),
         ),
         formula=formula,
+        whole=whole,
     )
     estimates = await fetch_estimates_batch(db, organization_id, flat)
     rates = {tid: estimate.unit_cost for tid, estimate in estimates.items()}
@@ -164,6 +168,7 @@ async def compute_breakdown(
                 cost_source={
                     'layers': 'avco',
                     'supplier': 'supplier',
+                    'last_purchase': 'last_purchase',
                     'typed': 'typed',
                     'unknown': 'none',
                 }[estimates.get(child_id, UnitCostEstimate()).source],

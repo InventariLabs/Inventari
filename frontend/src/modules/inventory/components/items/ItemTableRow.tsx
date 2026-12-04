@@ -407,8 +407,8 @@ function ItemTableRowBase({
               )}
             </div>
             <div className="flex flex-wrap gap-1.5 mt-1">
-              {item.label_code && item.label_code.startsWith("STM-") ? (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-600 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
+              {item.label_code ? (
+                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-700 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
                   <QrCode size={10} />
                   {item.label_code}
                 </span>

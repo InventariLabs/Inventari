@@ -48,6 +48,7 @@ import {
   useSetCustomWorkItemDone,
   useStartCount,
 } from "@/modules/warehouse/hooks/useWorkItems";
+import { useTaskPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import type { TranslateFn } from "@/types/i18n";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { isPickable } from "@/modules/warehouse/utils/pickable";
@@ -458,6 +459,7 @@ export default function DocumentsTodoPage() {
   const total = data?.work_items.total ?? 0;
   useReplenishmentSheet(tasks, total, setLimit, setReplenishing);
   const quarantine = data?.decisions.quarantine;
+  const { byPath, holdByPath } = useTaskPlaces(tasks, quarantine);
 
   // Dispatches ticked for one shared session, and the session once started:
   // its ids are fixed at the start so that ticking behind the sheet cannot
@@ -556,7 +558,7 @@ export default function DocumentsTodoPage() {
                     {tasks.map((task) => (
                       <WorkItemRow
                         key={task.key}
-                        item={task}
+                        item={byPath(task)}
                         byPermission={byPermission}
                         canWrite={canWrite}
                         canAssign={!membersFailed}
@@ -629,7 +631,7 @@ export default function DocumentsTodoPage() {
             {canWrite && <AddTaskForm />}
             {quarantine && (
               <QuarantineBlock
-                holds={quarantine.items}
+                holds={quarantine.items.map(holdByPath)}
                 total={quarantine.total}
                 canWriteDocuments={canWrite}
                 canWriteItems={canWriteItems}
@@ -679,14 +681,16 @@ export default function DocumentsTodoPage() {
       )}
       {puttingAway && (
         <PutawaySheet
-          item={puttingAway}
-          queue={tasks.filter((task) => task.next_action === "put_away")}
+          item={byPath(puttingAway)}
+          queue={tasks
+            .filter((task) => task.next_action === "put_away")
+            .map(byPath)}
           onClose={() => setPuttingAway(null)}
         />
       )}
       {replenishing && (
         <ReplenishSheet
-          item={replenishing}
+          item={byPath(replenishing)}
           onClose={() => setReplenishing(null)}
         />
       )}

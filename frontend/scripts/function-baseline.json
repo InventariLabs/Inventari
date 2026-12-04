@@ -14,7 +14,7 @@
     },
     "src/modules/inventory/hooks/useItemForm.ts": {
       "initialFormState": [
-        33
+        32
       ]
     },
     "src/modules/nutrition/components/FoodAndHealthExtra.tsx": {
@@ -54,7 +54,7 @@
     },
     "src/modules/stats/pages/StatsPage.tsx": {
       "StatsPage": [
-        47
+        46
       ]
     },
     "src/modules/warehouse/components/DocumentActionButtons.tsx": {
@@ -69,12 +69,12 @@
     },
     "src/modules/warehouse/components/DocumentListItem.tsx": {
       "DocumentListItem": [
-        33
+        30
       ]
     },
     "src/modules/warehouse/components/DocumentMetadataGrid.tsx": {
       "DocumentMetadataGrid": [
-        29
+        27
       ]
     },
     "src/modules/warehouse/hooks/useDocumentScanner.ts": {
@@ -90,63 +90,6 @@
     "src/modules/webhooks/components/WebhookForm.tsx": {
       "WebhookForm": [
         42
-      ]
-    }
-  },
-  "maxLinesPerFunction": {
-    "src/modules/equipment/hooks/useAssetListActions.ts": {
-      "useAssetListActions": [
-        418
-      ]
-    },
-    "src/modules/equipment/pages/AssetListPage.tsx": {
-      "AssetListPage": [
-        464
-      ]
-    },
-    "src/modules/inventory/pages/ItemsPage.tsx": {
-      "ItemsPage": [
-        371
-      ]
-    },
-    "src/modules/inventory/pages/LabelPoolPage.tsx": {
-      "LabelPoolPage": [
-        318
-      ]
-    },
-    "src/modules/recipes/components/PickingActivePhase.tsx": {
-      "PickingActivePhase": [
-        305
-      ]
-    },
-    "src/modules/recipes/components/RecipeForm.tsx": {
-      "RecipeFormContent": [
-        367
-      ]
-    },
-    "src/modules/recipes/pages/MealPlanDetailPage.tsx": {
-      "MealPlanDetailPage": [
-        361
-      ]
-    },
-    "src/modules/recipes/pages/RecipesPage.tsx": {
-      "RecipesPage": [
-        485
-      ]
-    },
-    "src/modules/recipes/pages/UnitConversionsPage.tsx": {
-      "UnitConversionsPage": [
-        364
-      ]
-    },
-    "src/modules/warehouse/components/DocumentFormModal.tsx": {
-      "DocumentFormModal": [
-        385
-      ]
-    },
-    "src/modules/warehouse/pages/DocumentDetailPage.tsx": {
-      "DocumentDetailPage": [
-        356
       ]
     }
   }
