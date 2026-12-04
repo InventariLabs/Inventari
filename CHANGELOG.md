@@ -457,6 +457,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An asset that is checked out cannot be used up or thrown away, as it
+  already could not be deleted. Swiping its card away, removing an amount from
+  it or opening one unit of a record that holds several is refused with "The
+  asset is still checked out to someone. Return it first."; before, the record
+  left stock while the assignment stayed open. For API clients,
+  `PATCH /api/v1/items/{id}/consume`, `/discard` and
+  `POST /api/v1/items/{id}/use-partially` answer 422 `EQUIPMENT_ASSIGNED`.
 - The equipment import reads a status written in Russian: "Доступно",
   "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
   Available, Checked Out, Maintenance and Retired. Status words and column
