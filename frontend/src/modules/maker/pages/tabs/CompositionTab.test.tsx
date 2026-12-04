@@ -492,6 +492,59 @@ describe("CompositionTab ingredients", () => {
   });
 });
 
+describe("CompositionTab line class", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    updateBomLineMutate.mockResolvedValue(undefined);
+    drafts.items = [];
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("puts a line written before classes into one", async () => {
+    renderTab({ lines: [line] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Class (optional)" }),
+      {
+        target: { value: "Meat class I" },
+      },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lineId: "line-1",
+        data: expect.objectContaining({ group_name: "Meat class I" }),
+      }),
+    );
+  });
+
+  it("takes a line out of its class when the class is cleared", async () => {
+    renderTab({ lines: [{ ...line, group_name: "Meat class I" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const field = screen.getByRole("textbox", { name: "Class (optional)" });
+    expect(field).toHaveValue("Meat class I");
+    fireEvent.change(field, { target: { value: "  " } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ group_name: "" }),
+      }),
+    );
+  });
+});
+
 describe("CompositionTab legacy unit while the units are unavailable", () => {
   beforeEach(() => {
     vi.clearAllMocks();
