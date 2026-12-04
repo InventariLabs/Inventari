@@ -4,7 +4,8 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
   CostBreakdownEntry,
   PlannedDraw,
@@ -207,6 +208,25 @@ export function ProductionIngredientsTable({
   // numbers for one event with nothing saying which to trust. The ledger is
   // what the reader compares against: this table reads at the move's scale.
   const consumptionRounding = "0.001";
+  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg);
+  // its rate stays per the unit it is kept in, and says so beside it.
+  const readable = (
+    qty: string | number | null | undefined,
+    unit: string,
+    rounding?: string,
+  ) => {
+    const shown = readableQty(qty, unit);
+    return formatQuantityLocalized(
+      t,
+      shown.qty,
+      shown.symbol,
+      shown.finer ? undefined : rounding,
+    );
+  };
+  const perUnit = (amount: string, row: Row) =>
+    readableQty(row.qty, row.unit).finer
+      ? `${amount} / ${unitLabel(t, row.unit)}`
+      : amount;
   // The column header's words, under each figure, for the phone's card.
   const phoneLabel =
     "sm:hidden text-[10px] uppercase tracking-widest text-on-muted font-medium";
@@ -277,12 +297,7 @@ export function ProductionIngredientsTable({
                   <div className="min-w-0 sm:text-right tabular-nums">
                     <div className={phoneLabel}>{t("detail.line.qty")}</div>
                     <div className="font-medium">
-                      {formatQuantityLocalized(
-                        t,
-                        row.qty,
-                        row.unit,
-                        consumptionRounding,
-                      )}
+                      {readable(row.qty, row.unit, consumptionRounding)}
                     </div>
                     {short && (
                       <div
@@ -304,8 +319,7 @@ export function ProductionIngredientsTable({
                         data-testid="maker-line-shortfall"
                       >
                         {t("detail.line.shortfall", {
-                          quantity: formatQuantityLocalized(
-                            t,
+                          quantity: readable(
                             row.shortfall,
                             row.unit,
                             consumptionRounding,
@@ -338,7 +352,7 @@ export function ProductionIngredientsTable({
                         ←{" "}
                         {placeName(draw.location_id, draw.location_name) ??
                           t("detail.line.unknownLocation")}{" "}
-                        · {formatQuantityLocalized(t, draw.quantity, row.unit)}
+                        · {readable(draw.quantity, row.unit)}
                       </div>
                     ))}
                   </div>
@@ -349,7 +363,10 @@ export function ProductionIngredientsTable({
                     <div className="font-medium">
                       {row.unitCost === null
                         ? "—"
-                        : formatMoney(row.unitCost, currency, i18n.language)}
+                        : perUnit(
+                            formatMoney(row.unitCost, currency, i18n.language),
+                            row,
+                          )}
                     </div>
                     {row.costSource && (
                       <div className="text-xs text-on-muted uppercase tracking-widest mt-0.5">

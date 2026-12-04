@@ -29,10 +29,10 @@ says what the release does rather than what changed since them.
   changes stay in the fields you edited. A save that changes only what is
   kept for the product as a whole, such as its low-stock threshold, SKU or
   shelf life, counts like any other, and where several records share a
-  product, such a change made through one of them, alone or in a bulk edit,
-  also refuses an older copy of the others. For API clients, a product and a
-  document are answered with an `ETag` (also as `version` in the body), and
-  `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
+  product, such a change made through one of them, alone, in a bulk edit, or
+  by adding another record of that product, also refuses an older copy of
+  the others. For API clients, a product and a document are answered with an
+  `ETag` (also as `version` in the body), and `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
   it back as `If-Match`: an edit naming a copy the record has moved past gets
   409 `EDIT_CONFLICT` with the current version, when it was last changed and by
   whom (for a record whose product was changed through another record, those
@@ -290,8 +290,49 @@ says what the release does rather than what changed since them.
   `SlotContribution` (a key, a label, an icon, a count read from the partner,
   and the read the tab needs), and `partner_header_actions`. `GET
   /partners/{id}` answers with the counts the list carries.
+- Production counts like a cook. A run sized by what goes in follows the meat
+  on the scale: type how much meat you have and every other line follows in
+  proportion, rounded up to three figures and never finer than its stock is
+  kept in (85 g of salt, 11.4 g of pepper); a line you type stays as typed, with a link to follow the
+  proportion again. A BOM line, new or already written, can stand for a
+  class of meat ("Meat class I"): at the run any cut fills it, the form shows the split of the classes
+  put in beside the recipe's as a hint, and the composition says how much of
+  each other line goes on a kilogram of the meat. A recipe states its
+  expected processing loss beside what a batch makes, and the yield follows
+  from what a batch weighs — a casing by the metre or a jar by the piece left
+  out of that weight, and named; "Use the average" moves both. A closed run that
+  can be weighed shows its processing loss — what went in, what came out,
+  the expected loss — amber only past the expected range. A completed run
+  can be marked as an especially good batch and made again like this: a run
+  from its ingredients starts again at what it put in, a run sized by its
+  output at the quantity it was made for.
+
 ### Changed
 
+- Closing a production run asks how much came out. Completing or finishing
+  a run waits for the quantity and says the plan beside it instead of taking
+  it when the field is left empty; after portions an empty finish is what the
+  portions add up to. Both dialogs open on the run's batch and say how a batch
+  nobody names is named, and the best-before offers keeping times in days
+  counted from the day made. **Breaking** for API callers of `POST
+  /maker/production/orders/{id}/finish`: an `actual_qty` left out on a run
+  with portions now closes at what the portions add up to, not at the plan;
+  send `actual_qty` to close at another quantity. `POST …/complete` accepts
+  `output_lot_name`.
+- A process step keeps its waiting apart from its work. The step editor asks
+  how long the work takes and how long the step then waits — curing,
+  drying, proving — each in minutes, hours or days; only the work is costed
+  as labour. The recipe reads each time in the unit it fills ("1 h", "waits
+  10 days"), and a started run shows how long each step waits. The API
+  keeps both in minutes, `wait_minutes` beside `minutes`.
+- A cost per unit is "—" while any ingredient has no price, on the recipe
+  card and list, the cost tab, the pricing calculator and a closed run; the
+  cost tab names the ingredients without a price and opens the composition to
+  price them. Totals keep their priced part, marked, as before.
+- Small amounts on a production run read in grams or millilitres (72 g, not
+  0.072 kg), with the rate beside them naming its unit.
+- A closed run that was not weighed says it came out "Below the plan" or
+  "Below the estimate", without a warning, where it said "Scrap" and "Loss".
 - A function in a module is measured by its branches only. The lint rules
   that capped its length, 300 lines per function in the frontend
   (`max-lines-per-function`) and 50 statements in the backend (ruff
@@ -425,6 +466,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The equipment import reads a status written in Russian: "Доступно",
+  "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
+  Available, Checked Out, Maintenance and Retired. Status words and column
+  headers are matched in any alphabet; letters outside the Latin one were
+  dropped before matching, so such a word matched nothing.
 - A price below a grosz or cent is kept. A product's purchase price, an
   ingredient's own price on a recipe and a price moved in from Grocy keep four
   decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
@@ -497,6 +543,13 @@ says what the release does rather than what changed since them.
   and corrections* rather than under *Receipts*. Returns and hand-raised or
   counted-up quantities posted before this change cannot be told apart, and
   upward receipt corrections posted before it are not counted.
+- A record converted into its product card's unit keeps what was paid for it
+  in the cost analysis categories, the spending forecast and purchase
+  patterns. This happens when you confirm the unit on a document that moves a
+  record without a card: what had been bought is read in the new unit, like
+  the price, where 500 g bought for 5.00 and then kept in kilograms would
+  read as 5,000.00. A conversion made before this change recorded no factor
+  and is not corrected.
 - The whole of an opened package can be removed from stock: taking all a
   record holds is no longer refused for being a fraction of a piece.
 - The stock-take list, the rows of the documents list and of the document
@@ -608,6 +661,9 @@ says what the release does rather than what changed since them.
   `OPERATOR_NAME=Jane Doe` as a command, as root.
 - The label code shown on a labelled record in the products list is readable
   in both themes: its green text was too light on its tint.
+- The products table shows a record's label code whatever prefix the label
+  carries. A record whose label did not start with `STM-` showed its barcode,
+  or no code at all, where the label code belongs.
 - Clearing the notes or the planned date of a draft production order now
   removes them. A recipe ingredient with an amount of ten million or more is
   refused with a message naming the largest amount instead of an internal

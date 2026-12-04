@@ -20,6 +20,7 @@ import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
+import type { Reference } from "@/modules/maker/lib/scaleRun";
 import type { IngredientBatchQuery } from "@/modules/maker/api/batches";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type {
@@ -41,6 +42,11 @@ export interface PreselectedProduct {
   quantity?: string;
   /** Opens the form as a plan rather than as a run already made. */
   mode?: ProductionMode;
+  /**
+   * What an earlier batch put in: the form opens sized by what goes in, each
+   * line starting at that batch's quantity and following the meat typed.
+   */
+  like?: Reference;
 }
 
 function preselectedOption(product: PreselectedProduct): ProductOption {
@@ -301,6 +307,7 @@ export function useProductionForm(
     setSelected(preselectedOption(preselectedProduct));
     if (preselectedProduct.quantity) setQty(preselectedProduct.quantity);
     if (preselectedProduct.mode) setMode(preselectedProduct.mode);
+    if (preselectedProduct.like) setSource("ingredients");
   }, [open, preselectedProduct]);
 
   const parsedQty = Number(qty);
@@ -313,6 +320,10 @@ export function useProductionForm(
         }
       : null,
     fromIngredients,
+    // The batch made again is the start only while its product is selected.
+    selected && recipeOf(selected, preselectedProduct) !== undefined
+      ? preselectedProduct?.like
+      : undefined,
   );
   // A plan from ingredients asks no quantity: it is what they give.
   const asksQuantity = !fromIngredients || mode === "made";

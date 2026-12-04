@@ -619,9 +619,9 @@ async def stamp_card_change_async(
     item: Item,
     card_changes: dict[str, tuple[Any, Any]],
     *,
-    version_read: int,
+    version_read: int | None,
 ) -> None:
-    """Move the version of every record that shows a card an edit has changed.
+    """Move the version of every record that shows a card a change has written.
 
     The card's fields live in the card's row, and the edit form of each of its
     records posts them, so a copy of any of those records made before the
@@ -630,18 +630,20 @@ async def stamp_card_change_async(
     nothing on the card moved (a form posting its whole state changes nothing
     by doing so).
 
-    *item*, the record the edit was made through, is written like any edited
-    record, once: not again when the edit has written its row since
-    *version_read*. The card's other live records only have their version
-    raised: ``updated_at`` stays their own last write, which the low-stock
-    list and the forgotten-product alert read. The session's copies of them
-    follow by the same step (``evaluate``), never by reading the row back, so
-    a copy somebody else has written since it was loaded still fails its next
-    write as a stale one.
+    *item* is the record the change arrived through. An edit stamps it like
+    any edited record, once: not again when the edit has written its row since
+    *version_read*. A newly created record passes ``version_read=None``: it is
+    born with the card's new values, no copy of it is old, and only the
+    records already on the card move. The card's other live records only have
+    their version raised: ``updated_at`` stays their own last write, which the
+    low-stock list and the forgotten-product alert read. The session's copies
+    of them follow by the same step (``evaluate``), never by reading the row
+    back, so a copy somebody else has written since it was loaded still fails
+    its next write as a stale one.
     """
     if not card_changes:
         return
-    if item.version == version_read:
+    if version_read is not None and item.version == version_read:
         item.updated_at = datetime.now(UTC)
     await db.execute(
         update(Item)
