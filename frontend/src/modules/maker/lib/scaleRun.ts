@@ -149,12 +149,25 @@ export function onStep(value: number, step: string | null | undefined): number {
   const size = Number(step);
   if (!Number.isFinite(size) || size <= 0) return Number(value.toFixed(6));
   const decimals = (String(step).split(".")[1] ?? "").replace(/0+$/, "").length;
-  return Number((Math.ceil(value / size - 1e-9) * size).toFixed(decimals));
+  return Number((Math.ceil(value / size - 1e-6) * size).toFixed(decimals));
 }
 
 /**
- * What a line not typed by hand reads: its start times *factor*, on its step,
- * written in *uomId*. Empty when that unit says nothing of the line's.
+ * The step of three significant figures of *value*: a cook weighs 11.4 g of
+ * pepper and 1.24 kg of meat, not 11.334 g and 1.235 kg.
+ */
+function threeFigures(value: number): string | null {
+  if (!(value > 0) || !Number.isFinite(value)) return null;
+  const exponent = Math.floor(Math.log10(value)) - 2;
+  return exponent >= 0
+    ? String(10 ** exponent)
+    : (10 ** exponent).toFixed(-exponent);
+}
+
+/**
+ * What a line not typed by hand reads: its start times *factor*, to three
+ * figures and on its step, rounded up, written in *uomId*. Empty when that
+ * unit says nothing of the line's.
  */
 export function scaledQty(
   line: EstimateIngredient,
@@ -162,7 +175,8 @@ export function scaledQty(
   uomId: string | null,
   reference: Reference = {},
 ): string {
-  const inLine = onStep(startOf(line, reference) * factor, line.qty_step);
+  const exact = startOf(line, reference) * factor;
+  const inLine = onStep(onStep(exact, threeFigures(exact)), line.qty_step);
   const unit = factorOf(line, uomId);
   if (unit === null || unit <= 0) return "";
   return formatDecimalQty(String(Number((inLine / unit).toFixed(6))));

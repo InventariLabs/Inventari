@@ -54,6 +54,16 @@ describe("a run sized by what goes in", () => {
     expect(scaledQty(bacon[2], factor, G)).toBe("24");
   });
 
+  it("writes a followed amount to three figures, as a cook weighs it", () => {
+    // 3 g x 3.778 = 11.334 g of pepper kept in grams to the milligram.
+    const pepper = line("pepper", "3", "g", { qty_step: "0.001" });
+    expect(scaledQty(pepper, 3.778, G)).toBe("11.4");
+    // 1 kg x 1.23456: ten grams on a kilogram of meat.
+    expect(scaledQty(bacon[0], 1.23456, KG)).toBe("1.24");
+    // Never finer than the line's own step: salt in whole grams.
+    expect(scaledQty(bacon[1], 0.5, G)).toBe("9");
+  });
+
   it("reads the meat typed in another unit", () => {
     const factor = scaleFactor(bacon, { belly: { qty: "300", uomId: G } });
 
