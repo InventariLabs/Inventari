@@ -996,5 +996,9 @@
   "closing": {
     "batch": "Batch",
     "batchNamedAfterDay": "Left empty, the batch is named after the day it was made, such as {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Especially good batch",
+    "makeAgain": "Make again like this"
   }
 }

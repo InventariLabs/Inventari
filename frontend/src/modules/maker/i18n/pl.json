@@ -1038,5 +1038,9 @@
   "closing": {
     "batch": "Partia",
     "batchNamedAfterDay": "Jeśli zostawisz puste, partia dostanie nazwę od dnia produkcji, np. {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Wyjątkowo udana partia",
+    "makeAgain": "Zrób jeszcze raz tak samo"
   }
 }

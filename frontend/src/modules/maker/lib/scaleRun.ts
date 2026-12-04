@@ -15,12 +15,21 @@ export interface Typed {
 }
 
 /**
- * Where a line starts when the person has not typed it: a quantity in the
- * line's own unit and, for a class, the product that filled it. Without one,
- * a line starts at one batch of the recipe; "make again like this" starts it
- * at what an earlier batch put in.
+ * Where a line starts when the person has not typed it: a quantity, in the
+ * unit it was written in (by id or by symbol; the line's own when neither
+ * says), and, for a class, the product that filled it. Without one, a line
+ * starts at one batch of the recipe; "make again like this" starts it at what
+ * an earlier batch put in.
  */
-export type Reference = Record<string, { qty: number; product?: StandIn }>;
+export type Reference = Record<
+  string,
+  {
+    qty: number;
+    uomId?: string | null;
+    uomSymbol?: string | null;
+    product?: StandIn;
+  }
+>;
 
 /** How many of the line's own unit one of *uomId* is; null when unknown. */
 export function factorOf(
@@ -45,8 +54,29 @@ function inLineUnit(
   return Number.isFinite(value) && value >= 0 ? value * factor : null;
 }
 
+/** How many of the line's own unit one of the unit named by *symbol* is. */
+function factorOfSymbol(
+  line: EstimateIngredient,
+  symbol: string,
+): number | null {
+  if (symbol === line.uom_symbol) return 1;
+  const option = (line.unit_options ?? []).find(
+    (each) => each.symbol === symbol,
+  );
+  return option?.factor == null ? null : Number(option.factor);
+}
+
+/**
+ * Where a line starts, in its own unit: the earlier batch's quantity when it
+ * names one in a unit the line converts to, else one batch of the recipe.
+ */
 function startOf(line: EstimateIngredient, reference: Reference): number {
-  return reference[line.template_id]?.qty ?? Number(line.batch_qty);
+  const entry = reference[line.template_id];
+  if (!entry) return Number(line.batch_qty);
+  let factor: number | null = 1;
+  if (entry.uomId) factor = factorOf(line, entry.uomId);
+  else if (entry.uomSymbol) factor = factorOfSymbol(line, entry.uomSymbol);
+  return factor === null ? Number(line.batch_qty) : entry.qty * factor;
 }
 
 function grams(line: EstimateIngredient, qty: number): number | null {

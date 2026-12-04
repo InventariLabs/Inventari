@@ -17,6 +17,7 @@ import { CompleteRunDialog } from "./CompleteRunDialog";
 import {
   useProductionForm,
   useProductionSave,
+  type PreselectedProduct,
 } from "@/modules/maker/hooks/useProductionSheet";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { productionApi } from "@/modules/maker/api/production";
@@ -182,8 +183,14 @@ function withProviders(children: ReactNode) {
   );
 }
 
-function Sheet({ mode }: { mode: "made" | "planned" }) {
-  const form = useProductionForm(true, OFFER, PRODUCT, mode);
+function Sheet({
+  mode,
+  product = PRODUCT,
+}: {
+  mode: "made" | "planned";
+  product?: PreselectedProduct;
+}) {
+  const form = useProductionForm(true, OFFER, product, mode);
   const { save } = useProductionSave(form, { onClose: vi.fn() });
   return (
     <>
@@ -277,6 +284,33 @@ describe("a run from ingredients in the production form", () => {
         { template_id: "onions", qty: "10", uom_id: "pcs" },
       ],
     });
+  });
+
+  it("makes an earlier batch again, scaled to the meat on hand", async () => {
+    // That batch put in 10 kg of tomatoes and 4 onions.
+    withProviders(
+      <Sheet
+        mode="planned"
+        product={{
+          ...PRODUCT,
+          like: {
+            tomatoes: { qty: 10, uomId: "kg" },
+            onions: { qty: 4, uomId: "pcs" },
+          },
+        }}
+      />,
+    );
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+    const onions = screen.getByLabelText("Onions");
+
+    expect(tomatoes).toHaveValue(10);
+    expect(onions).toHaveValue(4);
+    fireEvent.change(tomatoes, { target: { value: "5" } });
+    expect(onions).toHaveValue(2);
   });
 
   it("keeps a line typed by hand and lets it follow the base again", async () => {

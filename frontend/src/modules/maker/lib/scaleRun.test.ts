@@ -99,6 +99,23 @@ describe("a run sized by what goes in", () => {
     expect(scaledQty(bacon[2], factor, G, reference)).toBe("8");
   });
 
+  it("reads an earlier batch written in another unit of the line", () => {
+    const reference = {
+      belly: { qty: 2000, uomId: G },
+      salt: { qty: 0.04, uomSymbol: "kg" },
+    };
+    const factor = scaleFactor(bacon, { belly: { qty: "3" } }, reference);
+
+    expect(factor).toBeCloseTo(1.5);
+    expect(scaledQty(bacon[1], factor, G, reference)).toBe("60");
+  });
+
+  it("starts at the recipe where the batch's unit says nothing of the line", () => {
+    const reference = { salt: { qty: 3, uomSymbol: "pcs" } };
+
+    expect(scaledQty(bacon[1], 1, G, reference)).toBe("18");
+  });
+
   it("rounds whole things up to a whole thing", () => {
     expect(onStep(9.4, "1")).toBe(10);
     expect(onStep(2.82, "0.001")).toBe(2.82);

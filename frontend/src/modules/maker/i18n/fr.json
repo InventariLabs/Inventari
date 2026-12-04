@@ -1001,5 +1001,9 @@
   "closing": {
     "batch": "Lot",
     "batchNamedAfterDay": "Laissé vide, le lot porte le nom du jour de fabrication, par exemple {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Lot particulièrement réussi",
+    "makeAgain": "Refaire comme celui-ci"
   }
 }

@@ -1001,5 +1001,9 @@
   "closing": {
     "batch": "Lote",
     "batchNamedAfterDay": "Si lo deja vacío, el lote se nombra por el día en que se hizo, por ejemplo {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Lote especialmente bueno",
+    "makeAgain": "Volver a hacerlo así"
   }
 }

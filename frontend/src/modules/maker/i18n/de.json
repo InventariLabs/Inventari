@@ -996,5 +996,9 @@
   "closing": {
     "batch": "Charge",
     "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
+  },
+  "goodBatch": {
+    "mark": "Besonders gute Charge",
+    "makeAgain": "Noch einmal so machen"
   }
 }
