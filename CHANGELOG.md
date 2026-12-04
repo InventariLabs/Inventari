@@ -89,9 +89,12 @@ says what the release does rather than what changed since them.
   with the loans past their window, the day's pickups and returns and what is
   in service, and overdue is read from the window rather than stored, its days
   counted on the organization's calendar. A unit the equipment register holds
-  in repair is not offered or promised until it is back. A model booking for
+  in repair is not offered or promised until it is back, and with no service
+  block it reads as in maintenance with no return date. A model booking for
   a whole week is accepted when the units busy on one day and those promised
-  on other days can still be lined up, and refused when they cannot. A cancel
+  on other days can still be lined up, and refused when they cannot. When a
+  repair or a late loan leaves a promise short on one day, the days that
+  still have a free unit stay bookable. A cancel
   and a hand-out of one booking at the same moment cannot both win, so a
   cancelled booking never keeps units out; the same holds for a return and an
   extension. A failed cancel stays in its dialog with the reason, and a block
