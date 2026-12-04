@@ -510,6 +510,9 @@ async def compute_availability(
             pool=pool.fork(),
             formula=formula,
         )
+        planned_flat = await bom_service.in_whole_pieces(
+            db, organization_id, planned_flat
+        )
     # Both explosions are measured against one stock figure per ingredient, so
     # they state each ingredient in one unit, the plan's where it names it.
     planned_flat, one_batch_flat = await _one_unit_per_ingredient(
@@ -677,6 +680,7 @@ async def compute_shortage_list(
     if not flat:
         return []
 
+    flat = await bom_service.in_whole_pieces(db, organization_id, flat)
     (flat,) = await _one_unit_per_ingredient(db, organization_id, flat)
     needs, line_uom_ids, legacy_units = _aggregate_needs(flat)
     stocks = await _get_available_stock_batch(
@@ -1043,7 +1047,7 @@ async def shortage_signals_for_orders(
             db, organization_id, all_children
         )
     uoms: dict[UUID, UomDTO] = {}
-    if any(_written_in_two_units([flat]) for flat in flats.values()):
+    if templates:
         uoms = {
             u.id: u for u in await core_api.uoms.list_for_org_async(db, organization_id)
         }
@@ -1053,6 +1057,7 @@ async def shortage_signals_for_orders(
     ] = {}
     for plan, flat in flats.items():
         if flat:
+            flat = bom_service.whole_pieces(flat, uoms, templates)
             (flat,) = _restate_in_one_unit([flat], templates, uoms)
             needs_by_plan[plan] = _aggregate_needs(flat)
 

@@ -99,6 +99,7 @@ async def plan_ingredient_batches(
         recipe_id=recipe_id,
         pool=StockPool(db, organization_id, location_id),
         formula=formula,
+        whole=True,
     )
     needs = needs_per_ingredient(flat)
     names, units = await _names_and_units(db, organization_id, list(needs))

@@ -552,6 +552,22 @@ class _Plan:
     inputs: list[dict[str, object]] | None = None
 
 
+async def _refuse_a_part_of_a_piece(
+    db: AsyncSession, organization_id: UUID, output_template_id: UUID, qty: Decimal
+) -> None:
+    """A product counted in whole pieces is not planned as a fraction."""
+    output = await core_api.product_templates.get_async(
+        db, organization_id, output_template_id
+    )
+    if output is None or output.uom_id is None:
+        return
+    uom = await core_api.uoms.get_async(db, output.uom_id, organization_id)
+    if uom is not None and core_api.uoms.quantity_step(uom) >= 1:
+        await core_api.uoms.validate_quantity_precision_async(
+            db, uom.id, qty, organization_id
+        )
+
+
 async def _plan_of(
     db: AsyncSession,
     organization_id: UUID,
@@ -566,6 +582,9 @@ async def _plan_of(
     stated = data.from_ingredients
     if stated is None:
         assert data.planned_qty is not None  # the schema asks for one of the two
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, data.output_template_id, data.planned_qty
+        )
         return _Plan(data.planned_qty)
     result = await ingredient_run.estimate(
         db, organization_id, recipe, stated.method, stated.ingredients
@@ -790,6 +809,7 @@ async def _explode_planned_consumption(
         order.planned_qty,
         recipe_id=order.recipe_id,
         pool=pool,
+        whole=True,
     )
 
     # A run that explodes to nothing would still create the output item and
@@ -2329,6 +2349,10 @@ async def preview_production(
     from .availability_service import compute_availability, resolve_check_location
 
     planned_qty, formula, batched_qty = data.planned_qty, None, None
+    if planned_qty is not None:
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, data.output_template_id, planned_qty
+        )
     if data.from_ingredients is not None:
         recipe = await _recipe_of(
             db, organization_id, data.output_template_id, data.recipe_id
@@ -2348,6 +2372,7 @@ async def preview_production(
         output_location_id=data.output_location_id,
         formula=formula,
         overheads_qty=batched_qty,
+        whole=True,
     )
     preview = ProductionPreviewResponse(**breakdown.model_dump())
     if breakdown.recipe_id is None:
@@ -2499,6 +2524,7 @@ async def create_shortage_purchase_order(
         recipe.batch_yield_qty,
         recipe_id=recipe.id,
         pool=StockPool(db, organization_id, check_location_id),
+        whole=True,
     ):
         needs[child_id] = needs.get(child_id, Decimal('0')) + child_qty
     stocks = await _get_available_stock_batch(
@@ -2610,6 +2636,7 @@ async def add_shortages_to_shopping_list(
         recipe_id=recipe.id,
         pool=StockPool(db, organization_id, check_location_id),
         formula=plan.formula,
+        whole=True,
     ):
         needs[child_id] = needs.get(child_id, Decimal('0')) + child_qty
     stocks = await _get_available_stock_batch(
@@ -2813,6 +2840,11 @@ async def update_order(
     )
     if planned_qty_changed and order.batches_put_in is not None:
         raise ServiceRejectionError('production_planned_from_ingredients')
+    if planned_qty_changed:
+        assert data.planned_qty is not None  # what a changed quantity means
+        await _refuse_a_part_of_a_piece(
+            db, organization_id, order.output_template_id, data.planned_qty
+        )
     if data.planned_qty is not None:
         order.planned_qty = data.planned_qty
     # A field left out stays as it is; one sent as null is cleared.

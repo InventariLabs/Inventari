@@ -465,6 +465,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A production run takes whole pieces. An ingredient counted in whole pieces
+  that a run scales to a part of one is taken whole: 30 l from a recipe with
+  one sachet of yeast to 20 l asks for two sachets in the preview, the
+  shortage, the list of needs and what leaves stock, and is costed so. A
+  product counted in whole pieces is not planned as a fraction: 19.5 pieces
+  of soap are refused with the unit named. The recipe's own catalogue cost
+  still counts the share used. For API clients, `GET
+  /maker/breakdown/{template_id}` answers what a run takes, and creating,
+  previewing or resizing a run with part of a piece of output is refused
+  with `UOM_QUANTITY_REQUIRES_WHOLE_NUMBER`.
 - A production run reads one unit for an ingredient. A shortage on a run is
   stated in the unit its ingredient list uses, so a list reading 2.4 kg no
   longer says "short 2,400 g" beside it, and a small missing amount reads in
