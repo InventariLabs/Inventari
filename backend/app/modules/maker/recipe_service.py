@@ -799,17 +799,24 @@ async def _unit_refusal(
         and await _is_measured_unit(db, organization_id, line_uom)
         and not await _is_unit_of(db, organization_id, stock_uom, frozenset({'Weight'}))
     )
-    kind = 'not_convertible' if offer_measure else 'other_kind'
     context: dict[str, Any] = {
         'line_unit': get_unit_label(line_uom.symbol) if line_uom else line_text,
         'stock_unit': get_unit_label(stock_uom.symbol) if stock_uom else '?',
     }
     if ingredient_name:
-        context['name'] = ingredient_name
-    line_kind = 'bridge' if ingredient_name else 'bom'
+        return CodedRejectionError(
+            'bridge_line_unit_not_convertible'
+            if offer_measure
+            else 'bridge_line_unit_other_kind',
+            code='BRIDGE_LINE_UNIT_NOT_CONVERTIBLE',
+            name=ingredient_name,
+            **context,
+        )
     return CodedRejectionError(
-        f'{line_kind}_line_unit_{kind}',
-        code=f'{line_kind.upper()}_LINE_UNIT_NOT_CONVERTIBLE',
+        'bom_line_unit_not_convertible'
+        if offer_measure
+        else 'bom_line_unit_other_kind',
+        code='BOM_LINE_UNIT_NOT_CONVERTIBLE',
         **context,
     )
 

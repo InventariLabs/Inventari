@@ -11,7 +11,6 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import PackagedProduct
 from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.i18n.service import get_unit_label, stated_quantity
@@ -420,6 +419,31 @@ async def to_stock_uom_async(
     # that computed it can recognise the number afterwards. Half away from zero, like every
     # other rounding in this codebase.
     return quantise(converted, STOCK_PLACES)
+
+
+class PackagedProduct(Protocol):
+    """The product fields that bridge a unit of stock to a physical measure.
+
+    ``weight_value`` / ``volume_value`` state what one stock unit of the
+    product amounts to ("1 piece = 500 g", "1 litre = 1 kg"), which is the
+    only thing that can put two kinds of unit on the same scale.
+    ``ProductTemplate`` and ``ProductTemplateDTO`` are both one.
+    """
+
+    @property
+    def uom_id(self) -> UUID | None: ...
+
+    @property
+    def weight_value(self) -> Decimal | float | None: ...
+
+    @property
+    def weight_uom_id(self) -> UUID | None: ...
+
+    @property
+    def volume_value(self) -> Decimal | float | None: ...
+
+    @property
+    def volume_uom_id(self) -> UUID | None: ...
 
 
 def convert_quantity_for_product(

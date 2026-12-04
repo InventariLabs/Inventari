@@ -1,9 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
-from uuid import UUID
+from typing import Annotated, Any, Literal
+from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.schemas.validators import (
     ProductMeasure,
@@ -133,25 +133,20 @@ class ProductTemplateDefinitionUpdate(BaseModel):
     """Request body for PATCH /items/product-templates/{id}.
 
     Only the fields sent are written; a weight or volume sent as null is
-    cleared.
+    cleared. A product keeps a name and a unit: neither takes a null, and
+    their defaults only make them optional to send.
     """
 
-    name: str | None = Field(None, max_length=255)
-    uom_id: UUID | None = None
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ] = Field(default_factory=str)
+    uom_id: UUID = Field(default_factory=uuid4)
     #: What one unit of the product weighs, and in which unit.
     weight_value: ProductMeasure | None = None
     weight_uom_id: UUID | None = None
     #: What one unit of the product holds, and in which unit.
     volume_value: ProductMeasure | None = None
     volume_uom_id: UUID | None = None
-
-    @field_validator('name', 'uom_id')
-    @classmethod
-    def refuse_emptying(cls, v: Any) -> Any:
-        """A product keeps a name and a unit: neither can be taken from it."""
-        if v is None or (isinstance(v, str) and not v.strip()):
-            raise ValueError('must not be empty')
-        return v.strip() if isinstance(v, str) else v
 
 
 class ProductTemplateClone(BaseModel):

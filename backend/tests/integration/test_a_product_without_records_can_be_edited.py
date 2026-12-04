@@ -168,8 +168,6 @@ def test_a_name_cannot_be_emptied(
         client, auth_headers, 'Yeast', _uom(db_session, 'g')
     )
 
-    for name in ('', '   ', None):
-        answer = client.patch(
-            f'{URL}/{template_id}', headers=auth_headers, json={'name': name}
-        )
-        assert answer.status_code == 422, (name, answer.text)
+    for sent in ({'name': ''}, {'name': '   '}, {'name': None}, {'uom_id': None}):
+        answer = client.patch(f'{URL}/{template_id}', headers=auth_headers, json=sent)
+        assert answer.status_code == 422, (sent, answer.text)

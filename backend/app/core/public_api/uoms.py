@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import PackagedProduct, UomCategoryDTO, UomDTO
+from app.core.contracts import ProductTemplateDTO, UomCategoryDTO, UomDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads
 
@@ -85,7 +85,7 @@ class CoreUomsAPI:
         qty: Decimal,
         source: UomDTO | None,
         target: UomDTO | None,
-        product: PackagedProduct | None,
+        product: ProductTemplateDTO | None,
         uoms_by_id: Mapping[UUID, UomDTO],
     ) -> tuple[Decimal, bool]:
         """:meth:`convert_quantity`, reading across kinds of unit through

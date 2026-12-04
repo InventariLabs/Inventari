@@ -21,7 +21,7 @@ from decimal import Decimal
 from typing import Protocol, cast
 from uuid import UUID
 
-from app.core.contracts import PackagedProduct, UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 
 
 class UomLike(Protocol):
@@ -39,6 +39,31 @@ class UomLike(Protocol):
 
     @property
     def factor(self) -> Decimal: ...
+
+
+class PackagedTemplate(Protocol):
+    """The template fields that bridge a countable unit to a physical measure.
+
+    ``weight_value`` / ``volume_value`` state what one stock unit of the
+    template amounts to — the column comment says it outright, "1 Piece =
+    500g" — which is the only thing that can put pieces and grams on the
+    same scale.
+    """
+
+    @property
+    def uom_id(self) -> UUID | None: ...
+
+    @property
+    def weight_value(self) -> Decimal | float | None: ...
+
+    @property
+    def weight_uom_id(self) -> UUID | None: ...
+
+    @property
+    def volume_value(self) -> Decimal | float | None: ...
+
+    @property
+    def volume_uom_id(self) -> UUID | None: ...
 
 
 def _convert_qty_to_uom(
@@ -67,7 +92,7 @@ def convert_qty_for_template(
     qty: Decimal,
     source_uom: UomLike | None,
     target_uom: UomLike | None,
-    template: PackagedProduct | None = None,
+    template: PackagedTemplate | None = None,
     uoms_by_id: Mapping[UUID, UomLike] | None = None,
 ) -> Decimal | None:
     """Convert *qty* into *target_uom*, or return None when the measures don't meet.
@@ -86,7 +111,7 @@ def convert_qty_for_template(
         qty,
         cast('UomDTO | None', source_uom),
         cast('UomDTO | None', target_uom),
-        template,
+        cast('ProductTemplateDTO | None', template),
         cast('Mapping[UUID, UomDTO]', uoms_by_id or {}),
     )
     return converted if ok else None

@@ -78637,27 +78637,14 @@
       "ProductTemplateDefinitionUpdate": {
         "properties": {
           "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
             "title": "Name"
           },
           "uom_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Uom Id"
           },
           "weight_value": {
@@ -78713,7 +78700,7 @@
         },
         "type": "object",
         "title": "ProductTemplateDefinitionUpdate",
-        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight or volume sent as null is\ncleared."
+        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight or volume sent as null is\ncleared. A product keeps a name and a unit: neither takes a null, and\ntheir defaults only make them optional to send."
       },
       "ProductTemplateLookupResult": {
         "properties": {

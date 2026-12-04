@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -844,31 +844,6 @@ class UomInfoDTO(BaseModel):
         Decimal('0.01'),
         description='The smallest step this unit is counted in — 1 for pieces',
     )
-
-
-class PackagedProduct(Protocol):
-    """The product fields that bridge a unit of stock to a physical measure.
-
-    ``weight_value`` / ``volume_value`` state what one stock unit of the
-    product amounts to ("1 piece = 500 g", "1 litre = 1 kg"), which is the
-    only thing that can put two kinds of unit on the same scale.
-    ``ProductTemplateDTO`` is one.
-    """
-
-    @property
-    def uom_id(self) -> UUID | None: ...
-
-    @property
-    def weight_value(self) -> Decimal | float | None: ...
-
-    @property
-    def weight_uom_id(self) -> UUID | None: ...
-
-    @property
-    def volume_value(self) -> Decimal | float | None: ...
-
-    @property
-    def volume_uom_id(self) -> UUID | None: ...
 
 
 class UomDTO(BaseModel):

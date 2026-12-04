@@ -24479,13 +24479,17 @@ export interface components {
          * @description Request body for PATCH /items/product-templates/{id}.
          *
          *     Only the fields sent are written; a weight or volume sent as null is
-         *     cleared.
+         *     cleared. A product keeps a name and a unit: neither takes a null, and
+         *     their defaults only make them optional to send.
          */
         ProductTemplateDefinitionUpdate: {
             /** Name */
-            name?: string | null;
-            /** Uom Id */
-            uom_id?: string | null;
+            name?: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id?: string;
             /** Weight Value */
             weight_value?: number | null;
             /** Weight Uom Id */
