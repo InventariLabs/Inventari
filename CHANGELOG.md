@@ -424,6 +424,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A recipe line of a product that states what one stock unit weighs or holds
+  can be written in that kind of unit: water kept in litres, a litre weighing
+  a kilogram, is entered as 500 g. The composition, availability, what is
+  missing and what to buy, planning, costs and the run's draw read the line
+  through that statement. For module authors,
+  `core_api.uoms.convert_for_product` makes the same conversion.
 - A product created from a recipe's ingredient line is kept in the unit
   picked on that line. It used to take the unit of the line added before, so
   pieces became grams and litres became kilograms. A unit a line cannot be

@@ -20,7 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import UomResolverAsync
 from app.core.public_api import core_api
@@ -39,12 +39,16 @@ def unit_reads_as_stock(
     line_uom: UomDTO | None,
     line_text: str | None,
     stock_uom: UomDTO | None,
+    *,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
 ) -> bool:
     """Whether a line's number can be read as its ingredient's stock unit.
 
     The one answer the save guard, the availability check and the composition
     tab ask. A line naming a unit is read in it when it converts to the stock
-    unit; a line naming none is a bare number counted in the stock unit — the
+    unit, directly or through what one stock unit of *product* weighs or holds
+    (*uoms* holding the units those are stated in); a line naming none is a bare number counted in the stock unit — the
     reading every record predating units has. Text that names no unit the
     catalogue knows is neither: its number means nothing the shelf can take,
     so it is refused instead of being taken for the stock unit.
@@ -63,7 +67,9 @@ def unit_reads_as_stock(
         return False
     if line_uom.id == stock_uom.id:
         return True
-    _, convertible = core_api.uoms.convert_quantity(Decimal('1'), line_uom, stock_uom)
+    _, convertible = core_api.uoms.convert_for_product(
+        Decimal('1'), line_uom, stock_uom, product, uoms
+    )
     return convertible
 
 
@@ -386,7 +392,7 @@ class _ExplosionUnits(UomResolverAsync):
 
     def __init__(self, db: AsyncSession, organization_id: UUID) -> None:
         super().__init__(db, organization_id)
-        self._stock_units: dict[UUID, UUID | None] = {}
+        self._products: dict[UUID, ProductTemplateDTO | None] = {}
         self._catalogue: dict[UUID, UomDTO] | None = None
 
     @classmethod
@@ -403,15 +409,14 @@ class _ExplosionUnits(UomResolverAsync):
 
     async def load(self, template_ids: Iterable[UUID]) -> None:
         """Read the stock units of the templates not read yet, in one round."""
-        missing = sorted({tid for tid in template_ids if tid not in self._stock_units})
+        missing = sorted({tid for tid in template_ids if tid not in self._products})
         if not missing:
             return
         templates = await core_api.product_templates.get_many_async(
             self.db, self.organization_id, missing
         )
         for tid in missing:
-            template = templates.get(tid)
-            self._stock_units[tid] = template.uom_id if template else None
+            self._products[tid] = templates.get(tid)
 
     async def in_yield_unit(
         self, child: MakerRecipe, qty: Decimal, line_uom_id: UUID | None
@@ -426,7 +431,8 @@ class _ExplosionUnits(UomResolverAsync):
         if line_uom_id is not None and line_uom_id == child.batch_yield_uom_id:
             return qty
         await self.load([child.output_template_id])
-        stock_uom_id = self._stock_units[child.output_template_id]
+        product = self._products[child.output_template_id]
+        stock_uom_id = product.uom_id if product else None
         source = line_uom_id or stock_uom_id
         target = child.batch_yield_uom_id or stock_uom_id
         if source is None or target is None or source == target:
@@ -442,7 +448,9 @@ class _ExplosionUnits(UomResolverAsync):
         target_uom = self._catalogue.get(target)
         if source_uom is None or target_uom is None:
             return qty
-        converted, ok = core_api.uoms.convert_quantity(qty, source_uom, target_uom)
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, source_uom, target_uom, product, self._catalogue
+        )
         return converted if ok else qty
 
 
@@ -921,8 +929,8 @@ def _convert_flat_to_stock_units(
             converted.append((child_id, qty, unit))
             continue
         stock_uom = uoms.get(stock_uom_id)
-        qty_in_stock, ok = core_api.uoms.convert_quantity(
-            qty, uoms.get(line_uom_id), stock_uom
+        qty_in_stock, ok = core_api.uoms.convert_for_product(
+            qty, uoms.get(line_uom_id), stock_uom, template, uoms
         )
         # The unit travels with the number: an order line saying "0.5" under a
         # heading of "g" would be the same lie in a smaller font.

@@ -172,6 +172,19 @@ def _line_unit_symbol(
     return (legacy_unit or '').strip() or stock_symbol
 
 
+async def _units_of(
+    product: ProductTemplateDTO | None,
+    get_uom: Callable[[UUID | None], Awaitable[UomDTO | None]],
+) -> dict[UUID, UomDTO]:
+    """The units a conversion through *product* reads: its stock unit and the
+    ones its weight and volume are stated in."""
+    if product is None:
+        return {}
+    ids = (product.uom_id, product.weight_uom_id, product.volume_uom_id)
+    found = [await get_uom(uom_id) for uom_id in ids]
+    return {uom.id: uom for uom in found if uom is not None}
+
+
 async def _measure_stock_against_recipe(
     db: AsyncSession,
     *,
@@ -206,6 +219,7 @@ async def _measure_stock_against_recipe(
         recipe_uom = await get_uom(line_uom_ids.get(child_id))
         template = template_cache.get(child_id)
         stock_uom = await get_uom(template.uom_id if template else None)
+        units = await _units_of(template, get_uom)
 
         converted = raw_stock
         convertible = bom_service.unit_reads_as_stock(
@@ -213,6 +227,8 @@ async def _measure_stock_against_recipe(
             recipe_uom,
             legacy_units.get(child_id),
             stock_uom,
+            product=template,
+            uoms=units,
         )
         if (
             convertible
@@ -220,8 +236,8 @@ async def _measure_stock_against_recipe(
             and stock_uom is not None
             and recipe_uom.id != stock_uom.id
         ):
-            converted, convertible = core_api.uoms.convert_quantity(
-                raw_stock, stock_uom, recipe_uom
+            converted, convertible = core_api.uoms.convert_for_product(
+                raw_stock, stock_uom, recipe_uom, template, units
             )
 
         converted_stocks[child_id] = converted
@@ -328,8 +344,8 @@ async def _max_batches_taking_stock_first(
                 and stock_uom_id is not None
                 and line_uom_id != stock_uom_id
             ):
-                qty, ok = core_api.uoms.convert_quantity(
-                    qty, uoms.get(line_uom_id), uoms.get(stock_uom_id)
+                qty, ok = core_api.uoms.convert_for_product(
+                    qty, uoms.get(line_uom_id), uoms.get(stock_uom_id), template, uoms
                 )
                 if not ok:
                     unmeasured.add(child_id)
@@ -356,7 +372,11 @@ async def _max_batches_taking_stock_first(
 
 
 def _quantity_to_buy(
-    shortage: Decimal | None, recipe_uom: UomDTO | None, stock_uom: UomDTO | None
+    shortage: Decimal | None,
+    recipe_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
 ) -> Decimal | None:
     """What a shortage comes to when bought, in the ingredient's stock unit.
 
@@ -373,7 +393,9 @@ def _quantity_to_buy(
         and stock_uom is not None
         and recipe_uom.id != stock_uom.id
     ):
-        missing, ok = core_api.uoms.convert_quantity(shortage, recipe_uom, stock_uom)
+        missing, ok = core_api.uoms.convert_for_product(
+            shortage, recipe_uom, stock_uom, product, uoms
+        )
         if not ok:
             missing = None
     return core_api.uoms.round_up(missing, stock_uom) if missing is not None else None
@@ -546,7 +568,13 @@ async def compute_availability(
         template = template_cache.get(child_id)
         stock_uom = await _get_uom(template.uom_id if template else None)
 
-        to_buy = _quantity_to_buy(shortage, recipe_uom, stock_uom)
+        to_buy = _quantity_to_buy(
+            shortage,
+            recipe_uom,
+            stock_uom,
+            template,
+            await _units_of(template, _get_uom),
+        )
 
         ingredients.append(
             IngredientAvailability(
@@ -705,13 +733,18 @@ def _restate_in_one_unit(
         return None if text else stock
 
     def convert(
-        qty: Decimal, source: UomDTO | None, target: UomDTO | None
+        qty: Decimal,
+        source: UomDTO | None,
+        target: UomDTO | None,
+        product: ProductTemplateDTO | None,
     ) -> Decimal | None:
         if source is None or target is None:
             return None
         if source.id == target.id:
             return qty
-        converted, ok = core_api.uoms.convert_quantity(qty, source, target)
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, source, target, product, uoms
+        )
         return converted if ok else None
 
     targets: dict[UUID, tuple[tuple[UUID | None, str], UomDTO | None]] = {}
@@ -729,7 +762,8 @@ def _restate_in_one_unit(
                 (
                     reading
                     for reading in readings
-                    if convert(Decimal('1'), unit_of(reading, stock), stock) is None
+                    if convert(Decimal('1'), unit_of(reading, stock), stock, template)
+                    is None
                 ),
                 (stock.id, ''),
             )
@@ -746,7 +780,9 @@ def _restate_in_one_unit(
             target, stock = targets[child_id]
             unit = unit_of(target, stock)
             if _reading(leaf) != target:
-                converted = convert(qty, unit_of(_reading(leaf), stock), unit)
+                converted = convert(
+                    qty, unit_of(_reading(leaf), stock), unit, templates.get(child_id)
+                )
                 if converted is not None:
                     qty = converted
                 elif stock is not None:
@@ -837,6 +873,7 @@ async def _shortages_from_needs(
         recipe_uom = await _get_uom(line_uom_ids.get(child_id))
         template = templates.get(child_id)
         stock_uom = await _get_uom(template.uom_id if template else None)
+        units = await _units_of(template, _get_uom)
 
         converted = raw_stock
         convertible = bom_service.unit_reads_as_stock(
@@ -844,6 +881,8 @@ async def _shortages_from_needs(
             recipe_uom,
             legacy_units.get(child_id),
             stock_uom,
+            product=template,
+            uoms=units,
         )
         if (
             convertible
@@ -851,8 +890,8 @@ async def _shortages_from_needs(
             and stock_uom is not None
             and recipe_uom.id != stock_uom.id
         ):
-            converted, convertible = core_api.uoms.convert_quantity(
-                raw_stock, stock_uom, recipe_uom
+            converted, convertible = core_api.uoms.convert_for_product(
+                raw_stock, stock_uom, recipe_uom, template, units
             )
 
         # An ingredient nobody can measure against the requirement still

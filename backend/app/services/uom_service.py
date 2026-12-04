@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any, NamedTuple, Protocol
 from uuid import UUID
@@ -10,6 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.contracts import PackagedProduct
 from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.i18n.service import get_unit_label, stated_quantity
@@ -418,3 +420,71 @@ async def to_stock_uom_async(
     # that computed it can recognise the number afterwards. Half away from zero, like every
     # other rounding in this codebase.
     return quantise(converted, STOCK_PLACES)
+
+
+def convert_quantity_for_product(
+    qty: Decimal,
+    source: UomLike | None,
+    target: UomLike | None,
+    product: PackagedProduct | None,
+    uoms_by_id: Mapping[UUID, UomLike],
+) -> tuple[Decimal, bool]:
+    """:func:`convert_quantity`, reading across kinds through *product*.
+
+    400 g against stock counted in pieces, or kept in litres, is comparable
+    only where the product states what one stock unit weighs or holds; the
+    measure's own unit is looked up in *uoms_by_id*. Without that statement
+    the answer is ``(qty, False)``, as for the plain conversion.
+    """
+    converted, ok = convert_quantity(qty, source, target)
+    if ok or source is None or target is None or product is None:
+        return converted, ok
+    if source.category_id == target.category_id:
+        return qty, False
+    bridged = _bridge(qty, source, target, product, uoms_by_id)
+    return (qty, False) if bridged is None else (bridged, True)
+
+
+def _bridge(
+    qty: Decimal,
+    source: UomLike,
+    target: UomLike,
+    product: PackagedProduct,
+    uoms_by_id: Mapping[UUID, UomLike],
+) -> Decimal | None:
+    """Cross the category boundary using what one stock unit measures."""
+    stock = uoms_by_id.get(product.uom_id) if product.uom_id else None
+    for value, measure_id in (
+        (product.weight_value, product.weight_uom_id),
+        (product.volume_value, product.volume_uom_id),
+    ):
+        measure = uoms_by_id.get(measure_id) if measure_id else None
+        if not value or measure is None:
+            continue
+        per_unit = Decimal(str(value))
+        if target.category_id == measure.category_id != source.category_id:
+            # Counted stock asked about in a physical measure. A source of a
+            # third kind (packs of a product kept in pieces) is refused:
+            # nothing says how many pieces a pack holds.
+            if stock is not None and source.category_id != stock.category_id:
+                return None
+            units, ok = (
+                (qty, True) if stock is None else convert_quantity(qty, source, stock)
+            )
+            if not ok:
+                return None
+            measured, ok = convert_quantity(units * per_unit, measure, target)
+            return measured if ok else None
+        if source.category_id == measure.category_id != target.category_id:
+            # A physical measure asked about in counted stock. A product with
+            # no stock unit leaves the bare quotient in the target's scale.
+            measured, ok = convert_quantity(qty, source, measure)
+            if not ok:
+                return None
+            if stock is None:
+                return measured / per_unit
+            if target.category_id != stock.category_id:
+                return None
+            counted, ok = convert_quantity(measured / per_unit, stock, target)
+            return counted if ok else None
+    return None

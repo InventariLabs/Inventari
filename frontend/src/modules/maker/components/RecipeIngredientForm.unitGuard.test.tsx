@@ -73,6 +73,9 @@ vi.mock("@/modules/shared/hooks/useUoms", () => ({
   }),
 }));
 
+/** The other units the picked product states a measure of its unit in. */
+const picked = { measures: [] as string[] };
+
 // The product the reader picks: kept in grams, so the picker below it may
 // only offer units that convert into grams.
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
@@ -86,6 +89,7 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
       name: string;
       uom_id: string;
       uom_symbol: string | null;
+      measure_uom_ids?: string[];
     }) => void;
     formUnit?: { uomId: string | null };
     label?: string;
@@ -100,6 +104,7 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
             name: "Rye flour",
             uom_id: GRAM,
             uom_symbol: null,
+            measure_uom_ids: picked.measures,
           })
         }
       >
@@ -113,6 +118,24 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
 describe("RecipeIngredientForm — the units the guard will take", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    picked.measures = [];
+  });
+
+  it("also offers the kind of unit the product states a measure in", async () => {
+    // A product kept in grams that says what one gram holds in another kind
+    // may be written in that kind too.
+    picked.measures = [PIECE];
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await user.click(screen.getByTestId("product-picker"));
+    await user.click(
+      screen.getByRole("button", { name: /items:form\.unitLabel|Unit/ }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /pcs/i }),
+    ).toBeInTheDocument();
   });
 
   it("follows the picked product's unit and offers only convertible ones", async () => {

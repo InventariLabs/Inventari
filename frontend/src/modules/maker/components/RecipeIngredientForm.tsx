@@ -191,7 +191,11 @@ export function RecipeIngredientForm({
               inline
               value={uomId || null}
               onChange={(id) => setUomId(id)}
-              convertibleTo={stockUomId}
+              convertibleTo={
+                stockUomId
+                  ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
+                  : null
+              }
             />
           </div>
         </div>

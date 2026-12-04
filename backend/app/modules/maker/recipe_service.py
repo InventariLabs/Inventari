@@ -755,7 +755,9 @@ async def _refuse_unconvertible_unit(
         line_uom_id = await UomResolverAsync(db, organization_id).resolve(text)
     line_uom = uoms.get(line_uom_id) if line_uom_id is not None else None
 
-    if not bom_service.unit_reads_as_stock(line_uom_id, line_uom, text, stock_uom):
+    if not bom_service.unit_reads_as_stock(
+        line_uom_id, line_uom, text, stock_uom, product=template, uoms=uoms
+    ):
         raise await _unit_refusal(
             db, organization_id, line_uom, stock_uom, text, ingredient_name
         )
