@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.modules.rentals.tests.conftest import END, START, booking_payload, make_overdue
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 

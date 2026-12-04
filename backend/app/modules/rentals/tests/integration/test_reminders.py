@@ -15,7 +15,7 @@ from app.modules.rentals._reminders import check_organization_reminders
 from app.modules.rentals.models import RentalBooking
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 
@@ -161,7 +161,12 @@ def test_the_late_reminder_is_daily_in_the_organization_day(
     assert len(mail.sent) == 1
     assert mail.sent[0]['subject']
 
-    sent, late = _run(async_engine_fixture, rental_org.id, now + timedelta(hours=1))
+    # A later pass the same organization day sends nothing, whatever the hour
+    # the suite happens to run at: the second moment stays inside today.
+    same_day_later = now.replace(hour=23, minute=59, second=59, microsecond=0)
+    if same_day_later <= now:
+        same_day_later = now
+    sent, late = _run(async_engine_fixture, rental_org.id, same_day_later)
     assert (sent, late) == (0, 0)
     assert len(mail.sent) == 1
 
