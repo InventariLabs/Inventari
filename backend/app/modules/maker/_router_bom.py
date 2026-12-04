@@ -138,6 +138,14 @@ def _collect_tree_lines(node: dict[str, Any], acc: list[BoMLine]) -> None:
         _collect_tree_lines(child, acc)
 
 
+def _state_amounts_taken(node: BomTreeNode, taken: dict[UUID, Decimal]) -> None:
+    """Put on every line of a tree what one batch at its root takes of it."""
+    if node.line is not None:
+        node.line = node.line.model_copy(update={'qty_taken': taken[node.line.id]})
+    for child in node.children:
+        _state_amounts_taken(child, taken)
+
+
 def _sub_assembly_nodes(node: BomTreeNode, acc: list[BomTreeNode]) -> None:
     """The nodes of a tree whose ingredient is itself made from a recipe."""
     if node.line is not None and node.children:
@@ -350,6 +358,7 @@ async def get_bom_tree(
     await _attach_child_names(db, org_id, tree_lines)
     await _attach_unit_mismatch(db, org_id, tree_lines)
     root_node = BomTreeNode.model_validate(tree)
+    _state_amounts_taken(root_node, await bom_tree.amounts_taken(db, org_id, tree))
     # What the shelf holds of each intermediate: a run takes that first and
     # makes only the rest through the recipe the tree shows below it.
     sub_assemblies: list[BomTreeNode] = []

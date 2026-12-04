@@ -1142,7 +1142,7 @@ ERRORS_FR: ErrorMessages = {
     'template_other_organization': 'Le modèle appartient à une autre organisation',
     'template_in_use_by_items': 'Impossible de supprimer le modèle : il est utilisé par {count} article(s)',
     'barcode_already_exists': 'Le code-barres {barcode} existe déjà',
-    'stock_insufficient_for_template': 'Stock insuffisant pour le modèle {template_id} : demandé {requested}, disponible {available}',
+    'stock_insufficient_for_template': 'Stock insuffisant de « {product} » : {requested} nécessaires, {available} disponibles',
     'stock_lot_not_consumable': 'Le lot {lot} est {status} et ne peut être ni consommé ni réservé',
     'barcode_in_use': 'Code-barres déjà utilisé : {barcode}',
     'serial_number_exists': 'Ce numéro de série existe déjà : {serial_number}',

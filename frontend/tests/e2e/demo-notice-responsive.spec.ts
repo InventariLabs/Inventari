@@ -1,8 +1,8 @@
 import { test, expect } from "./fixtures/auth";
 
 /**
- * The demo bar stays short on a phone and one row tall on a desktop, in
- * English, Polish, German, French and Spanish.
+ * The demo bar stays short on a phone and one row tall on a desktop, in each
+ * of the six maintained languages.
  *
  * A phone shows a one-sentence notice (`demo.noticeShort`), the three
  * actions — the inbox link, the label sheet, "Start over" — and the two ways
@@ -77,12 +77,23 @@ const LANGUAGES = [
     inboxLinkShort: "Buzón público",
     startOver: "Empezar de nuevo",
   },
+  {
+    code: "pt",
+    schedule: /toda noite/,
+    warning: /dados reais/,
+    inbox: /caixa de entrada pública/,
+    short: /apagada toda noite\. Sem dados reais/,
+    inboxLink: "Abrir a caixa de entrada",
+    inboxLinkShort: "E-mails públicos",
+    startOver: "Recomeçar",
+  },
 ];
 
 const DEMO_INBOX_URL = "https://demo.test/mailpit/";
 // The notice's own sentence, in lines of 12 px text: one on a phone in every
-// language here, and two on a desktop where the links beside it leave it too
-// little width (Polish, German, French) — both inside the row its buttons set.
+// language but Portuguese, which takes two at 360 px, and two on a desktop
+// where the links beside it leave it too little width (Polish, German, French,
+// Portuguese) — there inside the row its buttons set.
 const NOTICE_LINE_BUDGET = 2;
 
 // A strip's height is the sum of its rows plus 4 px between them and 8 px of
@@ -92,11 +103,13 @@ const VIEWPORTS = [
   // Four rows at 360 px: the sentence, the inbox link with the label sheet,
   // "Start over", the two ways to write to us — 148 px in Polish, German and
   // Spanish. In French those two links part (343 px against 336), so a fifth
-  // row: 172 px measured, the budget.
+  // row: 172 px measured, the budget. Portuguese stays under it: its short
+  // inbox name leaves both actions room beside it, 116 px in Chromium and
+  // 140 px in WebKit, where its two links part.
   { name: "a narrow phone", width: 360, height: 800, strip: 172 },
   // Three rows at 390 px: the sentence (with the inbox link in English), the
   // actions, the two ways to write to us — 108 px measured in English, 100 px
-  // in the other four.
+  // in the other five.
   { name: "a phone", width: 390, height: 844, strip: 108 },
   // One row of 32 px buttons; a two-line sentence fits inside it.
   { name: "a desktop", width: 1280, height: 800, strip: 40 },

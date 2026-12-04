@@ -150,9 +150,10 @@ function formatSigned(
   return `${prefix}${formatMoney(value, currency, language)}`;
 }
 
-function fromEntry(entry: CostBreakdownEntry): Row {
+function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   return {
-    key: entry.child_template_id,
+    // A run may take one ingredient on two lines, so the id alone is no key.
+    key: `${entry.child_template_id}:${index}`,
     name: entry.child_template_name ?? null,
     id: entry.child_template_id,
     qty: entry.consumed_qty,
@@ -253,8 +254,13 @@ export function ProductionIngredientsTable({
               <span className="text-right">{t("detail.line.unitCost")}</span>
               <span className="text-right">{t("detail.line.lineCost")}</span>
             </div>
-            {rows.map((row) => {
-              const short = isPlanned ? shortages?.get(row.id) : undefined;
+            {rows.map((row, index) => {
+              // The shortage is the ingredient's: stated once, on the row
+              // where the draw runs out, when the run takes it on several.
+              const short =
+                isPlanned && !rows.slice(index + 1).some((r) => r.id === row.id)
+                  ? shortages?.get(row.id)
+                  : undefined;
               return (
                 <div
                   key={row.key}

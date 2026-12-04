@@ -108,7 +108,11 @@ function NodeRow({
           {line.child_template_name ?? shortId(line.child_template_id)}
         </span>
         <span className="text-on-secondary">
-          {formatQuantityLocalized(t, line.qty_per_batch, line.unit)}
+          {formatQuantityLocalized(
+            t,
+            line.qty_taken ?? line.qty_per_batch,
+            line.unit,
+          )}
         </span>
         {line.unit_mismatch && (
           <span
