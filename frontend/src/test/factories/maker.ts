@@ -27,6 +27,7 @@ export function productionOrder(
     completed_at: null,
     planned_is_estimate: false,
     uncosted_ingredients: 0,
+    good_batch: false,
     consumption_rule: "WARN",
     ...overrides,
   };

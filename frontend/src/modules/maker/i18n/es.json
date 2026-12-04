@@ -910,7 +910,6 @@
       "ingredients": "Lo que entra"
     },
     "wentIn": "Lo que entra",
-    "wentInHint": "Empieza con un lote de la fórmula. Cámbielo por lo usado; escriba 0 en lo omitido.",
     "unitOf": "Unidad de {{name}}",
     "method": {
       "label": "Estimar la salida",
@@ -944,7 +943,16 @@
     "aboveYield": "Por encima del rendimiento de la fórmula",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} del coste de la orden se fue en lo que falta",
-    "gainedMoney": "Vale {{amount}} al coste de la orden"
+    "gainedMoney": "Vale {{amount}} al coste de la orden",
+    "scaleFrom": "Indique cuánto {{name}} tiene; las demás líneas siguen en la misma proporción. Una línea que cambie se queda como la escribió.",
+    "scaleFromClasses": "Indique cuánta carne de cada clase tiene; las demás líneas siguen su peso total. Una línea que cambie se queda como la escribió.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Seguir de nuevo la proporción",
+    "fillClass": "Otro producto para {{group}}",
+    "fillClassLabel": "Producto para {{group}}",
+    "fillWithOwn": "Volver a {{name}}",
+    "split": "Reparto de las clases: lo que pone (la receta)",
+    "splitShare": "{{share}} % ({{recipe}} %)"
   },
   "yields": {
     "title": "Lo que dieron las últimas órdenes",

@@ -58,6 +58,7 @@ const draftOrder: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 // Ordering what is missing has its own tests; here it is only a button.

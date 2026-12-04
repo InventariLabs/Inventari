@@ -945,7 +945,6 @@
       "ingredients": "Od składników"
     },
     "wentIn": "Co wchodzi",
-    "wentInHint": "Zaczyna się od jednej partii z receptury. Zmień na to, ile faktycznie użyto; przy pominiętym wpisz 0.",
     "unitOf": "Jednostka: {{name}}",
     "method": {
       "label": "Jak szacować wynik",
@@ -979,7 +978,16 @@
     "aboveYield": "Powyżej wydajności receptury",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} kosztu produkcji poszło w to, czego brakuje",
-    "gainedMoney": "Warte {{amount}} po koszcie produkcji"
+    "gainedMoney": "Warte {{amount}} po koszcie produkcji",
+    "scaleFrom": "Wpisz, ile masz: {{name}}; reszta przeliczy się w tej samej proporcji. Ilość, którą zmienisz, zostaje tak, jak ją wpiszesz.",
+    "scaleFromClasses": "Wpisz, ile masz mięsa każdej klasy; reszta przeliczy się od jego łącznej wagi. Ilość, którą zmienisz, zostaje tak, jak ją wpiszesz.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Przeliczaj znowu w proporcji",
+    "fillClass": "Inny produkt na: {{group}}",
+    "fillClassLabel": "Produkt na: {{group}}",
+    "fillWithOwn": "Wróć do: {{name}}",
+    "split": "Podział klas: co wkładasz (w recepturze)",
+    "splitShare": "{{share}}% ({{recipe}}%)"
   },
   "yields": {
     "title": "Ile dawały ostatnie produkcje",

@@ -99,6 +99,10 @@ class EstimateIngredientRead(BaseModel):
     unit_options: list[UnitOption] = Field(default_factory=list)
     #: What one of the line's unit weighs, in grams; None when nothing says.
     grams_per_unit: Decimal | None = None
+    #: The finest quantity of the line's unit the run can take: the line
+    #: unit's own step, or its stock unit's when that is coarser (a gram for
+    #: salt kept in kilograms, a whole piece for a casing).
+    qty_step: Decimal | None = None
     #: The class the line stands for, which any product may fill.
     group_name: str | None = None
 

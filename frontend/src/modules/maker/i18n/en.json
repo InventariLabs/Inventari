@@ -905,7 +905,6 @@
       "ingredients": "What goes in"
     },
     "wentIn": "What goes in",
-    "wentInHint": "Starts at one batch of the BOM. Change what you used; enter 0 for what you left out.",
     "unitOf": "Unit of {{name}}",
     "method": {
       "label": "Estimate the output",
@@ -939,7 +938,16 @@
     "aboveYield": "Above the BOM yield",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} of the run’s cost went into what is missing",
-    "gainedMoney": "Worth {{amount}} at the run’s cost"
+    "gainedMoney": "Worth {{amount}} at the run’s cost",
+    "scaleFrom": "Enter how much {{name}} you have; the other lines follow in proportion. A line you change stays as you typed it.",
+    "scaleFromClasses": "Enter how much meat of each class you have; the other lines follow its total weight. A line you change stays as you typed it.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Follow the proportion again",
+    "fillClass": "Another product for {{group}}",
+    "fillClassLabel": "Product for {{group}}",
+    "fillWithOwn": "Back to {{name}}",
+    "split": "Split of the classes: what you put in (the recipe’s)",
+    "splitShare": "{{share}}% ({{recipe}}%)"
   },
   "yields": {
     "title": "What recent runs gave",

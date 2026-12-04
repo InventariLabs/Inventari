@@ -259,6 +259,21 @@ def _finer_than_stock(
     return finer
 
 
+def _step_of(converter: _Converter, each: _Line) -> Decimal | None:
+    """The finest quantity of a line's unit its stock can give."""
+    line = converter.units.by_id.get(each.uom_id) if each.uom_id else None
+    if line is None:
+        return None
+    stock_id = each.template.uom_id if each.template else None
+    stock = converter.units.by_id.get(stock_id) if stock_id else None
+    in_line = (
+        converter.convert(stock.rounding, stock.id, line.id, each.template)
+        if stock is not None
+        else None
+    )
+    return quantise(max(line.rounding, in_line or Decimal('0')), _LINE_PLACES)
+
+
 def _unit_options(converter: _Converter, each: _Line) -> list[UnitOption]:
     """The units a line's quantity may be written in, each with its factor."""
     if each.uom_id is None:
@@ -470,6 +485,7 @@ async def estimate(
                 ),
                 unit_options=_unit_options(converter, each),
                 grams_per_unit=units.grams(Decimal('1'), each.uom_id, each.template),
+                qty_step=_step_of(converter, each),
                 group_name=each.line.group_name,
             )
             for each in lines

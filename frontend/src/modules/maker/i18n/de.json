@@ -905,7 +905,6 @@
       "ingredients": "Den Zutaten"
     },
     "wentIn": "Was hineinkommt",
-    "wentInHint": "Beginnt mit einer Charge der Formel. Ändern Sie auf die verwendete Menge; 0 für Weggelassenes.",
     "unitOf": "Einheit von {{name}}",
     "method": {
       "label": "Ausbringung schätzen",
@@ -939,7 +938,16 @@
     "aboveYield": "Über der Ausbeute der Formel",
     "percent": "{{value}} %",
     "lostMoney": "{{amount}} der Laufkosten stecken im Fehlenden",
-    "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs"
+    "gainedMoney": "Wert {{amount}} zu den Kosten des Laufs",
+    "scaleFrom": "Geben Sie ein, wie viel {{name}} Sie haben; die übrigen Zeilen folgen im selben Verhältnis. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
+    "scaleFromClasses": "Geben Sie ein, wie viel Fleisch jeder Klasse Sie haben; die übrigen Zeilen folgen seinem Gesamtgewicht. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Wieder im Verhältnis rechnen",
+    "fillClass": "Anderes Produkt für {{group}}",
+    "fillClassLabel": "Produkt für {{group}}",
+    "fillWithOwn": "Zurück zu {{name}}",
+    "split": "Aufteilung der Klassen: was Sie einsetzen (im Rezept)",
+    "splitShare": "{{share}} % ({{recipe}} %)"
   },
   "yields": {
     "title": "Was die letzten Läufe ergaben",

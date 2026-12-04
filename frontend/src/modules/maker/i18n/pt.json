@@ -905,7 +905,6 @@
       "ingredients": "O que entra"
     },
     "wentIn": "O que entra",
-    "wentInHint": "Começa com um lote da lista de materiais. Altere para o que foi usado; digite 0 no que ficou de fora.",
     "unitOf": "Unidade de {{name}}",
     "method": {
       "label": "Estimar a produção",
@@ -939,7 +938,16 @@
     "aboveYield": "Acima do rendimento da lista",
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} do custo da ordem foi para o que falta",
-    "gainedMoney": "Vale {{amount}} ao custo da ordem"
+    "gainedMoney": "Vale {{amount}} ao custo da ordem",
+    "scaleFrom": "Indique quanto {{name}} tem; as outras linhas seguem na mesma proporção. Uma linha que alterar fica como a escreveu.",
+    "scaleFromClasses": "Indique quanta carne de cada classe tem; as outras linhas seguem o seu peso total. Uma linha que alterar fica como a escreveu.",
+    "classLabel": "{{group}} · {{name}}",
+    "follow": "Voltar a seguir a proporção",
+    "fillClass": "Outro produto para {{group}}",
+    "fillClassLabel": "Produto para {{group}}",
+    "fillWithOwn": "Voltar a {{name}}",
+    "split": "Divisão das classes: o que põe (a receita)",
+    "splitShare": "{{share}} % ({{recipe}} %)"
   },
   "yields": {
     "title": "O que as últimas ordens renderam",

@@ -109,6 +109,7 @@ const closed: ProductionOrder = {
   created_at: AT,
   completed_at: AT,
   uncosted_ingredients: 0,
+  good_batch: false,
   lines: [],
   from_ingredients: {
     method: "WEIGHT",
@@ -268,13 +269,29 @@ describe("a run from ingredients in the production form", () => {
     });
     const sent = vi.mocked(productionApi.create).mock.calls[0][0];
     expect(sent.planned_qty).toBeUndefined();
+    // Tomatoes are the base: twice a batch of them takes twice the onions.
     expect(sent.from_ingredients).toEqual({
       method: "LIMITING",
       ingredients: [
         { template_id: "tomatoes", qty: "10", uom_id: "kg" },
-        { template_id: "onions", qty: "5", uom_id: "pcs" },
+        { template_id: "onions", qty: "10", uom_id: "pcs" },
       ],
     });
+  });
+
+  it("keeps a line typed by hand and lets it follow the base again", async () => {
+    withProviders(<Sheet mode="planned" />);
+    const tomatoes = await startFromIngredients();
+    const onions = screen.getByLabelText("Onions");
+
+    fireEvent.change(onions, { target: { value: "7" } });
+    fireEvent.change(tomatoes, { target: { value: "15" } });
+
+    expect(onions).toHaveValue(7);
+    fireEvent.click(screen.getByTestId("maker-ingredient-follow-onions"));
+    expect(onions).toHaveValue(15);
+    // The base itself has nothing to follow.
+    expect(screen.queryByTestId("maker-ingredient-follow-tomatoes")).toBeNull();
   });
 
   it("does not carry the batch's number into another unit", async () => {

@@ -339,6 +339,8 @@ class TestMeatClasses:
             row for row in answer['ingredients'] if row['name'] == 'Curing salt'
         )
         assert _dec(salt['grams_per_unit']) == Decimal('1')
+        # Kept in kilograms to three places: a run takes whole grams.
+        assert _dec(salt['qty_step']) == Decimal('1')
         factors = {
             option['symbol']: _dec(option['factor']) for option in salt['unit_options']
         }
