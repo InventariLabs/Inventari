@@ -35,6 +35,7 @@ from app.models.stock_valuation_layer import (
     UNIT_COST_MAX,
     CostBasis,
     StockValuationLayer,
+    layer_dated_at,
 )
 
 logger = get_logger(__name__)
@@ -812,6 +813,52 @@ class ValuationService:
                 Decimal(str(row.total_value)) / Decimal(str(row.total_qty)),
                 COST_PLACES,
             )
+        return rates
+
+    @staticmethod
+    async def get_last_purchase_rates_batch_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Return ``{template_id: what the latest priced purchase cost}``.
+
+        A rate for goods none of which is left: the newest receipt somebody
+        priced and paid for, whether or not any of it remains. Goods the
+        organization put on its own books (``internal``) and priceless
+        arrivals are not purchases. Only the organization's own money, as
+        :meth:`get_valuation_rates_batch_async` hands out; a product with no
+        such receipt is absent.
+        """
+        if not product_template_ids:
+            return {}
+        house = await _organization_currency(db, organization_id)
+        rows = await db.execute(
+            select(
+                StockValuationLayer.product_template_id,
+                StockValuationLayer.unit_cost,
+            )
+            .where(
+                StockValuationLayer.product_template_id.in_(set(product_template_ids)),
+                StockValuationLayer.organization_id == organization_id,
+                StockValuationLayer.direction == 'IN',
+                StockValuationLayer.cost_basis == CostBasis.STATED,
+                StockValuationLayer.internal.is_(False),
+                func.coalesce(StockValuationLayer.currency, house).is_not_distinct_from(
+                    house
+                ),
+            )
+            .distinct(StockValuationLayer.product_template_id)
+            .order_by(
+                StockValuationLayer.product_template_id,
+                layer_dated_at().desc(),
+                StockValuationLayer.created_at.desc(),
+                StockValuationLayer.id,
+            )
+        )
+        rates: dict[UUID, Decimal] = {}
+        for template_id, unit_cost in rows.all():
+            rates[template_id] = unit_cost
         return rates
 
     @staticmethod

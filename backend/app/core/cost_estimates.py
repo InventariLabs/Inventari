@@ -20,7 +20,9 @@ class UnitCostEstimate:
 
     unit_cost: Decimal | None = None
     currency: str | None = None
-    source: Literal['layers', 'supplier', 'typed', 'unknown'] = 'unknown'
+    source: Literal['layers', 'supplier', 'last_purchase', 'typed', 'unknown'] = (
+        'unknown'
+    )
 
 
 SupplierPriceProvider = Callable[
@@ -53,8 +55,8 @@ _typed_provider: TypedPriceProvider | None = None
 def register_typed_price_provider(provider: TypedPriceProvider) -> None:
     """Register the feature-owned reader of prices typed on a product.
 
-    The last answer the estimate policy asks, after the cost layers and a
-    supplier's quote. A feature that prices products by hand owns the table
+    The last answer the estimate policy asks, after the cost layers, a
+    supplier's quote and the last purchase. A feature that prices products by hand owns the table
     and registers the reader; Core keeps the order of the answers.
     """
     global _typed_provider

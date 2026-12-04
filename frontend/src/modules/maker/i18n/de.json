@@ -557,6 +557,8 @@
     "unitMismatchHint": "Es fehlt keine Menge: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen. Korrigieren Sie die Einheit in der Formelzeile."
   },
   "widget": {
+    "unpriced_one": "{{count}} Lauf ist nicht enthalten: keine Kosten erfasst für {{names}}.",
+    "unpriced_other": "{{count}} Läufe sind nicht enthalten: keine Kosten erfasst für {{names}}.",
     "title": "{{result}} pro Monat",
     "viewAll": "Produktion",
     "hintSource": "Wird in den Einstellungen des Produktionsmoduls gesetzt",
@@ -585,6 +587,7 @@
   },
   "costSource": {
     "avco": "Schichtdurchschnitt",
+    "last_purchase": "Preis vom letzten Einkauf",
     "fifo": "Ist-Kosten (FIFO)",
     "none": "für diesen Bestand ist kein Preis erfasst"
   },

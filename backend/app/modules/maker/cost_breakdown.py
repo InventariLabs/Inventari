@@ -164,6 +164,7 @@ async def compute_breakdown(
                 cost_source={
                     'layers': 'avco',
                     'supplier': 'supplier',
+                    'last_purchase': 'last_purchase',
                     'typed': 'typed',
                     'unknown': 'none',
                 }[estimates.get(child_id, UnitCostEstimate()).source],

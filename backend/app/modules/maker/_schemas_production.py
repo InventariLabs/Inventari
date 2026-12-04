@@ -474,6 +474,11 @@ class MonthlyResultItem(BaseModel):
     orders: int
     #: How many of those runs closed with more than they planned.
     overproduced_orders: int = 0
+    #: Runs priced for sale that state no result, so ``result`` leaves them
+    #: out, because an ingredient they took had no cost.
+    unpriced_orders: int = 0
+    #: The names of the ingredients that lacked a cost in those runs.
+    unpriced_ingredients: list[str] = Field(default_factory=list)
 
 
 class ProductionPreviewResponse(CostBreakdownResponse):

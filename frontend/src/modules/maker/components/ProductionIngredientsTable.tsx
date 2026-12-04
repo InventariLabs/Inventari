@@ -160,7 +160,10 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
     unit: entry.unit,
     unitCost: entry.unit_cost ?? null,
     lineCost: entry.cost ?? null,
-    costSource: null,
+    // A planned row names its source only where the figure is not the cost of
+    // stock on the shelf: nothing is left, so it is what was last paid.
+    costSource:
+      entry.cost_source === "last_purchase" ? entry.cost_source : null,
     plannedDraws: entry.planned_draws,
   };
 }
@@ -186,7 +189,9 @@ export function ProductionIngredientsTable({
         ? t("costSource.fifo")
         : source === "none"
           ? t("costSource.none")
-          : source;
+          : source === "last_purchase"
+            ? t("costSource.last_purchase")
+            : source;
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned

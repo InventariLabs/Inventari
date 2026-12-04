@@ -557,6 +557,8 @@
     "unitMismatchHint": "No quantity is missing: the unit of the line cannot be compared with the stock. Fix the unit on the BOM line."
   },
   "widget": {
+    "unpriced_one": "{{count}} run is left out: no cost recorded for {{names}}.",
+    "unpriced_other": "{{count}} runs are left out: no cost recorded for {{names}}.",
     "title": "{{result}} by month",
     "viewAll": "Production",
     "hintSource": "Set in the Production module's settings",
@@ -585,6 +587,7 @@
   },
   "costSource": {
     "avco": "average of layers",
+    "last_purchase": "price from the last purchase",
     "fifo": "actual cost (FIFO)",
     "none": "no cost recorded for this stock"
   },

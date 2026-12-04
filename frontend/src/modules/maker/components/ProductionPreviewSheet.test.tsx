@@ -77,6 +77,19 @@ describe("ProductionPreviewSheet", () => {
     errors.mockRestore();
   });
 
+  it("says which ingredient is priced from the last purchase", () => {
+    renderSheet({
+      breakdown: {
+        ...breakdown,
+        entries: [{ ...breakdown.entries[0], cost_source: "last_purchase" }],
+      },
+    });
+
+    expect(
+      screen.getByText("price from the last purchase"),
+    ).toBeInTheDocument();
+  });
+
   it("prices the amounts instead of printing what the API sent", () => {
     // "10.00" is a string from the wire: an American point, no currency, and
     // the same figure written "10,00 zł" on the tab next door.

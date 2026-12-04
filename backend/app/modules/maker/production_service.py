@@ -20,7 +20,7 @@ any raise rolls back the entire production.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, tzinfo
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
@@ -178,13 +178,17 @@ class _MonthBucket:
     result: Decimal = Decimal('0')
     orders: int = 0
     overproduced_orders: int = 0
+    #: Runs that state no result because an ingredient they took had no cost,
+    #: and the ingredients that lacked one.
+    unpriced_runs: set[UUID] = field(default_factory=set)
+    unpriced_templates: set[UUID] = field(default_factory=set)
 
 
 async def monthly_result(
     db: AsyncSession,
     organization_id: UUID,
     months: int = 6,
-) -> list[dict[str, str | Decimal | int]]:
+) -> list[dict[str, str | Decimal | int | list[str]]]:
     """Aggregate the monthly financial result from order snapshots.
 
     For every COMPLETED order with a result snapshot, the month outcome is
@@ -248,15 +252,76 @@ async def monthly_result(
         if row.overproduced:
             bucket.overproduced_orders += 1
 
+    names = await _bucket_unpriced_runs(db, organization_id, start, tz, buckets)
+
     return [
         {
             'month': key,
             'result': quantise(value.result),
             'orders': value.orders,
             'overproduced_orders': value.overproduced_orders,
+            'unpriced_orders': len(value.unpriced_runs),
+            'unpriced_ingredients': sorted(
+                names[template_id]
+                for template_id in value.unpriced_templates
+                if template_id in names
+            ),
         }
         for key, value in sorted(buckets.items())
     ]
+
+
+async def _bucket_unpriced_runs(
+    db: AsyncSession,
+    organization_id: UUID,
+    start: datetime,
+    tz: tzinfo,
+    buckets: dict[str, _MonthBucket],
+) -> dict[UUID, str]:
+    """File into *buckets* the runs a missing price keeps out of the result.
+
+    A run priced for sale states no result when an ingredient it took had no
+    cost; the month says how many such runs there were and what they lacked,
+    instead of reading as a month with nothing made. Returns the names of the
+    ingredients concerned.
+    """
+    rows = await db.execute(
+        select(
+            ProductionOrder.completed_at,
+            ProductionOrder.id,
+            ProductionOrderLine.child_template_id,
+        )
+        .join(
+            ProductionOrderLine,
+            ProductionOrderLine.production_order_id == ProductionOrder.id,
+        )
+        .where(
+            ProductionOrder.organization_id == organization_id,
+            ProductionOrder.status == 'COMPLETED',
+            ProductionOrder.completed_at.is_not(None),
+            ProductionOrder.completed_at >= start,
+            ProductionOrder.result_per_unit.is_(None),
+            ProductionOrder.reference_price_snapshot.is_not(None),
+            ProductionOrderLine.unit_cost_snapshot.is_(None),
+            ProductionOrderLine.consumed_qty > 0,
+        )
+    )
+    templates: set[UUID] = set()
+    for completed_at, order_id, template_id in rows.all():
+        local = completed_at.astimezone(tz)
+        bucket = buckets.setdefault(
+            f'{local.year:04d}-{local.month:02d}', _MonthBucket()
+        )
+        bucket.unpriced_runs.add(order_id)
+        if template_id is not None:
+            bucket.unpriced_templates.add(template_id)
+            templates.add(template_id)
+    if not templates:
+        return {}
+    found = await core_api.product_templates.get_many_async(
+        db, organization_id, list(templates)
+    )
+    return {template_id: template.name for template_id, template in found.items()}
 
 
 PR_DOC_TYPE = 'PR'

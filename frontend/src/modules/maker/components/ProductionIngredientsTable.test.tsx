@@ -120,6 +120,31 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
   });
 });
 
+describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
+  it("says a planned figure comes from the last purchase", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            child_template_id: "t1",
+            child_template_name: "Plums",
+            consumed_qty: "2",
+            unit: "kg",
+            unit_cost: "5",
+            cost: "10",
+            percentage_of_total: "100",
+            cost_source: "last_purchase",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("costSource.last_purchase")).toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — one header, one meaning", () => {
   // The shortage is the ingredient's, over both its rows: beside each of them
   // it would read as twice as much missing.

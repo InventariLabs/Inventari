@@ -24,7 +24,8 @@ class CoreValuationAPI:
         organization_id: UUID,
         product_template_ids: list[UUID],
     ) -> dict[UUID, UnitCostEstimate]:
-        """Estimate stock-unit costs: priced layers, supplier offers, unknown.
+        """Estimate stock-unit costs: priced layers, supplier offers, the last
+        purchase, a typed price, unknown.
 
         All prices are in the organization's money and stock units. A stated
         zero is a price, not a missing rate. This is for forecasts only:
@@ -32,6 +33,7 @@ class CoreValuationAPI:
         """
         from app.core.cost_estimates import supplier_rates_async, typed_rates_async
         from app.core.public_api import core_api
+        from app.services.valuation_service import ValuationService
 
         ids = list(dict.fromkeys(product_template_ids))
         if not ids:
@@ -41,8 +43,12 @@ class CoreValuationAPI:
         rates = await self.get_rates_batch_async(db, organization_id, ids)
         missing = [tid for tid in ids if rates.get(tid) is None]
         supplier = await supplier_rates_async(db, organization_id, missing, currency)
+        unquoted = [tid for tid in missing if tid not in supplier]
+        bought = await ValuationService.get_last_purchase_rates_batch_async(
+            db, organization_id, unquoted
+        )
         typed = await typed_rates_async(
-            db, organization_id, [tid for tid in missing if tid not in supplier]
+            db, organization_id, [tid for tid in unquoted if tid not in bought]
         )
         estimates = {}
         for tid in ids:
@@ -51,6 +57,10 @@ class CoreValuationAPI:
                 estimates[tid] = UnitCostEstimate(rate, currency, 'layers')
             elif tid in supplier:
                 estimates[tid] = UnitCostEstimate(supplier[tid], currency, 'supplier')
+            elif tid in bought:
+                estimates[tid] = UnitCostEstimate(
+                    bought[tid], currency, 'last_purchase'
+                )
             elif tid in typed:
                 estimates[tid] = UnitCostEstimate(typed[tid], currency, 'typed')
             else:

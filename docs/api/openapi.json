@@ -68224,6 +68224,18 @@
             "type": "integer",
             "title": "Overproduced Orders",
             "default": 0
+          },
+          "unpriced_orders": {
+            "type": "integer",
+            "title": "Unpriced Orders",
+            "default": 0
+          },
+          "unpriced_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced Ingredients"
           }
         },
         "type": "object",

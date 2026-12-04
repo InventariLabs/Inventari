@@ -20578,6 +20578,13 @@ export interface components {
              * @default 0
              */
             overproduced_orders: number;
+            /**
+             * Unpriced Orders
+             * @default 0
+             */
+            unpriced_orders: number;
+            /** Unpriced Ingredients */
+            unpriced_ingredients?: string[];
         };
         /** MonthlyTrendItem */
         MonthlyTrendItem: {

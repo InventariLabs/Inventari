@@ -416,6 +416,21 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product created from a recipe's ingredient line is kept in the unit
+  picked on that line. It used to take the unit of the line added before, so
+  pieces became grams and litres became kilograms. A unit a line cannot be
+  read in is refused naming both units in your language, and offers recording
+  what one unit weighs or holds only where that could help.
+- An ingredient with none of it left is estimated at what it was last bought
+  for, labelled as the price of the last purchase, instead of being counted as
+  having no price. Purchases are what you paid for: goods your own runs made
+  or put back, and arrivals nobody priced, do not count. For API clients, a
+  BOM cost entry's `cost_source` can now be `last_purchase`.
+- The monthly result card no longer stays empty because one ingredient has no
+  cost: it says how many runs are left out of the figure and which
+  ingredients lack a cost, and a month with only such runs shows no figure
+  rather than zero. `GET /maker/production/monthly-result` answers
+  `unpriced_orders` and `unpriced_ingredients` beside each month.
 - A price below a grosz or cent is kept. A product's purchase price, an
   ingredient's own price on a recipe and a price moved in from Grocy keep four
   decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
