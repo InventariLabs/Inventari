@@ -912,6 +912,26 @@ describe("useItemForm — the purchase price follows the inventory-value switch"
   });
 });
 
+describe("useItemForm — a stored price as the input holds it", () => {
+  it("opens a price kept to four places without the column's padding", () => {
+    const { result } = renderItemForm({
+      ...defaultProps,
+      form: "item_edit",
+      initialData: { name: "Allspice", purchase_price: "0.1250" },
+    });
+    expect(result.current.formData.purchase_price).toBe("0.125");
+  });
+
+  it("keeps a price of nothing as a price", () => {
+    const { result } = renderItemForm({
+      ...defaultProps,
+      form: "item_edit",
+      initialData: { name: "Free sample", purchase_price: "0.0000" },
+    });
+    expect(result.current.formData.purchase_price).toBe("0");
+  });
+});
+
 describe("useItemForm — add and edit compute the same fields", () => {
   const laptop = {
     id: "77",

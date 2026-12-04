@@ -1481,8 +1481,27 @@
     "region": "Save the changes on this page",
     "unsaved": "You have unsaved changes"
   },
+  "priceForAmount": {
+    "for": "{{currency}} for",
+    "amount": "Amount bought",
+    "unit": "Unit bought",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Enter an amount above zero"
+  },
   "shoppingOverlap": {
     "toast": "Already on another open list: {{where}}",
     "onList": "{{names}} on “{{list}}”"
+  },
+  "markdown": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "bulletList": "Bullet list",
+    "orderedList": "Numbered list",
+    "preview": "Preview",
+    "edit": "Edit",
+    "placeholderText": "text",
+    "empty": "Nothing to preview yet…"
   }
 }

@@ -19,6 +19,10 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 const useStorages = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/shared/hooks/useStorages", () => ({ useStorages }));
 
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "PLN",
+}));
+
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({
@@ -40,6 +44,23 @@ const availability: AvailabilityResponse = {
       convertible: true,
       to_buy: "1.5",
       to_buy_uom_symbol: "kg",
+    },
+  ],
+};
+
+const allspice: AvailabilityResponse = {
+  ...availability,
+  ingredients: [
+    {
+      child_template_id: "tpl-allspice",
+      child_template_name: "Allspice",
+      needed: "25.000",
+      available: "0",
+      shortage: "25.000",
+      uom_symbol: "g",
+      convertible: true,
+      to_buy: "25.000",
+      to_buy_uom_symbol: "g",
     },
   ],
 };
@@ -116,14 +137,15 @@ describe("RecipeShortageNotice", () => {
     );
   });
 
-  it("adds the stock the user has, quantity and price, as one record per ingredient", async () => {
+  it("adds the stock the user has, quantity and what it cost, as one record per ingredient", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice();
     fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
 
-    const quantity = screen.getByTestId("maker-add-stock-quantity");
-    expect(quantity).toHaveValue(1.5);
-    fireEvent.change(screen.getByTestId("maker-add-stock-price"), {
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
       target: { value: "12.00" },
     });
     fireEvent.click(screen.getByTestId("maker-add-stock-save"));
@@ -134,10 +156,71 @@ describe("RecipeShortageNotice", () => {
         template_id: "tpl-lye",
         location_id: "loc-1",
         quantity: "1.5",
-        purchase_price: "12.00",
+        purchase_price: "8",
       }),
     );
     expect(toastSuccess).toHaveBeenCalled();
+  });
+
+  it("asks what was bought and what was paid, and records the price of one gram", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({ availability: allspice });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const row = screen.getByTestId("maker-add-stock-row");
+    // The shortfall, named as one and without padding zeros; nothing is
+    // typed for the person, since only they know what they bought.
+    expect(row.textContent).toContain("missing 25 g");
+    expect(row.textContent).not.toContain("25.000");
+    expect(screen.getByTestId("maker-add-stock-quantity")).toHaveValue(null);
+
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "20" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "2.50" },
+    });
+    expect(screen.getByTestId("maker-add-stock-rate").textContent).toMatch(
+      /0\.125.*g/,
+    );
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith({
+        name: "Allspice",
+        template_id: "tpl-allspice",
+        location_id: "loc-1",
+        quantity: "20",
+        purchase_price: "0.125",
+      }),
+    );
+  });
+
+  it("records a quantity without a price when nothing was said about the cost", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({ availability: allspice });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "5" },
+    });
+    expect(screen.queryByTestId("maker-add-stock-rate")).toBeNull();
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "5", purchase_price: null }),
+      ),
+    );
+  });
+
+  it("says in one plain sentence what the price is for", () => {
+    renderNotice({ availability: allspice });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.textContent).not.toMatch(/cost layer/i);
+    expect(sheet.textContent).not.toMatch(/per unit/i);
   });
 });
 
@@ -209,6 +292,8 @@ describe("RecipeShortageNotice — a retry and a second order", () => {
     };
     renderNotice({ availability: twoIngredients });
     fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+    for (const field of screen.getAllByTestId("maker-add-stock-quantity"))
+      fireEvent.change(field, { target: { value: "1" } });
     fireEvent.click(screen.getByTestId("maker-add-stock-save"));
 
     await waitFor(() => expect(addStock).toHaveBeenCalledTimes(2));

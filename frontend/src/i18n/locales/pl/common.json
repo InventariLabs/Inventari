@@ -1537,8 +1537,27 @@
     "region": "Zapis zmian na tej stronie",
     "unsaved": "Masz niezapisane zmiany"
   },
+  "priceForAmount": {
+    "for": "{{currency}} za",
+    "amount": "Kupiona ilość",
+    "unit": "Jednostka zakupu",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Podaj ilość większą od zera"
+  },
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
+  },
+  "markdown": {
+    "bold": "Pogrubienie",
+    "italic": "Kursywa",
+    "heading": "Nagłówek",
+    "bulletList": "Lista",
+    "orderedList": "Lista numerowana",
+    "preview": "Podgląd",
+    "edit": "Edytuj",
+    "placeholderText": "tekst",
+    "empty": "Na razie nie ma czego pokazać…"
   }
 }

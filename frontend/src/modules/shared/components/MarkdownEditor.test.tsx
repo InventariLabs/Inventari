@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import RecipeMarkdownEditor from "./RecipeMarkdownEditor";
+import { MarkdownEditor } from "./MarkdownEditor";
 
 /** Holds the text the form would, so the editor is exercised as controlled. */
 function Harness({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
-  return <RecipeMarkdownEditor value={value} onChange={setValue} />;
+  return (
+    <MarkdownEditor value={value} onChange={setValue} label="Instructions" />
+  );
 }
 
 const box = () =>
@@ -18,10 +20,10 @@ const select = (start: number, end = start) => {
 };
 
 /**
- * The instructions editor writes Markdown around the selection. Wrapping the
- * wrong range, or prefixing the wrong line, corrupts text the cook typed.
+ * The Markdown editor writes Markdown around the selection. Wrapping the
+ * wrong range, or prefixing the wrong line, corrupts text the author typed.
  */
-describe("RecipeMarkdownEditor", () => {
+describe("MarkdownEditor", () => {
   it("passes typing straight through", () => {
     render(<Harness />);
     fireEvent.change(box(), { target: { value: "Mix." } });
@@ -63,6 +65,16 @@ describe("RecipeMarkdownEditor", () => {
     expect(box()).toHaveValue("- first\nsecond");
   });
 
+  it("grows with its text instead of scrolling it out of sight", () => {
+    render(<Harness />);
+    Object.defineProperty(box(), "scrollHeight", {
+      configurable: true,
+      value: 320,
+    });
+    fireEvent.change(box(), { target: { value: "one\ntwo\nthree\nfour" } });
+    expect(box().style.height).toBe("320px");
+  });
+
   it("previews the rendered Markdown and hides the formatting buttons", () => {
     render(<Harness initial="Use **plenty** of salt" />);
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -77,12 +89,20 @@ describe("RecipeMarkdownEditor", () => {
   it("says so when there is nothing to preview", () => {
     render(<Harness initial="   " />);
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-    expect(screen.getByText(/No instructions yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing to preview yet/)).toBeInTheDocument();
   });
 
   it("strips markup that could run script from the preview", () => {
-    render(<Harness initial={"hello <script>alert(1)</script>"} />);
+    render(
+      <Harness
+        initial={
+          "**hello** <script>alert(1)</script> <img src=x onerror=alert(1)>"
+        }
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.getByText("hello").tagName).toBe("STRONG");
     expect(document.querySelector("script")).toBeNull();
+    expect(document.querySelector("img")).toBeNull();
   });
 });

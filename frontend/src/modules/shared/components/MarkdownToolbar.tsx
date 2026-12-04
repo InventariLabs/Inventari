@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Bold,
   Italic,
@@ -10,7 +11,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-interface InstructionsMarkdownToolbarProps {
+interface MarkdownToolbarProps {
   mdPreview: boolean;
   onTogglePreview: () => void;
   onBold: () => void;
@@ -18,12 +19,16 @@ interface InstructionsMarkdownToolbarProps {
   onHeading: () => void;
   onBulletList: () => void;
   onOrderedList: () => void;
-  t: (key: string) => string;
   /** Sits directly on top of a textarea: square bottom, no bottom border. */
   attached?: boolean;
 }
 
-export function InstructionsMarkdownToolbar({
+/**
+ * The formatting buttons over a Markdown field: bold, italic, heading, the
+ * two lists, and the switch between writing and the preview. While the
+ * preview shows, only the switch stays — there is no text to format.
+ */
+export function MarkdownToolbar({
   mdPreview,
   onTogglePreview,
   onBold,
@@ -31,13 +36,13 @@ export function InstructionsMarkdownToolbar({
   onHeading,
   onBulletList,
   onOrderedList,
-  t,
   attached = false,
-}: InstructionsMarkdownToolbarProps) {
+}: MarkdownToolbarProps) {
+  const { t } = useTranslation("common");
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5 border border-border bg-surface px-2 py-1",
+        "flex flex-wrap items-center gap-0.5 border border-border bg-surface px-2 py-1",
         attached ? "rounded-t-xl border-b-0" : "rounded-lg",
       )}
     >
@@ -48,8 +53,8 @@ export function InstructionsMarkdownToolbar({
             variant="ghost"
             size="iconSm"
             onClick={onBold}
-            aria-label={t("recipes:import_export.md_bold")}
-            title={t("recipes:import_export.md_bold")}
+            aria-label={t("markdown.bold")}
+            title={t("markdown.bold")}
             className="rounded hover:bg-surface-inset"
           >
             <Bold size={16} />
@@ -59,8 +64,8 @@ export function InstructionsMarkdownToolbar({
             variant="ghost"
             size="iconSm"
             onClick={onItalic}
-            aria-label={t("recipes:import_export.md_italic")}
-            title={t("recipes:import_export.md_italic")}
+            aria-label={t("markdown.italic")}
+            title={t("markdown.italic")}
             className="rounded hover:bg-surface-inset"
           >
             <Italic size={16} />
@@ -71,8 +76,8 @@ export function InstructionsMarkdownToolbar({
             variant="ghost"
             size="iconSm"
             onClick={onHeading}
-            aria-label={t("recipes:import_export.md_heading")}
-            title={t("recipes:import_export.md_heading")}
+            aria-label={t("markdown.heading")}
+            title={t("markdown.heading")}
             className="rounded hover:bg-surface-inset"
           >
             <Heading2 size={16} />
@@ -82,8 +87,8 @@ export function InstructionsMarkdownToolbar({
             variant="ghost"
             size="iconSm"
             onClick={onBulletList}
-            aria-label={t("recipes:import_export.md_bullet_list")}
-            title={t("recipes:import_export.md_bullet_list")}
+            aria-label={t("markdown.bulletList")}
+            title={t("markdown.bulletList")}
             className="rounded hover:bg-surface-inset"
           >
             <List size={16} />
@@ -93,8 +98,8 @@ export function InstructionsMarkdownToolbar({
             variant="ghost"
             size="iconSm"
             onClick={onOrderedList}
-            aria-label={t("recipes:import_export.md_ordered_list")}
-            title={t("recipes:import_export.md_ordered_list")}
+            aria-label={t("markdown.orderedList")}
+            title={t("markdown.orderedList")}
             className="rounded hover:bg-surface-inset"
           >
             <ListOrdered size={16} />
@@ -106,11 +111,7 @@ export function InstructionsMarkdownToolbar({
         type="button"
         variant="ghost"
         onClick={onTogglePreview}
-        aria-label={
-          mdPreview
-            ? t("recipes:import_export.md_edit")
-            : t("recipes:import_export.md_preview")
-        }
+        aria-label={mdPreview ? t("markdown.edit") : t("markdown.preview")}
         className={cn(
           "ml-auto gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium",
           mdPreview
@@ -119,9 +120,7 @@ export function InstructionsMarkdownToolbar({
         )}
       >
         {mdPreview ? <EyeOff size={16} /> : <Eye size={16} />}
-        {mdPreview
-          ? t("recipes:import_export.md_edit")
-          : t("recipes:import_export.md_preview")}
+        {mdPreview ? t("markdown.edit") : t("markdown.preview")}
       </Button>
     </div>
   );

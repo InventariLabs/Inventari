@@ -44,6 +44,11 @@ class BoMLineRead(BaseModel):
     #: while the line is costed by something else — and a card that showed it
     #: plainly beside a different figure read as if it were in use.
     typed_unit_price_in_use: bool = False
+    #: The unit the ingredient is stocked in, which a typed price is per. A
+    #: line may name another unit (0.22 kg of salt kept in grams). Null when
+    #: the product's card names none, and then the line's own unit stands in,
+    #: as the cost rollup reads it.
+    stock_uom_id: UUID | None = None
     #: In the multi-level tree: this line's quantity, in its unit, as one batch
     #: of the root recipe takes it — a sub-assembly's lines scaled to what the
     #: line above takes of it. Null outside the tree.

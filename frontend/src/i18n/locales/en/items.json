@@ -235,7 +235,7 @@
         "extra_barcodes": "Extra barcodes (a product here keeps one)",
         "unit_conversions": "Unit conversions such as a pack of six",
         "units_as_pieces": "Units counted in pieces",
-        "prices_below_a_cent": "Prices under a cent per unit, such as per gram (a price is kept to the cent)",
+        "prices_below_a_cent": "Prices under a hundredth of a cent per unit (a price is kept to four decimal places)",
         "days_after_thawing": "Days after thawing",
         "pictures": "Product pictures (Grocy keeps them outside this file)",
         "parent_products": "Products under a parent product (each comes across on its own)",

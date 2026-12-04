@@ -317,3 +317,60 @@ def test_a_typed_price_the_layers_outrank_is_marked_unused(
     assert body['lines'][0]['typed_unit_price_in_use'] is False
     # The layer of 7.50 per kilogram prices the line: 0.5 kg, ten to a batch.
     assert body['estimated_unit_cost'] == '0.375000'
+
+
+def test_a_line_names_the_unit_its_typed_price_is_per(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    db_session: Session,
+) -> None:
+    """A typed price is per the stock unit, which a line in kg does not name.
+
+    Curing salt kept in grams and written on the formula in kilograms: the
+    read says grams, so the editor converts 4 a kilogram into 0.004 a gram
+    without reading each product on its own.
+    """
+    from app.core.testing import ModuleTestHelper
+    from app.modules.maker.tests.integration.conftest import post_bom_line
+
+    grams = ModuleTestHelper(db_session).get_uom('g')
+    output = ProductTemplate(organization_id=mk_org.id, name='Bacon')
+    salt = ProductTemplate(
+        organization_id=mk_org.id, name='Curing salt', uom_id=grams.id
+    )
+    db_session.add_all([output, salt])
+    db_session.commit()
+    db_session.refresh(output)
+    db_session.refresh(salt)
+
+    recipe = client.post(
+        '/api/v1/maker/recipes',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(output.id),
+            'name': 'Bacon',
+            'batch_yield_qty': '1',
+        },
+    )
+    assert recipe.status_code == 201, recipe.text
+    line = post_bom_line(
+        client,
+        mk_auth_headers,
+        db_session,
+        mk_org.id,
+        {
+            'parent_template_id': str(output.id),
+            'child_template_id': str(salt.id),
+            'qty_per_batch': '0.22',
+            'unit': 'kg',
+        },
+    )
+    assert line.status_code == 201, line.text
+
+    detail = client.get(
+        f'/api/v1/maker/recipes/{recipe.json()["id"]}', headers=mk_auth_headers
+    )
+
+    assert detail.status_code == 200, detail.text
+    assert detail.json()['lines'][0]['stock_uom_id'] == str(grams.id)

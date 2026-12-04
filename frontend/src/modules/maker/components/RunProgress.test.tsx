@@ -135,6 +135,27 @@ describe("RunSteps", () => {
     });
   });
 
+  it("shows a step written in Markdown formatted, and names its box by the words", () => {
+    render(
+      <RunSteps
+        order={order({
+          steps: [
+            {
+              text: "**Rack** into a clean carboy",
+              minutes: null,
+              done_on: null,
+            },
+          ],
+        })}
+        canWrite
+      />,
+    );
+    expect(screen.getByText("Rack").tagName).toBe("STRONG");
+    expect(
+      screen.getByRole("checkbox", { name: "Rack into a clean carboy" }),
+    ).toBeTruthy();
+  });
+
   it("renders nothing for a formula with no steps", () => {
     const { container } = render(<RunSteps order={order()} canWrite />);
     expect(container.firstChild).toBeNull();

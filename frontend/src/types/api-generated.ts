@@ -13753,6 +13753,8 @@ export interface components {
              * @default false
              */
             typed_unit_price_in_use: boolean;
+            /** Stock Uom Id */
+            stock_uom_id?: string | null;
             /** Qty Taken */
             qty_taken?: string | null;
             /** Stock On Hand */

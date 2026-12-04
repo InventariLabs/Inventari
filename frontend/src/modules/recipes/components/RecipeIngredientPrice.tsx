@@ -1,0 +1,107 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Coins, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { formatUnitPrice } from "@/utils/formatters";
+import { PriceForAmountInput } from "@/modules/shared/components/PriceForAmountInput";
+import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
+import type { IngredientDraft } from "./RecipeIngredientRow";
+
+interface RecipeIngredientPriceProps {
+  ing: IngredientDraft;
+  onUpdate: (
+    key: number,
+    field: keyof IngredientDraft,
+    value: IngredientDraft[keyof IngredientDraft],
+  ) => void;
+}
+
+/**
+ * The ingredient's own price, for the cost of a recipe no stock prices.
+ *
+ * Asked the way it is known — what was paid for how much of which unit — and
+ * kept as the rate per the unit picked: `price` per `price_uom_id`, which the
+ * cost estimate converts the line's quantity into. The unit belongs to the
+ * price, so writing the line in another unit leaves it where it is. A price
+ * with no unit of its own reads per the line's.
+ */
+export function RecipeIngredientPrice({
+  ing,
+  onUpdate,
+}: RecipeIngredientPriceProps) {
+  const { t, i18n } = useTranslation(["recipes", "common"]);
+  const currency = useOrganizationCurrency();
+  const { data: categories } = useUoms();
+  const [editing, setEditing] = useState(false);
+
+  const priced = ing.price !== "";
+  const quotedIn = ing.price_uom_id ?? (priced ? ing.uom_id : null) ?? null;
+  const stopOnKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === "Escape") setEditing(false);
+  };
+
+  if (priced && !editing) {
+    const price = formatUnitPrice(ing.price, currency, i18n.language);
+    const symbol =
+      findUom(categories, quotedIn)?.symbol ??
+      (quotedIn === ing.uom_id ? ing.uom_symbol : null);
+    return (
+      <div className="flex items-center gap-1 shrink-0">
+        <Coins size={11} className="text-success-500 shrink-0" />
+        <span className="text-xs text-on-secondary tabular-nums">
+          {symbol
+            ? t("common:priceForAmount.perUnit", {
+                price,
+                unit: unitLabel(t, symbol),
+              })
+            : price}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="inline"
+          onClick={() => setEditing(true)}
+          className="p-0.5 rounded text-on-muted hover:text-primary-500"
+          aria-label={t("form.ingredient_price_label")}
+        >
+          <Pencil size={16} />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    // Focus anywhere in the field holds it open, so the first figure typed
+    // into an empty price does not swap the field for its read-only line.
+    <div className="flex items-center gap-1" onFocus={() => setEditing(true)}>
+      <Coins size={11} className="text-success-500 shrink-0" />
+      <PriceForAmountInput
+        baseUomId={ing.uom_id ?? null}
+        uomId={quotedIn}
+        initialRate={ing.price}
+        currency={currency}
+        label={t("form.ingredient_price_label")}
+        focusOnOpen={editing}
+        onKeyDown={stopOnKey}
+        onChange={({ rate, uomId }) => {
+          onUpdate(ing._key, "price", rate ?? "");
+          onUpdate(ing._key, "price_uom_id", uomId);
+        }}
+      />
+      {editing && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="inline"
+          onClick={() => setEditing(false)}
+          className="p-0.5 rounded text-primary-500 hover:text-primary-700"
+          aria-label={t("common:a11y.confirm")}
+        >
+          <Check size={16} />
+        </Button>
+      )}
+    </div>
+  );
+}
