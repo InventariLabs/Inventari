@@ -1000,5 +1000,15 @@
   "goodBatch": {
     "mark": "Especially good batch",
     "makeAgain": "Make again like this"
+  },
+  "expectedLoss": {
+    "stated": "Processing loss: {{percent}}% expected",
+    "implied": "Processing loss from the yield: {{percent}}%",
+    "none": "State the expected processing loss",
+    "edit": "Change the expected processing loss",
+    "hint": "What a batch of {{weight}} loses in curing, smoking or cooking. It sets how much a batch makes. Leave empty to set that by hand; “Use the average” below takes it from past batches.",
+    "invalid": "Enter a percentage from 0 to below 100.",
+    "saved": "Expected processing loss saved",
+    "saveFailed": "Could not save the expected processing loss"
   }
 }
