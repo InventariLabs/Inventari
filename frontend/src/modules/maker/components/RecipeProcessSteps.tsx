@@ -210,7 +210,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
           {draft.map((step, idx) => (
             <div
               key={idx}
-              className="flex items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
+              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
             >
               <span className="text-on-muted font-medium w-5 flex-shrink-0 text-sm pt-2.5">
                 {idx + 1}.
@@ -227,37 +227,41 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                   )
                 }
                 rows={2}
-                wrapperClassName="flex-1 min-w-0"
+                // The text keeps the width it needs; on a phone the times
+                // and the delete button wrap under it instead of squeezing it.
+                wrapperClassName="flex-1 min-w-48"
                 className="text-sm min-h-16 resize-y"
                 aria-label={t("detail.processStepsEditStep", {
                   number: idx + 1,
                 })}
                 data-testid={`maker-steps-edit-${idx}`}
               />
-              <StepDurationInput
-                label={t("steps.work")}
-                ariaLabel={t("detail.processStepMinutesLabel", {
-                  number: idx + 1,
-                })}
-                minutes={step.minutes}
-                onChange={(minutes) =>
-                  setDraft(
-                    draft.map((s, i) => (i === idx ? { ...s, minutes } : s)),
-                  )
-                }
-                testId={`maker-steps-minutes-${idx}`}
-              />
-              <StepDurationInput
-                label={t("steps.wait")}
-                ariaLabel={t("steps.waitOf", { number: idx + 1 })}
-                minutes={step.wait}
-                onChange={(wait) =>
-                  setDraft(
-                    draft.map((s, i) => (i === idx ? { ...s, wait } : s)),
-                  )
-                }
-                testId={`maker-steps-wait-${idx}`}
-              />
+              <div className="flex flex-wrap items-end gap-2">
+                <StepDurationInput
+                  label={t("steps.work")}
+                  ariaLabel={t("detail.processStepMinutesLabel", {
+                    number: idx + 1,
+                  })}
+                  minutes={step.minutes}
+                  onChange={(minutes) =>
+                    setDraft(
+                      draft.map((s, i) => (i === idx ? { ...s, minutes } : s)),
+                    )
+                  }
+                  testId={`maker-steps-minutes-${idx}`}
+                />
+                <StepDurationInput
+                  label={t("steps.wait")}
+                  ariaLabel={t("steps.waitOf", { number: idx + 1 })}
+                  minutes={step.wait}
+                  onChange={(wait) =>
+                    setDraft(
+                      draft.map((s, i) => (i === idx ? { ...s, wait } : s)),
+                    )
+                  }
+                  testId={`maker-steps-wait-${idx}`}
+                />
+              </div>
               {/* ui-pattern: destructive-as-neutral — the list being edited
                   is a draft in local state; nothing leaves the recipe until
                   the whole set is saved */}
@@ -271,7 +275,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               </Button>
             </div>
           ))}
-          <div className="flex items-end gap-2 pt-1">
+          <div className="flex flex-wrap items-end gap-2 pt-1">
             {/* A step is an instruction, not a label — it wraps, and Enter
                 inside it means a new line. Ctrl/⌘+Enter adds the step, so the
                 keyboard shortcut the single-line field had is not lost. */}
@@ -286,27 +290,29 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               }}
               rows={2}
               placeholder={t("detail.processStepsAddPlaceholder")}
-              wrapperClassName="flex-1"
+              wrapperClassName="flex-1 min-w-48"
               className="text-sm min-h-16 resize-y"
               aria-label={t("detail.processStepsAdd")}
               data-testid="maker-steps-input"
             />
-            <StepDurationInput
-              label={t("steps.work")}
-              ariaLabel={t("detail.processStepMinutesLabel", {
-                number: draft.length + 1,
-              })}
-              minutes={newMinutes}
-              onChange={setNewMinutes}
-              testId="maker-steps-minutes-input"
-            />
-            <StepDurationInput
-              label={t("steps.wait")}
-              ariaLabel={t("steps.waitOf", { number: draft.length + 1 })}
-              minutes={newWait}
-              onChange={setNewWait}
-              testId="maker-steps-wait-input"
-            />
+            <div className="flex flex-wrap items-end gap-2">
+              <StepDurationInput
+                label={t("steps.work")}
+                ariaLabel={t("detail.processStepMinutesLabel", {
+                  number: draft.length + 1,
+                })}
+                minutes={newMinutes}
+                onChange={setNewMinutes}
+                testId="maker-steps-minutes-input"
+              />
+              <StepDurationInput
+                label={t("steps.wait")}
+                ariaLabel={t("steps.waitOf", { number: draft.length + 1 })}
+                minutes={newWait}
+                onChange={setNewWait}
+                testId="maker-steps-wait-input"
+              />
+            </div>
             <Button
               size="sm"
               variant="outline"
