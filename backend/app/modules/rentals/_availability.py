@@ -266,6 +266,7 @@ async def load_world(
     _add_booking_slots(world, bookings, now)
     _add_block_slots(world, blocks)
     _add_manual_handouts(world, bookings, ends_at, now)
+    await _add_maintenance_holds(db, world, now)
 
     for slots in world.slots_by_item.values():
         slots.sort(key=lambda slot: slot.starts_at)
@@ -466,6 +467,44 @@ def _add_manual_handouts(
                 label=asset.holder_name or '',
                 reason='manual',
                 open_ended=open_ended,
+            )
+        )
+
+
+async def _add_maintenance_holds(db: AsyncSession, world: World, now: datetime) -> None:
+    """A unit the register holds in maintenance is held from now until it leaves it.
+
+    The register refuses to hand such a unit out, so no window can promise it
+    until the repair is closed there. A service block running now is the
+    promise of when it is back, and is already a slot of its own; once that
+    block has run out with the repair still open, the hold has no end.
+    """
+    in_repair = [asset.id for asset in world.assets if asset.status == 'MAINTENANCE']
+    if not in_repair:
+        return
+    serviced = set(
+        (
+            await db.execute(
+                select(RentalBlock.item_id).where(
+                    RentalBlock.organization_id == world.organization_id,
+                    RentalBlock.item_id.in_(in_repair),
+                    RentalBlock.starts_at <= now,
+                    RentalBlock.ends_at > now,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for item_id in in_repair:
+        if item_id in serviced:
+            continue
+        world.slots_by_item.setdefault(item_id, []).append(
+            Slot(
+                kind='block',
+                starts_at=now,
+                ends_at=max(now, world.ends_at),
+                open_ended=True,
             )
         )
 
@@ -1012,8 +1051,11 @@ def _unit_rows(world: World, units: list[EquipmentAssetDTO]) -> list[CalendarUni
         bars: list[CalendarBar] = []
         for slot in world.slots_by_item.get(asset.id, []):
             # A late loan holds the unit for every future window, but the
-            # timeline draws the stretch from its due date to now.
-            displayed_end = world.now if slot.open_ended else slot.ends_at
+            # timeline draws the stretch from its due date to now. A repair
+            # with no end in sight is drawn across the whole timeline ahead.
+            displayed_end = (
+                world.now if slot.open_ended and slot.kind != 'block' else slot.ends_at
+            )
             clipped = _clip(slot.starts_at, displayed_end, world)
             if clipped is None or slot.kind == 'buffer':
                 continue
@@ -1095,7 +1137,7 @@ def build_calendar(world: World) -> CalendarResponse:
         item_id
         for item_id, slots in world.slots_by_item.items()
         if any(
-            slot.kind == 'block' and slot.starts_at <= moment < slot.ends_at
+            slot.kind == 'block' and slot.covers(moment, moment + timedelta(seconds=1))
             for slot in slots
         )
     }
