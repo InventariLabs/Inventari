@@ -424,6 +424,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Quantities on a recipe's composition are edited as you write numbers: a
+  line, its yield loss and the batch yield open without padding zeros
+  ("13", not "13.0000") and with your decimal mark, and a comma typed in a
+  language that uses one is read as a decimal.
 - A recipe line of a product that states what one stock unit weighs or holds
   can be written in that kind of unit: water kept in litres, a litre weighing
   a kilogram, is entered as 500 g. The composition, availability, what is

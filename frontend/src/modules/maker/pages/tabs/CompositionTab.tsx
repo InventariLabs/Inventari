@@ -32,6 +32,7 @@ import { YieldLossNote } from "@/modules/maker/components/YieldLossNote";
 import { RecipeProcessSteps } from "@/modules/maker/components/RecipeProcessSteps";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 
 interface CompositionTabProps {
@@ -81,7 +82,13 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       return;
     }
     const resolved = uomId || uoms.find((u) => u.symbol === unit)?.id || "";
-    setEditing({ lineId, qty, yieldLoss, uomId: resolved });
+    // The numbers open as this reader writes them, not at the column's scale.
+    setEditing({
+      lineId,
+      qty: decimalForInput(qty, 4),
+      yieldLoss: decimalForInput(yieldLoss, 2),
+      uomId: resolved,
+    });
   };
 
   const saveEdit = async () => {
@@ -91,8 +98,8 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
         recipeId: recipe.id,
         lineId: editing.lineId,
         data: {
-          qty_per_batch: editing.qty,
-          yield_loss_pct: editing.yieldLoss,
+          qty_per_batch: typedDecimal(editing.qty),
+          yield_loss_pct: typedDecimal(editing.yieldLoss),
           uom_id: editing.uomId === "" ? null : editing.uomId,
         },
       });
@@ -177,6 +184,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       <div className="flex basis-full flex-wrap items-center gap-2">
                         <Input
                           wrapperClassName="w-20"
+                          inputMode="decimal"
                           value={editing?.qty ?? ""}
                           onChange={(e) =>
                             setEditing((prev) =>
@@ -200,6 +208,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                         </div>
                         <Input
                           wrapperClassName="w-16"
+                          inputMode="decimal"
                           value={editing?.yieldLoss ?? ""}
                           onChange={(e) =>
                             setEditing((prev) =>

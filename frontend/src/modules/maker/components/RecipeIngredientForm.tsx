@@ -11,6 +11,7 @@ import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
+import { typedDecimal } from "@/utils/formatters";
 import type { ProductOption } from "@/modules/maker/api/products";
 
 interface RecipeIngredientFormProps {
@@ -71,7 +72,7 @@ export function RecipeIngredientForm({
   const stockSymbol = stockUomId
     ? (uoms.find((u) => u.id === stockUomId)?.symbol ?? "")
     : "";
-  const parsedQty = Number(qty);
+  const parsedQty = Number(typedDecimal(qty));
   const canSubmit =
     child !== null &&
     !Number.isNaN(parsedQty) &&
@@ -90,7 +91,7 @@ export function RecipeIngredientForm({
           qty_per_batch: String(parsedQty),
           unit: selectedUom.symbol,
           uom_id: selectedUom.id,
-          yield_loss_pct: yieldLoss.trim() || "0",
+          yield_loss_pct: typedDecimal(yieldLoss) || "0",
           notes: notes.trim() || null,
         },
       },
@@ -170,9 +171,7 @@ export function RecipeIngredientForm({
           )}
         </div>
         <Input
-          type="number"
-          step="any"
-          min="0"
+          inputMode="decimal"
           label={t("bom.qtyLabel")}
           value={qty}
           onChange={(e) => setQty(e.target.value)}
@@ -253,10 +252,7 @@ export function RecipeIngredientForm({
           <div className="mt-2 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-end gap-2">
               <Input
-                type="number"
-                step="any"
-                min="0"
-                max="100"
+                inputMode="decimal"
                 label={t("bom.yieldLabel")}
                 value={yieldLoss}
                 onChange={(e) => setYieldLoss(e.target.value)}
