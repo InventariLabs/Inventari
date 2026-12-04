@@ -29,10 +29,10 @@ says what the release does rather than what changed since them.
   changes stay in the fields you edited. A save that changes only what is
   kept for the product as a whole, such as its low-stock threshold, SKU or
   shelf life, counts like any other, and where several records share a
-  product, such a change made through one of them, alone or in a bulk edit,
-  also refuses an older copy of the others. For API clients, a product and a
-  document are answered with an `ETag` (also as `version` in the body), and
-  `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
+  product, such a change made through one of them, alone, in a bulk edit, or
+  by adding another record of that product, also refuses an older copy of
+  the others. For API clients, a product and a document are answered with an
+  `ETag` (also as `version` in the body), and `PUT /api/v1/items/{id}` and `PUT /api/v1/warehouse/documents/{id}` accept
   it back as `If-Match`: an edit naming a copy the record has moved past gets
   409 `EDIT_CONFLICT` with the current version, when it was last changed and by
   whom (for a record whose product was changed through another record, those

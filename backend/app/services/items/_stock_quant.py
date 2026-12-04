@@ -50,7 +50,7 @@ async def _adopt_card_async(
     uom_id = item.uom_id
     if uom_id is None:
         uom_id = await _default_piece_uom_id_async(db, item.organization_id)
-    adopted, _created = await resolve_template_default_async(
+    adopted, _created, _changes = await resolve_template_default_async(
         db,
         {
             'name': item.name,

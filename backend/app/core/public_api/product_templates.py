@@ -169,7 +169,7 @@ class CoreProductTemplatesAPI:
 
         if uom_id is None:
             uom_id = await _default_piece_uom_id_async(db, org_id)
-        template, _created = await resolve_template_default_async(
+        template, _created, _changes = await resolve_template_default_async(
             db,
             {'name': name, 'brand': brand, 'barcode': barcode, 'uom_id': uom_id},
             org_id,
