@@ -103,3 +103,40 @@ def test_a_free_day_in_a_short_chain_is_still_bookable(
     assert again.status_code == 409, again.text
     pinned = _book(client, rental_auth, *late_days, item_id=projectors[2].id)
     assert pinned.status_code == 409, pinned.text
+
+
+def test_a_block_on_a_free_day_of_a_short_chain_is_accepted(
+    client: TestClient,
+    rental_auth: dict[str, str],
+    db_session: Session,
+    projectors,
+) -> None:
+    day = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(
+        days=3
+    )
+    for starts_at, ends_at, quantity in (
+        (day, day + timedelta(days=2), 2),
+        (day + timedelta(days=1, hours=12), day + timedelta(days=6), 1),
+    ):
+        made = _book(
+            client, rental_auth, starts_at, ends_at, model=MODEL, quantity=quantity
+        )
+        assert made.status_code == 201, made.text
+    _into_repair(db_session, projectors[0])
+
+    def block(item: Item):
+        return client.post(
+            f'{RENTALS}/blocks',
+            headers=rental_auth,
+            json={
+                'item_id': str(item.id),
+                'starts_at': (day + timedelta(days=4)).isoformat(),
+                'ends_at': (day + timedelta(days=5)).isoformat(),
+                'reason': 'Firmware update',
+            },
+        )
+
+    # Days 4 to 6 owe one unit and two are left: one may be blocked, the
+    # second would leave the promise nothing.
+    assert block(projectors[1]).status_code == 201
+    assert block(projectors[2]).status_code == 409

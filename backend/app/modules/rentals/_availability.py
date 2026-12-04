@@ -656,17 +656,16 @@ Interval = tuple[datetime, datetime]
 Window = tuple[datetime, datetime, int]
 
 
-def _unit_holds(
-    world: World, unit_id: UUID, exclude_booking_id: UUID | None
-) -> list[Interval]:
-    """Every stretch a unit cannot carry a promise in, open-ended ones to no end."""
+def _unit_holds(world: World, unit_id: UUID, *excluded: UUID | None) -> list[Interval]:
+    """Every stretch a unit cannot carry a promise in, open-ended ones to no end.
+
+    The holds of the ``excluded`` bookings are left out.
+    """
+    left_out = {booking_id for booking_id in excluded if booking_id is not None}
     return [
         (slot.starts_at, _NO_END if slot.open_ended else slot.ends_at)
         for slot in world.slots_by_item.get(unit_id, [])
-        if slot.kind != 'returned'
-        and not (
-            exclude_booking_id is not None and slot.booking_id == exclude_booking_id
-        )
+        if slot.kind != 'returned' and slot.booking_id not in left_out
     ]
 
 
@@ -832,10 +831,20 @@ class _Plan:
     request gets one too; a promise already left short (by a repair or a
     late loan) cannot be made shorter by it, and it still holds a unit on
     the days it can be served.
+
+    ``judged`` is the booking a hand-out, an extension or a return is
+    deciding on. Those write its new holds into the world before asking, so
+    which promises already have a unit is read without any of its holds: a
+    promise its own new stretch leaves short is not one that was short
+    before.
     """
 
     def __init__(
-        self, world: World, model: str | None, exclude_booking_id: UUID | None
+        self,
+        world: World,
+        model: str | None,
+        exclude_booking_id: UUID | None,
+        judged: UUID | None = None,
     ) -> None:
         self.unit_ids = [unit.id for unit in world.assets_by_model.get(model, [])]
         self.raw = {
@@ -845,8 +854,18 @@ class _Plan:
         self.holds = {
             unit_id: _Holds.of(self.raw[unit_id]) for unit_id in self.unit_ids
         }
+        self.before = (
+            self.holds
+            if judged is None
+            else {
+                unit_id: _Holds.of(
+                    _unit_holds(world, unit_id, exclude_booking_id, judged)
+                )
+                for unit_id in self.unit_ids
+            }
+        )
         self.promised = _promised_windows(world, model, exclude_booking_id)
-        short = _short_windows(self.unit_ids, self.holds, self.promised)
+        short = _short_windows(self.unit_ids, self.before, self.promised)
         self.kept = [window for window in self.promised if window[2] not in short]
         self.any_short = bool(short)
 
@@ -875,7 +894,7 @@ class _Plan:
             return False
         if not self.any_short:
             return True
-        return not _owed_beyond_free_grows(self.holds, holds, self.promised, windows)
+        return not _owed_beyond_free_grows(self.before, holds, self.promised, windows)
 
 
 def promises_hold(
@@ -885,13 +904,14 @@ def promises_hold(
     windows: Sequence[Interval] = (),
     unit_holds: dict[UUID, list[Interval]] | None = None,
     exclude_booking_id: UUID | None = None,
+    judged: UUID | None = None,
 ) -> bool:
     """Whether every promise of the model keeps its unit, with these added.
 
     ``windows`` are new promises of some unit; ``unit_holds`` new stretches
     on named units. See ``_Plan`` for what a promise already short keeps.
     """
-    return _Plan(world, model, exclude_booking_id).fits(windows, unit_holds)
+    return _Plan(world, model, exclude_booking_id, judged).fits(windows, unit_holds)
 
 
 def model_pool(
@@ -1045,7 +1065,12 @@ def displaced_bookings(
         ):
             reached.append(DisplacedBooking(booking, None, lines[0]))
     if reached and not _promises_survive(
-        world, asset, (starts_at, ends_at), taken=taken, pinned_beside=pinned_beside
+        world,
+        asset,
+        (starts_at, ends_at),
+        taken=taken,
+        pinned_beside=pinned_beside,
+        judged=exclude_booking_id,
     ):
         displaced.extend(reached)
     return displaced
@@ -1058,18 +1083,24 @@ def _promises_survive(
     *,
     taken: int,
     pinned_beside: frozenset[UUID],
+    judged: UUID | None,
 ) -> bool:
     """Whether the model's promises still get their units with ``stretch`` taken.
 
     The world as it stands counts in full, the caller's own booking included:
     an extension or a hand-out already put its new holds into it, and the
-    stretch is judged on top of them.
+    stretch is judged on top of them. ``judged`` is that booking (see
+    ``_Plan``).
     """
     unit_holds = {asset.id: [stretch]}
     for unit_id in pinned_beside:
         unit_holds.setdefault(unit_id, []).append(stretch)
     return promises_hold(
-        world, asset.model, windows=[stretch] * taken, unit_holds=unit_holds
+        world,
+        asset.model,
+        windows=[stretch] * taken,
+        unit_holds=unit_holds,
+        judged=judged,
     )
 
 
@@ -1360,8 +1391,9 @@ class _LineProbe:
         self.model = self.asset.model if self.asset is not None else line.model
         if self.asset is not None:
             self.before, self.after = world.buffer_for(self.asset)
-            # A unit line is judged against every promise, its own booking's too.
-            self.plan = _Plan(world, self.model, None)
+            # A unit line is judged against every promise, its own booking's
+            # too, as ``displaced_bookings`` judges it.
+            self.plan = _Plan(world, self.model, None, exclude_booking_id)
         else:
             self.before, self.after = world.buffer_for_model(self.model or '')
             self.plan = _Plan(world, self.model, exclude_booking_id)

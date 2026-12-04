@@ -74,5 +74,5 @@ def test_every_unit_of_a_busy_model_is_answered_with_the_nearest_free_window() -
     hours = math.ceil((last_end - START) / timedelta(hours=1))
     assert check.nearest_window is not None
     assert check.nearest_window.starts_at == START + timedelta(hours=hours)
-    # The answer took about 110 s before the schedule was made once per ask.
+    # The answer took about 12 s before the schedule was made once per ask.
     assert took < 3, f'{took:.1f} s'
