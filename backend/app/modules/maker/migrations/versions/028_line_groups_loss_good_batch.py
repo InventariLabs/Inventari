@@ -7,7 +7,7 @@ what went in and came out by weight (``weight_in_g``, ``weight_out_g``), the
 loss its recipe expected (``expected_loss_pct``) and whether it was marked as a
 good batch (``good_batch``).
 
-Revision ID: 028_line_groups_loss_and_good_batch
+Revision ID: 028_line_groups_loss_good_batch
 Revises: 027_drop_the_shelf_life_table
 Create Date: 2026-12-04
 """
@@ -17,7 +17,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '028_line_groups_loss_and_good_batch'
+revision: str = '028_line_groups_loss_good_batch'
 down_revision: str | None = '027_drop_the_shelf_life_table'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
