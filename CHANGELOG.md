@@ -431,16 +431,6 @@ says what the release does rather than what changed since them.
   Using, opening or moving some of a purchase no longer lowers its category,
   and a purchase used up to nothing still counts. A receipt, an upward receipt
   correction or a rescan that adds to an existing record counts in the period
-  it happened; a quantity edited by hand does not count in a category, though
-  the total spent still counts the layer such a raise posts. A receipt
-  corrected downwards lowers neither the category nor the total spent. A
-  customer's return is no longer read as a purchase, there or in purchase
-  patterns, and neither a line added to a return by hand nor a correction of
-  a return raises the total spent. Returns posted before this change cannot
-  be told apart, and upward receipt corrections posted before it are not
-  counted.
-- The whole of an opened package can be removed from stock: taking all a
-  record holds is no longer refused for being a fraction of a piece.
   it happened; a quantity edited by hand does not count, in a category or in
   the total spent, and typing it back down leaves both where the purchase put
   them. A receipt corrected downwards lowers neither the category nor the
@@ -452,6 +442,8 @@ says what the release does rather than what changed since them.
   and corrections* rather than under *Receipts*. Returns and hand-raised or
   counted-up quantities posted before this change cannot be told apart, and
   upward receipt corrections posted before it are not counted.
+- The whole of an opened package can be removed from stock: taking all a
+  record holds is no longer refused for being a fraction of a piece.
 - The stock-take list, the rows of the documents list and of the document
   register, and the question whether a location should become a product's home
   now name a place by its path, so two shelves called alike in different rooms
