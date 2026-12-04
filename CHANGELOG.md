@@ -455,6 +455,18 @@ says what the release does rather than what changed since them.
   `GET /warehouse/register/summary` is the location's id and its `label` the
   name, so pass that `key`, not a name, as `group_key` to
   `GET /warehouse/register/rows`.
+- The application's scripts and styles reach the browser compressed again
+  behind the bundled Caddy. Caddy marks every request it forwards with `Via`,
+  and nginx in the frontend image compressed no such request, so every chunk
+  went out at full size — the English catalog at 438 kB instead of 166 kB —
+  and the first open of the app took that much longer on a slow connection.
+  The fix is in the frontend image, so it arrives with the update itself:
+  `make deploy` pulls the new image on an installation that runs the published
+  images and rebuilds it on one that builds from source.
+- When no translation arrives — a connection cut while the app was loading —
+  the start screen says the application did not load and offers to reload the
+  page, in the reader's language, instead of showing raw keys such as
+  `demo.button`.
 - A row refused by the product, partner, equipment or Grocy import carries the
   refusal's `code` beside its sentence wherever the message catalogue has one,
   as the document and purchase order imports do, so a client tells one reason
