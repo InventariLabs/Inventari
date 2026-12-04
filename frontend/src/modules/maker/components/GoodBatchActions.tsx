@@ -11,8 +11,10 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
  * What a closed run offers the cook: marking it as an especially good batch,
- * and making it again like this — a new run sized by what goes in, each line
- * starting at what this batch put in and following the meat on the scale.
+ * and making it again like this — a run from its ingredients again from what
+ * goes in, each line starting at what this batch put in and following the
+ * meat on the scale; a run sized by its output again by its output, at the
+ * quantity every ingredient of it was counted from.
  */
 export function GoodBatchActions({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -22,15 +24,17 @@ export function GoodBatchActions({ order }: { order: ProductionOrder }) {
   const good = order.good_batch ?? false;
   // One object while the sheet is open: the form reads a new one as a new
   // product picked.
-  const like = useMemo<PreselectedProduct>(
-    () => ({
+  const like = useMemo<PreselectedProduct>(() => {
+    const reference = referenceOf(order);
+    return {
       output_template_id: order.output_template_id,
       name: order.output_template_name ?? "",
       recipe_id: order.recipe_id ?? null,
-      like: referenceOf(order),
-    }),
-    [order],
-  );
+      ...(reference
+        ? { like: reference }
+        : { quantity: String(Number(order.planned_qty)) }),
+    };
+  }, [order]);
   return (
     <>
       <Button

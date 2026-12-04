@@ -34,26 +34,35 @@ describe("a run made again like an earlier batch", () => {
     });
   });
 
-  it("starts a run sized by its output from what each line took", () => {
+  it("reads nothing back from a run sized by its output", () => {
+    // Bread sized by its output, 4 kg, whose starter (200 g a kilo) was
+    // made fresh from flour: the starter is its flour among the rows, summed
+    // with the flour of the bread's own line.
     const order = productionOrder({
       status: "COMPLETED",
+      planned_qty: "4.000",
+      from_ingredients: null,
       lines: [
         productionOrderLine({
-          child_template_id: "belly",
-          consumed_qty: "1.5",
+          child_template_id: "flour",
+          consumed_qty: "0.4",
           unit: "kg",
         }),
         productionOrderLine({
           id: "line-2",
-          child_template_id: "belly",
-          consumed_qty: "0.5",
+          child_template_id: "flour",
+          consumed_qty: "2.4",
+          unit: "kg",
+        }),
+        productionOrderLine({
+          id: "line-3",
+          child_template_id: "salt",
+          consumed_qty: "0.048",
           unit: "kg",
         }),
       ],
     });
 
-    expect(referenceOf(order)).toEqual({
-      belly: { qty: 2, uomSymbol: "kg" },
-    });
+    expect(referenceOf(order)).toBeUndefined();
   });
 });

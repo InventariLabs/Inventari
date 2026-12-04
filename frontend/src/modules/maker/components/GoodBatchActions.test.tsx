@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { GoodBatchActions } from "./GoodBatchActions";
-import { productionOrder } from "@/test/factories/maker";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
 
 const mocks = vi.hoisted(() => ({
@@ -94,6 +94,40 @@ describe("a closed run's batch", () => {
         belly: { qty: 2.4, uomId: "kg" },
         salt: { qty: 72, uomId: "g" },
       },
+    });
+  });
+
+  it("is made again sized by its output when that is how it was made", () => {
+    // Its rows hold the flour of a starter made on the way, summed with the
+    // bread's own: the form opens at the 4 kg everything was counted from.
+    render(
+      <MemoryRouter>
+        <GoodBatchActions
+          order={productionOrder({
+            status: "COMPLETED",
+            recipe_id: "recipe-1",
+            output_template_name: "Bread",
+            planned_qty: "4.000",
+            actual_qty: "3.900",
+            from_ingredients: null,
+            lines: [
+              productionOrderLine({
+                child_template_id: "flour",
+                consumed_qty: "2.8",
+              }),
+            ],
+          })}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId("maker-detail-make-again"));
+
+    expect(mocks.opened.at(-1)).toEqual({
+      output_template_id: "tpl-output",
+      name: "Bread",
+      recipe_id: "recipe-1",
+      quantity: "4",
     });
   });
 });
