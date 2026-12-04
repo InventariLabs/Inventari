@@ -14,12 +14,13 @@ import {
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
 import { useSetIngredientPrice } from "@/modules/maker/hooks/useRecipes";
+import type { BomLine } from "@/modules/maker/types/maker";
 import type { UomCategory } from "@/types";
 
 interface IngredientPriceEditorProps {
   templateId: string;
-  /** The product's stock unit, which the typed price is per; null when its
-   *  card names none. */
+  /** The product's stock unit, which both prices are per; null when its card
+   *  names none. */
   stockUomId: string | null;
   /** The line's unit — what the price is per when the product names no
    *  stock unit of its own. */
@@ -27,16 +28,19 @@ interface IngredientPriceEditorProps {
   /** The typed price, per the product's stock unit. */
   price: string | null;
   /**
-   * Whether the estimate actually priced the line with the typed price.
-   * The cost layers and a supplier quote answer first, so the card says when
-   * the number it shows is not the one in use.
+   * Where the recipe's estimate got the line's price. The cost layers and a
+   * supplier quote answer before the typed price, so the card shows theirs
+   * and says when the typed one is not the one in use.
    */
-  inUse: boolean;
+  source: BomLine["price_source"];
+  /** The price the estimate used, per the product's stock unit. */
+  usedPrice: string | null;
   canManage: boolean;
 }
 
 /**
- * The price typed once on a product the records do not price.
+ * What prices an ingredient line, and the price typed once on a product the
+ * records do not price.
  *
  * An ingredient made an hour ago has no cost layer and no supplier quote, so
  * the formula's cost reads as zero and its margin says nothing — the first
@@ -44,17 +48,22 @@ interface IngredientPriceEditorProps {
  * two formulas that share the ingredient share what it costs, so it is saved
  * against the product rather than the formula on screen.
  *
- * It is stored per the product's stock unit, which may not be the line's
+ * Prices are held per the product's stock unit, which may not be the line's
  * (a line in grams of a product kept in kilograms, or in bags). It is asked
  * and shown the way a price is known — 4 zł for 1 kg, not 0.004 zł a gram —
  * and converted into the stock unit through the units' factors.
+ *
+ * A price is offered only where nothing prices the line: next to a stock
+ * cost or a supplier's quote the typed one would not be used, and a line
+ * costed from the ingredient's own recipe never asks for it.
  */
 export function IngredientPriceEditor({
   templateId,
   stockUomId: productStockUomId,
   lineUomId,
   price,
-  inUse,
+  source,
+  usedPrice,
   canManage,
 }: IngredientPriceEditorProps) {
   const { t, i18n } = useTranslation("maker");
@@ -85,35 +94,42 @@ export function IngredientPriceEditor({
     );
   }
 
-  const figure = formatUnitPrice(shownRate ?? price, currency, i18n.language);
+  /** A price held per stock unit, as the card says it: per the shown unit. */
+  const perShownUnit = (held: string | null) => {
+    const rate = ratePerUnit(held ?? "", "1", stockUom, shownUom);
+    const figure = formatUnitPrice(rate ?? held, currency, i18n.language);
+    return shownUom && rate !== null
+      ? t("common:priceForAmount.perUnit", {
+          price: figure,
+          unit: unitLabel(t, shownUom.symbol),
+        })
+      : figure;
+  };
+  // The typed price has a row of its own below; these are the other answers.
+  const answeredBy =
+    source === "layers"
+      ? t("composition.priceFromStock", { price: perShownUnit(usedPrice) })
+      : source === "supplier"
+        ? t("composition.priceFromSupplier", { price: perShownUnit(usedPrice) })
+        : source === "recipe"
+          ? t("composition.priceFromOwnBom")
+          : null;
+  const unpriced = !source || source === "unknown";
+
   return (
-    <span className="inline-flex items-center gap-1 text-xs">
-      {hasPrice && ready ? (
-        <span className="inline-flex flex-wrap items-center gap-1">
-          <span
-            className="tabular-nums text-on-secondary"
-            data-testid="maker-ingredient-typed-price"
-          >
-            {t("composition.typedPrice")}:{" "}
-            {shownUom && shownRate !== null
-              ? t("common:priceForAmount.perUnit", {
-                  price: figure,
-                  unit: unitLabel(t, shownUom.symbol),
-                })
-              : figure}
-          </span>
-          {!inUse && (
-            <span
-              className="text-on-muted"
-              data-testid="maker-ingredient-typed-price-unused"
-              title={t("composition.typedPriceHint")}
-            >
-              · {t("composition.typedPriceUnused")}
-            </span>
-          )}
+    <span className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-right text-xs">
+      {answeredBy !== null && ready && (
+        <span
+          className="tabular-nums text-on-secondary"
+          data-testid="maker-ingredient-used-price"
+        >
+          {answeredBy}
         </span>
-      ) : null}
-      {canManage && (
+      )}
+      {hasPrice && ready && (
+        <TypedPrice figure={perShownUnit(price)} source={source} />
+      )}
+      {canManage && (hasPrice || unpriced) && (
         <Button
           size="sm"
           variant="ghost"
@@ -130,6 +146,39 @@ export function IngredientPriceEditor({
             {hasPrice ? t("composition.editPrice") : t("composition.setPrice")}
           </span>
         </Button>
+      )}
+    </span>
+  );
+}
+
+/** The product's typed price, and why it is not the one used when it is not. */
+function TypedPrice({
+  figure,
+  source,
+}: {
+  figure: string;
+  source: BomLine["price_source"];
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <span className="inline-flex flex-wrap items-center justify-end gap-1">
+      <span
+        className="tabular-nums text-on-secondary"
+        data-testid="maker-ingredient-typed-price"
+      >
+        {t("composition.typedPrice")}: {figure}
+      </span>
+      {source !== "typed" && (
+        <span
+          className="text-on-muted"
+          data-testid="maker-ingredient-typed-price-unused"
+          title={t("composition.typedPriceHint")}
+        >
+          ·{" "}
+          {source === "recipe"
+            ? t("composition.typedPriceUnusedOwnBom")
+            : t("composition.typedPriceUnused")}
+        </span>
       )}
     </span>
   );

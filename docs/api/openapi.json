@@ -48903,6 +48903,35 @@
             "title": "Typed Unit Price In Use",
             "default": false
           },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "layers",
+                  "supplier",
+                  "typed",
+                  "recipe",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "used_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Unit Price"
+          },
           "stock_uom_id": {
             "anyOf": [
               {
