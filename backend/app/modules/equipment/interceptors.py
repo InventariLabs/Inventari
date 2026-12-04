@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -45,7 +46,7 @@ async def _filed_as_equipment(data: dict[str, Any], context: ModuleContext) -> b
 
 
 class EquipmentItemInterceptor(ItemInterceptor):
-    """Block deletion of items that have an active equipment assignment."""
+    """Block deleting, consuming and discarding an asset that is checked out."""
 
     priority = 50
 
@@ -151,30 +152,44 @@ class EquipmentItemInterceptor(ItemInterceptor):
         return changes
 
     async def before_delete(self, item_id: UUID, context: ModuleContext) -> None:
-        from app.modules.equipment.models import EquipmentAssignment
+        await _refuse_while_checked_out(item_id, context)
 
-        if not context.organization_id:
-            return
+    async def before_consume(
+        self, item_id: UUID, quantity: Decimal, context: ModuleContext
+    ) -> None:
+        await _refuse_while_checked_out(item_id, context)
 
-        db = context._db
-        if db is None:
-            return
+    async def before_discard(
+        self, item_id: UUID, quantity: Decimal, context: ModuleContext
+    ) -> None:
+        await _refuse_while_checked_out(item_id, context)
 
-        result = await db.execute(
-            select(EquipmentAssignment).where(
-                EquipmentAssignment.item_id == item_id,
-                EquipmentAssignment.organization_id == context.organization_id,
-                EquipmentAssignment.checked_in_at.is_(None),
-            )
+
+async def _refuse_while_checked_out(item_id: UUID, context: ModuleContext) -> None:
+    """Keep a held asset in the register: its return comes first."""
+    from app.modules.equipment.models import EquipmentAssignment
+
+    if not context.organization_id:
+        return
+
+    db = context._db
+    if db is None:
+        return
+
+    result = await db.execute(
+        select(EquipmentAssignment).where(
+            EquipmentAssignment.item_id == item_id,
+            EquipmentAssignment.organization_id == context.organization_id,
+            EquipmentAssignment.checked_in_at.is_(None),
         )
-        active = result.scalars().first()
-        if active:
-            # Same wording (and language) as the retire guard in
-            # _maintenance_service — one situation, one message.
-            raise InterceptorError(
-                get_error_message('equipment_still_assigned', get_current_lang()),
-                error_code='EQUIPMENT_ASSIGNED',
-            )
+    )
+    if result.scalars().first():
+        # Same wording (and language) as the retire guard in
+        # _maintenance_service — one situation, one message.
+        raise InterceptorError(
+            get_error_message('equipment_still_assigned', get_current_lang()),
+            error_code='EQUIPMENT_ASSIGNED',
+        )
 
 
 class CheckoutPlaceStorageGuard(StorageInterceptor):
