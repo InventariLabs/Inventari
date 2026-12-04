@@ -2651,10 +2651,12 @@ class TestExplodeQueryCount:
         # Constant per level: root recipe lookup + lazy ``lines`` load, one
         # batched recipe fetch (+ its batched ``lines``) per level, plus the
         # model's own selectin loads (``output_template``, ``cost_lines``),
-        # and one unit lookup for the free-text unit a line names with no id
-        # (these lines carry "pcs" as text; a line with a unit id costs none).
+        # one unit lookup for the free-text unit a line names with no id
+        # (these lines carry "pcs" as text; a line with a unit id costs none),
+        # and one read of the sub-assemblies' stock units per level, which
+        # their lines are converted into the yield unit by.
         # Two levels must stay well under a per-line cost.
-        assert large_queries <= 11, f'expected ≤11 queries, got {large_queries}'
+        assert large_queries <= 12, f'expected ≤12 queries, got {large_queries}'
 
 
 @pytest.mark.integration
