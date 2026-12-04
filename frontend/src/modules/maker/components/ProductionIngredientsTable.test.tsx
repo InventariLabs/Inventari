@@ -141,7 +141,7 @@ describe("ProductionIngredientsTable — an ingredient priced from the past", ()
       />,
     );
 
-    expect(screen.getByText("costSource.last_purchase")).toBeInTheDocument();
+    expect(screen.getByText(t("costSource.last_purchase"))).toBeInTheDocument();
   });
 });
 

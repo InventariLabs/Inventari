@@ -160,8 +160,13 @@ describe("ItemsEmptyState", () => {
 
   it("offers to edit a product that so far exists only as a definition", async () => {
     vi.spyOn(productTemplatesApi, "search").mockResolvedValue([
-      { id: "t1", name: "Wosk sojowy" },
-    ] as never);
+      {
+        id: "t1",
+        name: "Wosk sojowy",
+        created_at: "2026-11-29T08:00:00Z",
+        updated_at: "2026-11-29T08:00:00Z",
+      },
+    ]);
     const opened = vi.spyOn(productTemplatesApi, "get");
     opened.mockReturnValue(new Promise(() => {}));
     vi.spyOn(productTemplatesApi, "getStock").mockReturnValue(

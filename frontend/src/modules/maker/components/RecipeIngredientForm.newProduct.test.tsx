@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { RecipeIngredientForm } from "./RecipeIngredientForm";
 import { recipeApi } from "@/modules/maker/api/recipes";
 import { makerProductsApi } from "@/modules/maker/api/products";
+import { bomLine } from "@/test/factories/maker";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -76,7 +77,7 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     vi.mocked(makerProductsApi.create).mockImplementation(async (name, uom) =>
       product(name, uom),
     );
-    vi.mocked(recipeApi.addBomLine).mockResolvedValue({} as never);
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue(bomLine());
   });
 
   afterEach(() => {

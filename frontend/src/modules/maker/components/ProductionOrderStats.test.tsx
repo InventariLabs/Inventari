@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
 import { withLanguage } from "@/test/mocks/i18n";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 // The result's name follows the organization's setting; these screens read
@@ -472,18 +473,21 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     // estimate is not a saving.
     render(
       <ProductionOrderStats
-        order={order({
+        order={productionOrder({
           status: "COMPLETED",
           actual_qty: "10",
           total_cost: total,
           estimated_total_cost: "78.42",
-          lines: rates.map((rate, index) => ({
-            child_template_id: `t${index}`,
-            child_template_name: `Ingredient ${index}`,
-            consumed_qty: "10",
-            unit_cost_snapshot: rate,
-          })),
-        } as never)}
+          lines: rates.map((rate, index) =>
+            productionOrderLine({
+              id: `line-${index}`,
+              child_template_id: `t${index}`,
+              child_template_name: `Ingredient ${index}`,
+              consumed_qty: "10",
+              unit_cost_snapshot: rate,
+            }),
+          ),
+        })}
       />,
     );
     expect(screen.getByText("PLN 78.42")).toBeInTheDocument();
