@@ -26,6 +26,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
@@ -35,7 +36,7 @@ from app.core.money import quantise
 from app.core.work_in_progress import work_in_progress_value_async
 from app.models import Item, ItemHistory, Organization, StorageLocation
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
-from app.models.item_history import ItemAction
+from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 
 logger = get_logger(__name__)
 
@@ -174,6 +175,35 @@ def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
     )
 
 
+def _converted_since(
+    org_id: UUID, item_id: Any, recorded_at: Any = None
+) -> ColumnElement[Any]:
+    """What a quantity recorded for a record is multiplied by to read today.
+
+    The product of the factors (:data:`CARD_UNITS_PER_PREVIOUS_UNIT`) of the
+    record's conversions into a card's unit written after *recorded_at*, or of
+    all of them when it is not given; 1 when there is none. A report that
+    multiplies a recorded quantity by the record's present unit price needs
+    both in one unit.
+    """
+    conversion = aliased(ItemHistory)
+    factor = conversion.changes[CARD_UNITS_PER_PREVIOUS_UNIT].as_string()
+    conditions = [
+        conversion.organization_id == org_id,
+        conversion.item_id == item_id,
+        conversion.action == ItemAction.UPDATED.value,
+        factor.isnot(None),
+    ]
+    if recorded_at is not None:
+        conditions.append(conversion.created_at > recorded_at)
+    # SQL has no aggregate for a product; the rounding takes off what the way
+    # through the logarithms leaves in the last places.
+    product = func.exp(func.sum(func.ln(sql_cast(factor, Numeric))))
+    return func.coalesce(
+        select(func.round(product, 12)).where(*conditions).scalar_subquery(), 1
+    )
+
+
 def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     """The quantity a record was born with: what its purchase brought in.
 
@@ -181,7 +211,8 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     is opened, some of it is used or part of it moves to another shelf, and
     nothing once it is used up. Every record is born through one door
     (``services/items/_create.py``), whose journal entry names the quantity
-    it came into the world with; a record whose entry names none is read at
+    it came into the world with, read in the unit the record is kept in now
+    (:func:`_converted_since`); a record whose entry names none is read at
     what it holds.
     """
     born_with = (
@@ -196,7 +227,9 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
         .limit(1)
         .scalar_subquery()
     )
-    return func.coalesce(born_with, Item.quantity, 0)
+    return func.coalesce(
+        born_with * _converted_since(org_id, Item.id), Item.quantity, 0
+    )
 
 
 def bought_onto_standing_records(
@@ -211,6 +244,9 @@ def bought_onto_standing_records(
     it writes says ``purchase: true``
     (:func:`declared_as_a_purchase`), which is how a module declares goods it
     bought as opposed to goods it merely moved or made.
+
+    Quantities are read in the unit the record is kept in now
+    (:func:`_converted_since`).
 
     Each part is windowed on its own date: the birth on ``Item.created_at``,
     a top-up on ``ItemHistory.created_at``. A record born before the window
@@ -243,8 +279,11 @@ def bought_onto_standing_records(
             - sql_cast(changes['old'].as_string(), Numeric),
         ),
     )
+    converted = added * _converted_since(
+        organization_id, ItemHistory.item_id, ItemHistory.created_at
+    )
     return (
-        select(ItemHistory.item_id, func.sum(added).label('quantity'))
+        select(ItemHistory.item_id, func.sum(converted).label('quantity'))
         .where(
             ItemHistory.organization_id == organization_id,
             ItemHistory.created_at >= date_from,

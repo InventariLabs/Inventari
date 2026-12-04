@@ -19,6 +19,7 @@ __all__ = [
     'CONSUMPTION_ACTIONS',
     'DISPOSAL_ACTIONS',
     'DELETION_REASON_ACTIONS',
+    'CARD_UNITS_PER_PREVIOUS_UNIT',
 ]
 
 
@@ -36,6 +37,13 @@ DELETION_REASON_ACTIONS: dict[str, str] = {
     'DAMAGED': ItemAction.DISPOSED.value,
     'DISPOSED': ItemAction.DISPOSED.value,
 }
+
+
+#: The key of an ``UPDATED`` row that converted a record into its card's unit:
+#: how many of the card's units one unit of the previous one is. The record's
+#: quantity and unit price are converted; the numbers recorded before the row
+#: stay in the previous unit, and whoever reads them applies this.
+CARD_UNITS_PER_PREVIOUS_UNIT = 'card_units_per_previous_unit'
 
 
 class ItemHistory(Base):

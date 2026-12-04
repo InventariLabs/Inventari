@@ -209,7 +209,7 @@ async def keep_in_card_unit_async(
     card: ProductTemplate | None,
     *,
     product_name: str | None,
-) -> None:
+) -> Decimal | None:
     """Restate *data*'s quantity and unit price in the card's unit, in place.
 
     *data* is a record's incoming fields — a create's or an edit's — with
@@ -223,6 +223,9 @@ async def keep_in_card_unit_async(
     A unit that does not convert is refused by name, both units in the
     reader's language, before anything is written: a number the stock
     cannot read is not one to keep beside it.
+
+    Returns how many of the card's units one of the named units is, or
+    ``None`` when there was nothing to convert.
     """
     chosen_uom_id = data.get('uom_id')
     if (
@@ -231,7 +234,7 @@ async def keep_in_card_unit_async(
         or chosen_uom_id is None
         or chosen_uom_id == card.uom_id
     ):
-        return
+        return None
     card_uom = await get_uom_async(db, card.uom_id)
     chosen = await get_uom_async(db, chosen_uom_id)
     ratio = (
@@ -270,6 +273,7 @@ async def keep_in_card_unit_async(
             )
         data['purchase_price'] = price
     data['uom_id'] = card.uom_id
+    return ratio
 
 
 __all__ = [
