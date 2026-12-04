@@ -141,17 +141,69 @@ def _overlaps(
     return a_start < b_end and b_start < a_end
 
 
+@dataclass
+class Fleet:
+    """The organization's units, read once per request and indexed here only.
+
+    ``assets``, ``by_id`` and ``by_model`` are the bookable units: what a
+    booking may name, what a lock key is built from and what availability
+    counts. A retired unit is out of them unless somebody still holds it, the
+    register's own rule. ``named`` carries every unit, the retired ones
+    included, for the names a stored booking or block still shows.
+    """
+
+    assets: list[EquipmentAssetDTO]
+    by_id: dict[UUID, EquipmentAssetDTO]
+    by_model: dict[str | None, list[EquipmentAssetDTO]]
+    named: dict[UUID, EquipmentAssetDTO]
+
+    @classmethod
+    def of(
+        cls,
+        assets: list[EquipmentAssetDTO],
+        named: dict[UUID, EquipmentAssetDTO] | None = None,
+    ) -> Fleet:
+        by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
+        for asset in assets:
+            by_model.setdefault(asset.model, []).append(asset)
+        for model_assets in by_model.values():
+            model_assets.sort(key=lambda asset: asset.name)
+        by_id = {asset.id: asset for asset in assets}
+        return cls(
+            assets=assets,
+            by_id=by_id,
+            by_model=by_model,
+            named=named if named is not None else by_id,
+        )
+
+
+async def load_fleet(db: AsyncSession, org_id: UUID) -> Fleet:
+    """Every unit of the organization, from one read of the register."""
+    everything = await equipment_api.list_bookable_assets_async(
+        db, org_id, include_retired=True
+    )
+    bookable = [
+        asset
+        for asset in everything
+        if asset.status != 'RETIRED' or asset.assignment_id is not None
+    ]
+    return Fleet.of(bookable, {asset.id: asset for asset in everything})
+
+
 async def load_world(
     db: AsyncSession,
     org_id: UUID,
     starts_at: datetime,
     ends_at: datetime,
     *,
+    fleet: Fleet | None = None,
     include_returned: bool = True,
     cover_bookings: bool = False,
 ) -> World:
     """Load every busy interval that can touch ``[starts_at, ends_at)``.
 
+    ``fleet`` is the register as the caller already read it; a write reads it
+    once, before its locks, and judges with the same units it locked.
     ``cover_bookings`` widens what is loaded to the whole window of every
     active booking the asked window touches. A model line promises *some*
     unit for its whole window, so a stretch on one day can take the unit that
@@ -159,7 +211,7 @@ async def load_world(
     that booking's window to answer it.
     """
     now = datetime.now(UTC)
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
+    fleet = fleet if fleet is not None else await load_fleet(db, org_id)
     buffers = list(
         (
             await db.execute(
@@ -205,14 +257,11 @@ async def load_world(
         starts_at=starts_at,
         ends_at=ends_at,
         now=now,
-        assets=assets,
+        assets=fleet.assets,
+        assets_by_id=fleet.by_id,
+        assets_by_model=fleet.by_model,
         buffers=buffers,
     )
-    world.assets_by_id = {asset.id: asset for asset in assets}
-    for asset in assets:
-        world.assets_by_model.setdefault(asset.model, []).append(asset)
-    for model_assets in world.assets_by_model.values():
-        model_assets.sort(key=lambda asset: asset.name)
 
     statuses = list(ACTIVE_STATUSES)
     if include_returned:

@@ -92,6 +92,40 @@ class ConflictDetail(BaseModel):
     reason: str | None = None
 
 
+class BlockedUnit(BaseModel):
+    """A unit a hand-out cannot take, and what holds it."""
+
+    item_id: UUID
+    item_name: str
+    item_serial_number: str | None = None
+    reasons: list[ConflictDetail]
+
+
+class FreeUnit(BaseModel):
+    item_id: UUID
+    name: str
+    serial_number: str | None = None
+
+
+class ServiceConflict(BaseModel):
+    """A later booking a block would take its unit from, and the ways out.
+
+    ``suggested_until`` is where the block would have to end to leave the
+    booking alone; ``free_units`` are the units the booking could move to.
+    A model-line booking has no unit to move, so no line and no free units.
+    """
+
+    booking_id: UUID
+    line_id: UUID | None = None
+    borrower_name: str
+    starts_at: datetime
+    ends_at: datetime
+    item_id: UUID
+    item_name: str
+    suggested_until: datetime
+    free_units: list[FreeUnit] = Field(default_factory=list)
+
+
 class WindowSuggestion(BaseModel):
     starts_at: datetime
     ends_at: datetime

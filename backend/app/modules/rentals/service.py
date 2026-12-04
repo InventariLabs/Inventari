@@ -30,6 +30,7 @@ from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 from ._availability import (
     ACTIVE_STATUSES,
     DisplacedBooking,
+    Fleet,
     Slot,
     World,
     add_extended_booking,
@@ -39,12 +40,13 @@ from ._availability import (
     displaced_bookings,
     item_busy_conflicts,
     item_promise_conflicts,
+    load_fleet,
     load_world,
     model_pool,
     organization_today,
 )
 from ._blocks import block_schema
-from .exceptions import RentalConflictError
+from .exceptions import RentalConflictError, payload
 from .models import (
     RentalBlock,
     RentalBooking,
@@ -52,16 +54,20 @@ from .models import (
     RentalBookingUnit,
 )
 from .schemas import (
+    BlockedUnit,
     BookingCheckResponse,
     BookingCreate,
     BookingListRow,
     BookingSchema,
     CalendarResponse,
+    ConflictDetail,
     ExtendRequest,
+    FreeUnit,
     LineSchema,
     MoveIn,
     PickupRequest,
     ReturnRequest,
+    ServiceConflict,
     TodayItem,
     TodayResponse,
     UnitSchema,
@@ -133,13 +139,6 @@ async def _require_booking(
     return booking
 
 
-async def _assets_map(db: AsyncSession, org_id: UUID) -> dict[UUID, EquipmentAssetDTO]:
-    assets = await equipment_api.list_bookable_assets_async(
-        db, org_id, include_retired=True
-    )
-    return {asset.id: asset for asset in assets}
-
-
 def _asset_name(assets: dict[UUID, EquipmentAssetDTO], item_id: UUID) -> str:
     asset = assets.get(item_id)
     return asset.name if asset is not None else ''
@@ -201,7 +200,9 @@ async def booking_schema(
     assets: dict[UUID, EquipmentAssetDTO] | None = None,
 ) -> BookingSchema:
     assets = (
-        assets if assets is not None else await _assets_map(db, booking.organization_id)
+        assets
+        if assets is not None
+        else (await load_fleet(db, booking.organization_id)).named
     )
     now = _now()
     zone = await core_api.organizations.timezone_async(db, booking.organization_id)
@@ -300,12 +301,7 @@ class LockLine:
     model: str | None = None
 
 
-def _line_lock_keys(
-    org_id: UUID,
-    lines: list[LockLine],
-    assets_by_id: dict[UUID, EquipmentAssetDTO],
-    assets_by_model: dict[str | None, list[EquipmentAssetDTO]],
-) -> list[str]:
+def _line_lock_keys(org_id: UUID, lines: list[LockLine], fleet: Fleet) -> list[str]:
     """Lock every asset and model a line can decide about.
 
     A unit line decides about its model too: taking the last unit free for a
@@ -316,24 +312,20 @@ def _line_lock_keys(
     for line in lines:
         if line.item_id is not None:
             keys.add(f'rentals:item:{org_id}:{line.item_id}')
-            asset = assets_by_id.get(line.item_id)
+            asset = fleet.by_id.get(line.item_id)
             if asset is not None and asset.model:
                 keys.add(f'rentals:model:{org_id}:{asset.model}')
             continue
         keys.add(f'rentals:model:{org_id}:{line.model}')
-        for asset in assets_by_model.get(line.model, []):
+        for asset in fleet.by_model.get(line.model, []):
             keys.add(f'rentals:item:{org_id}:{asset.id}')
     return sorted(keys)
 
 
 async def _lock(
-    db: AsyncSession,
-    org_id: UUID,
-    lines: list[LockLine],
-    assets_by_id: dict[UUID, EquipmentAssetDTO],
-    assets_by_model: dict[str | None, list[EquipmentAssetDTO]],
+    db: AsyncSession, org_id: UUID, lines: list[LockLine], fleet: Fleet
 ) -> None:
-    for key in _line_lock_keys(org_id, lines, assets_by_id, assets_by_model):
+    for key in _line_lock_keys(org_id, lines, fleet):
         await acquire_advisory_lock(db, key)
 
 
@@ -348,19 +340,14 @@ async def create_booking(
     org_id: UUID,
     data: BookingCreate,
     user_id: UUID,
-) -> RentalBooking:
+) -> BookingSchema:
     starts_at = data.starts_at
     ends_at = data.ends_at
     name, email = await _resolve_borrower(db, org_id, data)
 
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    by_id = {asset.id: asset for asset in assets}
-    by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
-    for asset in assets:
-        by_model.setdefault(asset.model, []).append(asset)
-
+    fleet = await load_fleet(db, org_id)
     for line in data.lines:
-        if line.item_id is not None and line.item_id not in by_id:
+        if line.item_id is not None and line.item_id not in fleet.by_id:
             raise ServiceRejectionError('rental_asset_not_bookable')
 
     # The request's own lines, before any row exists: the lock keys come from
@@ -369,11 +356,12 @@ async def create_booking(
         db,
         org_id,
         [LockLine(item_id=line.item_id, model=line.model) for line in data.lines],
-        by_id,
-        by_model,
+        fleet,
     )
 
-    world = await load_world(db, org_id, starts_at, ends_at, cover_bookings=True)
+    world = await load_world(
+        db, org_id, starts_at, ends_at, fleet=fleet, cover_bookings=True
+    )
     checks = checks_for_lines(world, data.lines, starts_at, ends_at)
     if any(not check.ok for check in checks):
         raise RentalConflictError(
@@ -419,7 +407,7 @@ async def create_booking(
     await db.flush()
     fresh = await _require_booking(db, org_id, booking.id)
     await _journal(db, fresh, AuditAction.CREATE, user_id)
-    return fresh
+    return await booking_schema(db, fresh, fleet.named)
 
 
 async def check_booking(
@@ -427,10 +415,9 @@ async def check_booking(
     org_id: UUID,
     data,
 ) -> BookingCheckResponse:
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    by_id = {asset.id: asset for asset in assets}
+    fleet = await load_fleet(db, org_id)
     for line in data.lines:
-        if line.item_id is not None and line.item_id not in by_id:
+        if line.item_id is not None and line.item_id not in fleet.by_id:
             raise ServiceRejectionError('rental_asset_not_bookable')
     # The way-out search looks further than the window it was asked about,
     # and a unit line is judged against the whole window of every promise it
@@ -440,6 +427,7 @@ async def check_booking(
         org_id,
         data.starts_at,
         data.ends_at + timedelta(days=60),
+        fleet=fleet,
         cover_bookings=True,
     )
     checks = checks_for_lines(
@@ -489,7 +477,7 @@ async def booking_rows(
     org_id: UUID,
     bookings: list[RentalBooking],
 ) -> list[BookingListRow]:
-    assets = await _assets_map(db, org_id)
+    assets = (await load_fleet(db, org_id)).named
     now = _now()
     zone = await core_api.organizations.timezone_async(db, org_id)
     rows: list[BookingListRow] = []
@@ -514,14 +502,14 @@ async def booking_rows(
 
 async def cancel_booking(
     db: AsyncSession, org_id: UUID, booking_id: UUID, user_id: UUID
-) -> RentalBooking:
+) -> BookingSchema:
     booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_cancel_not_reserved')
     booking.status = 'CANCELLED'
     await db.flush()
     await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'CANCEL'})
-    return booking
+    return await booking_schema(db, booking)
 
 
 async def pickup_booking(
@@ -530,7 +518,7 @@ async def pickup_booking(
     booking_id: UUID,
     data: PickupRequest,
     user_id: UUID,
-) -> RentalBooking:
+) -> BookingSchema:
     booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_pickup_not_reserved')
@@ -541,17 +529,13 @@ async def pickup_booking(
     if booking.ends_at <= now:
         raise ServiceRejectionError('rental_pickup_window_passed')
 
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    by_id = {asset.id: asset for asset in assets}
-    by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
-    for asset in assets:
-        by_model.setdefault(asset.model, []).append(asset)
+    fleet = await load_fleet(db, org_id)
+    by_id = fleet.by_id
     await _lock(
         db,
         org_id,
         [LockLine(item_id=line.item_id, model=line.model) for line in booking.lines],
-        by_id,
-        by_model,
+        fleet,
     )
 
     scanned = list(data.item_ids)
@@ -571,6 +555,7 @@ async def pickup_booking(
         org_id,
         min(now, booking.starts_at),
         booking.ends_at,
+        fleet=fleet,
         cover_bookings=True,
     )
 
@@ -602,7 +587,7 @@ async def pickup_booking(
         raise RentalConflictError(
             'rental_pickup_asset_taken',
             code='RENTAL_PICKUP_ASSET_TAKEN',
-            details={'units': blocked},
+            details={'units': payload(blocked)},
         )
 
     for unit in units:
@@ -624,7 +609,8 @@ async def pickup_booking(
     booking.status = 'PICKED_UP'
     await db.flush()
     await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'PICKUP'})
-    return booking
+    fresh = await _require_booking(db, org_id, booking.id)
+    return await booking_schema(db, fresh, fleet.named)
 
 
 def _assign_scans(
@@ -676,8 +662,8 @@ def _blocked_units(
     units: list[RentalBookingUnit],
     by_id: dict[UUID, EquipmentAssetDTO],
     resolved: set[UUID],
-) -> list[dict]:
-    blocked: list[dict] = []
+) -> list[BlockedUnit]:
+    blocked: list[BlockedUnit] = []
     for unit in units:
         conflicts = item_busy_conflicts(
             world,
@@ -687,13 +673,13 @@ def _blocked_units(
             exclude_booking_id=booking.id,
         )
         reasons = [
-            {
-                'kind': slot.kind,
-                'label': slot.label,
-                'starts_at': slot.starts_at.isoformat(),
-                'ends_at': slot.ends_at.isoformat(),
-                'booking_id': str(slot.booking_id) if slot.booking_id else None,
-            }
+            ConflictDetail(
+                kind=slot.kind,
+                label=slot.label,
+                starts_at=slot.starts_at,
+                ends_at=slot.ends_at,
+                booking_id=slot.booking_id,
+            )
             for slot in conflicts
         ]
         # A scanned unit is new to this booking for the whole hold. A booked
@@ -704,13 +690,13 @@ def _blocked_units(
             # Taking it must leave every model line enough units for its own
             # whole window, this booking's buffer included.
             reasons.extend(
-                {
-                    'kind': 'model_booking',
-                    'label': displaced.booking.borrower_name,
-                    'starts_at': displaced.booking.starts_at.isoformat(),
-                    'ends_at': displaced.booking.ends_at.isoformat(),
-                    'booking_id': str(displaced.booking.id),
-                }
+                ConflictDetail(
+                    kind='model_booking',
+                    label=displaced.booking.borrower_name,
+                    starts_at=displaced.booking.starts_at,
+                    ends_at=displaced.booking.ends_at,
+                    booking_id=displaced.booking.id,
+                )
                 for displaced in item_promise_conflicts(
                     world,
                     unit.item_id,
@@ -723,14 +709,12 @@ def _blocked_units(
             continue
         asset = by_id.get(unit.item_id)
         blocked.append(
-            {
-                'item_id': str(unit.item_id),
-                'item_name': _asset_name(by_id, unit.item_id),
-                'item_serial_number': (
-                    asset.serial_number if asset is not None else None
-                ),
-                'reasons': reasons,
-            }
+            BlockedUnit(
+                item_id=unit.item_id,
+                item_name=_asset_name(by_id, unit.item_id),
+                item_serial_number=asset.serial_number if asset is not None else None,
+                reasons=reasons,
+            )
         )
     return blocked
 
@@ -795,7 +779,7 @@ async def return_booking(
     booking_id: UUID,
     data: ReturnRequest,
     user_id: UUID,
-) -> RentalBooking:
+) -> BookingSchema:
     booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'PICKED_UP':
         raise ServiceRejectionError('rental_return_not_picked_up')
@@ -805,17 +789,14 @@ async def return_booking(
 
     await _lock_moved_bookings(db, org_id, data.moves)
     now = _now()
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    by_id = {asset.id: asset for asset in assets}
-    by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
-    for asset in assets:
-        by_model.setdefault(asset.model, []).append(asset)
+    fleet = await load_fleet(db, org_id)
+    by_id = fleet.by_id
     # Lock the returned units, the units their models can promise, and every
     # unit a move may touch.
     lock_lines = [LockLine(item_id=unit.item_id) for unit in booking.units]
     for planned_move in data.moves:
         lock_lines.append(LockLine(item_id=planned_move.to_item_id))
-    await _lock(db, org_id, lock_lines, by_id, by_model)
+    await _lock(db, org_id, lock_lines, fleet)
 
     planning = {unit.unit_id: unit for unit in data.units}
     world = await load_world(
@@ -823,6 +804,7 @@ async def return_booking(
         org_id,
         now - timedelta(days=1),
         now + timedelta(days=365),
+        fleet=fleet,
     )
 
     # A unit that goes to service blocks its own time; a block that reaches a
@@ -839,7 +821,7 @@ async def return_booking(
         raise RentalConflictError(
             'rental_service_block_conflict',
             code='RENTAL_SERVICE_BLOCK_CONFLICT',
-            details={'conflicts': conflicts},
+            details={'conflicts': payload(conflicts)},
         )
 
     for unit, _start, block_end, reason in planned_blocks:
@@ -874,7 +856,8 @@ async def return_booking(
             'moves': len(applied_moves),
         },
     )
-    return booking
+    fresh = await _require_booking(db, org_id, booking.id)
+    return await booking_schema(db, fresh, fleet.named)
 
 
 async def _lock_moved_bookings(
@@ -950,10 +933,11 @@ def _plan_service_moves(
     planned_blocks: list[tuple[RentalBookingUnit, datetime, datetime, str]],
     moves: list[MoveIn],
 ) -> tuple[
-    list[dict], list[tuple[RentalBooking, RentalBookingUnit, EquipmentAssetDTO]]
+    list[ServiceConflict],
+    list[tuple[RentalBooking, RentalBookingUnit, EquipmentAssetDTO]],
 ]:
     """Move the later bookings a service block would take, or name them."""
-    conflicts: list[dict] = []
+    conflicts: list[ServiceConflict] = []
     moves_by_line = {(move.line_id, move.from_item_id): move for move in moves}
     applied: list[tuple[RentalBooking, RentalBookingUnit, EquipmentAssetDTO]] = []
     for unit, block_start, block_end, _reason in planned_blocks:
@@ -1010,28 +994,26 @@ def _service_conflict(
     unit: RentalBookingUnit,
     by_id: dict[UUID, EquipmentAssetDTO],
     busy_start: datetime,
-) -> dict:
+) -> ServiceConflict:
     free_units = _free_units_for_booking(
         world, later_booking, by_id[unit.item_id].model, unit.item_id
     )
-    return {
-        'booking_id': str(later_booking.id),
-        'line_id': str(line.id),
-        'borrower_name': later_booking.borrower_name,
-        'starts_at': later_booking.starts_at.isoformat(),
-        'ends_at': later_booking.ends_at.isoformat(),
-        'item_id': str(unit.item_id),
-        'item_name': _asset_name(by_id, unit.item_id),
-        'suggested_until': busy_start.isoformat(),
-        'free_units': [
-            {
-                'item_id': str(asset.id),
-                'name': asset.name,
-                'serial_number': asset.serial_number,
-            }
+    return ServiceConflict(
+        booking_id=later_booking.id,
+        line_id=line.id,
+        borrower_name=later_booking.borrower_name,
+        starts_at=later_booking.starts_at,
+        ends_at=later_booking.ends_at,
+        item_id=unit.item_id,
+        item_name=_asset_name(by_id, unit.item_id),
+        suggested_until=busy_start,
+        free_units=[
+            FreeUnit(
+                item_id=asset.id, name=asset.name, serial_number=asset.serial_number
+            )
             for asset in free_units
         ],
-    }
+    )
 
 
 def _service_pool_conflict(
@@ -1041,20 +1023,19 @@ def _service_pool_conflict(
     unit: RentalBookingUnit,
     by_id: dict[UUID, EquipmentAssetDTO],
     block_start: datetime,
-) -> dict:
+) -> ServiceConflict:
     """Name a model-line booking a service block would leave one unit short."""
     line = displaced.line
-    return {
-        'booking_id': str(later_booking.id),
-        'line_id': str(line.id) if line is not None else '',
-        'borrower_name': later_booking.borrower_name,
-        'starts_at': later_booking.starts_at.isoformat(),
-        'ends_at': later_booking.ends_at.isoformat(),
-        'item_id': str(unit.item_id),
-        'item_name': _asset_name(by_id, unit.item_id),
-        'suggested_until': block_start.isoformat(),
-        'free_units': [],
-    }
+    return ServiceConflict(
+        booking_id=later_booking.id,
+        line_id=line.id if line is not None else None,
+        borrower_name=later_booking.borrower_name,
+        starts_at=later_booking.starts_at,
+        ends_at=later_booking.ends_at,
+        item_id=unit.item_id,
+        item_name=_asset_name(by_id, unit.item_id),
+        suggested_until=block_start,
+    )
 
 
 def _apply_move(
@@ -1152,9 +1133,9 @@ def _extension_unit_conflicts(
     booking: RentalBooking,
     ends_at: datetime,
     assets_by_id: dict[UUID, EquipmentAssetDTO],
-) -> list[dict]:
+) -> list[ConflictDetail]:
     """What a pinned unit's longer stay runs into, and whose promise it takes."""
-    conflicts: list[dict] = []
+    conflicts: list[ConflictDetail] = []
     for unit in booking.units:
         asset = assets_by_id.get(unit.item_id)
         _before, after = world.buffer_for(asset) if asset is not None else (0, 0)
@@ -1166,15 +1147,15 @@ def _extension_unit_conflicts(
             exclude_booking_id=booking.id,
         ):
             conflicts.append(
-                {
-                    'kind': slot.kind,
-                    'label': slot.label,
-                    'starts_at': slot.starts_at.isoformat(),
-                    'ends_at': slot.ends_at.isoformat(),
-                    'booking_id': str(slot.booking_id) if slot.booking_id else None,
-                    'item_id': str(unit.item_id),
-                    'item_name': _asset_name(assets_by_id, unit.item_id),
-                }
+                ConflictDetail(
+                    kind=slot.kind,
+                    label=slot.label,
+                    starts_at=slot.starts_at,
+                    ends_at=slot.ends_at,
+                    booking_id=slot.booking_id,
+                    item_id=unit.item_id,
+                    item_name=_asset_name(assets_by_id, unit.item_id),
+                )
             )
         # An unresolved model booking promised the unit this extension keeps,
         # so the tail can leave it short; the pinned bookings above are already
@@ -1190,34 +1171,34 @@ def _extension_unit_conflicts(
                 continue
             later = displaced.booking
             conflicts.append(
-                {
-                    'kind': 'model_booking',
-                    'label': later.borrower_name,
-                    'starts_at': later.starts_at.isoformat(),
-                    'ends_at': later.ends_at.isoformat(),
-                    'booking_id': str(later.id),
-                    'item_id': str(unit.item_id),
-                    'item_name': _asset_name(assets_by_id, unit.item_id),
-                    'reason': (
+                ConflictDetail(
+                    kind='model_booking',
+                    label=later.borrower_name,
+                    starts_at=later.starts_at,
+                    ends_at=later.ends_at,
+                    booking_id=later.id,
+                    item_id=unit.item_id,
+                    item_name=_asset_name(assets_by_id, unit.item_id),
+                    reason=(
                         str(displaced.line.unresolved_count)
                         if displaced.line is not None
                         else None
                     ),
-                }
+                )
             )
     return conflicts
 
 
 def _extension_model_conflicts(
     world: World, booking: RentalBooking, ends_at: datetime
-) -> list[dict]:
+) -> list[ConflictDetail]:
     """What a model line's longer promise runs into.
 
     The line promises a unit for the whole enlarged window, not only for the
     tail: a unit free next week is no use if it is taken next month, and the
     old window's own holds are part of the answer.
     """
-    conflicts: list[dict] = []
+    conflicts: list[ConflictDetail] = []
     for line in booking.lines:
         if line.model is None or line.unresolved_count <= 0:
             continue
@@ -1232,26 +1213,26 @@ def _extension_model_conflicts(
             continue
         for booking_row, waiting in pool.waiting:
             conflicts.append(
-                {
-                    'kind': 'model_booking',
-                    'label': booking_row.borrower_name,
-                    'starts_at': booking_row.starts_at.isoformat(),
-                    'ends_at': booking_row.ends_at.isoformat(),
-                    'booking_id': str(booking_row.id),
-                    'reason': str(waiting.unresolved_count),
-                }
+                ConflictDetail(
+                    kind='model_booking',
+                    label=booking_row.borrower_name,
+                    starts_at=booking_row.starts_at,
+                    ends_at=booking_row.ends_at,
+                    booking_id=booking_row.id,
+                    reason=str(waiting.unresolved_count),
+                )
             )
         for busy_asset, slots in pool.busy:
             for slot in slots:
                 conflicts.append(
-                    {
-                        'kind': slot.kind,
-                        'label': slot.label,
-                        'starts_at': slot.starts_at.isoformat(),
-                        'ends_at': slot.ends_at.isoformat(),
-                        'item_id': str(busy_asset.id),
-                        'item_name': busy_asset.name,
-                    }
+                    ConflictDetail(
+                        kind=slot.kind,
+                        label=slot.label,
+                        starts_at=slot.starts_at,
+                        ends_at=slot.ends_at,
+                        item_id=busy_asset.id,
+                        item_name=busy_asset.name,
+                    )
                 )
     return conflicts
 
@@ -1262,42 +1243,36 @@ async def extend_booking(
     booking_id: UUID,
     data: ExtendRequest,
     user_id: UUID,
-) -> RentalBooking:
+) -> BookingSchema:
     booking = await _require_booking(db, org_id, booking_id, for_update=True)
     if booking.status not in ACTIVE_STATUSES:
         raise ServiceRejectionError('rental_extend_not_active')
     if data.ends_at <= booking.ends_at:
         raise ServiceRejectionError('rental_extend_not_later')
 
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    by_id = {asset.id: asset for asset in assets}
-    by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
-    for asset in assets:
-        by_model.setdefault(asset.model, []).append(asset)
+    fleet = await load_fleet(db, org_id)
     await _lock(
         db,
         org_id,
         [LockLine(item_id=line.item_id, model=line.model) for line in booking.lines],
-        by_id,
-        by_model,
+        fleet,
     )
 
     world = await load_world(
-        db, org_id, booking.starts_at, data.ends_at, cover_bookings=True
+        db, org_id, booking.starts_at, data.ends_at, fleet=fleet, cover_bookings=True
     )
-    assets_by_id = {asset.id: asset for asset in assets}
     # The longer stay is part of the world the checks read: an extension of a
     # booking that holds several units must be judged as the whole stay, or
     # each unit reads free on the days its siblings are taking.
     add_extended_booking(world, booking, data.ends_at)
     conflicts = _extension_unit_conflicts(
-        world, booking, data.ends_at, assets_by_id
+        world, booking, data.ends_at, fleet.by_id
     ) + _extension_model_conflicts(world, booking, data.ends_at)
     if conflicts:
         raise RentalConflictError(
             'rental_extension_blocked',
             code='RENTAL_EXTENSION_BLOCKED',
-            details={'conflicts': conflicts},
+            details={'conflicts': payload(conflicts)},
         )
 
     booking.ends_at = data.ends_at
@@ -1312,7 +1287,8 @@ async def extend_booking(
             )
     await db.flush()
     await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'EXTEND'})
-    return booking
+    fresh = await _require_booking(db, org_id, booking.id)
+    return await booking_schema(db, fresh, fleet.named)
 
 
 async def calendar_view(
@@ -1324,20 +1300,14 @@ async def calendar_view(
     model: str | None = None,
     category_id: UUID | None = None,
 ) -> CalendarResponse:
-    world = await load_world(db, org_id, starts_at, ends_at)
-    if model:
-        world.assets = [asset for asset in world.assets if asset.model == model]
-        world.assets_by_id = {asset.id: asset for asset in world.assets}
-        world.assets_by_model = {model: world.assets}
-    if category_id is not None:
-        world.assets = [
-            asset for asset in world.assets if asset.category_id == category_id
-        ]
-        world.assets_by_id = {asset.id: asset for asset in world.assets}
-        by_model: dict[str | None, list[EquipmentAssetDTO]] = {}
-        for asset in world.assets:
-            by_model.setdefault(asset.model, []).append(asset)
-        world.assets_by_model = by_model
+    fleet = await load_fleet(db, org_id)
+    shown = [
+        asset
+        for asset in fleet.assets
+        if (not model or asset.model == model)
+        and (category_id is None or asset.category_id == category_id)
+    ]
+    world = await load_world(db, org_id, starts_at, ends_at, fleet=Fleet.of(shown))
     return build_calendar(world)
 
 
@@ -1380,7 +1350,7 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         .scalars()
         .all()
     )
-    assets = await _assets_map(db, org_id)
+    assets = (await load_fleet(db, org_id)).named
     late = sorted(
         [b for b in bookings if b.status == 'PICKED_UP' and b.ends_at < now],
         key=lambda b: b.ends_at,

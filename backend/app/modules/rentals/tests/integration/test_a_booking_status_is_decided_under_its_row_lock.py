@@ -9,7 +9,6 @@ flight opens no hand-out in the register.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -24,6 +23,7 @@ from app.modules.rentals.models import RentalBooking
 from app.modules.rentals.schemas import (
     BookingCreate,
     BookingLineIn,
+    BookingSchema,
     ExtendRequest,
     PickupRequest,
     ReturnRequest,
@@ -34,10 +34,8 @@ from tests.integration._held_row import meet_a_held_row
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
-Door = Callable[[AsyncSession], Awaitable[Any]]
 
-
-async def _booking(db: AsyncSession, asset: CommittedAsset) -> RentalBooking:
+async def _booking(db: AsyncSession, asset: CommittedAsset) -> BookingSchema:
     starts_at = datetime.now(UTC) + timedelta(days=1)
     booking = await service.create_booking(
         db,
@@ -54,9 +52,9 @@ async def _booking(db: AsyncSession, asset: CommittedAsset) -> RentalBooking:
     return booking
 
 
-async def _handed_out(db: AsyncSession, asset: CommittedAsset) -> RentalBooking:
+async def _handed_out(db: AsyncSession, asset: CommittedAsset) -> BookingSchema:
     booking = await _booking(db, asset)
-    await service.pickup_booking(
+    handed_out = await service.pickup_booking(
         db,
         asset.org_id,
         booking.id,
@@ -64,10 +62,10 @@ async def _handed_out(db: AsyncSession, asset: CommittedAsset) -> RentalBooking:
         asset.user_id,
     )
     await db.commit()
-    return booking
+    return handed_out
 
 
-def _status_set_to(booking: RentalBooking, status: str) -> Any:
+def _status_set_to(booking: BookingSchema, status: str) -> Any:
     return (
         update(RentalBooking)
         .where(RentalBooking.id == booking.id)
@@ -75,7 +73,7 @@ def _status_set_to(booking: RentalBooking, status: str) -> Any:
     )
 
 
-async def _stored_status(db: AsyncSession, booking: RentalBooking) -> str | None:
+async def _stored_status(db: AsyncSession, booking: BookingSchema) -> str | None:
     status: str | None = await db.scalar(
         select(RentalBooking.status)
         .where(RentalBooking.id == booking.id)
@@ -166,11 +164,7 @@ async def test_a_return_meeting_a_return_in_flight_refuses(
 ) -> None:
     db = real_async_db_session
     booking = await _handed_out(db, one_projector)
-    unit_id = (
-        (await service._require_booking(db, one_projector.org_id, booking.id))
-        .units[0]
-        .id
-    )
+    unit_id = booking.lines[0].units[0].id
 
     async def take_back(session: AsyncSession) -> Any:
         return await service.return_booking(
