@@ -33,13 +33,47 @@ describe("what each ingredient really used", () => {
 
   it("starts every ingredient at what the run takes", () => {
     expect(rows).toEqual([
-      { templateId: "tomatoes", name: "Tomatoes", unit: "kg", taken: 5 },
-      { templateId: "salt", name: "Salt", unit: "kg", taken: 0.1 },
+      {
+        templateId: "tomatoes",
+        name: "Tomatoes",
+        unit: "kg",
+        taken: 5,
+        perStock: 1,
+      },
+      {
+        templateId: "salt",
+        name: "Salt",
+        unit: "g",
+        taken: 100,
+        perStock: 1000,
+      },
     ]);
   });
 
+  it("reads a small amount in grams and sends it in the stock unit", () => {
+    const salt = rowsFromPlans([
+      ingredientBatchPlan({ template_id: "salt", needed: "0.023438" }),
+    ]);
+    expect(salt[0]).toMatchObject({ unit: "g", taken: 23.4 });
+
+    // The figure as shown is what the run takes: nothing differs.
+    expect(usedDifferences(salt, { salt: "23.4" })).toEqual([]);
+    expect(usedPayload(salt, { salt: "25" })).toEqual([
+      { template_id: "salt", qty: "0.0250" },
+    ]);
+    expect(usedAmounts(salt, { salt: "25" })).toEqual({ salt: 0.025 });
+  });
+
+  it("reads what a started run took in grams too", () => {
+    const lines = ["0.05", "0.022"].map((consumed_qty) =>
+      productionOrderLine({ child_template_id: "salt", consumed_qty }),
+    );
+
+    expect(rowsFromLines(lines)[0]).toMatchObject({ unit: "g", taken: 72 });
+  });
+
   it("sends only what differs, at four places", () => {
-    const values = { tomatoes: "6", salt: "0.10000" };
+    const values = { tomatoes: "6", salt: "100.0" };
 
     expect(usedDifferences(rows, values).map((d) => d.row.name)).toEqual([
       "Tomatoes",
@@ -74,7 +108,13 @@ describe("what each ingredient really used", () => {
     ];
 
     expect(rowsFromLines(lines)).toEqual([
-      { templateId: "flour", name: "Flour", unit: "kg", taken: 2.5 },
+      {
+        templateId: "flour",
+        name: "Flour",
+        unit: "kg",
+        taken: 2.5,
+        perStock: 1,
+      },
     ]);
   });
 });

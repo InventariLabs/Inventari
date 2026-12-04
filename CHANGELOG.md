@@ -465,6 +465,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The dialogs that close a production run list a small amount of an
+  ingredient in grams or millilitres, as the run's own list does: 23.4 g of
+  salt, not 0.0234 kg. What is typed still leaves stock as the same quantity.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.
