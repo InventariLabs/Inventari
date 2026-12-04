@@ -121,6 +121,25 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
 });
 
 describe("ProductionIngredientsTable — one header, one meaning", () => {
+  // The shortage is the ingredient's, over both its rows: beside each of them
+  // it would read as twice as much missing.
+  it("states an ingredient's shortage once, where its last row runs out", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry, consumed_qty: "7" }]}
+        shortages={new Map([["tpl-wax", short("194")]])}
+      />,
+    );
+
+    const [first, second] = screen.getAllByTestId("maker-ingredient-row");
+    expect(within(first).queryByTestId("maker-planned-short")).toBeNull();
+    expect(within(second).getByTestId("maker-planned-short")).toHaveTextContent(
+      "194",
+    );
+  });
+
   // One ingredient on its own line and inside a sub-recipe is two rows of a
   // draft; rows sharing a key are left behind when the closed run replaces them.
   it("keys each planned row of one ingredient apart", () => {
