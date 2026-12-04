@@ -165,6 +165,11 @@ test.describe("Maker — the batches of a run", () => {
     await expect(select).toHaveValue(chosenSyrupBatch.id);
     await expect(scan).toHaveValue("");
 
+    // Closing asks what came out: the run is not closed on its plan.
+    const cameOut = dialog.getByLabel("How much came out");
+    await expect(cameOut).toHaveValue("");
+    await cameOut.fill(String(UNITS_MADE));
+
     const completed = page.waitForRequest(
       (request) =>
         request.method() === "POST" &&
@@ -172,6 +177,7 @@ test.describe("Maker — the batches of a run", () => {
     );
     await dialog.getByRole("button", { name: "Complete run" }).click();
     const body = (await completed).postDataJSON();
+    expect(Number(body.actual_qty)).toBe(UNITS_MADE);
     expect(body.ingredient_lots).toEqual([
       expect.objectContaining({
         template_id: syrupId,
@@ -316,9 +322,12 @@ test.describe("Maker — the batches of a run", () => {
     ).toBe("quarantined");
 
     await page.getByTestId("maker-release-batch").click();
-    await expect(card.getByText("Quarantined", { exact: true })).toHaveCount(0, {
-      timeout: 15000,
-    });
+    await expect(card.getByText("Quarantined", { exact: true })).toHaveCount(
+      0,
+      {
+        timeout: 15000,
+      },
+    );
     await expect(page.getByTestId("maker-hold-batch")).toBeVisible();
     expect(
       (await lotsOf(jamId)).find((b) => b.id === jamBatch.id)?.status,
@@ -336,13 +345,11 @@ test.describe("Maker — the batches of a run", () => {
       timeout: 15000,
     });
 
-    await files
-      .getByTestId("maker-run-attachment-input")
-      .setInputFiles({
-        name: fileName,
-        mimeType: "image/png",
-        buffer: PIXEL_PNG,
-      });
+    await files.getByTestId("maker-run-attachment-input").setInputFiles({
+      name: fileName,
+      mimeType: "image/png",
+      buffer: PIXEL_PNG,
+    });
     await expect(files.getByRole("link", { name: fileName })).toBeVisible({
       timeout: 15000,
     });
