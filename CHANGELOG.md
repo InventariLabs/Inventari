@@ -416,6 +416,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The equipment import reads a status written in Russian: "Доступно",
+  "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
+  Available, Checked Out, Maintenance and Retired. Status words and column
+  headers are matched in any alphabet; letters outside the Latin one were
+  dropped before matching, so such a word matched nothing.
 - A price below a grosz or cent is kept. A product's purchase price, an
   ingredient's own price on a recipe and a price moved in from Grocy keep four
   decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
