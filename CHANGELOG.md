@@ -461,6 +461,13 @@ says what the release does rather than what changed since them.
   and corrections* rather than under *Receipts*. Returns and hand-raised or
   counted-up quantities posted before this change cannot be told apart, and
   upward receipt corrections posted before it are not counted.
+- A record converted into its product card's unit keeps what was paid for it
+  in the cost analysis categories, the spending forecast and purchase
+  patterns. This happens when you confirm the unit on a document that moves a
+  record without a card: what had been bought is read in the new unit, like
+  the price, where 500 g bought for 5.00 and then kept in kilograms would
+  read as 5,000.00. A conversion made before this change recorded no factor
+  and is not corrected.
 - The whole of an opened package can be removed from stock: taking all a
   record holds is no longer refused for being a fraction of a piece.
 - The stock-take list, the rows of the documents list and of the document
