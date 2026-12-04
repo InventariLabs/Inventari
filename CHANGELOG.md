@@ -246,8 +246,42 @@ says what the release does rather than what changed since them.
   `SlotContribution` (a key, a label, an icon, a count read from the partner,
   and the read the tab needs), and `partner_header_actions`. `GET
   /partners/{id}` answers with the counts the list carries.
+- Production counts like a cook. A run sized by what goes in follows the meat
+  on the scale: type how much meat you have and every other line follows in
+  proportion, salt and spices rounded up to the whole grams their stock is
+  kept in; a line you type stays as typed, with a link to follow the
+  proportion again. A BOM line can stand for a class of meat ("Meat class
+  I"): at the run any cut fills it, the form shows the split of the classes
+  put in beside the recipe's as a hint, and the composition says how much of
+  each other line goes on a kilogram of the meat. A recipe states its
+  expected processing loss beside what a batch makes, and the yield follows
+  from what a batch weighs; "Use the average" moves both. A closed run that
+  can be weighed shows its processing loss — what went in, what came out,
+  the expected loss — amber only past the expected range. A completed run
+  can be marked as an especially good batch and made again like this, the
+  new run starting at what it put in.
 ### Changed
 
+- Closing a production run asks how much came out. Completing or finishing
+  a run waits for the quantity and says the plan beside it instead of taking
+  it when the field is left empty; after portions an empty finish is what the
+  portions add up to. Both dialogs open on the run's batch and say how a batch
+  nobody names is named, and the best-before offers keeping times in days
+  counted from the day made. **Breaking** for API callers of `POST
+  /maker/production/orders/{id}/finish`: an `actual_qty` left out on a run
+  with portions now closes at what the portions add up to, not at the plan;
+  send `actual_qty` to close at another quantity. `POST …/complete` accepts
+  `output_lot_name`.
+- A process step keeps waiting apart from work: `wait_minutes` beside
+  `minutes`, copied to a started run's steps and never costed as labour.
+- A cost per unit is "—" while any ingredient has no price, on the recipe
+  card and list, the cost tab, the pricing calculator and a closed run; the
+  cost tab names the ingredients without a price and opens the composition to
+  price them. Totals keep their priced part, marked, as before.
+- Small amounts on a production run read in grams or millilitres (72 g, not
+  0.072 kg), with the rate beside them naming its unit.
+- A closed run that was not weighed says it came out "Below the plan" or
+  "Below the estimate", without a warning, where it said "Scrap" and "Loss".
 - A function in a module is measured by its branches only. The lint rules
   that capped its length, 300 lines per function in the frontend
   (`max-lines-per-function`) and 50 statements in the backend (ruff
