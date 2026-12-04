@@ -13,7 +13,7 @@ the column takes four, the precision the valuation layers keep.
   rounded to two.
 
 Revision ID: price4dp01
-Revises: shelflife01
+Revises: idemkeys01
 Create Date: 2026-12-03
 """
 
@@ -23,7 +23,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'price4dp01'
-down_revision: str | None = 'shelflife01'
+down_revision: str | None = 'idemkeys01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
