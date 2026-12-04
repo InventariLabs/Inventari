@@ -32700,6 +32700,8 @@ export interface components {
             consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
             /** Expected Loss Pct */
             expected_loss_pct?: number | string | null;
+            /** Lines */
+            lines?: components["schemas"]["BoMLineCreateForRecipe"][];
         };
         /**
          * RecipeUpdate

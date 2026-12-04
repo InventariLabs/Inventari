@@ -239,7 +239,12 @@ async def create_recipe(
     data: RecipeCreate,
     user: UserContextDTO | None = None,
 ) -> MakerRecipe:
-    """Create a new recipe. The first recipe for a template is auto-default."""
+    """Create a new recipe with its ingredients. The first is auto-default.
+
+    Each ingredient goes through :func:`add_bom_line`, so a line is refused on
+    the same grounds as one added later, and the refusal rolls back the whole
+    recipe with it.
+    """
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -288,6 +293,8 @@ async def create_recipe(
             'is_default': is_default,
         },
     )
+    for line in data.lines:
+        await add_bom_line(db, organization_id, recipe.id, line, user)
     return recipe
 
 

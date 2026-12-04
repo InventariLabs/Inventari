@@ -72,6 +72,20 @@ class RecipeCreate(BaseModel):
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
+    #: The ingredients, written with the recipe in one transaction: a line the
+    #: service refuses leaves no recipe behind, so saving again after the fix
+    #: does not meet the first attempt's name.
+    lines: list[BoMLineCreateForRecipe] = Field(default_factory=list, max_length=200)
+
+    @field_validator('lines')
+    @classmethod
+    def _one_line_per_ingredient(
+        cls, lines: list[BoMLineCreateForRecipe]
+    ) -> list[BoMLineCreateForRecipe]:
+        ingredients = [line.child_template_id for line in lines]
+        if len(set(ingredients)) != len(ingredients):
+            raise ValueError('Each ingredient may appear in a recipe only once')
+        return lines
 
 
 class RecipeUpdate(BaseModel):

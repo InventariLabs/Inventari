@@ -101133,6 +101133,14 @@
               }
             ],
             "title": "Expected Loss Pct"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BoMLineCreateForRecipe"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Lines"
           }
         },
         "type": "object",
