@@ -1002,8 +1002,8 @@
   "processingLoss": {
     "label": "Quebra de processamento",
     "weights": "Entraram {{in}}, saíram {{out}}",
-    "expected": "Esperada: {{percent}} %",
-    "aboveExpected": "Mais do que os {{percent}} % esperados"
+    "expected": "Esperada: {{percent}}%",
+    "aboveExpected": "Mais do que os {{percent}}% esperados"
   },
   "closing": {
     "batch": "Lote",
@@ -1014,8 +1014,8 @@
     "makeAgain": "Fazer de novo assim"
   },
   "expectedLoss": {
-    "stated": "Quebra de processamento: {{percent}} % esperada",
-    "implied": "Quebra de processamento pelo rendimento: {{percent}} %",
+    "stated": "Quebra de processamento: {{percent}}% esperada",
+    "implied": "Quebra de processamento pelo rendimento: {{percent}}%",
     "none": "Indicar a quebra de processamento esperada",
     "edit": "Alterar a quebra de processamento esperada",
     "hint": "O que um lote de {{weight}} perde ao curar, fumar ou cozinhar. Define quanto dá um lote. Deixe vazio para o definir à mão; «Usar a média» abaixo tira-a dos lotes anteriores.",
