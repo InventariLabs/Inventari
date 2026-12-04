@@ -1,14 +1,15 @@
 import { test, expect } from "./fixtures/auth";
 
 /**
- * The demo bar stays short on a phone and on one line on a desktop, in each
- * of the six languages.
+ * The demo bar stays short on a phone and one row tall on a desktop, in
+ * English, Polish, German, French and Spanish.
  *
- * A phone shows a one-sentence notice (`demo.noticeShort`) and the three
- * actions — the inbox link, the label sheet, "Start over" — beside it, so the
- * whole strip is two lines and the launcher's first row of tiles stays on an
- * 844 px screen. A desktop keeps the long sentence, the one about where the
- * demo's mail lands included, with the inbox link after it.
+ * A phone shows a one-sentence notice (`demo.noticeShort`), the three
+ * actions — the inbox link, the label sheet, "Start over" — and the two ways
+ * to write to us, so at 390 px the strip is three rows and the launcher's
+ * first row of tiles stays on an 844 px screen. A desktop keeps the long
+ * sentence, the one about where the demo's mail lands included, with the
+ * inbox link after it, all in one row as tall as its buttons.
  *
  * The width of every label is per language — the German ones are the widest —
  * and a character count cannot say how far a translation wraps. Only the
@@ -79,15 +80,25 @@ const LANGUAGES = [
 ];
 
 const DEMO_INBOX_URL = "https://demo.test/mailpit/";
-// On a phone the strip is a sentence and the actions line: two lines of 12 px
-// text plus its padding, 72 px measured.
-const PHONE_LINE_BUDGET = 2;
+// The notice's own sentence, in lines of 12 px text: one on a phone in every
+// language here, and two on a desktop where the links beside it leave it too
+// little width (Polish, German, French) — both inside the row its buttons set.
+const NOTICE_LINE_BUDGET = 2;
 
+// A strip's height is the sum of its rows plus 4 px between them and 8 px of
+// padding: a row with an action is 44 px on a phone (the touch target) and
+// 32 px on a desktop, the sentence alone 16 px, a row of links 24 px.
 const VIEWPORTS = [
-  // At 360 px the German actions no longer share one line, so the strip is
-  // three lines tall there; the two-line budget is the 390 px one.
-  { name: "a narrow phone", width: 360, height: 800, strip: 120 },
-  { name: "a phone", width: 390, height: 844, strip: 80 },
+  // Four rows at 360 px: the sentence, the inbox link with the label sheet,
+  // "Start over", the two ways to write to us — 148 px in Polish, German and
+  // Spanish. In French those two links part (343 px against 336), so a fifth
+  // row: 172 px measured, the budget.
+  { name: "a narrow phone", width: 360, height: 800, strip: 172 },
+  // Three rows at 390 px: the sentence (with the inbox link in English), the
+  // actions, the two ways to write to us — 108 px measured in English, 100 px
+  // in the other four.
+  { name: "a phone", width: 390, height: 844, strip: 108 },
+  // One row of 32 px buttons; a two-line sentence fits inside it.
   { name: "a desktop", width: 1280, height: 800, strip: 40 },
 ];
 
@@ -179,20 +190,19 @@ for (const viewport of VIEWPORTS) {
           viewport.width,
         );
 
-        if (!isPhone) {
-          // A desktop keeps the strip on one line, under the bar as the page scrolls.
-          expect(lines, `${language.code} wraps on a desktop`).toBe(1);
-          expect(position).toBe("sticky");
-          return;
-        }
         expect(
           lines,
           `${language.code} notice wraps to ${lines} lines at ${width} px`,
-        ).toBeLessThanOrEqual(PHONE_LINE_BUDGET);
+        ).toBeLessThanOrEqual(NOTICE_LINE_BUDGET);
         expect(
           stripHeight,
           `${language.code} strip is ${stripHeight} px tall at ${width} px`,
         ).toBeLessThanOrEqual(viewport.strip);
+        if (!isPhone) {
+          // A desktop keeps the strip one row tall, under the bar as the page scrolls.
+          expect(position).toBe("sticky");
+          return;
+        }
         // Both actions stay within reach of a thumb: on screen, not cut off.
         for (const name of [language.startOver, inboxLink]) {
           const target =
