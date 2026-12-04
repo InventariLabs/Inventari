@@ -68,7 +68,7 @@ class RecipeCreate(BaseModel):
     source_recipe_id: UUID | None = None
     consumption_rule: ConsumptionRule = 'WARN'
     #: The processing loss a batch is expected to have, in percent of what
-    #: goes in; the yield follows from it once the ingredients are written.
+    #: goes in; when the ingredients are written, the yield follows from it.
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
