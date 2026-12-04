@@ -416,6 +416,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a phone the public demo's notice takes one row less in Portuguese: its
+  sentence and the name of the inbox link are shorter, so the link, the label
+  sheet and "Start over" fit side by side at 390 px.
 - A write repeated after its answer was lost on a weak connection is applied
   once. Adding a product (in the product form, from a scanned barcode or onto
   a blank label), changing, adding to, using, discarding or moving a
