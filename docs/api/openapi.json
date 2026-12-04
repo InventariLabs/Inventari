@@ -90500,6 +90500,16 @@
               }
             ],
             "title": "Available Uom Symbol"
+          },
+          "in_stock_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortageStockReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -90593,6 +90603,42 @@
         "type": "object",
         "title": "ShortageShoppingListResponse",
         "description": "Output for POST /production/orders/shortages/shopping-list.\n\nThe result of an action, not a collection: it names the list that was\ntouched and counts the lines added and raised, and carries no rows to page."
+      },
+      "ShortageStockReading": {
+        "properties": {
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "needed": {
+            "type": "string",
+            "title": "Needed"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "shortage": {
+            "type": "string",
+            "title": "Shortage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uom_symbol",
+          "needed",
+          "available",
+          "shortage"
+        ],
+        "title": "ShortageStockReading",
+        "description": "A shortage's figures in the ingredient's stock unit."
       },
       "SkuSchemaResponse": {
         "properties": {

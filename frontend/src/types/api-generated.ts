@@ -28663,6 +28663,7 @@ export interface components {
             convertible: boolean;
             /** Available Uom Symbol */
             available_uom_symbol?: string | null;
+            in_stock_unit?: components["schemas"]["ShortageStockReading"] | null;
         };
         /**
          * ShortagePurchaseOrderResponse
@@ -28710,6 +28711,20 @@ export interface components {
              * @default 0
              */
             raised_count: number;
+        };
+        /**
+         * ShortageStockReading
+         * @description A shortage's figures in the ingredient's stock unit.
+         */
+        ShortageStockReading: {
+            /** Uom Symbol */
+            uom_symbol: string | null;
+            /** Needed */
+            needed: string;
+            /** Available */
+            available: string;
+            /** Shortage */
+            shortage: string;
         };
         /** SkuSchemaResponse */
         SkuSchemaResponse: {

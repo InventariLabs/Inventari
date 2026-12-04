@@ -228,6 +228,12 @@ export function ProductionIngredientsTable({
       shown.finer ? undefined : rounding,
     );
   };
+  // The shortage reads as its row does: in the unit the ingredient is kept
+  // in, whatever the recipe line is written in.
+  const shortBy = (short: ShortageEntry) => {
+    const figures = short.in_stock_unit ?? short;
+    return readable(figures.shortage, figures.uom_symbol ?? "");
+  };
   const perUnit = (amount: string, row: Row) =>
     readableQty(row.qty, row.unit).finer
       ? `${amount} / ${unitLabel(t, row.unit)}`
@@ -315,7 +321,7 @@ export function ProductionIngredientsTable({
                         />
                         {short.shortage === null
                           ? t("detail.line.unmeasurableShort")
-                          : `${t("detail.line.shortLabel")} ${formatQuantityLocalized(t, short.shortage, short.uom_symbol)}`}
+                          : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
                       </div>
                     )}
                     {row.shortfall && (

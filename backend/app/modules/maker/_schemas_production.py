@@ -200,6 +200,17 @@ class ProductionPortionRead(BaseModel):
     created_at: datetime
 
 
+class ShortageStockReading(BaseModel):
+    """A shortage's figures in the ingredient's stock unit."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    uom_symbol: str | None
+    needed: Decimal
+    available: Decimal
+    shortage: Decimal
+
+
 class ShortageItemRead(BaseModel):
     """One blocked ingredient — the refusal's own row.
 
@@ -220,6 +231,7 @@ class ShortageItemRead(BaseModel):
     uom_symbol: str | None
     convertible: bool = True
     available_uom_symbol: str | None = None
+    in_stock_unit: ShortageStockReading | None = None
 
 
 class ProductionOrderRead(BaseModel):

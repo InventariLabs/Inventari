@@ -267,6 +267,44 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["2.4", "2400", "short 2.4 kg"],
+    ["0.018", "18", "short 18 g"],
+  ])(
+    "reads a shortage as the run reads the ingredient: %s kg",
+    (kilograms, grams, expected) => {
+      // The line is written in grams, the run lists the ingredient as it
+      // is kept.
+      render(
+        <ProductionIngredientsTable
+          lines={[]}
+          isPlanned
+          planned={[{ ...entry, consumed_qty: kilograms }]}
+          shortages={
+            new Map([
+              [
+                "tpl-wax",
+                {
+                  ...short(grams),
+                  uom_symbol: "g",
+                  in_stock_unit: {
+                    uom_symbol: "kg",
+                    needed: kilograms,
+                    available: "0",
+                    shortage: kilograms,
+                  },
+                },
+              ],
+            ])
+          }
+        />,
+      );
+      expect(screen.getByTestId("maker-planned-short")).toHaveTextContent(
+        expected,
+      );
+    },
+  );
+
   it("says so when the units cannot be compared", () => {
     render(
       <ProductionIngredientsTable

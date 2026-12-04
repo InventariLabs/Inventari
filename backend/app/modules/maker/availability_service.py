@@ -87,11 +87,23 @@ class AvailabilityResult:
 
 
 @dataclass(frozen=True)
+class StockReading:
+    """A shortage's figures in the ingredient's stock unit."""
+
+    uom_symbol: str | None
+    needed: Decimal
+    available: Decimal
+    shortage: Decimal
+
+
+@dataclass(frozen=True)
 class ShortageItem:
     """One ingredient in a shortage list (used by create/complete flows).
 
     ``shortage`` is ``None`` when the measures cannot meet: the ingredient
     still stops the order, but as "nobody can tell", not as a quantity.
+    ``in_stock_unit`` repeats the figures in the stock unit — the one a run
+    lists its ingredients in — where the line is written in another.
     """
 
     child_template_id: UUID
@@ -102,6 +114,7 @@ class ShortageItem:
     uom_symbol: str | None
     convertible: bool = True
     available_uom_symbol: str | None = None
+    in_stock_unit: StockReading | None = None
 
 
 #: One exploded line: ingredient, quantity, unit text, unit id.
@@ -399,6 +412,30 @@ def _quantity_to_buy(
         if not ok:
             missing = None
     return core_api.uoms.round_up(missing, stock_uom) if missing is not None else None
+
+
+def _stock_reading(
+    needed: Decimal,
+    in_stock: Decimal,
+    recipe_uom: UomDTO | None,
+    stock_uom: UomDTO | None,
+    product: ProductTemplateDTO | None,
+    uoms: Mapping[UUID, UomDTO],
+) -> StockReading | None:
+    """A short requirement read in the stock unit; None where it already is."""
+    if recipe_uom is None or stock_uom is None or recipe_uom.id == stock_uom.id:
+        return None
+    converted, ok = core_api.uoms.convert_for_product(
+        needed, recipe_uom, stock_uom, product, uoms
+    )
+    if not ok:
+        return None
+    return StockReading(
+        uom_symbol=stock_uom.symbol,
+        needed=converted,
+        available=in_stock,
+        shortage=converted - in_stock,
+    )
 
 
 async def compute_availability(
@@ -913,6 +950,11 @@ async def _shortages_from_needs(
                     convertible=convertible,
                     available_uom_symbol=stock_uom.symbol
                     if not convertible and stock_uom
+                    else None,
+                    in_stock_unit=_stock_reading(
+                        needed, raw_stock, recipe_uom, stock_uom, template, units
+                    )
+                    if convertible
                     else None,
                 )
             )

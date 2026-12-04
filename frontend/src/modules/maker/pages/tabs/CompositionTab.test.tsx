@@ -438,6 +438,7 @@ describe("CompositionTab ingredients", () => {
           qty_per_batch: "13.5",
           yield_loss_pct: "2.5",
           uom_id: "uom-kg",
+          group_name: "",
         },
       });
     });
