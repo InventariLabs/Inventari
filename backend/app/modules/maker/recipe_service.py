@@ -24,7 +24,7 @@ from app.core.module_sdk import UomResolverAsync
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 
-from . import bom_service
+from . import bom_service, processing_loss
 from ._schemas_recipes import (
     BoMLineCreateForRecipe,
     BoMLineUpdate,
@@ -66,6 +66,7 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
         'is_default': recipe.is_default,
         'process_steps': recipe.process_steps,
         'consumption_rule': recipe.consumption_rule,
+        'expected_loss_pct': quantise_or_none(recipe.expected_loss_pct, 2),
     }
 
 
@@ -83,8 +84,14 @@ def _line_shape(line: BoMLine, uom_symbol: str | None = None) -> dict[str, Any]:
         'uom': uom_symbol,
         'yield_loss_pct': quantise_or_none(line.yield_loss_pct, 2),
         'make_fresh': line.make_fresh,
+        'group_name': line.group_name,
         'notes': line.notes,
     }
+
+
+def _group_name(name: str | None) -> str | None:
+    """A line's class as kept: trimmed, and blank for none."""
+    return (name or '').strip() or None
 
 
 async def _uom_symbol(
@@ -205,16 +212,17 @@ def _normalise_process_steps(steps: list[Any] | None) -> list[dict[str, Any]] | 
     normalised: list[dict[str, Any]] = []
     for step in steps:
         if isinstance(step, str):
-            text, minutes = step.strip(), None
+            text, minutes, wait = step.strip(), None, None
         else:
             text = step.text.strip()
-            minutes = step.minutes
+            minutes, wait = step.minutes, step.wait_minutes
         if not text:
             continue
         normalised.append(
             {
                 'text': text,
                 'minutes': str(minutes) if minutes is not None else None,
+                'wait_minutes': str(wait) if wait is not None else None,
             }
         )
     return normalised
@@ -249,6 +257,7 @@ async def create_recipe(
         reference_price=data.reference_price,
         is_default=is_default,
         consumption_rule=data.consumption_rule,
+        expected_loss_pct=data.expected_loss_pct,
         source_recipe_id=data.source_recipe_id,
         # Any creation stamped with a culinary source is a frozen
         # snapshot — record when it was taken (the source itself is a
@@ -509,6 +518,12 @@ async def update_recipe(
         recipe.reference_price = data.reference_price
     if data.consumption_rule is not None:
         recipe.consumption_rule = data.consumption_rule
+    if 'expected_loss_pct' in data.model_fields_set:
+        await processing_loss.state_expected_loss(
+            db, organization_id, recipe, data.expected_loss_pct
+        )
+    elif data.batch_yield_qty is not None or data.batch_yield_uom_id is not None:
+        await processing_loss.follow_stated_yield(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two
@@ -820,6 +835,7 @@ async def add_bom_line(
         unit=(unit_symbol or data.unit)[:8],
         yield_loss_pct=data.yield_loss_pct,
         make_fresh=data.make_fresh,
+        group_name=_group_name(data.group_name),
         notes=data.notes,
     )
     db.add(line)
@@ -829,6 +845,7 @@ async def add_bom_line(
         raise DuplicateBomLineError(
             f'Recipe {recipe_id} already lists ingredient {data.child_template_id}'
         ) from exc
+    await processing_loss.follow_expected_loss(db, organization_id, recipe)
     await log_recipe_change(
         db,
         organization_id,
@@ -860,6 +877,7 @@ async def delete_bom_line(
     await db.delete(line)
     await db.flush()
     if recipe is not None:
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
         await log_recipe_change(
             db,
             organization_id,
@@ -914,6 +932,8 @@ async def update_bom_line(
         line.yield_loss_pct = data.yield_loss_pct
     if data.make_fresh is not None:
         line.make_fresh = data.make_fresh
+    if data.group_name is not None:
+        line.group_name = _group_name(data.group_name)
     if data.notes is not None:
         line.notes = data.notes
 
@@ -922,6 +942,8 @@ async def update_bom_line(
         before, _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
     )
     recipe = await get_recipe(db, organization_id, recipe_id)
+    if recipe is not None:
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if changed and recipe is not None:
         await log_recipe_change(
             db,

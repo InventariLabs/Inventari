@@ -26,6 +26,8 @@ class BoMLineRead(BaseModel):
     yield_loss_pct: Decimal
     #: Always made through its own recipe, never taken from its stock.
     make_fresh: bool = False
+    #: The class the line stands for, filled at a run by any product.
+    group_name: str | None = None
     notes: str | None
     created_at: datetime
     updated_at: datetime

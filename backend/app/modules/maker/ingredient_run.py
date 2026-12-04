@@ -43,6 +43,7 @@ from app.core.public_api import core_api
 
 from . import bom_service, labelling, recipe_service
 from ._schemas_ingredient_run import (
+    ClassShare,
     EstimateIngredientRead,
     EstimateMethod,
     EstimateRead,
@@ -71,7 +72,9 @@ class StatedIngredient:
     ``qty`` in ``uom_id`` is what the person wrote; ``line_qty`` is the same
     in the recipe line's unit (``line_uom_id``, ``unit``), which is what the
     run consumes. ``batch_qty`` is what one batch of the recipe took of it,
-    yield loss included, and ``make_fresh`` the line's own flag.
+    yield loss included, and ``make_fresh`` the line's own flag. On a line that
+    stands for a class, ``group`` names the class and ``fills`` the line's own
+    product when another product (``template_id``) filled it.
     """
 
     template_id: str
@@ -82,10 +85,17 @@ class StatedIngredient:
     unit: str
     batch_qty: str
     make_fresh: bool
+    fills: str | None = None
+    group: str | None = None
 
     @property
     def template(self) -> UUID:
         return UUID(self.template_id)
+
+    @property
+    def line_product(self) -> UUID:
+        """The recipe line's own product, which names the line."""
+        return UUID(self.fills) if self.fills else self.template
 
 
 @dataclass(frozen=True)
@@ -224,63 +234,130 @@ def _finer_than_stock(
     lines: list[_Line],
     stated: list[StatedIngredient],
     converter: _Converter,
+    standing: dict[UUID, ProductTemplateDTO],
 ) -> list[str]:
     """The ingredients stated in a quantity their stock unit cannot take.
 
     Half an onion cannot leave a stock counted in whole ones: the run would be
     saved and then refused when it takes its ingredients.
     """
-    put_in = {each.template: Decimal(each.line_qty) for each in stated}
+    put_in = {each.line_product: Decimal(each.line_qty) for each in stated}
     finer: list[str] = []
     for each in lines:
-        stock_id = each.template.uom_id if each.template else None
+        template = standing.get(each.line.child_template_id, each.template)
+        stock_id = template.uom_id if template else None
         stock = converter.units.by_id.get(stock_id) if stock_id else None
         if stock is None:
             continue
         in_stock = converter.convert(
-            put_in[each.line.child_template_id], each.uom_id, stock_id, each.template
+            put_in[each.line.child_template_id], each.uom_id, stock_id, template
         )
         if in_stock is not None and not core_api.uoms.is_on_step(
             quantise(in_stock, _LINE_PLACES), stock
         ):
-            finer.append(each.name)
+            finer.append(template.name if template else each.name)
     return finer
+
+
+def _unit_options(converter: _Converter, each: _Line) -> list[UnitOption]:
+    """The units a line's quantity may be written in, each with its factor."""
+    if each.uom_id is None:
+        return []
+    options: list[UnitOption] = []
+    for uom in converter.units.by_id.values():
+        factor = converter.convert(Decimal('1'), uom.id, each.uom_id, each.template)
+        if factor is not None:
+            options.append(
+                UnitOption(id=uom.id, symbol=uom.symbol, factor=quantise(factor, 6))
+            )
+    return options
+
+
+async def _given_per_line(
+    db: AsyncSession,
+    organization_id: UUID,
+    output_template_id: UUID,
+    lines: list[_Line],
+    inputs: list[IngredientInput] | None,
+) -> tuple[dict[UUID, IngredientInput], dict[UUID, ProductTemplateDTO]]:
+    """What each line was given, by the line's own product, and who stood in.
+
+    Inputs name every line exactly once: a quantity for something the recipe
+    does not take, or a line nothing is said about, is refused rather than
+    read as zero. A product may stand in only for a line that is a class, and
+    only once in the run.
+    """
+    given: dict[UUID, IngredientInput] = {}
+    standing: dict[UUID, ProductTemplateDTO] = {}
+    if inputs is None:
+        return given, standing
+    by_product = {each.line.child_template_id: each for each in lines}
+    for entry in inputs:
+        product = entry.fills or entry.template_id
+        line = by_product.get(product)
+        if line is None:
+            template = await core_api.product_templates.get_async(
+                db, organization_id, product
+            )
+            raise ServiceRejectionError(
+                'production_estimate_not_in_recipe',
+                ingredient=template.name if template else product,
+            )
+        if product in given:
+            raise ServiceRejectionError('production_estimate_ingredient_twice')
+        given[product] = entry
+        if entry.template_id == product:
+            continue
+        if not line.line.group_name:
+            raise ServiceRejectionError(
+                'production_estimate_not_a_group', ingredient=line.name
+            )
+        if entry.template_id in by_product:
+            raise ServiceRejectionError('production_estimate_ingredient_twice')
+        substitute = await core_api.product_templates.get_async(
+            db, organization_id, entry.template_id
+        )
+        if substitute is None:
+            raise EntityNotFoundError(
+                'product_template', f'Template {entry.template_id} not found'
+            )
+        await bom_service.ensure_no_cycle(
+            db, organization_id, output_template_id, entry.template_id
+        )
+        standing[product] = substitute
+    for each in lines:
+        if each.line.child_template_id not in given:
+            raise ServiceRejectionError(
+                'production_estimate_ingredient_missing', ingredient=each.name
+            )
+    return given, standing
 
 
 async def _stated_in_line_units(
     db: AsyncSession,
     organization_id: UUID,
+    output_template_id: UUID,
     lines: list[_Line],
     inputs: list[IngredientInput] | None,
     converter: _Converter,
-) -> tuple[list[StatedIngredient], list[str]]:
-    """Each line's stated quantity in its own unit, and the lines left unread.
+) -> tuple[list[StatedIngredient], list[str], dict[UUID, ProductTemplateDTO]]:
+    """Each line's stated quantity in its own unit, the lines left unread, and
+    the products that stood in for a class.
 
-    Without *inputs* every line takes one batch. Inputs name every line
-    exactly once: a quantity for something the recipe does not take, or a
-    line nothing is said about, is refused rather than read as zero.
+    Without *inputs* every line takes one batch of its own product. A product
+    that stands in must be taken in the line's unit, or the run could not
+    take it off its shelf.
     """
-    given = {each.template_id: each for each in inputs or []}
-    if inputs is not None:
-        known = {each.line.child_template_id for each in lines}
-        for template_id in given:
-            if template_id not in known:
-                template = await core_api.product_templates.get_async(
-                    db, organization_id, template_id
-                )
-                raise ServiceRejectionError(
-                    'production_estimate_not_in_recipe',
-                    ingredient=template.name if template else template_id,
-                )
-        for each in lines:
-            if each.line.child_template_id not in given:
-                raise ServiceRejectionError(
-                    'production_estimate_ingredient_missing', ingredient=each.name
-                )
+    given, standing = await _given_per_line(
+        db, organization_id, output_template_id, lines, inputs
+    )
     stated: list[StatedIngredient] = []
     mismatched: list[str] = []
     for each in lines:
-        entry = given.get(each.line.child_template_id)
+        product = each.line.child_template_id
+        entry = given.get(product)
+        substitute = standing.get(product)
+        template = substitute or each.template
         if entry is None:
             uom_id = each.uom_id
             qty = _on_unit_step(
@@ -289,13 +366,19 @@ async def _stated_in_line_units(
             )
         else:
             qty, uom_id = entry.qty, entry.uom_id or each.uom_id
-        in_line = converter.convert(qty, uom_id, each.uom_id, each.template)
-        if in_line is None:
-            mismatched.append(each.name)
+        in_line = converter.convert(qty, uom_id, each.uom_id, template)
+        if in_line is None or (
+            substitute is not None
+            and converter.convert(
+                Decimal('1'), each.uom_id, substitute.uom_id, substitute
+            )
+            is None
+        ):
+            mismatched.append(substitute.name if substitute else each.name)
             continue
         stated.append(
             StatedIngredient(
-                template_id=str(each.line.child_template_id),
+                template_id=str(substitute.id if substitute else product),
                 qty=str(qty),
                 uom_id=str(uom_id) if uom_id else None,
                 line_qty=str(quantise(in_line, _LINE_PLACES)),
@@ -303,9 +386,49 @@ async def _stated_in_line_units(
                 unit=each.line.unit,
                 batch_qty=str(quantise(each.batch_qty, _LINE_PLACES)),
                 make_fresh=each.line.make_fresh,
+                fills=str(product) if substitute else None,
+                group=each.line.group_name,
             )
         )
-    return stated, mismatched
+    return stated, mismatched, standing
+
+
+def class_split(
+    rows: Iterable[tuple[str, str, Decimal | None, Decimal | None]],
+) -> list[ClassShare]:
+    """Each class's share of the classes' weight, in the recipe and put in.
+
+    *rows* are (class, product, grams one batch of the recipe takes, grams
+    put in). A class nothing weighs leaves no split to read: the shares of the
+    others would add up to a whole they are not.
+    """
+    rows = list(rows)
+    if not rows or any(recipe_g is None for _c, _p, recipe_g, _g in rows):
+        return []
+    recipe_total = sum(
+        (recipe_g or Decimal('0') for _c, _p, recipe_g, _g in rows), Decimal('0')
+    )
+    if recipe_total <= 0:
+        return []
+    given = [given_g for _c, _p, _r, given_g in rows]
+    given_total = (
+        sum((g or Decimal('0') for g in given), Decimal('0'))
+        if all(g is not None for g in given)
+        else None
+    )
+    return [
+        ClassShare(
+            group_name=group,
+            product_name=product,
+            recipe_percent=quantise((recipe_g or Decimal('0')) / recipe_total * 100, 1),
+            percent=(
+                quantise(given_g / given_total * 100, 1)
+                if given_g is not None and given_total
+                else None
+            ),
+        )
+        for group, product, recipe_g, given_g in rows
+    ]
 
 
 async def estimate(
@@ -319,8 +442,8 @@ async def estimate(
     lines = await _recipe_lines(db, organization_id, recipe)
     units = await labelling.units_async(db, organization_id)
     converter = _Converter(units)
-    stated, mismatched = await _stated_in_line_units(
-        db, organization_id, lines, inputs, converter
+    stated, mismatched, standing = await _stated_in_line_units(
+        db, organization_id, recipe.output_template_id, lines, inputs, converter
     )
     output = await core_api.product_templates.get_async(
         db, organization_id, recipe.output_template_id
@@ -345,15 +468,9 @@ async def estimate(
                     if each.uom_id in units.by_id
                     else each.line.unit or None
                 ),
-                unit_options=[
-                    UnitOption(id=uom.id, symbol=uom.symbol)
-                    for uom in units.by_id.values()
-                    if each.uom_id is not None
-                    and converter.convert(
-                        Decimal('1'), uom.id, each.uom_id, each.template
-                    )
-                    is not None
-                ],
+                unit_options=_unit_options(converter, each),
+                grams_per_unit=units.grams(Decimal('1'), each.uom_id, each.template),
+                group_name=each.line.group_name,
             )
             for each in lines
         ],
@@ -362,13 +479,27 @@ async def estimate(
     if mismatched:
         read.problem = 'unit'
         return Estimate(read, [])
-    read.fractional = _finer_than_stock(lines, stated, converter)
+    read.fractional = _finer_than_stock(lines, stated, converter, standing)
     if read.fractional:
         read.problem = 'fraction'
         return Estimate(read, [])
 
     batches: Decimal | None = None
-    put_in = {each.template: Decimal(each.line_qty) for each in stated}
+    put_in = {each.line_product: Decimal(each.line_qty) for each in stated}
+    read.class_split = class_split(
+        (
+            each.line.group_name,
+            (standing.get(each.line.child_template_id) or each).name,
+            units.grams(each.batch_qty, each.uom_id, each.template),
+            units.grams(
+                put_in[each.line.child_template_id],
+                each.uom_id,
+                standing.get(each.line.child_template_id, each.template),
+            ),
+        )
+        for each in lines
+        if each.line.group_name
+    )
     if not any(qty > 0 for qty in put_in.values()):
         read.problem = 'nothing'
     elif method == 'WEIGHT':
@@ -377,7 +508,9 @@ async def estimate(
                 each,
                 units.grams(each.batch_qty, each.uom_id, each.template),
                 units.grams(
-                    put_in[each.line.child_template_id], each.uom_id, each.template
+                    put_in[each.line.child_template_id],
+                    each.uom_id,
+                    standing.get(each.line.child_template_id, each.template),
                 ),
             )
             for each in lines
@@ -579,17 +712,20 @@ async def restate(
             else None
         )
         # A line nothing changed keeps the unit the person wrote it in.
+        fills = UUID(each.fills) if each.fills else None
         inputs.append(
             IngredientInput.model_construct(
                 template_id=each.template,
                 qty=max(Decimal('0'), Decimal(each.line_qty) + moved),
                 uom_id=line_uom_id,
+                fills=fills,
             )
             if moved is not None
             else IngredientInput.model_construct(
                 template_id=each.template,
                 qty=Decimal(each.qty),
                 uom_id=UUID(each.uom_id) if each.uom_id else None,
+                fills=fills,
             )
         )
     result = await estimate(
@@ -631,12 +767,43 @@ async def _ingredient_reads(
                 qty=Decimal(each.qty),
                 uom_id=UUID(each.uom_id) if each.uom_id else None,
                 uom_symbol=symbols.get(each.uom_id or '') or each.unit or None,
+                fills=UUID(each.fills) if each.fills else None,
+                group_name=each.group,
             )
             for each in stated
             if not only_put_in or Decimal(each.qty) > 0
         ]
         for order_id, stated in rows.items()
     }
+
+
+async def _class_split_of(
+    db: AsyncSession, organization_id: UUID, order: ProductionOrder
+) -> list[ClassShare]:
+    """The classes of a run from ingredients as it filled them."""
+    rows = [each for each in stated_of(order) if each.group]
+    if not rows:
+        return []
+    units = await labelling.units_async(db, organization_id)
+    templates = await core_api.product_templates.get_many_async(
+        db,
+        organization_id,
+        list({each.template for each in rows} | {each.line_product for each in rows}),
+    )
+
+    def grams(qty: str, each: StatedIngredient, product: UUID) -> Decimal | None:
+        line_uom = UUID(each.line_uom_id) if each.line_uom_id else None
+        return units.grams(Decimal(qty), line_uom, templates.get(product))
+
+    return class_split(
+        (
+            each.group or '',
+            templates[each.template].name if each.template in templates else '',
+            grams(each.batch_qty, each, each.line_product),
+            grams(each.line_qty, each, each.template),
+        )
+        for each in rows
+    )
 
 
 async def run_read(
@@ -658,6 +825,7 @@ async def run_read(
         batches=batches,
         ingredients=ingredients[order.id],
         recipe_yield_qty=order.estimate_yield_qty,
+        class_split=await _class_split_of(db, organization_id, order),
     )
     if order.actual_qty is None:
         return read

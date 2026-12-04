@@ -30,6 +30,7 @@ from . import (
     ingredient_run,
     output_batch,
     planning_service,
+    processing_loss,
     production_reversal,
     production_service,
     recipe_service,
@@ -262,6 +263,8 @@ def _to_read(
         material_cost=order.material_cost,
         unshelved_cost=order.unshelved_cost,
         steps=[ProductionStepRead.model_validate(step) for step in order.steps or []],
+        processing_loss=processing_loss.loss_read(order),
+        good_batch=order.good_batch,
         portions=[
             ProductionPortionRead.model_validate(portion) for portion in portions or []
         ],

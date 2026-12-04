@@ -53,6 +53,7 @@ from . import (
     ingredient_batches,
     ingredient_run,
     output_batch,
+    processing_loss,
     production_reversal,
     recipe_service,
     stock_consumption,
@@ -582,6 +583,7 @@ def _plan_shape(order: ProductionOrder) -> dict[str, object]:
             order.production_date.isoformat() if order.production_date else None
         ),
         'notes': order.notes,
+        'good_batch': order.good_batch,
     }
 
 
@@ -1563,6 +1565,7 @@ async def complete_production(
     order.actual_qty = actual_qty
     order.overproduced = overproduced
     order.scrap_qty = scrap_qty
+    await processing_loss.record_closing_weights(db, organization_id, order, recipe)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
     # The planned day gives way to the day the run was made: the stamp the
@@ -1670,6 +1673,7 @@ async def start_production(
         {
             'text': step.get('text'),
             'minutes': step.get('minutes'),
+            'wait_minutes': step.get('wait_minutes'),
             'done_on': None,
         }
         for step in (recipe.process_steps or [] if recipe is not None else [])
@@ -2029,7 +2033,8 @@ async def finish_production(
 
     *actual_qty* is what the whole run made, portions included; what is still
     to come out of it is the difference, put on the shelf now. Omitted, it is
-    what was planned (or what the portions already add up to, if more).
+    what the portions add up to — nothing more comes out than was bottled —
+    and, for a run that put no portion on the shelf, what was planned.
     The run's cost is what the start took plus its fixed costs and labour,
     and its unit cost divides that by everything that came out. The closing
     quantity carries the part of the cost the portions did not.
@@ -2047,9 +2052,10 @@ async def finish_production(
     day = await _run_day(db, organization_id, finished_on)
     portions = await list_portions(db, organization_id, order_id)
     made = sum((portion.qty for portion in portions), Decimal('0'))
-    total_actual = (
-        actual_qty if actual_qty is not None else max(order.planned_qty, made)
-    )
+    if actual_qty is not None:
+        total_actual = actual_qty
+    else:
+        total_actual = made if portions else order.planned_qty
     if total_actual <= 0:
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
     if total_actual < made:
@@ -2149,6 +2155,7 @@ async def finish_production(
     order.total_cost = total_cost
     order.actual_qty = total_actual
     order.overproduced, order.scrap_qty = _against_the_plan(order, total_actual)
+    await processing_loss.record_closing_weights(db, organization_id, order, recipe)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
     # The plan's day stays on the run when it was finished on another.
@@ -2711,7 +2718,9 @@ async def update_order(
     ``planned_qty`` and ``production_date`` move a DRAFT's plan only. The
     ``notes`` stay writable while the run is in progress and after it closed
     — the work is when there is something to note — and moving them moves no
-    stock; every change is journalled with both sides.
+    stock; every change is journalled with both sides. ``good_batch`` marks a
+    closed run as one to make again, and is refused before the run closed:
+    nobody knows yet how it turned out.
     """
     order = await get_order(db, organization_id, order_id)
     if order is None:
@@ -2742,6 +2751,10 @@ async def update_order(
         order.production_date = data.production_date
     if 'notes' in data.model_fields_set:
         order.notes = data.notes
+    if data.good_batch is not None and data.good_batch != order.good_batch:
+        if order.status != 'COMPLETED':
+            raise ServiceRejectionError('production_good_batch_not_closed')
+        order.good_batch = data.good_batch
     # The flag answers "was this run ever satisfiable?" — a changed planned
     # quantity changes the answer, so it is recomputed with the new one.
     if planned_qty_changed and order.recipe_id is not None:

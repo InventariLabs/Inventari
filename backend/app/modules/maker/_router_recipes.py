@@ -32,7 +32,13 @@ from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
-from . import cost_rollup, production_service, recipe_service, stock_consumption
+from . import (
+    cost_rollup,
+    processing_loss,
+    production_service,
+    recipe_service,
+    stock_consumption,
+)
 from ._router_bom import _attach_child_names, _attach_unit_mismatch
 from ._schemas_bom import BoMLineRead
 from ._schemas_recipes import (
@@ -479,6 +485,9 @@ async def get_recipe(
         for k, v in recipe.__dict__.items()
         if not k.startswith('_') and k not in ('lines', 'cost_lines')
     }
+    batch_weight_g, implied_loss_pct = await processing_loss.implied_loss(
+        db, org_id, recipe
+    )
     return RecipeRead(
         **data,
         output_template_name=name,
@@ -487,6 +496,8 @@ async def get_recipe(
         cost_lines=cost_lines,
         labour_cost=labour_cost,
         estimated_unit_cost=estimated_unit_cost,
+        batch_weight_g=batch_weight_g,
+        implied_loss_pct=implied_loss_pct,
     )
 
 
