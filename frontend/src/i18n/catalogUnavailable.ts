@@ -1,5 +1,4 @@
 import { buttonVariants } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
 
 import { resolveLang, type Language } from "./languages";
 
@@ -51,30 +50,35 @@ const WORDS: Record<Language, { message: string; reload: string }> = {
  * not load and offering the reload that fetches it again.
  *
  * Plain DOM rather than React: nothing here needs a catalog, a router or a
- * store, and the screen stands in the `.boot` layout `index.html` already
- * styles for the moment before the application speaks.
+ * store. The screen does for itself what the application does on mount: it
+ * takes background and text from the theme the reader chose (the `.dark`
+ * class the theme store sets on import), not from `index.html`'s `.boot`,
+ * which follows the system's scheme and would put dark text on dark when the
+ * two disagree; and it names its language on the page.
  */
 export function showCatalogUnavailable(
   root: HTMLElement,
   language: string,
   reload: () => void = () => window.location.reload(),
 ): void {
-  const words = WORDS[resolveLang(language)];
+  const lang = resolveLang(language);
+  const words = WORDS[lang];
 
   const message = document.createElement("p");
   message.setAttribute("role", "alert");
-  message.className =
-    "max-w-sm px-6 text-center font-sans text-base font-normal text-on";
+  message.className = "max-w-sm px-6 text-center text-base";
   message.textContent = words.message;
 
   const button = document.createElement("button");
   button.type = "button";
-  button.className = cn(buttonVariants({ size: "lg" }), "font-sans");
+  button.className = buttonVariants({ size: "lg" });
   button.textContent = words.reload;
   button.addEventListener("click", reload);
 
   const screen = document.createElement("div");
-  screen.className = "boot";
+  screen.className =
+    "fixed inset-0 flex flex-col items-center justify-center gap-4 bg-surface text-on";
   screen.append(message, button);
+  root.ownerDocument.documentElement.lang = lang;
   root.replaceChildren(screen);
 }

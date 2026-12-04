@@ -1,5 +1,5 @@
 import { fireEvent, getByRole, queryByTestId } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { showCatalogUnavailable } from "./catalogUnavailable";
 
@@ -11,6 +11,10 @@ function bootRoot(): HTMLElement {
 }
 
 describe("the screen a page shows when no catalog arrived", () => {
+  afterEach(() => {
+    document.documentElement.lang = "en";
+  });
+
   it("replaces the boot spinner with a sentence in the reader's language", () => {
     const root = bootRoot();
 
@@ -20,6 +24,12 @@ describe("the screen a page shows when no catalog arrived", () => {
     expect(getByRole(root, "alert")).toHaveTextContent(
       "Część aplikacji nie wczytała się. Sprawdź połączenie i odśwież stronę.",
     );
+  });
+
+  it("names the language it speaks on the page", () => {
+    showCatalogUnavailable(bootRoot(), "pl-PL", vi.fn());
+
+    expect(document.documentElement.lang).toBe("pl");
   });
 
   it("reloads the page when asked to", () => {

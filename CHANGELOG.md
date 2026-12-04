@@ -356,7 +356,9 @@ says what the release does rather than what changed since them.
   and nginx in the frontend image compressed no such request, so every chunk
   went out at full size — the English catalog at 438 kB instead of 166 kB —
   and the first open of the app took that much longer on a slow connection.
-  The fix is in the frontend image: rebuild it.
+  The fix is in the frontend image, so it arrives with the update itself:
+  `make deploy` pulls the new image on an installation that runs the published
+  images and rebuilds it on one that builds from source.
 - When no translation arrives — a connection cut while the app was loading —
   the start screen says the application did not load and offers to reload the
   page, in the reader's language, instead of showing raw keys such as
