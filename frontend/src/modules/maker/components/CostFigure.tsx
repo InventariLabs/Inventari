@@ -12,6 +12,13 @@ interface CostGapProps {
 interface CostFigureProps extends CostGapProps {
   /** The amount as the API sent it; null when nothing was computed at all. */
   value: string | number | null;
+  /**
+   * A cost per unit (per kilogram, per jar): complete or no answer. A total
+   * with a priced part is still worth something; a rate per unit built from
+   * part of the recipe is read as the price of the product and set a margin
+   * against, so it refuses while any ingredient has no price.
+   */
+  perUnit?: boolean;
   /** A caller's own wording for the gap, when it can say more than this can. */
   note?: string;
   /**
@@ -41,9 +48,15 @@ interface CostFigureProps extends CostGapProps {
   describedBy?: string;
 }
 
-/** Nothing priced and something unpriced: the sum has nothing in it. */
-function isRefused({ priced, unpriced }: CostGapProps): boolean {
-  return unpriced > 0 && priced === 0;
+/**
+ * Nothing priced and something unpriced: the sum has nothing in it. A cost
+ * per unit refuses for any unpriced ingredient.
+ */
+function isRefused(
+  { priced, unpriced }: CostGapProps,
+  perUnit = false,
+): boolean {
+  return unpriced > 0 && (priced === 0 || perUnit);
 }
 
 /**
@@ -67,13 +80,14 @@ export function CostFigure({
   priced,
   unpriced,
   note,
+  perUnit = false,
   announce = true,
   describedBy,
 }: CostFigureProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
 
-  if (value === null || isRefused({ priced, unpriced })) {
+  if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (
       <>
         {/* The dash carries the description reference too: a refused figure
@@ -88,7 +102,7 @@ export function CostFigure({
           // whose caption belongs to the caller — so the sentence reaches a
           // screen reader here even where the caller renders no note.
           <span className="sr-only">
-            {note ?? gapSentence(t, { priced, unpriced })}
+            {note ?? gapSentence(t, { priced, unpriced }, perUnit)}
           </span>
         )}
       </>
@@ -120,9 +134,13 @@ export function CostFigure({
 function gapSentence(
   t: (key: string, options: { count: number }) => string,
   { priced, unpriced }: CostGapProps,
+  perUnit = false,
 ): string {
-  return isRefused({ priced, unpriced })
-    ? t("cost.gap.none", { count: unpriced })
+  if (isRefused({ priced, unpriced })) {
+    return t("cost.gap.none", { count: unpriced });
+  }
+  return perUnit
+    ? t("cost.gap.perUnit", { count: unpriced })
     : t("cost.gap.partial", { count: unpriced });
 }
 

@@ -521,7 +521,11 @@
     "estimateCostIncomplete_few": "{{count}} składniki tego szacunku nie mają zapisanej ceny zakupu.",
     "estimateCostIncomplete_many": "{{count}} składników tego szacunku nie ma zapisanej ceny zakupu.",
     "estimateCostIncomplete_other": "{{count}} składnika tego szacunku nie ma zapisanej ceny zakupu.",
-    "unitCostOverproduced": "Ostatnie zlecenie dało więcej, niż zaplanowano; ten koszt jest rozłożony na ilość, do której składniki nie urosły."
+    "unitCostOverproduced": "Ostatnie zlecenie dało więcej, niż zaplanowano; ten koszt jest rozłożony na ilość, do której składniki nie urosły.",
+    "unitCostMissingPrices_one": "Brak ceny 1 składnika",
+    "unitCostMissingPrices_few": "Brak ceny {{count}} składników",
+    "unitCostMissingPrices_many": "Brak ceny {{count}} składników",
+    "unitCostMissingPrices_other": "Brak ceny {{count}} składnika"
   },
   "settings": {
     "title": "Ustawienia produkcji",
@@ -619,8 +623,14 @@
       "none_one": "Jedyny składnik nie ma stawki — nie ma z czego policzyć.",
       "none_few": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
       "none_many": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
-      "none_other": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć."
-    }
+      "none_other": "Żaden z {{count}} składników nie ma stawki — nie ma z czego policzyć.",
+      "perUnit_one": "1 składnik nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_few": "{{count}} składniki nie mają jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_many": "{{count}} składników nie ma jeszcze ceny, więc nie ma kosztu na jednostkę.",
+      "perUnit_other": "{{count}} składnika nie ma jeszcze ceny, więc nie ma kosztu na jednostkę."
+    },
+    "missingPrices": "Bez ceny: {{names}}",
+    "addPrices": "Uzupełnij brakujące ceny"
   },
   "result": {
     "margin": {

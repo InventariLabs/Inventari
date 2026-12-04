@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
 import { withLanguage } from "@/test/mocks/i18n";
@@ -363,6 +364,28 @@ describe("ProductionOrderStats", () => {
       const line = screen.getByText(/per (pcs|unit|piece)/i);
       expect(line).toHaveTextContent("— per");
       expect(line).not.toHaveTextContent("0.00");
+    });
+
+    it("states no cost per unit while one ingredient has no cost, and says where to price it", () => {
+      render(
+        <MemoryRouter>
+          <ProductionOrderStats
+            order={{
+              ...closed([priced, unpriced]),
+              recipe_id: "recipe-1",
+              output_uom_symbol: "kg",
+            }}
+          />
+        </MemoryRouter>,
+      );
+
+      const line = screen.getByText(/per kg/);
+      expect(line).toHaveTextContent("— per kg");
+      expect(line).not.toHaveTextContent("18.00");
+      expect(screen.getByTestId("maker-run-add-prices")).toHaveAttribute(
+        "href",
+        "/maker/recipes/recipe-1",
+      );
     });
 
     it("does not claim the preview estimated the missing cost", () => {

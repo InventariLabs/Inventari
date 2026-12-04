@@ -67,10 +67,10 @@ const recipe: MakerRecipe = {
   estimated_unit_cost: null,
 };
 
-function renderTab() {
+function renderTab(onAddPrices?: () => void) {
   render(
     <QueryWrapper>
-      <CostResultTab recipe={recipe} />
+      <CostResultTab recipe={recipe} onAddPrices={onAddPrices} />
     </QueryWrapper>,
   );
 }
@@ -151,6 +151,20 @@ describe("CostResultTab when some ingredients are priced", () => {
 
   afterEach(() => {
     signOut();
+  });
+
+  it("states no unit cost from part of the recipe, naming what has no price", () => {
+    const onAddPrices = vi.fn();
+    renderTab(onAddPrices);
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toContain("—");
+    expect(tile?.textContent).not.toMatch(/2[.,]00/);
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "No price yet: Oats",
+    );
+    fireEvent.click(screen.getByTestId("maker-cost-add-prices"));
+    expect(onAddPrices).toHaveBeenCalled();
   });
 
   it("keeps the partial total and marks what it leaves out", () => {

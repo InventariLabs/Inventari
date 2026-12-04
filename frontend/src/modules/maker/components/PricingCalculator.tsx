@@ -284,6 +284,7 @@ export function PricingCalculator({
                   value={result.unit_cost}
                   priced={priced}
                   unpriced={unpriced}
+                  perUnit
                   announce={false}
                   describedBy="pricing-gap-note"
                 />
@@ -300,6 +301,7 @@ export function PricingCalculator({
                   value={result.unit_sale_price}
                   priced={priced}
                   unpriced={unpriced}
+                  perUnit
                   announce={false}
                   describedBy="pricing-gap-note"
                 />

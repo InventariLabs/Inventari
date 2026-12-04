@@ -20,6 +20,8 @@ import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
+  /** Opens where an ingredient's price is set: the composition tab. */
+  onAddPrices?: () => void;
   recipe: MakerRecipe;
 }
 
@@ -33,7 +35,7 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
-export function CostResultTab({ recipe }: CostResultTabProps) {
+export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // The reference price is a field on the recipe, so saving it is
   // `maker:write` — not the `maker:manage` the page above asks about, which
   // guards the formula itself. Two rights, two questions, and the page's
@@ -128,6 +130,7 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
               value={unitCost}
               priced={priced}
               unpriced={unpriced}
+              perUnit
               announce={false}
               describedBy="maker-cost-gap-note"
             />
@@ -148,6 +151,19 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
             unpriced={unpriced}
             id="maker-cost-gap-note"
           />
+          {breakdown && unpriced > 0 && (
+            <MissingPrices
+              names={breakdown.entries
+                .filter((entry) =>
+                  breakdown.missing_cost_lines.includes(
+                    entry.child_template_id,
+                  ),
+                )
+                .map((entry) => entry.child_template_name ?? "")
+                .filter(Boolean)}
+              onAddPrices={onAddPrices}
+            />
+          )}
         </Card>
 
         <Card className="p-4">
@@ -296,6 +312,37 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
           </Card>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** The ingredients the cost leaves out, by name, and where to price them. */
+function MissingPrices({
+  names,
+  onAddPrices,
+}: {
+  names: string[];
+  onAddPrices?: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div className="mt-1 space-y-1" data-testid="maker-cost-missing-prices">
+      {names.length > 0 && (
+        <p className="text-xs text-on-secondary">
+          {t("cost.missingPrices", { names: names.join(", ") })}
+        </p>
+      )}
+      {onAddPrices && (
+        <Button
+          variant="link"
+          size="sm"
+          className="px-0"
+          onClick={onAddPrices}
+          data-testid="maker-cost-add-prices"
+        >
+          {t("cost.addPrices")}
+        </Button>
+      )}
     </div>
   );
 }

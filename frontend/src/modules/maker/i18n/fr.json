@@ -509,7 +509,9 @@
     "unitCostEstimated": "Coût unitaire estimé",
     "estimateCostIncomplete_one": "1 ingrédient de cette estimation n'a pas de prix d'achat enregistré.",
     "estimateCostIncomplete_other": "{{count}} ingrédients de cette estimation n'ont pas de prix d'achat enregistré.",
-    "unitCostOverproduced": "La dernière production a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître."
+    "unitCostOverproduced": "La dernière production a donné plus que prévu ; ce coût est réparti sur une quantité que les ingrédients n’ont pas fait croître.",
+    "unitCostMissingPrices_one": "Pas de prix pour 1 ingrédient",
+    "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients"
   },
   "settings": {
     "title": "Paramètres de production",
@@ -597,8 +599,12 @@
       "partial_one": "1 ingrédient n'a pas de taux, il manque donc dans ce montant.",
       "partial_other": "{{count}} ingrédients n'ont pas de taux, ils manquent donc dans ce montant.",
       "none_one": "Le seul ingrédient n'a pas de taux — il n'y a rien à additionner.",
-      "none_other": "Aucun des {{count}} ingrédients n'a de taux — il n'y a rien à additionner."
-    }
+      "none_other": "Aucun des {{count}} ingrédients n'a de taux — il n'y a rien à additionner.",
+      "perUnit_one": "1 ingrédient n’a pas encore de prix, il n’y a donc pas de coût par unité.",
+      "perUnit_other": "{{count}} ingrédients n’ont pas encore de prix, il n’y a donc pas de coût par unité."
+    },
+    "missingPrices": "Encore sans prix : {{names}}",
+    "addPrices": "Ajouter les prix manquants"
   },
   "result": {
     "margin": {

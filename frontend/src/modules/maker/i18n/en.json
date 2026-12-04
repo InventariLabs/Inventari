@@ -509,7 +509,9 @@
     "unitCostEstimated": "Estimated unit cost",
     "estimateCostIncomplete_one": "1 ingredient in this estimate has no purchase cost recorded.",
     "estimateCostIncomplete_other": "{{count}} ingredients in this estimate have no purchase cost recorded.",
-    "unitCostOverproduced": "The last run made more than it planned; this cost is spread over output the ingredients did not grow with."
+    "unitCostOverproduced": "The last run made more than it planned; this cost is spread over output the ingredients did not grow with.",
+    "unitCostMissingPrices_one": "No price for 1 ingredient",
+    "unitCostMissingPrices_other": "No price for {{count}} ingredients"
   },
   "settings": {
     "title": "Production settings",
@@ -597,8 +599,12 @@
       "partial_one": "1 ingredient has no rate, so it is missing from this figure.",
       "partial_other": "{{count}} ingredients have no rate, so they are missing from this figure.",
       "none_one": "No rate for the only ingredient — there is nothing to add up.",
-      "none_other": "No rate for any of the {{count}} ingredients — there is nothing to add up."
-    }
+      "none_other": "No rate for any of the {{count}} ingredients — there is nothing to add up.",
+      "perUnit_one": "1 ingredient has no price yet, so there is no cost per unit.",
+      "perUnit_other": "{{count}} ingredients have no price yet, so there is no cost per unit."
+    },
+    "missingPrices": "No price yet: {{names}}",
+    "addPrices": "Add the missing prices"
   },
   "result": {
     "margin": {

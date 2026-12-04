@@ -509,7 +509,9 @@
     "unitCostEstimated": "Geschätzte Stückkosten",
     "estimateCostIncomplete_one": "Für 1 Zutat dieser Schätzung ist kein Einkaufspreis hinterlegt.",
     "estimateCostIncomplete_other": "Für {{count}} Zutaten dieser Schätzung ist kein Einkaufspreis hinterlegt.",
-    "unitCostOverproduced": "Der letzte Lauf hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind."
+    "unitCostOverproduced": "Der letzte Lauf hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
+    "unitCostMissingPrices_one": "Kein Preis für 1 Zutat",
+    "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten"
   },
   "settings": {
     "title": "Produktionseinstellungen",
@@ -597,8 +599,12 @@
       "partial_one": "Für 1 Zutat ist kein Satz hinterlegt, sie fehlt daher in diesem Betrag.",
       "partial_other": "Für {{count}} Zutaten ist kein Satz hinterlegt, sie fehlen daher in diesem Betrag.",
       "none_one": "Für die einzige Zutat ist kein Satz hinterlegt — es gibt nichts zu addieren.",
-      "none_other": "Für keine der {{count}} Zutaten ist ein Satz hinterlegt — es gibt nichts zu addieren."
-    }
+      "none_other": "Für keine der {{count}} Zutaten ist ein Satz hinterlegt — es gibt nichts zu addieren.",
+      "perUnit_one": "1 Zutat hat noch keinen Preis, daher gibt es keine Kosten pro Einheit.",
+      "perUnit_other": "{{count}} Zutaten haben noch keinen Preis, daher gibt es keine Kosten pro Einheit."
+    },
+    "missingPrices": "Noch ohne Preis: {{names}}",
+    "addPrices": "Fehlende Preise ergänzen"
   },
   "result": {
     "margin": {

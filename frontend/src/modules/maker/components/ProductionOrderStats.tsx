@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import {
@@ -177,16 +178,13 @@ function RunDayTile({ order }: { order: ProductionOrder }) {
 }
 
 /**
- * The per-unit cost as text. A total built from nothing but unknown rates is
- * no answer, so the per-unit figure beside it is none either — a zero would
- * read as a product that costs nothing to make.
+ * The per-unit cost as text: complete or no answer. A cost per kilogram built
+ * from part of the recipe reads as the product's cost and is set a margin
+ * against, so any ingredient without a rate leaves it at "—"; the line under
+ * it names what has none.
  */
-function unitCostAmount(
-  unpriced: number,
-  priced: number,
-  formatted: string,
-): string {
-  return unpriced > 0 && priced === 0 ? "—" : formatted;
+function unitCostAmount(unpriced: number, formatted: string): string {
+  return unpriced > 0 ? "—" : formatted;
 }
 
 /**
@@ -387,7 +385,6 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
             {t("detail.card.unitCost", {
               amount: unitCostAmount(
                 unpriced,
-                priced,
                 formatMoney(order.unit_cost, currency, i18n.language),
               ),
               // The number is the total divided by the run's output, whatever
@@ -406,6 +403,15 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                 .join(", "),
             })}
           </span>
+        )}
+        {unpriced > 0 && order.recipe_id && (
+          <Link
+            to={`/maker/recipes/${order.recipe_id}`}
+            className="block font-medium text-accent-700 underline-offset-2 hover:underline dark:text-accent-300"
+            data-testid="maker-run-add-prices"
+          >
+            {t("cost.addPrices")}
+          </Link>
         )}
       </>
     ) : undefined;

@@ -509,7 +509,9 @@
     "unitCostEstimated": "Custo unitário estimado",
     "estimateCostIncomplete_one": "1 ingrediente desta estimativa está sem custo de compra registrado.",
     "estimateCostIncomplete_other": "{{count}} ingredientes desta estimativa estão sem custo de compra registrado.",
-    "unitCostOverproduced": "A última produção rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram."
+    "unitCostOverproduced": "A última produção rendeu mais do que o previsto; este custo está distribuído por uma quantidade a que os ingredientes não chegaram.",
+    "unitCostMissingPrices_one": "Sem preço para 1 ingrediente",
+    "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes"
   },
   "settings": {
     "title": "Configurações de produção",
@@ -597,8 +599,12 @@
       "partial_one": "1 ingrediente está sem taxa, então fica fora deste valor.",
       "partial_other": "{{count}} ingredientes estão sem taxa, então ficam fora deste valor.",
       "none_one": "Sem taxa para o único ingrediente — não há o que somar.",
-      "none_other": "Sem taxa para nenhum dos {{count}} ingredientes — não há o que somar."
-    }
+      "none_other": "Sem taxa para nenhum dos {{count}} ingredientes — não há o que somar.",
+      "perUnit_one": "1 ingrediente ainda não tem preço, por isso não há custo por unidade.",
+      "perUnit_other": "{{count}} ingredientes ainda não têm preço, por isso não há custo por unidade."
+    },
+    "missingPrices": "Ainda sem preço: {{names}}",
+    "addPrices": "Adicionar os preços em falta"
   },
   "result": {
     "margin": {
