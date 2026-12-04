@@ -19,11 +19,11 @@ function line(
 }
 
 const sausage = [
-  line("shoulder", "0.6", "kg", "Class I"),
+  line("shoulder", "1.6", "kg", "Class I"),
   line("belly", "300", "g", "Class II"),
   line("jowl", "0.1", "kg", "Class III"),
-  line("salt", "18", "g"),
-  line("casing", "2", "pcs"),
+  line("salt", "36", "g"),
+  line("casing", "4", "pcs"),
 ];
 
 describe("a recipe line beside meat classes", () => {
@@ -36,7 +36,8 @@ describe("a recipe line beside meat classes", () => {
   it("says how much of a spice goes on a kilogram of the meat", () => {
     render(<LineClassNote line={sausage[3]} lines={sausage} />);
 
-    // 18 g on the 1 kg the three classes add up to.
+    // 36 g on the 2 kg the three classes add up to, a gram and a kilogram
+    // apart.
     expect(screen.getByText("18 g per kg of meat")).toBeInTheDocument();
   });
 
