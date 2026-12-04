@@ -66,6 +66,7 @@ const draft: IngredientDraft = {
   uom_symbol: null,
   calories_kcal_per_100g: "",
   price: "",
+  price_uom_id: null,
   is_optional: false,
   is_spice: false,
   picking_skip: null,

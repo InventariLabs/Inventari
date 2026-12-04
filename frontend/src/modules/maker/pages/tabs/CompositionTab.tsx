@@ -309,7 +309,13 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       <div className="basis-full flex justify-end">
                         <IngredientPriceEditor
                           templateId={line.child_template_id}
-                          unit={line.unit}
+                          stockUomId={line.stock_uom_id ?? null}
+                          // A legacy line names its unit as text only.
+                          lineUomId={
+                            line.uom_id ||
+                            uoms.find((u) => u.symbol === line.unit)?.id ||
+                            null
+                          }
                           price={line.typed_unit_price ?? null}
                           inUse={line.typed_unit_price_in_use ?? false}
                           canManage={canManage}

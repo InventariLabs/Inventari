@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import {
   formatMoney,
+  formatUnitPrice,
   currencySymbol,
   decimalsAllowedBy,
   formatQuantity,
@@ -16,6 +17,28 @@ import {
   zonedWallTimeToInstant,
   instantToZonedWall,
 } from "../formatters";
+
+describe("formatUnitPrice — the price of one unit, below a grosz or cent", () => {
+  it("shows a price per gram to the places it has, up to four", () => {
+    expect(formatUnitPrice("0.125", "PLN", "pl-PL")).toMatch(/^0,125\s*zł$/);
+    expect(formatUnitPrice("0.0040", "PLN", "pl-PL")).toMatch(/^0,004\s*zł$/);
+    expect(formatUnitPrice("0.12345", "EUR", "en-US")).toBe("€0.1235");
+  });
+
+  it("shows a whole price as money, with the currency's own places", () => {
+    expect(formatUnitPrice("4.0000", "PLN", "pl-PL")).toMatch(/^4,00\s*zł$/);
+    expect(formatUnitPrice(4, "JPY", "en-US")).toBe("¥4");
+  });
+
+  it("marks a price whose currency is unknown, as formatMoney does", () => {
+    expect(formatUnitPrice("0.125", undefined, "en-US")).toBe("0.125 ?");
+  });
+
+  it("returns em-dash for a missing amount", () => {
+    expect(formatUnitPrice(null, "PLN", "pl-PL")).toBe("\u2014");
+    expect(formatUnitPrice("", "PLN", "pl-PL")).toBe("\u2014");
+  });
+});
 
 describe("formatMoney — locale-aware currency", () => {
   it("returns em-dash for null/empty/non-finite amounts", () => {

@@ -611,7 +611,7 @@ class TestARefusedStep:
 
 
 class TestAPriceARecordCannotHold:
-    async def test_a_price_per_gram_under_a_cent_is_left_behind_not_written_as_zero(
+    async def test_a_price_per_gram_moves_in_and_one_below_four_places_is_left(
         self, real_async_db_session, async_test_user, async_test_storage_location
     ) -> None:
         db = real_async_db_session
@@ -621,6 +621,7 @@ class TestAPriceARecordCannotHold:
         flour = g.product('Grocy rye flour', location=shelf, unit=gram)
         g.stock(flour, 850, price=0.0035, location=shelf)
         g.stock(flour, 500, price=0.012, location=shelf)
+        g.stock(flour, 300, price=0.00004, location=shelf)
 
         result = await import_grocy_file_async(
             db, read_grocy_file(g.content()), _ctx(async_test_user)
@@ -629,7 +630,11 @@ class TestAPriceARecordCannotHold:
         assert sorted(
             (r.quantity, r.purchase_price)
             for r in await _records(db, 'Grocy rye flour')
-        ) == [(Decimal('500'), Decimal('0.01')), (Decimal('850'), None)]
+        ) == [
+            (Decimal('300'), None),
+            (Decimal('500'), Decimal('0.012')),
+            (Decimal('850'), Decimal('0.0035')),
+        ]
         assert {
             'what': 'prices_below_a_cent',
             'count': 1,

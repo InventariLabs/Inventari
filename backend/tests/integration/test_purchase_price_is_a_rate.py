@@ -74,3 +74,39 @@ def test_the_column_that_was_never_filled_in_is_gone(db_session: Session) -> Non
     schema — while the field *not* named per-unit was the per-unit one.
     """
     assert not hasattr(Item, 'price_per_unit')
+
+
+def test_a_rate_below_a_grosz_is_kept_to_four_places(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    test_storage_location,
+    db_session: Session,
+) -> None:
+    """A 20 g bag of allspice for 2.50 is 0.125 a gram, not 0.13.
+
+    Two places would value the 20 g at 2.60 and every recipe gram at 0.13.
+    """
+    response = client.post(
+        '/api/v1/items',
+        json={
+            'name': f'Allspice {uuid.uuid4().hex[:6]}',
+            'quantity': 20,
+            'purchase_price': '0.125',
+            'location_id': str(test_storage_location.id),
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    assert Decimal(response.json()['purchase_price']) == Decimal('0.125')
+
+    item = db_session.get(Item, uuid.UUID(response.json()['id']))
+    assert item is not None
+    layer = db_session.execute(
+        select(StockValuationLayer).where(
+            StockValuationLayer.product_template_id == item.template_id,
+            StockValuationLayer.direction == 'IN',
+        )
+    ).scalar_one()
+
+    assert layer.unit_cost == Decimal('0.125')
+    assert layer.total_value == Decimal('2.50')

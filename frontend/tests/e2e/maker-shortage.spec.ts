@@ -7,7 +7,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  *
  * The notice names the missing ingredient and offers the two ways out the
  * formula page owns: order it as a draft purchase order, or enter the stock
- * that is on the shelf (quantity and price). Both stay inside production;
+ * that is on the shelf (quantity and what was paid). Both stay inside production;
  * the record the second one writes clears the notice.
  */
 test.describe("Maker — a formula the records cannot cover", () => {
@@ -67,15 +67,20 @@ test.describe("Maker — a formula the records cannot cover", () => {
       page.getByText(/Draft purchase order \S+ created/),
     ).toBeVisible({ timeout: 10000 });
 
-    // The stock that is actually on the shelf: quantity and what it cost.
+    // The stock that is actually on the shelf: what was bought and what was
+    // paid for it. Both start empty — the row names the shortfall, but only
+    // the person knows what they have — and the price of one unit is worked
+    // out from the two: 20 for 2.50 is 0.125 each, below a grosz or cent.
     await page.getByTestId("maker-recipe-add-stock").click();
-    // The row offers the shortfall rounded to the buying step where the
-    // server can state one; the quantity is editable either way.
     const quantity = page.getByTestId("maker-add-stock-quantity");
-    if ((await quantity.inputValue()) === "") await quantity.fill("1");
-    const price = page.getByTestId("maker-add-stock-price");
-    await expect(price).toHaveValue("");
-    await price.fill("12.00");
+    const paid = page.getByTestId("maker-add-stock-paid");
+    await expect(quantity).toHaveValue("");
+    await expect(paid).toHaveValue("");
+    await quantity.fill("20");
+    await paid.fill("2.50");
+    await expect(page.getByTestId("maker-add-stock-rate")).toContainText(
+      "0.125",
+    );
     await page.getByTestId("maker-add-stock-save").click();
 
     await expect(page.getByText("Stock saved.")).toBeVisible({

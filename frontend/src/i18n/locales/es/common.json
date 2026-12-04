@@ -1487,8 +1487,27 @@
     "region": "Guardar los cambios de esta página",
     "unsaved": "Tienes cambios sin guardar"
   },
+  "priceForAmount": {
+    "for": "{{currency}} por",
+    "amount": "Cantidad comprada",
+    "unit": "Unidad comprada",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Introduce una cantidad mayor que cero"
+  },
   "shoppingOverlap": {
     "toast": "Ya está en otra lista abierta: {{where}}",
     "onList": "{{names}} en «{{list}}»"
+  },
+  "markdown": {
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "heading": "Título",
+    "bulletList": "Lista con viñetas",
+    "orderedList": "Lista numerada",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "placeholderText": "texto",
+    "empty": "Aún no hay nada que previsualizar…"
   }
 }

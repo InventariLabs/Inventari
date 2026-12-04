@@ -8,9 +8,12 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Sheet, SheetBody, SheetFooter } from "@/components/ui/Sheet";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
+import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -223,22 +226,29 @@ interface AddIngredientStockSheetProps {
 
 interface StockRow {
   quantity: string;
-  price: string;
+  /** What the whole quantity cost, as a receipt says it. */
+  paid: string;
 }
+
+const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
 
 /**
  * Enter the stock that is on the shelf for the ingredients a batch lacks.
  *
  * One record per ingredient, written through the same door a person uses
  * when they enter stock, so it posts a movement and a cost layer at the
- * price typed here. The price is optional: a quantity alone still fixes the
- * quantity, and the estimate then has a rate to ask later.
+ * price of one unit. People know what a bag cost, not what a gram of it
+ * did, so the row asks for the quantity and what it cost and works the rate
+ * out: a 20 g bag for 2.50 is 0.125 a gram. The quantity starts empty —
+ * the row names the shortfall, but only the person knows what they have.
+ * The price is optional: a quantity alone still fixes the shortage.
  */
 function AddIngredientStockSheet({
   onClose,
   items,
 }: AddIngredientStockSheetProps) {
-  const { t } = useTranslation("maker");
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
   // A general picker: the stock goes on the shelves the organization keeps
   // things in, not on a module's virtual counterparts.
   const {
@@ -266,25 +276,6 @@ function AddIngredientStockSheet({
     (item) => !savedIds.includes(item.child_template_id),
   );
 
-  // A new batch of rows each time the sheet opens; a stale quantity from the
-  // previous visit would be entered twice by a double click. The sheet is
-  // mounted only while open, so this runs once per visit.
-  useEffect(() => {
-    setRows(
-      Object.fromEntries(
-        items.map((item) => [
-          item.child_template_id,
-          {
-            quantity:
-              item.to_buy ??
-              (item.shortage === null ? "" : String(item.shortage)),
-            price: "",
-          },
-        ]),
-      ),
-    );
-  }, [items]);
-
   useEffect(() => {
     if (locationId !== "" || locations.length === 0) return;
     setLocationId(locations[0].id);
@@ -307,7 +298,7 @@ function AddIngredientStockSheet({
           template_id: item.child_template_id,
           location_id: locationId,
           quantity: row.quantity,
-          purchase_price: row.price.trim() === "" ? null : row.price.trim(),
+          purchase_price: ratePer(row.paid, row.quantity),
         });
         saved += 1;
         setSavedIds((prev) => [...prev, item.child_template_id]);
@@ -368,76 +359,18 @@ function AddIngredientStockSheet({
         </NativeSelect>
 
         <div className="space-y-2">
-          {remaining.map((item) => {
-            const row = rows[item.child_template_id] ?? {
-              quantity: "",
-              price: "",
-            };
-            return (
-              <div
-                key={item.child_template_id}
-                className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
-                data-testid="maker-add-stock-row"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm text-on truncate">
-                    {item.child_template_name ?? item.child_template_id}
-                  </span>
-                  <span className="text-xs text-on-muted shrink-0">
-                    {t("shortage.needs", {
-                      quantity: formatQuantityLocalized(
-                        t,
-                        item.needed,
-                        item.uom_symbol,
-                      ),
-                    })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
-                  <Input
-                    wrapperClassName="w-28"
-                    type="number"
-                    min="0"
-                    step="any"
-                    label={t("shortage.quantity")}
-                    value={row.quantity}
-                    onChange={(e) =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [item.child_template_id]: {
-                          ...row,
-                          quantity: e.target.value,
-                        },
-                      }))
-                    }
-                    data-testid="maker-add-stock-quantity"
-                  />
-                  <span className="text-xs text-on-muted pb-2.5">
-                    {unitLabel(t, item.to_buy_uom_symbol ?? item.uom_symbol)}
-                  </span>
-                  <Input
-                    wrapperClassName="w-28"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    label={t("shortage.price")}
-                    description={t("shortage.priceHint")}
-                    value={row.price}
-                    onChange={(e) =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [item.child_template_id]: {
-                          ...row,
-                          price: e.target.value,
-                        },
-                      }))
-                    }
-                    data-testid="maker-add-stock-price"
-                  />
-                </div>
-              </div>
-            );
-          })}
+          {remaining.map((item) => (
+            <StockEntryRow
+              key={item.child_template_id}
+              item={item}
+              row={rows[item.child_template_id] ?? EMPTY_ROW}
+              currency={currency}
+              language={i18n.language}
+              onChange={(row) =>
+                setRows((prev) => ({ ...prev, [item.child_template_id]: row }))
+              }
+            />
+          ))}
         </div>
       </SheetBody>
       <SheetFooter className="p-4 flex justify-end gap-2">
@@ -458,5 +391,88 @@ function AddIngredientStockSheet({
         </Button>
       </SheetFooter>
     </Sheet>
+  );
+}
+
+interface StockEntryRowProps {
+  item: AvailabilityItem;
+  row: StockRow;
+  currency: string | undefined;
+  language: string;
+  onChange: (row: StockRow) => void;
+}
+
+/**
+ * One ingredient's entry: the shortfall it names, the quantity and what it
+ * cost, side by side so the two fields line up at any width, and the price
+ * of one unit worked out from them.
+ */
+function StockEntryRow({
+  item,
+  row,
+  currency,
+  language,
+  onChange,
+}: StockEntryRowProps) {
+  const { t } = useTranslation("maker");
+  // The quantity is entered in the stock unit, the one the shortfall is
+  // counted in to buy.
+  const unit = item.to_buy_uom_symbol ?? item.uom_symbol;
+  const rate = ratePer(row.paid, row.quantity);
+  return (
+    <div
+      className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
+      data-testid="maker-add-stock-row"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-sm text-on truncate">
+          {item.child_template_name ?? item.child_template_id}
+        </span>
+        <span className="text-xs text-on-muted shrink-0">
+          {t("shortage.missing", {
+            quantity: formatQuantityLocalized(
+              t,
+              item.to_buy ?? item.shortage,
+              unit,
+            ),
+          })}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 items-end gap-2">
+        <Input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          label={t("shortage.quantity")}
+          suffix={unitLabel(t, unit)}
+          value={row.quantity}
+          onChange={(e) => onChange({ ...row, quantity: e.target.value })}
+          data-testid="maker-add-stock-quantity"
+        />
+        <Input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          label={t("shortage.paid")}
+          suffix={currencySymbol(currency, language)}
+          value={row.paid}
+          onChange={(e) => onChange({ ...row, paid: e.target.value })}
+          data-testid="maker-add-stock-paid"
+        />
+      </div>
+      {rate !== null && (
+        <p
+          className="text-xs text-on-muted tabular-nums"
+          data-testid="maker-add-stock-rate"
+        >
+          {t("shortage.rate", {
+            price: formatUnitPrice(rate, currency, language),
+            unit: unitLabel(t, unit),
+          })}
+        </p>
+      )}
+    </div>
   );
 }

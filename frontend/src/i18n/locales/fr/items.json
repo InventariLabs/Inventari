@@ -236,7 +236,7 @@
         "extra_barcodes": "Codes-barres supplémentaires (un produit en garde un ici)",
         "unit_conversions": "Conversions d'unités comme un paquet de six",
         "units_as_pieces": "Unités comptées en pièces",
-        "prices_below_a_cent": "Prix inférieurs à un centime par unité, par exemple au gramme (un prix est gardé au centime près)",
+        "prices_below_a_cent": "Prix inférieurs à un centième de centime par unité (un prix est gardé à quatre décimales)",
         "days_after_thawing": "Jours après décongélation",
         "pictures": "Photos des produits (Grocy les garde hors de ce fichier)",
         "parent_products": "Produits rattachés à un produit parent (chacun repris séparément)",

@@ -168,8 +168,6 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: a controlled view of print settings inside LabelPreviewModal; nothing is typed that outlives the preview, and the settings state belongs to the modal.",
   "src/modules/shared/components/BarcodeLabelSheet.tsx":
     "BARE: print settings for a preview — a size, copies and one switch, each starting at a default; nothing typed outlives the download, and a preset click restores the size. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
-  "src/modules/recipes/components/RecipeIngredientRow.tsx":
-    "FIELDS: one row of RecipeForm's ingredient list, controlled through onUpdate; RecipeForm arms the guard for the whole list.",
   // ── Dialog forms recorded bare (the palette reaches over them) ────────
   "src/modules/equipment/components/CheckoutModal.tsx":
     "BARE: fields prefilled from the asset being checked out; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",

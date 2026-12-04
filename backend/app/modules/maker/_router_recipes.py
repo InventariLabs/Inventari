@@ -431,7 +431,7 @@ async def get_recipe(
     lines = list(recipe.lines)
     cost_lines = list(recipe.cost_lines)
     await _attach_child_names(db, org_id, lines)
-    await _attach_unit_mismatch(db, org_id, lines)
+    stock_units = await _attach_unit_mismatch(db, org_id, lines)
     # The typed price is the product's, read for the page in one query, and
     # carried on the line the editor shows. It is not an attribute of the
     # ORM row, so the read is built rather than stamped on the instance.
@@ -468,6 +468,7 @@ async def get_recipe(
         BoMLineRead.model_validate(line).model_copy(
             update={
                 'typed_unit_price': typed_prices.get(line.child_template_id),
+                'stock_uom_id': stock_units.get(line.child_template_id),
                 # The estimate asks the layers and a supplier quote first;
                 # only the last answer is the typed price. The card says so
                 # rather than showing a price that was not the one used.

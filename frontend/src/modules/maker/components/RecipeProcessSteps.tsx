@@ -6,9 +6,10 @@ import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Textarea } from "@/components/ui/Textarea";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { useFormGuard } from "@/module-sdk";
+import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
+import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepDurationInput } from "@/modules/maker/components/StepDurationInput";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { formatDuration } from "@/modules/maker/lib/duration";
@@ -43,11 +44,13 @@ function stored(minutes: string): string | null {
  *
  * The edit affordance is a labelled button, not a bare pencil icon: the
  * section must not look read-only, or nobody finds the only way to write
- * the process down. Each step carries how long its work takes, because that
- * time at the production settings' hourly rate is the batch's labour cost —
- * the line the cost tab shows beside the fixed ones — and how long it then
- * waits (curing, drying, proving), which is not labour and costs nothing.
- * Both are typed in minutes, hours or days and kept in minutes.
+ * the process down. A step is an instruction, so it is written in the shared
+ * Markdown editor (several lines, bold, lists, a preview) and read rendered.
+ * Each step carries how long its work takes, because that time at the
+ * production settings' hourly rate is the batch's labour cost — the line the
+ * cost tab shows beside the fixed ones — and how long it then waits (curing,
+ * drying, proving), which is not labour and costs nothing. Both are typed in
+ * minutes, hours or days and kept in minutes.
  */
 export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const { t } = useTranslation("maker");
@@ -182,7 +185,10 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                 <span className="text-on-muted font-medium w-5 flex-shrink-0">
                   {idx + 1}.
                 </span>
-                <span className="whitespace-pre-wrap flex-1">{step.text}</span>
+                <MarkdownView
+                  text={step.text}
+                  className="flex-1 min-w-0 text-on"
+                />
                 {step.minutes !== null && step.minutes !== undefined && (
                   <span
                     className="shrink-0 text-xs text-on-muted tabular-nums"
@@ -217,20 +223,17 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               </span>
               {/* Editable in place: fixing a typo in a multi-line instruction
                   does not mean deleting the step and typing the whole thing again. */}
-              <Textarea
+              <MarkdownEditor
                 value={step.text}
-                onChange={(e) =>
+                onChange={(text) =>
                   setDraft(
-                    draft.map((s, i) =>
-                      i === idx ? { ...s, text: e.target.value } : s,
-                    ),
+                    draft.map((s, i) => (i === idx ? { ...s, text } : s)),
                   )
                 }
-                rows={2}
+                rows={4}
                 // The text keeps the width it needs; on a phone the times
                 // and the delete button wrap under it instead of squeezing it.
-                wrapperClassName="flex-1 min-w-48"
-                className="text-sm min-h-16 resize-y"
+                className="min-w-48 flex-1"
                 aria-label={t("detail.processStepsEditStep", {
                   number: idx + 1,
                 })}
@@ -279,19 +282,18 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
             {/* A step is an instruction, not a label — it wraps, and Enter
                 inside it means a new line. Ctrl/⌘+Enter adds the step, so the
                 keyboard shortcut the single-line field had is not lost. */}
-            <Textarea
+            <MarkdownEditor
               value={newStep}
-              onChange={(e) => setNewStep(e.target.value)}
+              onChange={setNewStep}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
                   addStep();
                 }
               }}
-              rows={2}
+              rows={4}
               placeholder={t("detail.processStepsAddPlaceholder")}
-              wrapperClassName="flex-1 min-w-48"
-              className="text-sm min-h-16 resize-y"
+              className="min-w-48 flex-1"
               aria-label={t("detail.processStepsAdd")}
               data-testid="maker-steps-input"
             />

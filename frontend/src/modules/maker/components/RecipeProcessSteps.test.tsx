@@ -222,6 +222,27 @@ describe("RecipeProcessSteps in-place editing", () => {
     );
   });
 
+  it("writes a step in a field sized for an instruction, with the formatting toolbar", () => {
+    renderSteps();
+    const field = screen.getByTestId(
+      "maker-steps-edit-0",
+    ) as HTMLTextAreaElement;
+    expect(field.rows).toBeGreaterThanOrEqual(4);
+    expect(
+      (screen.getByTestId("maker-steps-input") as HTMLTextAreaElement).rows,
+    ).toBeGreaterThanOrEqual(4);
+    // One toolbar per step being edited and one over the add row.
+    expect(screen.getAllByRole("button", { name: "Bold" })).toHaveLength(3);
+
+    field.focus();
+    field.setSelectionRange(8, 12);
+    fireEvent.click(screen.getAllByRole("button", { name: "Bold" })[0]);
+    expect(field).toHaveValue("Mix the **oats**");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Preview" })[0]);
+    expect(screen.getByText("oats").tagName).toBe("STRONG");
+  });
+
   it("shows how long a step takes beside it", () => {
     render(<RecipeProcessSteps recipe={recipe} />);
     expect(screen.getByTestId("maker-step-minutes-0").textContent).toBe(
@@ -229,6 +250,42 @@ describe("RecipeProcessSteps in-place editing", () => {
     );
     expect(screen.getByTestId("maker-step-minutes-1").textContent).toBe(
       "20 min",
+    );
+  });
+
+  it("shows a step written in Markdown formatted, with its HTML left inert", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            {
+              text: "Heat to **80 C**\n\n- stir\n- skim\n\n<img src=x onerror=alert(1)>",
+              minutes: null,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("80 C").tagName).toBe("STRONG");
+    expect(screen.getByText("stir").tagName).toBe("LI");
+    expect(screen.getByText("skim").tagName).toBe("LI");
+    expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("keeps the line breaks of a step written without Markdown", () => {
+    render(
+      <RecipeProcessSteps
+        recipe={{
+          ...recipe,
+          process_steps: [
+            { text: "Mix the oats\nthen the honey", minutes: null },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/Mix the oats/).textContent).toBe(
+      "Mix the oats\nthen the honey",
     );
   });
 });

@@ -235,7 +235,7 @@
         "extra_barcodes": "Zusätzliche Barcodes (ein Produkt hat hier einen)",
         "unit_conversions": "Einheitenumrechnungen wie eine Packung zu sechs",
         "units_as_pieces": "In Stück gezählte Einheiten",
-        "prices_below_a_cent": "Preise unter einem Cent pro Einheit, etwa pro Gramm (ein Preis wird auf den Cent genau gespeichert)",
+        "prices_below_a_cent": "Preise unter einem Hundertstel Cent pro Einheit (ein Preis wird auf vier Nachkommastellen genau gespeichert)",
         "days_after_thawing": "Tage nach dem Auftauen",
         "pictures": "Produktbilder (Grocy speichert sie außerhalb dieser Datei)",
         "parent_products": "Produkte unter einem übergeordneten Produkt (jedes kommt einzeln herüber)",

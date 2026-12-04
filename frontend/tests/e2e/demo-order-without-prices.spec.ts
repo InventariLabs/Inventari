@@ -20,7 +20,7 @@ test("a visitor confirms an order without prices and sees it through", async ({
   const status = await request.get("/api/v1/auth/init-status");
   test.skip(
     !(await status.json()).is_demo,
-    "needs an instance built as the demo",
+    "runs only on an instance built as the demo",
   );
 
   await page.goto("/login");

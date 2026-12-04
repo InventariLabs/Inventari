@@ -1487,8 +1487,27 @@
     "region": "Enregistrer les modifications de cette page",
     "unsaved": "Vous avez des modifications non enregistrées"
   },
+  "priceForAmount": {
+    "for": "{{currency}} pour",
+    "amount": "Quantité achetée",
+    "unit": "Unité achetée",
+    "rate": "= {{price}} / {{unit}}",
+    "perUnit": "{{price}} / {{unit}}",
+    "amountInvalid": "Saisissez une quantité supérieure à zéro"
+  },
   "shoppingOverlap": {
     "toast": "Déjà sur une autre liste ouverte : {{where}}",
     "onList": "{{names}} sur « {{list}} »"
+  },
+  "markdown": {
+    "bold": "Gras",
+    "italic": "Italique",
+    "heading": "Titre",
+    "bulletList": "Liste à puces",
+    "orderedList": "Liste numérotée",
+    "preview": "Aperçu",
+    "edit": "Modifier",
+    "placeholderText": "texte",
+    "empty": "Rien à prévisualiser pour l'instant…"
   }
 }
