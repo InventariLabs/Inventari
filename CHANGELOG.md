@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The waste-reduction card on Statistics → Analytics says what its figure
+  stands for: a year's savings if every month's waste were halved, measured
+  on the last 30 days. It showed 555,00 zł beside 92,50 zł of recorded waste
+  without naming the year or the halving, so a forecast read as savings six
+  times larger than everything ever thrown away.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own

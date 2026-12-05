@@ -98,7 +98,7 @@
       "wasteReduction": "Waste reduction potential",
       "noData": "Not enough purchase history",
       "monthlyAvg": "Monthly average",
-      "wasteReductionHint": "Potential savings from reducing waste",
+      "wasteReductionHint": "Annual savings if you halve every month's waste, based on the last 30 days",
       "confidence": "Forecast confidence",
       "quarter": "Quarter",
       "trends": {

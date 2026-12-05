@@ -98,7 +98,7 @@
       "wasteReduction": "Abfallreduzierungspotenzial",
       "noData": "Nicht genügend Kaufhistorie",
       "monthlyAvg": "Monatsdurchschnitt",
-      "wasteReductionHint": "Mögliche Einsparungen durch weniger Verschwendung",
+      "wasteReductionHint": "Jährliche Einsparung, wenn Sie die Verschwendung jeden Monat halbieren, basierend auf den letzten 30 Tagen",
       "confidence": "Prognosesicherheit",
       "quarter": "Quartal",
       "trends": {
