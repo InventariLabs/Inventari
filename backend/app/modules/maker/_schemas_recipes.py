@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.module_sdk import ServiceRejectionError
 from app.schemas.pagination import PaginatedResponse
 
 from ._schemas_bom import BoMLineRead
@@ -85,7 +86,7 @@ class RecipeCreate(BaseModel):
     ) -> list[BoMLineCreateForRecipe]:
         ingredients = [line.child_template_id for line in lines]
         if len(set(ingredients)) != len(ingredients):
-            raise ValueError('Each ingredient may appear in a recipe only once')
+            raise ServiceRejectionError('production_estimate_ingredient_twice')
         return lines
 
 
