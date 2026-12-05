@@ -8,14 +8,21 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
-import { formatDecimalQty, todayIso } from "@/utils/formatters";
+import {
+  Checkbox,
+  QUANTITY_STEP,
+  keepsUntil,
+  useFormGuard,
+} from "@/module-sdk";
+import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
+import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
 import {
   runOverproductionBasis,
   useOverproductionGuard,
 } from "@/modules/maker/components/OverproductionGuard";
+import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
@@ -42,32 +49,61 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const [qty, setQty] = useState("");
   const [day, setDay] = useState(todayIso());
   const [lot, setLot] = useState("");
+  const [acknowledged, setAcknowledged] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
   const portions = order.portions ?? [];
-  const portionsQty = portions.reduce(
+  const portionsMade = portions.reduce(
     (sum, portion) => sum + Number(portion.qty),
     0,
   );
   const portionsSum = formatQuantityLocalized(
     t,
-    String(portionsQty),
+    String(portionsMade),
     order.output_uom_symbol,
   );
-  // Left empty, the run closes at what its portions add up to: that is the
-  // quantity the overproduction question has to judge.
-  const closesAt =
-    qty.trim() === "" && portions.length > 0
-      ? formatDecimalQty(portionsQty)
-      : qty;
+  // What the whole run made: what was typed, else what the portions add up
+  // to, else — for a run with none — the plan. Only the quantity beyond the
+  // portions comes out now; everything else is already on the shelf.
+  const totalMade =
+    qty.trim() === ""
+      ? portions.length > 0
+        ? portionsMade
+        : Number(order.planned_qty)
+      : Number(qty);
+  const filesOutput =
+    Number.isFinite(totalMade) && totalMade - portionsMade > 0;
+  const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
   const used = useUsedIngredients(
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
+  // The quantity the closing names: an empty field is judged by what the
+  // portions add up to, never treated as no output at all.
   const overproduction = useOverproductionGuard(
     runOverproductionBasis(order, used),
-    closesAt,
+    String(totalMade),
   );
-  const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
+  // What the closing will name: an empty field keeps the batch the run was
+  // planned with. While that batch is one the stock is held back from,
+  // finishing into it puts what is left under the same hold.
+  const ownBatch = (order.output_lot_name ?? "").trim();
+  const effectiveLot = lot.trim() || ownBatch;
+  const heldBatch = useMemo(
+    () => (filesOutput ? heldBatchNamed(order, effectiveLot) : null),
+    [filesOutput, effectiveLot, order],
+  );
+
+  // Typed work in the dialog is what the command palette would throw away
+  // when it starts a navigation over it; the run's own page behind the
+  // dialog is what the person leaves. An untouched dialog asks nothing.
+  const holdsWork =
+    qty.trim() !== "" ||
+    lot !== (order.output_lot_name ?? "") ||
+    day !== todayIso() ||
+    acknowledged !== "" ||
+    bestBefore.value !== keepsUntil(order.shelf_life_days, day) ||
+    Object.keys(used.values).length > 0;
+  useFormGuard(asking && holdsWork, t("create.guardName"));
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
@@ -75,6 +111,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     setQty("");
     setDay(todayIso());
     setLot(order.output_lot_name ?? "");
+    setAcknowledged("");
     bestBefore.reset();
     used.reset();
     overproduction.reset();
@@ -119,7 +156,11 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         cancelLabel={t("create.cancel")}
         variant="default"
         confirmDisabled={
-          !hasQty || overproduction.blocked || used.invalid || used.blocked
+          !hasQty ||
+          overproduction.blocked ||
+          used.invalid ||
+          used.blocked ||
+          (heldBatch !== null && acknowledged !== effectiveLot)
         }
         errorFallback={t("progress.finishFailed")}
         onConfirm={confirm}
@@ -157,6 +198,24 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             day={day}
             named={Boolean(order.output_lot_name)}
           />
+          {heldBatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+              data-testid="maker-finish-held-batch"
+            >
+              <HoldNote batch={heldBatch} />
+              <p>{t("progress.finishHeldBatch")}</p>
+              <Checkbox
+                label={t("progress.finishHeldConfirm")}
+                checked={acknowledged === effectiveLot}
+                onChange={(e) =>
+                  setAcknowledged(e.target.checked ? effectiveLot : "")
+                }
+                data-testid="maker-finish-held-confirm"
+              />
+            </div>
+          )}
           <BestBeforeField
             id="maker-finish-best-before"
             value={bestBefore.value}

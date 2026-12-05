@@ -180,7 +180,9 @@
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
       "actualQtyLabel": "How much came out",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below."
+      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below.",
+      "heldBatch": "The output will join this batch and stay unavailable until it is released.",
+      "heldConfirm": "Put the output into this batch anyway"
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -673,6 +675,10 @@
     "finishDay": "Day it finished",
     "finishSuccess": "Run finished",
     "finishFailed": "Could not finish the run",
+    "finishHeldBatch": "What is left will join this batch and stay unavailable until it is released.",
+    "finishHeldConfirm": "Put what is left into this batch anyway",
+    "portionHeldBatch": "This portion will join the batch and stay unavailable until it is released.",
+    "portionHeldConfirm": "Put this portion into the batch anyway",
     "portions": "Output so far",
     "noPortions": "No output has been added yet.",
     "portionQty": "Portion",

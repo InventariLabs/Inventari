@@ -655,6 +655,60 @@ def test_every_batch_a_run_filled_belongs_to_the_run(winery: _Winery) -> None:
     assert set(winery.batches(winery.wine).values()) == {'active'}
 
 
+def test_a_run_planned_for_a_held_batch_reads_the_hold_before_it_files_output(
+    winery: _Winery, db_session: Session
+) -> None:
+    # Names are reused on purpose: an earlier run's batch may be on hold when
+    # another run is planned with the same name. The read names the hold
+    # before the run files anything into it.
+    db_session.add_all(
+        [
+            StockLot(
+                organization_id=winery.wine.organization_id,
+                product_template_id=winery.wine.id,
+                name='B1',
+                status='quarantined',
+                meta_data={'quarantine': {'reason': 'Cloudy'}},
+            ),
+            # Another run's held batch, which this run may still type in.
+            StockLot(
+                organization_id=winery.wine.organization_id,
+                product_template_id=winery.wine.id,
+                name='B2',
+                status='quarantined',
+            ),
+        ]
+    )
+    db_session.commit()
+
+    created = winery.client.post(
+        f'{API}/orders',
+        headers=winery.headers,
+        json={
+            'output_template_id': str(winery.wine.id),
+            'planned_qty': '4',
+            'output_location_id': str(winery.cellar.id),
+            'output_lot_name': 'B1',
+            'confirm_shortage': True,
+        },
+    )
+    assert created.status_code == 201, created.text
+    draft = created.json()
+    assert draft['output_lot_id'] is None
+    assert draft['output_lot_status'] == 'quarantined'
+    held = {batch['lot_name']: batch for batch in draft['held_batches']}
+    assert set(held) == {'B1', 'B2'}
+    assert held['B1']['status'] == 'quarantined'
+    assert held['B1']['status_reason'] == 'Cloudy'
+
+    started = winery.post(draft['id'], 'start')
+
+    assert started.status_code == 200, started.text
+    running = started.json()
+    assert running['output_lot_id'] is None
+    assert {batch['lot_name'] for batch in running['held_batches']} == {'B1', 'B2'}
+
+
 def test_a_run_whose_portions_name_no_batch_files_them_under_its_own(
     winery: _Winery,
 ) -> None:

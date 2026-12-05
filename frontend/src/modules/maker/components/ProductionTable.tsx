@@ -10,6 +10,7 @@ import { ProductionShortageSignal } from "@/modules/maker/components/ProductionS
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
@@ -126,10 +127,33 @@ export function ProductionTable({
                       ? t("fromIngredients.estimateSummary", { qty: size })
                       : size}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-on-secondary whitespace-nowrap tabular-nums">
-                    {order.total_cost === null
-                      ? "—"
-                      : formatMoney(order.total_cost, currency, i18n.language)}
+                  <td className="px-3 py-2.5 text-right text-on-secondary tabular-nums align-top max-w-[240px]">
+                    {/* A run whose cost is unknown says so instead of
+                        printing the zero an unpriced draw adds up to; the
+                        note under it names the ingredients to price. */}
+                    <div className="whitespace-nowrap">
+                      <CostFigure
+                        value={order.total_cost ?? null}
+                        priced={Number(order.total_cost) > 0 ? 1 : 0}
+                        unpriced={
+                          order.total_cost == null
+                            ? 0
+                            : (order.uncosted_ingredients ?? 0)
+                        }
+                        announce={false}
+                        describedBy={`production-row-gap-${order.id}`}
+                      />
+                    </div>
+                    <CostGapNote
+                      id={`production-row-gap-${order.id}`}
+                      priced={Number(order.total_cost) > 0 ? 1 : 0}
+                      unpriced={
+                        order.total_cost == null
+                          ? 0
+                          : (order.uncosted_ingredients ?? 0)
+                      }
+                      names={order.uncosted_ingredient_names}
+                    />
                   </td>
                   <td
                     className={`px-3 py-2.5 text-right font-medium whitespace-nowrap ${

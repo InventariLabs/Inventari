@@ -9,7 +9,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { CostGapNote } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { useAddShortagesToShoppingList } from "@/modules/maker/hooks/useProduction";
@@ -177,9 +177,40 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { data: settings } = useMakerSettings();
   const savings = settings?.reference_direction === "SAVINGS";
   // An ingredient nobody can price adds nothing, so the figure is a floor:
-  // the sentence the cost preview carries says so here too.
+  // the sentence the cost preview carries says so here too. A per-kilogram
+  // figure built from that floor reads as the product's cost and is set a
+  // margin against, so an incomplete preview states the total only — and
+  // names the ingredients to price.
   const unpriced = preview.missing_cost_lines.length;
-  const priced = preview.entries.length - unpriced;
+  const priced = Math.max(preview.entries.length - unpriced, 0);
+  const missingIds = new Set(preview.missing_cost_lines);
+  const missingNames = preview.entries
+    .filter((entry) => missingIds.has(entry.child_template_id))
+    .map((entry) => entry.child_template_name)
+    .filter((name): name is string => Boolean(name));
+  const gapId = "production-create-cost-gap";
+  if (unpriced > 0) {
+    return (
+      <Card className="p-3 bg-surface-raised text-sm space-y-1">
+        <p className="text-on">
+          {t("preview.totalCost")}:{" "}
+          <CostFigure
+            value={preview.total_cost}
+            priced={priced}
+            unpriced={unpriced}
+            announce={false}
+            describedBy={gapId}
+          />
+        </p>
+        <CostGapNote
+          id={gapId}
+          priced={priced}
+          unpriced={unpriced}
+          names={missingNames}
+        />
+      </Card>
+    );
+  }
   if (preview.unit_cost == null)
     return <CostGapNote priced={priced} unpriced={unpriced} />;
   const unit = preview.planned_uom_symbol

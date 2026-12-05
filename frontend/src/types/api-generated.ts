@@ -13567,6 +13567,8 @@ export interface components {
             shortfall_qty?: string | null;
             /** Unit Cost */
             unit_cost?: string | null;
+            /** Estimated Unit Cost Snapshot */
+            estimated_unit_cost_snapshot?: string | null;
             /** Cost */
             cost?: string | null;
             /** Batches */
@@ -25051,6 +25053,8 @@ export interface components {
             best_before?: string | null;
             /** Output Batches */
             output_batches?: components["schemas"]["RunBatchRead"][];
+            /** Held Batches */
+            held_batches?: components["schemas"]["RunBatchRead"][];
             /** Shelf Life Days */
             shelf_life_days?: number | null;
             /** Created By */
@@ -25104,6 +25108,8 @@ export interface components {
              * @default 0
              */
             uncosted_ingredients: number;
+            /** Uncosted Ingredient Names */
+            uncosted_ingredient_names?: string[];
             /** Started On */
             started_on?: string | null;
             /** Planned For */

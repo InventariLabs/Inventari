@@ -272,6 +272,8 @@ describe("ProductionPreviewSheet", () => {
     // The old line pasted the count after a sentence ending in a colon and a
     // zero — "These contribute 0 to cost: 1".
     expect(screen.queryByText(/contribute 0 to cost/)).toBeNull();
+    // The count says how many are missing; the name says which to price.
+    expect(screen.getByText("No price yet: Honey")).toBeInTheDocument();
   });
 
   it("falls back to the truncated UUID when the template was deleted", () => {

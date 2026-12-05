@@ -48621,6 +48621,17 @@
             ],
             "title": "Unit Cost"
           },
+          "estimated_unit_cost_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Unit Cost Snapshot"
+          },
           "cost": {
             "anyOf": [
               {
@@ -80525,6 +80536,13 @@
             "type": "array",
             "title": "Output Batches"
           },
+          "held_batches": {
+            "items": {
+              "$ref": "#/components/schemas/RunBatchRead"
+            },
+            "type": "array",
+            "title": "Held Batches"
+          },
           "shelf_life_days": {
             "anyOf": [
               {
@@ -80759,6 +80777,13 @@
             "type": "integer",
             "title": "Uncosted Ingredients",
             "default": 0
+          },
+          "uncosted_ingredient_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncosted Ingredient Names"
           },
           "started_on": {
             "anyOf": [

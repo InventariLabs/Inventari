@@ -487,6 +487,16 @@ says what the release does rather than what changed since them.
   `from_ingredients` and the estimate both carry `put_in_qty`: what went in,
   in the output's own unit, or null when either side cannot be weighed; each
   ingredient of a run carries its own `put_in_qty` as well.
+- A 390 px phone shows what production offers instead of hiding it: the
+  recipe composition's yield and loss editors keep their save and cancel
+  controls on screen, a fixed cost line's description gets a line of its own
+  and a refusal stays under the amount, a run card writes its whole number,
+  and a German shortage notice wraps the missing amount instead of cutting it.
+- A production run made from an ingredient with no price no longer reads as
+  free: its estimate at closing, its card in the run list and its batch
+  record say the cost is unknown and name the ingredients to price. The
+  preview of a run being saved states the partial total instead of a cost per
+  kilogram built from the priced ingredients alone.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only
@@ -550,6 +560,13 @@ says what the release does rather than what changed since them.
 - The dialogs that close a production run list a small amount of an
   ingredient in grams or millilitres, as the run's own list does: 23.4 g of
   salt, not 0.0234 kg. What is typed still leaves stock as the same quantity.
+- Finishing or completing a run no longer puts output into a quarantined
+  batch unannounced. The batch field names the batch's state and reason —
+  also a batch the run was only planned with, or one typed by name from an
+  earlier run — and the dialog waits until the person ticks that the output
+  belongs there or names another batch. A run whose portions already hold
+  all its output makes no such claim, and adding a portion to a held batch
+  asks the same way.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.
