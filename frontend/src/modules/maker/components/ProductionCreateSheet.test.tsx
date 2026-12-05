@@ -85,9 +85,19 @@ vi.mock("@/hooks/useCanWrite", () => ({
 afterEach(() => {
   writeAccess.items = true;
 });
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
-}));
+vi.mock("@/hooks/useMoney", () => {
+  // A rate keeps the places a price below a grosz has, up to the four a
+  // stored price keeps; an amount keeps the currency's own two.
+  const unitPrice = (amount: unknown) => {
+    const n = Number(amount);
+    const text = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text.includes(".") ? text : `${text}.00`} zł`;
+  };
+  return {
+    useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
+    useUnitPrice: () => unitPrice,
+  };
+});
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
@@ -680,6 +690,26 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       within(screen.getByTestId("maker-create-needs")).getByText(
         "Costs you 7.95 zł per pcs. · 159.00 zł in total",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a gram-priced batch's cost per unit below a grosz", () => {
+    // The preview's per-unit cost is the run's: 0.007 a gram, not 0.01.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "g",
+      unit_cost: "0.0070",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.007 zł per g · 0.14 zł in total",
       ),
     ).toBeInTheDocument();
   });

@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A price per unit below a grosz keeps the places it was stored with instead
+  of being rounded to the currency's two: a product kept in grams whose batch
+  costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
+  states the same rate its lines were costed at. Run pages, the recipe
+  catalogue and cost tab, batch records, the runs list and the production
+  preview show one figure for one price.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only

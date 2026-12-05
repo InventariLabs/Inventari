@@ -7,6 +7,7 @@ import {
   formatDecimalQty,
   formatMoney,
   formatQuantityValue,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
@@ -398,7 +399,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
             {t("detail.card.unitCost", {
               amount: unitCostAmount(
                 unpriced,
-                formatMoney(order.unit_cost, currency, i18n.language),
+                formatUnitPrice(order.unit_cost, currency, i18n.language),
               ),
               // The number is the total divided by the run's output, whatever
               // that is counted in: a kilogram run costs so much per kilogram.

@@ -12,7 +12,7 @@ import type { MakerRecipe } from "@/modules/maker/types/maker";
 import { formatDate } from "@/utils/helpers";
 import { runDay } from "@/modules/maker/lib/runDay";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 
@@ -46,6 +46,11 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
     value === null || value === undefined
       ? "—"
       : formatMoney(value, currency, i18n.language);
+  // A run's cost per unit is a rate: in grams it can sit below a grosz.
+  const unitPrice = (value: string | number | null | undefined) =>
+    value === null || value === undefined
+      ? "—"
+      : formatUnitPrice(value, currency, i18n.language);
 
   if (isLoading) {
     return (
@@ -160,7 +165,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     )}
                 </td>
                 <td className="py-2.5 pr-3 text-right text-on-muted tabular-nums">
-                  {money(order.unit_cost_snapshot)}
+                  {unitPrice(order.unit_cost_snapshot)}
                 </td>
                 <td
                   className={`py-2.5 pr-3 text-right tabular-nums ${
@@ -224,7 +229,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                 {t("detail.history.unitCostColumn")}
               </span>
               <span className="text-sm text-on tabular-nums">
-                {money(order.unit_cost_snapshot)}
+                {unitPrice(order.unit_cost_snapshot)}
               </span>
             </span>
             {order.result_per_unit !== null && (

@@ -499,4 +499,27 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
     expect(screen.getByText(/\$2\.00 \/ kg/)).toBeInTheDocument();
     expect(screen.queryByText(/0[.,]072/)).toBeNull();
   });
+
+  it("keeps a gram-priced ingredient's rate at the places it was stored with", () => {
+    // Salt at 0.007 a gram: the currency's two places turned the rate into
+    // 0.01, which beside the 67.5 g line and its 0.47 total is a different
+    // price from the one the line was costed at.
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Salt",
+            consumed_qty: "67.5",
+            unit: "g",
+            unit_cost_snapshot: "0.007",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("$0.007")).toBeInTheDocument();
+    expect(screen.getByText("$0.47")).toBeInTheDocument();
+    expect(screen.queryByText("$0.01")).toBeNull();
+  });
 });

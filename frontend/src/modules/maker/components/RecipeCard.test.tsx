@@ -70,6 +70,23 @@ describe("RecipeCard — the unit-cost line names its number", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a gram product's unit cost out of whole groszy", () => {
+    // A product kept in grams costs a fraction of a grosz per gram; two
+    // currency places read that as 0.00, which says the salt is free.
+    renderCard({
+      ...baseRecipe,
+      unit_cost: null,
+      uncosted_ingredients: 0,
+      estimated_unit_cost: "0.0070",
+      estimated_uncosted_ingredients: 0,
+      result: null,
+    });
+
+    expect(screen.getByText("PLN 0.007")).toBeInTheDocument();
+    expect(screen.queryByText("PLN 0.00")).toBeNull();
+    expect(screen.queryByText("PLN 0.01")).toBeNull();
+  });
+
   it("does not blame the last run for an estimate's missing rates", () => {
     // An estimate with an unpriced ingredient borrowed the run's warning
     // sentence and spoke of "the last run" — a run that never happened.

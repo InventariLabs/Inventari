@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import { CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
@@ -90,6 +90,11 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
     value === null || value === undefined
       ? "—"
       : formatMoney(value, currency, i18n.language);
+  // The run's cost per unit is a rate: in grams it can sit below a grosz.
+  const unitPrice = (value: string | number | null | undefined) =>
+    value === null || value === undefined
+      ? "—"
+      : formatUnitPrice(value, currency, i18n.language);
   const qty = (value: string | number | null | undefined, symbol = unit) =>
     value === null || value === undefined
       ? "—"
@@ -198,7 +203,9 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
           <Fact label={t("record.unitCost")}>
             {/* No known rate behind the total means none behind the unit
                 figure either; a zero would read as free to make. */}
-            {uncosted > 0 && pricedLines === 0 ? "—" : money(record.unit_cost)}
+            {uncosted > 0 && pricedLines === 0
+              ? "—"
+              : unitPrice(record.unit_cost)}
           </Fact>
         </dl>
         {(record.ingredients ?? []).some((line) =>

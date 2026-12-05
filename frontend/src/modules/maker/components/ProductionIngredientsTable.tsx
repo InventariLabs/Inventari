@@ -3,7 +3,7 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
@@ -375,7 +375,11 @@ export function ProductionIngredientsTable({
                       {row.unitCost === null
                         ? "—"
                         : perUnit(
-                            formatMoney(row.unitCost, currency, i18n.language),
+                            formatUnitPrice(
+                              row.unitCost,
+                              currency,
+                              i18n.language,
+                            ),
                             row,
                           )}
                     </div>

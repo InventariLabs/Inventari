@@ -411,6 +411,24 @@ describe("ProductionOrderStats", () => {
       expect(line).toHaveTextContent("PLN 18.00 per kg");
       expect(line).not.toHaveTextContent(/produced/i);
     });
+
+    it("keeps a gram-counted run's unit cost below a grosz", () => {
+      // The run's total over its 675 g output is 0.007 a gram: two currency
+      // places read that as 0.01, a price 43 % above the one it was costed at.
+      render(
+        <ProductionOrderStats
+          order={{
+            ...closed([priced]),
+            unit_cost: "0.007",
+            actual_qty: "675",
+            output_uom_symbol: "g",
+          }}
+        />,
+      );
+      const line = screen.getByText(/per g/);
+      expect(line).toHaveTextContent("PLN 0.007 per g");
+      expect(line).not.toHaveTextContent("PLN 0.01");
+    });
   });
 });
 
