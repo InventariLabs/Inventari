@@ -253,7 +253,7 @@ describe("a run from ingredients in the production form", () => {
       () => expect(estimateBox().textContent).toContain("Estimated output: 8"),
       { timeout: 3000 },
     );
-    expect(estimateBox().textContent).toContain("Tomatoes limits it");
+    expect(estimateBox().textContent).toContain("Tomatoes runs out first");
   });
 
   it("follows the typing and plans what went in, not a quantity", async () => {

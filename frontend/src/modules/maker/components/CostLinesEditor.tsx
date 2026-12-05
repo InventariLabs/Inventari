@@ -115,7 +115,7 @@ export function CostLinesEditor({
         extractApiError(
           err,
           t("detail.cost.lineSaveFailed", {
-            defaultValue: "Failed to save cost line",
+            defaultValue: "Failed to save the extra cost",
           }),
         ),
       );
@@ -136,7 +136,7 @@ export function CostLinesEditor({
             extractApiError(
               err,
               t("detail.cost.lineDeleteFailed", {
-                defaultValue: "Failed to delete cost line",
+                defaultValue: "Failed to delete the extra cost",
               }),
             ),
           );

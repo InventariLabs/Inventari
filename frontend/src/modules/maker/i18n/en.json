@@ -136,7 +136,7 @@
       "savingsLeft": "In a shop it costs {{price}}; each {{unit}} you make saves {{result}}.",
       "savingsLost": "In a shop it costs {{price}}, {{result}} per {{unit}} less than making it.",
       "enough": "Everything is in stock.",
-      "unmeasurable": "An ingredient's unit cannot be compared with its stock, so the batch cannot say what to take. Fix the recipe line's unit first.",
+      "unmeasurable": "An ingredient's unit cannot be compared with its stock, so the batch cannot say what to take. Fix the ingredient's unit in the recipe first.",
       "shortMade": "It is already made, so the goods were there — the stock records hold too little. The batch is saved, and the short ingredients are put up for a count.",
       "shortPlanned": "This batch is short of some ingredients. You can plan it now and buy what is missing.",
       "addOne": "Add {{quantity}} of {{name}} to the shopping list",
@@ -233,8 +233,8 @@
       "unknownLocation": "Unknown location",
       "qtyLabel": "Qty per batch",
       "yieldLabel": "Yield loss %",
-      "saved": "Line updated",
-      "saveFailed": "Failed to update line",
+      "saved": "Ingredient updated",
+      "saveFailed": "Failed to update the ingredient",
       "shortLabel": "short",
       "unmeasurableShort": "short — units cannot be compared with stock",
       "shortfall": "{{quantity}} not in the records — due a count",
@@ -274,11 +274,11 @@
       "ingredients": "Ingredients",
       "emptyLines": "Nothing to price yet — add ingredients on the Ingredients tab.",
       "total": "Total",
-      "addLine": "Add cost line",
-      "lineSaved": "Cost line saved",
-      "lineSaveFailed": "Failed to save cost line",
-      "lineDeleted": "Cost line deleted",
-      "lineDeleteFailed": "Failed to delete cost line",
+      "addLine": "Add an extra cost",
+      "lineSaved": "Extra cost saved",
+      "lineSaveFailed": "Failed to save the extra cost",
+      "lineDeleted": "Extra cost deleted",
+      "lineDeleteFailed": "Failed to delete the extra cost",
       "lineKind": "Kind",
       "lineLabel": "Label",
       "lineLabelPlaceholder": "e.g. Oven electricity",
@@ -293,14 +293,14 @@
         "OTHER": "Other"
       },
       "deleteConfirm": {
-        "title": "Delete cost line?",
+        "title": "Delete the extra cost?",
         "description": "Remove \"{{label}}\" from fixed costs?"
       },
       "labourFromSteps": "Labour from the process steps",
       "labourTime": "{{minutes}} min at the hourly rate",
       "labourRateMissing": "The steps take {{minutes}} min. Set the hourly rate in production settings to cost that time.",
       "labourRateLink": "Production settings",
-      "labourCountedTwice": "The labour from the process steps is already counted above. A Labor line is added on top of it, so labour can be counted twice."
+      "labourCountedTwice": "The labour from the process steps is already counted above. A Labor cost added here comes on top of it, so labour can be counted twice."
     },
     "history": {
       "title": "Production history",
@@ -385,7 +385,7 @@
     "ingredientAdded": "Ingredient added",
     "ingredientRemoved": "Ingredient removed",
     "emptyLines": "No ingredients yet — add the first one below.",
-    "unitMismatch": "The unit on this line cannot be read as the ingredient's stock unit — set one before the next batch.",
+    "unitMismatch": "This ingredient's unit cannot be read as its stock unit — set one before the next batch.",
     "introduction": "A recipe is the list of what goes into one batch of this product. The costs on the Cost tab are added up from it, and stock is issued against it when a batch is closed.",
     "removeConfirm": {
       "title": "Remove ingredient?",
@@ -416,7 +416,7 @@
     "perKgOfMeat": "{{qty}} per kg of meat",
     "classLabel": "Class (optional)",
     "classPlaceholder": "e.g. Meat class I",
-    "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together.",
+    "classHint": "An ingredient with a class stands for any product of that class: pick the cut you have when you make the batch. The other ingredients can be counted per kilogram of the classes together.",
     "ingredientGuard": "The ingredient being added",
     "moreSettings": "More settings",
     "moreSettingsHint": "What a batch makes, and what happens when a batch takes other amounts"
@@ -427,13 +427,13 @@
     "empty": "No ingredients yet. Add them in the ingredients section above; they appear here as soon as there is something to nest.",
     "loading": "Loading tree…",
     "error": "Failed to load tree",
-    "moved": "Line moved",
+    "moved": "Ingredient moved",
     "moveError": "Move failed",
     "dropHint": "Drag to move",
     "onHand": "{{qty}} on hand",
     "makeFresh": "Always make fresh",
     "makeFreshHint": "A batch makes this ingredient from its own recipe every time instead of taking what is in stock first.",
-    "makeFreshFailed": "Could not change the line"
+    "makeFreshFailed": "Could not change the ingredient"
   },
   "pricing": {
     "title": "Sale price calculator",
@@ -561,7 +561,7 @@
     "shortUnknown": "unknown",
     "completeShortageHintNever": "These ingredients were never enough for this batch — it was created over stock.",
     "unitMismatchTitle": "Cannot continue — a unit does not match",
-    "unitMismatchHint": "No quantity is missing: the unit of the line cannot be compared with the stock. Fix the unit on the recipe line."
+    "unitMismatchHint": "No quantity is missing: the ingredient's unit cannot be compared with the stock. Fix the unit in the recipe."
   },
   "widget": {
     "unpriced_one": "{{count}} batch is left out: no cost recorded for {{names}}.",
@@ -645,7 +645,7 @@
     "stockSavePartial": "Saved {{saved}} of {{total}}. The rest is still in the sheet.",
     "locationsFailed": "Could not load the locations",
     "titleUnit": "A unit on this recipe does not match the stock",
-    "unitBody": "Nothing is missing here: the unit of the line cannot be compared with the stock, so no stock would close it. Fix the unit on the recipe line: {{names}}.",
+    "unitBody": "Nothing is missing here: the ingredient's unit cannot be compared with the stock, so no stock would close it. Fix the unit in the recipe: {{names}}.",
     "onOrder": "The missing quantity is on order, on draft purchase order",
     "have_one": "You have {{have}} of {{count}} ingredient",
     "have_other": "You have {{have}} of {{count}} ingredients"
@@ -825,7 +825,7 @@
       "noAllergens": "No ingredient's card names an allergen.",
       "unchecked": "Not checked for allergens yet:",
       "uncheckedSuggests": "{{name}} (the name suggests {{allergens}})",
-      "unweighed": "Nothing says what these weigh, so the list puts them last: {{names}}. Give the card the weight of one unit, or write the line in a weight.",
+      "unweighed": "Nothing says what these weigh, so the list puts them last: {{names}}. Give the card the weight of one unit, or write the ingredient in a weight.",
       "nutrition": "Nutrition per 100 g",
       "nutritionNone": "No ingredient's card carries nutrition figures, so there is no declaration yet.",
       "perYield": "Per 100 g of the {{weight}} g one batch yields.",
@@ -936,7 +936,7 @@
     "method": {
       "label": "Estimate the output",
       "weight": "By weight",
-      "weightHint": "Total weight put in, times what a batch gives by weight. Suits preserves, soups and sauces.",
+      "weightHint": "The weight of the ingredients, times what a batch gives by weight. Suits preserves, soups and sauces.",
       "limiting": "By the limiting ingredient",
       "limitingHint": "The ingredient there is least of sets the number of batches. Suits baking and counted pieces."
     },
@@ -945,14 +945,14 @@
     "requirement": "Say what goes in, so the output can be estimated.",
     "estimate": "Estimated output: {{qty}}",
     "byWeight": "From {{putIn}}: about {{output}}",
-    "byLimiting": "{{name}} limits it: {{batches}} × the batch of {{yield}}",
+    "byLimiting": "{{name}} runs out first: enough for {{batches}} of a recipe that makes {{yield}}",
     "skipped": "Left out, so not counted: {{names}}",
     "noWeight": "Nothing says what {{names}} weighs, so the output cannot be estimated by weight. Give the product a weight per unit, or estimate by the limiting ingredient.",
     "useLimiting": "Estimate by the limiting ingredient",
     "badUnit": "The unit entered for {{names}} cannot be converted to the unit of the recipe.",
     "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
     "nothing": "Nothing is put in yet.",
-    "completeHint": "Weigh or count what came out; the estimate was {{planned}}. What you entered as put in is taken from stock, whatever came out, unless you change it below.",
+    "completeHint": "Weigh or count what came out; the estimate was {{planned}}. The ingredients you entered are taken from stock, whatever came out, unless you change them below.",
     "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new batch.",
     "plannedHint": "What this batch will take, as entered. Nothing has left stock yet.",
     "estimateSummary": "Estimated: {{qty}}",
@@ -964,8 +964,8 @@
     "percent": "{{value}}%",
     "lostMoney": "{{amount}} of the batch’s cost went into what is missing",
     "gainedMoney": "Worth {{amount}} at the batch’s cost",
-    "scaleFrom": "Enter how much {{name}} you have; the other lines follow in proportion. A line you change stays as you typed it.",
-    "scaleFromClasses": "Enter how much meat of each class you have; the other lines follow its total weight. A line you change stays as you typed it.",
+    "scaleFrom": "Enter how much {{name}} you have; the other ingredients follow in proportion. An amount you change stays as you typed it.",
+    "scaleFromClasses": "Enter how much meat of each class you have; the other ingredients follow its total weight. An amount you change stays as you typed it.",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Follow the proportion again",
     "fillClass": "Another product for {{group}}",
