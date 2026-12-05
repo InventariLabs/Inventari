@@ -352,7 +352,8 @@
     "makesPerBatch": "Um lote dá {{qty}}",
     "makesFromWeight": "De {{weight}} de ingredientes saem cerca de {{qty}}",
     "lossShort": "perda no processamento {{percent}}%",
-    "makeBatch": "Fazer um lote"
+    "makeBatch": "Fazer um lote",
+    "titleNumbered": "{{name}} · lote {{number}}"
   },
   "bom": {
     "childLabel": "Produto ingrediente",
@@ -764,7 +765,10 @@
     "stepFailed": "Não foi possível salvar a etapa",
     "cancelConfirm": "Cancelar devolve aos seus estoques os ingredientes que esta produção retirou, nos lotes de onde vieram. Uma produção que já adicionou rendimento em partes é concluída em vez disso.",
     "finishQtyPortions": "As porções já adicionadas contam. Se ficar vazio, a produção deu o que elas somam: {{sum}}.",
-    "portionOrFinish": "Adicione uma porção quando parte da produção estiver pronta: entra no stock já e a produção continua aberta. Termine a produção quando estiver feita: o que resta entra no stock e a produção fecha com o que custou."
+    "portionOrFinish": "Adicione uma porção quando parte da produção estiver pronta: entra no stock já e a produção continua aberta. Termine a produção quando estiver feita: o que resta entra no stock e a produção fecha com o que custou.",
+    "summary": "Em curso desde {{day}} · previsto cerca de {{qty}}",
+    "partFold": "Já há uma parte pronta? Arrume-a agora; o lote continua aberto",
+    "recordsFold": "Alterações de stock, fotos e notas"
   },
   "attachments": {
     "title": "Fotos e arquivos",

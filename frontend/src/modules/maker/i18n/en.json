@@ -352,7 +352,8 @@
     "makesPerBatch": "One batch makes {{qty}}",
     "makesFromWeight": "{{weight}} of ingredients makes about {{qty}}",
     "lossShort": "processing loss {{percent}}%",
-    "makeBatch": "Make a batch"
+    "makeBatch": "Make a batch",
+    "titleNumbered": "{{name}} · batch {{number}}"
   },
   "bom": {
     "childLabel": "Ingredient",
@@ -684,7 +685,10 @@
     "stepFailed": "Could not save the step",
     "cancelConfirm": "Cancelling gives the ingredients this batch took back to their stock, in the batches they came from. A batch that has already added ready parts to stock is finished instead.",
     "finishQtyPortions": "Parts already added count. Left empty, the batch made what they add up to: {{sum}}.",
-    "portionOrFinish": "Part of it ready? Add it to stock now and the batch stays open. Finish the batch when it is all done: the rest goes into stock and the batch closes at what it cost."
+    "portionOrFinish": "Part of it ready? Add it to stock now and the batch stays open. Finish the batch when it is all done: the rest goes into stock and the batch closes at what it cost.",
+    "summary": "In progress since {{day}} · planned about {{qty}}",
+    "partFold": "Part already ready? Put it on the shelf now — the batch stays open",
+    "recordsFold": "Stock changes, photos and notes"
   },
   "batches": {
     "heading": "Ingredient batches",

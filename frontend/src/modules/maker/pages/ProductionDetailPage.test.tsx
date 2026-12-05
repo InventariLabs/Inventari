@@ -877,3 +877,85 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     });
   });
 });
+
+describe("ProductionDetailPage — a batch under way", () => {
+  const underWay: ProductionOrder = {
+    ...draftOrder,
+    status: "IN_PROGRESS",
+    number: "BOCZ-0001",
+    started_on: "2026-01-04",
+    portions: [],
+  };
+
+  function renderWithHeader() {
+    const setHeader = vi.fn();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
+            <Routes>
+              <Route
+                path="/maker/production/:orderId"
+                element={<ProductionDetailPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+    return setHeader;
+  }
+
+  it("names the batch in the title and says since when it is under way", () => {
+    currentOrder = underWay;
+    const setHeader = renderWithHeader();
+
+    expect(setHeader).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Jar · batch BOCZ-0001",
+        subtitle: expect.stringMatching(
+          /^In progress since .*2026.* · planned about 5/,
+        ),
+      }),
+    );
+  });
+
+  it("keeps putting a ready part aside, notes and records folded", () => {
+    currentOrder = underWay;
+    renderWithHeader();
+
+    const part = screen.getByTestId("maker-run-part");
+    expect(part).not.toHaveAttribute("open");
+    expect(part).toContainElement(
+      screen.getByTestId("maker-portion-add-button"),
+    );
+    const records = screen.getByTestId("maker-run-records");
+    expect(records).not.toHaveAttribute("open");
+    expect(records).toContainElement(
+      screen.getByRole("button", { name: /note/i }),
+    );
+  });
+
+  it("opens the ready part once a batch has put one aside", () => {
+    currentOrder = {
+      ...underWay,
+      portions: [
+        { id: "p-1", qty: "1", made_on: "2026-01-05", lot_name: null },
+      ] as ProductionOrder["portions"],
+    };
+    renderWithHeader();
+
+    expect(screen.getByTestId("maker-run-part")).toHaveAttribute("open");
+  });
+
+  it("folds nothing once the batch is closed", () => {
+    currentOrder = { ...draftOrder, status: "COMPLETED", notes: "salty" };
+    renderWithHeader();
+
+    expect(screen.queryByTestId("maker-run-records")).toBeNull();
+    expect(screen.getByText("salty")).toBeInTheDocument();
+  });
+});

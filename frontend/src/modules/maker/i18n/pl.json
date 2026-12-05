@@ -358,7 +358,8 @@
     "makesPerBatch": "Z jednej partii wychodzi {{qty}}",
     "makesFromWeight": "Z {{weight}} składników wychodzi ok. {{qty}}",
     "lossShort": "ubytek technologiczny {{percent}}%",
-    "makeBatch": "Zrób partię"
+    "makeBatch": "Zrób partię",
+    "titleNumbered": "{{name}} · partia {{number}}"
   },
   "bom": {
     "childLabel": "Składnik",
@@ -716,7 +717,10 @@
     "stepFailed": "Nie udało się zapisać kroku",
     "cancelConfirm": "Anulowanie oddaje składniki pobrane do tej partii na stan, do partii, z których pochodziły. Partię, z której odłożono już gotową część, trzeba zakończyć.",
     "finishQtyPortions": "Odłożone już części się liczą. Jeśli zostawisz puste, partia da tyle, ile wynoszą razem: {{sum}}.",
-    "portionOrFinish": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta. Zakończ partię, gdy wszystko jest gotowe: reszta trafia na stan, a partia zamyka się z kosztem, jaki wyszedł."
+    "portionOrFinish": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta. Zakończ partię, gdy wszystko jest gotowe: reszta trafia na stan, a partia zamyka się z kosztem, jaki wyszedł.",
+    "summary": "W toku od {{day}} · planowane ok. {{qty}}",
+    "partFold": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta",
+    "recordsFold": "Zmiany na stanie, zdjęcia i notatki"
   },
   "batches": {
     "heading": "Partie składników",

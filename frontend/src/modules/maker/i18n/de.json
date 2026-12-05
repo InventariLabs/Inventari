@@ -352,7 +352,8 @@
     "makesPerBatch": "Eine Charge ergibt {{qty}}",
     "makesFromWeight": "Aus {{weight}} Zutaten werden etwa {{qty}}",
     "lossShort": "Verarbeitungsverlust {{percent}}%",
-    "makeBatch": "Charge herstellen"
+    "makeBatch": "Charge herstellen",
+    "titleNumbered": "{{name}} · Charge {{number}}"
   },
   "bom": {
     "childLabel": "Zutat",
@@ -684,7 +685,10 @@
     "stepFailed": "Der Schritt konnte nicht gespeichert werden",
     "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Lauf entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Lauf, der schon Erzeugnisse eingelagert hat, wird stattdessen abgeschlossen.",
     "finishQtyPortions": "Bereits hinzugefügte Portionen zählen mit. Leer gelassen, ergab der Lauf so viel wie sie zusammen: {{sum}}.",
-    "portionOrFinish": "Fügen Sie eine Portion hinzu, wenn ein Teil des Laufs fertig ist: Sie kommt sofort in den Bestand, und der Lauf bleibt offen. Schließen Sie den Lauf ab, wenn er fertig ist: Der Rest kommt in den Bestand, und der Lauf schließt mit den Kosten, die er hatte."
+    "portionOrFinish": "Fügen Sie eine Portion hinzu, wenn ein Teil des Laufs fertig ist: Sie kommt sofort in den Bestand, und der Lauf bleibt offen. Schließen Sie den Lauf ab, wenn er fertig ist: Der Rest kommt in den Bestand, und der Lauf schließt mit den Kosten, die er hatte.",
+    "summary": "In Arbeit seit {{day}} · geplant etwa {{qty}}",
+    "partFold": "Schon ein Teil fertig? Jetzt ins Regal legen – die Charge bleibt offen",
+    "recordsFold": "Bestandsänderungen, Fotos und Notizen"
   },
   "batches": {
     "heading": "Chargen der Zutaten",

@@ -352,7 +352,8 @@
     "makesPerBatch": "Un lote da {{qty}}",
     "makesFromWeight": "De {{weight}} de ingredientes salen unos {{qty}}",
     "lossShort": "merma de elaboración {{percent}}%",
-    "makeBatch": "Hacer un lote"
+    "makeBatch": "Hacer un lote",
+    "titleNumbered": "{{name}} · lote {{number}}"
   },
   "bom": {
     "childLabel": "Ingrediente",
@@ -685,7 +686,10 @@
     "stepFailed": "No se pudo guardar el paso",
     "cancelConfirm": "Cancelar devuelve al stock los ingredientes que retiró esta orden, en los lotes de donde salieron. Una orden que ya puso producción en el almacén se termina en su lugar.",
     "finishQtyPortions": "Las porciones ya añadidas cuentan. Si lo deja vacío, la producción dio lo que suman: {{sum}}.",
-    "portionOrFinish": "Añada una porción cuando parte de la producción esté lista: entra en el stock ahora y la producción sigue abierta. Termine la producción cuando esté hecha: lo que queda entra en el stock y la producción se cierra con lo que costó."
+    "portionOrFinish": "Añada una porción cuando parte de la producción esté lista: entra en el stock ahora y la producción sigue abierta. Termine la producción cuando esté hecha: lo que queda entra en el stock y la producción se cierra con lo que costó.",
+    "summary": "En curso desde el {{day}} · previsto aprox. {{qty}}",
+    "partFold": "¿Ya hay una parte lista? Guárdala ahora; el lote sigue abierto",
+    "recordsFold": "Cambios de existencias, fotos y notas"
   },
   "batches": {
     "heading": "Lotes de los ingredientes",
