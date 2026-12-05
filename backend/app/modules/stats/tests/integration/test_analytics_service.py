@@ -933,6 +933,129 @@ class TestStatsAnalyticsService:
         assert result.dead_stock_count == 0
         assert len(result.dead_stock) == 0
 
+    async def test_rotation_counts_only_records_that_hold_stock(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+    ) -> None:
+        """A record at quantity 0 adds no stock, age, mover or value.
+
+        Consuming the last unit leaves the record behind at nothing, so the
+        ageing report must read the two rows that hold stock, not all four
+        records.
+        """
+        today = await core_api.organizations.today_async(
+            real_async_db_session, async_test_household.id
+        )
+        consumed = StorageLocation(
+            organization_id=async_test_household.id,
+            name='Consumed',
+            usage='customer',
+            created_by=async_test_storage_location.created_by,
+        )
+        real_async_db_session.add(consumed)
+        await real_async_db_session.flush()
+
+        real_async_db_session.add_all(
+            [
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name='Standing fresh',
+                    quantity=Decimal('1'),
+                    added_date=today - timedelta(days=20),
+                    purchase_price=Decimal('15.00'),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name='Standing slow',
+                    quantity=Decimal('2'),
+                    added_date=today - timedelta(days=40),
+                    purchase_price=Decimal('25.00'),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=consumed.id,
+                    name='Eaten slow',
+                    quantity=Decimal('0'),
+                    added_date=today - timedelta(days=45),
+                    purchase_price=Decimal('25.00'),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name='Emptied dead stock',
+                    quantity=Decimal('0'),
+                    added_date=today - timedelta(days=120),
+                    purchase_price=Decimal('50.00'),
+                ),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        result = await core_api.queries.get_rotation_analysis_async(
+            real_async_db_session, async_test_household.id
+        )
+
+        assert result.active_items_count == 2
+        assert result.average_stock_age_days == 30.0
+        assert len(result.rotation_by_category) == 1
+        assert result.rotation_by_category[0].item_count == 2
+        assert result.rotation_by_category[0].average_days == 30.0
+        assert result.slow_movers_count == 1
+        assert [item.name for item in result.slow_movers] == ['Standing slow']
+        assert result.slow_movers_value == 50.0
+        assert result.dead_stock_count == 0
+        assert result.dead_stock == []
+
+    async def test_empty_state_and_category_list_agree_when_the_only_record_is_gone(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+        async_test_category: Category,
+    ) -> None:
+        """A used-up record leaves the ageing list as empty as the stock.
+
+        Consuming the last unit files the record under a virtual place, so
+        the overview counts nothing and the alert panel says there is
+        nothing to check. No category row may stand beside that sentence.
+        """
+        consumed = StorageLocation(
+            organization_id=async_test_household.id,
+            name='Consumed',
+            usage='customer',
+            created_by=async_test_storage_location.created_by,
+        )
+        real_async_db_session.add(consumed)
+        await real_async_db_session.flush()
+        real_async_db_session.add(
+            Item(
+                organization_id=async_test_household.id,
+                storage_location_id=consumed.id,
+                category_id=async_test_category.id,
+                name='Eaten yogurt',
+                quantity=Decimal('0'),
+                added_date=date.today() - timedelta(days=10),
+            )
+        )
+        await real_async_db_session.flush()
+
+        rotation = await core_api.queries.get_rotation_analysis_async(
+            real_async_db_session, async_test_household.id
+        )
+        overview = await core_api.queries.get_overview_async(
+            real_async_db_session, async_test_household.id
+        )
+
+        assert rotation.rotation_by_category == []
+        assert rotation.average_stock_age_days is None
+        assert rotation.median_stock_age_days is None
+        # The screen's empty state is drawn from this count.
+        assert overview.total_items == 0
+
     # A test for items without added_date lived here once. The column is
     # NOT NULL and the model defaults it on insert, so an undated row is
     # unrepresentable — the aging query's isnot(None) guard is for a state
