@@ -516,6 +516,36 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A 390 px phone shows what production offers instead of hiding it: the
+  recipe composition's yield and loss editors keep their save and cancel
+  controls on screen, a fixed cost line's description gets a line of its own
+  and a refusal stays under the amount, a run card writes its whole number,
+  and a German shortage notice wraps the missing amount instead of cutting it.
+- The unit conversion table of recipes names its ingredients in German,
+  French, Spanish and Portuguese too. A reader of one of those languages saw
+  the English system conversions beside translated units, because only
+  English and Polish conversions were seeded.
+- The emoji picker names each group of emoji in your language, and the
+  attestation progress bar and a product's photo description speak it too,
+  instead of showing English to everyone else. So do the failure messages of
+  a workspace-mode, single-module or category change, and the labels that
+  expand a bill of materials or stand in for a user's name.
+- The unit conversion table of recipes names tablespoons, teaspoons, cloves,
+  pinches, cubes and sheets in your language. A refused save names the field,
+  and the refusal of a duplicate names the conversion that already holds the
+  ingredient and unit.
+- A kit with a long name wraps onto the next line in the kits list instead
+  of being cut off with an ellipsis, so two kits whose names begin the same
+  way can be told apart without opening either.
+- A late rental hold is dated from the day the unit was handed out in the
+  booking form too: the form and the refusal to place a service block no
+  longer give one loan two start dates.
+- An equipment import template downloaded in Polish, German, French, Spanish
+  or Portuguese arrives with every column mapped: the import recognises the
+  template's own translated headers — "Miejsce", "Lagerort", "Numéro
+  d'inventaire", "Garantie jusqu'au", "Statut", "Número de inventario",
+  "Estado" and "Observações" — instead of leaving those columns to be matched
+  by hand.
 - An asset that is checked out cannot be used up or thrown away, as it
   already could not be deleted. Swiping its card away, removing an amount from
   it or opening one unit of a record that holds several is refused with "The
@@ -523,6 +553,14 @@ says what the release does rather than what changed since them.
   left stock while the assignment stayed open. For API clients,
   `PATCH /api/v1/items/{id}/consume`, `/discard` and
   `POST /api/v1/items/{id}/use-partially` answer 422 `EQUIPMENT_ASSIGNED`.
+- A warehouse document cannot issue or write off an asset that is checked out.
+  Confirming a dispatch, internal issue or scrap document that names such a
+  record is refused, and so is posting one that would take it; the stock stays
+  where it is and the assignment stays open until the asset is returned. The
+  check follows the document's removal order, so an older checked-out twin
+  blocks a line that names a free unit and the refusal names the unit the draw
+  would take. For API clients, the document's confirm and complete endpoints
+  answer 422 `EQUIPMENT_ASSIGNED`.
 - The equipment import reads a status written in Russian: "Доступно",
   "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
   Available, Checked Out, Maintenance and Retired. Status words and column

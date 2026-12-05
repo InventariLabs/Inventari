@@ -198,7 +198,7 @@ export function RecipeShortageNotice({
             )}
             <ul className="text-xs text-on-muted space-y-0.5">
               {short.map((item) => (
-                <li key={item.child_template_id} className="truncate">
+                <li key={item.child_template_id} className="break-words">
                   <span className="text-on">
                     {item.child_template_name ?? item.child_template_id}
                   </span>

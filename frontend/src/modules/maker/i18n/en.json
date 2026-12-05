@@ -430,6 +430,8 @@
     "moved": "Ingredient moved",
     "moveError": "Move failed",
     "dropHint": "Drag to move",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "onHand": "{{qty}} on hand",
     "makeFresh": "Always make fresh",
     "makeFreshHint": "A batch makes this ingredient from its own recipe every time instead of taking what is in stock first.",

@@ -305,6 +305,19 @@ describe("ProductionListPage run numbers", () => {
     );
   });
 
+  it("keeps the whole run number on a phone card instead of truncating it", () => {
+    // The card's heading truncated everything inside it, so at 390 px two
+    // drafts of one recipe read "PR/2…" and could not be told apart.
+    renderPage();
+
+    const number = screen.getByTestId("maker-order-number");
+    const heading = number.parentElement as HTMLElement;
+    expect(heading.className).toContain("flex-wrap");
+    expect(heading.className).not.toContain("truncate");
+    expect(number.className).toContain("shrink-0");
+    expect(number.className).toContain("whitespace-nowrap");
+  });
+
   it("finds a run by its number", () => {
     renderPage();
 

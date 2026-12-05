@@ -520,7 +520,6 @@
     "updated": "Umrechnung aktualisiert.",
     "deleted": "Umrechnung gelöscht.",
     "cannot_delete_system": "Systemstandards können nicht gelöscht werden. Sie können sie stattdessen überschreiben.",
-    "error_required": "Zutatname, Einheit und metrischer Wert sind erforderlich.",
     "error_save": "Speichern fehlgeschlagen.",
     "error_delete": "Löschen fehlgeschlagen.",
     "field_key": "Zutatschlüssel (z. B. Mehl)",
@@ -531,15 +530,6 @@
     "tooltip_edit": "Bearbeiten (Überschreibungen nur für Ihre Organisation)",
     "tooltip_reset": "Systemstandards wiederherstellen",
     "override_reset": "Systemstandards für {{name}} wiederhergestellt.",
-    "units": {
-      "cup": "Tasse",
-      "tablespoon": "Esslöffel",
-      "teaspoon": "Teelöffel",
-      "clove": "Zehe",
-      "pinch": "Prise",
-      "cube": "Würfel",
-      "sheet": "Blatt"
-    },
     "showing_one": "Zeige 1 Umrechnung",
     "showing_other": "Zeige {{count}} Umrechnungen",
     "field_metric_unit": "Metrische Einheit",

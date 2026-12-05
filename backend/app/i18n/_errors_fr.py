@@ -975,6 +975,10 @@ ERRORS_FR: ErrorMessages = {
         "L'équipement est encore attribué à une personne. "
         'Enregistrez son retour au préalable.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        "L'ordre de sortie prend d'abord l'équipement sorti {asset}, alors "
+        'que le document désigne une autre unité. Enregistrez son retour au préalable.'
+    ),
     'equipment_deploy_requires_checkout': (
         "Un actif devient sorti lorsqu'il est remis à une personne. "
         'Sortez-le au lieu de modifier le statut.'

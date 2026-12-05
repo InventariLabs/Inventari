@@ -715,7 +715,7 @@ describe("rentals screens", () => {
                   item_name: "Projektor 4K #1",
                   kind: "late",
                   label: "Jan Wiśniewski",
-                  starts_at: daysFromNow(-3),
+                  starts_at: daysFromNow(-1),
                   ends_at: daysFromNow(0),
                   held_from: daysFromNow(-3),
                   held_until: null,

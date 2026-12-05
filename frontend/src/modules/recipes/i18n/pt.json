@@ -520,7 +520,6 @@
     "updated": "Conversão atualizada.",
     "deleted": "Conversão excluída.",
     "cannot_delete_system": "Os padrões do sistema não podem ser excluídos. Você pode personalizá-los.",
-    "error_required": "Nome do ingrediente, unidade e valor métrico são obrigatórios.",
     "error_save": "Falha ao salvar.",
     "error_delete": "Falha ao excluir.",
     "field_key": "Chave do ingrediente (ex.: farinha)",
@@ -531,15 +530,6 @@
     "tooltip_edit": "Editar (personaliza apenas para a sua organização)",
     "tooltip_reset": "Restaurar os padrões do sistema",
     "override_reset": "Padrões do sistema restaurados para {{name}}.",
-    "units": {
-      "cup": "xícara",
-      "tablespoon": "colher de sopa",
-      "teaspoon": "colher de chá",
-      "clove": "dente",
-      "pinch": "pitada",
-      "cube": "cubo",
-      "sheet": "folha"
-    },
     "showing_one": "Mostrando 1 conversão",
     "showing_other": "Mostrando {{count}} conversões",
     "field_metric_unit": "Unidade métrica",

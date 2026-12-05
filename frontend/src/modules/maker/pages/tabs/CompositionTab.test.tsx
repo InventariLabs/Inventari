@@ -319,6 +319,30 @@ describe("CompositionTab yield editing", () => {
       screen.getByText(/How much one batch of this recipe makes/),
     ).toBeInTheDocument();
   });
+
+  it("keeps the yield and loss out of the ingredients' header, so a phone has room", () => {
+    // At 390 px a header with the editors beside its description pushed the
+    // yield and loss pencils past the card's edge. They sit in the folded
+    // settings below the ingredients instead, on a line of their own.
+    renderTab();
+    // The heading, its description, then the card the ingredients are in.
+    const card = screen.getByText("Ingredients").parentElement
+      ?.parentElement as HTMLElement;
+    expect(card).not.toContainElement(screen.getByTestId("maker-yield-edit"));
+    expect(screen.getByTestId("maker-recipe-settings")).toContainElement(
+      screen.getByTestId("maker-yield-edit"),
+    );
+  });
+
+  it("wraps the open yield editor's controls instead of pushing Cancel off screen", () => {
+    renderTab();
+    fireEvent.click(screen.getByTestId("maker-yield-edit"));
+
+    const save = screen.getByTestId("maker-yield-save");
+    const row = save.parentElement as HTMLElement;
+    expect(row.className).toContain("flex-wrap");
+    expect(row.className).toContain("max-w-full");
+  });
 });
 
 describe("CompositionTab ingredients", () => {

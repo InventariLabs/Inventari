@@ -12,11 +12,16 @@ import uuid
 from decimal import Decimal
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.models.organization import Organization
 from app.modules.recipes.models import UnitConversion
+from app.modules.recipes.unit_conversion_service import (
+    list_conversions,
+    seed_system_conversions,
+)
 
 CONVERSIONS_URL = '/api/v1/recipes/unit-conversions'
 
@@ -94,7 +99,7 @@ class TestTheListFollowsTheReadersLanguage:
     def test_a_language_without_system_rows_gets_the_english_ones(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:
-        assert _listed(client, auth_headers, 'de') == ['Flour', 'Sugar']
+        assert _listed(client, auth_headers, 'it') == ['Flour', 'Sugar']
 
     def test_an_own_row_of_another_language_stands_for_the_system_row(
         self, client: TestClient, auth_headers: dict[str, str]
@@ -105,7 +110,7 @@ class TestTheListFollowsTheReadersLanguage:
 
     @pytest.mark.parametrize(
         ('reader', 'expected'),
-        [('pl', 'Nasza mąka'), ('en', 'Our flour'), ('de', 'Our flour')],
+        [('pl', 'Nasza mąka'), ('en', 'Our flour'), ('it', 'Our flour')],
     )
     def test_among_own_rows_the_readers_language_wins_then_english(
         self,
@@ -134,3 +139,28 @@ class TestTheListFollowsTheReadersLanguage:
         db_session.commit()
 
         assert _listed(client, auth_headers, 'pl') == ['Cukier', 'Mąka']
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ('lang', 'name'),
+    [
+        ('de', 'Knoblauch (1 Zehe)'),
+        ('fr', 'Ail (1 gousse)'),
+        ('es', 'Ajo (1 diente)'),
+        ('pt', 'Alho (1 dente)'),
+    ],
+)
+async def test_every_maintained_language_seeds_its_own_ingredient_names(
+    real_async_db_session: AsyncSession, lang: str, name: str
+) -> None:
+    """A reader of a seeded language gets that language's names, not English."""
+    db = real_async_db_session
+    await seed_system_conversions(db)
+
+    rows = await list_conversions(db, uuid.uuid4(), lang)
+    english = await list_conversions(db, uuid.uuid4(), 'en')
+
+    assert len(rows) == len(english)
+    garlic = next(row for row in rows if row.ingredient_key == 'garlic')
+    assert garlic.ingredient_name == name

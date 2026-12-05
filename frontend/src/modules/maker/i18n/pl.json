@@ -436,6 +436,8 @@
     "moved": "Składnik przeniesiony",
     "moveError": "Przeniesienie nie powiodło się",
     "dropHint": "Przeciągnij, aby przenieść",
+    "expand": "Rozwiń",
+    "collapse": "Zwiń",
     "onHand": "{{qty}} na stanie",
     "makeFresh": "Zawsze rób świeże",
     "makeFreshHint": "Partia za każdym razem robi ten składnik z jego receptury, zamiast najpierw brać to, co leży na półce.",

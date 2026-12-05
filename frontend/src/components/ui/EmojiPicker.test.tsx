@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { withLanguage } from "@/test/mocks/i18n";
 
 function openPicker() {
   return userEvent.click(screen.getByRole("button", { name: "Symbol" }));
@@ -37,6 +38,16 @@ describe("EmojiPicker", () => {
     expect(
       screen.queryByRole("textbox", { name: "Search emoji…" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("names the categories in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      render(<EmojiPicker value={null} onChange={vi.fn()} />);
+      await openPicker();
+
+      expect(screen.getByText("Uśmiechy")).toBeInTheDocument();
+      expect(screen.queryByText("Smileys")).not.toBeInTheDocument();
+    });
   });
 
   it("filters by keyword and picks from the search results", async () => {

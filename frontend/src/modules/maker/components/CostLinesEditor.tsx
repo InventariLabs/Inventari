@@ -285,9 +285,12 @@ export function CostLinesEditor({
           })}
 
           {draft && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200">
+            <div
+              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200 sm:items-center"
+              data-testid="maker-cost-line-draft"
+            >
               <NativeSelect
-                wrapperClassName="w-32"
+                wrapperClassName="w-32 min-w-0"
                 value={draft.kind}
                 onChange={(e) =>
                   setDraft({
@@ -305,8 +308,11 @@ export function CostLinesEditor({
                   </option>
                 ))}
               </NativeSelect>
+              {/* The description takes a line of its own on a phone: sharing
+                  one with the kind, the amount and two buttons left it 26 px
+                  wide, so a cost line could not be typed. */}
               <Input
-                wrapperClassName="flex-1 min-w-0"
+                wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
                 value={draft.label}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                 className="h-8 text-sm"
@@ -315,7 +321,7 @@ export function CostLinesEditor({
                 data-testid="maker-cost-line-label"
               />
               <Input
-                wrapperClassName="w-28"
+                wrapperClassName="w-28 min-w-0"
                 type="number"
                 step="0.01"
                 min="0"
@@ -340,23 +346,25 @@ export function CostLinesEditor({
                 }
                 data-testid="maker-cost-line-amount"
               />
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={saveDraft}
-                disabled={!draftValid}
-                aria-label={t("common:actions.save")}
-              >
-                <Check size={16} className="text-accent-600" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setDraft(null)}
-                aria-label={t("common:actions.cancel")}
-              >
-                <X size={16} />
-              </Button>
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={saveDraft}
+                  disabled={!draftValid}
+                  aria-label={t("common:actions.save")}
+                >
+                  <Check size={16} className="text-accent-600" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setDraft(null)}
+                  aria-label={t("common:actions.cancel")}
+                >
+                  <X size={16} />
+                </Button>
+              </div>
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import {
   modulesApi,
@@ -83,6 +84,7 @@ export function useFocusModePreview() {
  * organization all refresh, and stats counts may shift with them.
  */
 export function useFocusModeApply() {
+  const { t } = useTranslation("modules");
   return useAppMutation<FocusModeResponse, string>(
     (moduleName: string) => modulesApi.applyFocus(moduleName),
     (qc) => {
@@ -91,13 +93,14 @@ export function useFocusModeApply() {
       invalidation.stats(qc);
     },
     {
-      errorFallback: "Failed to show just one module",
+      errorFallback: t("errors.updateFailed"),
     },
   );
 }
 
 /** Exit single-module focus; same invalidations as entering it. */
 export function useFocusModeExit() {
+  const { t } = useTranslation("modules");
   return useAppMutation<FocusModeResponse, void>(
     () => modulesApi.exitFocus(),
     (qc) => {
@@ -106,7 +109,7 @@ export function useFocusModeExit() {
       invalidation.stats(qc);
     },
     {
-      errorFallback: "Failed to show all modules again",
+      errorFallback: t("errors.updateFailed"),
     },
   );
 }
