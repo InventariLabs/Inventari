@@ -475,6 +475,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The emoji picker names each group of emoji in your language, and the
+  attestation progress bar and a product's photo description speak it too,
+  instead of showing English to everyone else.
 - The unit conversion table of recipes names tablespoons, teaspoons, cloves,
   pinches, cubes and sheets in your language. A refused save names the field,
   and the refusal of a duplicate names the conversion that already holds the

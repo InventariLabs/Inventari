@@ -60,6 +60,19 @@
       "clean_core": "z. B. Verbrauchsmaterial, Werkzeuge…"
     },
     "emojiCount": "{{fluent}} Fluent · {{total}} insgesamt",
+    "emojiCategory": {
+      "smileys": "Lächeln",
+      "gestures": "Gesten",
+      "people": "Menschen",
+      "nature": "Natur",
+      "food": "Essen",
+      "drinks": "Getränke",
+      "activities": "Aktivitäten",
+      "travel": "Reisen",
+      "objects": "Objekte",
+      "symbols": "Symbole",
+      "flags": "Flaggen"
+    },
     "removalStrategyLabel": "Ausgabereihenfolge für neue Produkte",
     "removalStrategyHint": "Ein Produkt, das in dieser Kategorie angelegt wird, beginnt mit dieser Reihenfolge; am Produkt lässt sie sich ändern."
   },

@@ -8,17 +8,22 @@
  *
  * Scope:
  *   - toast.success|error|info|warning|loading|message|dismiss(...)
- *     when the argument is a bare string literal (not template, not t())
+ *     when the argument is a bare string or template literal (not t())
  *   - window.alert(...) / window.confirm(...)
- *   - aria-label="..." / alt="..." / placeholder="..." JSX attributes with a
- *     bare string literal. Decision recorded here: these attributes
- *     ARE covered — they were the one class of user-facing literals that
- *     passed the gate without a trace, and four of the five findings
- *     were exactly this shape. Language-neutral tokens are allowed: codes and
- *     symbols without lowercase letters (PZ, LOC-001, "—", "•••"), e-mail
+ *   - aria-label="..." / aria-description="..." / aria-placeholder="..." /
+ *     alt="..." / placeholder="..." / title="..." JSX attributes whose value
+ *     is written out rather than translated, including a string literal in an
+ *     expression container and the fixed text of a template. Decision
+ *     recorded here: these attributes ARE covered — they are the class of
+ *     user-facing literals a bare text-node rule cannot see, and they include
+ *     the tooltip a reader hovers. Language-neutral tokens are allowed: codes
+ *     and symbols without lowercase letters (PZ, LOC-001, "—", "•••"), e-mail
  *     examples (name@example.com), URLs, hostnames (smtp.gmail.com), paths /
  *     model ids (google/gemini-2.0-flash-001) and tech placeholders
  *     (<html>...). Prose with lowercase letters is always flagged.
+ *   - every source directory under src/, not a hand-kept list of screen
+ *     folders: a user-facing option table or document title lives in lib/ and
+ *     hooks/ too, where a directory list cannot see it.
  *   - a JSX text node that is prose — the two findings that prompted it ("Active
  *     list" on the inventory dashboard, "Oops! Something went wrong" on the
  *     router's error screen) were exactly this shape. The rule used to be
@@ -42,7 +47,7 @@
  *     only when the interpolated expression really is a `t()` call and the
  *     literal text beside it carries prose; a URL or a path is neutral.
  *
- * The three node-shaped rules arrived together, and what they cost is on the
+ * The node-shaped rules arrived together, and what they cost is on the
  * record because the old comment here claimed the opposite. Measured on
  * 2026-09-18: the rule set below read **0
  * violations** on a file carrying one planted instance of each shape, and
@@ -61,12 +66,13 @@
  *     and "Prev" are three and four letters and are flagged, so the rule
  *     does catch single words; what it cannot do without a dictionary is
  *     tell a brand from a verb. Those go in FIXED_TEXT with a reason.
- *   - A bare string literal rendered from a JSX expression container —
- *     `{cond ? "create" : "edit"}`. Tried and withdrawn in the same change:
- *     234 findings on the tree, and almost every one of them was a key or a
- *     comparable value (`modal.type === "create"`, `i18next.t("…")`) that no
- *     walk of this depth can tell from a sentence. Catching them needs the
- *     kinds a type checker knows, not the kinds a syntax tree does.
+ *   - A bare string literal rendered from a JSX expression container outside
+ *     a text attribute — `{cond ? "create" : "edit"}`. Tried and withdrawn in
+ *     the same change: 234 findings on the tree, and almost every one of them
+ *     was a key or a comparable value (`modal.type === "create"`,
+ *     `i18next.t("…")`) that no walk of this depth can tell from a sentence.
+ *     Catching them needs the kinds a type checker knows, not the kinds a
+ *     syntax tree does.
  *
  * Usage:
  *   node frontend/scripts/lint-i18n-raw.mjs          # exit 1 on violations
@@ -78,14 +84,14 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const SEARCH_DIRS = ["src/modules", "src/components", "src/pages", "src/app"];
+const SEARCH_DIRS = ["src"];
 const SKIP_PATH_PARTS = ["__tests__", "__mocks__", "/test/", "/tests/"];
 const SKIP_FILES = new Set(["setup.ts"]);
 // Colocated specs sit next to the component, not in __tests__ — skip them too,
 // otherwise the attribute check fires on assertions, not on shipped UI.
 const SKIP_FILE_RE = /\.(test|spec)\.[tj]sx?$/;
 
-const TOAST_METHODS = [
+const TOAST_METHODS = new Set([
   "success",
   "error",
   "info",
@@ -94,19 +100,17 @@ const TOAST_METHODS = [
   "message",
   "dismiss",
   "promise",
-];
+]);
 
-const PATTERNS = [
-  {
-    re: new RegExp(
-      `\\btoast\\.(${TOAST_METHODS.join("|")})\\(\\s*"([^"$\\n]{4,})"`,
-      "g",
-    ),
-    attr: false,
-  },
-  { re: /\bwindow\.(alert|confirm)\(\s*"([^"$\n]{4,}?)"/g, attr: false },
-  { re: /\b(aria-label|alt|placeholder)\s*=\s*"([^"$\n]{2,})"/g, attr: true },
-];
+/** A JSX attribute whose value a person reads, as text or as a tooltip. */
+const TEXT_ATTRIBUTES = new Set([
+  "alt",
+  "aria-description",
+  "aria-label",
+  "aria-placeholder",
+  "placeholder",
+  "title",
+]);
 
 // an attribute literal is language-neutral — and therefore fine —
 // when it carries no prose: codes/symbols with no lowercase letters, e-mail
@@ -198,32 +202,16 @@ const carriesWord = (s) =>
   s.split(/[^\p{L}]+/u).some((w) => w.length >= 3 && /\p{Ll}/u.test(w));
 
 // ---------------------------------------------------------------------------
-// Regex rules — line at a time, as before
+// Regex rule — a missing `$` is a property of one line, not a node
 // ---------------------------------------------------------------------------
 
 function checkLines(rel, text, report) {
   const lines = text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    for (const { re: pat, attr } of PATTERNS) {
-      pat.lastIndex = 0;
-      let m;
-      while ((m = pat.exec(line)) !== null) {
-        const literal = m[2];
-        if (allowIfLooksLikeI18nKey(literal)) continue;
-        if (/^[\d.]+$/.test(literal)) continue;
-        if (attr && looksLanguageNeutral(literal)) continue;
-        report(
-          attr
-            ? `${rel}:${i + 1}: raw string "${literal.slice(0, 60)}" in ${m[1]}= attribute`
-            : `${rel}:${i + 1}: raw string "${literal.slice(0, 60)}" passed directly to ${m[1]}()`,
-        );
-      }
-    }
     T17_TEMPLATE_KEY.lastIndex = 0;
     let m17;
-    while ((m17 = T17_TEMPLATE_KEY.exec(line)) !== null) {
+    while ((m17 = T17_TEMPLATE_KEY.exec(lines[i])) !== null) {
       report(
         `${rel}:${i + 1}: template literal contains \`{t(\` without \`$\` — missing interpolation?`,
       );
@@ -232,7 +220,7 @@ function checkLines(rel, text, report) {
 }
 
 // ---------------------------------------------------------------------------
-// AST rules — line at a time cannot see a node, and these three are nodes
+// AST rules — a line cannot see a node, and these are nodes
 // ---------------------------------------------------------------------------
 
 const isServiceDescriptor = (objectLiteral) =>
@@ -247,6 +235,52 @@ const stringOf = (node) =>
   ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
     ? node.text
     : null;
+
+const isTCall = (node) =>
+  ts.isCallExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === "t";
+
+/** The fixed text of a template literal, or null when t() fills part of it —
+ *  the glued-English rule reports that shape on its own. */
+const templateText = (node) =>
+  ts.isTemplateExpression(node)
+    ? node.templateSpans.some((span) => isTCall(span.expression))
+      ? null
+      : [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join(
+          "",
+        )
+    : null;
+
+/** The text a JSX attribute writes out, across the literal shapes JSX allows. */
+function attributeText(initializer) {
+  if (!initializer) return null;
+  if (ts.isStringLiteral(initializer)) return initializer.text;
+  if (ts.isJsxExpression(initializer) && initializer.expression) {
+    const expression = initializer.expression;
+    return stringOf(expression) ?? templateText(expression);
+  }
+  return null;
+}
+
+/** The text a toast or dialog call writes out, or null when it translates. */
+function callText(argument) {
+  if (!argument) return null;
+  return stringOf(argument) ?? templateText(argument);
+}
+
+/** A display string that bypasses t() and carries a word to read. */
+const isRawDisplayText = (raw) => {
+  const text = raw.trim();
+  return (
+    text.length > 0 &&
+    !isFixedText(text) &&
+    !allowIfLooksLikeI18nKey(text) &&
+    !/^[\d.]+$/.test(text) &&
+    !looksLanguageNeutral(text) &&
+    carriesWord(text)
+  );
+};
 
 function checkAst(rel, text, kind, report) {
   const source = ts.createSourceFile(
@@ -273,14 +307,54 @@ function checkAst(rel, text, kind, report) {
       }
     }
 
-    // 2. A label literal inside a table of options.
+    // 2. A text attribute written out instead of translated.
+    if (ts.isJsxAttribute(node)) {
+      const name = node.name.getText(source);
+      if (TEXT_ATTRIBUTES.has(name)) {
+        const value = attributeText(node.initializer);
+        if (value !== null && isRawDisplayText(value)) {
+          report(
+            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" in ${name}= — move it through t()`,
+          );
+        }
+      }
+    }
+
+    // 3. A toast or a browser dialog given its sentence directly.
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const toastCall =
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === "toast" &&
+        TOAST_METHODS.has(callee.name.text);
+      const dialogCall =
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === "window" &&
+        (callee.name.text === "alert" || callee.name.text === "confirm");
+      if (toastCall || dialogCall) {
+        const value = callText(node.arguments[0]);
+        if (value !== null && isRawDisplayText(value)) {
+          report(
+            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" passed directly to ${callee.getText(source)}()`,
+          );
+        }
+      }
+    }
+
+    // 4. A label literal inside a table of options.
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       const isModuleScope = ts.isSourceFile(node.parent?.parent?.parent);
       const initializer =
         node.initializer && ts.isAsExpression(node.initializer)
           ? node.initializer.expression
           : node.initializer;
-      if (isModuleScope && initializer && ts.isArrayLiteralExpression(initializer)) {
+      if (
+        isModuleScope &&
+        initializer &&
+        ts.isArrayLiteralExpression(initializer)
+      ) {
         for (const element of initializer.elements) {
           if (!ts.isObjectLiteralExpression(element)) continue;
           if (isServiceDescriptor(element)) continue;
@@ -290,9 +364,8 @@ function checkAst(rel, text, kind, report) {
             if (!["name", "label", "title"].includes(prop.name.text)) continue;
             const value = stringOf(prop.initializer);
             if (!value) continue;
-            if (allowIfLooksLikeI18nKey(value)) continue;
             if (TECHNICAL_ID_RE.test(value)) continue;
-            if (!carriesWord(value)) continue;
+            if (!isRawDisplayText(value)) continue;
             report(
               `${rel}:${lineOf(prop)}: raw string "${value.slice(0, 60)}" in a rendered ${prop.name.text} — move it through t()`,
             );
@@ -301,16 +374,11 @@ function checkAst(rel, text, kind, report) {
       }
     }
 
-    // 3. English glued onto a t() interpolation inside one template literal.
+    // 5. English glued onto a t() interpolation inside one template literal.
     if (ts.isTemplateExpression(node)) {
-      const interpolatesT = node.templateSpans.some((span) => {
-        const expr = span.expression;
-        return (
-          ts.isCallExpression(expr) &&
-          ts.isIdentifier(expr.expression) &&
-          expr.expression.text === "t"
-        );
-      });
+      const interpolatesT = node.templateSpans.some((span) =>
+        isTCall(span.expression),
+      );
       if (interpolatesT) {
         const chunks = [
           node.head.text,
@@ -353,7 +421,9 @@ export function findViolations(files) {
   for (const file of files) {
     if (SKIP_FILE_RE.test(file.path) || SKIP_FILES.has(file.path)) continue;
     checkLines(file.path, file.text, report);
-    const kind = /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const kind = /\.tsx$/.test(file.path)
+      ? ts.ScriptKind.TSX
+      : ts.ScriptKind.TS;
     checkAst(file.path, file.text, kind, report);
   }
   return found;

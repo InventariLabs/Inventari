@@ -64,6 +64,19 @@
       "clean_core": "np. Materiały eksploatacyjne, Narzędzia…"
     },
     "emojiCount": "{{fluent}} Fluent · {{total}} łącznie",
+    "emojiCategory": {
+      "smileys": "Uśmiechy",
+      "gestures": "Gesty",
+      "people": "Ludzie",
+      "nature": "Przyroda",
+      "food": "Jedzenie",
+      "drinks": "Napoje",
+      "activities": "Aktywności",
+      "travel": "Podróże",
+      "objects": "Przedmioty",
+      "symbols": "Symbole",
+      "flags": "Flagi"
+    },
     "removalStrategyLabel": "Kolejność wydawania nowych produktów",
     "removalStrategyHint": "Produkt dodany do tej kategorii zaczyna z tą kolejnością; na produkcie można ją zmienić."
   },

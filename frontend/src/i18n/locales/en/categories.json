@@ -60,6 +60,19 @@
       "clean_core": "e.g. Consumables, Tools…"
     },
     "emojiCount": "{{fluent}} Fluent · {{total}} total",
+    "emojiCategory": {
+      "smileys": "Smileys",
+      "gestures": "Gestures",
+      "people": "People",
+      "nature": "Nature",
+      "food": "Food",
+      "drinks": "Drinks",
+      "activities": "Activities",
+      "travel": "Travel",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    },
     "removalStrategyLabel": "Issue order for new products",
     "removalStrategyHint": "A product added to this category starts with this order; it can be changed on the product."
   },

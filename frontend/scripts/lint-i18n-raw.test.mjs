@@ -92,6 +92,58 @@ describe("lint-i18n-raw", () => {
     expect(findings).toHaveLength(1);
   });
 
+  it("flags a single-quoted string passed to a toast", () => {
+    const findings = findViolations(
+      component(`toast.error('Could not save the thing');`),
+    );
+    expect(findings).toHaveLength(1);
+  });
+
+  it("flags a bare string in a title attribute a reader hovers", () => {
+    const findings = findViolations(
+      component(`export const A = () => <span title="Open settings" />;`),
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toContain("Open settings");
+  });
+
+  it("flags a prose template in a text attribute", () => {
+    const findings = findViolations(
+      component(
+        "export const A = ({ n }: { n: number }) => <span title={`${n} items`} />;",
+      ),
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toContain("items");
+  });
+
+  it("leaves a language-neutral title and a translated title alone", () => {
+    expect(
+      findViolations(
+        component(
+          `export const A = ({ t }: { t: (k: string) => string }) => (
+             <>
+               <span title="SKU" />
+               <span title={t("items:itemSku")} />
+               <span title="https://example.test" />
+             </>
+           );`,
+        ),
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("reads option tables outside src/modules too", () => {
+    const findings = findViolations([
+      {
+        path: "src/lib/Plant.ts",
+        text: `export const OPTIONS = [{ label: "Small (38x15)", width: 1 }];`,
+      },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toContain("Small (38x15)");
+  });
+
   it("does not read a test file's English as shipped UI", () => {
     expect(
       findViolations([

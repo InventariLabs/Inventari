@@ -93,28 +93,28 @@ function StatsBar({
           <div
             className="bg-accent-500"
             style={{ width: `${pct(confirmed)}%` }}
-            title={`Confirmed: ${confirmed}`}
+            title={`${t("attestation.stats.confirmed")}: ${confirmed}`}
           />
         )}
         {disputed > 0 && (
           <div
             className="bg-red-500"
             style={{ width: `${pct(disputed)}%` }}
-            title={`Disputed: ${disputed}`}
+            title={`${t("attestation.stats.disputed")}: ${disputed}`}
           />
         )}
         {returned > 0 && (
           <div
             className="bg-on-muted/20"
             style={{ width: `${pct(returned)}%` }}
-            title={`Returned: ${returned}`}
+            title={`${t("attestation.stats.returned")}: ${returned}`}
           />
         )}
         {expired > 0 && (
           <div
             className="bg-on-muted/40"
             style={{ width: `${pct(expired)}%` }}
-            title={`Expired: ${expired}`}
+            title={`${t("attestation.stats.expired")}: ${expired}`}
           />
         )}
       </div>

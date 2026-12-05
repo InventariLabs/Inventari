@@ -50,6 +50,12 @@
  *      translated it — the one shape a title left in English takes. Scoped to
  *      names because Polish borrows field labels wholesale (Model, VAT, Email)
  *      and a rule over every key would fire seventeen times to catch one.
+ *   9. Holds every maintained language's catalogue to English: a key en
+ *      carries is answered by pl, de, fr, es and pt (plural forms compare by
+ *      family), a language with no catalogue is a finding, and a key no
+ *      catalogue in en has is the reverse drift. The call-site scan sees only
+ *      statically named keys; this is the half that covers a key reached
+ *      through a template, a constant table or a generic renderer.
  *
  * Modes:
  *   node check-i18n-keys.mjs                 # full report, exit 1 on violations
@@ -493,6 +499,12 @@ const KEY_LITERAL_NAMESPACES = [
     // useTranslation("modules").
     file: "src/modules/settings/components/ai/providers.ts",
     namespaces: ["modules"],
+  },
+  {
+    // Emoji picker headings; EmojiPicker calls useTranslation("categories")
+    // and resolves each category's labelKey through tDyn.
+    file: "src/lib/emojiCategories.ts",
+    namespaces: ["categories"],
   },
 ];
 
@@ -1292,6 +1304,7 @@ loadCatalogs();
 const backendKeys = loadBackendKeys();
 
 const violations = []; // {file, line, ns, key, missingIn[]}
+const parityFindings = []; // {ns, key, lang, kind, file} — catalogue against en
 const pluralWarnings = []; // {file, line, ns, key, present[]}
 const unqualifiedCalls = []; // {file, line, key} — namespace left to a guess
 const placeholderDefaults = []; // {file, line, ns, key} — {{…}} with nothing to fill it
@@ -1489,6 +1502,57 @@ function sweepCatalogPlurals() {
 }
 
 sweepCatalogPlurals();
+
+/**
+ * Every key English carries is a key every maintained language answers.
+ *
+ * A call-site check sees only the keys a static t() names. A key reached
+ * through a template literal, a constant table or a generic renderer can be
+ * absent from one language while the gate reports no missing call, and a key
+ * no code names yet — a module's manifest text, an option list — is invisible
+ * to it completely. The catalogues are the other half of the same rule: a key
+ * added to en and not to its siblings is an English word in the middle of a
+ * translated screen, whether or not this tree calls it statically.
+ *
+ * Plural forms compare by family: en's `key_one`/`key_other` and Polish's
+ * additional `_few`/`_many` are one key. A key a language carries without
+ * English is the reverse drift, and is reported too — except a plural form
+ * whose base English holds.
+ */
+function sweepCatalogParity() {
+  const familiesByNs = collectPluralFamilies();
+  for (const [ns, byLang] of catalogs) {
+    const enKeys = byLang.get("en");
+    if (!enKeys) continue;
+    const families = familiesByNs.get(ns) ?? new Map();
+    const baseOf = (key) => collapseToPluralBase(families, key);
+    const enBases = new Set([...enKeys].map(baseOf));
+
+    for (const lang of LANGUAGES) {
+      if (lang === "en") continue;
+      const file = `${lang}/${ns}.json`;
+      const keys = byLang.get(lang);
+      if (!keys) {
+        parityFindings.push({ ns, key: "", lang, kind: "catalogue", file });
+        continue;
+      }
+      const bases = new Set([...keys].map(baseOf));
+      for (const base of enBases) {
+        if (!bases.has(base))
+          parityFindings.push({ ns, key: base, lang, kind: "missing", file });
+      }
+      for (const base of bases) {
+        if (!enBases.has(base))
+          parityFindings.push({ ns, key: base, lang, kind: "extra", file });
+      }
+    }
+  }
+  parityFindings.sort((a, b) =>
+    `${a.ns}:${a.key}:${a.lang}`.localeCompare(`${b.ns}:${b.key}:${b.lang}`),
+  );
+}
+
+sweepCatalogParity();
 
 /**
  * A number followed by a word it cannot inflect.
@@ -2147,6 +2211,21 @@ if (!quiet) {
         `the English source does not; the unit comes from the item's data, not the catalogue`,
     );
   }
+  for (const p of parityFindings) {
+    if (p.kind === "catalogue") {
+      console.error(
+        `PARITY ${p.ns}  (${p.file})  no ${p.lang} catalogue — every maintained language carries one`,
+      );
+    } else if (p.kind === "extra") {
+      console.error(
+        `PARITY ${p.ns}:${p.key}  (${p.file})  not in en — remove it or add it to every catalogue`,
+      );
+    } else {
+      console.error(
+        `PARITY ${p.ns}:${p.key}  (${p.file})  missing from ${p.lang} — add the key to every language in the same change`,
+      );
+    }
+  }
 }
 
 console.log(
@@ -2159,7 +2238,8 @@ console.log(
     `${dynamicKeys.length} dynamic keys (skipped) | ` +
     `${unqualifiedCalls.length} calls without a namespace${useBaseline ? ` (${grandfatheredUnqualified} in baseline)` : ""} | ` +
     `${orphans.length} orphaned keys${unusedMode ? ` (${grandfatheredUnused} in baseline)` : ""} | ` +
-    `${unitNounFindings.length} pl unit nouns without a source${useBaseline ? ` (${grandfatheredUnitNoun} in baseline)` : ""}`,
+    `${unitNounFindings.length} pl unit nouns without a source${useBaseline ? ` (${grandfatheredUnitNoun} in baseline)` : ""} | ` +
+    `${parityFindings.length} catalogue parity findings`,
 );
 
 if (effectiveViolations.length > 0) {
@@ -2187,6 +2267,13 @@ if (effectiveUnitNouns.length > 0) {
     `\n✗ ${effectiveUnitNouns.length} pl keys name a unit the English source does not — ` +
       `the unit comes from the item's data ({{uom}}), not the catalogue: drop "sztuk/szt." from the translation ` +
       `or ask the source (en) for it if the sentence really needs it.`,
+  );
+  process.exit(1);
+}
+if (parityFindings.length > 0) {
+  console.error(
+    `\n✗ ${parityFindings.length} catalogue parity findings — a key added to en is added to ` +
+      `pl, de, fr, es and pt in the same change, and a key no language reads is removed from all of them.`,
   );
   process.exit(1);
 }

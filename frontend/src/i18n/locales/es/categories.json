@@ -60,6 +60,19 @@
       "clean_core": "ej. Consumibles, Herramientas…"
     },
     "emojiCount": "{{fluent}} Fluent · {{total}} en total",
+    "emojiCategory": {
+      "smileys": "Emoticonos",
+      "gestures": "Gestos",
+      "people": "Personas",
+      "nature": "Naturaleza",
+      "food": "Comida",
+      "drinks": "Bebidas",
+      "activities": "Actividades",
+      "travel": "Viajes",
+      "objects": "Objetos",
+      "symbols": "Símbolos",
+      "flags": "Banderas"
+    },
     "removalStrategyLabel": "Orden de salida de los productos nuevos",
     "removalStrategyHint": "Un producto añadido a esta categoría empieza con este orden; se puede cambiar en el producto."
   },
