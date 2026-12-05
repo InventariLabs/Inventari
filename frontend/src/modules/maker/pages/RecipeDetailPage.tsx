@@ -208,6 +208,14 @@ export default function RecipeDetailPage() {
 
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* The header drops its subtitle on a phone. */}
+      <p
+        className="sm:hidden text-sm text-on-muted"
+        data-testid="maker-recipe-summary"
+      >
+        {recipeSummary(t, recipe)}
+      </p>
+
       {/* Before the first batch the quiet line below says what is at hand; a
           red count of missing ingredients would repeat it. */}
       {used && <AvailabilityBadge recipeId={recipe.id} />}

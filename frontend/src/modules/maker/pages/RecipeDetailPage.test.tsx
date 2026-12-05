@@ -195,6 +195,17 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     );
   });
 
+  // The header drops its subtitle on a phone, so the page carries the line
+  // there itself.
+  it("says what comes out on the page too, for a phone", () => {
+    currentRecipe = baseRecipe;
+    renderPage();
+
+    const line = screen.getByTestId("maker-recipe-summary");
+    expect(line).toHaveTextContent("One batch makes 1 pcs");
+    expect(line).toHaveClass("sm:hidden");
+  });
+
   it("starts a batch of this recipe from its own page", () => {
     currentRecipe = baseRecipe;
     renderPage();
