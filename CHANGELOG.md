@@ -308,6 +308,26 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Production speaks plainly. A new recipe is written on a page of its own,
+  in the order a cook thinks: what you make, what goes in, how it is done,
+  and only at the end, if you know it, how much a batch loses. Nothing is
+  asked before the ingredients, the save button is never greyed out (a field
+  that is missing says so under itself), a new product gets its unit where it
+  is added (kilograms unless you pick another), and Escape closes a product
+  list without erasing what you typed. Every screen of the module says
+  recipe, batch, finish and hold instead of bill of materials, production
+  run or order, FIFO and cost layers; in Polish a batch is a *partia* and
+  the date it is good until is *Ważne do* on every screen. A batch for a
+  product without a recipe names that product and the two ways out, and
+  products with a recipe come first in the search. Before a recipe's first batch, what you lack is one
+  quiet line with *Add what you have*; the warning waits until the recipe is
+  in use. The plan names the weekdays and shows a started batch on every day
+  it still takes. Production's settings are also listed among the module
+  settings of the organization, and an organization created from the command
+  line is named in the language given to it. For API clients,
+  `POST /maker/recipes` takes the recipe's `lines` with it and writes the
+  recipe and its ingredients together or not at all.
+
 - Closing a production run asks how much came out. Completing or finishing
   a run waits for the quantity and says the plan beside it instead of taking
   it when the field is left empty; after portions an empty finish is what the
