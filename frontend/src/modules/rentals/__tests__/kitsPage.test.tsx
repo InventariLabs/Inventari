@@ -125,6 +125,20 @@ describe("kits screen", () => {
     }
   });
 
+  it("wraps a long kit name instead of cutting it off", async () => {
+    const longName =
+      "Field kit for the north warehouse team, first Monday of every month";
+    server.use(
+      http.get("/api/v1/rentals/kits", () =>
+        HttpResponse.json([{ ...kit, name: longName }]),
+      ),
+    );
+    renderPage();
+    const heading = await screen.findByRole("heading", { name: longName });
+    expect(heading).toHaveClass("break-words");
+    expect(heading).not.toHaveClass("truncate");
+  });
+
   it("saves a new kit with the member chosen in the sheet", async () => {
     let posted: Record<string, unknown> | null = null;
     server.use(

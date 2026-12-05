@@ -506,7 +506,7 @@ function LineConflict({
                 t,
                 timezone,
                 conflict.label,
-                conflict.starts_at,
+                conflict.held_from ?? conflict.starts_at,
                 open ? null : (conflict.ends_at ?? ""),
               );
             }
