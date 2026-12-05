@@ -1022,10 +1022,11 @@ async def return_booking(
         booking, world, by_id, planned_blocks + planned_repairs, data.moves
     )
     repaired = {unit.item_id for unit, *_rest in planned_repairs}
-    for conflict in conflicts:
-        if conflict.item_id in repaired:
-            # The repair has no end that could be pulled back before it.
-            conflict.suggested_until = None
+    # The repair has no end that could be pulled back before a booking.
+    conflicts = [
+        c.model_copy(update={'suggested_until': None}) if c.item_id in repaired else c
+        for c in conflicts
+    ]
     if data.leave_later_bookings:
         conflicts = [c for c in conflicts if c.item_id not in repaired]
 
