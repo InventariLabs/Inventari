@@ -15,9 +15,10 @@ tax identifier, addresses, contact details. Beside each partner, a summary read 
 documents written to it: how many count (every document that has left draft counts unless it was
 cancelled), their total when they all share one currency (otherwise the screen says there are
 several), and when the last one was. The total is the net of the partner's business: a receipt from
-a supplier or a delivery to a customer adds, a return of either takes away, and a correction adds
-the difference it records, with the sign it carries. From the purchase orders it also counts how
-many name the partner, whatever their status.
+a supplier or a delivery to a customer adds, a return takes away what the document it returns
+brought (and a return of that return adds it back), and a correction keeps the direction of the
+document it corrects while adding the signed difference it records. From the purchase orders it
+also counts how many name the partner, whatever their status.
 
 ## Outside the boundary
 - What was ordered from them → **purchase_orders**
