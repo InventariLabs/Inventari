@@ -4,7 +4,10 @@ import { describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
 import { withLanguage } from "@/test/mocks/i18n";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
-import type { ProductionOrder } from "@/modules/maker/types/maker";
+import type {
+  ProductionOrder,
+  ProductionOrderLine,
+} from "@/modules/maker/types/maker";
 
 // The result's name follows the organization's setting; these screens read
 // it through the settings hook, which needs the module and query providers.
@@ -23,21 +26,18 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
  * (overproduced vs scrap) that a props mix-up would silently swap.
  */
 
-const baseOrder = {
+const baseOrder = productionOrder({
   id: "po-1",
-  status: "DRAFT",
   total_cost: "125.50",
   created_at: "2026-04-02T12:00:00Z",
   production_date: "2026-04-03",
   planned_qty: "10",
-  actual_qty: null,
-  scrap_qty: null,
-  overproduced: false,
-  result_per_unit: null,
-} as unknown as ProductionOrder;
+});
 
-const order = (over: Partial<ProductionOrder>) =>
-  ({ ...baseOrder, ...over }) as ProductionOrder;
+const order = (over: Partial<ProductionOrder>) => ({
+  ...baseOrder,
+  ...over,
+});
 
 describe("ProductionOrderStats", () => {
   it("renders the always-visible tiles", () => {
@@ -85,7 +85,7 @@ describe("ProductionOrderStats", () => {
   it("shows actual output with the planned quantity as a note", () => {
     render(
       <ProductionOrderStats
-        order={order({ status: "COMPLETED", actual_qty: "9" } as never)}
+        order={order({ status: "COMPLETED", actual_qty: "9" })}
       />,
     );
     expect(screen.getByText("Actual output")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("ProductionOrderStats", () => {
           actual_qty: "12",
           overproduced: true,
           scrap_qty: "2",
-        } as never)}
+        })}
       />,
     );
     expect(screen.getByText("Overproduced")).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("ProductionOrderStats", () => {
           actual_qty: "8",
           overproduced: false,
           scrap_qty: "2",
-        } as never)}
+        })}
       />,
     );
     const tile = screen.getByText("Below the plan").closest("div.p-4");
@@ -175,7 +175,7 @@ describe("ProductionOrderStats", () => {
           status: "COMPLETED",
           actual_qty: "10",
           result_per_unit: "1.50",
-        } as never)}
+        })}
       />,
     );
     // The result is named as every production screen names it, with the
@@ -198,7 +198,7 @@ describe("ProductionOrderStats", () => {
           actual_qty: "10",
           result_per_unit: "10.05",
           output_uom_symbol: "kg",
-        } as never)}
+        })}
       />,
     );
     expect(screen.getByText(/PLN 10\.05 per kg\)/)).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe("ProductionOrderStats", () => {
             actual_qty: "2",
             result_per_unit: "45.68",
             output_uom_symbol: "pcs",
-          } as never)}
+          })}
         />,
       );
       expect(screen.getByText(/za szt\.\)/)).toBeInTheDocument();
@@ -232,7 +232,7 @@ describe("ProductionOrderStats", () => {
           actual_qty: "675",
           result_per_unit: "0.0093",
           output_uom_symbol: "g",
-        } as never)}
+        })}
       />,
     );
     expect(screen.getByText(/PLN 0\.0093 per g\)/)).toBeInTheDocument();
@@ -251,7 +251,7 @@ describe("ProductionOrderStats", () => {
             actual_qty: "12.000",
             planned_qty: "10.000",
             output_uom_symbol: "pcs",
-          } as never)}
+          })}
         />,
       );
 
@@ -272,7 +272,7 @@ describe("ProductionOrderStats", () => {
             actual_qty: "12000",
             planned_qty: "10000",
             output_uom_symbol: "kg",
-          } as never)}
+          })}
         />,
       );
 
@@ -295,7 +295,7 @@ describe("ProductionOrderStats", () => {
             overproduced: true,
             scrap_qty: "2",
             output_uom_symbol: "pcs",
-          } as never)}
+          })}
         />,
       );
 
@@ -314,7 +314,7 @@ describe("ProductionOrderStats", () => {
             overproduced: false,
             scrap_qty: "2.000",
             output_uom_symbol: "pcs",
-          } as never)}
+          })}
         />,
       );
 
@@ -324,15 +324,15 @@ describe("ProductionOrderStats", () => {
   });
 
   describe("a closed run's cost", () => {
-    const closed = (lines: unknown[]) =>
+    const closed = (lines: Partial<ProductionOrderLine>[]) =>
       order({
         status: "COMPLETED",
         total_cost: "108.00",
         unit_cost: "18.00",
         actual_qty: "6",
         output_uom_symbol: "pcs",
-        lines,
-      } as never);
+        lines: lines.map((line) => productionOrderLine(line)),
+      });
     const priced = {
       child_template_name: "Flour",
       unit_cost_snapshot: "18",
@@ -360,8 +360,8 @@ describe("ProductionOrderStats", () => {
             unit_cost: "10.00",
             actual_qty: "6",
             output_uom_symbol: "pcs",
-            lines: [unpriced],
-          } as never)}
+            lines: [productionOrderLine(unpriced)],
+          })}
         />,
       );
       expect(screen.getByText(/60\.00/)).toBeInTheDocument();
@@ -543,8 +543,11 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
 
 describe("ProductionOrderStats — cost whose output left the shelf", () => {
   const lines = [
-    { child_template_name: "Grapes", unit_cost_snapshot: "3.00" },
-  ] as unknown as ProductionOrder["lines"];
+    productionOrderLine({
+      child_template_name: "Grapes",
+      unit_cost_snapshot: "3.00",
+    }),
+  ];
 
   it("says which part of the cost could not go on the shelf", () => {
     render(
