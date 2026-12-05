@@ -302,11 +302,16 @@ function approvalSlotProps() {
 
 let locationRequests: URLSearchParams[] = [];
 
-/** The page reads this document, already loaded. */
-function showDocument(data: WarehouseDocument) {
+/** The page reads this document, already loaded; overrides shape a failed
+ * refresh of it without a second unchecked cast in every test. */
+function showDocument(
+  data: WarehouseDocument,
+  overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
+) {
   vi.mocked(documentHooks.useDocument).mockReturnValue({
     data,
     isLoading: false,
+    ...overrides,
   } as unknown as ReturnType<typeof documentHooks.useDocument>);
 }
 
@@ -1543,10 +1548,7 @@ describe("DocumentDetailPage", () => {
         }),
       ],
     });
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: completed,
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+    showDocument(completed);
 
     const { view, client } = await renderWithRoute();
 
@@ -1558,13 +1560,11 @@ describe("DocumentDetailPage", () => {
       target: { value: "WRONG_QUANTITY" },
     });
 
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: completed,
-      isLoading: false,
+    showDocument(completed, {
       isError: true,
       error: new Error("Network Error"),
       refetch,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+    });
     await act(async () => {
       view.rerender(pageTree(client));
     });
