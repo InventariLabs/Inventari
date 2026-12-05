@@ -182,6 +182,20 @@ describe("CostGapNote", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the ingredients the figure leaves out", () => {
+    render(
+      <CostGapNote
+        priced={1}
+        unpriced={2}
+        names={["Damson plums", "Curing salt"]}
+      />,
+    );
+
+    expect(
+      screen.getByText("No price yet: Damson plums, Curing salt"),
+    ).toBeInTheDocument();
+  });
+
   it("stays out of the way when nothing is missing", () => {
     const { container } = render(<CostGapNote priced={3} unpriced={0} />);
 

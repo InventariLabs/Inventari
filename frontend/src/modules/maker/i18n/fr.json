@@ -170,7 +170,9 @@
       "description": "Consomme les ingrédients listés et met en stock ce qui a été fait. Tant que rien n'en a été utilisé, « Annuler la clôture » revient en arrière.",
       "actualQtyLabel": "Quantité obtenue",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas."
+      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas.",
+      "heldBatch": "La production rejoindra ce lot et restera indisponible jusqu’à sa libération.",
+      "heldConfirm": "Mettre quand même la production dans ce lot"
     },
     "cancelConfirm": {
       "title": "Annuler le lot ?",
@@ -201,6 +203,8 @@
       "unshelvedValue": "Ce qui a été vendu ou utilisé avant la clôture de ce lot est sorti du stock à {{amount}} de plus que ce que le lot a finalement coûté.",
       "totalCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
       "totalCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
+      "closedRunCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. Le lot est clôturé, son coût restera donc inconnu.",
+      "closedRunCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. Le lot est clôturé, leur coût restera donc inconnu.",
       "estimatedAtCompletion": "Estimation à la clôture",
       "estimatedOver": "Coût réel : {{amount}} au-dessus de l'estimation",
       "estimatedUnder": "Coût réel : {{amount}} en dessous de l'estimation",
@@ -457,6 +461,7 @@
     "saved": "Marge par défaut enregistrée",
     "saveFailed": "Échec de l'enregistrement de la marge par défaut",
     "openButton": "Prix de vente",
+    "recipeFallback": "Impossible d’estimer cette production à partir des ingrédients saisis : ce prix concerne la formule, pas cette production.",
     "errors": {
       "qty": "La quantité doit être > 0.",
       "compute": "Impossible de calculer le prix"
@@ -673,6 +678,10 @@
     "finishDay": "Jour de fin",
     "finishSuccess": "Lot terminé",
     "finishFailed": "Impossible de terminer le lot",
+    "finishHeldBatch": "Ce qui reste rejoindra ce lot et restera indisponible jusqu’à sa libération.",
+    "finishHeldConfirm": "Mettre quand même le reste dans ce lot",
+    "portionHeldBatch": "Cette portion rejoindra le lot et restera indisponible jusqu’à sa libération.",
+    "portionHeldConfirm": "Mettre quand même cette portion dans le lot",
     "portions": "Production à ce jour",
     "noPortions": "Rien n’a encore été mis en stock.",
     "portionQty": "Partie prête",
@@ -932,6 +941,8 @@
   },
   "overproduction": {
     "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",
+    "estimateWarning": "C’est {{extra}} de plus que l’estimation de {{estimate}} à partir des ingrédients. Si c’est vraiment ce qui est sorti, le coût unitaire sera plus bas que celui d’un vrai lot.",
+    "inputWarning": "C’est {{extra}} de plus que les {{input}} d’ingrédients indiqués pour ce lot. Vérifiez la quantité et l’unité ; la formule ne liste peut-être pas tout ce qui entre, comme l’eau.",
     "confirm": "Oui, ce lot a donné cette quantité"
   },
   "fromIngredients": {

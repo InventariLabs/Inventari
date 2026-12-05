@@ -4,8 +4,8 @@
 from what a batch weighs, which follows the ingredients as they change. The
 recipes already saved had their yields typed, so they read as stated.
 
-Revision ID: 029_recipe_yield_stated
-Revises: 028_line_groups_loss_good_batch
+Revision ID: 030_recipe_yield_stated
+Revises: 029_typed_price_six_places
 Create Date: 2026-12-05
 """
 
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '029_recipe_yield_stated'
-down_revision: str | None = '028_line_groups_loss_good_batch'
+revision: str = '030_recipe_yield_stated'
+down_revision: str | None = '029_typed_price_six_places'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -23,9 +23,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column(
         'maker_recipes',
-        sa.Column(
-            'yield_stated', sa.Boolean(), nullable=False, server_default='true'
-        ),
+        sa.Column('yield_stated', sa.Boolean(), nullable=False, server_default='true'),
     )
 
 

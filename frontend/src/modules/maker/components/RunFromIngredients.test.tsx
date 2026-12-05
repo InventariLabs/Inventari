@@ -495,12 +495,13 @@ function Closing({ order }: { order: ProductionOrder }) {
 }
 
 describe("closing a run from ingredients", () => {
-  it("asks no question above the estimate and plans batches from the draft", async () => {
-    const draft: ProductionOrder = {
-      ...closed,
-      status: "DRAFT",
-      actual_qty: null,
-    };
+  const draft: ProductionOrder = {
+    ...closed,
+    status: "DRAFT",
+    actual_qty: null,
+  };
+
+  it("asks before closing far above the estimate, and plans batches from the draft", async () => {
     withProviders(<Closing order={draft} />);
     fireEvent.click(screen.getByText("open"));
 
@@ -508,7 +509,17 @@ describe("closing a run from ingredients", () => {
       target: { value: "20" },
     });
 
-    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("12");
+    expect(notice.textContent).toContain("estimated from the ingredients");
+    const complete = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish batch" },
+    ) as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(complete.disabled).toBe(false);
     expect(
       screen.getByText(/taken from stock, whatever came out/),
     ).toBeTruthy();
@@ -517,6 +528,169 @@ describe("closing a run from ingredients", () => {
         vi.mocked(batchesApi.ingredientBatches).mock.calls[0]?.[0].order_id,
       ).toBe("ord-1"),
     );
+  });
+
+  it("asks when the output is above what went in, even below the estimate", () => {
+    const poured: ProductionOrder = {
+      ...draft,
+      planned_qty: "20",
+      output_uom_symbol: "kg",
+      from_ingredients: { ...draft.from_ingredients!, put_in_qty: "5" },
+    };
+    withProviders(<Closing order={poured} />);
+    fireEvent.click(screen.getByText("open"));
+
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "10" },
+    });
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this batch");
+    expect(notice.textContent).not.toContain("estimated from the ingredients");
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish batch",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish batch",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("asks against the ingredients the closing says were used, not the run's first figure", async () => {
+    const spent: ProductionOrder = {
+      ...draft,
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    };
+    vi.mocked(batchesApi.ingredientBatches).mockResolvedValue({
+      ingredients: [
+        {
+          template_id: "pork",
+          template_name: "Pork belly",
+          uom_symbol: "kg",
+          needed: "2.36",
+          plan: [],
+          batches: [],
+        },
+      ],
+    });
+    withProviders(<Closing order={spent} />);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.change(await screen.findByTestId("maker-used-pork"), {
+      target: { value: "1" },
+    });
+    // The used difference asks its own question first.
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this batch");
+    expect(notice.textContent).toContain("1 kg");
+    const complete = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish batch" },
+    ) as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(complete.disabled).toBe(false);
+
+    // Another used amount moves the bound, so the same output asks again.
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "0.5" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+    expect(complete.disabled).toBe(true);
+  });
+
+  it("asks nothing when the output equals the ingredients the closing says were used", async () => {
+    const spent: ProductionOrder = {
+      ...draft,
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    };
+    vi.mocked(batchesApi.ingredientBatches).mockResolvedValue({
+      ingredients: [
+        {
+          template_id: "pork",
+          template_name: "Pork belly",
+          uom_symbol: "kg",
+          needed: "2.36",
+          plan: [],
+          batches: [],
+        },
+      ],
+    });
+    withProviders(<Closing order={spent} />);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.change(await screen.findByTestId("maker-used-pork"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
+
+  it("asks nothing within the estimate and within what went in", () => {
+    const withinIt: ProductionOrder = {
+      ...draft,
+      planned_qty: "8",
+      from_ingredients: { ...draft.from_ingredients!, put_in_qty: "10" },
+    };
+    withProviders(<Closing order={withinIt} />);
+    fireEvent.click(screen.getByText("open"));
+
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
   });
 });
 

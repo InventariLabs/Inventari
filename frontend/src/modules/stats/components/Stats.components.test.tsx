@@ -986,6 +986,45 @@ describe("ExpenseForecastChart", () => {
   });
 
   /**
+   * 92,50 zł thrown away in the last 30 days becomes 555,00 zł a year by the
+   * backend's 0,5 × 12 projection. The card showed that figure under a hint
+   * that named neither the year nor the halving, so it read as savings six
+   * times larger than everything ever wasted.
+   */
+  it("states the year and the halving behind the waste figure", () => {
+    render(
+      <ExpenseForecastChart
+        data={{ ...expenseForecast, waste_reduction_potential: 555 }}
+        t={t}
+      />,
+    );
+
+    expect(screen.getByText(/555/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Annual savings if you halve every month's waste, based on the last 30 days",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the same on the Polish screen the round walked", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <ExpenseForecastChart
+          data={{ ...expenseForecast, waste_reduction_potential: 555 }}
+          t={tFor("stats")}
+        />,
+      );
+
+      expect(
+        screen.getByText(
+          "Roczne oszczędności, jeśli co miesiąc ograniczysz marnotrawstwo o połowę, na podstawie ostatnich 30 dni",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  /**
    * With less history than the forecast needs, the three cards showed a zero,
    * the same zero again under a different label, and a confidence bar at 0%.
    * Three numbers where the answer is one sentence.
@@ -1029,6 +1068,12 @@ describe("ExpenseForecastChart", () => {
     );
 
     expect(screen.getByText("Waste reduction potential")).toBeInTheDocument();
+    // The same explanation, on the card shown without a forecast.
+    expect(
+      screen.getByText(
+        "Annual savings if you halve every month's waste, based on the last 30 days",
+      ),
+    ).toBeInTheDocument();
   });
 
   // Every figure the forecast offers is money — the prediction, the average

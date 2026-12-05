@@ -13,8 +13,10 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
+from app.core.money import quantise
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
+from app.services.valuation_service import COST_PLACES
 
 
 def purchase_template(org_id: UUID, name: str = 'Purchase') -> ProductTemplate:
@@ -41,7 +43,7 @@ def receipt_layer(
         product_template_id=template_id,
         quantity=qty,
         remaining_qty=qty,
-        unit_cost=(total / qty).quantize(Decimal('0.0001')),
+        unit_cost=quantise(total / qty, COST_PLACES),
         total_value=total,
         document_date=on,
         currency=currency,

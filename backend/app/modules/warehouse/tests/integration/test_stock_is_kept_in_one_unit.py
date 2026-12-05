@@ -168,6 +168,51 @@ class TestStockIsKeptInOneUnit:
         # recorded in: 500 x 0.02.
         assert layer.total_value == Decimal('10.00')
 
+    def test_a_kilogram_price_keeps_its_grosz_on_a_product_kept_in_grams(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_org: Organization,
+        doc_uom_kg: Uom,
+        db_session: Session,
+    ) -> None:
+        """A kilogram received at 6.99 is 0.00699 a gram, on the record too.
+
+        The record and the layer both keep the rate per gram; rounded to the
+        grosz it is 0.01 a gram, which reads back as 10.00 a kilogram.
+        """
+        h = ModuleTestHelper(db_session)
+        salt = h.create_template(
+            doc_org, name='Curing salt', uom_id=str(h.get_uom('g').id)
+        )
+
+        code, body = _receive(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            location_id=doc_target_location.id,
+            template_id=salt.id,
+            quantity='1',
+            uom_id=doc_uom_kg.id,
+            unit_price='6.99',
+        )
+        assert code == status.HTTP_200_OK, body
+
+        db_session.expire_all()
+        item = db_session.scalars(select(Item).where(Item.template_id == salt.id)).one()
+        layer = db_session.scalars(
+            select(StockValuationLayer).where(
+                StockValuationLayer.product_template_id == salt.id,
+                StockValuationLayer.direction == 'IN',
+            )
+        ).one()
+        assert item.quantity == Decimal('1000.000')
+        assert item.purchase_price == Decimal('0.00699')
+        assert layer.unit_cost == Decimal('0.00699')
+        assert layer.total_value == Decimal('6.99')
+
     def test_a_line_in_the_products_own_unit_is_untouched(
         self,
         client: TestClient,

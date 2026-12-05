@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatMoney } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { useCanManage } from "@/hooks/useCanWrite";
 import {
   useAddCostLine,
   useUpdateCostLine,
@@ -61,6 +62,27 @@ const EMPTY_DRAFT: DraftLine = {
   amount: "",
 };
 
+/**
+ * The door to a new line. It asks maker:manage itself, so the page above can
+ * offer the reference price under maker:write without handing out this one.
+ */
+function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation("maker");
+  const canManage = useCanManage("maker");
+  if (!canManage) return null;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={onAdd}
+      leftIcon={<Plus size={14} />}
+      data-testid="maker-cost-line-add"
+    >
+      {t("detail.cost.addLine")}
+    </Button>
+  );
+}
+
 export function CostLinesEditor({
   recipeId,
   lines,
@@ -69,6 +91,11 @@ export function CostLinesEditor({
 }: CostLinesEditorProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
+  // The cost lines are the formula's own price, and the endpoints guard them
+  // with maker:manage — not the maker:write the page above asks for its
+  // reference price. They stay readable for everybody; only their controls
+  // ask this.
+  const canManage = useCanManage("maker");
   const { mutateAsync: addLine } = useAddCostLine();
   const { mutateAsync: updateLine } = useUpdateCostLine();
   const { mutate: deleteLine } = useDeleteCostLine();
@@ -159,15 +186,7 @@ export function CostLinesEditor({
             </p>
           )}
           {draft === null && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDraft({ ...EMPTY_DRAFT })}
-              leftIcon={<Plus size={14} />}
-              data-testid="maker-cost-line-add"
-            >
-              {t("detail.cost.addLine")}
-            </Button>
+            <CostLineAddButton onAdd={() => setDraft({ ...EMPTY_DRAFT })} />
           )}
         </div>
       </div>
@@ -256,29 +275,33 @@ export function CostLinesEditor({
                   <span className="text-sm font-medium text-on">
                     {formatMoney(line.amount, currency, i18n.language)}
                   </span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setDraft({
-                        id: line.id,
-                        kind: line.kind as RecipeCostLineKind,
-                        label: line.label,
-                        amount: line.amount,
-                      })
-                    }
-                    aria-label={t("detail.edit")}
-                  >
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghostDanger"
-                    onClick={() => setPendingDelete(line)}
-                    aria-label={t("common:actions.delete")}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
+                  {canManage && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setDraft({
+                            id: line.id,
+                            kind: line.kind as RecipeCostLineKind,
+                            label: line.label,
+                            amount: line.amount,
+                          })
+                        }
+                        aria-label={t("detail.edit")}
+                      >
+                        <Pencil size={14} />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghostDanger"
+                        onClick={() => setPendingDelete(line)}
+                        aria-label={t("common:actions.delete")}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             );

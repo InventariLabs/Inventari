@@ -1285,6 +1285,49 @@ async def uncosted_line_counts(
     return {row[0]: row[1] for row in rows.all()}
 
 
+async def uncosted_line_names(
+    db: AsyncSession, organization_id: UUID, order_ids: list[UUID]
+) -> dict[UUID, list[str]]:
+    """The names behind :func:`uncosted_line_counts`, for a card without lines.
+
+    A list card carries no ingredient rows, so a count alone cannot say which
+    ingredient the total leaves out. The names come from the same snapshot
+    rule as the count: a line the run consumed with no recorded rate.
+    """
+    if not order_ids:
+        return {}
+
+    rows = await db.execute(
+        select(
+            ProductionOrderLine.production_order_id,
+            ProductionOrderLine.child_template_id,
+        ).where(
+            ProductionOrderLine.production_order_id.in_(order_ids),
+            ProductionOrderLine.unit_cost_snapshot.is_(None),
+            ProductionOrderLine.consumed_qty > 0,
+        )
+    )
+    ids_by_order: dict[UUID, list[UUID]] = {}
+    for order_id, template_id in rows.all():
+        ids_by_order.setdefault(order_id, []).append(template_id)
+    if not ids_by_order:
+        return {}
+    found = await core_api.product_templates.names_and_units_async(
+        db,
+        organization_id,
+        {template_id for ids in ids_by_order.values() for template_id in ids},
+    )
+    names_by_order: dict[UUID, list[str]] = {}
+    for order_id, template_ids in ids_by_order.items():
+        names: list[str] = []
+        for template_id in template_ids:
+            name = found.get(template_id, (None, None))[0]
+            if name and name not in names:
+                names.append(name)
+        names_by_order[order_id] = names
+    return names_by_order
+
+
 # ---------------------------------------------------------------------------
 # Module settings
 # ---------------------------------------------------------------------------

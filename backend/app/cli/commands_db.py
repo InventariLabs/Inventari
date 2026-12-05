@@ -526,6 +526,7 @@ _ADDED_AFTER_BASELINE_FOREIGN_KEYS = {'fk_storage_locations_partner_id'}
 _RETYPED_AFTER_BASELINE_COLUMNS = {
     ('ai_usage_logs', 'estimated_cost_usd'),
     ('items', 'purchase_price'),
+    ('stock_valuation_layers', 'unit_cost'),
 }
 
 

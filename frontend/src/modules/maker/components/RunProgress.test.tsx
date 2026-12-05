@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { RunPortions } from "./RunPortions";
@@ -6,6 +6,7 @@ import { RunSteps } from "./RunSteps";
 import { ProductionStatusBadge } from "./ProductionStatusBadge";
 import { signInWith } from "@/test/auth";
 import { todayIso } from "@/utils/formatters";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 const mocks = vi.hoisted(() => ({
@@ -43,6 +44,21 @@ beforeEach(() => {
 });
 
 describe("RunPortions", () => {
+  afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
+
+  it("asks before a navigation throws away a typed portion", () => {
+    const { unmount } = render(<RunPortions order={order()} canWrite />);
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
+
+    unmount();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
   it("says no output has been added yet", () => {
     render(<RunPortions order={order()} canWrite />);
     expect(screen.getByText(/no output has been added/i)).toBeTruthy();
@@ -91,6 +107,77 @@ describe("RunPortions", () => {
         best_before: undefined,
       },
     });
+  });
+
+  it("warns before a portion joins a held batch, and waits for a tick", () => {
+    render(
+      <RunPortions
+        order={order({
+          output_lot_name: "Słoiki 400 g",
+          held_batches: [
+            {
+              lot_id: "lot-1",
+              lot_name: "Słoiki 400 g",
+              status: "quarantined",
+              status_reason: "one lid did not seal",
+            },
+          ],
+        })}
+        canWrite
+      />,
+    );
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+
+    expect(screen.getByTestId("maker-portion-held-batch")).toHaveTextContent(
+      "Słoiki 400 g — On hold: one lid did not seal",
+    );
+    const add = screen.getByTestId(
+      "maker-portion-add-button",
+    ) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-portion-held-confirm"));
+
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
+    expect(mocks.addPortion).toHaveBeenCalledTimes(1);
+  });
+
+  it("recognises a held batch typed by name on the portion form", () => {
+    render(
+      <RunPortions
+        order={order({
+          held_batches: [
+            {
+              lot_id: "lot-1",
+              lot_name: "Słoiki 400 g",
+              status: "quarantined",
+            },
+          ],
+        })}
+        canWrite
+      />,
+    );
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByTestId("maker-portion-lot-input"), {
+      target: { value: "Słoiki 400 g" },
+    });
+
+    expect(screen.getByTestId("maker-portion-held-batch")).toBeTruthy();
+    const add = screen.getByTestId(
+      "maker-portion-add-button",
+    ) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+
+    fireEvent.change(screen.getByTestId("maker-portion-lot-input"), {
+      target: { value: "Słoiki 400 g — nowa" },
+    });
+    expect(screen.queryByTestId("maker-portion-held-batch")).toBeNull();
+    expect(add.disabled).toBe(false);
   });
 
   it("dates the portion from the product's shelf life when no date is typed", () => {

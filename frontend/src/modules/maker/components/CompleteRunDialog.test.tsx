@@ -102,6 +102,63 @@ describe("closing a run asks what it needs", () => {
     );
   });
 
+  it("warns about a held batch the draft was planned with and waits for a tick", () => {
+    openDialog({
+      ...order,
+      output_lot_name: "Słoiki 400 g",
+      held_batches: [
+        {
+          lot_id: "lot-1",
+          lot_name: "Słoiki 400 g",
+          status: "quarantined",
+          status_reason: "one lid did not seal",
+        },
+      ],
+    } as ProductionOrder);
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+
+    const notice = screen.getByTestId("maker-complete-held-batch");
+    expect(notice).toHaveTextContent("Słoiki 400 g");
+    expect(notice).toHaveTextContent("On hold");
+    expect(notice).toHaveTextContent("one lid did not seal");
+    expect(completeButton()).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("maker-complete-held-confirm"));
+    expect(completeButton()).toBeEnabled();
+  });
+
+  it("recognises a held batch of the product typed by name", () => {
+    openDialog({
+      ...order,
+      held_batches: [
+        {
+          lot_id: "lot-1",
+          lot_name: "Słoiki 400 g",
+          status: "quarantined",
+        },
+      ],
+    } as ProductionOrder);
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    fireEvent.change(screen.getByTestId("maker-complete-batch"), {
+      target: { value: "Słoiki 400 g" },
+    });
+
+    expect(screen.getByTestId("maker-complete-held-batch")).toHaveTextContent(
+      "Słoiki 400 g",
+    );
+    expect(completeButton()).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("maker-complete-batch"), {
+      target: { value: "Słoiki 400 g — nowa" },
+    });
+    expect(screen.queryByTestId("maker-complete-held-batch")).toBeNull();
+    expect(completeButton()).toBeEnabled();
+  });
+
   it("says how a batch nobody names is named", () => {
     openDialog();
 

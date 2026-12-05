@@ -21,6 +21,7 @@ from app.models.category import Category
 from app.models.item import Item
 from app.models.item_history import ItemHistory
 from app.models.organization import Organization
+from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.stats.services import (
@@ -30,7 +31,7 @@ from app.modules.stats.services import (
 )
 from app.services.analytics.forecast import _MIN_WEEKS_FOR_FORECAST
 from tests.integration._purchases import purchase_template, receipt_layer
-from tests.integration._shelf import put_on_shelf
+from tests.integration._shelf import anchor_pending_records, put_on_shelf
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -648,6 +649,66 @@ class TestStatsAnalyticsService:
         assert result.trend in ('stable', 'increasing', 'decreasing')
         assert result.weeks_of_data == 8
         assert result.confidence > 0
+
+    async def test_the_waste_potential_explains_its_year(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+    ) -> None:
+        """92,50 zł thrown away in the last 30 days is 555,00 zł a year.
+
+        The card calls the figure a waste-reduction potential: a year of
+        savings if each month's waste were halved (0,5 × 12), not the waste
+        itself. That is the arithmetic its hint has to state, or the figure
+        reads as savings six times larger than everything thrown away.
+        """
+        db = real_async_db_session
+        template = purchase_template(async_test_household.id, 'Wasted')
+        db.add(template)
+        await db.flush()
+
+        for name, quantity, value in (
+            ('Spoiled batch', Decimal('2'), Decimal('90.00')),
+            ('Spoiled jar', Decimal('1'), Decimal('2.50')),
+        ):
+            item = Item(
+                organization_id=async_test_household.id,
+                storage_location_id=async_test_storage_location.id,
+                template_id=template.id,
+                name=name,
+                quantity=Decimal('0'),
+            )
+            db.add(item)
+            await db.run_sync(anchor_pending_records)
+            await db.flush()
+            db.add(
+                ItemHistory(
+                    organization_id=async_test_household.id,
+                    item_id=item.id,
+                    action='DISPOSED',
+                    changes={'qty': float(quantity)},
+                )
+            )
+            db.add(
+                StockValuationLayer(
+                    organization_id=async_test_household.id,
+                    product_template_id=template.id,
+                    item_id=item.id,
+                    quantity=quantity,
+                    remaining_qty=Decimal('0'),
+                    unit_cost=value / quantity,
+                    total_value=value,
+                    direction='OUT',
+                    reason='DISPOSED',
+                )
+            )
+
+        await db.flush()
+
+        result = await get_expense_forecast(db, async_test_household.id, 'month')
+
+        assert result.waste_reduction_potential == 555.0
 
     async def test_expense_forecast_refuses_a_rate_it_cannot_read(
         self,

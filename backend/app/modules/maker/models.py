@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.core.db_facade import Base
-from app.core.module_sdk import utc_now
+from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, utc_now
 
 if TYPE_CHECKING:
     from app.models.product_template import ProductTemplate
@@ -590,7 +590,9 @@ class MakerIngredientPrice(Base):
     )
     #: Per stock unit, in the organization's money — the same unit the
     #: layers and the supplier prices are held in.
-    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

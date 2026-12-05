@@ -170,7 +170,9 @@
       "description": "Consome os ingredientes listados e põe no estoque o que foi feito. Enquanto nada disso tiver sido usado, \"Desfazer a conclusão\" reverte.",
       "actualQtyLabel": "Quanto saiu",
       "madeOnLabel": "Dia de fabricação",
-      "actualQtyHint": "Pese ou conte o que saiu; o plano era {{planned}}. Os ingredientes usados indicam-se abaixo."
+      "actualQtyHint": "Pese ou conte o que saiu; o plano era {{planned}}. Os ingredientes usados indicam-se abaixo.",
+      "heldBatch": "O produto entrará neste lote e ficará indisponível até ser liberado.",
+      "heldConfirm": "Colocar o produto neste lote mesmo assim"
     },
     "cancelConfirm": {
       "title": "Cancelar o lote?",
@@ -201,6 +203,8 @@
       "unshelvedValue": "O que foi vendido ou usado antes de o lote ser encerrado saiu do estoque com {{amount}} a mais do que o lote acabou custando.",
       "totalCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
       "totalCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. O lote está fechado, então o custo dele continuará desconhecido.",
+      "closedRunCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. O lote está fechado, então o custo deles continuará desconhecido.",
       "estimatedAtCompletion": "Estimativa na conclusão",
       "estimatedOver": "Custo real: {{amount}} acima da estimativa",
       "estimatedUnder": "Custo real: {{amount}} abaixo da estimativa",
@@ -457,6 +461,7 @@
     "saved": "Margem padrão salva",
     "saveFailed": "Não foi possível salvar a margem padrão",
     "openButton": "Preço de venda",
+    "recipeFallback": "Não é possível estimar este lote a partir dos ingredientes introduzidos, por isso este preço é da lista de materiais, não deste lote.",
     "errors": {
       "qty": "A quantidade deve ser maior que 0.",
       "compute": "Não foi possível calcular o preço"
@@ -625,6 +630,8 @@
   },
   "overproduction": {
     "warning": "São {{extra}} a mais do que os {{planned}} previstos. Se você não mudar abaixo os ingredientes, o custo por unidade sairá muito mais baixo do que o de um lote real.",
+    "estimateWarning": "São {{extra}} a mais do que os {{estimate}} estimados a partir dos ingredientes. Se realmente saiu tanto, o custo por unidade sairá mais baixo do que o de um lote real.",
+    "inputWarning": "São {{extra}} a mais do que os {{input}} de ingredientes registados para este lote. Confira a quantidade e a unidade; a lista de materiais pode não incluir tudo o que entra, como a água.",
     "confirm": "Sim, este lote rendeu essa quantidade"
   },
   "batches": {
@@ -752,6 +759,10 @@
     "finishDay": "Dia em que terminou",
     "finishSuccess": "Lote concluído",
     "finishFailed": "Não foi possível concluir o lote",
+    "finishHeldBatch": "O que resta entrará neste lote e ficará indisponível até ser liberado.",
+    "finishHeldConfirm": "Colocar o resto neste lote mesmo assim",
+    "portionHeldBatch": "Esta porção entrará no lote e ficará indisponível até ser liberado.",
+    "portionHeldConfirm": "Colocar esta porção no lote mesmo assim",
     "portions": "Rendimento até agora",
     "noPortions": "Nenhum rendimento foi adicionado ainda.",
     "portionQty": "Parte pronta",

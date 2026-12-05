@@ -1,14 +1,20 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
+import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
+import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
-import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
+import {
+  runOverproductionBasis,
+  useOverproductionGuard,
+} from "@/modules/maker/components/OverproductionGuard";
+import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
@@ -37,12 +43,25 @@ export function CompleteRunDialog({
 }: CompleteRunDialogProps) {
   const { t } = useTranslation("maker");
   const anyShort = run.batches.short.size > 0;
-  const overproduction = useOverproductionGuard(order, run.actualQty);
+  const overproduction = useOverproductionGuard(
+    runOverproductionBasis(order, run.used),
+    run.actualQty,
+  );
   const planned = formatQuantityLocalized(
     t,
     order.planned_qty,
     order.output_uom_symbol,
   );
+  // An empty field keeps the batch the run was planned with, so that is the
+  // name the hold has to be read for too.
+  const effectiveLot =
+    run.lotName.trim() || (order.output_lot_name ?? "").trim();
+  const heldBatch = heldBatchNamed(order, effectiveLot);
+  const [acknowledged, setAcknowledged] = useState("");
+  // A cancelled or refused attempt leaves no tick behind for the next one.
+  useEffect(() => {
+    if (!run.showConfirm) setAcknowledged("");
+  }, [run.showConfirm]);
   return (
     <ConfirmDialog
       open={run.showConfirm}
@@ -61,7 +80,8 @@ export function CompleteRunDialog({
         anyShort ||
         overproduction.blocked ||
         run.used.invalid ||
-        run.used.blocked
+        run.used.blocked ||
+        (heldBatch !== null && acknowledged !== effectiveLot)
       }
       errorFallback={t("detail.completeFailed")}
       onConfirm={run.complete}
@@ -110,6 +130,24 @@ export function CompleteRunDialog({
           day={run.madeOn}
           named={Boolean(order.output_lot_name)}
         />
+        {heldBatch && (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+            data-testid="maker-complete-held-batch"
+          >
+            <HoldNote batch={heldBatch} />
+            <p>{t("detail.completeConfirm.heldBatch")}</p>
+            <Checkbox
+              label={t("detail.completeConfirm.heldConfirm")}
+              checked={acknowledged === effectiveLot}
+              onChange={(e) =>
+                setAcknowledged(e.target.checked ? effectiveLot : "")
+              }
+              data-testid="maker-complete-held-confirm"
+            />
+          </div>
+        )}
         <BestBeforeField
           id="maker-complete-best-before"
           value={run.bestBefore}

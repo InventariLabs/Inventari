@@ -11,16 +11,23 @@ run's cost and the ceiling before anything is written.
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi import status
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.core.exceptions import ServiceRejectionError
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.maker.models import ProductionOrder
+from app.modules.maker.production_service import (
+    _refuse_a_unit_cost_a_record_cannot_keep_async,
+)
 from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.integration
@@ -104,3 +111,28 @@ def test_a_run_past_the_record_price_ceiling_is_refused(
     assert detail['code'] == 'PRODUCTION_UNIT_COST_ABOVE_CEILING'
     assert '99999999.99' in detail['message'], detail['message']
     assert output.name in detail['message'], detail['message']
+
+
+@pytest.mark.asyncio
+async def test_a_cost_that_rounds_past_the_snapshot_is_refused(
+    real_async_db_session: AsyncSession,
+    async_test_household: Organization,
+) -> None:
+    """The run's snapshot keeps four places; the record's ceiling has six.
+
+    99999999.99996 is under the record's ceiling but rounds to 100000000.0000
+    in the snapshot, which the column cannot hold.
+    """
+    order = ProductionOrder(
+        organization_id=async_test_household.id, output_template_id=uuid.uuid4()
+    )
+
+    with pytest.raises(ServiceRejectionError) as refused:
+        await _refuse_a_unit_cost_a_record_cannot_keep_async(
+            real_async_db_session,
+            async_test_household.id,
+            order,
+            Decimal('99999999.99996'),
+        )
+
+    assert refused.value.key == 'production_unit_cost_above_ceiling'

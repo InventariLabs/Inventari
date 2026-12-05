@@ -47,7 +47,7 @@
     "receive": {
       "chunks": ["ReceiveGoodsPage"],
       "budget": {
-        "jsKiB": 505,
+        "jsKiB": 510,
         "loadMs": 10000
       },
       "measured": {

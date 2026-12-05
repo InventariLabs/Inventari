@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import {
@@ -13,7 +12,7 @@ import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { CostFigure } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { weight } from "@/modules/maker/lib/weight";
 
@@ -110,6 +109,37 @@ function unpricedLinesOf(order: ProductionOrder) {
 }
 
 /**
+ * A run that has stopped taking stock. Its cost is what it recorded, so a
+ * price set on the recipe afterwards belongs to the next run, not this one.
+ */
+function isClosedRun(status: string) {
+  return (
+    status === "COMPLETED" || status === "CANCELLED" || status === "REVERSED"
+  );
+}
+
+/**
+ * The lines the formula's estimate left out.
+ *
+ * The estimate carries its own rate for each ingredient — typed on the
+ * formula, taken from the supplier or the last purchase — which need not be
+ * what the stock the run drew happened to cost. It is judged by that rate:
+ * an unpriced draw with a typed price is still estimated, and a priced draw
+ * whose formula had no rate is not.
+ */
+function estimatedUnpricedLinesOf(order: ProductionOrder) {
+  if (order.status === "DRAFT") return [];
+  return (order.lines ?? []).filter(
+    (line) =>
+      (line.estimated_unit_cost_snapshot === null ||
+        line.estimated_unit_cost_snapshot === undefined) &&
+      (line.estimated_qty === null ||
+        line.estimated_qty === undefined ||
+        Number(line.estimated_qty) !== 0),
+  );
+}
+
+/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -125,12 +155,15 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   ) {
     return null;
   }
-  // A total that leaves lines out is no measure against the estimate: the
-  // gap would read as money saved.
+  const unpricedLines = estimatedUnpricedLinesOf(order);
+  const unpriced = unpricedLines.length;
+  // A total that leaves lines out is no measure against the estimate, on
+  // either side: the gap would read as money saved or overspent.
   const difference =
     order.total_cost === null ||
     order.total_cost === undefined ||
-    unpricedLinesOf(order).length > 0
+    unpricedLinesOf(order).length > 0 ||
+    unpriced > 0
       ? null
       : Number(order.total_cost) - Number(order.estimated_total_cost);
   // Said in words, which way: a bare amount does not tell a cost above its
@@ -142,15 +175,47 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
       ? t("detail.card.estimatedOver", { amount: money })
       : t("detail.card.estimatedUnder", { amount: money });
   };
+  // An estimate built from no priced ingredient and no other cost is
+  // unknown, not zero. Other costs can make it a number worth showing even
+  // when every ingredient lacks a rate.
+  const priced = Math.max(
+    (order.lines ?? []).length - unpriced,
+    Number(order.estimated_total_cost) > 0 ? 1 : 0,
+  );
+  const gapId = "production-estimate-gap";
+  const names = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter((name): name is string => Boolean(name));
   return (
     <StatTile
       label={t("detail.card.estimatedAtCompletion", {
         defaultValue: "Estimated at completion",
       })}
       icon={<Target size={18} />}
-      note={difference === null ? undefined : differenceSentence(difference)}
+      note={
+        difference === null ? (
+          <CostGapNote
+            priced={priced}
+            unpriced={unpriced}
+            names={names}
+            id={gapId}
+          />
+        ) : (
+          differenceSentence(difference)
+        )
+      }
     >
-      {formatMoney(order.estimated_total_cost, currency, i18n.language)}
+      {unpriced > 0 ? (
+        <CostFigure
+          value={order.estimated_total_cost}
+          priced={priced}
+          unpriced={unpriced}
+          announce={false}
+          describedBy={gapId}
+        />
+      ) : (
+        formatMoney(order.estimated_total_cost, currency, i18n.language)
+      )}
     </StatTile>
   );
 }
@@ -386,6 +451,11 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const hasOtherCosts = Number(order.total_cost) > 0;
   const priced = Math.max(closedLines.length - unpriced, hasOtherCosts ? 1 : 0);
   const gapId = "production-total-gap";
+  const unpricedNames = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter(Boolean)
+    .join(", ");
+  const closed = isClosedRun(order.status);
   // A run in progress has no total yet: what its ingredients cost is the
   // figure it holds until it closes.
   const shownCost =
@@ -408,23 +478,16 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
         )}
         {unpriced > 0 && (
           <span id={gapId} className="block text-amber-700 dark:text-amber-400">
-            {t("detail.card.totalCostGap", {
-              count: unpriced,
-              names: unpricedLines
-                .map((line) => line.child_template_name)
-                .filter(Boolean)
-                .join(", "),
-            })}
+            {closed
+              ? t("detail.card.closedRunCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })
+              : t("detail.card.totalCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })}
           </span>
-        )}
-        {unpriced > 0 && order.recipe_id && (
-          <Link
-            to={`/maker/recipes/${order.recipe_id}`}
-            className="block font-medium text-accent-700 underline-offset-2 hover:underline dark:text-accent-300"
-            data-testid="maker-run-add-prices"
-          >
-            {t("cost.addPrices")}
-          </Link>
         )}
       </>
     ) : undefined;

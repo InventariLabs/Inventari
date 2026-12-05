@@ -6,7 +6,7 @@
 ## The shape
 
 Every priced arrival writes an **IN layer**: quantity, `unit_cost`
-(`Numeric(12,4)` — a cost per gram keeps its decimals), `total_value`,
+(`Numeric(14,6)` — a cost per gram keeps the grosz or cent of its kilogram), `total_value`,
 currency, and `cost_basis` (see below). Every outflow consumes IN layers
 first-in-first-out and writes an **OUT layer** worth exactly what the
 layers it consumed cost (`cost_basis = fifo`, or `unknown` where the layers
