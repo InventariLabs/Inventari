@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   act,
   render,
@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 import { FinishRunAction } from "./FinishRunAction";
 import { StartRunAction } from "./StartRunAction";
 import { todayIso } from "@/utils/formatters";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
@@ -186,6 +187,26 @@ describe("StartRunAction", () => {
 });
 
 describe("FinishRunAction", () => {
+  afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
+
+  it("asks before a navigation throws away what was typed into the finish dialog", () => {
+    render(<FinishRunAction order={order} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
   it("finishes with what the whole run made and the day it closed", async () => {
     render(<FinishRunAction order={order} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { RunPortions } from "./RunPortions";
@@ -6,6 +6,7 @@ import { RunSteps } from "./RunSteps";
 import { ProductionStatusBadge } from "./ProductionStatusBadge";
 import { signInWith } from "@/test/auth";
 import { todayIso } from "@/utils/formatters";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 const mocks = vi.hoisted(() => ({
@@ -43,6 +44,21 @@ beforeEach(() => {
 });
 
 describe("RunPortions", () => {
+  afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
+
+  it("asks before a navigation throws away a typed portion", () => {
+    const { unmount } = render(<RunPortions order={order()} canWrite />);
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+
+    unmount();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
   it("says no output has been added yet", () => {
     render(<RunPortions order={order()} canWrite />);
     expect(screen.getByText(/no output has been added/i)).toBeTruthy();

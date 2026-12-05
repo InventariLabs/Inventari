@@ -9,7 +9,12 @@ import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
+import {
+  Checkbox,
+  QUANTITY_STEP,
+  keepsUntil,
+  useFormGuard,
+} from "@/module-sdk";
 import { formatDate } from "@/utils/helpers";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
@@ -44,6 +49,16 @@ export function RunPortions({
   // read for when the person does not type one.
   const effectiveLot = lot.trim() || (order.output_lot_name ?? "").trim();
   const heldBatch = heldBatchNamed(order, effectiveLot);
+
+  // A portion typed but not added is work a navigation started from the
+  // palette would throw away with no word; an untouched form asks nothing.
+  const holdsWork =
+    qty.trim() !== "" ||
+    lot.trim() !== "" ||
+    day !== todayIso() ||
+    acknowledged !== "" ||
+    bestBefore.value !== keepsUntil(order.shelf_life_days, day);
+  useFormGuard(holdsWork, t("create.guardName"));
 
   function add() {
     addPortion.mutate(

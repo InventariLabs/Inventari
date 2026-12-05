@@ -8,7 +8,12 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
+import {
+  Checkbox,
+  QUANTITY_STEP,
+  keepsUntil,
+  useFormGuard,
+} from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
@@ -79,6 +84,18 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     () => (filesOutput ? heldBatchNamed(order, effectiveLot) : null),
     [filesOutput, effectiveLot, order],
   );
+
+  // Typed work in the dialog is what the command palette would throw away
+  // when it starts a navigation over it; the run's own page behind the
+  // dialog is what the person leaves. An untouched dialog asks nothing.
+  const holdsWork =
+    qty.trim() !== "" ||
+    lot !== (order.output_lot_name ?? "") ||
+    day !== todayIso() ||
+    acknowledged !== "" ||
+    bestBefore.value !== keepsUntil(order.shelf_life_days, day) ||
+    Object.keys(used.values).length > 0;
+  useFormGuard(asking && holdsWork, t("create.guardName"));
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
