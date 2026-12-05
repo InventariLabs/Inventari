@@ -67,6 +67,7 @@ export default function RecipeDetailPage() {
     { output_template_id: recipe?.output_template_id, limit: 1 },
     { enabled: Boolean(recipe) },
   );
+  const used = (batches?.items.length ?? 0) > 0;
 
   // Deleting a formula lived on the removed /maker/bom screen, where it
   // deleted "the recipe of this product" — meaningless once a product can
@@ -189,7 +190,9 @@ export default function RecipeDetailPage() {
               })}
             </p>
           </div>
-          <AvailabilityBadge recipeId={recipe.id} className="mt-1" />
+          {/* Before the first batch the quiet line below says what is at
+              hand; a red count of missing ingredients would repeat it. */}
+          {used && <AvailabilityBadge recipeId={recipe.id} className="mt-1" />}
           {recipe.source_recipe_id && (
             <p className="text-xs text-on-muted mt-1 flex items-center gap-1">
               <BookOpen size={12} />
@@ -209,7 +212,7 @@ export default function RecipeDetailPage() {
         availability={availability}
         canAddStock={canAddStock}
         canOrder={canOrder}
-        used={(batches?.items.length ?? 0) > 0}
+        used={used}
       />
 
       <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />

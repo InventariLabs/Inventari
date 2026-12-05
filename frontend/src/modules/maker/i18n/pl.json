@@ -12,7 +12,7 @@
   "productionList": {
     "title": "Partie",
     "subtitle": "Zaplanowane i zrobione partie, z kosztem i tym, co wyszło.",
-    "newProduction": "Nowa produkcja",
+    "newProduction": "Nowa partia",
     "searchPlaceholder": "Szukaj po tym, co robisz…",
     "loading": "Wczytywanie partii…",
     "error": "Nie udało się wczytać partii",
@@ -78,8 +78,8 @@
     }
   },
   "create": {
-    "title": "Zapisz produkcję",
-    "subtitle": "Zapisz to, co już zrobione, albo zaplanuj produkcję. Co zejdzie ze stanu, czego brakuje i ile to kosztuje, widać obok formularza przed zapisem.",
+    "title": "Nowa partia",
+    "subtitle": "Zapisz partię, która jest już zrobiona, albo zaplanuj nową. Co zejdzie ze stanu, czego brakuje i ile to kosztuje, widać obok formularza przed zapisem.",
     "productLabel": "Co robisz?",
     "searchPlaceholder": "Szukaj po nazwie, SKU lub kodzie kreskowym…",
     "change": "Zmień",
@@ -1118,7 +1118,7 @@
     "yieldTitle": "Ile wyjdzie",
     "optional": "nieobowiązkowe",
     "lossHint": "Ile partia traci przy peklowaniu, wędzeniu albo gotowaniu. Po kilku partiach podpowiemy średnią.",
-    "lossOut": "Z 1 {{unit}} wsadu wyjdzie ok. {{out}} {{unit}}. Po kilku partiach podpowiemy średnią.",
+    "lossOut": "Z 1 {{unit}} wyjdzie ok. {{out}} {{unit}}. Po kilku partiach podpowiemy średnią.",
     "piecesLabel": "Ile wychodzi z jednej partii?",
     "piecesHint": "Puste pole oznacza 1.",
     "save": "Zapisz recepturę",

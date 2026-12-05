@@ -12,7 +12,7 @@
   "productionList": {
     "title": "Batches",
     "subtitle": "Batches you have planned or made, with their cost and what came out.",
-    "newProduction": "New production",
+    "newProduction": "New batch",
     "searchPlaceholder": "Search by what is made…",
     "loading": "Loading batches…",
     "error": "Failed to load the batches",
@@ -76,8 +76,8 @@
     }
   },
   "create": {
-    "title": "Record production",
-    "subtitle": "Record what you made, or plan a batch. What it takes, what is short and what it costs show beside the form before you save.",
+    "title": "New batch",
+    "subtitle": "Record a batch you made, or plan one. What it takes, what is short and what it costs show beside the form before you save.",
     "productLabel": "What are you making?",
     "searchPlaceholder": "Search by name, SKU or barcode…",
     "change": "Change",

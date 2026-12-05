@@ -461,6 +461,8 @@ function StockEntryRow({
   // counted in to buy.
   const unit = item.to_buy_uom_symbol ?? item.uom_symbol;
   const rate = ratePer(row.paid, row.quantity);
+  // 18 g of salt, as the recipe writes it, not 0.018 kg.
+  const short = readableQty(item.to_buy ?? item.shortage, unit);
   return (
     <div
       className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
@@ -472,11 +474,7 @@ function StockEntryRow({
         </span>
         <span className="text-xs text-on-muted shrink-0">
           {t("shortage.missing", {
-            quantity: formatQuantityLocalized(
-              t,
-              item.to_buy ?? item.shortage,
-              unit,
-            ),
+            quantity: formatQuantityLocalized(t, short.qty, short.symbol),
           })}
         </span>
       </div>

@@ -146,7 +146,7 @@ describe("ProductionListPage tools over an empty list", () => {
     // The empty state keeps its own way of putting something in the list.
     expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /new production/i }),
+      screen.getByRole("button", { name: /new batch/i }),
     ).toBeInTheDocument();
   });
 
@@ -183,7 +183,7 @@ describe("ProductionListPage tools over an empty list", () => {
     ).toBeInTheDocument();
     // Creating a run is not the answer to a search that found nothing.
     expect(
-      screen.queryByRole("button", { name: /new production/i }),
+      screen.queryByRole("button", { name: /new batch/i }),
     ).not.toBeInTheDocument();
   });
 });
@@ -490,7 +490,7 @@ describe("ProductionListPage — a read-only account", () => {
     renderPage();
     expect(await screen.findByText("No batches yet")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /new production/i }),
+      screen.queryByRole("button", { name: /new batch/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(/you can view this, not change it/i),
