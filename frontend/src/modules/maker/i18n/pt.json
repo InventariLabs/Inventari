@@ -1077,7 +1077,7 @@
     "piecesHint": "Com isto calculamos o custo de uma unidade.",
     "save": "Salvar lista",
     "errors": {
-      "product": "Digite o que está fazendo ou escolha na lista.",
+      "product": "Digite o que está fazendo e escolha na lista, ou adicione ali como produto novo.",
       "name": "Dê um nome a esta lista.",
       "nameTaken": "Este produto já tem uma lista com este nome; dê outro a esta.",
       "qty": "Digite uma quantidade maior que zero.",

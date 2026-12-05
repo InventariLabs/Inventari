@@ -1077,7 +1077,7 @@
     "piecesHint": "Daraus berechnen wir die Kosten einer Einheit.",
     "save": "Formel speichern",
     "errors": {
-      "product": "Geben Sie ein, was Sie herstellen, oder wählen Sie es aus der Liste.",
+      "product": "Geben Sie ein, was Sie herstellen, und wählen Sie es aus der Liste – oder fügen Sie es dort als neues Produkt hinzu.",
       "name": "Geben Sie der Formel einen Namen.",
       "nameTaken": "Dieses Produkt hat schon eine Formel mit diesem Namen; geben Sie dieser einen anderen.",
       "qty": "Geben Sie eine Menge über null ein.",

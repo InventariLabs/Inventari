@@ -1083,7 +1083,7 @@
     "piecesHint": "Le coût d’une unité est calculé à partir de là.",
     "save": "Enregistrer la formule",
     "errors": {
-      "product": "Saisis ce que tu fabriques ou choisis-le dans la liste.",
+      "product": "Saisis ce que tu fabriques et choisis-le dans la liste, ou ajoute-le comme nouveau produit.",
       "name": "Donne un nom à cette formule.",
       "nameTaken": "Ce produit a déjà une formule de ce nom ; donne un autre nom à celle-ci.",
       "qty": "Saisis une quantité supérieure à zéro.",

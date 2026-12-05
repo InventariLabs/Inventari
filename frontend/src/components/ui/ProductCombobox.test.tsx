@@ -309,6 +309,33 @@ describe("ProductCombobox", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("brings the add-as-new panel back when the box is focused again", async () => {
+    // A name typed for a new product survives Escape and a click away; coming
+    // back to the box is how the reader finds its "add as new" row again.
+    const user = userEvent.setup();
+    search.mockResolvedValue([]);
+    render(
+      <>
+        <ProductCombobox
+          {...baseProps}
+          renderNoResults={(query) => <p>{`add ${query}`}</p>}
+        />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+
+    await user.type(screen.getByRole("combobox"), "Boczek");
+    expect(await screen.findByText("add Boczek")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "elsewhere" }));
+    expect(screen.queryByText("add Boczek")).not.toBeInTheDocument();
+
+    act(() => screen.getByRole("combobox").focus());
+
+    expect(await screen.findByText("add Boczek")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("Boczek");
+  });
+
   it("keeps the typed name when Escape closes the list", async () => {
     const user = userEvent.setup();
     search.mockResolvedValue([stub("Latte cups")]);

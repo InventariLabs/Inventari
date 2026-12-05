@@ -99,6 +99,7 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
     testId: string;
   }) => (
     <div data-testid={testId}>
+      <input aria-label={`${testId} search`} />
       {[bacon, belly, salt, soap].map((p) => (
         <button key={p.name} type="button" onClick={() => onSelect(p)}>
           {`pick ${p.name}`}
@@ -146,8 +147,27 @@ describe("RecipeNewPage", () => {
     fireEvent.click(save);
 
     expect(
-      screen.getByText("Type what you are making, or pick it from the list."),
+      screen.getByText(
+        "Type what you are making and pick it from the list, or add it there as a new product.",
+      ),
     ).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("takes the reader back to the name, where its list offers to add it", () => {
+    // A typed name is not a product until its row in the list is picked; a
+    // click away closes the list and leaves the name standing. Save puts the
+    // reader back in the field, and the field brings the list back.
+    renderPage();
+    const field = screen.getByLabelText(
+      "maker-new-recipe-product-search search",
+    );
+    fireEvent.change(field, { target: { value: "Boczek" } });
+    fireEvent.blur(field);
+
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(field).toHaveFocus();
     expect(create).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -232,6 +232,7 @@ export default function RecipeNewPage() {
   const [madeAsked, setMadeAsked] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const productField = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setHeader({
@@ -276,6 +277,9 @@ export default function RecipeNewPage() {
     });
     setErrors(found);
     setSaveError(null);
+    // A typed name is not a product until its row in the list is picked; back
+    // in the field, the list comes back with that row in it.
+    if (!product) productField.current?.querySelector("input")?.focus();
     if (hasErrors(found) || !product) return;
     createMutation.mutate(
       {
@@ -370,7 +374,7 @@ export default function RecipeNewPage() {
             </Button>
           </div>
         ) : (
-          <div>
+          <div ref={productField}>
             <ProductSearchInput
               onSelect={pick}
               placeholder={t("newRecipe.makingPlaceholder")}

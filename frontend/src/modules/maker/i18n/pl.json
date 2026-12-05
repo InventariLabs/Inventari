@@ -1135,7 +1135,7 @@
     "piecesHint": "Z tego liczymy koszt jednej jednostki.",
     "save": "Zapisz recepturę",
     "errors": {
-      "product": "Wpisz, co robisz, albo wybierz z listy.",
+      "product": "Wpisz, co robisz, i wybierz to z listy albo dodaj tam jako nowy produkt.",
       "name": "Nadaj recepturze nazwę.",
       "nameTaken": "Ten produkt ma już recepturę o tej nazwie; nadaj tej inną.",
       "qty": "Podaj ilość większą od zera.",

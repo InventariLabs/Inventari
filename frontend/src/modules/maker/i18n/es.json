@@ -1083,7 +1083,7 @@
     "piecesHint": "Con esto calculamos el coste de una unidad.",
     "save": "Guardar fórmula",
     "errors": {
-      "product": "Escribe qué haces o elígelo de la lista.",
+      "product": "Escribe qué haces y elígelo de la lista, o añádelo ahí como producto nuevo.",
       "name": "Ponle un nombre a esta fórmula.",
       "nameTaken": "Este producto ya tiene una fórmula con este nombre; ponle otro a esta.",
       "qty": "Escribe una cantidad mayor que cero.",

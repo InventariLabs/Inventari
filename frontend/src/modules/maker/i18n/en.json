@@ -1077,7 +1077,7 @@
     "piecesHint": "The cost of one unit is counted from it.",
     "save": "Save recipe",
     "errors": {
-      "product": "Type what you are making, or pick it from the list.",
+      "product": "Type what you are making and pick it from the list, or add it there as a new product.",
       "name": "Give this recipe a name.",
       "nameTaken": "This product already has a recipe with this name; give this one another.",
       "qty": "Enter an amount above zero.",
