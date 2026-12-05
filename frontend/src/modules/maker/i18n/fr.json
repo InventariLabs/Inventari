@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Fabrication",
-    "description": "Fabrication pour la vente : nomenclatures (BOM), coûts et ordres"
+    "description": "Vous fabriquez et voulez connaître coût et stock : formules, lots, coûts"
   },
   "navigation": {
     "production": "Ordres de fabrication",
@@ -316,7 +316,9 @@
     "emptyBom": "Cette formule ne contient aucun ingrédient — l'ordre produirait des biens à partir de rien. Ajoutez d'abord des ingrédients.",
     "emptyBomAction": "Ajouter des ingrédients",
     "noBom": "Ce produit n'a pas de formule — l'ordre n'a rien à consommer. Créez d'abord une formule.",
-    "noBomAction": "Créer une formule",
+    "noRecipeTitle": "« {{name}} » n'a pas encore de formule",
+    "noRecipeWayOut": "Ajoutez-en une ou choisissez un autre produit.",
+    "noBomAction": "Ajouter une formule",
     "cancelFailed": "Échec de l'annulation de la production",
     "reverse": "Annuler la production",
     "reverseNeedsManager": "Annuler une production terminée revient à un responsable — demandez à une personne qui peut gérer la production.",
@@ -638,7 +640,10 @@
     "locationsFailed": "Impossible de charger les emplacements",
     "titleUnit": "Une unité de cette formule ne correspond pas au stock",
     "unitBody": "Rien ne manque ici : l'unité de la ligne ne peut pas être comparée au stock, aucun stock ne la fermerait. Corrigez l'unité de la ligne de la formule : {{names}}.",
-    "onOrder": "La quantité manquante est commandée, sur le brouillon de commande"
+    "onOrder": "La quantité manquante est commandée, sur le brouillon de commande",
+    "have_one": "Vous avez {{have}} ingrédient sur {{count}}",
+    "have_other": "Vous avez {{have}} ingrédients sur {{count}}",
+    "have_many": "Vous avez {{have}} ingrédients sur {{count}}"
   },
   "progress": {
     "start": "Démarrer l’ordre",
@@ -907,7 +912,9 @@
       "planned_many": "{{count}} ordres planifiés",
       "planned_other": "{{count}} ordres planifiés",
       "failed": "Les ordres n'ont pas pu être planifiés."
-    }
+    },
+    "running": "en cours, attend jusqu'au {{date}}",
+    "runningNow": "en cours"
   },
   "overproduction": {
     "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",

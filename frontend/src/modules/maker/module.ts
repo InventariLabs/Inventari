@@ -167,8 +167,16 @@ moduleRegistry.register({
           : null,
     },
   ],
-  // No settingsSections: the module's own settings page owns these options.
-  // The global settings shell lists module sections under "Module settings",
-  // which is not where the screens these options change live.
-  settingsSections: [],
+  // The options live on the module's own settings page, beside the screens
+  // they change; the same page is listed under "Module settings" too, since
+  // that is where an owner looks for a module's options first.
+  settingsSections: [
+    {
+      title: "maker:launcher.title",
+      path: "modules/maker",
+      icon: Hammer,
+      component: MakerSettingsPage,
+      permission: "maker:read",
+    },
+  ],
 });

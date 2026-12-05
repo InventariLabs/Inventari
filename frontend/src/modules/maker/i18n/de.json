@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Produktion",
-    "description": "Produktion für den Verkauf: Formeln, Kosten und Produktionsläufe"
+    "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Chargen, Kosten"
   },
   "navigation": {
     "production": "Produktionsläufe",
@@ -316,7 +316,9 @@
     "emptyBom": "Diese Formel enthält keine Zutaten — der Produktionslauf würde Ware aus dem Nichts erzeugen. Fügen Sie zuerst Zutaten hinzu.",
     "emptyBomAction": "Zutaten hinzufügen",
     "noBom": "Dieses Produkt hat keine Formel — der Produktionslauf hat nichts, woraus er ziehen kann. Erstellen Sie zuerst eine Formel.",
-    "noBomAction": "Formel erstellen",
+    "noRecipeTitle": "„{{name}}“ hat noch keine Formel",
+    "noRecipeWayOut": "Legen Sie eine an oder wählen Sie ein anderes Produkt.",
+    "noBomAction": "Formel anlegen",
     "cancelFailed": "Produktion konnte nicht storniert werden",
     "reverse": "Lauf zurücknehmen",
     "reverseNeedsManager": "Einen Produktionslauf zurückzunehmen ist Sache der Leitung — wenden Sie sich an jemanden, der die Produktion verwalten darf.",
@@ -638,7 +640,9 @@
     "locationsFailed": "Orte konnten nicht geladen werden",
     "titleUnit": "Eine Einheit in dieser Formel passt nicht zum Bestand",
     "unitBody": "Hier fehlt nichts: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen, kein Bestand würde sie schließen. Korrigieren Sie die Einheit in der Formelzeile: {{names}}.",
-    "onOrder": "Die fehlende Menge ist bestellt, auf dem Entwurf der Bestellung"
+    "onOrder": "Die fehlende Menge ist bestellt, auf dem Entwurf der Bestellung",
+    "have_one": "Sie haben {{have}} von {{count}} Zutat",
+    "have_other": "Sie haben {{have}} von {{count}} Zutaten"
   },
   "progress": {
     "start": "Lauf starten",
@@ -902,7 +906,9 @@
       "planned_one": "{{count}} Produktionslauf geplant",
       "planned_other": "{{count}} Produktionsläufe geplant",
       "failed": "Die Produktionsläufe konnten nicht geplant werden."
-    }
+    },
+    "running": "läuft, wartet bis {{date}}",
+    "runningNow": "läuft"
   },
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
@@ -1040,11 +1046,11 @@
   },
   "newRecipe": {
     "title": "Neue Formel",
-    "subtitle": "Name, Zutaten, Zubereitung. Wie viel herauskommt, zum Schluss, wenn du es weißt.",
-    "making": "Was stellst du her?",
+    "subtitle": "Name, Zutaten, Zubereitung. Wie viel herauskommt, zum Schluss, wenn Sie es wissen.",
+    "making": "Was stellen Sie her?",
     "makingPlaceholder": "Namen eingeben, z. B. Räucherspeck",
     "countedIn": "gezählt in {{unit}}",
-    "secondRecipe": "{{name}} hat schon eine Formel; gib dieser einen eigenen Namen.",
+    "secondRecipe": "{{name}} hat schon eine Formel; geben Sie dieser einen eigenen Namen.",
     "ingredientsHint": "Mengen für eine Charge, zum Beispiel pro 1 kg Fleisch.",
     "addIngredient": "Zutat hinzufügen",
     "qtyOf": "Menge von {{name}}",
@@ -1059,11 +1065,11 @@
     "piecesHint": "Leer lassen für 1.",
     "save": "Formel speichern",
     "errors": {
-      "product": "Gib ein, was du herstellst, oder wähle es aus der Liste.",
-      "name": "Gib der Formel einen Namen.",
-      "nameTaken": "Dieses Produkt hat schon eine Formel mit diesem Namen; gib dieser einen anderen.",
-      "qty": "Gib eine Menge über null ein.",
-      "unit": "Wähle eine Einheit."
+      "product": "Geben Sie ein, was Sie herstellen, oder wählen Sie es aus der Liste.",
+      "name": "Geben Sie der Formel einen Namen.",
+      "nameTaken": "Dieses Produkt hat schon eine Formel mit diesem Namen; geben Sie dieser einen anderen.",
+      "qty": "Geben Sie eine Menge über null ein.",
+      "unit": "Wählen Sie eine Einheit."
     }
   }
 }

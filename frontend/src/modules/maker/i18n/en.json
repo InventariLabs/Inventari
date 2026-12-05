@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Production",
-    "description": "Make things and know what they cost: recipes, batches and stock"
+    "description": "You make things and want to know their cost and stock: recipes, batches, costs"
   },
   "navigation": {
     "production": "Batches",
@@ -316,7 +316,9 @@
     "emptyBom": "This recipe lists no ingredients — the batch would create output out of nothing. Add ingredients first.",
     "emptyBomAction": "Add ingredients",
     "noBom": "This product has no recipe — the batch would create output out of nothing. Create a recipe first.",
-    "noBomAction": "Create a recipe",
+    "noRecipeTitle": "“{{name}}” has no recipe yet",
+    "noRecipeWayOut": "Add one, or pick another product.",
+    "noBomAction": "Add a recipe",
     "cancelFailed": "Failed to cancel production",
     "reverse": "Undo finish",
     "reverseNeedsManager": "Undoing a finished batch is a manager's call — ask someone who can manage production.",
@@ -617,28 +619,30 @@
     "body": "Not in the records: {{names}}.",
     "unmeasurable": "units cannot be compared with the stock",
     "missing": "missing {{quantity}}",
-    "addStock": "Add stock",
+    "addStock": "Add what you have",
     "order": "Order the missing",
     "nothingToOrder": "Everything is in stock — nothing was ordered.",
     "alreadyOrdered": "Everything short is already on an open purchase order — nothing new was ordered.",
     "ordered": "Draft purchase order {{number}} created with {{lines}} lines.",
     "orderFailed": "Failed to create the purchase order",
-    "addStockTitle": "Add the stock you have",
-    "addStockHint": "Type how much of each ingredient you have and, if you know it, what that amount cost: production uses the price to tell what a batch costs.",
+    "addStockTitle": "Add what you have",
+    "addStockHint": "How much you have and what it cost. The cost of a batch is worked out from it; you may leave the price out.",
     "location": "Location",
     "noLocations": "No location available",
     "quantity": "Quantity",
     "paid": "Paid",
     "rate": "{{price}} per {{unit}}",
     "stockFallbackName": "Ingredient",
-    "addStockSave": "Add stock ({{saved}})",
+    "addStockSave": "Add ({{saved}})",
     "stockSaved": "Stock saved.",
     "stockSaveFailed": "Failed to save the stock.",
     "stockSavePartial": "Saved {{saved}} of {{total}}. The rest is still in the sheet.",
     "locationsFailed": "Could not load the locations",
     "titleUnit": "A unit on this recipe does not match the stock",
     "unitBody": "Nothing is missing here: the unit of the line cannot be compared with the stock, so no stock would close it. Fix the unit on the recipe line: {{names}}.",
-    "onOrder": "The missing quantity is on order, on draft purchase order"
+    "onOrder": "The missing quantity is on order, on draft purchase order",
+    "have_one": "You have {{have}} of {{count}} ingredient",
+    "have_other": "You have {{have}} of {{count}} ingredients"
   },
   "progress": {
     "start": "Start batch",
@@ -902,7 +906,9 @@
       "planned_one": "{{count}} batch planned",
       "planned_other": "{{count}} batches planned",
       "failed": "The batches could not be planned."
-    }
+    },
+    "running": "in progress, waits until {{date}}",
+    "runningNow": "in progress"
   },
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",

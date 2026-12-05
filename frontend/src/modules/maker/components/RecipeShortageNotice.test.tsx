@@ -75,6 +75,7 @@ function renderNotice(
         availability={availability}
         canAddStock
         canOrder
+        used
         {...props}
       />
     </MemoryRouter>,
@@ -110,6 +111,19 @@ describe("RecipeShortageNotice", () => {
     const notice = screen.getByTestId("maker-recipe-shortage-notice");
     expect(notice.textContent).toContain("Lye");
     expect(notice.textContent).toContain("1.5 kg");
+  });
+
+  it("is one quiet line with a way to add stock before the first batch", () => {
+    renderNotice({ used: false });
+
+    expect(
+      screen.queryByTestId("maker-recipe-shortage-notice"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("maker-recipe-have")).toHaveTextContent(
+      "You have 0 of 1 ingredient",
+    );
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Add what you have");
   });
 
   it("names a small missing amount in grams, as the line writes it", () => {

@@ -15,7 +15,8 @@ interface MissingRecipeNoticeProps {
 }
 
 /**
- * "This product has no formula."
+ * "This product has no recipe yet": the cause, and the way out — add one, or
+ * pick another product.
  *
  * The cost preview and the pricing calculator draw the empty-BOM notice here,
  * not a sentence claiming a recipe exists and waits for ingredients, since the
@@ -40,7 +41,16 @@ export function MissingRecipeNotice({
     >
       <BookOpen size={18} className="mt-0.5 shrink-0" />
       <div>
-        <p>{t("detail.noBom")}</p>
+        {product ? (
+          <>
+            <p className="font-semibold">
+              {t("detail.noRecipeTitle", { name: product.name })}
+            </p>
+            <p>{t("detail.noRecipeWayOut")}</p>
+          </>
+        ) : (
+          <p>{t("detail.noBom")}</p>
+        )}
         {canManage && (
           <Link
             to="/maker/recipes/new"

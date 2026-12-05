@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Produção",
-    "description": "Fabricar para vender: listas de materiais, custos e produções"
+    "description": "Fabrica algo e quer saber custo e estoque: listas de materiais, lotes, custos"
   },
   "navigation": {
     "production": "Produções",
@@ -316,7 +316,9 @@
     "emptyBom": "Esta lista de materiais não tem ingredientes — a produção criaria produto do nada. Adicione ingredientes primeiro.",
     "emptyBomAction": "Adicionar ingredientes",
     "noBom": "Este produto não tem lista de materiais — a produção criaria produto do nada. Crie uma lista primeiro.",
-    "noBomAction": "Criar uma lista",
+    "noRecipeTitle": "«{{name}}» ainda não tem lista de materiais",
+    "noRecipeWayOut": "Adicione uma ou escolha outro produto.",
+    "noBomAction": "Adicionar uma lista",
     "cancelFailed": "Não foi possível cancelar a produção",
     "reverse": "Desfazer produção",
     "reverseNeedsManager": "Desfazer uma produção é decisão de um gestor — peça a alguém que possa gerenciar a produção.",
@@ -718,7 +720,9 @@
     "stockSaved": "Estoque salvo.",
     "stockSaveFailed": "Não foi possível salvar o estoque.",
     "stockSavePartial": "Salvos {{saved}} de {{total}}. O restante continua na planilha.",
-    "locationsFailed": "Não foi possível carregar os locais"
+    "locationsFailed": "Não foi possível carregar os locais",
+    "have_one": "Tem {{have}} de {{count}} ingrediente",
+    "have_other": "Tem {{have}} de {{count}} ingredientes"
   },
   "progress": {
     "start": "Iniciar produção",
@@ -906,7 +910,9 @@
       "planned_one": "{{count}} produção planejada",
       "planned_other": "{{count}} produções planejadas",
       "failed": "Não foi possível planejar as produções."
-    }
+    },
+    "running": "em curso, aguarda até {{date}}",
+    "runningNow": "em curso"
   },
   "fromIngredients": {
     "source": {

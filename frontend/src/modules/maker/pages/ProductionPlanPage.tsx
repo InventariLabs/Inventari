@@ -51,6 +51,13 @@ export default function ProductionPlanPage() {
     planned_to: period.to,
     limit: 200,
   });
+  // Started batches are on the plan for every day they still take, whenever
+  // they began; there are few at a time.
+  const started = useProductionOrders({
+    status: "IN_PROGRESS",
+    sort: "oldest",
+    limit: 200,
+  });
   const scope = { date_from: period.from, date_to: period.to };
   const needs = useNeeds(scope);
   const planIntermediates = usePlanIntermediates(
@@ -117,7 +124,12 @@ export default function ProductionPlanPage() {
       {runs.isError ? (
         <QueryFailure error={runs.error} onRetry={() => runs.refetch()} />
       ) : (
-        <PlanCalendar period={period} orders={orders} canWrite={canWrite} />
+        <PlanCalendar
+          period={period}
+          orders={orders}
+          running={started.data?.items ?? []}
+          canWrite={canWrite}
+        />
       )}
 
       <section className="space-y-3" aria-labelledby="maker-needs-heading">

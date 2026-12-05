@@ -30,6 +30,11 @@ interface RecipeShortageNoticeProps {
   canAddStock: boolean;
   /** Is purchasing on for this organization, and may this account write it? */
   canOrder: boolean;
+  /**
+   * Has the recipe made a batch yet? Before its first one, an empty pantry is
+   * where every recipe starts, not an alarm: the notice is one quiet line.
+   */
+  used: boolean;
   onOrdered?: () => void;
 }
 
@@ -53,6 +58,7 @@ export function RecipeShortageNotice({
   availability,
   canAddStock,
   canOrder,
+  used,
   onOrdered,
 }: RecipeShortageNoticeProps) {
   const { t } = useTranslation("maker");
@@ -121,6 +127,41 @@ export function RecipeShortageNotice({
     } catch (err) {
       toast.error(extractApiError(err, t("shortage.orderFailed")));
     }
+  }
+
+  const stockSheet = stockOpen && (
+    <AddIngredientStockSheet
+      onClose={() => setStockOpen(false)}
+      items={missing}
+    />
+  );
+
+  if (!used && mismatched.length === 0) {
+    const total = availability?.ingredients.length ?? 0;
+    return (
+      <>
+        <div
+          className="flex flex-wrap items-center gap-3 text-sm text-on-secondary"
+          data-testid="maker-recipe-have"
+        >
+          <span>
+            {t("shortage.have", { have: total - short.length, count: total })}
+          </span>
+          {canAddStock && (
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<PackagePlus size={14} />}
+              onClick={() => setStockOpen(true)}
+              data-testid="maker-recipe-add-stock"
+            >
+              {t("shortage.addStock")}
+            </Button>
+          )}
+        </div>
+        {stockSheet}
+      </>
+    );
   }
 
   return (
@@ -215,12 +256,7 @@ export function RecipeShortageNotice({
         </div>
       </Card>
 
-      {stockOpen && (
-        <AddIngredientStockSheet
-          onClose={() => setStockOpen(false)}
-          items={missing}
-        />
-      )}
+      {stockSheet}
     </>
   );
 }

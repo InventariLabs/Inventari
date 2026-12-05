@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { PlanCalendar } from "./PlanCalendar";
+import { addWeeks } from "date-fns";
 import { planPeriod } from "@/modules/maker/lib/planPeriod";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -71,5 +72,44 @@ describe("PlanCalendar", () => {
   it("offers no move to an account that cannot write", () => {
     renderCalendar(false);
     expect(screen.queryByText("Move")).not.toBeInTheDocument();
+  });
+
+  it("names the weekday above each day", () => {
+    renderCalendar(true);
+    expect(
+      within(screen.getByTestId(`maker-plan-day-${monday}`)).getByText(/^Mon/),
+    ).toBeInTheDocument();
+  });
+
+  it("draws a started batch on every day it still takes", () => {
+    // A week ahead, so that "until today" does not stretch it.
+    const ahead = planPeriod("week", addWeeks(new Date(), 2));
+    const [first, second, third, fourth] = ahead.days;
+    const curing = {
+      ...order("c", first, "covered"),
+      status: "IN_PROGRESS",
+      started_on: first,
+      steps: [
+        { text: "Cure", minutes: null, wait_minutes: "2880", done_on: first },
+      ],
+    } as unknown as ProductionOrder;
+    render(
+      <MemoryRouter>
+        <PlanCalendar period={ahead} canWrite orders={[]} running={[curing]} />
+      </MemoryRouter>,
+    );
+
+    for (const day of [first, second, third]) {
+      expect(
+        within(screen.getByTestId(`maker-plan-day-${day}`)).getByText(
+          "Bread c",
+        ),
+      ).toBeInTheDocument();
+    }
+    expect(
+      within(screen.getByTestId(`maker-plan-day-${fourth}`)).queryByText(
+        "Bread c",
+      ),
+    ).not.toBeInTheDocument();
   });
 });

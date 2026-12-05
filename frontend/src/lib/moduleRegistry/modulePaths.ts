@@ -98,6 +98,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     basePath: "/maker",
     paths: [
       "/maker",
+      "/maker/recipes/new",
       "/maker/recipes/:recipeId",
       "/maker/production",
       "/maker/production/plan",
@@ -105,6 +106,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/maker/production/:orderId/record",
       "/maker/settings",
       "/maker/bom",
+      "/settings/modules/maker",
     ],
   },
   partners: { basePath: "/partners", paths: ["/partners", "/partners/:id"] },

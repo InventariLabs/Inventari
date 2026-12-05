@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { Button } from "@/components/ui/Button";
@@ -61,6 +62,11 @@ export default function RecipeDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: recipe, isLoading, error, refetch } = useMakerRecipe(recipeId);
+  // One batch of the product is enough to know the recipe is in use.
+  const { data: batches } = useProductionOrders(
+    { output_template_id: recipe?.output_template_id, limit: 1 },
+    { enabled: Boolean(recipe) },
+  );
 
   // Deleting a formula lived on the removed /maker/bom screen, where it
   // deleted "the recipe of this product" — meaningless once a product can
@@ -203,6 +209,7 @@ export default function RecipeDetailPage() {
         availability={availability}
         canAddStock={canAddStock}
         canOrder={canOrder}
+        used={(batches?.items.length ?? 0) > 0}
       />
 
       <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />

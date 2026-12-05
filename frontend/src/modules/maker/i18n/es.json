@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Fabricación",
-    "description": "Fabricación para la venta: listas de materiales (BOM), costes y órdenes"
+    "description": "Fabrica algo y quiere conocer su coste y su stock: fórmulas, lotes, costes"
   },
   "navigation": {
     "production": "Órdenes de producción",
@@ -316,7 +316,9 @@
     "emptyBom": "Esta fórmula no tiene ingredientes: la orden crearía producto de la nada. Añade ingredientes primero.",
     "emptyBomAction": "Añadir ingredientes",
     "noBom": "Este producto no tiene fórmula: la orden no tiene de dónde consumir. Crea primero una fórmula.",
-    "noBomAction": "Crear una fórmula",
+    "noRecipeTitle": "«{{name}}» aún no tiene fórmula",
+    "noRecipeWayOut": "Añade una o elige otro producto.",
+    "noBomAction": "Añadir una fórmula",
     "cancelFailed": "No se pudo cancelar la producción",
     "reverse": "Deshacer producción",
     "reverseNeedsManager": "Deshacer una producción corresponde a un responsable: pídaselo a alguien que pueda gestionar la producción.",
@@ -638,7 +640,10 @@
     "locationsFailed": "No se pudieron cargar las ubicaciones",
     "titleUnit": "Una unidad de esta fórmula no coincide con el stock",
     "unitBody": "Aquí no falta nada: la unidad de la línea no se puede comparar con el stock, ningún stock la cerraría. Corrija la unidad de la línea de la fórmula: {{names}}.",
-    "onOrder": "La cantidad que falta está pedida, en el borrador del pedido de compra"
+    "onOrder": "La cantidad que falta está pedida, en el borrador del pedido de compra",
+    "have_one": "Tienes {{have}} de {{count}} ingrediente",
+    "have_other": "Tienes {{have}} de {{count}} ingredientes",
+    "have_many": "Tienes {{have}} de {{count}} ingredientes"
   },
   "progress": {
     "start": "Iniciar orden",
@@ -907,7 +912,9 @@
       "planned_many": "{{count}} órdenes planificadas",
       "planned_other": "{{count}} órdenes planificadas",
       "failed": "No se pudieron planificar las órdenes."
-    }
+    },
+    "running": "en curso, espera hasta el {{date}}",
+    "runningNow": "en curso"
   },
   "overproduction": {
     "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",
