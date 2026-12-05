@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
@@ -230,13 +231,13 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
 
     detail = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert detail.status_code == 200, detail.text
-    assert detail.json()['lines'][0]['typed_unit_price'] == '8.2500'
+    assert detail.json()['lines'][0]['typed_unit_price'] == '8.250000'
     # Nothing else prices the ingredient, so the estimate reached the typed
     # price and the card may say it is the one in use.
     assert detail.json()['lines'][0]['typed_unit_price_in_use'] is True
     # The estimate the recipe detail prints is the typed price at the line's
     # quantity, not a zero nobody can plan from.
-    assert detail.json()['estimated_unit_cost'] == '0.412500'
+    assert Decimal(detail.json()['estimated_unit_cost']) == Decimal('0.4125')
 
     cleared = client.put(
         f'/api/v1/maker/recipes/ingredient-prices/{ingredient.id}',
@@ -247,6 +248,38 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
     assert cleared.json()['unit_price'] is None
     detail = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert detail.json()['lines'][0]['typed_unit_price'] is None
+
+
+def test_a_typed_price_per_gram_keeps_the_grosz_of_its_kilogram(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    db_session: Session,
+) -> None:
+    """6.99 a kilogram typed on a product kept in grams is 0.00699 a gram.
+
+    The typed price is per the product's stock unit. At four places it is
+    held as 0.0070 and reads back as 7.00 a kilogram.
+    """
+    ingredient = ProductTemplate(organization_id=mk_org.id, name='Curing salt')
+    db_session.add(ingredient)
+    db_session.commit()
+    db_session.refresh(ingredient)
+
+    typed = client.put(
+        f'/api/v1/maker/recipes/ingredient-prices/{ingredient.id}',
+        headers=mk_auth_headers,
+        json={'unit_price': '0.00699'},
+    )
+
+    assert typed.status_code == 200, typed.text
+    db_session.expire_all()
+    stored = db_session.scalars(
+        select(MakerIngredientPrice).where(
+            MakerIngredientPrice.product_template_id == ingredient.id
+        )
+    ).one()
+    assert stored.unit_price == Decimal('0.00699')
 
 
 def test_a_typed_price_the_layers_outrank_is_marked_unused(
@@ -313,10 +346,10 @@ def test_a_typed_price_the_layers_outrank_is_marked_unused(
     body = client.get(
         f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers
     ).json()
-    assert body['lines'][0]['typed_unit_price'] == '8.2500'
+    assert body['lines'][0]['typed_unit_price'] == '8.250000'
     assert body['lines'][0]['typed_unit_price_in_use'] is False
     # The layer of 7.50 per kilogram prices the line: 0.5 kg, ten to a batch.
-    assert body['estimated_unit_cost'] == '0.375000'
+    assert Decimal(body['estimated_unit_cost']) == Decimal('0.375')
 
 
 def test_a_line_names_the_unit_its_typed_price_is_per(
@@ -453,7 +486,7 @@ def test_a_line_reads_the_price_the_estimate_used_and_where_from(
     lines = {line['child_template_name']: line for line in body['lines']}
     # Per gram, the stock unit, although the line is written in kilograms.
     assert lines['Pepper']['price_source'] == 'layers'
-    assert lines['Pepper']['used_unit_price'] == '0.0320'
+    assert lines['Pepper']['used_unit_price'] == '0.032000'
     assert lines['Pepper']['stock_uom_id'] == str(grams.id)
     assert lines['Casing']['price_source'] == 'unknown'
     assert lines['Casing']['used_unit_price'] is None
@@ -472,5 +505,5 @@ def test_a_line_reads_the_price_the_estimate_used_and_where_from(
     ).json()
     lines = {line['child_template_name']: line for line in body['lines']}
     assert lines['Casing']['price_source'] == 'typed'
-    assert lines['Casing']['used_unit_price'] == '0.4000'
+    assert lines['Casing']['used_unit_price'] == '0.400000'
     assert lines['Casing']['typed_unit_price_in_use'] is True

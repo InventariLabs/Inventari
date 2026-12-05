@@ -37,7 +37,7 @@ from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom, UomCategory
-from app.schemas.validators import PRICE_MAX, QUANTITY_MAX
+from app.schemas.validators import PRICE_MAX, PRICE_SCALE, QUANTITY_MAX
 from app.services.uom_service import STOCK_PLACES, convert_quantity, get_uom_async
 
 from .history import log_history_async
@@ -50,9 +50,6 @@ UNIT_CHOSEN_OVER_TEMPLATE = 'unit_chosen_over_template'
 #: a category of their own, and only a piece is what the card's weight or
 #: volume describes (ADR-015) — a pack holds a number of pieces nobody wrote.
 PIECE_CATEGORY = 'Unit'
-
-#: Decimals a record's unit price keeps (``items.purchase_price``).
-PRICE_PLACES = 2
 
 
 class _UnitWords:
@@ -261,7 +258,7 @@ async def keep_in_card_unit_async(
             )
         data['quantity'] = quantity
     if data.get('purchase_price') is not None:
-        price = quantise(Decimal(str(data['purchase_price'])) / ratio, PRICE_PLACES)
+        price = quantise(Decimal(str(data['purchase_price'])) / ratio, PRICE_SCALE)
         # A price per gram restated per kilogram can outgrow the column the
         # request's own bound was checked against.
         if abs(price) > PRICE_MAX:

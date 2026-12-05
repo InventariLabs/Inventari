@@ -15,6 +15,7 @@ import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 
 interface HistoryTabProps {
   recipe: MakerRecipe;
@@ -123,130 +124,166 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
-              <tr
-                key={order.id}
-                className="border-t border-border/60 hover:bg-surface-raised/40"
-              >
-                <td className="py-2.5 pr-3 text-on-muted whitespace-nowrap">
-                  {formatDate(runDay(order).day)}
-                </td>
-                <td className="py-2.5 pr-3">
-                  <ProductionStatusBadge status={order.status} />
-                </td>
-                <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
-                  {formatQuantityLocalized(
-                    t,
-                    order.actual_qty ?? order.planned_qty,
-                    order.output_uom_symbol,
-                  )}
-                  {order.actual_qty !== null &&
-                    order.actual_qty !== order.planned_qty && (
-                      <span className="text-xs text-on-muted font-normal">
-                        {" "}
-                        {t(
-                          order.planned_is_estimate
-                            ? "fromIngredients.estimateSuffix"
-                            : "detail.card.plannedSuffix",
-                          {
-                            qty: formatQuantityLocalized(
-                              t,
-                              order.planned_qty,
-                              order.output_uom_symbol,
-                            ),
-                          },
-                        )}
-                      </span>
-                    )}
-                </td>
-                <td className="py-2.5 pr-3 text-right text-on-muted tabular-nums">
-                  {money(order.unit_cost_snapshot)}
-                </td>
-                <td
-                  className={`py-2.5 pr-3 text-right tabular-nums ${
-                    order.result_per_unit !== null &&
-                    Number(order.result_per_unit) < 0
-                      ? "text-red-500"
-                      : "text-accent-600"
-                  }`}
+            {orders.map((order) => {
+              const uncosted = order.uncosted_ingredients ?? 0;
+              const priced = Number(order.total_cost) > 0 ? 1 : 0;
+              const gapId = `history-cost-gap-row-${order.id}`;
+              return (
+                <tr
+                  key={order.id}
+                  className="border-t border-border/60 hover:bg-surface-raised/40"
                 >
-                  {money(order.result_per_unit)}
-                </td>
-                <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
-                  {money(order.total_cost)}
-                </td>
-                <td className="py-2.5 text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => navigate(`/maker/production/${order.id}`)}
-                    aria-label={t("detail.history.open")}
+                  <td className="py-2.5 pr-3 text-on-muted whitespace-nowrap">
+                    {formatDate(runDay(order).day)}
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <ProductionStatusBadge status={order.status} />
+                  </td>
+                  <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
+                    {formatQuantityLocalized(
+                      t,
+                      order.actual_qty ?? order.planned_qty,
+                      order.output_uom_symbol,
+                    )}
+                    {order.actual_qty !== null &&
+                      order.actual_qty !== order.planned_qty && (
+                        <span className="text-xs text-on-muted font-normal">
+                          {" "}
+                          {t(
+                            order.planned_is_estimate
+                              ? "fromIngredients.estimateSuffix"
+                              : "detail.card.plannedSuffix",
+                            {
+                              qty: formatQuantityLocalized(
+                                t,
+                                order.planned_qty,
+                                order.output_uom_symbol,
+                              ),
+                            },
+                          )}
+                        </span>
+                      )}
+                  </td>
+                  <td className="py-2.5 pr-3 text-right text-on-muted tabular-nums">
+                    {/* A rate per unit built from part of a batch total reads
+                      as the product's cost, so an unpriced draw withholds
+                      it; the note under the total names what is missing. */}
+                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                  </td>
+                  <td
+                    className={`py-2.5 pr-3 text-right tabular-nums ${
+                      order.result_per_unit !== null &&
+                      Number(order.result_per_unit) < 0
+                        ? "text-red-500"
+                        : "text-accent-600"
+                    }`}
                   >
-                    <ChevronRight size={16} className="text-on-muted" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
+                    {money(order.result_per_unit)}
+                  </td>
+                  <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
+                    <CostFigure
+                      value={order.total_cost ?? null}
+                      priced={priced}
+                      unpriced={uncosted}
+                      announce={false}
+                      describedBy={gapId}
+                    />
+                    <CostGapNote
+                      id={gapId}
+                      priced={priced}
+                      unpriced={uncosted}
+                      perUnit
+                      names={order.uncosted_ingredient_names}
+                    />
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => navigate(`/maker/production/${order.id}`)}
+                      aria-label={t("detail.history.open")}
+                    >
+                      <ChevronRight size={16} className="text-on-muted" />
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Phone: the same fields, stacked. */}
       <div className="space-y-2 sm:hidden">
-        {orders.map((order) => (
-          <Button
-            size="content"
-            key={order.id}
-            variant="ghost"
-            className="w-full flex flex-col items-stretch gap-2 px-3 py-3 rounded-lg bg-surface-raised/40 border border-border/60 text-left"
-            onClick={() => navigate(`/maker/production/${order.id}`)}
-          >
-            <span className="flex items-center justify-between gap-2">
-              <ProductionStatusBadge status={order.status} />
-              <span className="text-xs text-on-muted">
-                {formatDate(runDay(order).day)}
-              </span>
-            </span>
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-xs text-on-muted">
-                {t("detail.history.made")}
-              </span>
-              <span className="text-sm font-medium text-on tabular-nums">
-                {formatQuantityLocalized(
-                  t,
-                  order.actual_qty ?? order.planned_qty,
-                  order.output_uom_symbol,
+        {orders.map((order) => {
+          const uncosted = order.uncosted_ingredients ?? 0;
+          const priced = Number(order.total_cost) > 0 ? 1 : 0;
+          const gapId = `history-cost-gap-card-${order.id}`;
+          return (
+            <div key={order.id} className="space-y-1">
+              <Button
+                size="content"
+                variant="ghost"
+                className="w-full flex flex-col items-stretch gap-2 px-3 py-3 rounded-lg bg-surface-raised/40 border border-border/60 text-left"
+                onClick={() => navigate(`/maker/production/${order.id}`)}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <ProductionStatusBadge status={order.status} />
+                  <span className="text-xs text-on-muted">
+                    {formatDate(runDay(order).day)}
+                  </span>
+                </span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-on-muted">
+                    {t("detail.history.made")}
+                  </span>
+                  <span className="text-sm font-medium text-on tabular-nums">
+                    {formatQuantityLocalized(
+                      t,
+                      order.actual_qty ?? order.planned_qty,
+                      order.output_uom_symbol,
+                    )}
+                  </span>
+                </span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-on-muted">
+                    {t("detail.history.unitCostColumn")}
+                  </span>
+                  <span className="text-sm text-on tabular-nums">
+                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                  </span>
+                </span>
+                {order.result_per_unit !== null && (
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-on-muted">
+                      {t("detail.history.resultColumn", {
+                        result: resultTerm.label,
+                      })}
+                    </span>
+                    <span
+                      className={`text-sm font-medium tabular-nums ${
+                        Number(order.result_per_unit) < 0
+                          ? "text-red-500"
+                          : "text-accent-600"
+                      }`}
+                    >
+                      {money(order.result_per_unit)}
+                    </span>
+                  </span>
                 )}
-              </span>
-            </span>
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-xs text-on-muted">
-                {t("detail.history.unitCostColumn")}
-              </span>
-              <span className="text-sm text-on tabular-nums">
-                {money(order.unit_cost_snapshot)}
-              </span>
-            </span>
-            {order.result_per_unit !== null && (
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-xs text-on-muted">
-                  {t("detail.history.resultColumn", {
-                    result: resultTerm.label,
-                  })}
-                </span>
-                <span
-                  className={`text-sm font-medium tabular-nums ${
-                    Number(order.result_per_unit) < 0
-                      ? "text-red-500"
-                      : "text-accent-600"
-                  }`}
-                >
-                  {money(order.result_per_unit)}
-                </span>
-              </span>
-            )}
-          </Button>
-        ))}
+              </Button>
+              {uncosted > 0 && (
+                <CostGapNote
+                  id={gapId}
+                  priced={priced}
+                  unpriced={uncosted}
+                  perUnit
+                  names={order.uncosted_ingredient_names}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
     </Card>
   );

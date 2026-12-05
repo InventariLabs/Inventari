@@ -480,6 +480,11 @@ says what the release does rather than what changed since them.
   controls on screen, a fixed cost line's description gets a line of its own
   and a refusal stays under the amount, a run card writes its whole number,
   and a German shortage notice wraps the missing amount instead of cutting it.
+- A production run made from an ingredient with no price no longer reads as
+  free: its estimate at closing, its card in the run list and its batch
+  record say the cost is unknown and name the ingredients to price. The
+  preview of a run being saved states the partial total instead of a cost per
+  kilogram built from the priced ingredients alone.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only
@@ -553,10 +558,12 @@ says what the release does rather than what changed since them.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.
-- A closed production run that names ingredients with no recorded cost no
-  longer offers to fill their prices in on the recipe, where the run's cost
-  would not change. It says that the cost stays unknown instead, and the
-  way to the recipe is offered only to an account that may set the prices.
+- A production run that names ingredients with no recorded cost no longer
+  offers to fill their prices in on the recipe, where the run's cost would
+  not change: its lines already hold what the stock cost, whether the run is
+  under way or closed. A closed run says that the cost stays unknown instead,
+  and the recipe's cost tab offers its way to the prices only to an account
+  that may set them.
 - Quantities on a recipe's composition are edited as you write numbers: a
   line, its yield loss and the batch yield open without padding zeros
   ("13", not "13.0000") and with your decimal mark, and a comma typed in a
@@ -582,15 +589,23 @@ says what the release does rather than what changed since them.
   ingredients lack a cost, and a month with only such runs shows no figure
   rather than zero. `GET /maker/production/monthly-result` answers
   `unpriced_orders` and `unpriced_ingredients` beside each month.
-- A price below a grosz or cent is kept. A product's purchase price, an
-  ingredient's own price on a recipe and a price moved in from Grocy keep four
-  decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
+- A price below a grosz or cent is kept. A product's purchase price, its cost
+  history, the price typed for an ingredient of a BOM and a price moved in
+  from Grocy keep six decimal places, so a price per kilogram survives on a
+  product kept in grams: 7.99 a kilogram is 0.00799 a gram and reads back as
+  7.99 a kilogram, not 8.00, and 1000 g bought for 7.99 is valued at 7.99,
+  whether it is added as stock, received on a document in kilograms or
+  typed per kilogram. A 20 g bag of allspice for 2.50 is 0.125 a gram rather
   than 0.13, and curing salt at 4 a kilogram is 0.004 a gram rather than
   nothing; the product's page, its edit form and a recipe's cost read them as
-  kept. The API answers a product's `purchase_price` and a recipe
-  ingredient's `price` with four places (`"0.1250"`), the same number as
-  before for every price already stored. A Grocy price below a
-  hundredth of a cent per unit is still left behind and counted.
+  kept. An ingredient's own price on a recipe keeps four places, in the unit
+  it was typed in. The API answers a product's `purchase_price` and a BOM
+  line's `typed_unit_price` and `used_unit_price` with six places
+  (`"0.125000"`) and a recipe ingredient's `price` with four (`"0.1250"`),
+  the same number as before for every price already stored. A Grocy price
+  below a millionth per unit is still left behind and counted. For module
+  authors, the module SDK exports `PRICE_MAX_DIGITS` and `PRICE_SCALE`, the
+  shape of a per-unit price column, and `PRICE_MAX` is 99999999.999999.
 - An ingredient's own price on a recipe, and the price typed for an
   ingredient of a BOM, are entered for an amount in a unit of your choice:
   4 for 1 kg, or 2.50 for a 20 g bag. A recipe keeps the price with its unit

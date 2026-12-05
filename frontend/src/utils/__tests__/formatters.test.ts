@@ -19,10 +19,13 @@ import {
 } from "../formatters";
 
 describe("formatUnitPrice — the price of one unit, below a grosz or cent", () => {
-  it("shows a price per gram to the places it has, up to four", () => {
+  it("shows a price per gram to the places it has, up to six", () => {
     expect(formatUnitPrice("0.125", "PLN", "pl-PL")).toMatch(/^0,125\s*zł$/);
     expect(formatUnitPrice("0.0040", "PLN", "pl-PL")).toMatch(/^0,004\s*zł$/);
-    expect(formatUnitPrice("0.12345", "EUR", "en-US")).toBe("€0.1235");
+    expect(formatUnitPrice("0.00699", "PLN", "pl-PL")).toMatch(
+      /^0,00699\s*zł$/,
+    );
+    expect(formatUnitPrice("0.1234567", "EUR", "en-US")).toBe("€0.123457");
   });
 
   it("shows a whole price as money, with the currency's own places", () => {

@@ -119,6 +119,10 @@ class BatchRecordIngredient(BaseModel):
     consumed_qty: Decimal
     shortfall_qty: Decimal | None = None
     unit_cost: Decimal | None = None
+    #: The rate the formula's estimate gave this ingredient when the run
+    #: closed. It stands on its own: a draw with no recorded cost can still
+    #: have been estimated, and an unpriced estimate can sit beside a cost.
+    estimated_unit_cost_snapshot: Decimal | None = None
     cost: Decimal | None = None
     batches: list[BatchRecordBatch] = Field(default_factory=list)
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
@@ -372,7 +372,7 @@ describe("ProductionOrderStats", () => {
       expect(line).not.toHaveTextContent("0.00");
     });
 
-    it("states no cost per unit while one ingredient has no cost, and lets a manager price it on the recipe", () => {
+    it("states no cost per unit on a run in progress, and offers no price that cannot reach its already-costed lines", () => {
       signInWith(["maker:read", "maker:manage"]);
       render(
         <MemoryRouter>
@@ -391,10 +391,9 @@ describe("ProductionOrderStats", () => {
       const line = screen.getByText(/per kg/);
       expect(line).toHaveTextContent("— per kg");
       expect(line).not.toHaveTextContent("18.00");
-      expect(screen.getByTestId("maker-run-add-prices")).toHaveAttribute(
-        "href",
-        "/maker/recipes/recipe-1",
-      );
+      expect(
+        screen.queryByTestId("maker-run-add-prices"),
+      ).not.toBeInTheDocument();
     });
 
     it("says a closed run's unpriced cost stays unknown instead of offering a price that cannot reach it", () => {
@@ -586,6 +585,127 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     expect(
       screen.queryByText("Estimated at completion"),
     ).not.toBeInTheDocument();
+  });
+
+  it("states an estimate built from no priced ingredient as unknown, and names it", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          lines: [
+            productionOrderLine({
+              id: "line-1",
+              child_template_id: "tpl-plums",
+              child_template_name: "Damson plums",
+              consumed_qty: "10",
+              unit_cost_snapshot: null,
+            }),
+          ],
+        })}
+      />,
+    );
+
+    // The estimate tile and the total tile both say "—"; zero would read as
+    // a measured cost, and this run never knew one.
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("keeps a zero estimate that every ingredient priced", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          lines: [
+            productionOrderLine({
+              id: "line-1",
+              child_template_id: "tpl-water",
+              child_template_name: "Water",
+              consumed_qty: "10",
+              unit_cost_snapshot: "0",
+              estimated_qty: "10",
+              estimated_unit_cost_snapshot: "0",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.queryByText("No price yet: Water")).toBeNull();
+    expect(screen.getByText("Estimated at completion")).toBeInTheDocument();
+  });
+
+  it("keeps the formula's own rate when the stock it took had none", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "5",
+          total_cost: "0.00",
+          estimated_total_cost: "15.00",
+          lines: [
+            productionOrderLine({
+              id: "line-plums",
+              child_template_id: "tpl-plums",
+              child_template_name: "Damson plums",
+              consumed_qty: "5",
+              unit_cost_snapshot: null,
+              estimated_qty: "5",
+              estimated_unit_cost_snapshot: "3",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    // The stock carried no cost, but the formula priced the plums at 3.00:
+    // the estimate is a measurement, so it is not missing that ingredient.
+    const estimate = screen
+      .getByText("Estimated at completion")
+      .closest("div.p-4")!;
+    expect(estimate).toHaveTextContent("PLN 15.00");
+    expect(estimate).not.toHaveTextContent("—");
+    expect(screen.queryByText("No price yet: Damson plums")).toBeNull();
+  });
+
+  it("states the estimate unknown when the formula gave an ingredient no rate", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "5",
+          total_cost: "10.00",
+          estimated_total_cost: "0.00",
+          lines: [
+            productionOrderLine({
+              id: "line-plums",
+              child_template_id: "tpl-plums",
+              child_template_name: "Damson plums",
+              consumed_qty: "5",
+              unit_cost_snapshot: "2",
+              estimated_qty: "5",
+              estimated_unit_cost_snapshot: null,
+            }),
+          ],
+        })}
+      />,
+    );
+
+    // The draw cost 10.00, but the estimate never had a rate for it: zero
+    // would read as a guess, and a difference as an overspend.
+    const estimate = screen
+      .getByText("Estimated at completion")
+      .closest<HTMLElement>("div.p-4")!;
+    expect(within(estimate).getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
+    expect(screen.queryByText(/Actual cost/)).toBeNull();
   });
 });
 

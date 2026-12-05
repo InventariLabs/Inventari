@@ -184,16 +184,16 @@ def left_behind(
     ]
 
 
-#: The smallest price a record holds: its unit price keeps four places.
+#: The smallest price a record holds: its unit price keeps six places.
 _SMALLEST_PRICE = Decimal(1).scaleb(-PRICE_SCALE)
 
 
 def _price_held(price: Decimal | None) -> Decimal | None:
     """A batch's price as a record keeps it, or ``None`` when it cannot.
 
-    A record keeps its unit price to four places, so Grocy's price per gram
+    A record keeps its unit price to six places, so Grocy's price per gram
     (0.0035 for flour) moves in as it is. A price that rounds to nothing at
-    four places is left behind and counted, not written as zero.
+    six places is left behind and counted, not written as zero.
     """
     if price is None or price <= 0:
         return None

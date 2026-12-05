@@ -17,7 +17,7 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX, keeps_until
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, keeps_until
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
@@ -216,7 +216,7 @@ async def _open_received_row(
     organization = await core_api.organizations.get_async(db, doc.organization_id)
     price_currency = line.currency or doc.currency
     stated_price = (
-        quantise_or_none(unit_price)
+        quantise_or_none(unit_price, PRICE_SCALE)
         if organization is None or price_currency in (None, organization.currency)
         else None
     )
@@ -508,7 +508,7 @@ async def _refuse_a_cost_the_books_cannot_keep(
     larger unit, and so can a delivery cost spread over a very small quantity.
     Both the record's price and the cost layer are kept per stock unit.
     """
-    cost = quantise(unit_cost)
+    cost = quantise(unit_cost, PRICE_SCALE)
     if cost <= PRICE_MAX:
         return
     template = await core_api.product_templates.get_async(

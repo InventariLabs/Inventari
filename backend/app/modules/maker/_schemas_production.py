@@ -326,6 +326,10 @@ class ProductionOrderRead(BaseModel):
     #: How many of the ingredients the run drew carried no cost, so its total
     #: leaves them out. Read on the list, where ``lines`` is not sent.
     uncosted_ingredients: int = 0
+    #: The names behind that count, for a card that has no ``lines`` to read.
+    #: Empty when every ingredient carried a cost, or when the rows they name
+    #: were deleted.
+    uncosted_ingredient_names: list[str] = Field(default_factory=list)
     #: The day a run that is finished later was started, and what its
     #: ingredients cost — its work in progress until it closes. Null on a run
     #: completed in one step.

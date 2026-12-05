@@ -160,6 +160,7 @@ async def build_batch_record(
                 consumed_qty=line.consumed_qty,
                 shortfall_qty=line.shortfall_qty,
                 unit_cost=line.unit_cost_snapshot,
+                estimated_unit_cost_snapshot=line.estimated_unit_cost_snapshot,
                 cost=cost,
                 batches=[
                     BatchRecordBatch(

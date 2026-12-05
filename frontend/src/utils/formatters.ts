@@ -366,8 +366,8 @@ export function formatMoney(
  *
  * A rate below a grosz or cent is a real price (a 20 g bag for 2.50 is
  * 0.125 a gram), and the currency's own two places would show it as 0.13.
- * It keeps the places it has, up to the four a stored price keeps, and never
- * fewer than the currency's own.
+ * It keeps the places it has, up to the six a stored price keeps, and never
+ * fewer than the currency's own: 6.99 a kilogram is 0.00699 a gram.
  */
 export function formatUnitPrice(
   amount: number | string | null | undefined,
@@ -382,7 +382,7 @@ export function formatUnitPrice(
   if (!currency)
     return `${new Intl.NumberFormat(resolvedLocale, {
       minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
+      maximumFractionDigits: 6,
     }).format(n)} ?`;
   try {
     const own =
@@ -395,7 +395,7 @@ export function formatUnitPrice(
       currency,
       currencyDisplay: "symbol",
       minimumFractionDigits: own,
-      maximumFractionDigits: Math.max(own, 4),
+      maximumFractionDigits: Math.max(own, 6),
     }).format(n);
   } catch {
     return formatMoney(n, currency, resolvedLocale);

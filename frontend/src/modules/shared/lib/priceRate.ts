@@ -4,8 +4,10 @@ import type { Uom, UomCategory } from "@/types";
  * The price of one unit, from what was paid for an amount of it.
  *
  * People buy in packages and know what they paid, not the price of a gram:
- * a 20 g bag for 2.50 is 0.125 a gram. The rate keeps four places, the
- * precision a stored price keeps, and reads without padding zeros. `null`
+ * a 20 g bag for 2.50 is 0.125 a gram. The rate keeps six places, the
+ * precision a stored price keeps, so a kilogram's grosz or cent survives in
+ * the price of a gram (6.99 for 1 kg is 0.00699), and it reads without
+ * padding zeros. `null`
  * when either number is missing or not a number, or the amount is not
  * above zero, since nothing is the price of no amount.
  */
@@ -15,7 +17,7 @@ export function ratePer(paid: string, amount: string): string | null {
   const quantity = Number(amount);
   if (!Number.isFinite(price) || !Number.isFinite(quantity)) return null;
   if (price < 0 || quantity <= 0) return null;
-  return String(Number((price / quantity).toFixed(4)));
+  return String(Number((price / quantity).toFixed(6)));
 }
 
 /** The units of the category `uomId` belongs to, smallest first. */
