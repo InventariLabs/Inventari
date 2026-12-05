@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A partner's turnover is the net of the business with them, not the sum of
+  every document ever written: a cancelled document no longer counts in the
+  document count or the turnover, and a return to a supplier or from a
+  customer lowers the figure instead of raising it. A correction still adds
+  the signed difference it records, so reversing part of a receipt brings the
+  turnover down.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the

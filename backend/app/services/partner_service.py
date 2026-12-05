@@ -322,10 +322,21 @@ async def _attach_document_stats_async(
     """Attach per-partner document collaboration stats.
 
        One grouped query over ``documents`` for the page's partner ids.
-       All three numbers now share the same ``status <> 'DRAFT'`` set, so a
-       partner with only drafts reports zero documents and no last activity
-       together. Turnover is summed per ``currency`` and never mixes currencies:
-       ``total_amount`` carries a total only when the partner's non-draft
+       All three numbers share the same set: every document that has left
+       draft and was not cancelled. A partner with only drafts or only
+       cancellations reports zero documents and no last activity together,
+       and a cancelled document adds nothing to the turnover. A document
+       waiting for approval counts, like a confirmed or completed one.
+
+       Turnover is the net of the partner's business, not a sum of
+       magnitudes: a receipt from a supplier or a delivery to a customer adds
+       its total, while a document a ``returns`` relation points at — a
+       return to a supplier or from a customer — takes its total away. A
+       correction is never flipped: its total already carries the sign of the
+       difference it records, so adding it keeps that sign.
+
+       Turnover is summed per ``currency`` and never mixes currencies:
+       ``total_amount`` carries a total only when the partner's countable
        documents fall under exactly one currency (an unknown/NULL currency
        counts as a single group); a partner whose documents carry no value has
        a total of zero; otherwise it stays ``None`` so the UI can
@@ -337,7 +348,8 @@ async def _attach_document_stats_async(
     EVERY order — all statuses, DRAFT and CANCELLED included — because the
     link this number backs opens the purchase-order list, whose status filter
     defaults to ALL. The documents count beside it deliberately excludes
-    DRAFT; the difference between the two is intended, not accidental.
+    DRAFT and CANCELLED; the difference between the two is intended, not
+    accidental.
     """
     items: list[PartnerListItem] = [
         PartnerListItem.model_validate(p, from_attributes=True) for p in partners
@@ -349,18 +361,29 @@ async def _attach_document_stats_async(
         await db.execute(
             text(
                 """
-                SELECT partner_id,
-                       currency,
-                       COUNT(*) FILTER (WHERE status <> 'DRAFT') AS document_count,
-                       SUM(total_gross) FILTER (WHERE status <> 'DRAFT')
-                           AS total_amount,
-                       MAX(created_at) FILTER (WHERE status <> 'DRAFT')
-                           AS last_activity_at
+                SELECT documents.partner_id,
+                       documents.currency,
+                       COUNT(*) AS document_count,
+                       SUM(
+                           CASE
+                               WHEN EXISTS (
+                                   SELECT 1
+                                   FROM document_relations
+                                   WHERE document_relations.target_document_id
+                                         = documents.id
+                                     AND document_relations.relation_type
+                                         = 'returns'
+                               )
+                               THEN -documents.total_gross
+                               ELSE documents.total_gross
+                           END
+                       ) AS total_amount,
+                       MAX(documents.created_at) AS last_activity_at
                 FROM documents
-                WHERE organization_id = :org
-                  AND partner_id = ANY(:ids)
-                GROUP BY partner_id, currency
-                HAVING COUNT(*) FILTER (WHERE status <> 'DRAFT') > 0
+                WHERE documents.organization_id = :org
+                  AND documents.partner_id = ANY(:ids)
+                  AND documents.status NOT IN ('DRAFT', 'CANCELLED')
+                GROUP BY documents.partner_id, documents.currency
                 """
             ),
             {'org': org_id, 'ids': [p.id for p in partners]},

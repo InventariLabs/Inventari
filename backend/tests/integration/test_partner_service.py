@@ -788,6 +788,245 @@ class TestPartnerList:
 
 
 @pytest.mark.integration
+class TestPartnerTurnoverNet:
+    """What the sheet's turnover adds up.
+
+    A document counts once it leaves draft and stops counting when it is
+    cancelled. A receipt from a supplier or a delivery to a customer adds;
+    a return of either takes away; a correction adds the signed difference
+    it records, never the sign of the document it corrects.
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_priced_document_leaves_the_count_and_turnover(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        async_test_household: Organization,
+    ):
+        from datetime import UTC, datetime
+        from decimal import Decimal
+
+        from app.modules.warehouse.document_workflow_service import cancel_document
+        from app.modules.warehouse.models.document import Document
+
+        partner = await partner_service.create_async(
+            real_async_db_session,
+            async_test_household.id,
+            _make_create(name='Cancelled Supplier', type_='SUPPLIER', code='CANCEL'),
+            async_test_user.id,
+        )
+        kept = Document(
+            organization_id=async_test_household.id,
+            type='IN',
+            number='IN/2026/C1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('17400.00'),
+            currency='PLN',
+            created_by=async_test_user.id,
+            created_at=datetime(2026, 7, 1, tzinfo=UTC),
+        )
+        cancelled = Document(
+            organization_id=async_test_household.id,
+            type='IN',
+            number='IN/2026/C2',
+            status='CONFIRMED',
+            partner_id=partner.id,
+            total_gross=Decimal('200.00'),
+            currency='PLN',
+            created_by=async_test_user.id,
+            created_at=datetime(2026, 7, 2, tzinfo=UTC),
+        )
+        real_async_db_session.add_all([kept, cancelled])
+        await real_async_db_session.flush()
+
+        await cancel_document(
+            real_async_db_session,
+            async_test_household.id,
+            cancelled.id,
+            async_test_user.id,
+        )
+        await real_async_db_session.flush()
+
+        stats = await partner_service.get_with_stats_async(
+            real_async_db_session, async_test_household.id, partner.id
+        )
+
+        assert stats is not None
+        assert stats.document_count == 1
+        assert stats.total_amount == Decimal('17400.00')
+        assert stats.last_activity_at == datetime(2026, 7, 1, tzinfo=UTC)
+
+    @pytest.mark.asyncio
+    async def test_a_supplier_return_and_its_reversal_net_the_purchases(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        async_test_household: Organization,
+    ):
+        from datetime import UTC, datetime
+        from decimal import Decimal
+
+        from app.modules.warehouse.models import Document, DocumentRelation
+
+        partner = await partner_service.create_async(
+            real_async_db_session,
+            async_test_household.id,
+            _make_create(name='Return Supplier', type_='SUPPLIER', code='RETURN'),
+            async_test_user.id,
+        )
+        org = async_test_household.id
+        user = async_test_user.id
+        first = Document(
+            organization_id=org,
+            type='IN',
+            number='IN/2026/R1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('17400.00'),
+            currency='PLN',
+            created_by=user,
+            created_at=datetime(2026, 7, 1, tzinfo=UTC),
+        )
+        second = Document(
+            organization_id=org,
+            type='IN',
+            number='IN/2026/R2',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('38400.00'),
+            currency='PLN',
+            created_by=user,
+            created_at=datetime(2026, 7, 2, tzinfo=UTC),
+        )
+        third = Document(
+            organization_id=org,
+            type='IN',
+            number='IN/2026/R3',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('15900.00'),
+            currency='PLN',
+            created_by=user,
+            created_at=datetime(2026, 7, 3, tzinfo=UTC),
+        )
+        real_async_db_session.add_all([first, second, third])
+        await real_async_db_session.flush()
+
+        returned = Document(
+            organization_id=org,
+            type='OUT',
+            number='OUT/2026/R1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('14200.00'),
+            currency='PLN',
+            created_by=user,
+            created_at=datetime(2026, 7, 4, tzinfo=UTC),
+        )
+        reversal = Document(
+            organization_id=org,
+            type='CORRECTION',
+            number='COR/2026/R1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            corrects_document_id=second.id,
+            total_gross=Decimal('-24200.00'),
+            currency='PLN',
+            created_by=user,
+            created_at=datetime(2026, 7, 5, tzinfo=UTC),
+        )
+        real_async_db_session.add_all([returned, reversal])
+        await real_async_db_session.flush()
+        real_async_db_session.add_all(
+            [
+                DocumentRelation(
+                    source_document_id=first.id,
+                    target_document_id=returned.id,
+                    relation_type='returns',
+                ),
+                DocumentRelation(
+                    source_document_id=reversal.id,
+                    target_document_id=second.id,
+                    relation_type='reverses',
+                ),
+            ]
+        )
+        await real_async_db_session.flush()
+
+        stats = await partner_service.get_with_stats_async(
+            real_async_db_session, org, partner.id
+        )
+
+        assert stats is not None
+        assert stats.document_count == 5
+        # 17 400 + 38 400 + 15 900 - 14 200 (returned) - 24 200 (reversed)
+        assert stats.total_amount == Decimal('33300.00')
+
+    @pytest.mark.asyncio
+    async def test_a_customer_return_lowers_the_turnover(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        async_test_household: Organization,
+    ):
+        from datetime import UTC, datetime
+        from decimal import Decimal
+
+        from app.modules.warehouse.models import Document, DocumentRelation
+
+        partner = await partner_service.create_async(
+            real_async_db_session,
+            async_test_household.id,
+            _make_create(name='Returning Customer', type_='CUSTOMER', code='CUST'),
+            async_test_user.id,
+        )
+        delivery = Document(
+            organization_id=async_test_household.id,
+            type='OUT',
+            number='OUT/2026/C1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('1000.00'),
+            currency='PLN',
+            created_by=async_test_user.id,
+            created_at=datetime(2026, 7, 1, tzinfo=UTC),
+        )
+        real_async_db_session.add(delivery)
+        await real_async_db_session.flush()
+        returned = Document(
+            organization_id=async_test_household.id,
+            type='IN',
+            number='IN/2026/C1',
+            status='COMPLETED',
+            partner_id=partner.id,
+            total_gross=Decimal('200.00'),
+            currency='PLN',
+            created_by=async_test_user.id,
+            created_at=datetime(2026, 7, 2, tzinfo=UTC),
+        )
+        real_async_db_session.add(returned)
+        await real_async_db_session.flush()
+        real_async_db_session.add(
+            DocumentRelation(
+                source_document_id=delivery.id,
+                target_document_id=returned.id,
+                relation_type='returns',
+            )
+        )
+        await real_async_db_session.flush()
+
+        stats = await partner_service.get_with_stats_async(
+            real_async_db_session, async_test_household.id, partner.id
+        )
+
+        assert stats is not None
+        assert stats.document_count == 2
+        assert stats.total_amount == Decimal('800.00')
+
+
+@pytest.mark.integration
 class TestPartnerUpdate:
     @pytest.mark.asyncio
     async def test_update_noop_returns_partner(
