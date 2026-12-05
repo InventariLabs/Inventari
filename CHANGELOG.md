@@ -480,6 +480,10 @@ says what the release does rather than what changed since them.
   row, a slow mover, or an entry to the average and median age. The ageing
   report and the products list now agree on how many records an organization
   has.
+- A cook started from a recipe's page marks the plan's earliest meal of that
+  day, breakfast before lunch before dinner, and never one added after the
+  cook began. A meal added to the plan since a cook keeps its **Cook Now**
+  button instead of taking the check mark from the meal that was cooked.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
