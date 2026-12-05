@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -623,8 +623,11 @@ async def list_bookings(
     """Bookings newest first; ``when='upcoming'`` the active ones, soonest first.
 
     The upcoming ones are read in the order they come, so the next pickup is
-    on the first page however many later bookings there are.
+    on the first page however many later bookings there are. A reservation
+    whose window ended unhanded can no longer be handed out: it is past, so
+    it never stands before the next pickup.
     """
+    missed = and_(RentalBooking.status == 'RESERVED', RentalBooking.ends_at <= _now())
     stmt = (
         select(RentalBooking)
         .options(
@@ -634,12 +637,12 @@ async def list_bookings(
         .where(RentalBooking.organization_id == org_id)
     )
     if when == 'upcoming':
-        stmt = stmt.where(RentalBooking.status.in_(ACTIVE_STATUSES)).order_by(
-            RentalBooking.starts_at, RentalBooking.id
-        )
+        stmt = stmt.where(
+            RentalBooking.status.in_(ACTIVE_STATUSES), not_(missed)
+        ).order_by(RentalBooking.starts_at, RentalBooking.id)
     else:
         if when == 'past':
-            stmt = stmt.where(RentalBooking.status.not_in(ACTIVE_STATUSES))
+            stmt = stmt.where(or_(RentalBooking.status.not_in(ACTIVE_STATUSES), missed))
         stmt = stmt.order_by(RentalBooking.starts_at.desc(), RentalBooking.id)
     if status:
         stmt = stmt.where(RentalBooking.status == status)
