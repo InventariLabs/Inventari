@@ -191,6 +191,106 @@ describe("usePickingSession", () => {
 });
 
 /**
+ * A take smaller than the recipe asks is not the whole ingredient. The scan
+ * answer says how much is still needed, and the row has to keep it: the rest
+ * can come off another record, now or after the session is resumed.
+ */
+describe("usePickingSession — a partial take", () => {
+  beforeEach(() => {
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/start", () =>
+        HttpResponse.json(mockPickingStartResponse),
+      ),
+      // The sheet is read again after a partial take so the row points at
+      // the record that still holds the rest, not the one just emptied.
+      http.get("/api/v1/recipes/:id/picking/:sessionId", () =>
+        HttpResponse.json({
+          ...mockPickingStartResponse,
+          items_to_pick: [
+            {
+              ...mockPickingStartResponse.items_to_pick[0],
+              quantity_picked: 50,
+              recommended_item_id: "item-2",
+              status: "picked",
+            },
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("keeps what was taken on the row instead of ticking it off", async () => {
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/:sessionId/scan", () =>
+        HttpResponse.json({
+          status: "picked",
+          ingredient_id: "ing-1",
+          ingredient_name: "Spaghetti",
+          quantity_consumed: "50",
+          uom_symbol: "g",
+          ingredient_remaining_quantity: "150",
+          session_complete: false,
+          message: "picked",
+        }),
+      ),
+    );
+    const { result } = renderPicking();
+
+    await act(async () => {
+      await result.current.startSession(2);
+    });
+    await act(async () => {
+      await result.current.scan({ item_id: "item-1" });
+    });
+
+    expect(result.current.state.phase).toBe("active");
+    if (result.current.state.phase === "active") {
+      const [row] = result.current.state.items;
+      expect(row.status).toBe("picked");
+      expect(row.quantity_picked).toBe(50);
+      expect(row.quantity_to_pick).toBe(200);
+      // The row now reaches for the record holding the missing part.
+      expect(row.recommended_item_id).toBe("item-2");
+    }
+  });
+
+  it("adds the next record's take until the ingredient is complete", async () => {
+    let scans = 0;
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/:sessionId/scan", () => {
+        scans += 1;
+        return HttpResponse.json({
+          status: "picked",
+          ingredient_id: "ing-1",
+          ingredient_name: "Spaghetti",
+          quantity_consumed: scans === 1 ? "50" : "150",
+          uom_symbol: "g",
+          ingredient_remaining_quantity: scans === 1 ? "150" : null,
+          session_complete: false,
+          message: "picked",
+        });
+      }),
+    );
+    const { result } = renderPicking();
+
+    await act(async () => {
+      await result.current.startSession(2);
+    });
+    await act(async () => {
+      await result.current.scan({ item_id: "item-1" });
+    });
+    await act(async () => {
+      await result.current.scan({ item_id: "item-2" });
+    });
+
+    expect(result.current.state.phase).toBe("active");
+    if (result.current.state.phase === "active") {
+      expect(result.current.state.items[0].quantity_picked).toBe(200);
+    }
+  });
+});
+
+/**
  * The sheet takes stock off the shelf, and the screens behind it — an item
  * list, an item card, the movement ledger, the quants, the lots, the
  * recipe's own availability — are refetched once the scan lands, so none of

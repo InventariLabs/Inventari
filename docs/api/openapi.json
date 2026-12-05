@@ -76780,6 +76780,11 @@
             "type": "number",
             "title": "Quantity To Pick"
           },
+          "quantity_picked": {
+            "type": "number",
+            "title": "Quantity Picked",
+            "default": 0
+          },
           "uom_symbol": {
             "anyOf": [
               {

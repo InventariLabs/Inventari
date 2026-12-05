@@ -19,7 +19,7 @@ import type {
   PickingItem,
 } from "@/modules/recipes/types/core";
 import { formatDate } from "@/utils/helpers";
-import { needsProductLink } from "../utils";
+import { isPickingItemPartial, needsProductLink } from "../utils";
 import PickingItemRow from "./PickingItemRow";
 import { DisambiguationOverlay } from "./PickingDisambiguation";
 import type { PickingRefusal } from "../hooks/usePickingSession";
@@ -136,7 +136,14 @@ export default function PickingActivePhase({
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
   const skippedItems = items.filter((i) => i.status === "skipped");
-  const pickedCount = items.filter((i) => i.status === "picked").length;
+  // Only a row with its whole requirement collected counts as picked: a
+  // partial take still has something left to reach for, and the count above
+  // the list must not say otherwise.
+  const pickedCount = items.filter(
+    (i) => i.status === "picked" && !isPickingItemPartial(i),
+  ).length;
+  const pickedAny = items.some((i) => i.status === "picked");
+  const partialCount = trackableItems.filter(isPickingItemPartial).length;
   // One notice for the whole list: the fact is collective, and the way out of
   // it costs the session, so it is stated once instead of in every row.
   const unlinkedCount = trackableItems.filter(needsProductLink).length;
@@ -158,12 +165,16 @@ export default function PickingActivePhase({
   // A session that picked everything has nothing left to skip, and was still
   // being warned that the remainder would be marked as skipped — over 1 of 1.
   const allPicked =
-    trackableItems.length > 0 && pickedCount === trackableItems.length;
-  const completeConfirmMessage =
-    pickedCount === 0
-      ? t("picking.completeZeroConfirmMessage")
-      : allPicked
-        ? t("picking.completeAllConfirmMessage")
+    trackableItems.length > 0 &&
+    trackableItems.every(
+      (i) => i.status === "picked" && !isPickingItemPartial(i),
+    );
+  const completeConfirmMessage = !pickedAny
+    ? t("picking.completeZeroConfirmMessage")
+    : allPicked
+      ? t("picking.completeAllConfirmMessage")
+      : partialCount > 0
+        ? t("picking.completePartialConfirmMessage")
         : t("picking.completeConfirmMessage", {
             picked: pickedCount,
             total: trackableItems.length,
@@ -425,14 +436,14 @@ export default function PickingActivePhase({
           onComplete();
         }}
         title={
-          pickedCount === 0
+          !pickedAny
             ? t("picking.completeZeroConfirmTitle")
             : t("picking.completeConfirmTitle")
         }
         message={completeConfirmMessage}
         confirmLabel={t("picking.complete")}
         cancelLabel={t("common:form.cancel")}
-        variant={pickedCount === 0 ? "warning" : "default"}
+        variant={!pickedAny || partialCount > 0 ? "warning" : "default"}
       />
     </>
   );

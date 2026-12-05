@@ -23794,6 +23794,11 @@ export interface components {
             name: string;
             /** Quantity To Pick */
             quantity_to_pick: number;
+            /**
+             * Quantity Picked
+             * @default 0
+             */
+            quantity_picked: number;
             /** Uom Symbol */
             uom_symbol: string | null;
             /** Recommended Item Id */

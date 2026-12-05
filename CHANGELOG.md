@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An ingredient the shelf could not fully cover no longer reads as collected:
+  the picking row says how much came off the shelf against the whole
+  requirement and how much is still needed. Tapping it takes the rest from
+  another record, and a resumed session keeps that reading; finishing with
+  part of an ingredient left says that the remainder will be left as missing.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the

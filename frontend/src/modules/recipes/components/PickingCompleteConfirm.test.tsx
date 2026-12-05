@@ -16,10 +16,12 @@ vi.mock("sonner", () => ({
 const makeItem = (
   ingredientId: string,
   status: PickingItem["status"],
+  overrides: Partial<PickingItem> = {},
 ): PickingItem => ({
   ingredient_id: ingredientId,
   name: "Test Ingredient",
   quantity_to_pick: 1,
+  quantity_picked: 0,
   uom_symbol: null,
   recommended_item_id: "item-1",
   location: null,
@@ -27,6 +29,7 @@ const makeItem = (
   fefo_expiry_date: null,
   status,
   is_linked: true,
+  ...overrides,
 });
 
 const mockSession = {
@@ -129,5 +132,30 @@ describe("PickingView — complete session confirmation", () => {
     ];
     render(<PickingView recipeId="r1" recipeName="Test" onClose={vi.fn()} />);
     expect(screen.getByText(/1\/3/i)).toBeInTheDocument();
+  });
+
+  it("does not call a partly picked list fully picked", async () => {
+    const user = userEvent.setup();
+    mockSession.state.items = [
+      makeItem("i1", "picked", {
+        quantity_to_pick: 375,
+        quantity_picked: 250,
+      }),
+      makeItem("i2", "pending"),
+    ];
+    render(<PickingView recipeId="r1" recipeName="Test" onClose={vi.fn()} />);
+
+    // The list says nothing is fully picked yet, and the partial row is why.
+    expect(screen.getByText(/0\/2/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /finish picking/i }));
+
+    expect(
+      screen.getByText(/Some ingredients are only partly picked/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing picked yet/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Everything on the list is picked/i),
+    ).not.toBeInTheDocument();
   });
 });

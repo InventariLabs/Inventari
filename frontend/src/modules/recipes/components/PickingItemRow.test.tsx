@@ -7,6 +7,7 @@ const baseItem: PickingItem = {
   ingredient_id: "i1",
   name: "Flour",
   quantity_to_pick: 2,
+  quantity_picked: 0,
   uom_symbol: "kg",
   recommended_item_id: "item-1",
   location: "Shelf A",
@@ -100,6 +101,42 @@ describe("PickingItemRow", () => {
     onTap.mockClear();
     fireEvent.keyDown(row, { key: " " });
     expect(onTap).toHaveBeenCalledWith(baseItem);
+  });
+});
+
+describe("PickingItemRow — a partial take", () => {
+  const partial: PickingItem = {
+    ...baseItem,
+    quantity_to_pick: 375,
+    quantity_picked: 250,
+    status: "picked",
+    recommended_item_id: "item-2",
+  };
+
+  it("shows what came off the shelf and what the recipe still needs", () => {
+    renderRow(partial);
+
+    expect(screen.getByText("250/375 kg")).toBeInTheDocument();
+    expect(screen.getByText("125 kg still needed")).toBeInTheDocument();
+    expect(screen.getByText("Partly picked")).toBeInTheDocument();
+  });
+
+  it("takes the rest from another record when tapped", () => {
+    const onTap = vi.fn();
+    renderRow(partial, onTap);
+
+    fireEvent.click(screen.getByRole("button", { name: /Flour/ }));
+
+    expect(onTap).toHaveBeenCalledWith(partial);
+  });
+
+  it("still lets the part already taken be put back", () => {
+    const onUndo = vi.fn();
+    renderRow(partial, vi.fn(), onUndo);
+
+    fireEvent.click(screen.getByTitle("Undo"));
+
+    expect(onUndo).toHaveBeenCalledWith(partial);
   });
 });
 

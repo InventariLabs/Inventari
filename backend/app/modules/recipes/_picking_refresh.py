@@ -57,6 +57,10 @@ async def read_picking_session(
             ingredient, multiplier, db, org_id, uoms_by_id
         )
         row = stored.get(ingredient.id)
+        if row is not None:
+            # What the pick already took, so a resumed sheet reads "250 of
+            # 375 g" rather than the full requirement beside a tick.
+            item.quantity_picked = float(row.quantity_consumed or 0)
         if row is not None and row.status in _USER_DECIDED:
             item.status = row.status
         elif row is not None and row.status != item.status:
