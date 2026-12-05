@@ -370,6 +370,29 @@ describe("ProductSearchInput", () => {
     ]);
   });
 
+  it("finds a product with a formula among more matches than it shows", async () => {
+    // Thirty cuts of pork match "pork"; the one with a formula is the 25th
+    // the search ranks. It is what the reader is looking for, so it is not
+    // left out of the ten the list shows.
+    const matches = Array.from({ length: 30 }, (_, index) => ({
+      ...stub(`Pork cut ${index + 1}`),
+      product_template_id: index === 24 ? "tpl-with-formula" : `tpl-${index}`,
+    }));
+    productSearch.mockImplementation((_query, limit = 10) =>
+      Promise.resolve(matches.slice(0, limit)),
+    );
+    render(<ProductSearchInput onSelect={vi.fn()} formulaBadge />);
+
+    type("pork");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    const results = await screen.findAllByTestId("maker-product-search-result");
+    expect(results).toHaveLength(10);
+    expect(results[0].textContent).toContain("Pork cut 25");
+  });
+
   it("marks the results that already have a formula when asked to", async () => {
     const withFormula = {
       ...stub("Soup base"),

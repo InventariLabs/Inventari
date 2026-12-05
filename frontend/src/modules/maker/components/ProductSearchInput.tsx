@@ -32,6 +32,11 @@ interface ProductSearchInputProps {
   formulaBadge?: boolean;
 }
 
+/** How many products the list shows. */
+const SHOWN = 10;
+/** The most the product search gives in one answer. */
+const SEARCH_MOST = 50;
+
 /**
  * The maker module's product search: the shared quick-create search wired to
  * the maker's own search endpoint and create call, plus the two things only
@@ -63,12 +68,19 @@ export function ProductSearchInput({
       <ProductQuickCreateSearch
         onSelect={onSelect}
         search={async (query) => {
-          const products = (await makerProductsApi.search(query, 10)).filter(
-            (product) => product.product_template_id !== excludeTemplateId,
-          );
           // What can be made is what the reader looks for when making it:
           // a product with a formula comes before the raw material it is
-          // made from ("Smoked bacon" above "Pork belly").
+          // made from ("Smoked bacon" above "Pork belly"). It is looked for
+          // among as many matches as the search gives, not only among the
+          // ten shown, or a common word would rank it out of the list.
+          const products = (
+            await makerProductsApi.search(
+              query,
+              formulaBadge ? SEARCH_MOST : SHOWN,
+            )
+          ).filter(
+            (product) => product.product_template_id !== excludeTemplateId,
+          );
           return formulaBadge
             ? [
                 ...products.filter((p) =>
@@ -77,7 +89,7 @@ export function ProductSearchInput({
                 ...products.filter(
                   (p) => !formulaIds.has(p.product_template_id),
                 ),
-              ]
+              ].slice(0, SHOWN)
             : products;
         }}
         createProduct={makerProductsApi.create}
