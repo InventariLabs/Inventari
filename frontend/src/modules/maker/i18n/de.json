@@ -460,6 +460,7 @@
     "saved": "Standardmarge gespeichert",
     "saveFailed": "Standardmarge konnte nicht gespeichert werden",
     "openButton": "Verkaufspreis",
+    "recipeFallback": "Die Charge lässt sich aus den eingegebenen Zutaten nicht schätzen, daher bezieht sich der Preis auf die Formel, nicht auf diese Charge.",
     "errors": {
       "qty": "Menge muss > 0 sein.",
       "compute": "Der Preis konnte nicht berechnet werden"

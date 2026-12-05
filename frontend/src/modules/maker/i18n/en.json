@@ -460,6 +460,7 @@
     "saved": "Default margin saved",
     "saveFailed": "Failed to save the default margin",
     "openButton": "Sale price",
+    "recipeFallback": "The batch cannot be estimated from the ingredients entered, so this price is for the BOM, not this batch.",
     "errors": {
       "qty": "Quantity must be > 0.",
       "compute": "Could not calculate the price"

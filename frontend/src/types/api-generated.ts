@@ -24048,6 +24048,11 @@ export interface components {
         /**
          * PricingRequest
          * @description Compute sale price from cost + target margin for one template.
+         *
+         *     A run sized by its ingredients names them in ``from_ingredients``; the
+         *     price then rests on those quantities, not on the formula scaled to
+         *     ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
+         *     ``output_location_id`` is where it would draw its sub-assemblies.
          */
         PricingRequest: {
             /**
@@ -24059,6 +24064,11 @@ export interface components {
             produced_qty: number | string;
             /** Target Margin Pct */
             target_margin_pct: number | string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
+            /** Output Location Id */
+            output_location_id?: string | null;
         };
         /**
          * PricingResponse

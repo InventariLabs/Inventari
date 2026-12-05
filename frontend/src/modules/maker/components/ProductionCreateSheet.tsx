@@ -60,6 +60,7 @@ export function ProductionCreateSheet({
   );
   const [showPreview, setShowPreview] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  const pricedRun = pricingRun(form);
 
   useEffect(() => {
     if (open) return;
@@ -183,6 +184,10 @@ export function ProductionCreateSheet({
         templateId={form.selected?.product_template_id}
         producedQty={producedQuantity(form)}
         product={form.selected}
+        recipeId={pricedRun.recipeId}
+        fromIngredients={pricedRun.fromIngredients}
+        pricesRecipe={pricedRun.pricesRecipe}
+        outputLocationId={pricedRun.outputLocationId}
       />
 
       {shortageState && (
@@ -210,6 +215,20 @@ export function ProductionCreateSheet({
 function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
   if (form.asksQuantity && form.parsedQty > 0) return String(form.parsedQty);
   return form.ingredients.planned ?? "1";
+}
+
+/** The run a price belongs to: a run sized by its ingredients is priced on them. */
+function pricingRun(form: ReturnType<typeof useProductionForm>) {
+  const fromIngredients =
+    form.source === "ingredients" ? form.ingredients.input : null;
+  return {
+    recipeId: form.ingredients.recipeId ?? form.payload?.recipe_id,
+    fromIngredients,
+    // The form is sized by its ingredients but they cannot be estimated yet:
+    // the calculator falls back to the formula, and says so.
+    pricesRecipe: form.source === "ingredients" && fromIngredients === null,
+    outputLocationId: form.storageId || null,
+  };
 }
 
 /**

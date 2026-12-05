@@ -586,19 +586,14 @@ async def _plan_of(
             db, organization_id, data.output_template_id, data.planned_qty
         )
         return _Plan(data.planned_qty)
-    result = await ingredient_run.estimate(
-        db, organization_id, recipe, stated.method, stated.ingredients
-    )
-    planned_qty, batches = ingredient_run.required(result)
+    plan = await ingredient_run.plan_stated(db, organization_id, recipe, stated)
     return _Plan(
-        planned_qty,
-        ingredient_run.formula_of(
-            recipe.id, recipe.output_template_id, planned_qty, result.stated
-        ),
+        plan.planned_qty,
+        plan.formula,
         stated.method,
-        batches,
+        plan.batches,
         recipe.batch_yield_qty,
-        ingredient_run.stored(result.stated),
+        plan.inputs,
     )
 
 
@@ -2356,7 +2351,7 @@ async def preview_production(
             db, organization_id, data.output_template_id, planned_qty
         )
     if data.from_ingredients is not None:
-        recipe = await _recipe_of(
+        recipe = await recipe_of(
             db, organization_id, data.output_template_id, data.recipe_id
         )
         plan = await _plan_of(db, organization_id, data, recipe)
@@ -2425,7 +2420,7 @@ async def preview_production(
     return preview
 
 
-async def _recipe_of(
+async def recipe_of(
     db: AsyncSession,
     organization_id: UUID,
     output_template_id: UUID,
@@ -2454,7 +2449,7 @@ async def estimate_run(
     The method is the one asked for, else the one the recipe was last run
     with, else by weight.
     """
-    recipe = await _recipe_of(
+    recipe = await recipe_of(
         db, organization_id, data.output_template_id, data.recipe_id
     )
     result = await ingredient_run.estimate(
@@ -2606,7 +2601,7 @@ async def add_shortages_to_shopping_list(
         resolve_check_location,
     )
 
-    recipe = await _recipe_of(
+    recipe = await recipe_of(
         db, organization_id, data.output_template_id, data.recipe_id
     )
     check_location_id = await resolve_check_location(

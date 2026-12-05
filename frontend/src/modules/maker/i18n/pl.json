@@ -466,6 +466,7 @@
     "saved": "Domyślna marża zapisana",
     "saveFailed": "Nie udało się zapisać domyślnej marży",
     "openButton": "Cena sprzedaży",
+    "recipeFallback": "Nie można oszacować tej partii z wpisanych składników, więc wycena dotyczy receptury, a nie tej partii.",
     "errors": {
       "qty": "Ilość musi być > 0.",
       "compute": "Nie udało się policzyć ceny"

@@ -460,6 +460,7 @@
     "saved": "Margem padrão salva",
     "saveFailed": "Não foi possível salvar a margem padrão",
     "openButton": "Preço de venda",
+    "recipeFallback": "Não é possível estimar este lote a partir dos ingredientes introduzidos, por isso este preço é da lista de materiais, não deste lote.",
     "errors": {
       "qty": "A quantidade deve ser maior que 0.",
       "compute": "Não foi possível calcular o preço"

@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The sale price calculator opened from a production run sized by its
+  ingredients prices what went into it, not the recipe scaled to the run's
+  output: a run entered as 1.7 kg of pork rests on those kilograms and the
+  spices beside them, so its total and suggested price match the form's. It
+  also prices the formula the run was opened from when the form names one, and
+  says so plainly when the quantities on the form cannot price the batch yet.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own
