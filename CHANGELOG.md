@@ -479,6 +479,12 @@ says what the release does rather than what changed since them.
   pinches, cubes and sheets in your language. A refused save names the field,
   and the refusal of a duplicate names the conversion that already holds the
   ingredient and unit.
+- A kit with a long name wraps onto the next line in the kits list instead
+  of being cut off with an ellipsis, so two kits whose names begin the same
+  way can be told apart without opening either.
+- A late rental hold is dated from the day the unit was handed out in the
+  booking form too: the form and the refusal to place a service block no
+  longer give one loan two start dates.
 - An equipment import template downloaded in Polish, German, French, Spanish
   or Portuguese arrives with every column mapped: the import recognises the
   template's own translated headers — "Miejsce", "Lagerort", "Numéro

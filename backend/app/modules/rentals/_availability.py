@@ -66,6 +66,10 @@ class Slot:
     reason: str | None = None
     booking_id: UUID | None = None
     open_ended: bool = False
+    #: When the hold this stretch belongs to really began, if it began before
+    #: the stretch: a late loan's overdue part starts at the due date, while
+    #: the unit has been out since the hand-out.
+    held_from: datetime | None = None
 
     def covers(self, starts_at: datetime, ends_at: datetime) -> bool:
         """Whether this hold overlaps ``[starts_at, ends_at)``."""
@@ -351,6 +355,7 @@ def _add_booking_slots(
                         label=booking.borrower_name,
                         booking_id=booking.id,
                         open_ended=True,
+                        held_from=booking.held_from,
                     ),
                 ]
             else:
@@ -808,9 +813,11 @@ def _slot_detail(slot: Slot, asset: EquipmentAssetDTO | None = None) -> Conflict
         booking_id=slot.booking_id,
         reason=slot.reason,
         # A slot starts when the unit really left: the booked window when
-        # nobody came early, the hand-out when they did. An open-ended late
-        # loan has no end until the return is recorded.
-        held_from=slot.starts_at,
+        # nobody came early, the hand-out when they did. A late loan's
+        # overdue stretch starts at the due date, but the hold began at the
+        # hand-out. An open-ended loan has no end until the return is
+        # recorded.
+        held_from=slot.held_from or slot.starts_at,
         held_until=None if slot.open_ended else slot.ends_at,
     )
 
