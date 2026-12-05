@@ -207,7 +207,15 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     expect(screen.getByText("$45.00")).toBeInTheDocument();
     // 200 kg at $45 — the line amount, not a rate in its place.
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
-    expect(screen.getByText(t("costSource.avco"))).toBeInTheDocument();
+  });
+
+  // A word under every rate about how it was averaged says nothing a cook
+  // can act on: only a rate that is not the stock's own cost is explained.
+  it.each(["avco", "fifo"])("puts no word under a %s rate", (source) => {
+    const priced = { ...line, cost_source: source } as ProductionOrderLine;
+    render(<ProductionIngredientsTable lines={[priced]} isPlanned={false} />);
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(row.textContent).not.toMatch(/avco|fifo|costSource/i);
   });
 
   it("never prints the raw cost-source word for a line with no cost", () => {
@@ -428,6 +436,25 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
     expect(screen.getByTestId("maker-line-qty-effect").textContent).toContain(
       "from quantity +$4.00",
     );
+  });
+
+  it("repeats no planned figure that is the cost itself", () => {
+    const asPlanned = {
+      id: "line-same",
+      production_order_id: "order-1",
+      child_template_id: "tpl-wax",
+      child_template_name: "Soy wax",
+      consumed_qty: "10",
+      unit: "kg",
+      unit_cost_snapshot: "5",
+      cost_source: "fifo",
+      estimated_qty: "10",
+      estimated_unit_cost_snapshot: "5",
+    } as unknown as ProductionOrderLine;
+
+    render(<ProductionIngredientsTable lines={[asPlanned]} />);
+
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
   });
 
   it("shows no estimate on a run that closed before one was kept", () => {

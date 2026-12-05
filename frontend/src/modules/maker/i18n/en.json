@@ -208,7 +208,7 @@
       "takenSoFar": "Ingredient cost",
       "belowPlan": "Below the plan"
     },
-    "ingredients": "Consumed ingredients",
+    "ingredients": "What went into this batch",
     "emptyLines": "No ingredients were recorded for this batch.",
     "plannedIngredients": "Planned consumption",
     "plannedIngredientsHint": "What this batch will take. Nothing has left stock yet. Quantities are read from the recipe when the batch closes, so recipe edits change an open draft.",
@@ -228,8 +228,8 @@
     "line": {
       "ingredient": "Ingredient",
       "qty": "Consumed qty",
-      "unitCost": "Unit cost",
-      "lineCost": "Line cost",
+      "unitCost": "Price",
+      "lineCost": "Cost",
       "unknownLocation": "Unknown location",
       "qtyLabel": "Qty per batch",
       "yieldLabel": "Yield loss %",
@@ -593,9 +593,7 @@
     "loading": "Loading recipe…"
   },
   "costSource": {
-    "avco": "average cost",
     "last_purchase": "price from the last purchase",
-    "fifo": "cost",
     "none": "no cost recorded for this stock"
   },
   "cost": {

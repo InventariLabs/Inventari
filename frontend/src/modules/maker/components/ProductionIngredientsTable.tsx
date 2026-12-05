@@ -169,6 +169,56 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   };
 }
 
+/**
+ * The estimate kept when the run closed, where it says something the cost
+ * does not, and what the difference came from. A run that closed before the
+ * estimate was kept has nothing to compare, and an invented zero would read
+ * as a perfect guess.
+ */
+function EstimateNote({
+  row,
+  currency,
+}: {
+  row: Row;
+  currency: string | null | undefined;
+}) {
+  const { t, i18n } = useTranslation("maker");
+  if (row.estimatedUnitCost == null || row.estimatedQty == null) return null;
+  const estimated = Number(row.estimatedUnitCost) * Number(row.estimatedQty);
+  const apart = (value: number | null | undefined): value is number =>
+    value != null && Math.abs(value) >= 0.005;
+  const differs =
+    row.lineCost === null || apart(estimated - Number(row.lineCost));
+  const { priceEffect, qtyEffect } = row;
+  if (!differs && !apart(priceEffect) && !apart(qtyEffect)) return null;
+  const signed = (value: number) =>
+    formatSigned(value, currency, i18n.language);
+  return (
+    <div
+      className="text-xs text-on-muted mt-0.5 space-y-0.5"
+      data-testid="maker-line-estimate"
+    >
+      {differs && (
+        <div>
+          {t("detail.line.estimated", {
+            amount: formatMoney(estimated, currency, i18n.language),
+          })}
+        </div>
+      )}
+      {apart(priceEffect) && (
+        <div data-testid="maker-line-price-effect">
+          {t("detail.line.priceEffect", { amount: signed(priceEffect) })}
+        </div>
+      )}
+      {apart(qtyEffect) && (
+        <div data-testid="maker-line-qty-effect">
+          {t("detail.line.qtyEffect", { amount: signed(qtyEffect) })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Ingredients a production order consumed — or, before it runs, will consume. */
 export function ProductionIngredientsTable({
   lines,
@@ -180,19 +230,14 @@ export function ProductionIngredientsTable({
   shortageCount,
 }: ProductionIngredientsTableProps) {
   const { t, i18n } = useTranslation("maker");
-  // A draft is costed off the average of the layers on the shelf; a closed
-  // run carries what the layers it drained actually cost. Two different
-  // things, two words — and neither is the raw identifier off the wire.
-  const costSourceLabel = (source: string) =>
-    source === "avco"
-      ? t("costSource.avco")
-      : source === "fifo"
-        ? t("costSource.fifo")
-        : source === "none"
-          ? t("costSource.none")
-          : source === "last_purchase"
-            ? t("costSource.last_purchase")
-            : source;
+  // Only a rate that is not the cost of the stock itself needs a word under
+  // it: how that cost was averaged is nothing a reader can act on.
+  const costSourceLabel = (source: string | null) => {
+    if (source === null || source === "avco" || source === "fifo") return null;
+    if (source === "none") return t("costSource.none");
+    if (source === "last_purchase") return t("costSource.last_purchase");
+    return source;
+  };
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned
@@ -379,8 +424,8 @@ export function ProductionIngredientsTable({
                             row,
                           )}
                     </div>
-                    {row.costSource && (
-                      <div className="text-xs text-on-muted uppercase tracking-widest mt-0.5">
+                    {costSourceLabel(row.costSource) && (
+                      <div className="text-xs text-on-muted mt-0.5">
                         {costSourceLabel(row.costSource)}
                       </div>
                     )}
@@ -394,57 +439,7 @@ export function ProductionIngredientsTable({
                         ? "—"
                         : formatMoney(row.lineCost, currency, i18n.language)}
                     </div>
-                    {/* The estimate kept when the run closed, and what the
-                        difference came from. Only rows that carry one show
-                        it: a run that closed before the estimate was kept
-                        has nothing to compare, and an invented zero would
-                        read as a perfect guess. */}
-                    {row.estimatedUnitCost !== null &&
-                      row.estimatedUnitCost !== undefined &&
-                      row.estimatedQty !== null &&
-                      row.estimatedQty !== undefined && (
-                        <div
-                          className="text-xs text-on-muted mt-0.5 space-y-0.5"
-                          data-testid="maker-line-estimate"
-                        >
-                          <div>
-                            {t("detail.line.estimated", {
-                              amount: formatMoney(
-                                Number(row.estimatedUnitCost) *
-                                  Number(row.estimatedQty),
-                                currency,
-                                i18n.language,
-                              ),
-                            })}
-                          </div>
-                          {row.priceEffect !== null &&
-                            row.priceEffect !== undefined &&
-                            Math.abs(row.priceEffect) >= 0.005 && (
-                              <div data-testid="maker-line-price-effect">
-                                {t("detail.line.priceEffect", {
-                                  amount: formatSigned(
-                                    row.priceEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                          {row.qtyEffect !== null &&
-                            row.qtyEffect !== undefined &&
-                            Math.abs(row.qtyEffect) >= 0.005 && (
-                              <div data-testid="maker-line-qty-effect">
-                                {t("detail.line.qtyEffect", {
-                                  amount: formatSigned(
-                                    row.qtyEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                        </div>
-                      )}
+                    <EstimateNote row={row} currency={currency} />
                   </div>
                 </div>
               );

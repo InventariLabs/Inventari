@@ -208,7 +208,7 @@
       "takenSoFar": "Bisher entnommen",
       "belowPlan": "Unter dem Plan"
     },
-    "ingredients": "Verbrauchte Zutaten",
+    "ingredients": "Was in diese Charge ging",
     "emptyLines": "Für diesen Lauf wurden keine Zutaten erfasst.",
     "plannedIngredients": "Geplanter Verbrauch",
     "plannedIngredientsHint": "So viel wird der Lauf entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf offene Entwürfe aus.",
@@ -228,8 +228,8 @@
     "line": {
       "ingredient": "Zutat",
       "qty": "Verbrauchte Menge",
-      "unitCost": "Stückkosten",
-      "lineCost": "Positionskosten",
+      "unitCost": "Preis",
+      "lineCost": "Kosten",
       "unknownLocation": "Unbekannter Lagerort",
       "qtyLabel": "Menge pro Charge",
       "yieldLabel": "Ertragsverlust %",
@@ -593,9 +593,7 @@
     "loading": "Formel wird geladen…"
   },
   "costSource": {
-    "avco": "Schichtdurchschnitt",
     "last_purchase": "Preis vom letzten Einkauf",
-    "fifo": "Ist-Kosten (FIFO)",
     "none": "für diesen Bestand ist kein Preis erfasst"
   },
   "cost": {

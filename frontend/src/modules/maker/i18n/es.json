@@ -208,7 +208,7 @@
       "takenSoFar": "Retirado hasta ahora",
       "belowPlan": "Por debajo del plan"
     },
-    "ingredients": "Ingredientes consumidos",
+    "ingredients": "Lo que entró en este lote",
     "emptyLines": "No se registró ningún ingrediente para esta orden.",
     "plannedIngredients": "Consumo previsto",
     "plannedIngredientsHint": "Lo que tomará esta orden. Todavía no ha salido nada del stock. Las cantidades se leen de la fórmula al cerrar la corrida: editar la fórmula cambia un borrador abierto.",
@@ -228,8 +228,8 @@
     "line": {
       "ingredient": "Ingrediente",
       "qty": "Cantidad consumida",
-      "unitCost": "Coste unitario",
-      "lineCost": "Coste de la línea",
+      "unitCost": "Precio",
+      "lineCost": "Coste",
       "unknownLocation": "Ubicación desconocida",
       "qtyLabel": "Cantidad por lote",
       "yieldLabel": "Pérdida de rendimiento %",
@@ -593,9 +593,7 @@
     "loading": "Cargando la fórmula…"
   },
   "costSource": {
-    "avco": "media de capas",
     "last_purchase": "precio de la última compra",
-    "fifo": "coste real (FIFO)",
     "none": "sin coste registrado para este stock"
   },
   "cost": {

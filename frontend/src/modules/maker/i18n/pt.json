@@ -208,7 +208,7 @@
       "takenSoFar": "Retirado até agora",
       "belowPlan": "Abaixo do plano"
     },
-    "ingredients": "Ingredientes consumidos",
+    "ingredients": "O que entrou neste lote",
     "emptyLines": "Nenhum ingrediente foi registrado nesta produção.",
     "plannedIngredients": "Consumo planejado",
     "plannedIngredientsHint": "O que esta produção vai retirar. Nada saiu do estoque ainda. As quantidades são lidas da lista de materiais ao fechar a produção, então alterações na lista mudam um rascunho em aberto.",
@@ -228,8 +228,8 @@
     "line": {
       "ingredient": "Ingrediente",
       "qty": "Qtd. consumida",
-      "unitCost": "Custo unitário",
-      "lineCost": "Custo da linha",
+      "unitCost": "Preço",
+      "lineCost": "Custo",
       "unknownLocation": "Local desconhecido",
       "qtyLabel": "Qtd. por lote",
       "yieldLabel": "Perda de rendimento %",
@@ -593,9 +593,7 @@
     "loading": "Carregando lista…"
   },
   "costSource": {
-    "avco": "média das camadas",
     "last_purchase": "preço da última compra",
-    "fifo": "custo real (PEPS)",
     "none": "sem custo registrado neste estoque"
   },
   "cost": {

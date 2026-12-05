@@ -212,7 +212,7 @@
       "takenSoFar": "Koszt składników",
       "belowPlan": "Poniżej planu"
     },
-    "ingredients": "Zużyte składniki",
+    "ingredients": "Co poszło do tej partii",
     "emptyLines": "Dla tej partii nie zapisano żadnych składników.",
     "plannedIngredients": "Planowane zużycie",
     "plannedIngredientsHint": "Tyle zejdzie po zakończeniu. Na razie nic nie opuściło magazynu. Ilości czytane są z receptury w chwili zakończenia partii, więc zmiana receptury zmienia zaplanowaną partię.",
@@ -232,8 +232,8 @@
     "line": {
       "ingredient": "Składnik",
       "qty": "Zużyta ilość",
-      "unitCost": "Koszt jednostkowy",
-      "lineCost": "Koszt linii",
+      "unitCost": "Cena",
+      "lineCost": "Koszt",
       "unknownLocation": "Nieznane miejsce",
       "qtyLabel": "Ilość na partię",
       "yieldLabel": "Strata wydajności %",
@@ -615,9 +615,7 @@
     "loading": "Wczytywanie receptury…"
   },
   "costSource": {
-    "avco": "średni koszt",
     "last_purchase": "cena z ostatniego zakupu",
-    "fifo": "koszt",
     "none": "brak kosztu tego zapasu"
   },
   "cost": {
