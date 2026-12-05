@@ -35,8 +35,8 @@ async def _conversion_exists(
 ) -> ConflictException:
     """The refusal, naming the conversion that already holds the unique key.
 
-    Call it once the refused write's savepoint is rolled back, so the session
-    can still be read. A holder deleted in the meantime is named by its key.
+    Call it after the refused write's savepoint is rolled back, so the session
+    can still be read. A holder deleted before the response is named by its key.
     """
     holder_name = await db.scalar(
         select(UnitConversion.ingredient_name).where(
