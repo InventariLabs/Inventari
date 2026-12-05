@@ -58,6 +58,13 @@ const order = {
   output_uom_symbol: "L",
 } as unknown as ProductionOrder;
 
+const heldBatch = {
+  lot_id: "lot-1",
+  lot_name: "Słoiki 400 g",
+  status: "quarantined",
+  status_reason: "one lid did not seal",
+};
+
 const quarantinedRun = productionOrder({
   status: "IN_PROGRESS",
   planned_qty: "1.82",
@@ -65,14 +72,7 @@ const quarantinedRun = productionOrder({
   output_lot_id: "lot-1",
   output_lot_name: "Słoiki 400 g",
   output_lot_status: "quarantined",
-  output_batches: [
-    {
-      lot_id: "lot-1",
-      lot_name: "Słoiki 400 g",
-      status: "quarantined",
-      status_reason: "one lid did not seal",
-    },
-  ],
+  output_batches: [heldBatch],
   portions: [
     {
       id: "p1",
@@ -303,6 +303,9 @@ describe("FinishRunAction", () => {
   it("names a quarantined batch and waits for the person to choose it or another", () => {
     render(<FinishRunAction order={quarantinedRun} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
 
     const notice = screen.getByTestId("maker-finish-held-batch");
     expect(notice).toHaveTextContent("Słoiki 400 g");
@@ -325,6 +328,9 @@ describe("FinishRunAction", () => {
   it("keeps the warning when the field is emptied, because empty keeps the run's batch", () => {
     render(<FinishRunAction order={quarantinedRun} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
       { name: "Finish run" },
@@ -361,6 +367,9 @@ describe("FinishRunAction", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
 
     expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
       "Słoiki 400 g — Quarantined, no reason given",
@@ -370,6 +379,9 @@ describe("FinishRunAction", () => {
   it("does not finish into a quarantined batch until the person ticks it", async () => {
     render(<FinishRunAction order={quarantinedRun} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
       { name: "Finish run" },
@@ -386,6 +398,9 @@ describe("FinishRunAction", () => {
   it("puts what is left into a quarantined batch once the person ticks it", async () => {
     render(<FinishRunAction order={quarantinedRun} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
     fireEvent.click(screen.getByTestId("maker-finish-held-confirm"));
     await act(async () => {
       fireEvent.click(
@@ -398,6 +413,119 @@ describe("FinishRunAction", () => {
     expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
       "Słoiki 400 g",
     );
+  });
+
+  it("says nothing about the hold when the portions already hold the whole output", () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
+    expect(screen.queryByTestId("maker-finish-held-confirm")).toBeNull();
+    expect(finishButton).not.toBeDisabled();
+  });
+
+  it("says nothing about the hold when the typed quantity is what the portions add up to", () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.2" },
+    });
+
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
+    expect(finishButton).not.toBeDisabled();
+  });
+
+  it("warns when the typed quantity leaves output beyond the portions", () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.5" },
+    });
+
+    expect(screen.getByTestId("maker-finish-held-batch")).toBeInTheDocument();
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish run",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("reads the hold of the batch the run was planned with, before it filed output", () => {
+    render(
+      <FinishRunAction
+        order={
+          {
+            status: "IN_PROGRESS",
+            planned_qty: "1.82",
+            output_uom_symbol: "kg",
+            output_lot_name: "Słoiki 400 g",
+            held_batches: [heldBatch],
+          } as ProductionOrder
+        }
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
+
+    expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
+      "Słoiki 400 g — Quarantined: one lid did not seal",
+    );
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish run",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("recognises a held batch of the product typed by name", () => {
+    render(
+      <FinishRunAction
+        order={
+          {
+            status: "IN_PROGRESS",
+            planned_qty: "1.82",
+            output_uom_symbol: "kg",
+            held_batches: [heldBatch],
+          } as ProductionOrder
+        }
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.82" },
+    });
+    fireEvent.change(screen.getByTestId("maker-finish-batch"), {
+      target: { value: "Słoiki 400 g" },
+    });
+
+    expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
+      "Słoiki 400 g",
+    );
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(finishButton).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("maker-finish-batch"), {
+      target: { value: "Słoiki 400 g — nowa" },
+    });
+    expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
+    expect(finishButton).not.toBeDisabled();
   });
 
   it("keeps a refused finish open as typed, and opens on empty fields the next time", async () => {

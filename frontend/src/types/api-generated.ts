@@ -25045,6 +25045,8 @@ export interface components {
             best_before?: string | null;
             /** Output Batches */
             output_batches?: components["schemas"]["RunBatchRead"][];
+            /** Held Batches */
+            held_batches?: components["schemas"]["RunBatchRead"][];
             /** Shelf Life Days */
             shelf_life_days?: number | null;
             /** Created By */

@@ -93,6 +93,77 @@ describe("RunPortions", () => {
     });
   });
 
+  it("warns before a portion joins a held batch, and waits for a tick", () => {
+    render(
+      <RunPortions
+        order={order({
+          output_lot_name: "Słoiki 400 g",
+          held_batches: [
+            {
+              lot_id: "lot-1",
+              lot_name: "Słoiki 400 g",
+              status: "quarantined",
+              status_reason: "one lid did not seal",
+            },
+          ],
+        })}
+        canWrite
+      />,
+    );
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+
+    expect(screen.getByTestId("maker-portion-held-batch")).toHaveTextContent(
+      "Słoiki 400 g — Quarantined: one lid did not seal",
+    );
+    const add = screen.getByTestId(
+      "maker-portion-add-button",
+    ) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-portion-held-confirm"));
+
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
+    expect(mocks.addPortion).toHaveBeenCalledTimes(1);
+  });
+
+  it("recognises a held batch typed by name on the portion form", () => {
+    render(
+      <RunPortions
+        order={order({
+          held_batches: [
+            {
+              lot_id: "lot-1",
+              lot_name: "Słoiki 400 g",
+              status: "quarantined",
+            },
+          ],
+        })}
+        canWrite
+      />,
+    );
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByTestId("maker-portion-lot-input"), {
+      target: { value: "Słoiki 400 g" },
+    });
+
+    expect(screen.getByTestId("maker-portion-held-batch")).toBeTruthy();
+    const add = screen.getByTestId(
+      "maker-portion-add-button",
+    ) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+
+    fireEvent.change(screen.getByTestId("maker-portion-lot-input"), {
+      target: { value: "Słoiki 400 g — nowa" },
+    });
+    expect(screen.queryByTestId("maker-portion-held-batch")).toBeNull();
+    expect(add.disabled).toBe(false);
+  });
+
   it("dates the portion from the product's shelf life when no date is typed", () => {
     render(<RunPortions order={order({ shelf_life_days: 30 })} canWrite />);
     fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {

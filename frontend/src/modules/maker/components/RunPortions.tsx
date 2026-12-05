@@ -9,10 +9,12 @@ import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
+import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
 import { formatDate } from "@/utils/helpers";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
+import { HoldNote } from "@/modules/maker/components/HoldNote";
+import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useAddPortion } from "@/modules/maker/hooks/useProduction";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -36,7 +38,12 @@ export function RunPortions({
   const [qty, setQty] = useState("");
   const [day, setDay] = useState(todayIso());
   const [lot, setLot] = useState("");
+  const [acknowledged, setAcknowledged] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
+  // An empty field keeps the run's own batch, so that is the name the hold is
+  // read for when the person does not type one.
+  const effectiveLot = lot.trim() || (order.output_lot_name ?? "").trim();
+  const heldBatch = heldBatchNamed(order, effectiveLot);
 
   function add() {
     addPortion.mutate(
@@ -54,6 +61,7 @@ export function RunPortions({
           toast.success(t("progress.portionAdded"));
           setQty("");
           setLot("");
+          setAcknowledged("");
           bestBefore.reset();
         },
         onError: (err) =>
@@ -123,6 +131,24 @@ export function RunPortions({
             />
           </div>
           <PastDayNote day={day} />
+          {heldBatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+              data-testid="maker-portion-held-batch"
+            >
+              <HoldNote batch={heldBatch} />
+              <p>{t("progress.portionHeldBatch")}</p>
+              <Checkbox
+                label={t("progress.portionHeldConfirm")}
+                checked={acknowledged === effectiveLot}
+                onChange={(e) =>
+                  setAcknowledged(e.target.checked ? effectiveLot : "")
+                }
+                data-testid="maker-portion-held-confirm"
+              />
+            </div>
+          )}
           <div className="sm:max-w-xs">
             <BestBeforeField
               id="maker-portion-best-before"
@@ -135,7 +161,11 @@ export function RunPortions({
           <Button
             variant="outline"
             leftIcon={<Plus size={16} />}
-            disabled={!(Number(qty) > 0) || addPortion.isPending}
+            disabled={
+              !(Number(qty) > 0) ||
+              addPortion.isPending ||
+              (heldBatch !== null && acknowledged !== effectiveLot)
+            }
             onClick={add}
             data-testid="maker-portion-add-button"
           >

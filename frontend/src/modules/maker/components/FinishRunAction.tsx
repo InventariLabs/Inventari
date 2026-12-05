@@ -13,7 +13,7 @@ import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
-import { HELD, runBatches } from "@/modules/maker/lib/runBatches";
+import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
@@ -45,11 +45,26 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
   const overproduction = useOverproductionGuard(order, qty);
   const portions = order.portions ?? [];
+  const portionsMade = portions.reduce(
+    (sum, portion) => sum + Number(portion.qty),
+    0,
+  );
   const portionsSum = formatQuantityLocalized(
     t,
-    String(portions.reduce((sum, portion) => sum + Number(portion.qty), 0)),
+    String(portionsMade),
     order.output_uom_symbol,
   );
+  // What the whole run made: what was typed, else what the portions add up
+  // to, else — for a run with none — the plan. Only the quantity beyond the
+  // portions comes out now; everything else is already on the shelf.
+  const totalMade =
+    qty.trim() === ""
+      ? portions.length > 0
+        ? portionsMade
+        : Number(order.planned_qty)
+      : Number(qty);
+  const filesOutput =
+    Number.isFinite(totalMade) && totalMade - portionsMade > 0;
   const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
   const used = useUsedIngredients(
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
@@ -60,24 +75,10 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   // finishing into it puts what is left under the same hold.
   const ownBatch = (order.output_lot_name ?? "").trim();
   const effectiveLot = lot.trim() || ownBatch;
-  const heldBatch = useMemo(() => {
-    if (!effectiveLot) return null;
-    const known = runBatches(order).find(
-      (batch) => batch.lot_name === effectiveLot,
-    );
-    const status =
-      known?.status ??
-      (effectiveLot === ownBatch ? order.output_lot_status : null);
-    if (!status || !HELD.has(status)) return null;
-    return (
-      known ?? {
-        lot_id: order.output_lot_id ?? "",
-        lot_name: effectiveLot,
-        status,
-        best_before: order.best_before ?? null,
-      }
-    );
-  }, [effectiveLot, ownBatch, order]);
+  const heldBatch = useMemo(
+    () => (filesOutput ? heldBatchNamed(order, effectiveLot) : null),
+    [filesOutput, effectiveLot, order],
+  );
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.

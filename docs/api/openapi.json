@@ -80503,6 +80503,13 @@
             "type": "array",
             "title": "Output Batches"
           },
+          "held_batches": {
+            "items": {
+              "$ref": "#/components/schemas/RunBatchRead"
+            },
+            "type": "array",
+            "title": "Held Batches"
+          },
           "shelf_life_days": {
             "anyOf": [
               {
