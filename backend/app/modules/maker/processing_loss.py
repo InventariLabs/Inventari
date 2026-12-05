@@ -9,7 +9,9 @@ While it does, its yield follows from it — what one batch weighs going in,
 less that share, in the output's unit — so every reader of the yield (the
 batch count, the estimate per unit, the label's nutrition) counts the loss
 without knowing of it. A recipe that states none states its yield, and the
-loss it implies is read off the two weights.
+loss it implies is read off the two weights; one whose yield nobody gave
+either (``MakerRecipe.yield_stated``) makes what its batch weighs, and
+follows its ingredients as they change.
 
 A closed run keeps what its ingredients weighed and what its output weighed
 (``ProductionOrder.weight_in_g`` / ``weight_out_g``) beside the loss its recipe
@@ -111,20 +113,28 @@ def _per_unit_g(
     return per_unit if per_unit else None
 
 
+def _makes_what_goes_in(recipe: MakerRecipe) -> bool:
+    """Whether *recipe* states neither its loss nor its yield."""
+    return recipe.expected_loss_pct is None and recipe.yield_stated is False
+
+
 async def follow_expected_loss(
     db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
 ) -> None:
     """Bring the yield of a recipe that states its loss in step with its batch.
 
-    Called after the loss or a line changed. A recipe that states no loss, or
-    whose batch has no ingredients yet, keeps the yield it has; one whose batch
-    cannot be weighed any more keeps the last yield the loss gave.
+    Called after the loss or a line changed. A recipe that states neither
+    its loss nor its yield follows its batch at no loss: an ingredient added
+    later moves what it makes, not a loss nobody expects. A recipe that
+    states its yield, or whose batch has no ingredients yet, keeps the yield
+    it has; one whose batch cannot be weighed any more keeps the last yield
+    the loss gave.
     """
-    if recipe.expected_loss_pct is None:
+    if recipe.expected_loss_pct is None and not _makes_what_goes_in(recipe):
         return
     await db.refresh(recipe, ['lines'])
     weight = await batch_weight(db, organization_id, recipe)
-    given = weight.yield_of(recipe.expected_loss_pct)
+    given = weight.yield_of(recipe.expected_loss_pct or Decimal('0'))
     if given is not None and quantise(given, 4) > 0:
         recipe.batch_yield_qty = quantise(given, 4)
 
@@ -140,10 +150,14 @@ async def state_expected_loss(
     A loss needs a batch to weigh: a batch none of whose ingredients can be
     weighed is refused, naming them, and so is an output that cannot be
     weighed. A recipe with no ingredients yet keeps the loss for the yield its
-    first ingredients will give.
+    first ingredients will give. Taken back, the loss leaves a yield somebody
+    gave as it stands; a recipe whose yield nobody gave makes what goes in.
     """
     recipe.expected_loss_pct = loss_pct
-    if loss_pct is None or not recipe.lines:
+    if loss_pct is None:
+        await follow_expected_loss(db, organization_id, recipe)
+        return
+    if not recipe.lines:
         return
     weight = await batch_weight(db, organization_id, recipe)
     if weight.in_g is None:
@@ -188,10 +202,13 @@ async def expected_loss_of(
     The loss the recipe states; otherwise the one its yield implies against
     what its batch weighs (:func:`implied_loss`, which reads a yield implying
     none as saying nothing: a run read against 0% would be told every gram it
-    lost was more than expected).
+    lost was more than expected). A recipe that states neither its loss nor
+    its yield expects none either.
     """
     if recipe.expected_loss_pct is not None:
         return Decimal(recipe.expected_loss_pct)
+    if _makes_what_goes_in(recipe):
+        return None
     _, implied, _ = await implied_loss(db, organization_id, recipe)
     if implied is not None and Decimal('0') < implied < _HUNDRED:
         return implied

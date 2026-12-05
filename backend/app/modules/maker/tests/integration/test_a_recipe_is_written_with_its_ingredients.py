@@ -273,3 +273,180 @@ class TestARecipeThatSaysNothingOfItsYield:
 
         assert created.status_code == 201, created.text
         assert Decimal(created.json()['batch_yield_qty']) == Decimal('0.6')
+
+
+class TestAYieldNobodyStatedFollowsTheIngredients:
+    """Until a yield is typed or a loss stated, a batch makes what goes in.
+
+    The yield counted at saving is no figure anybody chose: an ingredient
+    added, changed or taken out later moves it, or a forgotten spice would
+    read as a loss nobody expects.
+    """
+
+    @staticmethod
+    def _recipe(
+        client: TestClient,
+        headers: dict[str, str],
+        product: ProductTemplate,
+        lines: list[dict[str, Any]],
+        **extra: str,
+    ) -> str:
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(product.id),
+                'name': product.name,
+                'lines': lines,
+                **extra,
+            },
+        )
+        assert created.status_code == 201, created.text
+        return str(created.json()['id'])
+
+    @staticmethod
+    def _read(
+        client: TestClient, headers: dict[str, str], recipe_id: str
+    ) -> dict[str, Any]:
+        detail = client.get(f'{RECIPES}/{recipe_id}', headers=headers)
+        assert detail.status_code == 200, detail.text
+        return dict(detail.json())
+
+    @staticmethod
+    def _add(
+        client: TestClient,
+        headers: dict[str, str],
+        recipe_id: str,
+        line: dict[str, Any],
+    ) -> dict[str, Any]:
+        added = client.post(
+            f'{RECIPES}/{recipe_id}/bom-lines', headers=headers, json=line
+        )
+        assert added.status_code == 201, added.text
+        return dict(added.json())
+
+    def test_an_ingredient_added_after_saving_moves_the_yield(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """1 kg of meat, then 200 g of salt: a batch makes 1.2 kg and loses nothing."""
+        kg, g = _uom(db_session, 'kg'), _uom(db_session, 'g')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        salt = _template(db_session, org, 'Curing salt', kg)
+        recipe_id = self._recipe(client, headers, ham, [_line(meat, '1', kg)])
+
+        self._add(client, headers, recipe_id, _line(salt, '200', g))
+
+        detail = self._read(client, headers, recipe_id)
+        assert Decimal(detail['batch_yield_qty']) == Decimal('1.2')
+        assert detail['expected_loss_pct'] is None
+        assert detail['implied_loss_pct'] is None
+
+    def test_a_recipe_saved_without_ingredients_makes_what_they_weigh(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg = _uom(db_session, 'kg')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        recipe_id = self._recipe(client, headers, ham, [])
+
+        self._add(client, headers, recipe_id, _line(meat, '5', kg))
+
+        detail = self._read(client, headers, recipe_id)
+        assert Decimal(detail['batch_yield_qty']) == Decimal('5')
+        assert detail['implied_loss_pct'] is None
+
+    def test_a_changed_or_removed_ingredient_moves_the_yield(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, g = _uom(db_session, 'kg'), _uom(db_session, 'g')
+        sausage = _template(db_session, org, 'Country sausage', kg)
+        meat = _template(db_session, org, 'Pork shoulder', kg)
+        salt = _template(db_session, org, 'Curing salt', kg)
+        recipe_id = self._recipe(
+            client, headers, sausage, [_line(meat, '5', kg), _line(salt, '90', g)]
+        )
+        salt_line = next(
+            line['id']
+            for line in self._read(client, headers, recipe_id)['lines']
+            if line['child_template_id'] == str(salt.id)
+        )
+
+        changed = client.patch(
+            f'{RECIPES}/{recipe_id}/bom-lines/{salt_line}',
+            headers=headers,
+            json={'qty_per_batch': '100'},
+        )
+        assert changed.status_code == 200, changed.text
+        assert Decimal(self._read(client, headers, recipe_id)['batch_yield_qty']) == (
+            Decimal('5.1')
+        )
+
+        removed = client.delete(
+            f'{RECIPES}/{recipe_id}/bom-lines/{salt_line}', headers=headers
+        )
+        assert removed.status_code == 204, removed.text
+        assert Decimal(self._read(client, headers, recipe_id)['batch_yield_qty']) == (
+            Decimal('5')
+        )
+
+    def test_a_typed_yield_stays_when_an_ingredient_is_added(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, g = _uom(db_session, 'kg'), _uom(db_session, 'g')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        salt = _template(db_session, org, 'Curing salt', kg)
+        recipe_id = self._recipe(client, headers, ham, [_line(meat, '1', kg)])
+        typed = client.patch(
+            f'{RECIPES}/{recipe_id}', headers=headers, json={'batch_yield_qty': '0.8'}
+        )
+        assert typed.status_code == 200, typed.text
+
+        self._add(client, headers, recipe_id, _line(salt, '200', g))
+
+        detail = self._read(client, headers, recipe_id)
+        assert Decimal(detail['batch_yield_qty']) == Decimal('0.8')
+        # 1 - 0.8 / 1.2
+        assert Decimal(detail['implied_loss_pct']) == Decimal('33.33')
+
+    def test_taking_back_a_loss_makes_what_goes_in(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """No yield was ever typed: without the loss, a batch makes what it weighs."""
+        kg = _uom(db_session, 'kg')
+        ham = _template(db_session, org, 'Smoked ham', kg)
+        meat = _template(db_session, org, 'Pork leg', kg)
+        recipe_id = self._recipe(
+            client, headers, ham, [_line(meat, '1', kg)], expected_loss_pct='25'
+        )
+        assert Decimal(self._read(client, headers, recipe_id)['batch_yield_qty']) == (
+            Decimal('0.75')
+        )
+
+        taken_back = client.patch(
+            f'{RECIPES}/{recipe_id}', headers=headers, json={'expected_loss_pct': None}
+        )
+
+        assert taken_back.status_code == 200, taken_back.text
+        assert Decimal(taken_back.json()['batch_yield_qty']) == Decimal('1')

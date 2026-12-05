@@ -264,6 +264,7 @@ async def create_recipe(
         name=data.name,
         batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
+        yield_stated=data.batch_yield_qty is not None,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
@@ -537,6 +538,7 @@ async def update_recipe(
         recipe.name = data.name
     if data.batch_yield_qty is not None:
         recipe.batch_yield_qty = data.batch_yield_qty
+        recipe.yield_stated = True
     if data.batch_yield_uom_id is not None:
         recipe.batch_yield_uom_id = data.batch_yield_uom_id
     if data.process_steps is not None:
@@ -549,8 +551,13 @@ async def update_recipe(
         await processing_loss.state_expected_loss(
             db, organization_id, recipe, data.expected_loss_pct
         )
-    elif data.batch_yield_qty is not None or data.batch_yield_uom_id is not None:
+    elif recipe.yield_stated and (
+        data.batch_yield_qty is not None or data.batch_yield_uom_id is not None
+    ):
         await processing_loss.follow_stated_yield(db, organization_id, recipe)
+    elif data.batch_yield_uom_id is not None:
+        # Nobody gave the yield: it is counted again in the unit now named.
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two

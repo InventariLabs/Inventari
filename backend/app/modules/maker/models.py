@@ -113,9 +113,16 @@ class MakerRecipe(Base):
     #: weight put in: what smoking, drying or baking takes away. While it is
     #: stated, ``batch_yield_qty`` follows from it — the batch's weight less
     #: this share, in the output's unit (``processing_loss``). NULL: the
-    #: recipe states its yield instead.
+    #: recipe states its yield instead, or makes what goes in.
     expected_loss_pct: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2), nullable=True
+    )
+    #: Whether somebody gave ``batch_yield_qty``: typed it, or took it from a
+    #: kitchen recipe's servings or the runs' average. A recipe saved without
+    #: one makes what its batch weighs, and follows its ingredients until a
+    #: yield is given or a loss stated (``processing_loss``).
+    yield_stated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default='true'
     )
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.

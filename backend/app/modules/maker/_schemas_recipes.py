@@ -56,8 +56,8 @@ class RecipeCreate(BaseModel):
     output_template_id: UUID
     name: str = Field(min_length=1, max_length=200)
     #: What one batch makes. Left out, a recipe whose batch and output weigh
-    #: makes what goes in, less the loss it states; one that cannot be weighed
-    #: makes 1 unit.
+    #: makes what goes in, less the loss it states, and follows its
+    #: ingredients as they change; one that cannot be weighed makes 1 unit.
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
     #: Accepts a bare sentence as well as a step object, so a caller written
@@ -103,8 +103,9 @@ class RecipeUpdate(BaseModel):
     is_default: bool | None = None
     consumption_rule: ConsumptionRule | None = None
     #: The processing loss a batch is expected to have, in percent of what
-    #: goes in; the yield then follows from it. ``null`` takes it back and
-    #: leaves the yield as it stands. Left out, nothing changes.
+    #: goes in; the yield then follows from it. ``null`` takes it back: a
+    #: yield somebody gave stays as it stands, one nobody gave becomes what
+    #: goes in. Left out, nothing changes.
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
