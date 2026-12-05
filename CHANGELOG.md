@@ -324,7 +324,16 @@ says what the release does rather than what changed since them.
   in use. The plan names the weekdays and shows a started batch on every day
   it still takes. Production's settings are also listed among the module
   settings of the organization, and an organization created from the command
-  line is named in the language given to it. For API clients,
+  line is named in the language given to it. A recipe's page says under its
+  name what a batch makes, offers *Make a batch*, and keeps what is rarely
+  changed under *More settings*; its tabs are *Ingredients*, *Cost*,
+  *History* and *Label*, all four on a phone too, and the steps sit under
+  *Method*. A batch under way shows its
+  steps and ingredients, with ready parts and the records folded below. A
+  new batch of something measured by weight starts from what goes in, *Add
+  what you have* takes in grams what the recipe writes in grams, and the
+  German, French, Spanish and Portuguese screens say batch where they said
+  production run or order. For API clients,
   `POST /maker/recipes` takes the recipe's `lines` with it and writes the
   recipe and its ingredients together or not at all.
 

@@ -272,7 +272,7 @@
       "perYieldUnit": "per unit — a batch makes {{qty}}",
       "noFixed": "No fixed costs set",
       "ingredients": "Ingredients",
-      "emptyLines": "Nothing to price yet — add ingredients on the Composition tab.",
+      "emptyLines": "Nothing to price yet — add ingredients on the Ingredients tab.",
       "total": "Total",
       "addLine": "Add cost line",
       "lineSaved": "Cost line saved",
@@ -370,7 +370,7 @@
     "treeToggle": "Recipes inside recipes",
     "treeHint": "Shows a recipe nested inside another and lets you move an ingredient under another one. Useful only when an ingredient has a recipe of its own.",
     "childClear": "Clear",
-    "unitMustBeConvertible": "Offered are the units that go with {{unit}}."
+    "unitMustBeConvertible": "Only units that go with {{unit}} are offered."
   },
   "composition": {
     "ingredientsTitle": "Ingredients",
@@ -686,7 +686,7 @@
     "finishQtyPortions": "Parts already added count. Left empty, the batch made what they add up to: {{sum}}.",
     "portionOrFinish": "Part of it ready? Add it to stock now and the batch stays open. Finish the batch when it is all done: the rest goes into stock and the batch closes at what it cost.",
     "summary": "In progress since {{day}} · planned about {{qty}}",
-    "partFold": "Part already ready? Put it on the shelf now — the batch stays open",
+    "partFold": "Part already ready? Add it to stock now — the batch stays open",
     "recordsFold": "Stock changes, photos and notes"
   },
   "batches": {
@@ -986,7 +986,7 @@
     "heading": "Ingredients used",
     "hint": "Each starts at what the batch takes. Change it to what really went in: that leaves stock.",
     "hintFinish": "Each starts at what the start took. More is taken from stock now, less goes back.",
-    "blocked": "This recipe takes its ingredients as written. Its rule is on its Composition tab.",
+    "blocked": "This recipe takes its ingredients as written. Its rule is under More settings on its Ingredients tab.",
     "difference": "{{change}} against the batch",
     "warning": "These ingredients differ from what the batch takes:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
@@ -1069,7 +1069,7 @@
     "yieldTitle": "How much it makes",
     "optional": "optional",
     "lossHint": "How much a batch loses in curing, smoking or cooking. After a few batches we suggest the average.",
-    "lossOut": "From 1 {{unit}} going in, about {{out}} {{unit}} comes out. After a few batches we suggest the average.",
+    "lossOut": "From 1 {{unit}} going in, expect about {{out}} {{unit}} to come out. After a few batches we suggest the average.",
     "piecesLabel": "How many does one batch make?",
     "piecesHint": "Leave empty for 1.",
     "save": "Save recipe",

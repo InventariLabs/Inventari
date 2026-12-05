@@ -172,7 +172,7 @@ describe("RecipeNewPage", () => {
       target: { value: "25" },
     });
     expect(
-      screen.getByText(/From 1 kg going in, about 0\.75 kg comes out/),
+      screen.getByText(/From 1 kg going in, expect about 0\.75 kg to come out/),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-new-recipe-save"));

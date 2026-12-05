@@ -276,7 +276,7 @@
       "perYieldUnit": "za jednostkę — partia to {{qty}}",
       "noFixed": "Brak ustawionych kosztów stałych",
       "ingredients": "Składniki",
-      "emptyLines": "Nie ma czego wyceniać — dodaj składniki na zakładce Skład.",
+      "emptyLines": "Nie ma czego wyceniać — dodaj składniki na zakładce Składniki.",
       "total": "Razem",
       "addLine": "Dodaj linię kosztów",
       "lineSaved": "Zapisano linię kosztów",
@@ -376,7 +376,7 @@
     "treeToggle": "Receptury w recepturze",
     "treeHint": "Pokazuje recepturę, która siedzi w innej, i pozwala przenieść składnik pod inny. Przydaje się dopiero, gdy któryś składnik ma własną recepturę.",
     "childClear": "Wyczyść",
-    "unitMustBeConvertible": "Do wyboru są jednostki pasujące do {{unit}}."
+    "unitMustBeConvertible": "Do {{unit}} pasują tylko jednostki z tej listy."
   },
   "composition": {
     "ingredientsTitle": "Składniki",
@@ -718,7 +718,7 @@
     "finishQtyPortions": "Odłożone już części się liczą. Jeśli zostawisz puste, partia da tyle, ile wynoszą razem: {{sum}}.",
     "portionOrFinish": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta. Zakończ partię, gdy wszystko jest gotowe: reszta trafia na stan, a partia zamyka się z kosztem, jaki wyszedł.",
     "summary": "W toku od {{day}} · planowane ok. {{qty}}",
-    "partFold": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta",
+    "partFold": "Część już gotowa? Przyjmij ją na stan teraz — partia zostaje otwarta",
     "recordsFold": "Zmiany na stanie, zdjęcia i notatki"
   },
   "batches": {
@@ -1038,7 +1038,7 @@
     "heading": "Zużyte składniki",
     "hint": "Każdy startuje od tego, co bierze partia. Zmień na to, co naprawdę weszło: tyle zejdzie ze stanu.",
     "hintFinish": "Każdy startuje od tego, co wziął start. Więcej zejdzie ze stanu teraz, mniej wróci.",
-    "blocked": "Ta receptura zużywa składniki tak, jak są zapisane. Jej reguła jest na zakładce Skład.",
+    "blocked": "Ta receptura zużywa składniki tak, jak są zapisane. Jej reguła jest w „Więcej ustawień” na zakładce Składniki.",
     "difference": "{{change}} względem planu",
     "warning": "Te składniki różnią się od tego, co bierze partia:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
@@ -1127,7 +1127,7 @@
     "yieldTitle": "Ile wyjdzie",
     "optional": "nieobowiązkowe",
     "lossHint": "Ile partia traci przy peklowaniu, wędzeniu albo gotowaniu. Po kilku partiach podpowiemy średnią.",
-    "lossOut": "Z 1 {{unit}} wyjdzie ok. {{out}} {{unit}}. Po kilku partiach podpowiemy średnią.",
+    "lossOut": "Z 1 {{unit}} wyjdzie ok. {{out}} {{unit}} gotowego. Po kilku partiach podpowiemy średnią.",
     "piecesLabel": "Ile wychodzi z jednej partii?",
     "piecesHint": "Puste pole oznacza 1.",
     "save": "Zapisz recepturę",
