@@ -13567,6 +13567,8 @@ export interface components {
             shortfall_qty?: string | null;
             /** Unit Cost */
             unit_cost?: string | null;
+            /** Estimated Unit Cost Snapshot */
+            estimated_unit_cost_snapshot?: string | null;
             /** Cost */
             cost?: string | null;
             /** Batches */

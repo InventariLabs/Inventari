@@ -48621,6 +48621,17 @@
             ],
             "title": "Unit Cost"
           },
+          "estimated_unit_cost_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Unit Cost Snapshot"
+          },
           "cost": {
             "anyOf": [
               {

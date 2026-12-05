@@ -110,6 +110,27 @@ function unpricedLinesOf(order: ProductionOrder) {
 }
 
 /**
+ * The lines the formula's estimate left out.
+ *
+ * The estimate carries its own rate for each ingredient — typed on the
+ * formula, taken from the supplier or the last purchase — which need not be
+ * what the stock the run drew happened to cost. It is judged by that rate:
+ * an unpriced draw with a typed price is still estimated, and a priced draw
+ * whose formula had no rate is not.
+ */
+function estimatedUnpricedLinesOf(order: ProductionOrder) {
+  if (order.status === "DRAFT") return [];
+  return (order.lines ?? []).filter(
+    (line) =>
+      (line.estimated_unit_cost_snapshot === null ||
+        line.estimated_unit_cost_snapshot === undefined) &&
+      (line.estimated_qty === null ||
+        line.estimated_qty === undefined ||
+        Number(line.estimated_qty) !== 0),
+  );
+}
+
+/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -125,12 +146,15 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   ) {
     return null;
   }
-  const unpricedLines = unpricedLinesOf(order);
+  const unpricedLines = estimatedUnpricedLinesOf(order);
   const unpriced = unpricedLines.length;
-  // A total that leaves lines out is no measure against the estimate: the
-  // gap would read as money saved.
+  // A total that leaves lines out is no measure against the estimate, on
+  // either side: the gap would read as money saved or overspent.
   const difference =
-    order.total_cost === null || order.total_cost === undefined || unpriced > 0
+    order.total_cost === null ||
+    order.total_cost === undefined ||
+    unpricedLinesOf(order).length > 0 ||
+    unpriced > 0
       ? null
       : Number(order.total_cost) - Number(order.estimated_total_cost);
   // Said in words, which way: a bare amount does not tell a cost above its
@@ -146,8 +170,7 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   // unknown, not zero. Other costs can make it a number worth showing even
   // when every ingredient lacks a rate.
   const priced = Math.max(
-    (order.lines ?? []).filter((line) => Number(line.consumed_qty) !== 0)
-      .length - unpriced,
+    (order.lines ?? []).length - unpriced,
     Number(order.estimated_total_cost) > 0 ? 1 : 0,
   );
   const gapId = "production-estimate-gap";

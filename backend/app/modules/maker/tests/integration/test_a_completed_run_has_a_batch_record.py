@@ -278,6 +278,35 @@ def test_the_record_counts_the_ingredients_drawn_with_no_cost(
     ]
 
 
+def test_the_record_carries_the_estimate_rate_beside_the_actual_one(
+    client: TestClient,
+    db_session: Session,
+    mk_auth_headers: dict[str, str],
+    run_id: str,
+) -> None:
+    # Fails without the change: an ingredient row carries only the rate the
+    # draw actually cost, so a record cannot tell an estimate missing a rate
+    # from one whose stock carried none.
+    path = f'{ORDERS}/{run_id}/record'
+    [flour] = client.get(path, headers=mk_auth_headers).json()['ingredients']
+    assert Decimal(flour['estimated_unit_cost_snapshot']) == Decimal('2')
+
+    for line in db_session.scalars(
+        select(ProductionOrderLine).where(
+            ProductionOrderLine.production_order_id == uuid.UUID(run_id)
+        )
+    ):
+        line.unit_cost_snapshot = None
+    db_session.commit()
+
+    record = client.get(path, headers=mk_auth_headers).json()
+    [flour] = record['ingredients']
+    assert flour['unit_cost'] is None
+    # The estimate stands on its own rate while the draw's is unknown.
+    assert Decimal(flour['estimated_unit_cost_snapshot']) == Decimal('2')
+    assert record['estimated_total_cost'] is not None
+
+
 def test_a_draft_has_no_record(
     client: TestClient,
     mk_auth_headers: dict[str, str],

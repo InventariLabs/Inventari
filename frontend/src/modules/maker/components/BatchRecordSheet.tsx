@@ -88,7 +88,21 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
     .filter((line) => line.unit_cost == null)
     .map((line) => line.template_name)
     .filter((name): name is string => Boolean(name));
+  // The estimate has rates of its own, which need not be what the draw
+  // cost: it is judged by them, not by the actual-cost figures beside it.
+  const estimateUnpriced = ingredients.filter(
+    (line) => line.estimated_unit_cost_snapshot == null,
+  );
+  const estimatePriced = Math.max(
+    ingredients.length - estimateUnpriced.length,
+    Number(record.estimated_total_cost) > 0 ? 1 : 0,
+  );
+  const estimateNames = estimateUnpriced
+    .map((line) => line.template_name)
+    .filter((name): name is string => Boolean(name));
+  const estimateKnown = record.estimated_total_cost != null;
   const gapId = "batch-record-cost-gap";
+  const estimateGapId = "batch-record-estimate-gap";
   const money = (value: string | number | null | undefined) =>
     value === null || value === undefined
       ? "—"
@@ -118,11 +132,19 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
         <Fact label={t("record.estimatedCost")}>
           <CostFigure
             value={record.estimated_total_cost ?? null}
-            priced={pricedLines}
-            unpriced={uncosted}
+            priced={estimatePriced}
+            unpriced={estimateKnown ? estimateUnpriced.length : 0}
             announce={false}
-            describedBy={gapId}
+            describedBy={estimateKnown ? estimateGapId : undefined}
           />
+          {estimateKnown && (
+            <CostGapNote
+              id={estimateGapId}
+              priced={estimatePriced}
+              unpriced={estimateUnpriced.length}
+              names={estimateNames}
+            />
+          )}
         </Fact>
         <Fact label={t("record.unitCost")}>
           {/* No known rate behind the total means none behind the unit
