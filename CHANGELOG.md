@@ -481,6 +481,18 @@ says what the release does rather than what changed since them.
   spices beside them, so its total and suggested price match the form's. It
   also prices the formula the run was opened from when the form names one, and
   says so plainly when the quantities on the form cannot price the batch yet.
+- Closing a production run sized by its ingredients asks before booking an
+  output the ingredients cannot have given. Finishing it, completing it, or
+  recording it as already made now names the extra beyond the estimate and
+  beyond what went in, and keeps the button disabled until that very figure is
+  confirmed; a run left to close at its portions' sum is judged by that sum.
+  Before, only runs planned by their output asked, and a slip such as 18.5 kg
+  from 2.36 kg went on the shelf without a word. A closing that states less
+  of an ingredient than the run took lowers the bound to what really went in,
+  so 1.5 kg out of 1 kg of pork is asked about too. For API clients, a run's
+  `from_ingredients` and the estimate both carry `put_in_qty`: what went in,
+  in the output's own unit, or null when either side cannot be weighed; each
+  ingredient of a run carries its own `put_in_qty` as well.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own

@@ -17407,6 +17407,8 @@ export interface components {
          *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
          *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
          *     ingredients put in as 0, which the limiting method leaves out of count.
+         *     ``put_in_qty`` is what the stated ingredients weigh in the output's own
+         *     unit — the most the run can give.
          */
         EstimateRead: {
             /**
@@ -17433,6 +17435,8 @@ export interface components {
             weight_in_g?: string | null;
             /** Batch Weight G */
             batch_weight_g?: string | null;
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Limiting Template Id */
             limiting_template_id?: string | null;
             /** Limiting Name */
@@ -18480,6 +18484,8 @@ export interface components {
             batches: string;
             /** Ingredients */
             ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Recipe Yield Qty */
             recipe_yield_qty: string;
             /** Batch Yield Qty */
@@ -28336,6 +28342,8 @@ export interface components {
          *
          *     On a line that stands for a class, ``group_name`` names the class and
          *     ``fills`` the line's own product when another product filled it.
+         *     ``put_in_qty`` is what this line's quantity weighs in the run's output
+         *     unit — the most that line can give. Null when it cannot be weighed.
          */
         RunIngredientRead: {
             /**
@@ -28355,6 +28363,8 @@ export interface components {
             fills?: string | null;
             /** Group Name */
             group_name?: string | null;
+            /** Put In Qty */
+            put_in_qty?: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {
