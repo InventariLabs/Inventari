@@ -431,6 +431,8 @@
     "moved": "Línea movida",
     "moveError": "Movimiento fallido",
     "dropHint": "Arrastrar para mover",
+    "expand": "Expandir",
+    "collapse": "Contraer",
     "onHand": "{{qty}} en stock",
     "makeFresh": "Fabricar siempre fresco",
     "makeFreshHint": "Una orden fabrica este ingrediente cada vez con su fórmula, en lugar de tomar primero lo que hay en el almacén.",

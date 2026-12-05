@@ -3,6 +3,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { useTranslation } from "react-i18next";
 import { Sparkles, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { makeTDynamic } from "@/lib/i18nHelpers";
 import { FluentEmoji } from "./FluentEmoji";
 import { Button } from "./Button";
 import { FluentEmojiManifest } from "@/lib/fluent-emoji-manifest";
@@ -46,6 +47,7 @@ function matchesSearch(emoji: string, query: string): boolean {
 
 export function EmojiPicker({ value, onChange, className }: EmojiPickerProps) {
   const { t } = useTranslation("categories");
+  const tDyn = makeTDynamic(t);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -166,9 +168,9 @@ export function EmojiPicker({ value, onChange, className }: EmojiPickerProps) {
               </div>
             ) : (
               EMOJI_CATEGORIES.map((cat) => (
-                <div key={cat.label} className="mb-2">
+                <div key={cat.labelKey} className="mb-2">
                   <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-on-muted/70 px-1">
-                    {cat.label}
+                    {tDyn(cat.labelKey)}
                   </div>
                   <div className="grid grid-cols-8 gap-0.5">
                     {cat.emojis.map((e) => {

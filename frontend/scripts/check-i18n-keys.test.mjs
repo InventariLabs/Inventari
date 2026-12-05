@@ -719,6 +719,80 @@ describe("a screen name left in English", () => {
   });
 });
 
+/**
+ * Every key in English is a key every maintained language must answer.
+ *
+ * The call-site check only sees keys a static t() names; a key reached through
+ * a template or a generic renderer can be missing from one language while the
+ * gate reports no missing call. The catalogues themselves are the other half:
+ * a key added to en and not to its siblings is a reader who meets English in
+ * the middle of their language, whether or not this tree calls it statically.
+ */
+describe("a catalogue key missing from another language", () => {
+  const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_parity_fixture__");
+  const LANGS = ["en", "pl", "de", "fr", "es", "pt"];
+
+  function writeCatalogs({ skip } = {}) {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    for (const lang of LANGS) {
+      const panel = { title: "Shipment" };
+      if (lang !== skip) panel.deliveryNote = "Delivered by courier";
+      writeFileSync(
+        join(MODULE_DIR, `i18n/${lang}.json`),
+        `${JSON.stringify({ panel }, null, 2)}\n`,
+      );
+    }
+  }
+
+  afterEach(() => {
+    rmSync(MODULE_DIR, { recursive: true, force: true });
+  });
+
+  it("reports a key no code calls, missing from one language", () => {
+    writeCatalogs({ skip: "pl" });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__:panel.deliveryNote");
+    expect(out).toContain("missing from pl");
+    expect(code).toBe(1);
+  });
+
+  it("reports a language with no catalogue at all", () => {
+    writeCatalogs();
+    rmSync(join(MODULE_DIR, "i18n/pt.json"));
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__");
+    expect(out).toContain("no pt catalogue");
+    expect(code).toBe(1);
+  });
+
+  it("reports a key only one language carries", () => {
+    writeCatalogs();
+    const pl = join(MODULE_DIR, "i18n/pl.json");
+    const catalog = JSON.parse(readFileSync(pl, "utf8"));
+    catalog.panel.onlyInPolish = "Tylko po polsku";
+    writeFileSync(pl, `${JSON.stringify(catalog, null, 2)}\n`);
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__:panel.onlyInPolish");
+    expect(out).toContain("not in en");
+    expect(code).toBe(1);
+  });
+
+  it("passes once every language carries the key", () => {
+    writeCatalogs();
+
+    const { code, out } = runGate();
+
+    expect(out).not.toContain("PARITY __i18n_parity_fixture__");
+    expect(code).toBe(0);
+  });
+});
+
 describe("a module's seeded category codes", () => {
   // A module's `CategoryDeclaration(code=...)` reaches the screen through
   // `categoryLabel` as `categories:codes.<code>`, so the shared catalogue has

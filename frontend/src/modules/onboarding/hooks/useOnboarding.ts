@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { onboardingApi } from "@/lib/api/onboarding";
 import type { ProductProfile, ProfileSwitchResponse } from "@/types";
@@ -79,6 +80,7 @@ export function useProfileSwitchPreview() {
  *   - all ["stats"] caches (counts may shift)
  */
 export function useProfileSwitchApply() {
+  const { t } = useTranslation("onboarding");
   return useAppMutation<ProfileSwitchResponse, string>(
     (profileId: string) => onboardingApi.switchProfile(profileId),
     (qc) => {
@@ -87,7 +89,7 @@ export function useProfileSwitchApply() {
       invalidation.stats(qc);
     },
     {
-      errorFallback: "Failed to switch workspace mode",
+      errorFallback: t("profileError"),
     },
   );
 }

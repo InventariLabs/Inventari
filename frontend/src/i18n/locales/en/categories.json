@@ -60,6 +60,19 @@
       "clean_core": "e.g. Consumables, Tools…"
     },
     "emojiCount": "{{fluent}} Fluent · {{total}} total",
+    "emojiCategory": {
+      "smileys": "Smileys",
+      "gestures": "Gestures",
+      "people": "People",
+      "nature": "Nature",
+      "food": "Food",
+      "drinks": "Drinks",
+      "activities": "Activities",
+      "travel": "Travel",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    },
     "removalStrategyLabel": "Issue order for new products",
     "removalStrategyHint": "A product added to this category starts with this order; it can be changed on the product."
   },
@@ -67,6 +80,7 @@
     "created": "Category created!",
     "updated": "Category updated!",
     "deleted": "Category deleted!",
+    "createError": "Could not create category",
     "deleteError": "Could not delete category",
     "confirmDelete": "Are you sure you want to delete this category?",
     "confirmDeleteWithCount_one": "This category holds {{count}} product — the delete is refused while they point here. Move them to another category first.",

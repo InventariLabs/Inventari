@@ -1163,6 +1163,7 @@
   "additionalInfo": "Zusätzliche Informationen",
   "noCategory": "Keine Kategorie",
   "unknown": "Unbekannt",
+  "user": "Benutzer",
   "focusLock": {
     "title": "Es wird nur ein Modul angezeigt",
     "body": "Dieser Arbeitsbereich zeigt ein Modul, daher sind der App-Start und die Seite „Module“ beiseitegelegt. Öffnen Sie „Module der Organisation“, um alle wieder zu zeigen.",

@@ -67,9 +67,6 @@
     "src/modules/inventory/components/ConsumeDialog.tsx": {
       "jsx-a11y/no-autofocus": 1
     },
-    "src/modules/inventory/components/QuickActionSheet.tsx": {
-      "jsx-a11y/img-redundant-alt": 1
-    },
     "src/modules/inventory/components/ThresholdQuickSetSheet.tsx": {
       "jsx-a11y/no-autofocus": 1
     },

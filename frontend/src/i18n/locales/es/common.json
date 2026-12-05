@@ -1163,6 +1163,7 @@
   "additionalInfo": "Información adicional",
   "noCategory": "Sin categoría",
   "unknown": "Desconocido",
+  "user": "Usuario",
   "focusLock": {
     "title": "Solo se muestra un módulo",
     "body": "Este espacio de trabajo muestra un módulo, así que el lanzador de aplicaciones y la página Módulos quedan apartados. Abre «Módulos de la organización» para mostrarlos todos de nuevo.",
