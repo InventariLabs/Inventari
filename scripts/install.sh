@@ -78,6 +78,18 @@ backend_wait=900
 https_wait=300
 tailscale_wait=900
 
+# The language of the person installing, read before the line below hides
+# it: the first organization is named in it. One the app does not speak is
+# English.
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+    pl*) admin_language=pl ;;
+    de*) admin_language=de ;;
+    fr*) admin_language=fr ;;
+    es*) admin_language=es ;;
+    pt*) admin_language=pt ;;
+    *) admin_language=en ;;
+esac
+
 # ASCII ranges in the patterns, whatever the terminal's language: the
 # password rule below is the backend's, which is ASCII.
 LC_ALL=C
@@ -541,8 +553,8 @@ create_admin() {
     # logs the commands it runs, arguments included, and a command line is
     # readable by every user of the machine while it runs.
     printf '%s\n' "$admin_password" | dc exec -T backend sh -c \
-        'IFS= read -r password && exec python manage.py user create-admin --email "$1" --password "$password"' \
-        create-admin "$admin_email" \
+        'IFS= read -r password && exec python manage.py user create-admin --lang "$1" --email "$2" --password "$password"' \
+        create-admin "$admin_language" "$admin_email" \
         || fail "The administrator could not be created (the reason is above)."
 }
 
