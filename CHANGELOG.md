@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Stock age and rotation on Statistics count only records that still hold
+  stock, so a record used up to nothing no longer adds a phantom category
+  row, a slow mover, or an entry to the average and median age. The ageing
+  report and the products list now agree on how many records an organization
+  has.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
