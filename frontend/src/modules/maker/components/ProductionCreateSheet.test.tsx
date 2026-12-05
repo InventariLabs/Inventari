@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -8,6 +14,28 @@ import { todayIso } from "@/utils/formatters";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useFormGuardStore } from "@/store/formGuardStore";
+
+const pricingProps = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}));
+const estimates = vi.hoisted(() => ({
+  batch: undefined as unknown,
+  live: undefined as unknown,
+}));
+vi.mock("@/modules/maker/hooks/useEstimate", () => ({
+  useRunEstimate: (request: { method?: string } | null) => ({
+    data: request
+      ? request.method
+        ? estimates.live
+        : estimates.batch
+      : undefined,
+    isPlaceholderData: false,
+    isFetching: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useRecipeYields: () => ({ data: undefined }),
+}));
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -107,7 +135,12 @@ vi.mock("@/modules/maker/api/bom", async (importOriginal) => {
 });
 
 // Heavy child sheets are irrelevant for the shortage flows.
-vi.mock("./PricingCalculator", () => ({ PricingCalculator: () => null }));
+vi.mock("./PricingCalculator", () => ({
+  PricingCalculator: (props: Record<string, unknown>) => {
+    pricingProps.current = props;
+    return null;
+  },
+}));
 vi.mock("./ProductionPreviewSheet", () => ({
   ProductionPreviewSheet: () => null,
 }));
@@ -430,6 +463,75 @@ describe("ProductionCreateSheet — target location picker", () => {
     fireEvent.click(screen.getByTestId("maker-create-submit-button"));
 
     expect(mocks.madeMutate.mock.calls[0][0].output_location_id).toBe("loc-1");
+  });
+});
+
+describe("ProductionCreateSheet — pricing a run sized by its ingredients", () => {
+  it("gives the calculator what went into the run, not only its output", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    fireEvent.change(
+      await screen.findByTestId("maker-ingredient-qty-tpl-pork"),
+      { target: { value: "1.7" } },
+    );
+    pickStorage("Warehouse");
+
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("maker-create-pricing-button"));
+    expect(pricingProps.current).toMatchObject({
+      recipeId: "recipe-1",
+      outputLocationId: "loc-1",
+      fromIngredients: {
+        method: "WEIGHT",
+        ingredients: [
+          { template_id: "tpl-pork", qty: "1.7", uom_id: "uom-kg" },
+        ],
+      },
+    });
   });
 });
 

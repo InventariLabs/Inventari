@@ -77596,6 +77596,40 @@
               }
             ],
             "title": "Target Margin Pct"
+          },
+          "recipe_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Id"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Location Id"
           }
         },
         "type": "object",
@@ -77605,7 +77639,7 @@
           "target_margin_pct"
         ],
         "title": "PricingRequest",
-        "description": "Compute sale price from cost + target margin for one template."
+        "description": "Compute sale price from cost + target margin for one template.\n\nA run sized by its ingredients names them in ``from_ingredients``; the\nprice then rests on those quantities, not on the formula scaled to\n``produced_qty``. ``recipe_id`` picks the formula the run takes, and\n``output_location_id`` is where it would draw its sub-assemblies."
       },
       "PricingResponse": {
         "properties": {

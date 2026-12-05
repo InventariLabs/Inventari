@@ -48,6 +48,7 @@ from ._schemas_ingredient_run import (
     EstimateMethod,
     EstimateRead,
     IngredientInput,
+    IngredientRunInput,
     IngredientRunRead,
     RecipeYieldRun,
     RecipeYields,
@@ -104,6 +105,17 @@ class Estimate:
 
     read: EstimateRead
     stated: list[StatedIngredient]
+
+
+@dataclass(frozen=True)
+class StatedPlan:
+    """What a run sized by its ingredients is: its output, formula and batches."""
+
+    planned_qty: Decimal
+    formula: MakerRecipe
+    batches: Decimal
+    #: What the run keeps of the stated quantities, as the order stores them.
+    inputs: list[dict[str, object]]
 
 
 @dataclass(frozen=True)
@@ -603,6 +615,25 @@ def required(result: Estimate) -> tuple[Decimal, Decimal]:
             'production_estimate_fraction', ingredient=', '.join(read.fractional)
         )
     raise ServiceRejectionError('production_estimate_nothing')
+
+
+async def plan_stated(
+    db: AsyncSession,
+    organization_id: UUID,
+    recipe: MakerRecipe,
+    stated: IngredientRunInput,
+) -> StatedPlan:
+    """Estimate a run of *recipe* from *stated*, and the formula it takes."""
+    result = await estimate(
+        db, organization_id, recipe, stated.method, stated.ingredients
+    )
+    planned_qty, batches = required(result)
+    return StatedPlan(
+        planned_qty,
+        formula_of(recipe.id, recipe.output_template_id, planned_qty, result.stated),
+        batches,
+        stored(result.stated),
+    )
 
 
 async def remember_method(

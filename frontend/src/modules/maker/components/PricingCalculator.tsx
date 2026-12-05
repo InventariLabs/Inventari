@@ -10,6 +10,7 @@ import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import type { ProductOption } from "@/modules/maker/api/products";
+import type { IngredientRunInput } from "@/modules/maker/types/maker";
 import { extractApiError } from "@/lib/errors";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
@@ -29,6 +30,15 @@ interface PricingCalculatorProps {
    * the notice can open the catalog's create sheet pointed at it.
    */
   product?: ProductOption | null;
+  /** The formula the run takes, when the form opened from one. */
+  recipeId?: string | null;
+  /**
+   * What went into a run sized by its ingredients. The price then rests on
+   * those quantities, not on the formula scaled to ``producedQty``.
+   */
+  fromIngredients?: IngredientRunInput | null;
+  /** Where the run would draw its sub-assemblies, for the same cost. */
+  outputLocationId?: string | null;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -47,6 +57,9 @@ export function PricingCalculator({
   templateId,
   producedQty,
   product,
+  recipeId,
+  fromIngredients,
+  outputLocationId,
 }: PricingCalculatorProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
@@ -92,6 +105,9 @@ export function PricingCalculator({
       template_id: templateId,
       produced_qty: String(qty),
       target_margin_pct: String(margin),
+      ...(recipeId ? { recipe_id: recipeId } : {}),
+      ...(outputLocationId ? { output_location_id: outputLocationId } : {}),
+      ...(fromIngredients ? { from_ingredients: fromIngredients } : {}),
     });
   }
 

@@ -7,14 +7,17 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
+from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.modules.maker import pricing
-from app.modules.maker.models import BoMLine, MakerRecipe
+from app.modules.maker.models import BoMLine, MakerRecipe, MakerRecipeCostLine
 
 pytestmark = pytest.mark.integration
 
@@ -25,12 +28,17 @@ pytestmark = pytest.mark.integration
 
 
 def _make_template(
-    db_session: Session, org: Organization, *, name: str
+    db_session: Session,
+    org: Organization,
+    *,
+    name: str,
+    uom_id: UUID | None = None,
 ) -> ProductTemplate:
     template = ProductTemplate(
         organization_id=org.id,
         name=name,
         removal_strategy='FIFO',
+        uom_id=uom_id,
     )
     db_session.add(template)
     db_session.commit()
@@ -293,6 +301,120 @@ class TestPricingEndpoint:
         assert body['ingredient_count'] == 0
         assert body['unrated_ingredient_count'] == 0
         assert Decimal(body['unit_sale_price']) == Decimal('0.00')
+
+    def test_compute_prices_the_ingredients_a_run_states(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A run sized by what goes in is priced on those quantities.
+
+        The recipe's own lines scaled to the estimated output cost a
+        different batch: they shrink the 1.7 kg of pork put in to that
+        output, while the salt stays at what the recipe expects.
+        """
+        kg = db_session.scalars(select(Uom).where(Uom.symbol == 'kg')).first()
+        assert kg is not None
+        output = _make_template(db_session, mk_org, name='Bacon', uom_id=kg.id)
+        pork = _make_template(db_session, mk_org, name='Pork belly', uom_id=kg.id)
+        salt = _make_template(db_session, mk_org, name='Curing salt', uom_id=kg.id)
+        recipe = _ensure_recipe(db_session, mk_org, template_id=output.id)
+        for child, qty in ((pork, '1'), (salt, '0.02')):
+            db_session.add(
+                BoMLine(
+                    organization_id=mk_org.id,
+                    recipe_id=recipe.id,
+                    parent_template_id=output.id,
+                    child_template_id=child.id,
+                    qty_per_batch=Decimal(qty),
+                    uom_id=kg.id,
+                    unit='kg',
+                )
+            )
+        # A packaging line follows the batches put in, the way the run's
+        # preview scales it.
+        db_session.add(
+            MakerRecipeCostLine(
+                organization_id=mk_org.id,
+                recipe_id=recipe.id,
+                kind='PACKAGING',
+                label='Wrap',
+                amount=Decimal('6.00'),
+            )
+        )
+        db_session.commit()
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=pork.id,
+            qty='100',
+            unit_cost='23',
+        )
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=salt.id,
+            qty='100',
+            unit_cost='50',
+        )
+
+        stated = {
+            'method': 'WEIGHT',
+            'ingredients': [
+                {'template_id': str(pork.id), 'qty': '1.7'},
+                {'template_id': str(salt.id), 'qty': '0.05'},
+            ],
+        }
+        estimate = client.post(
+            '/api/v1/maker/production/orders/estimate',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(output.id),
+                'recipe_id': str(recipe.id),
+                'ingredients': stated['ingredients'],
+            },
+        )
+        assert estimate.status_code == 200, estimate.text
+        planned = estimate.json()['planned_qty']
+
+        response = client.post(
+            self.URL_COMPUTE,
+            headers=mk_auth_headers,
+            json={
+                'template_id': str(output.id),
+                'produced_qty': planned,
+                'target_margin_pct': '30',
+                'recipe_id': str(recipe.id),
+                'output_location_id': str(mk_output_loc.id),
+                'from_ingredients': stated,
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        # 1.7 kg of pork at 23.00 and 50 g of salt at 50.00: what went in.
+        assert Decimal(body['ingredients_cost']) == Decimal('41.60')
+        # The packaging line follows the batches put in: 6.00 x 1.715686.
+        assert Decimal(body['fixed_cost']) == Decimal('10.29')
+        assert Decimal(body['total_cost']) == Decimal('51.89')
+        assert body['ingredient_count'] == 2
+
+        preview = client.post(
+            '/api/v1/maker/production/orders/preview',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(output.id),
+                'recipe_id': str(recipe.id),
+                'output_location_id': str(mk_output_loc.id),
+                'from_ingredients': stated,
+            },
+        )
+        assert preview.status_code == 200, preview.text
+        assert Decimal(body['total_cost']) == Decimal(preview.json()['total_cost'])
+        assert Decimal(body['unit_cost']) == Decimal('30.24')
 
     def test_margin_at_100_rejected_as_400(
         self,
