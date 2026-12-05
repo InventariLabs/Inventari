@@ -475,6 +475,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The unit conversion table of recipes names its ingredients in German,
+  French, Spanish and Portuguese too. A reader of one of those languages saw
+  the English system conversions beside translated units, because only
+  English and Polish conversions were seeded.
 - The unit conversion table of recipes names tablespoons, teaspoons, cloves,
   pinches, cubes and sheets in your language. A refused save names the field,
   and the refusal of a duplicate names the conversion that already holds the
