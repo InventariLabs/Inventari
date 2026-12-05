@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -8,8 +9,12 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
-import { todayIso } from "@/utils/formatters";
+import { Disclosure, QUANTITY_STEP } from "@/module-sdk";
+import {
+  formatDecimalQty,
+  formatQuantityValue,
+  todayIso,
+} from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
 import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
@@ -18,6 +23,8 @@ import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
+import { closingLoss } from "@/modules/maker/lib/closingLoss";
+import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
@@ -31,6 +38,11 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
  * The quantity is asked, never taken from the plan. Only a run with portions
  * may leave it empty: it then made what its portions add up to, and the field
  * says so.
+ *
+ * Asked first is what was weighed; under it, what went in, what came out and
+ * the loss against the one the recipe expects, then the use-by. Corrections
+ * of what each ingredient used are folded away: most batches use what the
+ * start took.
  */
 export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -52,6 +64,14 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
+  const made =
+    qty.trim() === ""
+      ? portions.reduce((sum, portion) => sum + Number(portion.qty), 0)
+      : Number(qty);
+  const loss = closingLoss(order, used.amounts, made);
+  const heading = [order.output_template_name, order.output_lot_name]
+    .filter(Boolean)
+    .join(" · ");
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
@@ -96,8 +116,8 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
       </Button>
       <ConfirmDialog
         open={asking}
-        title={t("progress.finishConfirm.title")}
-        message={t("progress.finishConfirm.description")}
+        title={t("progress.finish")}
+        message={heading || t("progress.finishConfirm.description")}
         confirmLabel={t("progress.finish")}
         cancelLabel={t("create.cancel")}
         variant="default"
@@ -125,21 +145,15 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
               ? t("progress.finishQtyPortions", { sum: portionsSum })
               : t("progress.finishQtyHint")}
           </p>
+          {loss && (
+            <p
+              className="rounded-lg border border-border bg-surface-raised p-3 text-sm text-on"
+              data-testid="maker-finish-loss"
+            >
+              {lossSentence(t, loss, order.expected_loss_pct)}
+            </p>
+          )}
           {overproduction.notice}
-          <DateInput
-            label={t("progress.finishDay")}
-            value={day}
-            max={todayIso()}
-            onChange={setDay}
-          />
-          <PastDayNote day={day} />
-          <RunBatchField
-            id="maker-finish-batch"
-            value={lot}
-            onChange={setLot}
-            day={day}
-            named={Boolean(order.output_lot_name)}
-          />
           <BestBeforeField
             id="maker-finish-best-before"
             value={bestBefore.value}
@@ -147,9 +161,58 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             min={day || undefined}
             shelfLifeDays={order.shelf_life_days}
           />
-          <UsedIngredientsFields used={used} finishing />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <DateInput
+                label={t("progress.finishDay")}
+                value={day}
+                max={todayIso()}
+                onChange={setDay}
+              />
+              <PastDayNote day={day} />
+            </div>
+            <RunBatchField
+              id="maker-finish-batch"
+              value={lot}
+              onChange={setLot}
+              day={day}
+              named={Boolean(order.output_lot_name)}
+            />
+          </div>
+          {used.rows.length > 0 && (
+            <Disclosure
+              title={t("progress.usedFold")}
+              data-testid="maker-finish-used-fold"
+            >
+              <UsedIngredientsFields used={used} finishing />
+            </Disclosure>
+          )}
         </div>
       </ConfirmDialog>
     </>
   );
+}
+
+/**
+ * "1.95 kg went in, 1.45 kg came out: a processing loss of 25.6% (25%
+ * expected)." — the expected part only where the recipe expects one.
+ */
+function lossSentence(
+  t: TFunction<"maker">,
+  loss: NonNullable<ReturnType<typeof closingLoss>>,
+  expected: string | null | undefined,
+): string {
+  const percent = (value: number | string) =>
+    formatQuantityValue(formatDecimalQty(String(value), 1));
+  const values = {
+    in: weight(t, loss.inG),
+    out: weight(t, loss.outG),
+    percent: percent(loss.percent),
+  };
+  return expected == null
+    ? t("progress.lossSentence", values)
+    : t("progress.lossSentenceExpected", {
+        ...values,
+        expected: percent(expected),
+      });
 }

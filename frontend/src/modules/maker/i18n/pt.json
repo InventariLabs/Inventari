@@ -742,7 +742,6 @@
     "startedOn": "Iniciada",
     "finish": "Concluir lote",
     "finishConfirm": {
-      "title": "Concluir este lote?",
       "description": "O que ainda falta sair do lote entra no estoque agora, e o lote fecha com o custo que teve."
     },
     "finishQty": "Quanto deu o lote inteiro",
@@ -767,7 +766,10 @@
     "portionOrFinish": "Uma parte já está pronta? Ponha-a no estoque agora e o lote continua aberto. Conclua o lote quando tudo estiver pronto: o resto entra no estoque e o lote fecha com o que custou.",
     "summary": "Em curso desde {{day}} · previsto cerca de {{qty}}",
     "partFold": "Já há uma parte pronta? Ponha-a no estoque agora; o lote continua aberto",
-    "recordsFold": "Alterações de stock, fotos e notas"
+    "recordsFold": "Alterações de stock, fotos e notas",
+    "usedFold": "Entrou outra quantidade que a prevista? Corrija os ingredientes",
+    "lossSentence": "Entraram {{in}}, saíram {{out}}: quebra de processamento de {{percent}}%.",
+    "lossSentenceExpected": "Entraram {{in}}, saíram {{out}}: quebra de processamento de {{percent}}% (esperada {{expected}}%)."
   },
   "attachments": {
     "title": "Fotos e arquivos",

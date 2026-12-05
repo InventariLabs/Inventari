@@ -694,7 +694,6 @@
     "startedOn": "Rozpoczęte",
     "finish": "Zakończ partię",
     "finishConfirm": {
-      "title": "Zakończyć tę partię?",
       "description": "To, co jeszcze zostało z partii, trafia teraz na półkę, a partia zamyka się po swoim koszcie."
     },
     "finishQty": "Ile wyszło? Zważ całość",
@@ -719,7 +718,10 @@
     "portionOrFinish": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta. Zakończ partię, gdy wszystko jest gotowe: reszta trafia na stan, a partia zamyka się z kosztem, jaki wyszedł.",
     "summary": "W toku od {{day}} · planowane ok. {{qty}}",
     "partFold": "Część już gotowa? Przyjmij ją na stan teraz — partia zostaje otwarta",
-    "recordsFold": "Zmiany na stanie, zdjęcia i notatki"
+    "recordsFold": "Zmiany na stanie, zdjęcia i notatki",
+    "usedFold": "Poszła inna ilość niż w planie? Popraw składniki",
+    "lossSentence": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}%.",
+    "lossSentenceExpected": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}% (spodziewany {{expected}}%)."
   },
   "batches": {
     "heading": "Partie składników",

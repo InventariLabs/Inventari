@@ -662,7 +662,6 @@
     "startedOn": "Started",
     "finish": "Finish batch",
     "finishConfirm": {
-      "title": "Finish this batch?",
       "description": "What is still to come out of the batch is added to stock now, and the batch closes at what it cost."
     },
     "finishQty": "How much the whole batch made",
@@ -687,7 +686,10 @@
     "portionOrFinish": "Part of it ready? Add it to stock now and the batch stays open. Finish the batch when it is all done: the rest goes into stock and the batch closes at what it cost.",
     "summary": "In progress since {{day}} · planned about {{qty}}",
     "partFold": "Part already ready? Add it to stock now — the batch stays open",
-    "recordsFold": "Stock changes, photos and notes"
+    "recordsFold": "Stock changes, photos and notes",
+    "usedFold": "A different amount went in than planned? Correct the ingredients",
+    "lossSentence": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}%.",
+    "lossSentenceExpected": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}% ({{expected}}% expected)."
   },
   "batches": {
     "heading": "Ingredient batches",

@@ -663,7 +663,6 @@
     "startedOn": "Iniciada",
     "finish": "Terminar el lote",
     "finishConfirm": {
-      "title": "¿Terminar este lote?",
       "description": "Lo que aún falta por salir del lote se pone ahora en el almacén, y el lote se cierra a su coste."
     },
     "finishQty": "Cuánto dio todo el lote",
@@ -688,7 +687,10 @@
     "portionOrFinish": "¿Ya hay una parte lista? Póngala en el almacén ahora y el lote sigue abierto. Termine el lote cuando todo esté hecho: el resto entra en el almacén y el lote se cierra con lo que costó.",
     "summary": "En curso desde el {{day}} · previsto aprox. {{qty}}",
     "partFold": "¿Ya hay una parte lista? Ponla en el almacén ahora; el lote sigue abierto",
-    "recordsFold": "Cambios de existencias, fotos y notas"
+    "recordsFold": "Cambios de existencias, fotos y notas",
+    "usedFold": "¿Entró otra cantidad que la prevista? Corrige los ingredientes",
+    "lossSentence": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} %.",
+    "lossSentenceExpected": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} % (esperada {{expected}} %)."
   },
   "batches": {
     "heading": "Lotes de los ingredientes",

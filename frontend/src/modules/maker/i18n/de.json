@@ -662,7 +662,6 @@
     "startedOn": "Gestartet",
     "finish": "Charge abschließen",
     "finishConfirm": {
-      "title": "Diese Charge abschließen?",
       "description": "Was aus der Charge noch kommt, wird jetzt eingelagert, und die Charge schließt mit ihren Kosten ab."
     },
     "finishQty": "Wie viel die ganze Charge ergab",
@@ -687,7 +686,10 @@
     "portionOrFinish": "Ein Teil schon fertig? Jetzt einlagern, die Charge bleibt offen. Schließen Sie die Charge ab, wenn alles fertig ist: Der Rest kommt in den Bestand, und die Charge schließt mit den Kosten, die sie hatte.",
     "summary": "In Arbeit seit {{day}} · geplant etwa {{qty}}",
     "partFold": "Schon ein Teil fertig? Jetzt einbuchen – die Charge bleibt offen",
-    "recordsFold": "Bestandsänderungen, Fotos und Notizen"
+    "recordsFold": "Bestandsänderungen, Fotos und Notizen",
+    "usedFold": "Andere Menge als geplant verwendet? Zutaten korrigieren",
+    "lossSentence": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} %.",
+    "lossSentenceExpected": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} % (erwartet {{expected}} %)."
   },
   "batches": {
     "heading": "Chargen der Zutaten",

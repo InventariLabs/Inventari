@@ -663,7 +663,6 @@
     "startedOn": "Démarré",
     "finish": "Terminer le lot",
     "finishConfirm": {
-      "title": "Terminer ce lot ?",
       "description": "Ce qui reste à sortir du lot est mis en stock maintenant, et le lot se clôt à son coût."
     },
     "finishQty": "Quantité obtenue par tout le lot",
@@ -688,7 +687,10 @@
     "portionOrFinish": "Une partie est prête ? Mettez-la en stock maintenant, le lot reste ouvert. Terminez le lot quand tout est prêt : le reste entre en stock et le lot se clôt à ce qu’il a coûté.",
     "summary": "En cours depuis le {{day}} · environ {{qty}} prévus",
     "partFold": "Une partie déjà prête ? Mettez-la en stock dès maintenant, le lot reste ouvert",
-    "recordsFold": "Mouvements de stock, photos et notes"
+    "recordsFold": "Mouvements de stock, photos et notes",
+    "usedFold": "Une autre quantité que prévu ? Corrige les ingrédients",
+    "lossSentence": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} %.",
+    "lossSentenceExpected": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} % ({{expected}} % attendus)."
   },
   "batches": {
     "heading": "Lots des ingrédients",

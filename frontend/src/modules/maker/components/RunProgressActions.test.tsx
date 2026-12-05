@@ -373,6 +373,108 @@ describe("FinishRunAction", () => {
     });
   });
 
+  const smoked = productionOrder({
+    status: "IN_PROGRESS",
+    planned_qty: "1.5",
+    output_uom_symbol: "kg",
+    output_template_name: "Smoked bacon",
+    output_lot_name: "BACON-0001",
+    output_grams_per_unit: "1000",
+    expected_loss_pct: "25",
+    lines: [
+      productionOrderLine({
+        id: "line-belly",
+        child_template_id: "belly",
+        child_template_name: "Pork belly",
+        unit: "kg",
+        consumed_qty: "1.9500",
+        grams_per_unit: "1000",
+      }),
+      productionOrderLine({
+        id: "line-salt",
+        child_template_id: "salt",
+        child_template_name: "Curing salt",
+        unit: "kg",
+        consumed_qty: "0.0351",
+        grams_per_unit: "1000",
+      }),
+      productionOrderLine({
+        id: "line-casing",
+        child_template_id: "casing",
+        child_template_name: "Casing",
+        unit: "pcs",
+        consumed_qty: "2",
+        grams_per_unit: null,
+      }),
+    ],
+  });
+
+  it("says what went in, what came out and the loss against the one expected", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Smoked bacon · BACON-0001");
+
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+
+    // 1950 g of belly and 35.1 g of salt; the casing has no weight.
+    expect(screen.getByTestId("maker-finish-loss")).toHaveTextContent(
+      "1.99 kg went in, 1.45 kg came out: a processing loss of 27% (25% expected).",
+    );
+  });
+
+  it("counts the loss from the ingredients as corrected", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+    fireEvent.change(screen.getByTestId("maker-used-belly"), {
+      target: { value: "2.4" },
+    });
+
+    expect(screen.getByTestId("maker-finish-loss")).toHaveTextContent(
+      "2.44 kg went in, 1.45 kg came out: a processing loss of 40.5% (25% expected).",
+    );
+  });
+
+  it("names no expected loss where the recipe states none", () => {
+    render(<FinishRunAction order={{ ...smoked, expected_loss_pct: null }} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+
+    const sentence = screen.getByTestId("maker-finish-loss");
+    expect(sentence).toHaveTextContent("a processing loss of 27%.");
+    expect(sentence).not.toHaveTextContent("expected");
+  });
+
+  it("asks the use-by right after the quantity and folds the corrections", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const qty = screen.getByTestId("maker-finish-actual-qty-input");
+    const useBy = screen.getByLabelText("Use by");
+    const day = screen.getByLabelText("Day it finished");
+    expect(
+      qty.compareDocumentPosition(useBy) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      useBy.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const fold = screen
+      .getByTestId("maker-used-ingredients")
+      .closest("details");
+    expect(fold).not.toBeNull();
+    expect(fold).not.toHaveAttribute("open");
+    expect(fold).toHaveTextContent(
+      "A different amount went in than planned? Correct the ingredients",
+    );
+  });
+
   it("does not ask for a quantity within a quarter of the plan", async () => {
     render(<FinishRunAction order={order} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
