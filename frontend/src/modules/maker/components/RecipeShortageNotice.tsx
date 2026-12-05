@@ -14,7 +14,11 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
-import { fromFinerQty, readableQty } from "@/modules/maker/lib/readableQty";
+import {
+  finerUnitOf,
+  fromFinerQty,
+  readableQty,
+} from "@/modules/maker/lib/readableQty";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -275,18 +279,20 @@ interface StockRow {
 const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
 
 /**
- * How one ingredient is entered: the unit the person types, grams for an
- * amount the recipe counts in grams, and what that is in the unit the shelf
- * counts.
+ * How one ingredient is entered: in the unit the shelf counts, or in the
+ * recipe's own where that is its finer one — salt written in grams and kept
+ * in kilograms is typed in grams. Never by the size of what is missing: 2.4
+ * typed for meat must not turn into grams because little of it is short.
  */
 function entryOf(item: AvailabilityItem) {
   const stockUnit = item.to_buy_uom_symbol ?? item.uom_symbol ?? null;
-  const short = readableQty(item.to_buy ?? item.shortage, stockUnit);
+  const finer = finerUnitOf(stockUnit);
+  const inFiner = finer !== null && item.uom_symbol === finer;
   return {
     stockUnit,
-    short,
+    typedUnit: inFiner ? finer : stockUnit,
     stocked: (typed: string) =>
-      short.finer ? fromFinerQty(typed, stockUnit) : typed,
+      inFiner && stockUnit ? fromFinerQty(typed, stockUnit) : typed,
   };
 }
 
@@ -474,10 +480,10 @@ function StockEntryRow({
   onChange,
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
-  // 18 g of salt, as the recipe writes it, not 0.018 kg: the shortfall is
-  // named and the quantity typed in the same unit. The price is said for the
-  // unit the shelf counts in.
-  const { stockUnit, short, stocked } = entryOf(item);
+  const { stockUnit, typedUnit, stocked } = entryOf(item);
+  // 18 g of salt, not 0.018 kg. The price is said for the unit the shelf
+  // counts in.
+  const short = readableQty(item.to_buy ?? item.shortage, stockUnit);
   const rate = ratePer(row.paid, stocked(row.quantity));
   return (
     <div
@@ -501,7 +507,7 @@ function StockEntryRow({
           min="0"
           step="any"
           label={t("shortage.quantity")}
-          suffix={unitLabel(t, short.symbol)}
+          suffix={unitLabel(t, typedUnit)}
           value={row.quantity}
           onChange={(e) => onChange({ ...row, quantity: e.target.value })}
           data-testid="maker-add-stock-quantity"

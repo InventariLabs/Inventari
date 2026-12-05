@@ -34,10 +34,14 @@ export function readableQty(
   };
 }
 
+/** The finer unit of ``coarse`` — grams for kilograms — or null. */
+export function finerUnitOf(coarse: string | null): string | null {
+  return (coarse && FINER[coarse]?.symbol) || null;
+}
+
 /** What the records count for a quantity typed in the finer unit of
  *  ``coarse``: 1000 g typed for salt kept in kilograms is 1. */
-export function fromFinerQty(typed: string, coarse: string | null): string {
-  const finer = coarse ? FINER[coarse] : undefined;
-  if (finer === undefined || typed === "") return typed;
-  return String(Number((Number(typed) / finer.factor).toFixed(9)));
+export function fromFinerQty(typed: string, coarse: string): string {
+  if (typed === "") return typed;
+  return String(Number((Number(typed) / FINER[coarse].factor).toFixed(9)));
 }

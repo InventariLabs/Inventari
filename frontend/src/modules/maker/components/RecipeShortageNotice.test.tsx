@@ -265,6 +265,35 @@ describe("RecipeShortageNotice", () => {
     );
   });
 
+  it("asks in kilograms for what the recipe writes in kilograms, however little is missing", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({
+      availability: {
+        ...availability,
+        ingredients: [
+          {
+            ...availability.ingredients[0],
+            shortage: "0.565",
+            to_buy: "0.565",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    // 2.4 typed for a 2.4 kg purchase is 2.4 kg, never 2.4 g.
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "2.4" },
+    });
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "2.4" }),
+      ),
+    );
+  });
+
   it("records a quantity without a price when nothing was said about the cost", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice({ availability: allspice });
