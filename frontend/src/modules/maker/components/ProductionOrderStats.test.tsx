@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { ProductionOrderStats } from "./ProductionOrderStats";
+import { signInWith, signOut } from "@/test/auth";
 import { withLanguage } from "@/test/mocks/i18n";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -15,6 +16,10 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => "PLN",
 }));
+
+afterEach(() => {
+  signOut();
+});
 
 /**
  * Nothing rendered this component before, so extracting the six copy-pasted
@@ -367,7 +372,32 @@ describe("ProductionOrderStats", () => {
       expect(line).not.toHaveTextContent("0.00");
     });
 
-    it("states no cost per unit while one ingredient has no cost, and says where to price it", () => {
+    it("states no cost per unit on a run in progress, and offers no price that cannot reach its already-costed lines", () => {
+      signInWith(["maker:read", "maker:manage"]);
+      render(
+        <MemoryRouter>
+          <ProductionOrderStats
+            order={{
+              ...closed([priced, unpriced]),
+              status: "IN_PROGRESS",
+              material_cost: "108.00",
+              recipe_id: "recipe-1",
+              output_uom_symbol: "kg",
+            }}
+          />
+        </MemoryRouter>,
+      );
+
+      const line = screen.getByText(/per kg/);
+      expect(line).toHaveTextContent("— per kg");
+      expect(line).not.toHaveTextContent("18.00");
+      expect(
+        screen.queryByTestId("maker-run-add-prices"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says a closed run's unpriced cost stays unknown instead of offering a price that cannot reach it", () => {
+      signInWith(["maker:read", "maker:manage"]);
       render(
         <MemoryRouter>
           <ProductionOrderStats
@@ -380,13 +410,65 @@ describe("ProductionOrderStats", () => {
         </MemoryRouter>,
       );
 
-      const line = screen.getByText(/per kg/);
-      expect(line).toHaveTextContent("— per kg");
-      expect(line).not.toHaveTextContent("18.00");
-      expect(screen.getByTestId("maker-run-add-prices")).toHaveAttribute(
-        "href",
-        "/maker/recipes/recipe-1",
+      expect(
+        screen.queryByTestId("maker-run-add-prices"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/The run is closed, so its cost stays unknown\./),
+      ).toBeInTheDocument();
+    });
+
+    it.each(["COMPLETED", "CANCELLED", "REVERSED"])(
+      "keeps a %s run's unpriced cost stated as unknown, with no way to fill it in",
+      (status) => {
+        signInWith(["maker:read", "maker:manage"]);
+        render(
+          <MemoryRouter>
+            <ProductionOrderStats
+              order={{
+                ...closed([priced, unpriced]),
+                status,
+                recipe_id: "recipe-1",
+                output_uom_symbol: "kg",
+              }}
+            />
+          </MemoryRouter>,
+        );
+
+        expect(
+          screen.queryByTestId("maker-run-add-prices"),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByText(/The run is closed, so its cost stays unknown\./),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      ["a read-only account", ["maker:read"]],
+      [
+        "an account that runs production but may not change the formula",
+        ["maker:read", "maker:write"],
+      ],
+    ])("does not offer a price to %s", (_case, permissions) => {
+      signInWith(permissions);
+      render(
+        <MemoryRouter>
+          <ProductionOrderStats
+            order={{
+              ...closed([priced, unpriced]),
+              status: "IN_PROGRESS",
+              material_cost: "108.00",
+              recipe_id: "recipe-1",
+              output_uom_symbol: "kg",
+            }}
+          />
+        </MemoryRouter>,
       );
+
+      expect(
+        screen.queryByTestId("maker-run-add-prices"),
+      ).not.toBeInTheDocument();
     });
 
     it("does not claim the preview estimated the missing cost", () => {

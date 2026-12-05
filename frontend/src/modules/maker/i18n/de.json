@@ -213,6 +213,8 @@
       "unshelvedValue": "Ware, die vor dem Abschluss dieses Produktionslaufs verkauft oder verbraucht wurde, ging mit {{amount}} mehr ab, als der Produktionslauf am Ende gekostet hat.",
       "totalCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
       "totalCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
+      "closedRunCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Der Lauf ist abgeschlossen, ihre Kosten bleiben unbekannt.",
+      "closedRunCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Der Lauf ist abgeschlossen, ihre Kosten bleiben unbekannt.",
       "estimatedAtCompletion": "Schätzung bei Abschluss",
       "estimatedOver": "Tatsächliche Kosten: {{amount}} über der Schätzung",
       "estimatedUnder": "Tatsächliche Kosten: {{amount}} unter der Schätzung",
