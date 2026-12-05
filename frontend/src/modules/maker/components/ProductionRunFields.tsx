@@ -88,7 +88,7 @@ export function ProductionRunFields({
       />
 
       {form.source === "ingredients" && form.selected && (
-        <IngredientRunFields run={form.ingredients} />
+        <IngredientRunFields run={form.ingredients} product={form.selected} />
       )}
 
       {form.asksQuantity && (
