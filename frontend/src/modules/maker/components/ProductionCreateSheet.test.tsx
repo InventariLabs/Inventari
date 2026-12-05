@@ -784,6 +784,29 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a gram product's result per unit below a grosz", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01, a tenth more than the run earns.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      unit_cost: "0.0007",
+      reference_price: "0.01",
+      result_per_unit: "0.0093",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("calls the reference price the shop's when the result is savings", () => {
     // The reference price is the shop price for a savings organization; the
     // sentence said "You sell at 18.00 zł" to someone who sells nothing.

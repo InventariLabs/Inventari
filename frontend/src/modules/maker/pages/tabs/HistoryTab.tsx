@@ -175,7 +175,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                       : "text-accent-600"
                   }`}
                 >
-                  {money(order.result_per_unit)}
+                  {unitPrice(order.result_per_unit)}
                 </td>
                 <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
                   {money(order.total_cost)}
@@ -246,7 +246,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                       : "text-accent-600"
                   }`}
                 >
-                  {money(order.result_per_unit)}
+                  {unitPrice(order.result_per_unit)}
                 </span>
               </span>
             )}

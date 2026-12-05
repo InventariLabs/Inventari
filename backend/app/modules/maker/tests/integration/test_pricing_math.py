@@ -7,12 +7,14 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
+from app.models.uom import Uom
 from app.modules.maker import pricing
 from app.modules.maker.models import BoMLine, MakerRecipe
 
@@ -24,13 +26,24 @@ pytestmark = pytest.mark.integration
 # ---------------------------------------------------------------------------
 
 
+def _uom(db_session: Session, symbol: str) -> Uom:
+    uom = db_session.scalars(select(Uom).where(Uom.symbol == symbol)).first()
+    assert uom is not None, f'the seed has no {symbol!r} unit'
+    return uom
+
+
 def _make_template(
-    db_session: Session, org: Organization, *, name: str
+    db_session: Session,
+    org: Organization,
+    *,
+    name: str,
+    uom_id: UUID | None = None,
 ) -> ProductTemplate:
     template = ProductTemplate(
         organization_id=org.id,
         name=name,
         removal_strategy='FIFO',
+        uom_id=uom_id,
     )
     db_session.add(template)
     db_session.commit()
@@ -222,6 +235,57 @@ class TestPricingEndpoint:
         assert Decimal(body['target_margin_pct']) == Decimal('50')
         # 50% gross margin → 12 / 0.5 = 24
         assert Decimal(body['unit_sale_price']) == Decimal('24.00')
+
+    def test_a_gram_products_price_keeps_its_places(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """A batch costing 0.4725 over 675 g prices the gram at 0.0007.
+
+        The calculator rounded the rate to the currency's two places and
+        answered 0.00 — free to make — beside a preview that now says 0.007
+        a gram.
+        """
+        gram = _uom(db_session, 'g')
+        salt = _make_template(db_session, mk_org, name='Salt', uom_id=gram.id)
+        blend = _make_template(db_session, mk_org, name='Blend', uom_id=gram.id)
+        recipe = _ensure_recipe(db_session, mk_org, template_id=blend.id)
+        recipe.batch_yield_qty = Decimal('675')
+        line = BoMLine(
+            organization_id=mk_org.id,
+            recipe_id=recipe.id,
+            parent_template_id=blend.id,
+            child_template_id=salt.id,
+            qty_per_batch=Decimal('67.5'),
+            unit='g',
+        )
+        db_session.add(line)
+        db_session.commit()
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=salt.id,
+            qty='1000',
+            unit_cost='0.007',
+        )
+
+        response = client.post(
+            self.URL_COMPUTE,
+            headers=mk_auth_headers,
+            json={
+                'template_id': str(blend.id),
+                'produced_qty': '675',
+                'target_margin_pct': '0',
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert Decimal(body['unit_cost']) == Decimal('0.0007')
+        assert Decimal(body['unit_cost']) != 0
 
     def test_compute_missing_rates_returns_zero_cost(
         self,

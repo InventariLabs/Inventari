@@ -205,7 +205,8 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
         <p className="text-on-secondary">
           {referenceSentence(t, savings, result, {
             price: money(preview.reference_price),
-            result: money(Math.abs(result)),
+            // The result is a margin per unit, a rate like the cost.
+            result: unitPrice(Math.abs(result)),
             unit,
           })}
         </p>

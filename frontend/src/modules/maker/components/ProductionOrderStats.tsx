@@ -495,7 +495,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                   {
                     defaultValue: "({{amount}} per {{unit}})",
                     unit: outputUnitName(t, order.output_uom_symbol),
-                    amount: formatMoney(
+                    amount: formatUnitPrice(
                       order.result_per_unit,
                       currency,
                       i18n.language,

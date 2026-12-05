@@ -26,7 +26,7 @@ import type {
   ProductionStatus,
 } from "@/modules/maker/types/maker";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { CostGapNote } from "@/modules/maker/components/CostFigure";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
@@ -159,7 +159,7 @@ function CardResult({
         <span className="text-on-muted font-normal">
           {" "}
           {t("productionList.card.resultPerUnit", {
-            amount: formatMoney(order.result_per_unit, currency, language),
+            amount: formatUnitPrice(order.result_per_unit, currency, language),
             unit:
               unitLabel(t, order.output_uom_symbol) ||
               t("create.needs.unitFallback"),

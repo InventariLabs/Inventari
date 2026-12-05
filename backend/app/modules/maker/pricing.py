@@ -152,7 +152,9 @@ async def compute_pricing(
     if produced_qty <= 0:
         unit_cost = Decimal('0')
     else:
-        unit_cost = quantise(total_cost / produced_qty)
+        # Four places, as a stored rate has: a product kept in grams can
+        # cost 0.0007 a gram, which two places read as free to make.
+        unit_cost = quantise(total_cost / produced_qty, 4)
 
     recipe_state = (
         'no_recipe'

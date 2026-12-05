@@ -979,9 +979,11 @@ def _snapshot_financial_result(
     order.unit_cost_snapshot = quantise(unit_cost, 4)
     order.reference_price_snapshot = recipe.reference_price
     if recipe.reference_price is not None and not uncosted:
-        result_per_unit = quantise(recipe.reference_price - unit_cost)
-        order.result_per_unit = result_per_unit
-        order.result_per_batch = quantise(result_per_unit * recipe.batch_yield_qty)
+        result = recipe.reference_price - unit_cost
+        # The per-unit result keeps four places like the cost it subtracts;
+        # the batch's total stays an amount in grosze.
+        order.result_per_unit = quantise(result, 4)
+        order.result_per_batch = quantise(result * recipe.batch_yield_qty)
 
 
 @dataclass
@@ -2418,7 +2420,7 @@ async def preview_production(
             preview.unit_cost = quantise(breakdown.total_cost / costed_qty, 4)
     if breakdown.total_cost > 0 and recipe.reference_price is not None:
         preview.result_per_unit = quantise(
-            recipe.reference_price - breakdown.total_cost / costed_qty
+            recipe.reference_price - breakdown.total_cost / costed_qty, 4
         )
     return preview
 

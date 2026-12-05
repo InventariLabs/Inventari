@@ -522,4 +522,30 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
     expect(screen.getByText("$0.47")).toBeInTheDocument();
     expect(screen.queryByText("$0.01")).toBeNull();
   });
+
+  it("keeps a planned gram-priced row's rate below a grosz too", () => {
+    // The draft's table takes the rate from the breakdown, so the browser
+    // shows the same four places the server kept.
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            ...entry,
+            child_template_name: "Salt",
+            consumed_qty: "67.5",
+            unit: "g",
+            unit_cost: "0.007",
+            cost: "0.47",
+          },
+        ]}
+        shortages={new Map()}
+      />,
+    );
+
+    expect(screen.getByText("$0.007")).toBeInTheDocument();
+    expect(screen.getByText("$0.47")).toBeInTheDocument();
+    expect(screen.queryByText("$0.01")).toBeNull();
+  });
 });

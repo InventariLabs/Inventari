@@ -222,6 +222,23 @@ describe("ProductionOrderStats", () => {
     });
   });
 
+  it("keeps a gram run's result per unit below a grosz", () => {
+    // 0.0093 a gram of margin is a real result; the currency's two places
+    // read it as 0.01, forty-two grosze too much across the 675 g batch.
+    render(
+      <ProductionOrderStats
+        order={order({
+          status: "COMPLETED",
+          actual_qty: "675",
+          result_per_unit: "0.0093",
+          output_uom_symbol: "g",
+        } as never)}
+      />,
+    );
+    expect(screen.getByText(/PLN 0\.0093 per g\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/PLN 0\.01 per g\)/)).toBeNull();
+  });
+
   it("writes actual and planned output with the translated unit, once", async () => {
     // The tile printed the raw symbol ("12 pcs") next to a dialog saying
     // "12 szt." on the same page — the unit must come from the same

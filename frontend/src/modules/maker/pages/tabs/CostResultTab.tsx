@@ -71,10 +71,14 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const labourMinutes = labourMinutesOf(recipe);
   // breakdown is a full batch of this formula, its total already carrying
-  // the fixed lines and the labour: one division, batch → unit.
+  // the fixed lines and the labour: one division, batch → unit. The server
+  // divides the unrounded total; dividing its grosze-rounded total here
+  // again is how this tab and the recipe card came to disagree.
   const unitCost =
     breakdown && priced > 0
-      ? Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
+      ? breakdown.unit_cost != null
+        ? Number(breakdown.unit_cost)
+        : Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
       : null;
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
