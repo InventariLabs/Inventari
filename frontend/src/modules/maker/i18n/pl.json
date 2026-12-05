@@ -257,8 +257,8 @@
     "productionDate": "Data produkcji",
     "notes": "Notatki",
     "tabs": {
-      "composition": "Skład",
-      "cost": "Koszt i wynik",
+      "composition": "Składniki",
+      "cost": "Koszt",
       "history": "Historia",
       "label": "Etykieta"
     },
@@ -269,7 +269,7 @@
     "deleteRecipe": "Usuń recepturę",
     "recipeDeleted": "Receptura usunięta",
     "recipeDeleteFailed": "Nie udało się usunąć receptury",
-    "processSteps": "Etapy procesu",
+    "processSteps": "Jak to robisz",
     "cost": {
       "fixedCosts": "Koszty stałe / partia",
       "referencePrice": "Cena sprzedaży",
@@ -392,7 +392,7 @@
     "ingredientRemoved": "Składnik usunięty",
     "emptyLines": "Brak składników — dodaj pierwszy poniżej.",
     "unitMismatch": "Jednostki tej pozycji nie da się odczytać jako jednostki stanu składnika — ustaw ją przed następną partią.",
-    "introduction": "Receptura to lista tego, co wchodzi w jedną partię tego produktu. Z niej liczą się koszty na zakładce „Koszt i wynik” i z niej schodzi stan przy zakończeniu partii.",
+    "introduction": "Receptura to lista tego, co wchodzi w jedną partię tego produktu. Z niej liczą się koszty na zakładce „Koszt” i z niej schodzi stan przy zakończeniu partii.",
     "removeConfirm": {
       "title": "Usunąć składnik?",
       "description": "Usunąć „{{name}}” z tej receptury?"

@@ -253,8 +253,8 @@
     "productionDate": "Date de production",
     "notes": "Notes",
     "tabs": {
-      "composition": "Composition",
-      "cost": "Coût & résultat",
+      "composition": "Ingrédients",
+      "cost": "Coût",
       "history": "Historique",
       "label": "Étiquette"
     },
@@ -265,7 +265,7 @@
     "deleteRecipe": "Supprimer la formule",
     "recipeDeleted": "Formule supprimée",
     "recipeDeleteFailed": "Échec de la suppression de la formule",
-    "processSteps": "Étapes de production",
+    "processSteps": "Préparation",
     "cost": {
       "fixedCosts": "Coûts fixes / lot",
       "referencePrice": "Prix de référence",
@@ -386,7 +386,7 @@
     "ingredientRemoved": "Ingrédient retiré",
     "emptyLines": "Aucun ingrédient — ajoutez le premier ci-dessous.",
     "unitMismatch": "L'unité de cette ligne ne peut pas être lue comme l'unité de stock de l'ingrédient — choisissez-en une avant le prochain lot.",
-    "introduction": "Une formule est la liste de ce qui entre dans un lot de ce produit. Les coûts de l'onglet « Coût et résultat » en sont issus, et le stock en est sorti à la clôture d'un ordre de production.",
+    "introduction": "Une formule est la liste de ce qui entre dans un lot de ce produit. Les coûts de l'onglet « Coût » en sont issus, et le stock en est sorti à la clôture d'un ordre de production.",
     "removeConfirm": {
       "title": "Retirer l'ingrédient ?",
       "description": "Retirer \"{{name}}\" de cette formule ?"

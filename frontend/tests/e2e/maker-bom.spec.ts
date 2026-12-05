@@ -6,7 +6,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Maker — recipe catalog / formula detail (new IA) + legacy BoM editor.
  *
  * The first describe covers the new catalog flow: seeded formula renders as
- * a card, cards open /maker/recipes/<id>, the Composition tab lists
+ * a card, cards open /maker/recipes/<id>, the Ingredients tab lists
  * ingredient names (not UUIDs), in-place line edits persist, the "New
  * formula" sheet creates a formula and navigates to its detail, and a bare
  * /maker/bom redirects to the catalog.
@@ -104,14 +104,14 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     ).toHaveCount(1);
   });
 
-  test("detail Composition tab lists ingredient names, not raw UUIDs", async ({
+  test("detail Ingredients tab lists ingredient names, not raw UUIDs", async ({
     page,
     authenticatedPage,
   }) => {
     await page.goto(`/maker/recipes/${recipe.id}`);
     // Scoped to the tab: the shortage notice above it names the same
     // ingredient, and an unscoped exact match now finds both.
-    const composition = page.getByRole("tabpanel", { name: "Composition" });
+    const composition = page.getByRole("tabpanel", { name: "Ingredients" });
     await expect(
       composition.getByText(seedChild.name, { exact: true }),
     ).toBeVisible({ timeout: 10000 });
@@ -120,7 +120,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     ).toHaveCount(0);
   });
 
-  test("editing a line qty in the Composition tab persists (PATCH bom-line)", async ({
+  test("editing a line qty in the Ingredients tab persists (PATCH bom-line)", async ({
     page,
     authenticatedPage,
   }) => {
@@ -224,7 +224,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
   });
 });
 
-test.describe("Maker — composing a formula (Composition tab)", () => {
+test.describe("Maker — composing a formula (Ingredients tab)", () => {
   // What the screen that replaces /maker/bom covers: add an ingredient, refuse a non-positive qty, delete the
   // formula. These address the formula on screen, not a *product* and its
   // default formula.

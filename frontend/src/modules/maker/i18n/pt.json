@@ -253,8 +253,8 @@
     "productionDate": "Data de produção",
     "notes": "Observações",
     "tabs": {
-      "composition": "Composição",
-      "cost": "Custo e resultado",
+      "composition": "Ingredientes",
+      "cost": "Custo",
       "history": "Histórico",
       "label": "Etiqueta"
     },
@@ -265,7 +265,7 @@
     "deleteRecipe": "Excluir lista",
     "recipeDeleted": "Lista excluída",
     "recipeDeleteFailed": "Não foi possível excluir a lista",
-    "processSteps": "Etapas do processo",
+    "processSteps": "Preparação",
     "cost": {
       "fixedCosts": "Custos fixos / lote",
       "referencePrice": "Preço de referência",
@@ -385,7 +385,7 @@
     "ingredientAdded": "Ingrediente adicionado",
     "ingredientRemoved": "Ingrediente removido",
     "emptyLines": "Nenhum ingrediente ainda — adicione o primeiro abaixo.",
-    "introduction": "Uma lista de materiais é a relação do que entra em um lote deste produto. Os custos da aba Custo e resultado são somados a partir dela, e o estoque é baixado com base nela quando uma ordem de produção é fechada.",
+    "introduction": "Uma lista de materiais é a relação do que entra em um lote deste produto. Os custos da aba Custo são somados a partir dela, e o estoque é baixado com base nela quando uma ordem de produção é fechada.",
     "removeConfirm": {
       "title": "Remover ingrediente?",
       "description": "Remover \"{{name}}\" desta lista?"

@@ -253,8 +253,8 @@
     "productionDate": "Production date",
     "notes": "Notes",
     "tabs": {
-      "composition": "Composition",
-      "cost": "Cost & result",
+      "composition": "Ingredients",
+      "cost": "Cost",
       "history": "History",
       "label": "Label"
     },
@@ -265,7 +265,7 @@
     "deleteRecipe": "Delete recipe",
     "recipeDeleted": "Recipe deleted",
     "recipeDeleteFailed": "Failed to delete the recipe",
-    "processSteps": "Process steps",
+    "processSteps": "Method",
     "cost": {
       "fixedCosts": "Fixed costs / batch",
       "referencePrice": "Sale price",
@@ -386,7 +386,7 @@
     "ingredientRemoved": "Ingredient removed",
     "emptyLines": "No ingredients yet — add the first one below.",
     "unitMismatch": "The unit on this line cannot be read as the ingredient's stock unit — set one before the next batch.",
-    "introduction": "A recipe is the list of what goes into one batch of this product. The costs on the Cost & result tab are added up from it, and stock is issued against it when a batch is closed.",
+    "introduction": "A recipe is the list of what goes into one batch of this product. The costs on the Cost tab are added up from it, and stock is issued against it when a batch is closed.",
     "removeConfirm": {
       "title": "Remove ingredient?",
       "description": "Remove \"{{name}}\" from this recipe?"

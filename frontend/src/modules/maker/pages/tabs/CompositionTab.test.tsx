@@ -783,7 +783,7 @@ describe("CompositionTab explains itself", () => {
 
     const intro = screen.getByTestId("maker-composition-intro");
     expect(intro).toHaveTextContent(/list of what goes into one batch/i);
-    expect(intro).toHaveTextContent(/Cost & result/i);
+    expect(intro).toHaveTextContent(/the Cost tab/i);
   });
 
   it("gets out of the way once the first ingredient is there", () => {
