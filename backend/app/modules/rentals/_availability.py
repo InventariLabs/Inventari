@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Container, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
 
@@ -533,6 +533,16 @@ def add_extended_booking(
     needs for the whole of its own window.
     """
     keep_stored(world, booking)
+    if ends_at > world.now:
+        # An overdue loan given a later due date is no longer late: it holds
+        # its units up to that date, not until somebody records them back.
+        for item_id, slots in world.slots_by_item.items():
+            world.slots_by_item[item_id] = [
+                replace(slot, open_ended=False)
+                if slot.booking_id == booking.id and slot.open_ended
+                else slot
+                for slot in slots
+            ]
     kind = _booking_kind(booking, world.now)
     for unit in booking.units:
         if unit.returned_at is not None:
@@ -560,6 +570,33 @@ def add_extended_booking(
                     booking_id=booking.id,
                 )
             )
+
+
+def add_returned_units(
+    world: World, booking: RentalBooking, item_ids: set[UUID]
+) -> None:
+    """Put the units a return takes back into the world as free from now.
+
+    The world was read with the loan still out, and an overdue one holding
+    its units until the return is recorded. What the return then puts on
+    them (a service block, a repair) is judged on its own, as a booking
+    partly returned reads once it is stored.
+    """
+    keep_stored(world, booking)
+    for item_id in item_ids:
+        world.slots_by_item[item_id] = [
+            slot
+            for slot in world.slots_by_item.get(item_id, [])
+            if slot.booking_id != booking.id
+        ] + [
+            Slot(
+                kind='returned',
+                starts_at=booking.held_from,
+                ends_at=world.now,
+                label=booking.borrower_name,
+                booking_id=booking.id,
+            )
+        ]
 
 
 def _add_block_slots(world: World, blocks: list[RentalBlock]) -> None:
@@ -724,11 +761,20 @@ def _unit_holds(world: World, unit_id: UUID, *excluded: UUID | None) -> list[Int
 def _stored_unit_holds(
     world: World, stored: StoredBooking, unit_id: UUID, excluded: UUID | None
 ) -> list[Interval]:
-    """A unit's holds with the decided booking's own slots as they were stored."""
+    """A unit's holds with the decided booking's own slots as they were stored.
+
+    An overdue loan's own late stretch ends now here: the request decides
+    when its unit comes back, so a promise short only because that loan has
+    no end yet is not short for a decision on the same loan.
+    """
     current = _unit_holds(world, unit_id, stored.booking_id, excluded)
     if excluded == stored.booking_id:
         return current
-    return current + _slot_holds(stored.slots.get(unit_id, []), set())
+    return current + [
+        (slot.starts_at, slot.ends_at)
+        for slot in stored.slots.get(unit_id, [])
+        if slot.kind != 'returned'
+    ]
 
 
 #: Which copy of which line of which booking a promised window is: the

@@ -41,12 +41,12 @@ from ._availability import (
     World,
     add_extended_booking,
     add_picked_up_booking,
+    add_returned_units,
     build_calendar,
     checks_for_lines,
     displaced_bookings,
     item_busy_conflicts,
     item_promise_conflicts,
-    keep_stored,
     late_days,
     load_fleet,
     load_world,
@@ -1015,7 +1015,9 @@ async def return_booking(
         for unit_id, plan in planning.items()
         if plan.condition == 'DAMAGED'
     ]
-    keep_stored(world, booking)
+    add_returned_units(
+        world, booking, {units_by_id[unit_id].item_id for unit_id in requested}
+    )
     _add_planned_service_blocks(world, booking.id, planned_blocks)
     _add_planned_service_blocks(world, booking.id, planned_repairs, kind='maintenance')
     conflicts, applied_moves = _plan_service_moves(
