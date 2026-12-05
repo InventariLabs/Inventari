@@ -224,6 +224,51 @@ test.describe("Maker — recipe catalog & formula detail", () => {
       await api.deleteMakerRecipe(token, idMatch[1]).catch(() => {});
     }
   });
+
+  for (const { label, viewport } of [
+    { label: "desktop", viewport: { width: 1920, height: 1080 } },
+    { label: "phone", viewport: { width: 390, height: 844 } },
+  ]) {
+    test(`a name never picked: Save takes the reader back to it, message in sight (${label})`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/maker/recipes/new");
+      const field = page.getByTestId("maker-new-recipe-product-search-input");
+      // Letters no seeded product shares: the search is fuzzy, and a match
+      // would stand where the offer to add the name does.
+      const typed = `Qzxwv ${Date.now().toString(36).replace(/\d/g, "q")}`;
+      const addAsNew = page.getByRole("button", {
+        name: `Add "${typed}" as a new product`,
+      });
+      await field.fill(typed);
+      // The list offers to add the name; the reader walks away from it.
+      await expect(addAsNew).toBeVisible({ timeout: 10000 });
+      await page.keyboard.press("Escape");
+      await page.getByRole("heading", { name: "What are you making?" }).click();
+
+      await page.getByTestId("maker-new-recipe-save").click();
+
+      // Back in the field, whose list offers the name again...
+      await expect(field).toBeFocused();
+      await expect(addAsNew).toBeVisible();
+      // ...while the message saying why stays readable: nothing covers it.
+      const message = page
+        .getByRole("alert")
+        .filter({ hasText: "Type what you are making" });
+      await expect(message).toBeInViewport();
+      const onTop = await message.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + 4,
+          box.top + box.height / 2,
+        );
+        return !!hit && el.contains(hit);
+      });
+      expect(onTop).toBe(true);
+    });
+  }
 });
 
 test.describe("Maker — composing a formula (Ingredients tab)", () => {

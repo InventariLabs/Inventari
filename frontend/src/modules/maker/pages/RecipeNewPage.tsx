@@ -278,8 +278,15 @@ export default function RecipeNewPage() {
     setErrors(found);
     setSaveError(null);
     // A typed name is not a product until its row in the list is picked; back
-    // in the field, the list comes back with that row in it.
-    if (!product) productField.current?.querySelector("input")?.focus();
+    // in the field, the list comes back with that row in it. The field and the
+    // message above it are brought into view first: a phone's Save stands far
+    // below them, and the focus must not depend on the browser's own scroll.
+    if (!product) {
+      productField.current?.scrollIntoView({ block: "center" });
+      productField.current
+        ?.querySelector("input")
+        ?.focus({ preventScroll: true });
+    }
     if (hasErrors(found) || !product) return;
     createMutation.mutate(
       {
@@ -375,17 +382,24 @@ export default function RecipeNewPage() {
           </div>
         ) : (
           <div ref={productField}>
+            {/* Above the field, not under it: Save brings the field's list
+              back, and the list opens below the field, over whatever stands
+              there. */}
+            {errors.product && (
+              <p
+                className="mb-1 text-xs text-red-600"
+                role="alert"
+                data-testid="maker-new-recipe-product-error"
+              >
+                {errors.product}
+              </p>
+            )}
             <ProductSearchInput
               onSelect={pick}
               placeholder={t("newRecipe.makingPlaceholder")}
               testId="maker-new-recipe-product-search"
               formulaBadge
             />
-            {errors.product && (
-              <p className="mt-1 text-xs text-red-600" role="alert">
-                {errors.product}
-              </p>
-            )}
           </div>
         )}
         {askName && (

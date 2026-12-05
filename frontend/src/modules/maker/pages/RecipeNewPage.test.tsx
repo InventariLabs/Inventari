@@ -139,7 +139,7 @@ describe("RecipeNewPage", () => {
     withRecipe.ids = [];
   });
 
-  it("keeps the save button on and says under the field what is missing", () => {
+  it("keeps the save button on and says by the field what is missing", () => {
     renderPage();
 
     const save = screen.getByTestId("maker-new-recipe-save");
@@ -169,6 +169,29 @@ describe("RecipeNewPage", () => {
 
     expect(field).toHaveFocus();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("says what is missing above the field, where the list it reopens cannot cover it", () => {
+    // The list opens below the field; a message under the field stood under
+    // the list. On a phone Save stands far below the field: the field and its
+    // message are scrolled into view, and the focus does not scroll again.
+    renderPage();
+    const field = screen.getByLabelText(
+      "maker-new-recipe-product-search search",
+    );
+    const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+    scroll.mockClear();
+    const focus = vi.spyOn(field, "focus");
+
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    const message = screen.getByTestId("maker-new-recipe-product-error");
+    expect(
+      message.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const block = scroll.mock.contexts[0] as HTMLElement;
+    expect(block.contains(message) && block.contains(field)).toBe(true);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it("writes the product, the ingredients, the steps and the loss in one save", () => {
