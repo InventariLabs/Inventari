@@ -12,7 +12,12 @@ import {
   useProductionForm,
   useProductionSave,
   type PreselectedProduct,
+  type ProductionForm,
 } from "@/modules/maker/hooks/useProductionSheet";
+import {
+  useOverproductionGuard,
+  type OverproductionBasis,
+} from "@/modules/maker/components/OverproductionGuard";
 import type { ProductionMode } from "@/modules/maker/types/maker";
 import { ProductionPreviewSheet } from "./ProductionPreviewSheet";
 import { PricingCalculator } from "./PricingCalculator";
@@ -60,6 +65,9 @@ export function ProductionCreateSheet({
   );
   const [showPreview, setShowPreview] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  // A run recorded as made from its ingredients closes here in one step, so
+  // the same question the closing dialogs ask is asked of this save too.
+  const overproduction = useRecordingGuard(form);
 
   useEffect(() => {
     if (open) return;
@@ -105,6 +113,7 @@ export function ProductionCreateSheet({
         <div className="flex-1 min-h-0 overflow-y-auto p-6 grid gap-6 md:grid-cols-2">
           <ProductionRunFields
             form={form}
+            overproduction={overproduction}
             locationField={
               <LocationField
                 locations={locations}
@@ -153,6 +162,7 @@ export function ProductionCreateSheet({
                 !form.canPreview ||
                 isSaving ||
                 !!blockedReason ||
+                overproduction.blocked ||
                 (form.mode === "made" &&
                   (form.used.invalid || form.used.blocked))
               }
@@ -203,6 +213,25 @@ export function ProductionCreateSheet({
         />
       )}
     </>
+  );
+}
+
+/**
+ * The overproduction question for a run recorded as made from its
+ * ingredients: the live estimate of what they give is what it is judged
+ * against, and only a made run has an output quantity to judge.
+ */
+function useRecordingGuard(form: ProductionForm) {
+  const estimate = form.ingredients.estimate;
+  const basis: OverproductionBasis = {
+    planned_qty: estimate?.planned_qty ?? null,
+    output_uom_symbol: estimate?.output_uom_symbol ?? null,
+    fromIngredients: form.source === "ingredients",
+    put_in_qty: estimate?.put_in_qty ?? null,
+  };
+  return useOverproductionGuard(
+    basis,
+    form.mode === "made" && form.source === "ingredients" ? form.qty : "",
   );
 }
 

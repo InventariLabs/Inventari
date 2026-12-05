@@ -8,7 +8,10 @@ import { QUANTITY_STEP } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
-import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
+import {
+  runOverproductionBasis,
+  useOverproductionGuard,
+} from "@/modules/maker/components/OverproductionGuard";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
@@ -37,7 +40,10 @@ export function CompleteRunDialog({
 }: CompleteRunDialogProps) {
   const { t } = useTranslation("maker");
   const anyShort = run.batches.short.size > 0;
-  const overproduction = useOverproductionGuard(order, run.actualQty);
+  const overproduction = useOverproductionGuard(
+    runOverproductionBasis(order),
+    run.actualQty,
+  );
   const planned = formatQuantityLocalized(
     t,
     order.planned_qty,

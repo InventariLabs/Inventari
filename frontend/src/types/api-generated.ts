@@ -17405,6 +17405,8 @@ export interface components {
          *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
          *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
          *     ingredients put in as 0, which the limiting method leaves out of count.
+         *     ``put_in_qty`` is what the stated ingredients weigh in the output's own
+         *     unit — the most the run can give.
          */
         EstimateRead: {
             /**
@@ -17431,6 +17433,8 @@ export interface components {
             weight_in_g?: string | null;
             /** Batch Weight G */
             batch_weight_g?: string | null;
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Limiting Template Id */
             limiting_template_id?: string | null;
             /** Limiting Name */

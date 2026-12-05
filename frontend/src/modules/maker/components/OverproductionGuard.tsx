@@ -8,6 +8,29 @@ import {
 } from "@/modules/maker/lib/overproduction";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
+/** What the question measures a closing quantity against. */
+export interface OverproductionBasis {
+  /** What the run was planned — or, from its ingredients, estimated — to give. */
+  planned_qty: string | number | null | undefined;
+  output_uom_symbol: string | null | undefined;
+  /** The planned quantity is the ingredients' estimate, not a target. */
+  fromIngredients: boolean;
+  /** What went in, in the output's own unit; null when nothing weighs it. */
+  put_in_qty?: string | number | null;
+}
+
+/** The basis a stored run's closing dialogs judge a quantity against. */
+export function runOverproductionBasis(
+  order: ProductionOrder,
+): OverproductionBasis {
+  return {
+    planned_qty: order.planned_qty,
+    output_uom_symbol: order.output_uom_symbol,
+    fromIngredients: Boolean(order.from_ingredients),
+    put_in_qty: order.from_ingredients?.put_in_qty,
+  };
+}
+
 /**
  * The question a closing quantity far above what the run can give has to
  * answer: it names the extra quantity, says the ingredients stay as planned,
@@ -16,20 +39,23 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
  *
  * A run planned by its output is measured against the plan. A run sized by
  * its ingredients has an estimate rather than a target, so it is measured
- * against that estimate and against what went in: nothing comes out that did
- * not go in.
+ * against that estimate and against what went in: an output past its input is
+ * a slip whatever the recipe's yield says.
  *
- * Shared by the two dialogs that close a run, since the rule behind it is one.
+ * Shared by every path that closes a run, since the rule behind it is one.
  */
-export function useOverproductionGuard(order: ProductionOrder, typed: string) {
+export function useOverproductionGuard(
+  basis: OverproductionBasis,
+  typed: string,
+) {
   const { t } = useTranslation("maker");
   const [acknowledged, setAcknowledged] = useState("");
   const value = typed.trim();
   // The estimate of a run from ingredients is what they give, not a target;
   // the weight put in is the most it can give either way.
-  const estimateExtra = overproductionExtra(order.planned_qty, typed);
-  const inputExtra = order.from_ingredients
-    ? aboveInputExtra(order.from_ingredients.put_in_qty, typed)
+  const estimateExtra = overproductionExtra(basis.planned_qty, typed);
+  const inputExtra = basis.fromIngredients
+    ? aboveInputExtra(basis.put_in_qty, typed)
     : null;
 
   // An emptied field (a dialog opened afresh) forgets the tick.
@@ -46,29 +72,29 @@ export function useOverproductionGuard(order: ProductionOrder, typed: string) {
       >
         {estimateExtra !== null && (
           <p>
-            {order.from_ingredients
+            {basis.fromIngredients
               ? t("overproduction.estimateWarning", {
                   extra: formatQuantityLocalized(
                     t,
                     estimateExtra,
-                    order.output_uom_symbol,
+                    basis.output_uom_symbol,
                   ),
                   estimate: formatQuantityLocalized(
                     t,
-                    order.planned_qty,
-                    order.output_uom_symbol,
+                    basis.planned_qty,
+                    basis.output_uom_symbol,
                   ),
                 })
               : t("overproduction.warning", {
                   extra: formatQuantityLocalized(
                     t,
                     estimateExtra,
-                    order.output_uom_symbol,
+                    basis.output_uom_symbol,
                   ),
                   planned: formatQuantityLocalized(
                     t,
-                    order.planned_qty,
-                    order.output_uom_symbol,
+                    basis.planned_qty,
+                    basis.output_uom_symbol,
                   ),
                 })}
           </p>
@@ -79,12 +105,12 @@ export function useOverproductionGuard(order: ProductionOrder, typed: string) {
               extra: formatQuantityLocalized(
                 t,
                 inputExtra,
-                order.output_uom_symbol,
+                basis.output_uom_symbol,
               ),
               input: formatQuantityLocalized(
                 t,
-                order.from_ingredients?.put_in_qty,
-                order.output_uom_symbol,
+                basis.put_in_qty,
+                basis.output_uom_symbol,
               ),
             })}
           </p>
@@ -103,5 +129,7 @@ export function useOverproductionGuard(order: ProductionOrder, typed: string) {
     /** True while the quantity needs a tick that has not been given. */
     blocked:
       (estimateExtra !== null || inputExtra !== null) && acknowledged !== value,
+    /** Forget a tick that belonged to an earlier opening. */
+    reset: () => setAcknowledged(""),
   };
 }

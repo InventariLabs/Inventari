@@ -925,7 +925,7 @@
   "overproduction": {
     "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",
     "estimateWarning": "Son {{extra}} más de los {{estimate}} estimados a partir de los ingredientes. Si de verdad salió tanto, el coste por unidad saldrá más bajo que el de un lote real.",
-    "inputWarning": "Son {{extra}} más de los {{input}} que entraron en esta producción. No puede salir más de lo que entró; comprueba la cantidad y la unidad.",
+    "inputWarning": "Son {{extra}} más de los {{input}} de ingredientes anotados para esta producción. Comprueba la cantidad y la unidad; la fórmula puede no incluir todo lo que entra, como el agua.",
     "confirm": "Sí, la producción dio esa cantidad"
   },
   "fromIngredients": {

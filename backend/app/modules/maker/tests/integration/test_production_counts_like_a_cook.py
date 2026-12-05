@@ -302,6 +302,14 @@ class TestMeatClasses:
             ('Class III', 'Pork jowl', Decimal('10.0'), Decimal('25.0')),
         ]
 
+    def test_the_estimate_states_what_went_in_in_the_output_unit(
+        self, sausage: Sausage
+    ) -> None:
+        """2 + 1 + 1 kg and 72 g in: 4.072 kg of sausage at most."""
+        answer = sausage.estimate(sausage.put_in('2', '1', '1', '72'))
+
+        assert _dec(answer['put_in_qty']) == Decimal('4.072')
+
     def test_a_line_that_is_no_class_takes_no_other_product(
         self, sausage: Sausage
     ) -> None:

@@ -383,6 +383,59 @@ describe("FinishRunAction", () => {
     expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
   });
 
+  it("judges the portions a run closes at when the quantity is left empty", () => {
+    const portionsOrder = productionOrder({
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+      portions: [
+        { id: "p1", qty: "10", made_on: "2026-12-01", created_at: "" },
+        { id: "p2", qty: "8.5", made_on: "2026-12-02", created_at: "" },
+      ],
+    });
+    render(<FinishRunAction order={portionsOrder} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("estimated from the ingredients");
+    expect(notice.textContent).toContain("went into this run");
+    // A BOM may leave out water or another ingredient it does not list, so
+    // the sentence names the listed ingredients rather than denying that
+    // anything more can come out.
+    expect(notice.textContent).not.toContain("cannot come out");
+    expect(notice.textContent).toContain("may not list everything");
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(finishButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(finishButton.disabled).toBe(false);
+
+    // Every opening starts from no answer, also when the quantity is still
+    // the portions' sum rather than a typed one.
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish run",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
   it("asks before finishing a run sized by its ingredients far above the estimate", () => {
     const fromIngredients = productionOrder({
       planned_qty: "1.89",

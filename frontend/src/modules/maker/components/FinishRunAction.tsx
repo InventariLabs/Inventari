@@ -9,10 +9,13 @@ import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { QUANTITY_STEP } from "@/module-sdk";
-import { todayIso } from "@/utils/formatters";
+import { formatDecimalQty, todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
-import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
+import {
+  runOverproductionBasis,
+  useOverproductionGuard,
+} from "@/modules/maker/components/OverproductionGuard";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
@@ -40,12 +43,25 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const [day, setDay] = useState(todayIso());
   const [lot, setLot] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
-  const overproduction = useOverproductionGuard(order, qty);
   const portions = order.portions ?? [];
+  const portionsQty = portions.reduce(
+    (sum, portion) => sum + Number(portion.qty),
+    0,
+  );
   const portionsSum = formatQuantityLocalized(
     t,
-    String(portions.reduce((sum, portion) => sum + Number(portion.qty), 0)),
+    String(portionsQty),
     order.output_uom_symbol,
+  );
+  // Left empty, the run closes at what its portions add up to: that is the
+  // quantity the overproduction question has to judge.
+  const closesAt =
+    qty.trim() === "" && portions.length > 0
+      ? formatDecimalQty(portionsQty)
+      : qty;
+  const overproduction = useOverproductionGuard(
+    runOverproductionBasis(order),
+    closesAt,
   );
   const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
   const used = useUsedIngredients(
@@ -61,6 +77,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     setLot(order.output_lot_name ?? "");
     bestBefore.reset();
     used.reset();
+    overproduction.reset();
     setAsking(true);
   }
 

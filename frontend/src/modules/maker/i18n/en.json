@@ -920,7 +920,7 @@
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",
     "estimateWarning": "That is {{extra}} more than the {{estimate}} estimated from the ingredients. If that is really what came out, the cost per unit will read lower than a real batch.",
-    "inputWarning": "That is {{extra}} more than the {{input}} that went into this run. More cannot come out than went in; check the quantity and its unit.",
+    "inputWarning": "That is {{extra}} more than the {{input}} of ingredients listed as what went into this run. Check the quantity and its unit; the BOM may not list everything that goes in, such as water.",
     "confirm": "Yes, this run made that much"
   },
   "fromIngredients": {

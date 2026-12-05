@@ -60246,6 +60246,17 @@
             ],
             "title": "Batch Weight G"
           },
+          "put_in_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Put In Qty"
+          },
           "limiting_template_id": {
             "anyOf": [
               {
@@ -60329,7 +60340,7 @@
           "batch_yield_qty"
         ],
         "title": "EstimateRead",
-        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on\nthe weight method, ``limiting_*`` on the other. ``skipped`` names the\ningredients put in as 0, which the limiting method leaves out of count."
+        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on\nthe weight method, ``limiting_*`` on the other. ``skipped`` names the\ningredients put in as 0, which the limiting method leaves out of count.\n``put_in_qty`` is what the stated ingredients weigh in the output's own\nunit \u2014 the most the run can give."
       },
       "EstimateRequest": {
         "properties": {

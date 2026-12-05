@@ -27,6 +27,8 @@ interface ProductionRunFieldsProps {
   locationField: ReactNode;
   onShowPreview: () => void;
   onShowPricing: () => void;
+  /** The overproduction question, when the sheet records a run as made. */
+  overproduction?: { notice: ReactNode };
 }
 
 /** The left half of the production sheet: what, how much, where, when. */
@@ -35,6 +37,7 @@ export function ProductionRunFields({
   locationField,
   onShowPreview,
   onShowPricing,
+  overproduction,
 }: ProductionRunFieldsProps) {
   const { t } = useTranslation("maker");
   const home = useIsHomeProfile();
@@ -111,6 +114,8 @@ export function ProductionRunFields({
           data-testid="maker-create-qty-input"
         />
       )}
+
+      {overproduction?.notice}
 
       {locationField}
 

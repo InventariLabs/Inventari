@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { keepsUntil } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
+import { productionApi } from "@/modules/maker/api/production";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -541,6 +548,39 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
   });
 });
 
+/** 2.36 kg of pork belly estimates 1.89 kg of bread; it can give no more. */
+const BELLY_ESTIMATE = {
+  recipe_id: "recipe-1",
+  method: "WEIGHT",
+  batch_yield_qty: "1.89",
+  output_uom_symbol: "kg",
+  ingredients: [
+    {
+      template_id: "tpl-belly",
+      name: "Pork belly",
+      batch_qty: "2.36",
+      uom_id: "uom-kg",
+      uom_symbol: "kg",
+      unit_options: [],
+      grams_per_unit: "1000",
+      qty_step: "0.001",
+    },
+  ],
+  planned_qty: "1.89",
+  batches: "1",
+  weight_in_g: "2360",
+  batch_weight_g: "2360",
+  put_in_qty: "2.36",
+  limiting_template_id: null,
+  limiting_name: null,
+  skipped: [],
+  problem: null,
+  unweighed: [],
+  mismatched: [],
+  fractional: [],
+  class_split: [],
+};
+
 const PLUM_PREVIEW = {
   output_template_id: "tpl-bread",
   planned_qty: "20",
@@ -842,6 +882,39 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     pickStorage("Warehouse");
 
     expect(screen.getByText("Everything is in stock.")).toBeInTheDocument();
+  });
+
+  it("asks before recording a run from ingredients far above what they can give", async () => {
+    vi.spyOn(productionApi, "estimate").mockResolvedValue(
+      BELLY_ESTIMATE as never,
+    );
+    mocks.madeMutate.mockImplementation((_payload, callbacks) =>
+      callbacks.onSuccess({ id: "order-9" }),
+    );
+    try {
+      renderSheet();
+      fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+      await screen.findByLabelText("Pork belly");
+      typeQuantity("800");
+      pickStorage("Warehouse");
+
+      const notice = await screen.findByTestId("maker-overproduction-notice");
+      expect(notice.textContent).toContain("estimated from the ingredients");
+      expect(notice.textContent).toContain("went into this run");
+      const save = screen.getByRole("button", {
+        name: "Save as made",
+      }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+
+      fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+      await waitFor(() => expect(save.disabled).toBe(false));
+      fireEvent.click(save);
+
+      expect(mocks.madeMutate).toHaveBeenCalledTimes(1);
+      expect(mocks.madeMutate.mock.calls[0][0].actual_qty).toBe("800");
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

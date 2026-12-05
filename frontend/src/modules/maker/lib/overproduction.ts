@@ -12,7 +12,7 @@ const OVERPRODUCTION_SHARE = 0.25;
  * the total is empty, not a number, or within the allowed share of it.
  */
 export function overproductionExtra(
-  planned: string | number,
+  planned: string | number | null | undefined,
   typed: string,
 ): number | null {
   const plan = Number(planned);

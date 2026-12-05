@@ -125,6 +125,8 @@ class EstimateRead(BaseModel):
     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
     the weight method, ``limiting_*`` on the other. ``skipped`` names the
     ingredients put in as 0, which the limiting method leaves out of count.
+    ``put_in_qty`` is what the stated ingredients weigh in the output's own
+    unit — the most the run can give.
     """
 
     recipe_id: UUID
@@ -136,6 +138,10 @@ class EstimateRead(BaseModel):
     batches: Decimal | None = None
     weight_in_g: Decimal | None = None
     batch_weight_g: Decimal | None = None
+    #: What the stated ingredients weigh, in the output's own unit — the most
+    #: the run can give. Null when the output or a line put in cannot be
+    #: weighed: a recipe counted in pieces gives no such bound.
+    put_in_qty: Decimal | None = None
     limiting_template_id: UUID | None = None
     limiting_name: str | None = None
     skipped: list[str] = Field(default_factory=list)

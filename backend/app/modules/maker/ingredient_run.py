@@ -442,6 +442,31 @@ def class_split(
     ]
 
 
+def _put_in_in_output_unit(
+    units: labelling.Units,
+    output: ProductTemplateDTO | None,
+    lines: Iterable[tuple[Decimal, UUID | None, ProductTemplateDTO | None]],
+) -> Decimal | None:
+    """The most a run can give from *lines*, in the output's own unit.
+
+    *lines* are each ingredient's quantity, its unit, and the product it is
+    counted in. Null when the output or a line put in has no weight — a
+    recipe counted in pieces gives no such bound.
+    """
+    per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
+    if per_output is None or per_output <= 0:
+        return None
+    total = Decimal('0')
+    for qty, uom_id, template in lines:
+        if qty <= 0:
+            continue
+        grams = units.grams(qty, uom_id, template)
+        if grams is None:
+            return None
+        total += grams
+    return quantise(total / per_output, 4)
+
+
 async def estimate(
     db: AsyncSession,
     organization_id: UUID,
@@ -460,11 +485,30 @@ async def estimate(
         db, organization_id, recipe.output_template_id
     )
     output_uom = units.by_id.get(output.uom_id) if output and output.uom_id else None
+    line_templates = {each.line.child_template_id: each.template for each in lines}
+    put_in_qty = (
+        None
+        if mismatched
+        else _put_in_in_output_unit(
+            units,
+            output,
+            (
+                (
+                    Decimal(each.qty),
+                    UUID(each.uom_id) if each.uom_id else None,
+                    standing.get(each.line_product)
+                    or line_templates.get(each.line_product),
+                )
+                for each in stated
+            ),
+        )
+    )
     read = EstimateRead(
         recipe_id=recipe.id,
         method=method,
         batch_yield_qty=recipe.batch_yield_qty,
         output_uom_symbol=output_uom.symbol if output_uom else None,
+        put_in_qty=put_in_qty,
         ingredients=[
             EstimateIngredientRead(
                 template_id=each.line.child_template_id,
@@ -837,17 +881,11 @@ async def _put_in_qty(
         organization_id,
         [each.template_id for each in put_in] + [order.output_template_id],
     )
-    output = templates.get(order.output_template_id)
-    per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
-    if per_output is None or per_output <= 0:
-        return None
-    total = Decimal('0')
-    for each in put_in:
-        grams = units.grams(each.qty, each.uom_id, templates.get(each.template_id))
-        if grams is None:
-            return None
-        total += grams
-    return quantise(total / per_output, 4)
+    return _put_in_in_output_unit(
+        units,
+        templates.get(order.output_template_id),
+        ((each.qty, each.uom_id, templates.get(each.template_id)) for each in put_in),
+    )
 
 
 async def run_read(
