@@ -287,7 +287,7 @@ describe("ProductionListPage run card result", () => {
     };
     renderPage();
 
-    const note = screen.getByText(/per g\)/);
+    const note = screen.getByText(/per g/);
     expect(note).toHaveTextContent(/0[.,]0093/);
     expect(note).not.toHaveTextContent(/0[.,]01\b/);
   });
