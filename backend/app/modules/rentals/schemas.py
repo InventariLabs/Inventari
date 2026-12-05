@@ -126,8 +126,9 @@ class ServiceConflict(BaseModel):
     """A later booking a block would take its unit from, and the ways out.
 
     ``suggested_until`` is where the block would have to end to leave the
-    booking alone; ``free_units`` are the units the booking could move to.
-    A model-line booking has no unit to move, so no line and no free units.
+    booking alone, and ``None`` for a unit returned damaged, whose repair has
+    no end; ``free_units`` are the units the booking could move to. A
+    model-line booking has no unit to move, so no line and no free units.
     """
 
     booking_id: UUID
@@ -141,7 +142,7 @@ class ServiceConflict(BaseModel):
     held_until: datetime | None = None
     item_id: UUID
     item_name: str
-    suggested_until: datetime
+    suggested_until: datetime | None = None
     free_units: list[FreeUnit] = Field(default_factory=list)
 
 
@@ -286,6 +287,10 @@ class MoveIn(BaseModel):
 class ReturnRequest(BaseModel):
     units: list[ReturnUnitIn] = Field(..., min_length=1)
     moves: list[MoveIn] = Field(default_factory=list)
+    # Return a damaged unit although later bookings stay on it; they cannot
+    # be handed out until its repair is closed. A service block is not
+    # passed this way: it can end before the booking instead.
+    leave_later_bookings: bool = False
 
 
 class ExtendRequest(BaseModel):

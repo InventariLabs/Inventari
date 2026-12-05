@@ -169,6 +169,8 @@
     "moveTo": "Mover a",
     "noFreeUnit": "Ninguna unidad del mismo modelo está libre para esa reserva.",
     "endBlockBefore": "Terminar el bloqueo antes de esa reserva ({{date}})",
+    "repairConflict": "Una unidad devuelta dañada queda en reparación sin fecha de vuelta, y {{name}} la tiene reservada ({{from}} – {{to}})",
+    "returnAnyway": "Registrar la devolución de todos modos: las reservas que quedan en esta unidad no se podrán entregar hasta cerrar su reparación",
     "confirmReturn": "Confirmar la devolución",
     "condition": {
       "good": "Funciona",

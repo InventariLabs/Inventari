@@ -169,6 +169,8 @@
     "moveTo": "Umbuchen auf",
     "noFreeUnit": "Kein Gerät desselben Modells ist für diese Buchung frei.",
     "endBlockBefore": "Sperre vor dieser Buchung beenden ({{date}})",
+    "repairConflict": "Ein beschädigt zurückgegebenes Gerät bleibt ohne Rückgabedatum in Reparatur, und die Buchung {{name}} braucht es ({{from}} – {{to}})",
+    "returnAnyway": "Trotzdem zurücknehmen: Buchungen, die auf diesem Gerät bleiben, können erst ausgegeben werden, wenn seine Reparatur abgeschlossen ist",
     "confirmReturn": "Rückgabe bestätigen",
     "condition": {
       "good": "Funktionsfähig",

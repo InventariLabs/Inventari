@@ -28159,6 +28159,8 @@ export interface components {
             units: components["schemas"]["ReturnUnitIn"][];
             /** Moves */
             moves?: components["schemas"]["MoveIn"][];
+            /** Leave Later Bookings */
+            leave_later_bookings?: boolean;
         };
         /** ReturnUnitIn */
         ReturnUnitIn: {

@@ -169,6 +169,8 @@
     "moveTo": "Move to",
     "noFreeUnit": "No unit of the same model is free for that booking.",
     "endBlockBefore": "End the block before that booking ({{date}})",
+    "repairConflict": "A unit returned damaged stays in repair with no return date, and {{name}} has it booked ({{from}} – {{to}})",
+    "returnAnyway": "Return anyway: the bookings left on this unit cannot be handed out until its repair is closed",
     "confirmReturn": "Confirm the return",
     "condition": {
       "good": "Working",

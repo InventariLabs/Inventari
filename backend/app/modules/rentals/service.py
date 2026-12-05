@@ -1007,11 +1007,27 @@ async def return_booking(
     # blocks are part of the world before the moves are planned: a move must
     # not land on the unit this same return sends to service.
     planned_blocks = _planned_service_blocks(planning, units_by_id, now)
+    # A unit returned damaged is held by the register for repair from now,
+    # with no date it is back: its later bookings are moved, or left on it
+    # only when the operator says so. Never stored as a block.
+    planned_repairs = [
+        (units_by_id[unit_id], now, world.ends_at, '')
+        for unit_id, plan in planning.items()
+        if plan.condition == 'DAMAGED'
+    ]
     keep_stored(world, booking)
     _add_planned_service_blocks(world, booking.id, planned_blocks)
+    _add_planned_service_blocks(world, booking.id, planned_repairs, kind='maintenance')
     conflicts, applied_moves = _plan_service_moves(
-        booking, world, by_id, planned_blocks, data.moves
+        booking, world, by_id, planned_blocks + planned_repairs, data.moves
     )
+    repaired = {unit.item_id for unit, *_rest in planned_repairs}
+    for conflict in conflicts:
+        if conflict.item_id in repaired:
+            # The repair has no end that could be pulled back before it.
+            conflict.suggested_until = None
+    if data.leave_later_bookings:
+        conflicts = [c for c in conflicts if c.item_id not in repaired]
 
     if conflicts:
         raise RentalConflictError(
@@ -1113,22 +1129,26 @@ def _add_planned_service_blocks(
     world: World,
     booking_id: UUID,
     planned_blocks: list[tuple[RentalBookingUnit, datetime, datetime, str]],
+    *,
+    kind: str = 'block',
 ) -> None:
-    """Put the blocks this return would open into the world before moving."
+    """Put the holds this return would open into the world before moving.
 
     Without them the same request offers the unit it is about to take out of
     service as the free unit to move a later booking onto. Each is the
-    returned booking's, as the stored block will be.
+    returned booking's, as the stored block will be. A ``maintenance`` hold
+    is the register's repair: it has no end.
     """
     for unit, block_start, block_end, reason in planned_blocks:
         world.slots_by_item.setdefault(unit.item_id, []).append(
             Slot(
-                kind='block',
+                kind=kind,
                 starts_at=block_start,
                 ends_at=block_end,
                 label=reason,
                 reason=reason,
                 booking_id=booking_id,
+                open_ended=kind == 'maintenance',
             )
         )
 

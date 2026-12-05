@@ -89443,6 +89443,11 @@
             },
             "type": "array",
             "title": "Moves"
+          },
+          "leave_later_bookings": {
+            "type": "boolean",
+            "title": "Leave Later Bookings",
+            "default": false
           }
         },
         "type": "object",

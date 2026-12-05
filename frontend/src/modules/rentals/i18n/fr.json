@@ -169,6 +169,8 @@
     "moveTo": "Déplacer vers",
     "noFreeUnit": "Aucun bien du même modèle n’est libre pour cette réservation.",
     "endBlockBefore": "Terminer le blocage avant cette réservation ({{date}})",
+    "repairConflict": "Un bien rendu endommagé reste en réparation sans date de retour, et {{name}} l’a réservé ({{from}} – {{to}})",
+    "returnAnyway": "Enregistrer le retour quand même : les réservations laissées sur ce bien ne pourront pas être remises avant la fin de sa réparation",
     "confirmReturn": "Confirmer le retour",
     "condition": {
       "good": "En état de marche",

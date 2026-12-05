@@ -183,6 +183,8 @@
     "moveTo": "Przepnij na",
     "noFreeUnit": "Żadna sztuka tego modelu nie jest wolna dla tej rezerwacji.",
     "endBlockBefore": "Zakończ blokadę przed tą rezerwacją ({{date}})",
+    "repairConflict": "Sztuka zwrócona jako uszkodzona zostaje w naprawie bez daty powrotu, a ma ją rezerwacja {{name}} ({{from}} – {{to}})",
+    "returnAnyway": "Przyjmij zwrot mimo to: rezerwacji zostawionych na tej sztuce nie da się wydać, dopóki jej naprawa nie zostanie zamknięta",
     "confirmReturn": "Zatwierdź zwrot",
     "condition": {
       "good": "Sprawny",

@@ -362,7 +362,8 @@ type ServiceConflict = {
   ends_at: string;
   item_id: string;
   item_name: string;
-  suggested_until: string;
+  /** Null for a unit returned damaged: its repair has no end to pull back. */
+  suggested_until: string | null;
   free_units: {
     item_id: string;
     name: string;
@@ -418,6 +419,7 @@ function ReturnForm({
   const [conflicts, setConflicts] = useState<ServiceConflict[]>([]);
   const [moveTo, setMoveTo] = useState<Record<string, string>>({});
   const [moveChecked, setMoveChecked] = useState<Record<string, boolean>>({});
+  const [leaveLater, setLeaveLater] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = useMutation({
@@ -485,6 +487,7 @@ function ReturnForm({
           from_item_id: conflict.item_id,
           to_item_id: moveTo[conflict.booking_id],
         })),
+      leave_later_bookings: leaveLater || undefined,
     };
     return payload;
   }
@@ -498,6 +501,9 @@ function ReturnForm({
       return Boolean(entry.serviceReason.trim() && entry.serviceDate);
     });
   const partly = comingBack.length < units.length;
+  const inRepair = conflicts.some(
+    (conflict) => conflict.suggested_until === null,
+  );
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
@@ -539,11 +545,16 @@ function ReturnForm({
           className="m-4 flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-sm text-on-warning"
         >
           <span className="font-semibold">
-            {t("detail.blockConflict", {
-              name: conflict.borrower_name,
-              from: formatDateInZone(conflict.starts_at, timezone),
-              to: formatDateInZone(conflict.ends_at, timezone),
-            })}
+            {t(
+              conflict.suggested_until === null
+                ? "detail.repairConflict"
+                : "detail.blockConflict",
+              {
+                name: conflict.borrower_name,
+                from: formatDateInZone(conflict.starts_at, timezone),
+                to: formatDateInZone(conflict.ends_at, timezone),
+              },
+            )}
           </span>
           {conflict.free_units.length ? (
             <>
@@ -582,29 +593,35 @@ function ReturnForm({
           ) : (
             <span className="text-xs">{t("detail.noFreeUnit")}</span>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const end = isoToWall(conflict.suggested_until, timezone);
-              const unit = units.find(
-                (candidate) => candidate.item_id === conflict.item_id,
-              );
-              if (!unit) return;
-              update(unit.id, {
-                serviceDate: end.date,
-                serviceTime: end.time,
-              });
-              setConflicts([]);
-            }}
-          >
-            {t("detail.endBlockBefore", {
-              date: formatDateInZone(conflict.suggested_until, timezone),
-            })}
-          </Button>
+          {conflict.suggested_until === null ? null : (
+            <EndBlockBefore
+              until={conflict.suggested_until}
+              timezone={timezone}
+              onPick={(end) => {
+                const unit = units.find(
+                  (candidate) => candidate.item_id === conflict.item_id,
+                );
+                if (!unit) return;
+                update(unit.id, {
+                  serviceDate: end.date,
+                  serviceTime: end.time,
+                });
+                setConflicts([]);
+              }}
+            />
+          )}
         </div>
       ))}
+      {inRepair ? (
+        <div className="mx-4 mb-2">
+          <Checkbox
+            className="h-5 w-5"
+            checked={leaveLater}
+            onChange={(event) => setLeaveLater(event.target.checked)}
+            label={<span className="text-sm">{t("detail.returnAnyway")}</span>}
+          />
+        </div>
+      ) : null}
 
       {error ? (
         <p role="alert" className="mx-4 mb-2 mt-0 text-sm text-on-danger">
@@ -637,6 +654,30 @@ function ReturnForm({
         </Button>
       </div>
     </section>
+  );
+}
+
+function EndBlockBefore({
+  until,
+  timezone,
+  onPick,
+}: {
+  until: string;
+  timezone: string | undefined;
+  onPick: (end: { date: string; time: string }) => void;
+}) {
+  const { t } = useTranslation("rentals");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => onPick(isoToWall(until, timezone))}
+    >
+      {t("detail.endBlockBefore", {
+        date: formatDateInZone(until, timezone),
+      })}
+    </Button>
   );
 }
 
