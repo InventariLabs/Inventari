@@ -145,7 +145,8 @@
       "alreadyListed": "Já está na lista de compras",
       "addFailed": "Não foi possível adicionar à lista de compras"
     },
-    "qtyNeedsProduct": "Escolha primeiro um produto: a quantidade é contada na unidade dele."
+    "qtyNeedsProduct": "Escolha primeiro um produto: a quantidade é contada na unidade dele.",
+    "moreFold": "Número do lote e notas"
   },
   "createRecipe": {
     "nameLabel": "Nome da lista",

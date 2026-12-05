@@ -386,6 +386,71 @@ describe("a run from ingredients in the production form", () => {
   });
 });
 
+describe("a new batch of something measured by weight", () => {
+  function weighedOutput() {
+    vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
+      const answer = estimateOf({ ...request, method: "LIMITING" });
+      const [tomatoes, onions] = answer.ingredients ?? [];
+      return {
+        ...answer,
+        output_uom_symbol: "kg",
+        ingredients: [
+          { ...tomatoes, grams_per_unit: "1000" },
+          { ...onions, grams_per_unit: "100" },
+        ],
+      };
+    });
+  }
+
+  it("starts from what is on the scale", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+
+    expect(tomatoes).toHaveValue(5);
+    expect(screen.getByRole("radio", { name: "What goes in" })).toBeChecked();
+  });
+
+  it("stays sized by what comes out once the person asks for that", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+    await screen.findByLabelText("Tomatoes", {}, { timeout: 3000 });
+
+    fireEvent.click(screen.getByRole("radio", { name: "The output" }));
+
+    expect(screen.getByTestId("maker-create-qty-input")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("starts from what comes out for something counted in pieces", async () => {
+    withProviders(<Sheet mode="planned" />);
+
+    await waitFor(() => expect(productionApi.estimate).toHaveBeenCalled());
+
+    expect(screen.getByRole("radio", { name: "The output" })).toBeChecked();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("keeps the batch number and the note folded until wanted", () => {
+    withProviders(<Sheet mode="planned" />);
+
+    const more = screen.getByTestId("maker-create-more");
+    expect(more).not.toHaveAttribute("open");
+    expect(more).toHaveTextContent("Batch number and notes");
+    expect(more).toContainElement(
+      screen.getByTestId("maker-create-output-lot-input"),
+    );
+    expect(more).toContainElement(
+      screen.getByRole("textbox", { name: /note/i }),
+    );
+  });
+});
+
 describe("a closed run from ingredients", () => {
   it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
     withProviders(<ProductionOrderStats order={closed} />);

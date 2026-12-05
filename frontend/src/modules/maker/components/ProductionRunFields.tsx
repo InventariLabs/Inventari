@@ -7,7 +7,7 @@ import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { useFormGuard } from "@/module-sdk";
+import { Disclosure, useFormGuard } from "@/module-sdk";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { SelectedProductCard } from "@/modules/maker/components/SelectedProductCard";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
@@ -114,20 +114,6 @@ export function ProductionRunFields({
 
       {locationField}
 
-      {/* A named batch is what lets a recall of an ingredient follow this
-          run on to the customers of what it made. A run nobody names one
-          for names its own, so a home is never asked. */}
-      {!home && (
-        <Input
-          label={t("create.outputLotLabel")}
-          description={t("create.outputLotHint")}
-          value={form.outputLotName}
-          onChange={(e) => form.setOutputLotName(e.target.value)}
-          maxLength={100}
-          data-testid="maker-create-output-lot-input"
-        />
-      )}
-
       {form.mode === "made" && (
         <div className="space-y-1">
           <DateInput
@@ -193,15 +179,7 @@ export function ProductionRunFields({
         </>
       )}
 
-      <Textarea
-        wrapperClassName="space-y-2"
-        label={t("create.notesLabel")}
-        value={form.notes}
-        onChange={(e) => form.setNotes(e.target.value)}
-        rows={3}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-surface-card text-sm text-on focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
-        placeholder={t("create.notesPlaceholder")}
-      />
+      <NumberAndNotes form={form} home={home} />
 
       {!form.canPreview && (
         <Card className="p-3 text-xs text-on-secondary bg-surface-raised border-border">
@@ -211,5 +189,48 @@ export function ProductionRunFields({
         </Card>
       )}
     </div>
+  );
+}
+
+/**
+ * What a run rarely needs said: the batch number it names itself without, and
+ * a note. A home is never asked for a number.
+ */
+function NumberAndNotes({
+  form,
+  home,
+}: {
+  form: ProductionForm;
+  home: boolean;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <Disclosure
+      title={home ? t("create.notesLabel") : t("create.moreFold")}
+      data-testid="maker-create-more"
+      bodyClassName="space-y-4"
+    >
+      {/* A named batch is what lets a recall of an ingredient follow this
+          run on to the customers of what it made. */}
+      {!home && (
+        <Input
+          label={t("create.outputLotLabel")}
+          description={t("create.outputLotHint")}
+          value={form.outputLotName}
+          onChange={(e) => form.setOutputLotName(e.target.value)}
+          maxLength={100}
+          data-testid="maker-create-output-lot-input"
+        />
+      )}
+      <Textarea
+        wrapperClassName="space-y-2"
+        label={t("create.notesLabel")}
+        value={form.notes}
+        onChange={(e) => form.setNotes(e.target.value)}
+        rows={3}
+        className="w-full px-3 py-2 rounded-lg border border-border bg-surface-card text-sm text-on focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+        placeholder={t("create.notesPlaceholder")}
+      />
+    </Disclosure>
   );
 }

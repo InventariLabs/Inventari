@@ -145,7 +145,8 @@
       "alreadyListed": "Already on the shopping list",
       "addFailed": "Could not add to the shopping list"
     },
-    "qtyNeedsProduct": "Pick a product first: the quantity is counted in its unit."
+    "qtyNeedsProduct": "Pick a product first: the quantity is counted in its unit.",
+    "moreFold": "Batch number and notes"
   },
   "createRecipe": {
     "nameLabel": "Recipe name",

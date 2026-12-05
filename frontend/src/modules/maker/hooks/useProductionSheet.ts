@@ -20,7 +20,13 @@ import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
-import type { Reference } from "@/modules/maker/lib/scaleRun";
+import { useRunEstimate } from "@/modules/maker/hooks/useEstimate";
+import { baseLines, type Reference } from "@/modules/maker/lib/scaleRun";
+import {
+  getUomCategoryName,
+  useFlatUoms,
+  useUoms,
+} from "@/modules/shared/hooks/useUoms";
 import type { IngredientBatchQuery } from "@/modules/maker/api/batches";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type {
@@ -252,6 +258,89 @@ function useRunPreview(
 }
 
 /**
+ * Whether a run of the recipe starts from what goes on the scale: its output
+ * is weighed, and so is every line the rest follows — 2.4 kg of meat says
+ * how much bacon, while nobody sizes a tray of rolls by its flour. Undefined
+ * while the recipe has not answered.
+ */
+function useCountsFromWeight(
+  output: { templateId: string; recipeId: string | null } | null,
+): boolean | undefined {
+  const batch = useRunEstimate(
+    output
+      ? { output_template_id: output.templateId, recipe_id: output.recipeId }
+      : null,
+  );
+  const { data: uoms } = useFlatUoms();
+  const { data: categories } = useUoms();
+  if (!output) return undefined;
+  if (batch.isError) return false;
+  if (!batch.data || batch.isPlaceholderData || !uoms || !categories) {
+    return undefined;
+  }
+  const symbol = batch.data.output_uom_symbol;
+  const unit = uoms.find((each) => each.symbol === symbol);
+  const base = baseLines(batch.data.ingredients ?? []);
+  return (
+    getUomCategoryName(categories, unit?.id) === "Weight" &&
+    base.length > 0 &&
+    base.every((line) => line.grams_per_unit != null)
+  );
+}
+
+/**
+ * What the run is sized by: what the person chose, else what the recipe asks
+ * for — what goes in for something weighed, what comes out for the rest. A
+ * quantity typed before the recipe answered keeps the form as it was typed.
+ */
+function useRunSize(
+  open: boolean,
+  selected: ProductOption | null,
+  preselected: PreselectedProduct | undefined,
+) {
+  const [chosen, setSource] = useState<RunSource | null>(null);
+  const [qty, setQty] = useState("");
+  const byWeight = useCountsFromWeight(
+    open && selected
+      ? {
+          templateId: selected.product_template_id,
+          recipeId: recipeOf(selected, preselected) ?? null,
+        }
+      : null,
+  );
+
+  useEffect(() => {
+    if (open) return;
+    setQty("");
+    setSource(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !preselected) return;
+    // A quantity asked for is of what comes out; an earlier batch made again
+    // starts from what it put in.
+    if (preselected.quantity) {
+      setQty(preselected.quantity);
+      setSource("output");
+    }
+    if (preselected.like) setSource("ingredients");
+  }, [open, preselected]);
+
+  const source: RunSource = chosen ?? (byWeight ? "ingredients" : "output");
+  return {
+    source,
+    setSource,
+    qty,
+    setQty: (value: string) => {
+      setQty(value);
+      if (selected && byWeight === undefined) {
+        setSource((now) => now ?? "output");
+      }
+    },
+  };
+}
+
+/**
  * The production sheet's form: what is being recorded, where, how much, and
  * the live preview of what that run takes.
  */
@@ -271,8 +360,11 @@ export function useProductionForm(
   const [chosenMode, setMode] = useState<ProductionMode>(startAs);
   const mode: ProductionMode = canRecordMade ? chosenMode : "planned";
   const [selected, setSelected] = useState<ProductOption | null>(null);
-  const [qty, setQty] = useState("");
-  const [source, setSource] = useState<RunSource>("output");
+  const { source, setSource, qty, setQty } = useRunSize(
+    open,
+    selected,
+    preselectedProduct,
+  );
   const [storageId, setStorageId] = useState("");
   const [productionDate, setProductionDate] = useState(todayIso);
   const [notes, setNotes] = useState("");
@@ -286,8 +378,6 @@ export function useProductionForm(
     setBestBefore(null);
     setMode(startAs);
     setSelected(null);
-    setQty("");
-    setSource("output");
     setStorageId("");
     setProductionDate(todayIso());
     setNotes("");
@@ -305,9 +395,7 @@ export function useProductionForm(
   useEffect(() => {
     if (!open || !preselectedProduct) return;
     setSelected(preselectedOption(preselectedProduct));
-    if (preselectedProduct.quantity) setQty(preselectedProduct.quantity);
     if (preselectedProduct.mode) setMode(preselectedProduct.mode);
-    if (preselectedProduct.like) setSource("ingredients");
   }, [open, preselectedProduct]);
 
   const parsedQty = Number(qty);
@@ -382,7 +470,11 @@ export function useProductionForm(
     setMode,
     canRecordMade,
     selected,
-    setSelected,
+    /** Another product, sized the way its own recipe asks. */
+    setSelected: (product: ProductOption | null) => {
+      setSelected(product);
+      setSource(null);
+    },
     qty,
     setQty,
     parsedQty,

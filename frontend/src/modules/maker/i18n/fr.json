@@ -145,7 +145,8 @@
       "alreadyListed": "Déjà sur la liste de courses",
       "addFailed": "Impossible d’ajouter à la liste de courses"
     },
-    "qtyNeedsProduct": "Choisissez d'abord un produit : la quantité est comptée dans son unité."
+    "qtyNeedsProduct": "Choisissez d'abord un produit : la quantité est comptée dans son unité.",
+    "moreFold": "Numéro de lot et notes"
   },
   "createRecipe": {
     "nameLabel": "Nom de la formule",

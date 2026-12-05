@@ -147,7 +147,8 @@
       "alreadyListed": "To już jest na liście zakupów",
       "addFailed": "Nie udało się dodać do listy zakupów"
     },
-    "qtyNeedsProduct": "Najpierw wybierz produkt: ilość liczy się w jego jednostce."
+    "qtyNeedsProduct": "Najpierw wybierz produkt: ilość liczy się w jego jednostce.",
+    "moreFold": "Numer partii i notatka"
   },
   "createRecipe": {
     "nameLabel": "Nazwa receptury",

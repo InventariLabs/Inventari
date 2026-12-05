@@ -145,7 +145,8 @@
       "alreadyListed": "Steht schon auf der Einkaufsliste",
       "addFailed": "Konnte nicht zur Einkaufsliste hinzugefügt werden"
     },
-    "qtyNeedsProduct": "Wählen Sie zuerst ein Produkt: Die Menge zählt in dessen Einheit."
+    "qtyNeedsProduct": "Wählen Sie zuerst ein Produkt: Die Menge zählt in dessen Einheit.",
+    "moreFold": "Chargennummer und Notizen"
   },
   "createRecipe": {
     "nameLabel": "Formelname",
