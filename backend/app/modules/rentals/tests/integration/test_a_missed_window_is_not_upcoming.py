@@ -1,8 +1,8 @@
 """A reservation whose window ended unhanded is past, not upcoming.
 
-It can no longer be handed out, so it must not stand before the next pickup
-on a partner's or an asset's card. A loan still out past its end stays
-upcoming: the borrower holds the unit.
+Past its window it cannot be handed out, so it must not stand before the
+next pickup on a partner's or an asset's card. A loan still out past its
+end stays upcoming: the borrower holds the unit.
 """
 
 from __future__ import annotations

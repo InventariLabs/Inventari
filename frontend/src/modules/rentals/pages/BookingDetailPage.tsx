@@ -371,6 +371,14 @@ type ServiceConflict = {
   }[];
 };
 
+function conflictVars(conflict: ServiceConflict, timezone: string | undefined) {
+  return {
+    name: conflict.borrower_name,
+    from: formatDateInZone(conflict.starts_at, timezone),
+    to: formatDateInZone(conflict.ends_at, timezone),
+  };
+}
+
 function conflictsOf(error: unknown): ServiceConflict[] {
   return (extractApiErrorRows(error, "conflicts") ?? []) as ServiceConflict[];
 }
@@ -545,16 +553,9 @@ function ReturnForm({
           className="m-4 flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-sm text-on-warning"
         >
           <span className="font-semibold">
-            {t(
-              conflict.suggested_until === null
-                ? "detail.repairConflict"
-                : "detail.blockConflict",
-              {
-                name: conflict.borrower_name,
-                from: formatDateInZone(conflict.starts_at, timezone),
-                to: formatDateInZone(conflict.ends_at, timezone),
-              },
-            )}
+            {conflict.suggested_until === null
+              ? t("detail.repairConflict", conflictVars(conflict, timezone))
+              : t("detail.blockConflict", conflictVars(conflict, timezone))}
           </span>
           {conflict.free_units.length ? (
             <>

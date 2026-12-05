@@ -624,8 +624,8 @@ async def list_bookings(
 
     The upcoming ones are read in the order they come, so the next pickup is
     on the first page however many later bookings there are. A reservation
-    whose window ended unhanded can no longer be handed out: it is past, so
-    it never stands before the next pickup.
+    whose window ended unhanded cannot be handed out: it is past, so it
+    never stands before the next pickup.
     """
     missed = and_(RentalBooking.status == 'RESERVED', RentalBooking.ends_at <= _now())
     stmt = (

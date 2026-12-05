@@ -93,7 +93,11 @@ says what the release does rather than what changed since them.
   and a booking whose window is over is extended before it is handed out.
   Taking back records each unit's condition, and a unit that needs service
   opens a block in the same step, moving a later booking to a free unit of its
-  model when one exists or ending the block before it. Today opens the module
+  model when one exists or ending the block before it. A unit taken back
+  damaged stays in repair with no return date, so a later booking of it is
+  named in the same way and moved, or the return goes through only when the
+  operator accepts that booking cannot be handed out until the repair is
+  closed. Today opens the module
   with the loans past their window, the day's pickups and returns and what is
   in service, and overdue is read from the window rather than stored, its days
   counted on the organization's calendar. A unit the equipment register holds
@@ -117,7 +121,7 @@ says what the release does rather than what changed since them.
   handed out and late. A borrower given with a name and an e-mail is saved as a
   partner by anyone who may add partners, and the partner's page and a unit's
   timeline list their upcoming bookings, the next one first, and their past
-  ones. The borrower is reminded by e-mail of the units to bring back a day
+  ones, a reservation whose window passed unhanded among the past. The borrower is reminded by e-mail of the units to bring back a day
   before the return, again before a new return after an extension, and once a
   day while late, counting the days late on the organization's calendar. A booking prints a pick
   list and a hand-over sheet, and "Book again" copies a finished one into a new
