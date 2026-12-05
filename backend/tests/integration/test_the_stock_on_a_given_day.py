@@ -658,6 +658,44 @@ class TestWhatItWasWorth:
         assert body['items'][0]['value'] is None
 
 
+class TestAfterTheOrganizationChangesCurrency:
+    """The ledger keeps the money it was written in, and the report says so.
+
+    Changing the organization's currency in Settings does not convert the
+    cost layers — the screen warns the amounts keep their numbers. A report
+    that read those amounts as the new currency, or called their absence
+    "no cost history", told the reader the stock was worth nothing when the
+    history was there in the former money.
+    """
+
+    async def test_former_currency_history_is_named_not_called_absent(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        warehouse = priced_warehouse
+        # The layer was posted at 3.00 USD; Settings switched the
+        # organization to złoty afterwards. Nothing rewrote the layer.
+        warehouse.org.currency = 'PLN'
+        await real_async_db_session.commit()
+
+        response = await _report(real_async_client, warehouse, as_of=_NOW.isoformat())
+
+        body = response.json()
+        assert body['currency'] == 'PLN'
+        # No value in złoty is stateable, so there is no total — and in
+        # particular not a 0.00 that reads as "worth nothing".
+        assert body['value_source'] is None
+        assert body['total_value'] is None
+        assert body['items'][0]['value'] is None
+        # The product has a cost history; it is just in the former currency.
+        assert body['unpriced'] == 0
+        assert body['excluded_currency_products'] == 1
+        assert body['excluded_currency_rows'] >= 1
+        assert body['excluded_currencies'] == ['USD']
+
+
 class TestPricedAndUnpricedStockOfOneProduct:
     """Goods of one product, some bought at a known price and some not.
 

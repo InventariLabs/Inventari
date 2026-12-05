@@ -63920,6 +63920,19 @@
             "type": "integer",
             "title": "Unpriced Count"
           },
+          "excluded_currency_count": {
+            "type": "integer",
+            "title": "Excluded Currency Count",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
+          },
           "excludes_module_items": {
             "type": "boolean",
             "title": "Excludes Module Items",
@@ -91706,6 +91719,19 @@
             "title": "Excluded Currency Rows",
             "default": 0
           },
+          "excluded_currency_products": {
+            "type": "integer",
+            "title": "Excluded Currency Products",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
+          },
           "total_value": {
             "anyOf": [
               {
@@ -94120,6 +94146,19 @@
             "type": "integer",
             "title": "Excluded Currency Receipts",
             "default": 0
+          },
+          "excluded_currency_issues": {
+            "type": "integer",
+            "title": "Excluded Currency Issues",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
           },
           "opening_value": {
             "anyOf": [

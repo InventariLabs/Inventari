@@ -18871,6 +18871,16 @@ export interface components {
             /** Unpriced Count */
             unpriced_count: number;
             /**
+             * Excluded Currency Count
+             * @default 0
+             */
+            excluded_currency_count: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
+            /**
              * Excludes Module Items
              * @default false
              */
@@ -29055,6 +29065,16 @@ export interface components {
              * @default 0
              */
             excluded_currency_rows: number;
+            /**
+             * Excluded Currency Products
+             * @default 0
+             */
+            excluded_currency_products: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
             /** Total Value */
             total_value?: string | null;
             /** Work In Progress Value */
@@ -30038,6 +30058,16 @@ export interface components {
              * @default 0
              */
             excluded_currency_receipts: number;
+            /**
+             * Excluded Currency Issues
+             * @default 0
+             */
+            excluded_currency_issues: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
             /** Opening Value */
             opening_value?: string | null;
             /** Receipts */

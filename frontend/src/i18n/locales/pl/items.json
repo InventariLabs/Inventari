@@ -649,6 +649,10 @@
     "unpriced_many": "{{count}} pozycji nie ma historii kosztu i nie wchodzi do wartości.",
     "unpriced_one": "{{count}} pozycja nie ma historii kosztu i nie wchodzi do wartości.",
     "unpriced_other": "{{count}} pozycji nie ma historii kosztu i nie wchodzi do wartości.",
+    "excludedCurrency_one": "{{count}} pozycja jest wyceniona w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
+    "excludedCurrency_few": "{{count}} pozycje są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
+    "excludedCurrency_many": "{{count}} pozycji jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
+    "excludedCurrency_other": "{{count}} pozycji jest wycenionej w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
     "valueUnavailableUnderFilter": "Warstwy kosztu nie mają wartości dla wycinka wyznaczonego filtrami — wyczyść filtry, aby zobaczyć wartość zapasu.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"

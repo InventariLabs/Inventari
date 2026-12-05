@@ -30,6 +30,7 @@ async def _sheet_html(
     lang: str,
     country: str | None = None,
     search: str | None = None,
+    report: StockAsOfReportDTO | None = None,
 ) -> str:
     async def no_issuer(organization: Any, lang: str = 'en') -> Any:
         return SimpleNamespace(name='Acme', logo_data_uri=None)
@@ -38,9 +39,32 @@ async def _sheet_html(
     monkeypatch.setattr(svc, 'page_size_of', lambda organization: 'A4')
     monkeypatch.setattr(svc._svc, 'render_to_pdf', lambda html: html.encode())
     pdf = await svc.generate_stock_as_of_pdf(
-        _report(), SimpleNamespace(country=country), lang, search=search
+        report or _report(), SimpleNamespace(country=country), lang, search=search
     )
     return pdf.decode()
+
+
+@pytest.mark.anyio
+async def test_a_sheet_of_former_currency_history_names_that_currency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The paper is filed months later, so "no cost history" must not stand
+    over a ledger that holds amounts in another currency."""
+    report = _report().model_copy(
+        update={
+            'currency': 'PLN',
+            'value_source': None,
+            'total_value': None,
+            'excluded_currency_rows': 1,
+            'excluded_currency_products': 1,
+            'excluded_currencies': ['USD'],
+        }
+    )
+
+    html = await _sheet_html(monkeypatch, 'en', report=report)
+
+    assert 'Cost history kept in another currency: USD (PLN)' in html
+    assert 'no cost history, so no value is stated' not in html
 
 
 @pytest.mark.anyio

@@ -85,6 +85,11 @@ function StockAsOfResult({
   // out of" it either. The count is the server's, over every page.
   const unpriced =
     showInventoryValue && report.value_source != null ? report.unpriced : 0;
+  // The money the withheld rows are priced in. It is a list because an
+  // imported receipt may carry a supplier's currency beside the one the
+  // organization used before a change in Settings.
+  const excludedCurrencies = report.excluded_currencies ?? [];
+  const excludedCurrenciesText = excludedCurrencies.join(", ");
 
   return (
     <>
@@ -160,16 +165,31 @@ function StockAsOfResult({
         {unpriced > 0 && (
           <p>{t("inventory:asOf.unpriced", { count: unpriced })}</p>
         )}
-        {showInventoryValue && report.value_source == null && (
-          // Not a zero dressed as a valuation: `purchase_price` is a
-          // field on a form today and cannot say what a shelf was worth
-          // last month (decision D2 of the standards audit).
-          <p>{t("inventory:asOf.noValueSource")}</p>
+        {showInventoryValue &&
+          report.value_source == null &&
+          excludedCurrencies.length === 0 && (
+            // Not a zero dressed as a valuation: `purchase_price` is a
+            // field on a form today and cannot say what a shelf was worth
+            // last month (decision D2 of the standards audit).
+            <p>{t("inventory:asOf.noValueSource")}</p>
+          )}
+        {showInventoryValue && Boolean(report.excluded_currency_products) && (
+          // The history is there, in money this total cannot add. Saying
+          // "no cost history" here would deny the ledger's own rows.
+          <p>
+            {t("inventory:asOf.formerCurrency", {
+              count: report.excluded_currency_products ?? 0,
+              currencies: excludedCurrenciesText,
+              currency: report.currency ?? "",
+            })}
+          </p>
         )}
         {showInventoryValue && Boolean(report.excluded_currency_rows) && (
           <p>
             {t("inventory:asOf.excludedCurrency", {
               count: report.excluded_currency_rows ?? 0,
+              currencies: excludedCurrenciesText,
+              currency: report.currency ?? "",
             })}
           </p>
         )}

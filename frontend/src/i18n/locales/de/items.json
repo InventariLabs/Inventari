@@ -599,6 +599,8 @@
     "unlistedLayers": "Kosten, die das Buch für Produkte ohne Position in dieser Liste führt, sind in dieser Summe nicht enthalten — die Statistik zählt sie mit.",
     "unpriced_one": "{{count}} Position hat keine Kostenhistorie und bleibt beim Wert außen vor.",
     "unpriced_other": "{{count}} Positionen haben keine Kostenhistorie und bleiben beim Wert außen vor.",
+    "excludedCurrency_one": "{{count}} Position ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht in die Summe aufgenommen.",
+    "excludedCurrency_other": "{{count}} Positionen sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht in die Summe aufgenommen.",
     "valueUnavailableUnderFilter": "Die Kostenschichten haben keinen Wert für einen gefilterten Ausschnitt — Filter zurücksetzen, um den Bestandswert zu sehen.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"

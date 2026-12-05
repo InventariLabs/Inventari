@@ -242,8 +242,10 @@
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
     "noValueSource": "No cost history is kept, so no value is stated. A purchase price is a field on a form today; it cannot say what a shelf was worth last month.",
-    "excludedCurrency_one": "{{count}} row left out of the total: its currency is not the organization's.",
-    "excludedCurrency_other": "{{count}} rows left out of the total: their currency is not the organization's.",
+    "excludedCurrency_one": "{{count}} row left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "excludedCurrency_other": "{{count}} rows left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "formerCurrency_one": "{{count}} product is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted and are left out of the total.",
+    "formerCurrency_other": "{{count}} products are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted and are left out of the total.",
     "cannotAnswer": "This date cannot be answered for.",
     "empty": {
       "title": "Nothing was on the shelf",
@@ -272,8 +274,10 @@
     "noValueSource": "No cost history is kept, so there is no value to state. The statement is built from the cost history of what came in and went out.",
     "valueHidden": "The workspace mode does not show what the stock is worth, so there is no statement to read here.",
     "cannotAnswer": "This period cannot be answered for.",
-    "excludedCurrency_one": "{{count}} receipt left out: its currency is not the organization's.",
-    "excludedCurrency_other": "{{count}} receipts left out: their currency is not the organization's.",
+    "excludedCurrency_one": "{{count}} movement left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "excludedCurrency_other": "{{count}} movements left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "formerCurrency_one": "{{count}} movement in this period is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrency_other": "{{count}} movements in this period are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
     "columns": {
       "line": "Line",
       "value": "Value"

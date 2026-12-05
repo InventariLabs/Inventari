@@ -393,6 +393,79 @@ class TestThePeriodStatement:
         assert Decimal(body['closing_value']) == Decimal('24.00')
 
 
+class TestAfterTheOrganizationChangesCurrency:
+    """A currency change leaves the old layers in the old money.
+
+    The screen in Settings warns that stored amounts keep their numbers.
+    The statement has to keep their currency too: printing a former-currency
+    issue under the new currency invented a loss, and the equal "other
+    change" that balanced it explained the loss as late costs or rounding.
+    """
+
+    async def _books_in_the_former_currency(self, db: AsyncSession) -> _Books:
+        books = await _stocked(db)
+        # The flour receipt stands before the period; it was bought in the
+        # currency the organization still used then. The sugar and the issues
+        # keep USD, which is now a foreign currency.
+        flour_receipt = await db.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.product_template_id == books.flour.id,
+                StockValuationLayer.direction == 'IN',
+            )
+        )
+        assert flour_receipt is not None
+        flour_receipt.currency = 'PLN'
+        books.org.currency = 'PLN'
+        await db.commit()
+        return books
+
+    async def test_a_former_currency_issue_is_not_printed_under_the_new_one(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        books = await self._books_in_the_former_currency(real_async_db_session)
+
+        body = (await _period(real_async_client, books)).json()
+
+        # Only the złoty receipt stands in the statement. The four flour
+        # used and the two thrown away were posted in USD and do not become
+        # złoty issues; the sugar bought inside the period does not become a
+        # złoty receipt either.
+        assert Decimal(body['opening_value']) == Decimal('20.00')
+        assert Decimal(body['closing_value']) == Decimal('20.00')
+        assert Decimal(body['receipts']) == Decimal('0.00')
+        assert Decimal(body['used']) == Decimal('0.00')
+        assert Decimal(body['disposed']) == Decimal('0.00')
+        # Nothing is left over to explain as late costs or rounding.
+        assert Decimal(body['other_changes']) == Decimal('0.00')
+        assert body['excluded_currency_receipts'] == 1
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
+
+    async def test_a_book_kept_only_in_the_former_currency_states_no_figures(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        books = await _stocked(real_async_db_session)
+        books.org.currency = 'PLN'
+        await real_async_db_session.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # No statement of value can be built in złoty: every layer is USD.
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['other_changes'] is None
+        # The movements are still named, with the money they are in — not
+        # hidden, and not read as złoty.
+        assert body['excluded_currency_receipts'] == 1
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
+
+
 class TestTheStatementRefusesWhatItCannotSay:
     async def test_a_period_that_opens_before_the_ledger_names_its_boundary(
         self, real_async_client: AsyncClient, books: _Books

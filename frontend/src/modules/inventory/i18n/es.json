@@ -242,8 +242,10 @@
     "caption": "Existencias de {{organization}} a {{date}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
     "noValueSource": "No se lleva historial de costes, así que no se indica valor. Un precio de compra es hoy un campo de formulario; no puede decir cuánto valía una estantería el mes pasado.",
-    "excludedCurrency_one": "{{count}} fila excluida del total: su moneda no es la de la organización.",
-    "excludedCurrency_other": "{{count}} filas excluidas del total: su moneda no es la de la organización.",
+    "excludedCurrency_one": "{{count}} fila excluida del total: valorada en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "excludedCurrency_other": "{{count}} filas excluidas del total: valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "formerCurrency_one": "{{count}} producto está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten ni entran en el total.",
+    "formerCurrency_other": "{{count}} productos están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten ni entran en el total.",
     "cannotAnswer": "No se puede responder para esta fecha.",
     "empty": {
       "title": "No había nada en las estanterías",
@@ -272,8 +274,10 @@
     "noValueSource": "No se lleva historial de costes, así que no hay valor que indicar. El estado se construye con el historial de costes de lo que entró y salió.",
     "valueHidden": "El modo de espacio de trabajo no muestra el valor del stock, así que aquí no hay estado que leer.",
     "cannotAnswer": "No se puede responder para este periodo.",
-    "excludedCurrency_one": "{{count}} recepción excluida: su moneda no es la de la organización.",
-    "excludedCurrency_other": "{{count}} recepciones excluidas: su moneda no es la de la organización.",
+    "excludedCurrency_one": "{{count}} movimiento excluido: valorado en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "excludedCurrency_other": "{{count}} movimientos excluidos: valorados en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "formerCurrency_one": "{{count}} movimiento de este periodo está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrency_other": "{{count}} movimientos de este periodo están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
     "columns": {
       "line": "Línea",
       "value": "Valor"
