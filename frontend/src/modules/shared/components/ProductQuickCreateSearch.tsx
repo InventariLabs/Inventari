@@ -37,13 +37,6 @@ interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   defaultUomId?: string | null;
   /** The same seed for a caller that knows the unit by its symbol only. */
   defaultUomSymbol?: string | null;
-  /**
-   * The unit is asked on the caller's own form, next to the quantity it
-   * counts. The panel then creates the product in that unit and draws no
-   * select of its own: a second unit picker inside the dropdown is a place a
-   * reader never looks. `missingHint` says where to pick it while it is empty.
-   */
-  formUnit?: { uomId: string | null; missingHint: string };
   /** Name the search opens with — see `ProductCombobox`'s `initialQuery`. */
   initialQuery?: string;
   renderOptionMeta?: (product: T) => React.ReactNode;
@@ -70,7 +63,6 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
   testId,
   defaultUomId,
   defaultUomSymbol,
-  formUnit,
   initialQuery,
   renderOptionMeta,
 }: ProductQuickCreateSearchProps<T>) {
@@ -93,8 +85,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
   // line it serves.
   const [pickedUomId, setPickedUomId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const quickCreateUomId = pickedUomId ?? defaultId;
-  const createUomId = formUnit ? (formUnit.uomId ?? "") : quickCreateUomId;
+  const createUomId = pickedUomId ?? defaultId;
 
   async function handleQuickCreate(
     query: string,
@@ -135,24 +126,25 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
           <p className="text-xs text-on-muted [overflow-wrap:anywhere]">
             {t("productQuickCreate.noMatch", { query })}
           </p>
-          {!formUnit && (
-            <NativeSelect
-              label={t("productQuickCreate.uom")}
-              value={quickCreateUomId}
-              onChange={(e) => setPickedUomId(e.target.value)}
-              data-testid={`${testId}-uom`}
-            >
-              <option value="">{t("productQuickCreate.uomPlaceholder")}</option>
-              {uoms.map((uom) => (
-                <option key={uom.id} value={uom.id}>
-                  {unitLabel(t, uom.symbol)}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
+          {/* The unit is asked here, beside the button that creates the
+              product, and nowhere else: a reason for a disabled button that
+              lies in another field is one the reader never finds. */}
+          <NativeSelect
+            label={t("productQuickCreate.uom")}
+            value={createUomId}
+            onChange={(e) => setPickedUomId(e.target.value)}
+            data-testid={`${testId}-uom`}
+          >
+            <option value="">{t("productQuickCreate.uomPlaceholder")}</option>
+            {uoms.map((uom) => (
+              <option key={uom.id} value={uom.id}>
+                {unitLabel(t, uom.symbol)}
+              </option>
+            ))}
+          </NativeSelect>
           {/* An empty list of units reads as a catalogue without any, and the
               product cannot be created without one. */}
-          {unitsFailed && !formUnit && (
+          {unitsFailed && (
             <InlineQueryError
               error={unitsLoadError}
               onRetry={() => void refetchUnits()}
@@ -167,9 +159,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
               data-testid={`${testId}-uom-required`}
               id={`${testId}-uom-required`}
             >
-              {formUnit
-                ? formUnit.missingHint
-                : t("productQuickCreate.uomRequired")}
+              {t("productQuickCreate.uomRequired")}
             </p>
           )}
           <Button

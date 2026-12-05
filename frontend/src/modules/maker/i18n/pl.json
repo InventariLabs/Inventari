@@ -150,22 +150,11 @@
     "qtyNeedsProduct": "Najpierw wybierz produkt: ilość liczy się w jego jednostce."
   },
   "createRecipe": {
-    "title": "Nowa receptura",
-    "subtitle": "Wybierz produkt wyjściowy i nadaj recepturze nazwę.",
     "nameLabel": "Nazwa receptury",
-    "namePlaceholder": "Nazwa receptury…",
-    "batchYieldLabel": "Receptura daje",
-    "create": "Utwórz recepturę",
-    "creating": "Tworzenie…",
     "success": "Receptura utworzona",
     "errors": {
-      "productRequired": "Najpierw wybierz produkt wyjściowy.",
-      "nameRequired": "Nazwa receptury jest wymagana.",
       "create": "Nie udało się utworzyć receptury"
-    },
-    "batchYieldHint": "Ile powstaje z jednej partii, w jednostce produktu. Puste pole oznacza 1.",
-    "unitLabel": "Jednostka",
-    "unitFirst": "Najpierw wybierz jednostkę obok ilości."
+    }
   },
   "detail": {
     "title": "Zlecenie produkcyjne",
@@ -1103,6 +1092,34 @@
       "days_few": "{{value}} dni",
       "days_many": "{{value}} dni",
       "days_other": "{{value}} dnia"
+    }
+  },
+  "newRecipe": {
+    "title": "Nowa receptura",
+    "subtitle": "Nazwa, składniki, sposób. Ile wyjdzie — na końcu, jeśli wiesz.",
+    "making": "Co robisz?",
+    "makingPlaceholder": "Wpisz nazwę, np. Boczek wędzony",
+    "countedIn": "liczony w {{unit}}",
+    "secondRecipe": "„{{name}}” ma już recepturę; nadaj tej własną nazwę.",
+    "ingredientsHint": "Ilości na jedną partię, na przykład na 1 kg mięsa.",
+    "addIngredient": "Dodaj składnik",
+    "qtyOf": "Ilość: {{name}}",
+    "removeIngredient": "Usuń {{name}}",
+    "method": "Jak to robisz",
+    "removeStep": "Usuń krok {{number}}",
+    "yieldTitle": "Ile wyjdzie",
+    "optional": "nieobowiązkowe",
+    "lossHint": "Ile partia traci przy peklowaniu, wędzeniu albo gotowaniu. Po kilku partiach podpowiemy średnią.",
+    "lossOut": "Z 1 {{unit}} wsadu wyjdzie ok. {{out}} {{unit}}. Po kilku partiach podpowiemy średnią.",
+    "piecesLabel": "Ile wychodzi z jednej partii?",
+    "piecesHint": "Puste pole oznacza 1.",
+    "save": "Zapisz recepturę",
+    "errors": {
+      "product": "Wpisz, co robisz, albo wybierz z listy.",
+      "name": "Nadaj recepturze nazwę.",
+      "nameTaken": "Ten produkt ma już recepturę o tej nazwie; nadaj tej inną.",
+      "qty": "Podaj ilość większą od zera.",
+      "unit": "Wybierz jednostkę."
     }
   }
 }

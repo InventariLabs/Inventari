@@ -13,6 +13,7 @@ import { HasBoMBadge } from "./components/HasBoMBadge";
 
 const RecipeCatalogPage = lazy(() => import("./pages/RecipeCatalogPage"));
 const RecipeDetailPage = lazy(() => import("./pages/RecipeDetailPage"));
+const RecipeNewPage = lazy(() => import("./pages/RecipeNewPage"));
 const ProductionListPage = lazy(() => import("./pages/ProductionListPage"));
 const ProductionPlanPage = lazy(() => import("./pages/ProductionPlanPage"));
 const ProductionDetailPage = lazy(() => import("./pages/ProductionDetailPage"));
@@ -89,6 +90,7 @@ moduleRegistry.register({
   },
   routes: [
     { path: "/maker", component: RecipeCatalogPage },
+    { path: "/maker/recipes/new", component: RecipeNewPage },
     { path: "/maker/recipes/:recipeId", component: RecipeDetailPage },
     { path: "/maker/production", component: ProductionListPage },
     { path: "/maker/production/plan", component: ProductionPlanPage },

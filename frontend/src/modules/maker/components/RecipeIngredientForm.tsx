@@ -170,10 +170,6 @@ export function RecipeIngredientForm({
               label={t("bom.childLabel")}
               placeholder={t("bom.childPlaceholder")}
               testId="maker-composition-child-search"
-              formUnit={{
-                uomId: uomId || null,
-                missingHint: t("createRecipe.unitFirst"),
-              }}
               excludeTemplateId={outputTemplateId}
               onSelect={(picked) => {
                 setChild(picked);

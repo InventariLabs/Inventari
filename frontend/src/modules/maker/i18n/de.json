@@ -148,22 +148,11 @@
     "qtyNeedsProduct": "Wählen Sie zuerst ein Produkt: Die Menge zählt in dessen Einheit."
   },
   "createRecipe": {
-    "title": "Neue Formel",
-    "subtitle": "Wählen Sie das Ausgabeprodukt und geben Sie der Formel einen Namen.",
     "nameLabel": "Formelname",
-    "namePlaceholder": "Formelname…",
-    "batchYieldLabel": "Die Formel ergibt",
-    "create": "Formel erstellen",
-    "creating": "Erstellen…",
     "success": "Formel erstellt",
     "errors": {
-      "productRequired": "Wählen Sie zuerst das Ausgabeprodukt.",
-      "nameRequired": "Formelname ist erforderlich.",
       "create": "Formel konnte nicht erstellt werden"
-    },
-    "batchYieldHint": "Wie viel eine Charge ergibt, in der Einheit des Produkts. Leer bedeutet 1.",
-    "unitLabel": "Einheit",
-    "unitFirst": "Wählen Sie zuerst die Einheit neben der Menge."
+    }
   },
   "detail": {
     "title": "Produktionslauf",
@@ -1047,6 +1036,34 @@
       "hours_other": "{{value}} Std.",
       "days_one": "{{value}} Tag",
       "days_other": "{{value}} Tage"
+    }
+  },
+  "newRecipe": {
+    "title": "Neue Formel",
+    "subtitle": "Name, Zutaten, Zubereitung. Wie viel herauskommt, zum Schluss, wenn du es weißt.",
+    "making": "Was stellst du her?",
+    "makingPlaceholder": "Namen eingeben, z. B. Räucherspeck",
+    "countedIn": "gezählt in {{unit}}",
+    "secondRecipe": "{{name}} hat schon eine Formel; gib dieser einen eigenen Namen.",
+    "ingredientsHint": "Mengen für eine Charge, zum Beispiel pro 1 kg Fleisch.",
+    "addIngredient": "Zutat hinzufügen",
+    "qtyOf": "Menge von {{name}}",
+    "removeIngredient": "{{name}} entfernen",
+    "method": "So wird es gemacht",
+    "removeStep": "Schritt {{number}} entfernen",
+    "yieldTitle": "Wie viel herauskommt",
+    "optional": "optional",
+    "lossHint": "Wie viel eine Charge beim Pökeln, Räuchern oder Kochen verliert. Nach einigen Chargen schlagen wir den Durchschnitt vor.",
+    "lossOut": "Aus 1 {{unit}} Einsatz werden etwa {{out}} {{unit}}. Nach einigen Chargen schlagen wir den Durchschnitt vor.",
+    "piecesLabel": "Wie viele ergibt eine Charge?",
+    "piecesHint": "Leer lassen für 1.",
+    "save": "Formel speichern",
+    "errors": {
+      "product": "Gib ein, was du herstellst, oder wähle es aus der Liste.",
+      "name": "Gib der Formel einen Namen.",
+      "nameTaken": "Dieses Produkt hat schon eine Formel mit diesem Namen; gib dieser einen anderen.",
+      "qty": "Gib eine Menge über null ein.",
+      "unit": "Wähle eine Einheit."
     }
   }
 }

@@ -148,22 +148,11 @@
     "qtyNeedsProduct": "Choisissez d'abord un produit : la quantité est comptée dans son unité."
   },
   "createRecipe": {
-    "title": "Nouvelle formule",
-    "subtitle": "Choisissez le produit de sortie et donnez un nom à la formule.",
     "nameLabel": "Nom de la formule",
-    "namePlaceholder": "Nom de la formule…",
-    "batchYieldLabel": "La formule donne",
-    "create": "Créer la formule",
-    "creating": "Création…",
     "success": "Formule créée",
     "errors": {
-      "productRequired": "Choisissez d'abord le produit de sortie.",
-      "nameRequired": "Le nom de la formule est requis.",
       "create": "Impossible de créer la formule"
-    },
-    "batchYieldHint": "Ce que donne un lot, dans l'unité du produit. Vide signifie 1.",
-    "unitLabel": "Unité",
-    "unitFirst": "Choisissez d'abord l'unité à côté de la quantité."
+    }
   },
   "detail": {
     "title": "Ordre de production",
@@ -1052,6 +1041,34 @@
       "hours_other": "{{value}} h",
       "days_one": "{{value}} jour",
       "days_other": "{{value}} jours"
+    }
+  },
+  "newRecipe": {
+    "title": "Nouvelle formule",
+    "subtitle": "Nom, ingrédients, méthode. La quantité obtenue vient à la fin, si tu la connais.",
+    "making": "Que fabriques-tu ?",
+    "makingPlaceholder": "Saisis un nom, p. ex. Lard fumé",
+    "countedIn": "compté en {{unit}}",
+    "secondRecipe": "{{name}} a déjà une formule ; donne à celle-ci un nom à elle.",
+    "ingredientsHint": "Quantités pour un lot, par exemple pour 1 kg de viande.",
+    "addIngredient": "Ajouter un ingrédient",
+    "qtyOf": "Quantité de {{name}}",
+    "removeIngredient": "Retirer {{name}}",
+    "method": "Comment tu le fais",
+    "removeStep": "Retirer l’étape {{number}}",
+    "yieldTitle": "Quantité obtenue",
+    "optional": "facultatif",
+    "lossHint": "Ce qu’un lot perd au saumurage, au fumage ou à la cuisson. Après quelques lots, nous proposons la moyenne.",
+    "lossOut": "Pour 1 {{unit}} mis en œuvre, il sort environ {{out}} {{unit}}. Après quelques lots, nous proposons la moyenne.",
+    "piecesLabel": "Combien un lot en donne-t-il ?",
+    "piecesHint": "Laisse vide pour 1.",
+    "save": "Enregistrer la formule",
+    "errors": {
+      "product": "Saisis ce que tu fabriques ou choisis-le dans la liste.",
+      "name": "Donne un nom à cette formule.",
+      "nameTaken": "Ce produit a déjà une formule de ce nom ; donne un autre nom à celle-ci.",
+      "qty": "Saisis une quantité supérieure à zéro.",
+      "unit": "Choisis une unité."
     }
   }
 }

@@ -728,7 +728,11 @@ export function ProductCombobox<T extends ProductComboboxOption>({
       e.preventDefault();
       select(results[selectedIndex]);
     } else if (e.key === "Escape") {
-      reset();
+      // Escape closes the list and leaves the typed name in the box: a name
+      // being typed for a new product is the reader's work, and the next
+      // keystroke brings the list back.
+      setSelectedIndex(-1);
+      setDismissed(true);
     }
   };
 

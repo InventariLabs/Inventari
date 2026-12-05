@@ -109,7 +109,6 @@ interface ProductionSheetProps {
 }
 
 const productionSheetCalls: ProductionSheetProps[] = [];
-const recipeSheetCalls: { open: boolean; onClose: () => void }[] = [];
 
 vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: (props: ProductionSheetProps) => {
@@ -118,12 +117,13 @@ vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   },
 }));
 
-vi.mock("@/modules/maker/components/RecipeCreateSheet", () => ({
-  RecipeCreateSheet: (props: { open: boolean; onClose: () => void }) => {
-    recipeSheetCalls.push(props);
-    return null;
-  },
-}));
+/** Where the page last sent the reader. */
+let pathname = "/maker";
+
+function PathProbe() {
+  pathname = useLocation().pathname;
+  return null;
+}
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -131,6 +131,7 @@ function renderPage() {
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/maker"]}>
+          <PathProbe />
           <RecipeCatalogPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -142,7 +143,6 @@ describe("RecipeCatalogPage produce + create wiring", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     refetch.mockReset();
@@ -168,7 +168,7 @@ describe("RecipeCatalogPage produce + create wiring", () => {
     });
   });
 
-  it("opens the recipe create sheet from the empty-state CTA", () => {
+  it("opens the new recipe page from the empty-state CTA", () => {
     catalogData = {
       items: [],
       total: 0,
@@ -179,8 +179,7 @@ describe("RecipeCatalogPage produce + create wiring", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "New BOM" }));
 
-    const last = recipeSheetCalls[recipeSheetCalls.length - 1];
-    expect(last.open).toBe(true);
+    expect(pathname).toBe("/maker/recipes/new");
   });
 
   it("shows the monthly production result on the module's start screen", async () => {
@@ -405,7 +404,6 @@ describe("RecipeCatalogPage — a read-only account", () => {
   beforeEach(() => {
     signInWith(["maker:read"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     catalogData = {
       items: [recipe],
@@ -441,56 +439,5 @@ describe("RecipeCatalogPage — a read-only account", () => {
     expect(
       screen.queryByTestId("maker-recipe-row-add-ingredients"),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("RecipeCatalogPage — arriving from a product with no formula", () => {
-  const product = { product_template_id: "tpl-1", name: "Granola Bars 500g" };
-
-  function renderArriving() {
-    let seen: unknown = "unset";
-    const Probe = () => {
-      seen = useLocation().state;
-      return null;
-    };
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
-        <QueryClientProvider client={qc}>
-          <MemoryRouter
-            initialEntries={[
-              { pathname: "/maker", state: { createRecipeFor: product } },
-            ]}
-          >
-            <Probe />
-            <RecipeCatalogPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
-    );
-    return () => seen;
-  }
-
-  beforeEach(() => {
-    recipeSheetCalls.length = 0;
-    catalogState = { isLoading: false, isError: false };
-  });
-
-  it("opens the create sheet for a manager", () => {
-    signInWith(["maker:read", "maker:write", "maker:manage"]);
-    const state = renderArriving();
-
-    expect(recipeSheetCalls.some((call) => call.open)).toBe(true);
-    expect(state()).toBeNull();
-  });
-
-  it("opens nothing for an account that cannot manage formulas", () => {
-    signInWith(["maker:read", "maker:write"]);
-    const state = renderArriving();
-
-    expect(recipeSheetCalls.every((call) => !call.open)).toBe(true);
-    expect(state()).toBeNull();
   });
 });

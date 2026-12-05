@@ -1,0 +1,263 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { signInWith } from "@/test/auth";
+import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import RecipeNewPage from "./RecipeNewPage";
+import type { ProductOption } from "@/modules/maker/api/products";
+
+const KG = "uom-kg";
+const G = "uom-g";
+const PCS = "uom-pcs";
+
+const create = vi.fn();
+const withRecipe = { ids: [] as string[] };
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+vi.mock("@/modules/maker/hooks/useRecipes", () => ({
+  useCreateMakerRecipe: () => ({
+    mutate: create,
+    isPending: false,
+    isSuccess: false,
+  }),
+}));
+
+vi.mock("@/modules/maker/hooks/useBom", () => ({
+  useTemplateIdsWithBom: () => ({ data: withRecipe.ids }),
+}));
+
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useFlatUoms: () => ({
+    data: [
+      { id: KG, symbol: "kg", name: "Kilogram" },
+      { id: G, symbol: "g", name: "Gram" },
+      { id: PCS, symbol: "pcs", name: "Piece" },
+    ],
+  }),
+  useUoms: () => ({
+    data: [
+      { id: "w", name: "Weight", uoms: [{ id: KG }, { id: G }] },
+      { id: "u", name: "Unit", uoms: [{ id: PCS }] },
+    ],
+  }),
+}));
+
+vi.mock("@/modules/shared/components/UomSelect", () => ({
+  UomSelect: ({
+    value,
+    onChange,
+  }: {
+    value: string | null;
+    onChange: (id: string) => void;
+  }) => (
+    <select
+      aria-label="unit"
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">—</option>
+      <option value={KG}>kg</option>
+      <option value={G}>g</option>
+    </select>
+  ),
+}));
+
+function product(name: string, id: string, uom = KG): ProductOption {
+  return {
+    product_template_id: id,
+    name,
+    sku: null,
+    barcode: null,
+    brand: null,
+    uom_id: uom,
+    uom_symbol: null,
+    image_url: null,
+    is_stub: false,
+  };
+}
+
+const bacon = product("Smoked bacon", "tpl-bacon");
+const belly = product("Pork belly", "tpl-belly");
+const salt = product("Curing salt", "tpl-salt");
+const soap = product("Lavender soap", "tpl-soap", PCS);
+
+// Each search on the page is a list of the products it may pick.
+vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
+  ProductSearchInput: ({
+    onSelect,
+    testId,
+  }: {
+    onSelect: (p: ProductOption) => void;
+    testId: string;
+  }) => (
+    <div data-testid={testId}>
+      {[bacon, belly, salt, soap].map((p) => (
+        <button key={p.name} type="button" onClick={() => onSelect(p)}>
+          {`pick ${p.name}`}
+        </button>
+      ))}
+    </div>
+  ),
+}));
+
+function renderPage(state?: unknown) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+      <QueryClientProvider client={qc}>
+        <MemoryRouter
+          initialEntries={[{ pathname: "/maker/recipes/new", state }]}
+        >
+          <Routes>
+            <Route path="/maker/recipes/new" element={<RecipeNewPage />} />
+            <Route path="/maker/recipes/:id" element={<p>recipe page</p>} />
+            <Route path="/maker" element={<p>catalog</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </PageHeaderContext.Provider>,
+  );
+}
+
+function pickIn(testId: string, name: string) {
+  fireEvent.click(within(screen.getByTestId(testId)).getByText(`pick ${name}`));
+}
+
+describe("RecipeNewPage", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+    create.mockReset();
+    withRecipe.ids = [];
+  });
+
+  it("keeps the save button on and says under the field what is missing", () => {
+    renderPage();
+
+    const save = screen.getByTestId("maker-new-recipe-save");
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+
+    expect(
+      screen.getByText("Type what you are making, or pick it from the list."),
+    ).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("writes the product, the ingredients, the steps and the loss in one save", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    // No yield and no recipe name asked before the ingredients.
+    expect(
+      screen.queryByTestId("maker-new-recipe-name"),
+    ).not.toBeInTheDocument();
+
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    pickIn("maker-new-recipe-ingredient-search", "Curing salt");
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-1"), {
+      target: { value: "18" },
+    });
+    fireEvent.change(screen.getAllByLabelText("unit")[1], {
+      target: { value: G },
+    });
+    fireEvent.change(screen.getByTestId("maker-new-recipe-step-0"), {
+      target: { value: "Rub with salt" },
+    });
+    fireEvent.change(screen.getByTestId("maker-new-recipe-loss"), {
+      target: { value: "25" },
+    });
+    expect(
+      screen.getByText(/From 1 kg going in, about 0\.75 kg comes out/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0]).toEqual({
+      output_template_id: "tpl-bacon",
+      name: "Smoked bacon",
+      process_steps: [
+        { text: "Rub with salt", minutes: null, wait_minutes: null },
+      ],
+      expected_loss_pct: "25",
+      batch_yield_qty: undefined,
+      lines: [
+        {
+          child_template_id: "tpl-belly",
+          qty_per_batch: "1",
+          unit: "kg",
+          uom_id: KG,
+        },
+        {
+          child_template_id: "tpl-salt",
+          qty_per_batch: "18",
+          unit: "g",
+          uom_id: G,
+        },
+      ],
+    });
+  });
+
+  it("refuses an ingredient without an amount at its own row", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(screen.getByText("Enter an amount above zero.")).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("asks how many a batch makes for a product counted in pieces", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Lavender soap");
+
+    expect(
+      screen.queryByTestId("maker-new-recipe-loss"),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("maker-new-recipe-pieces"), {
+      target: { value: "12" },
+    });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(create.mock.calls[0][0]).toMatchObject({
+      batch_yield_qty: "12",
+      expected_loss_pct: undefined,
+    });
+  });
+
+  it("asks a name of its own for a second recipe of the same product", () => {
+    withRecipe.ids = ["tpl-bacon"];
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+
+    const name = screen.getByTestId("maker-new-recipe-name");
+    fireEvent.change(name, { target: { value: "Bacon, sweet cure" } });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(create.mock.calls[0][0]).toMatchObject({
+      name: "Bacon, sweet cure",
+    });
+  });
+
+  it("starts from the product it was sent for", () => {
+    renderPage({ createRecipeFor: bacon });
+
+    expect(screen.getByTestId("maker-new-recipe-product")).toHaveTextContent(
+      "Smoked bacon",
+    );
+  });
+
+  it("sends an account that cannot write recipes back to the catalog", () => {
+    signInWith(["maker:read", "maker:write"]);
+    renderPage();
+
+    expect(screen.getByText("catalog")).toBeInTheDocument();
+  });
+});

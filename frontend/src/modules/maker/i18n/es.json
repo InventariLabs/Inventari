@@ -148,22 +148,11 @@
     "qtyNeedsProduct": "Elija primero un producto: la cantidad se cuenta en su unidad."
   },
   "createRecipe": {
-    "title": "Nueva fórmula",
-    "subtitle": "Elige el producto de salida y dale un nombre a la fórmula.",
     "nameLabel": "Nombre de la fórmula",
-    "namePlaceholder": "Nombre de la fórmula…",
-    "batchYieldLabel": "La fórmula rinde",
-    "create": "Crear fórmula",
-    "creating": "Creando…",
     "success": "Fórmula creada",
     "errors": {
-      "productRequired": "Elige primero el producto de salida.",
-      "nameRequired": "El nombre de la fórmula es obligatorio.",
       "create": "No se pudo crear la fórmula"
-    },
-    "batchYieldHint": "Cuánto rinde un lote, en la unidad del producto. Vacío significa 1.",
-    "unitLabel": "Unidad",
-    "unitFirst": "Elige primero la unidad junto a la cantidad."
+    }
   },
   "detail": {
     "title": "Orden de producción",
@@ -1052,6 +1041,34 @@
       "hours_other": "{{value}} h",
       "days_one": "{{value}} día",
       "days_other": "{{value}} días"
+    }
+  },
+  "newRecipe": {
+    "title": "Nueva fórmula",
+    "subtitle": "Nombre, ingredientes, preparación. Cuánto sale va al final, si lo sabes.",
+    "making": "¿Qué haces?",
+    "makingPlaceholder": "Escribe un nombre, p. ej. Panceta ahumada",
+    "countedIn": "contado en {{unit}}",
+    "secondRecipe": "{{name}} ya tiene una fórmula; dale a esta un nombre propio.",
+    "ingredientsHint": "Cantidades para un lote, por ejemplo por 1 kg de carne.",
+    "addIngredient": "Añadir un ingrediente",
+    "qtyOf": "Cantidad de {{name}}",
+    "removeIngredient": "Quitar {{name}}",
+    "method": "Cómo se hace",
+    "removeStep": "Quitar el paso {{number}}",
+    "yieldTitle": "Cuánto sale",
+    "optional": "opcional",
+    "lossHint": "Lo que pierde un lote al curar, ahumar o cocinar. Tras unos lotes te sugerimos la media.",
+    "lossOut": "De 1 {{unit}} que entra salen unos {{out}} {{unit}}. Tras unos lotes te sugerimos la media.",
+    "piecesLabel": "¿Cuántos salen de un lote?",
+    "piecesHint": "Déjalo vacío para 1.",
+    "save": "Guardar fórmula",
+    "errors": {
+      "product": "Escribe qué haces o elígelo de la lista.",
+      "name": "Ponle un nombre a esta fórmula.",
+      "nameTaken": "Este producto ya tiene una fórmula con este nombre; ponle otro a esta.",
+      "qty": "Escribe una cantidad mayor que cero.",
+      "unit": "Elige una unidad."
     }
   }
 }

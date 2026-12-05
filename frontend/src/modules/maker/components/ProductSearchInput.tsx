@@ -17,8 +17,6 @@ interface ProductSearchInputProps {
   placeholder?: string;
   /** Test id prefix for the input + result buttons. */
   testId?: string;
-  /** See `ProductQuickCreateSearch`: the caller asks the unit itself. */
-  formUnit?: { uomId: string | null; missingHint: string };
   /**
    * A product the picked one cannot be: the composition form passes the
    * recipe's own output product, which the server refuses as a self-reference
@@ -48,7 +46,6 @@ export function ProductSearchInput({
   label,
   placeholder,
   testId = "maker-product-search",
-  formUnit,
   excludeTemplateId,
   formulaBadge = false,
 }: ProductSearchInputProps) {
@@ -66,18 +63,30 @@ export function ProductSearchInput({
       <ProductQuickCreateSearch
         onSelect={onSelect}
         search={async (query) => {
-          const products = await makerProductsApi.search(query, 10);
-          return excludeTemplateId
-            ? products.filter(
-                (product) => product.product_template_id !== excludeTemplateId,
-              )
+          const products = (await makerProductsApi.search(query, 10)).filter(
+            (product) => product.product_template_id !== excludeTemplateId,
+          );
+          // What can be made is what the reader looks for when making it:
+          // a product with a formula comes before the raw material it is
+          // made from ("Smoked bacon" above "Pork belly").
+          return formulaBadge
+            ? [
+                ...products.filter((p) =>
+                  formulaIds.has(p.product_template_id),
+                ),
+                ...products.filter(
+                  (p) => !formulaIds.has(p.product_template_id),
+                ),
+              ]
             : products;
         }}
         createProduct={makerProductsApi.create}
         label={label}
         placeholder={placeholder ?? t("create.searchPlaceholder")}
         testId={testId}
-        formUnit={formUnit}
+        // Production weighs most of what it makes and uses: a product
+        // created here starts in kilograms, and the panel offers the rest.
+        defaultUomSymbol="kg"
         renderOptionMeta={
           formulaBadge
             ? (product) =>

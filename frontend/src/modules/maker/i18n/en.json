@@ -148,22 +148,11 @@
     "qtyNeedsProduct": "Pick a product first: the quantity is counted in its unit."
   },
   "createRecipe": {
-    "title": "New BOM",
-    "subtitle": "Pick the output product and give the BOM a name.",
     "nameLabel": "BOM name",
-    "namePlaceholder": "BOM name…",
-    "batchYieldLabel": "This BOM makes",
-    "create": "Create BOM",
-    "creating": "Creating…",
     "success": "BOM created",
     "errors": {
-      "productRequired": "Pick the output product first.",
-      "nameRequired": "BOM name is required.",
       "create": "Failed to create BOM"
-    },
-    "batchYieldHint": "How much one batch makes, counted in the product's unit. Leave it empty for 1.",
-    "unitLabel": "Unit",
-    "unitFirst": "Pick the unit next to the quantity first."
+    }
   },
   "detail": {
     "title": "Production order",
@@ -1047,6 +1036,34 @@
       "hours_other": "{{value}} h",
       "days_one": "{{value}} day",
       "days_other": "{{value}} days"
+    }
+  },
+  "newRecipe": {
+    "title": "New recipe",
+    "subtitle": "Name, ingredients, method. How much it makes comes last, if you know it.",
+    "making": "What are you making?",
+    "makingPlaceholder": "Type a name, e.g. Smoked bacon",
+    "countedIn": "counted in {{unit}}",
+    "secondRecipe": "{{name}} already has a recipe; give this one a name of its own.",
+    "ingredientsHint": "Amounts for one batch, for example per 1 kg of meat.",
+    "addIngredient": "Add an ingredient",
+    "qtyOf": "Amount of {{name}}",
+    "removeIngredient": "Remove {{name}}",
+    "method": "How you make it",
+    "removeStep": "Remove step {{number}}",
+    "yieldTitle": "How much it makes",
+    "optional": "optional",
+    "lossHint": "How much a batch loses in curing, smoking or cooking. After a few batches we suggest the average.",
+    "lossOut": "From 1 {{unit}} going in, about {{out}} {{unit}} comes out. After a few batches we suggest the average.",
+    "piecesLabel": "How many does one batch make?",
+    "piecesHint": "Leave empty for 1.",
+    "save": "Save recipe",
+    "errors": {
+      "product": "Type what you are making, or pick it from the list.",
+      "name": "Give this recipe a name.",
+      "nameTaken": "This product already has a recipe with this name; give this one another.",
+      "qty": "Enter an amount above zero.",
+      "unit": "Pick a unit."
     }
   }
 }

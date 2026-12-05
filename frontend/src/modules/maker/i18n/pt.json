@@ -148,22 +148,11 @@
     "qtyNeedsProduct": "Escolha primeiro um produto: a quantidade é contada na unidade dele."
   },
   "createRecipe": {
-    "title": "Nova lista de materiais",
-    "subtitle": "Escolha o produto final e dê um nome à lista.",
     "nameLabel": "Nome da lista",
-    "namePlaceholder": "Nome da lista…",
-    "batchYieldLabel": "Esta lista produz",
-    "create": "Criar lista",
-    "creating": "Criando…",
     "success": "Lista criada",
     "errors": {
-      "productRequired": "Escolha antes o produto final.",
-      "nameRequired": "O nome da lista é obrigatório.",
       "create": "Não foi possível criar a lista"
-    },
-    "batchYieldHint": "Quanto um lote produz, contado na unidade do produto. Deixe em branco para 1.",
-    "unitLabel": "Unidade",
-    "unitFirst": "Escolha antes a unidade ao lado da quantidade."
+    }
   },
   "detail": {
     "title": "Ordem de produção",
@@ -1047,6 +1036,34 @@
       "hours_other": "{{value}} h",
       "days_one": "{{value}} dia",
       "days_other": "{{value}} dias"
+    }
+  },
+  "newRecipe": {
+    "title": "Nova lista",
+    "subtitle": "Nome, ingredientes, modo de fazer. Quanto rende fica para o fim, se souber.",
+    "making": "O que você está fazendo?",
+    "makingPlaceholder": "Digite um nome, p. ex. Bacon defumado",
+    "countedIn": "contado em {{unit}}",
+    "secondRecipe": "{{name}} já tem uma lista; dê a esta um nome próprio.",
+    "ingredientsHint": "Quantidades para um lote, por exemplo por 1 kg de carne.",
+    "addIngredient": "Adicionar ingrediente",
+    "qtyOf": "Quantidade de {{name}}",
+    "removeIngredient": "Remover {{name}}",
+    "method": "Como se faz",
+    "removeStep": "Remover a etapa {{number}}",
+    "yieldTitle": "Quanto rende",
+    "optional": "opcional",
+    "lossHint": "Quanto um lote perde na cura, defumação ou cozimento. Depois de alguns lotes sugerimos a média.",
+    "lossOut": "De 1 {{unit}} que entra saem cerca de {{out}} {{unit}}. Depois de alguns lotes sugerimos a média.",
+    "piecesLabel": "Quantos um lote rende?",
+    "piecesHint": "Deixe vazio para 1.",
+    "save": "Salvar lista",
+    "errors": {
+      "product": "Digite o que está fazendo ou escolha na lista.",
+      "name": "Dê um nome a esta lista.",
+      "nameTaken": "Este produto já tem uma lista com este nome; dê outro a esta.",
+      "qty": "Digite uma quantidade maior que zero.",
+      "unit": "Escolha uma unidade."
     }
   }
 }

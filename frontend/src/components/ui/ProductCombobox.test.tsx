@@ -309,6 +309,26 @@ describe("ProductCombobox", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("keeps the typed name when Escape closes the list", async () => {
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Latte cups")]);
+    render(<ProductCombobox {...baseProps} />);
+
+    await user.type(screen.getByRole("combobox"), "la");
+    await waitFor(() =>
+      expect(screen.getByRole("listbox")).toBeInTheDocument(),
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("la");
+
+    await user.type(screen.getByRole("combobox"), "t");
+    await waitFor(() =>
+      expect(screen.getByRole("listbox")).toBeInTheDocument(),
+    );
+  });
+
   it("draws the list in a portal over the input's viewport position", async () => {
     const user = userEvent.setup();
     search.mockResolvedValue([stub("Latte cups")]);

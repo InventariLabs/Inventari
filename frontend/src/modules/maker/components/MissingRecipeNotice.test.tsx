@@ -22,7 +22,7 @@ describe("MissingRecipeNotice", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/no BOM/i);
     expect(screen.getByTestId("missing-recipe-create-link")).toHaveAttribute(
       "href",
-      "/maker",
+      "/maker/recipes/new",
     );
   });
 
