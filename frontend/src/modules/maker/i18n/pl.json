@@ -733,7 +733,7 @@
     "noBatch": "bez partii",
     "ingredientLabel": "{{name}} — {{qty}}",
     "chosenShort": "Ta partia ma mniej wolnego zapasu, niż potrzeba.",
-    "defaultOrder": "Najpierw najkrótsza data ważności: {{draw}}",
+    "defaultOrder": "Najpierw to, co ważne najkrócej: {{draw}}",
     "option": "{{batch}} · ważne do {{date}} · wolne {{qty}}",
     "bestBeforeLabel": "Ważne do",
     "bestBeforeFromShelfLife_one": "Zaproponowane z okresu przydatności produktu: {{count}} dzień.",

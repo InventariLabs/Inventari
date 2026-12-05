@@ -51,7 +51,7 @@ describe("the import screen's preview", () => {
         <ImportPreviewView
           sourceLabel="plik.csv"
           totalRows={1}
-          headers={["Nazwa", "Ważne do"]}
+          headers={["Nazwa", "Termin"]}
           mapping={{
             name: "Nazwa",
             brand: "",
@@ -62,10 +62,10 @@ describe("the import screen's preview", () => {
             unit_price: "",
             tax_rate: "",
             batch_number: "",
-            expiry_date: "Ważne do",
+            expiry_date: "Termin",
           }}
-          previewRows={[{ Nazwa: "Mleko", "Ważne do": "5 lis 2026" }]}
-          previewRowsAsWritten={[{ Nazwa: "Mleko", "Ważne do": "05.11.2026" }]}
+          previewRows={[{ Nazwa: "Mleko", Termin: "5 lis 2026" }]}
+          previewRowsAsWritten={[{ Nazwa: "Mleko", Termin: "05.11.2026" }]}
           onChangeMapping={() => {}}
           columnMappingForm={null}
           createStubsForUnmatched={false}
@@ -75,7 +75,7 @@ describe("the import screen's preview", () => {
         />,
       );
 
-      expect(screen.getByText("Data ważności")).toBeInTheDocument();
+      expect(screen.getByText("Ważne do")).toBeInTheDocument();
       expect(screen.getByText("5 lis 2026")).toBeInTheDocument();
       expect(screen.queryByText("05.11.2026")).toBeNull();
     });

@@ -13,7 +13,7 @@
   "categoryDistribution": "Rozkład produktów według kategorii",
   "expiryForecast": "Prognoza wygasania",
   "noData": "Brak danych",
-  "noExpiryData": "Brak danych o terminach ważności",
+  "noExpiryData": "Brak dat „ważne do”",
   "costAnalysis": {
     "title": "Analiza kosztów",
     "subtitle": "Podsumowanie wydatków i marnotrawstwa",
@@ -102,10 +102,10 @@
         "expiring_few": "Ważne do {{date}}, jeszcze {{count}} dni.",
         "expiring_many": "Ważne do {{date}}, jeszcze {{count}} dni.",
         "expiring_other": "Ważne do {{date}}, jeszcze {{count}} dnia.",
-        "expired_one": "Ważność minęła {{date}}, {{count}} dzień temu.",
-        "expired_few": "Ważność minęła {{date}}, {{count}} dni temu.",
-        "expired_many": "Ważność minęła {{date}}, {{count}} dni temu.",
-        "expired_other": "Ważność minęła {{date}}, {{count}} dnia temu."
+        "expired_one": "Ważne do {{date}}, minął {{count}} dzień.",
+        "expired_few": "Ważne do {{date}}, minęły {{count}} dni.",
+        "expired_many": "Ważne do {{date}}, minęło {{count}} dni.",
+        "expired_other": "Ważne do {{date}}, minęło {{count}} dnia."
       },
       "batch": "Partia {{lot}}",
       "noAlerts": "Brak alertów - Twoje zapasy wyglądają świetnie!",

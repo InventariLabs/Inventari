@@ -1972,7 +1972,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_complete_invalid_status': 'Nie można zakończyć dokumentu w stanie {status}',
         'document_complete_unanswered_lines': 'Zakończenie bez odpowiedzi dla każdej pozycji zaksięgowałoby pozycje bez odpowiedzi jako w pełni zrealizowane. Pozycje bez odpowiedzi: {lines}. Prześlij ich ilości albo ustaw complete_as_planned=true, by zaksięgować je zgodnie z planem',
         'document_complete_skipped_lines': 'Zakończenie zaksięgowałoby pominięte pozycje jako w pełni zebrane lub przyjęte, choć nikt nie powiedział, co się z nimi stało. Pominięte pozycje: {lines}. Przed zakończeniem przywróć każdą na listę albo odpowiedz, że jest niepełna, z powodem — complete_as_planned ich nie obejmuje',
-        'document_receipt_lines_need_expiry': 'Produktu schodzącego z półki według najwcześniejszego terminu nie można przyjąć bez daty ważności — trafiłby za każdy datowany zapas. Pozycje: {lines}. Prześlij partię i termin razem z zakończeniem albo wpisz datę na pozycji',
+        'document_receipt_lines_need_expiry': 'Produktu schodzącego z półki według najwcześniejszego terminu nie można przyjąć bez daty „ważne do” — trafiłby za każdy datowany zapas. Pozycje: {lines}. Prześlij partię i „ważne do” razem z zakończeniem albo wpisz datę na pozycji',
         'picking_lot_no_longer_available': 'Nie można zamknąć kompletacji: partia {lot} nie może już wydać zebranych z niej {quantity} szt.',
         'document_active_approval_request': 'Dla tego dokumentu istnieje aktywny wniosek o akceptację',
         'document_cancel_invalid_status': 'Można anulować tylko dokumenty w wersji roboczej, oczekujące na akceptację lub potwierdzone',

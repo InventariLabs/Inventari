@@ -343,9 +343,21 @@ says what the release does rather than what changed since them.
   new batch of something measured by weight starts from what goes in, *Add
   what you have* takes in grams what the recipe writes in grams, and the
   German, French, Spanish and Portuguese screens say batch where they said
-  production run or order. For API clients,
-  `POST /maker/recipes` takes the recipe's `lines` with it and writes the
-  recipe and its ingredients together or not at all.
+  production run or order. A recipe whose loss is left empty makes what goes
+  in, rather than one unit; a recipe counted in pieces says how many a batch
+  makes, and a batch nothing in which can be weighed is asked how much it
+  makes. Finishing a batch asks first what came out, says beside it what
+  went in and the loss against the one the recipe expects, asks the expiry
+  date next and folds the corrections of what each ingredient used. The
+  expiry date has one name on the product, stock, receiving and label
+  screens as well (*Ważne do* in Polish, *Expiry date* in English), and an
+  import sheet is read under either the old or the new column name. For API
+  clients, `POST /maker/recipes` takes the recipe's `lines` with it and
+  writes the recipe and its ingredients together or not at all; left without
+  `batch_yield_qty`, a recipe that can be weighed makes what its batch
+  weighs, less any `expected_loss_pct` sent with it, which is checked as a
+  loss stated later is. A run in progress reads with the loss its recipe
+  expects and what a unit of each line and of its output weighs.
 
 - Closing a production run asks how much came out. Completing or finishing
   a run waits for the quantity and says the plan beside it instead of taking

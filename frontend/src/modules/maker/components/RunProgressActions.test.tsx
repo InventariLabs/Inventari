@@ -452,12 +452,12 @@ describe("FinishRunAction", () => {
     expect(sentence).not.toHaveTextContent("expected");
   });
 
-  it("asks the use-by right after the quantity and folds the corrections", () => {
+  it("asks the expiry date right after the quantity and folds the corrections", () => {
     render(<FinishRunAction order={smoked} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
 
     const qty = screen.getByTestId("maker-finish-actual-qty-input");
-    const useBy = screen.getByLabelText("Use by");
+    const useBy = screen.getByLabelText("Expiry date");
     const day = screen.getByLabelText("Day it finished");
     expect(
       qty.compareDocumentPosition(useBy) & Node.DOCUMENT_POSITION_FOLLOWING,
