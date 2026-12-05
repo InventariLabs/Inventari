@@ -116,7 +116,7 @@ async def test_an_outflow_spanning_two_layers_blends_their_costs(
     (out,) = await _layers(db, template, 'OUT')
     # Ten at 1.00 and five at 3.00.
     assert out.total_value == Decimal('25.00')
-    assert out.unit_cost == Decimal('1.6667')
+    assert out.unit_cost == Decimal('1.666667')
     assert out.cost_basis == CostBasis.FIFO
 
 

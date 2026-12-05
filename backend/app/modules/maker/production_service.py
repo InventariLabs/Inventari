@@ -942,9 +942,11 @@ async def _refuse_a_unit_cost_a_record_cannot_keep_async(
     order keeps the same figure in its unit-cost snapshot; both columns stop at
     ``PRICE_MAX``. Past it the driver answered with a server error after the
     ingredients had been drawn, so the run is refused here, with its own
-    figures, before anything is written.
+    figures, before anything is written. The snapshot keeps four places, so
+    the cost is measured as it will be stored there: a figure a hair under the
+    record's six-place ceiling can still round past the snapshot's.
     """
-    if unit_cost <= PRICE_MAX:
+    if quantise(unit_cost, 4) <= PRICE_MAX:
         return
     template = await core_api.product_templates.get_async(
         db, organization_id, order.output_template_id

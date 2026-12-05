@@ -51139,7 +51139,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -55947,7 +55947,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -64198,7 +64198,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -65049,7 +65049,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -65782,7 +65782,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -76183,7 +76183,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {
@@ -81931,7 +81931,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 99999999.9999,
+                "maximum": 99999999.999999,
                 "minimum": 0.0
               },
               {

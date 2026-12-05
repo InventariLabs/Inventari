@@ -7,6 +7,7 @@ work cost. The rate is the organization's; the time is each step's.
 """
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -121,7 +122,7 @@ def test_the_recipe_shows_its_labour_from_step_time_at_the_rate(
     assert body['labour_cost'] == '40.00'
     assert [step['minutes'] for step in body['process_steps']] == ['30', '90']
     # 2 kg at 2.00 (4.00) + 5.00 of packaging + 40.00 of labour, over 10 units.
-    assert body['estimated_unit_cost'] == '4.900000'
+    assert Decimal(body['estimated_unit_cost']) == Decimal('4.9')
 
 
 def test_a_completed_run_carries_its_labour_beside_the_ingredients(
