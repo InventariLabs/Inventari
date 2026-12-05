@@ -182,7 +182,9 @@
       "description": "Zużyje wymienione składniki i wytworzy produkt. Dopóki nikt nie ruszył tego, co wytworzył, „Cofnij przebieg” go wycofa.",
       "actualQtyLabel": "Ile wyszło",
       "madeOnLabel": "Dzień wykonania",
-      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej."
+      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej.",
+      "heldBatch": "Wyrób dołączy do tej partii i pozostanie niedostępny do czasu jej zwolnienia.",
+      "heldConfirm": "Mimo to włóż wyrób do tej partii"
     },
     "cancelConfirm": {
       "title": "Anulować zlecenie?",
@@ -707,6 +709,10 @@
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Zlecenie zakończone",
     "finishFailed": "Nie udało się zakończyć zlecenia",
+    "finishHeldBatch": "To, co zostało, dołączy do tej partii i pozostanie niedostępne do czasu jej zwolnienia.",
+    "finishHeldConfirm": "Mimo to włóż to, co zostało, do tej partii",
+    "portionHeldBatch": "Ta porcja dołączy do tej partii i pozostanie niedostępna do czasu jej zwolnienia.",
+    "portionHeldConfirm": "Mimo to włóż tę porcję do tej partii",
     "portions": "Dotychczasowy wyrób",
     "noPortions": "Nic nie trafiło jeszcze na półkę.",
     "portionQty": "Porcja",

@@ -180,7 +180,9 @@
       "description": "Consomme les ingrédients listés et fabrique le produit. Tant que rien de ce qu'elle a fabriqué n'a été utilisé, « Annuler la production » la reprend.",
       "actualQtyLabel": "Quantité obtenue",
       "madeOnLabel": "Jour de fabrication",
-      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas."
+      "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas.",
+      "heldBatch": "La production rejoindra ce lot et restera indisponible jusqu’à sa libération.",
+      "heldConfirm": "Mettre quand même la production dans ce lot"
     },
     "cancelConfirm": {
       "title": "Annuler l'ordre ?",
@@ -675,6 +677,10 @@
     "finishDay": "Jour de fin",
     "finishSuccess": "Ordre terminé",
     "finishFailed": "Impossible de terminer l’ordre",
+    "finishHeldBatch": "Ce qui reste rejoindra ce lot et restera indisponible jusqu’à sa libération.",
+    "finishHeldConfirm": "Mettre quand même le reste dans ce lot",
+    "portionHeldBatch": "Cette portion rejoindra le lot et restera indisponible jusqu’à sa libération.",
+    "portionHeldConfirm": "Mettre quand même cette portion dans le lot",
     "portions": "Production à ce jour",
     "noPortions": "Rien n’a encore été mis en stock.",
     "portionQty": "Portion",

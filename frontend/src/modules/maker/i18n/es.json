@@ -180,7 +180,9 @@
       "description": "Consume los ingredientes indicados y fabrica el producto. Mientras no se haya usado nada de lo fabricado, «Deshacer producción» la revierte.",
       "actualQtyLabel": "Cuánto salió",
       "madeOnLabel": "Día de fabricación",
-      "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo."
+      "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo.",
+      "heldBatch": "El producto se unirá a este lote y no estará disponible hasta que se libere.",
+      "heldConfirm": "Poner el producto igualmente en este lote"
     },
     "cancelConfirm": {
       "title": "¿Cancelar la orden?",
@@ -675,6 +677,10 @@
     "finishDay": "Día de fin",
     "finishSuccess": "Orden terminada",
     "finishFailed": "No se pudo terminar la orden",
+    "finishHeldBatch": "Lo que queda se unirá a este lote y no estará disponible hasta que se libere.",
+    "finishHeldConfirm": "Poner igualmente el resto en este lote",
+    "portionHeldBatch": "Esta porción se unirá al lote y no estará disponible hasta que se libere.",
+    "portionHeldConfirm": "Poner esta porción igualmente en el lote",
     "portions": "Producción hasta ahora",
     "noPortions": "Todavía no se ha puesto nada en el almacén.",
     "portionQty": "Porción",
