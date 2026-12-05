@@ -7,6 +7,18 @@
  */
 const OVERPRODUCTION_SHARE = 0.25;
 
+/** The places the server keeps a run's output and its put-in at. */
+const PLACES = 4;
+
+/**
+ * A quantity at the places the server keeps it. A sum of floats can land a
+ * hair above the figure it equals — 1.1 + 2.2 is 3.3000000000000003 — and a
+ * comparison at full float precision would ask about that hair.
+ */
+export function serverQty(value: number): number {
+  return Number(value.toFixed(PLACES));
+}
+
 /**
  * The quantity a typed total puts above the plan or estimate, or `null` when
  * the total is empty, not a number, or within the allowed share of it.
@@ -15,12 +27,14 @@ export function overproductionExtra(
   planned: string | number | null | undefined,
   typed: string,
 ): number | null {
-  const plan = Number(planned);
-  const actual = typed.trim() === "" ? NaN : Number(typed);
+  const plan = serverQty(Number(planned));
+  const actual = typed.trim() === "" ? NaN : serverQty(Number(typed));
   if (!Number.isFinite(plan) || !Number.isFinite(actual) || plan <= 0) {
     return null;
   }
-  return actual > plan * (1 + OVERPRODUCTION_SHARE) ? actual - plan : null;
+  return actual > serverQty(plan * (1 + OVERPRODUCTION_SHARE))
+    ? serverQty(actual - plan)
+    : null;
 }
 
 /**
@@ -33,10 +47,10 @@ export function aboveInputExtra(
   putIn: string | number | null | undefined,
   typed: string,
 ): number | null {
-  const input = Number(putIn);
-  const actual = typed.trim() === "" ? NaN : Number(typed);
+  const input = serverQty(Number(putIn));
+  const actual = typed.trim() === "" ? NaN : serverQty(Number(typed));
   if (!Number.isFinite(input) || !Number.isFinite(actual) || input <= 0) {
     return null;
   }
-  return actual > input ? actual - input : null;
+  return actual > input ? serverQty(actual - input) : null;
 }

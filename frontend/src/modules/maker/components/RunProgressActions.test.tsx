@@ -793,4 +793,131 @@ describe("FinishRunAction", () => {
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
     expect(finish.disabled).toBe(false);
   });
+
+  it("asks nothing when the output equals the ingredients the finish states as used", () => {
+    const spent = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      lines: [
+        productionOrderLine({
+          child_template_id: "pork",
+          child_template_name: "Pork belly",
+          unit: "kg",
+          consumed_qty: "2.3600",
+        }),
+      ],
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    });
+    render(<FinishRunAction order={spent} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
+
+  it("asks nothing when the portions add up to what went in", () => {
+    const portionsOrder = productionOrder({
+      planned_qty: "3.3",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [],
+        recipe_yield_qty: "3.3",
+        put_in_qty: "3.3",
+      },
+      portions: [
+        { id: "p1", qty: "1.1", made_on: "2026-12-01", created_at: "" },
+        { id: "p2", qty: "2.2", made_on: "2026-12-02", created_at: "" },
+      ],
+    });
+    render(<FinishRunAction order={portionsOrder} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
+
+  it("asks nothing on an empty field when the estimate is above the listed ingredients", () => {
+    const bread = productionOrder({
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "1",
+      },
+    });
+    render(<FinishRunAction order={bread} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    expect(
+      (screen.getByTestId("maker-finish-actual-qty-input") as HTMLInputElement)
+        .value,
+    ).toBe("");
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
+
+  it("asks nothing on an empty field after a used amount drops below the estimate", () => {
+    const spent = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      lines: [
+        productionOrderLine({
+          child_template_id: "pork",
+          child_template_name: "Pork belly",
+          unit: "kg",
+          consumed_qty: "2.3600",
+        }),
+      ],
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    });
+    render(<FinishRunAction order={spent} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
 });

@@ -5,6 +5,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import {
   aboveInputExtra,
   overproductionExtra,
+  serverQty,
 } from "@/modules/maker/lib/overproduction";
 import {
   usedDifferences,
@@ -64,7 +65,7 @@ function putInAfterUsed(
     }
     total += linePutIn * (amount / row.perStock / start - 1);
   }
-  return total;
+  return serverQty(total);
 }
 
 /** The basis a stored run's closing dialogs judge a quantity against. */

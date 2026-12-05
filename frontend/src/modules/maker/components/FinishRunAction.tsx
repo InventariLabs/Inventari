@@ -14,7 +14,7 @@ import {
   keepsUntil,
   useFormGuard,
 } from "@/module-sdk";
-import { todayIso } from "@/utils/formatters";
+import { formatDecimalQty, todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
@@ -29,6 +29,19 @@ import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+
+/**
+ * The quantity a finish states: what was typed, else what the portions add
+ * up to. A run with neither has stated nothing, which asks nothing.
+ */
+function statedClosingQty(
+  typed: string,
+  portionsMade: number,
+  portionCount: number,
+): string {
+  if (typed.trim() !== "") return typed;
+  return portionCount > 0 ? formatDecimalQty(portionsMade) : "";
+}
 
 /**
  * "Finish run" on a run in progress: the quantity the whole run made — the
@@ -77,11 +90,11 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
-  // The quantity the closing names: an empty field is judged by what the
-  // portions add up to, never treated as no output at all.
+  // An empty field with no portions judges nothing: a run from ingredients
+  // has an estimate rather than a planned output.
   const overproduction = useOverproductionGuard(
     runOverproductionBasis(order, used),
-    String(totalMade),
+    statedClosingQty(qty, portionsMade, portions.length),
   );
   // What the closing will name: an empty field keeps the batch the run was
   // planned with. While that batch is one the stock is held back from,
