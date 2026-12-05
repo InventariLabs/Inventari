@@ -819,6 +819,14 @@ const dist = join(root, "dist");
  * launcher 432.6 of 440, start 701.7 of 710, receive 500.1 of 505, issue
  * 653.6 of 660, history 672.3 of 680, products 682.3 of 690 and initial
  * 196.4 of 245. No budget moves.
+ *
+ * Re-measured 2026-12-04 with the rentals module's kits, borrower history,
+ * reminders and printable sheets merged with the development line: the
+ * module's copy in six languages reaches the language chunk every first paint
+ * loads, and the screens measure app first paint 417.0 of 420, login 422.0 of
+ * 425, launcher 436.9 of 440, start 705.9 of 710, receive 504.1 of 505, issue
+ * 657.6 of 660, history 676.7 of 680, products 688.1 of 690 and initial 197.5
+ * of 245. Every budget holds as the development line leaves it, so none moves.
  */
 const BUDGETS = {
   initial: 245,
