@@ -130,6 +130,8 @@ test.describe("Maker — a started run chooses its batches", () => {
         lot_id: chosenSyrupBatch.id,
       }),
     ]);
+    // Under way, putting a ready part on the shelf waits behind its heading.
+    await page.getByTestId("maker-run-part-toggle").click();
     await expect(page.getByTestId("maker-portion-qty-input")).toBeVisible({
       timeout: 15000,
     });
@@ -158,6 +160,7 @@ test.describe("Maker — a started run chooses its batches", () => {
     authenticatedPage,
   }) => {
     await page.goto(`/maker/production/${orderId}`);
+    await page.getByTestId("maker-run-part-toggle").click();
     await page.getByTestId("maker-portion-qty-input").fill("1");
     await page.getByTestId("maker-portion-lot-input").fill("E2E-PORTION");
 

@@ -253,7 +253,8 @@ test.describe("Maker — create production order (UI sheet)", () => {
       .last()
       .click();
 
-    // 5. Type notes
+    // 5. Type notes, folded with the batch number.
+    await dialog.getByTestId("maker-create-more-toggle").click();
     const notes = dialog.locator("textarea").first();
     await notes.fill("e2e-created");
 

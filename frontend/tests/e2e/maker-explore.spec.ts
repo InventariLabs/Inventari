@@ -119,9 +119,8 @@ test.describe.serial("Maker exploratory", () => {
       });
       recipeId = recipe.id;
 
-      // The drag hint only renders once there are at least two rows — with
-      // fewer, it describes a gesture that cannot be made. Seed two
-      // ingredients so the tree is actually nestable.
+      // The nested view is offered once an ingredient has a recipe of its own,
+      // and its drag hint once there are two rows to move between.
       for (const suffix of ["A", "B"]) {
         const child = await api.createProductTemplate(token, {
           name: `E2E-Exp-BoMChild${suffix}-${Date.now()}`,
@@ -132,6 +131,21 @@ test.describe.serial("Maker exploratory", () => {
           qty_per_batch: "1",
           unit: "pcs",
         });
+        if (suffix === "A") {
+          const sub = await api.createMakerRecipe(token, {
+            output_template_id: child.id,
+            name: `E2E-Exp-BoMSub-${Date.now()}`,
+          });
+          const part = await api.createProductTemplate(token, {
+            name: `E2E-Exp-BoMPart-${Date.now()}`,
+          });
+          await api.createBomLine(token, {
+            recipe_id: sub.id,
+            child_template_id: part.id,
+            qty_per_batch: "1",
+            unit: "pcs",
+          });
+        }
       }
     });
 
@@ -149,6 +163,7 @@ test.describe.serial("Maker exploratory", () => {
       await page
         .waitForLoadState("networkidle", { timeout: 10000 })
         .catch(() => {});
+      await page.getByTestId("maker-recipe-settings-toggle").click();
       await expect(
         page.getByTestId("maker-composition-tree-toggle"),
       ).toBeVisible({ timeout: 10000 });
