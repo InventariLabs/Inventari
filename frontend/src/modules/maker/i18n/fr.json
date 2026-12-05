@@ -1074,17 +1074,18 @@
     "removeStep": "Retirer l’étape {{number}}",
     "yieldTitle": "Quantité obtenue",
     "optional": "facultatif",
-    "lossHint": "Ce qu’un lot perd au saumurage, au fumage ou à la cuisson. Après quelques lots, nous proposons la moyenne.",
+    "lossHint": "Ce qu’un lot perd au saumurage, au fumage ou à la cuisson. Laissé vide, un lot donne autant que ce qui y entre. Après quelques lots, nous proposons la moyenne.",
     "lossOut": "Pour 1 {{unit}} mis en œuvre, il sort environ {{out}} {{unit}} de produit fini. Après quelques lots, nous proposons la moyenne.",
     "piecesLabel": "Combien un lot en donne-t-il ?",
-    "piecesHint": "Laisse vide pour 1.",
+    "piecesHint": "Le coût d’une unité est calculé à partir de là.",
     "save": "Enregistrer la formule",
     "errors": {
       "product": "Saisis ce que tu fabriques ou choisis-le dans la liste.",
       "name": "Donne un nom à cette formule.",
       "nameTaken": "Ce produit a déjà une formule de ce nom ; donne un autre nom à celle-ci.",
       "qty": "Saisis une quantité supérieure à zéro.",
-      "unit": "Choisis une unité."
+      "unit": "Choisis une unité.",
+      "made": "Indique ce que donne un lot."
     }
   }
 }

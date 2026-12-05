@@ -204,7 +204,9 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     await expect(result).toBeVisible({ timeout: 10000 });
     await result.click();
 
-    // What is made is all a recipe needs to be saved; the rest can follow.
+    // What is made, and how many a batch of this counted product makes, is
+    // all a recipe needs to be saved; the rest can follow.
+    await page.getByTestId("maker-new-recipe-pieces").fill("1");
     await page.getByTestId("maker-new-recipe-save").click();
 
     // Success navigates to the new formula's detail page.

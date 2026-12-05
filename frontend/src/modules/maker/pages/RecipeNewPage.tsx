@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale, typedDecimal } from "@/utils/formatters";
 import {
@@ -41,8 +41,19 @@ interface FormErrors {
   product?: string;
   name?: string;
   loss?: string;
+  made?: string;
   ingredients: DraftIngredientError[];
 }
+
+/**
+ * The refusals of a batch the server cannot weigh: how much it makes is then
+ * asked outright, under the field that asks it.
+ */
+const ASK_WHAT_IT_MAKES = new Set([
+  "RECIPE_YIELD_UNKNOWN",
+  "RECIPE_LOSS_UNWEIGHED",
+  "RECIPE_LOSS_OUTPUT_UNWEIGHED",
+]);
 
 const NO_ERRORS: FormErrors = { ingredients: [] };
 
@@ -61,6 +72,8 @@ interface Draft {
   askName: boolean;
   name: string;
   loss: string;
+  /** How much a batch makes, when it is asked outright; null when not. */
+  made: string | null;
   rows: DraftIngredient[];
 }
 
@@ -79,6 +92,10 @@ function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
         ? t("newRecipe.errors.name")
         : undefined,
     loss: validLoss(draft.loss) ? undefined : t("expectedLoss.invalid"),
+    made:
+      draft.made === null || positive(draft.made)
+        ? undefined
+        : t("newRecipe.errors.made"),
     ingredients: draft.rows.map((row) => ({
       qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
       unit: row.uomId ? undefined : t("newRecipe.errors.unit"),
@@ -107,7 +124,71 @@ function hasErrors(found: FormErrors): boolean {
     found.product ||
     found.name ||
     found.loss ||
+    found.made ||
     found.ingredients.some((row) => row.qty || row.unit),
+  );
+}
+
+interface YieldCardProps {
+  asksLoss: boolean;
+  loss: string;
+  onLoss: (value: string) => void;
+  made: string;
+  onMade: (value: string) => void;
+  errors: FormErrors;
+  unitSymbol: string;
+}
+
+/**
+ * How much a batch makes, last on the page: the loss a weighed batch is
+ * expected to have, optional; or how much a batch makes, asked outright.
+ */
+function YieldCard({
+  asksLoss,
+  loss,
+  onLoss,
+  made,
+  onMade,
+  errors,
+  unitSymbol,
+}: YieldCardProps) {
+  const { t } = useTranslation("maker");
+  return (
+    <Card className="p-4 space-y-3">
+      <h3 className="text-sm font-semibold text-on">
+        {t("newRecipe.yieldTitle")}{" "}
+        {asksLoss && (
+          <span className="text-xs font-normal text-on-muted">
+            {t("newRecipe.optional")}
+          </span>
+        )}
+      </h3>
+      {asksLoss ? (
+        <Input
+          inputMode="decimal"
+          label={t("processingLoss.label")}
+          value={loss}
+          onChange={(e) => onLoss(e.target.value)}
+          error={errors.loss}
+          suffix="%"
+          description={lossDescription(t, loss, unitSymbol)}
+          wrapperClassName="max-w-xs"
+          data-testid="maker-new-recipe-loss"
+        />
+      ) : (
+        <Input
+          inputMode="decimal"
+          label={t("newRecipe.piecesLabel")}
+          value={made}
+          onChange={(e) => onMade(e.target.value)}
+          error={errors.made}
+          suffix={unitLabel(t, unitSymbol)}
+          description={t("newRecipe.piecesHint")}
+          wrapperClassName="max-w-xs"
+          data-testid="maker-new-recipe-pieces"
+        />
+      )}
+    </Card>
   );
 }
 
@@ -118,8 +199,10 @@ function hasErrors(found: FormErrors): boolean {
  * save button is never off: a field that is missing says so under itself.
  *
  * A weighed product is asked its expected loss, from which the yield follows
- * once the ingredients are known; a counted one is asked how many pieces a
- * batch makes.
+ * once the ingredients are known; left empty, a batch makes what goes in.
+ * A counted product is asked how many pieces a batch makes, and so is a
+ * weighed one whose batch the server cannot weigh: nothing stands in for a
+ * quantity nobody gave.
  */
 export default function RecipeNewPage() {
   const { t } = useTranslation("maker");
@@ -144,7 +227,9 @@ export default function RecipeNewPage() {
   const [rows, setRows] = useState<DraftIngredient[]>([]);
   const [steps, setSteps] = useState<DraftStep[]>([EMPTY_STEP]);
   const [loss, setLoss] = useState("");
-  const [pieces, setPieces] = useState("");
+  const [made, setMade] = useState("");
+  // A weighed batch the server could not weigh: how much it makes is asked.
+  const [madeAsked, setMadeAsked] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -170,16 +255,25 @@ export default function RecipeNewPage() {
   const unitSymbol =
     uoms.find((uom) => uom.id === product?.uom_id)?.symbol ?? "";
   const weighed = getUomCategoryName(categories, product?.uom_id) === "Weight";
+  const asksLoss = (weighed || !product) && !madeAsked;
 
   function pick(next: ProductOption | null) {
     setProduct(next);
     setName(next?.name ?? "");
     setNameTaken(false);
+    setMadeAsked(false);
     setErrors((prev) => ({ ...prev, product: undefined, name: undefined }));
   }
 
   function save() {
-    const found = validateDraft(t, { product, askName, name, loss, rows });
+    const found = validateDraft(t, {
+      product,
+      askName,
+      name,
+      loss: asksLoss ? loss : "",
+      made: asksLoss ? null : made,
+      rows,
+    });
     setErrors(found);
     setSaveError(null);
     if (hasErrors(found) || !product) return;
@@ -195,9 +289,8 @@ export default function RecipeNewPage() {
             wait_minutes: stored(step.wait),
           })),
         expected_loss_pct:
-          weighed && loss.trim() !== "" ? typedDecimal(loss) : undefined,
-        batch_yield_qty:
-          !weighed && positive(pieces) ? typedDecimal(pieces) : undefined,
+          asksLoss && loss.trim() !== "" ? typedDecimal(loss) : undefined,
+        batch_yield_qty: asksLoss ? undefined : typedDecimal(made),
         lines: rows.map((row) => ({
           child_template_id: row.product.product_template_id,
           qty_per_batch: typedDecimal(row.qty),
@@ -219,7 +312,13 @@ export default function RecipeNewPage() {
             }));
             return;
           }
-          setSaveError(extractApiError(err, t("createRecipe.errors.create")));
+          const message = extractApiError(err, t("createRecipe.errors.create"));
+          if (ASK_WHAT_IT_MAKES.has(extractApiErrorCode(err) ?? "")) {
+            setMadeAsked(true);
+            setErrors((prev) => ({ ...prev, made: message }));
+            return;
+          }
+          setSaveError(message);
         },
       },
     );
@@ -321,38 +420,15 @@ export default function RecipeNewPage() {
         <NewRecipeSteps steps={steps} onChange={setSteps} />
       </Card>
 
-      <Card className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-on">
-          {t("newRecipe.yieldTitle")}{" "}
-          <span className="text-xs font-normal text-on-muted">
-            {t("newRecipe.optional")}
-          </span>
-        </h3>
-        {weighed || !product ? (
-          <Input
-            inputMode="decimal"
-            label={t("processingLoss.label")}
-            value={loss}
-            onChange={(e) => setLoss(e.target.value)}
-            error={errors.loss}
-            suffix="%"
-            description={lossDescription(t, loss, unitSymbol)}
-            wrapperClassName="max-w-xs"
-            data-testid="maker-new-recipe-loss"
-          />
-        ) : (
-          <Input
-            inputMode="decimal"
-            label={t("newRecipe.piecesLabel")}
-            value={pieces}
-            onChange={(e) => setPieces(e.target.value)}
-            suffix={unitLabel(t, unitSymbol)}
-            description={t("newRecipe.piecesHint")}
-            wrapperClassName="max-w-xs"
-            data-testid="maker-new-recipe-pieces"
-          />
-        )}
-      </Card>
+      <YieldCard
+        asksLoss={asksLoss}
+        loss={loss}
+        onLoss={setLoss}
+        made={made}
+        onMade={setMade}
+        errors={errors}
+        unitSymbol={unitSymbol}
+      />
 
       {saveError && (
         <p

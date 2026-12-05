@@ -1068,17 +1068,18 @@
     "removeStep": "Remover a etapa {{number}}",
     "yieldTitle": "Quanto rende",
     "optional": "opcional",
-    "lossHint": "Quanto um lote perde na cura, defumação ou cozimento. Depois de alguns lotes sugerimos a média.",
+    "lossHint": "Quanto um lote perde na cura, defumação ou cozimento. Se deixar vazio, um lote rende tanto quanto o que entra. Depois de alguns lotes sugerimos a média.",
     "lossOut": "De 1 {{unit}} que entra saem cerca de {{out}} {{unit}} de produto. Depois de alguns lotes sugerimos a média.",
     "piecesLabel": "Quantos um lote rende?",
-    "piecesHint": "Deixe vazio para 1.",
+    "piecesHint": "Com isto calculamos o custo de uma unidade.",
     "save": "Salvar lista",
     "errors": {
       "product": "Digite o que está fazendo ou escolha na lista.",
       "name": "Dê um nome a esta lista.",
       "nameTaken": "Este produto já tem uma lista com este nome; dê outro a esta.",
       "qty": "Digite uma quantidade maior que zero.",
-      "unit": "Escolha uma unidade."
+      "unit": "Escolha uma unidade.",
+      "made": "Digite quanto um lote rende."
     }
   }
 }

@@ -1074,17 +1074,18 @@
     "removeStep": "Quitar el paso {{number}}",
     "yieldTitle": "Cuánto sale",
     "optional": "opcional",
-    "lossHint": "Lo que pierde un lote al curar, ahumar o cocinar. Tras unos lotes te sugerimos la media.",
+    "lossHint": "Lo que pierde un lote al curar, ahumar o cocinar. Si lo dejas vacío, un lote da tanto como lo que entra. Tras unos lotes te sugerimos la media.",
     "lossOut": "De 1 {{unit}} que entra salen unos {{out}} {{unit}} de producto. Tras unos lotes te sugerimos la media.",
     "piecesLabel": "¿Cuántos salen de un lote?",
-    "piecesHint": "Déjalo vacío para 1.",
+    "piecesHint": "Con esto calculamos el coste de una unidad.",
     "save": "Guardar fórmula",
     "errors": {
       "product": "Escribe qué haces o elígelo de la lista.",
       "name": "Ponle un nombre a esta fórmula.",
       "nameTaken": "Este producto ya tiene una fórmula con este nombre; ponle otro a esta.",
       "qty": "Escribe una cantidad mayor que cero.",
-      "unit": "Elige una unidad."
+      "unit": "Elige una unidad.",
+      "made": "Escribe cuánto da un lote."
     }
   }
 }

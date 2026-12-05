@@ -1068,17 +1068,18 @@
     "removeStep": "Remove step {{number}}",
     "yieldTitle": "How much it makes",
     "optional": "optional",
-    "lossHint": "How much a batch loses in curing, smoking or cooking. After a few batches we suggest the average.",
+    "lossHint": "How much a batch loses in curing, smoking or cooking. Left empty, a batch makes as much as goes in. After a few batches we suggest the average.",
     "lossOut": "From 1 {{unit}} going in, expect about {{out}} {{unit}} to come out. After a few batches we suggest the average.",
     "piecesLabel": "How many does one batch make?",
-    "piecesHint": "Leave empty for 1.",
+    "piecesHint": "The cost of one unit is counted from it.",
     "save": "Save recipe",
     "errors": {
       "product": "Type what you are making, or pick it from the list.",
       "name": "Give this recipe a name.",
       "nameTaken": "This product already has a recipe with this name; give this one another.",
       "qty": "Enter an amount above zero.",
-      "unit": "Pick a unit."
+      "unit": "Pick a unit.",
+      "made": "Type how many one batch makes."
     }
   }
 }

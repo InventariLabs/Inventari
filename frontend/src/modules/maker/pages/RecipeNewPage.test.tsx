@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
+import {
+  AxiosError,
+  AxiosHeaders,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { signInWith } from "@/test/auth";
@@ -228,6 +233,78 @@ describe("RecipeNewPage", () => {
 
     expect(create.mock.calls[0][0]).toMatchObject({
       batch_yield_qty: "12",
+      expected_loss_pct: undefined,
+    });
+  });
+
+  it("refuses a recipe counted in pieces that does not say how many it makes", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Lavender soap");
+
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(
+      screen.getByText("Type how many one batch makes."),
+    ).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("says a weighed recipe left without a loss makes what goes in", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "5" },
+    });
+
+    expect(
+      screen.getByText(/Left empty, a batch makes as much as goes in\./),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+    expect(create.mock.calls[0][0]).toMatchObject({
+      batch_yield_qty: undefined,
+      expected_loss_pct: undefined,
+    });
+  });
+
+  it("asks how much a batch makes when nothing in it can be weighed", () => {
+    renderPage();
+    pickIn("maker-new-recipe-product-search", "Smoked bacon");
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    const refusal = new AxiosError(
+      "Request failed with status code 400",
+      AxiosError.ERR_BAD_REQUEST,
+      undefined,
+      undefined,
+      {
+        data: {
+          detail: {
+            code: "RECIPE_YIELD_UNKNOWN",
+            message: "Nothing says what Pork belly weighs.",
+          },
+        },
+        status: 400,
+        statusText: "Bad Request",
+        headers: new AxiosHeaders(),
+        config: {} as InternalAxiosRequestConfig,
+      },
+    );
+    act(() => create.mock.calls[0][1].onError(refusal));
+
+    expect(
+      screen.getByText("Nothing says what Pork belly weighs."),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("maker-new-recipe-pieces"), {
+      target: { value: "4.2" },
+    });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+    expect(create.mock.calls[1][0]).toMatchObject({
+      batch_yield_qty: "4.2",
       expected_loss_pct: undefined,
     });
   });

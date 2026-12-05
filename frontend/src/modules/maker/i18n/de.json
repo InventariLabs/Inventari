@@ -1068,17 +1068,18 @@
     "removeStep": "Schritt {{number}} entfernen",
     "yieldTitle": "Wie viel herauskommt",
     "optional": "optional",
-    "lossHint": "Wie viel eine Charge beim Pökeln, Räuchern oder Kochen verliert. Nach einigen Chargen schlagen wir den Durchschnitt vor.",
+    "lossHint": "Wie viel eine Charge beim Pökeln, Räuchern oder Kochen verliert. Leer gelassen, ergibt eine Charge so viel, wie hineingeht. Nach einigen Chargen schlagen wir den Durchschnitt vor.",
     "lossOut": "Aus 1 {{unit}} Einsatz werden etwa {{out}} {{unit}} fertige Ware. Nach einigen Chargen schlagen wir den Durchschnitt vor.",
     "piecesLabel": "Wie viele ergibt eine Charge?",
-    "piecesHint": "Leer lassen für 1.",
+    "piecesHint": "Daraus berechnen wir die Kosten einer Einheit.",
     "save": "Formel speichern",
     "errors": {
       "product": "Geben Sie ein, was Sie herstellen, oder wählen Sie es aus der Liste.",
       "name": "Geben Sie der Formel einen Namen.",
       "nameTaken": "Dieses Produkt hat schon eine Formel mit diesem Namen; geben Sie dieser einen anderen.",
       "qty": "Geben Sie eine Menge über null ein.",
-      "unit": "Wählen Sie eine Einheit."
+      "unit": "Wählen Sie eine Einheit.",
+      "made": "Geben Sie ein, wie viel eine Charge ergibt."
     }
   }
 }

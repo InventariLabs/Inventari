@@ -87,7 +87,9 @@ test.describe("Maker — BoM entry from item view", () => {
       { timeout: 10000 },
     );
 
-    // And it saves a recipe for that product, ending on its page.
+    // And it saves a recipe for that product, ending on its page. The
+    // product is counted, not weighed: how many a batch makes is asked.
+    await page.getByTestId("maker-new-recipe-pieces").fill("1");
     await page.getByTestId("maker-new-recipe-save").click();
     await expect(page).toHaveURL(/\/maker\/recipes\/[0-9a-f-]{36}$/, {
       timeout: 10000,
