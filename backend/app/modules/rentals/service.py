@@ -916,8 +916,11 @@ def _free_units_for_booking(
 
     ``leaving`` is the unit it moves off. Its hold there ends with the move, so
     it is taken out of the world first: the booking is judged where it goes,
-    buffer included, and not on both units at once.
+    buffer included, and not on both units at once. Units with no model are
+    unrelated things, so none stands in for another.
     """
+    if model is None:
+        return []
     world = replace(
         world,
         slots_by_item={
@@ -1278,17 +1281,15 @@ def _apply_move(
 ) -> tuple[RentalBooking, RentalBookingUnit, EquipmentAssetDTO] | None:
     """Move one pinned unit, or answer ``None`` when the target is not free."""
     target = by_id.get(move.to_item_id)
-    if target is None or target.model != by_id[later_unit.item_id].model:
+    model = by_id[later_unit.item_id].model
+    if target is None or model is None or target.model != model:
         raise ServiceRejectionError('rental_move_needs_same_model')
     if target.id in {unit.item_id for unit in later_booking.units}:
         raise ServiceRejectionError('rental_move_target_taken')
     if target.id not in {
         asset.id
         for asset in _free_units_for_booking(
-            world,
-            later_booking,
-            by_id[later_unit.item_id].model,
-            later_unit.item_id,
+            world, later_booking, model, later_unit.item_id
         )
     }:
         return None
