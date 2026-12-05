@@ -520,7 +520,6 @@
     "updated": "Conversion mise à jour.",
     "deleted": "Conversion supprimée.",
     "cannot_delete_system": "Les valeurs par défaut du système ne peuvent pas être supprimées. Vous pouvez les remplacer.",
-    "error_required": "Le nom de l'ingrédient, l'unité et la valeur métrique sont requis.",
     "error_save": "Échec de l'enregistrement.",
     "error_delete": "Échec de la suppression.",
     "field_key": "Clé d'ingrédient (ex. farine)",
@@ -531,15 +530,6 @@
     "tooltip_edit": "Modifier (dérogations uniquement pour votre organisation)",
     "tooltip_reset": "Restaurer les valeurs par défaut",
     "override_reset": "Valeurs par défaut restaurées pour {{name}}.",
-    "units": {
-      "cup": "tasse",
-      "tablespoon": "cuillère à soupe",
-      "teaspoon": "cuillère à café",
-      "clove": "gousse",
-      "pinch": "pincée",
-      "cube": "cube",
-      "sheet": "feuille"
-    },
     "showing_one": "Affichage de 1 conversion",
     "showing_other": "Affichage de {{count}} conversions",
     "field_metric_unit": "Unité métrique",

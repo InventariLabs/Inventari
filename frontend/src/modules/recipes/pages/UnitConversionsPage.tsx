@@ -91,6 +91,22 @@ export default function UnitConversionsPage() {
     [grouped],
   );
 
+  // A refused save leads with the name the form gives the field.
+  const fieldNames = {
+    ingredient_key: t("unit_conversions.field_key"),
+    ingredient_name: t("unit_conversions.field_name"),
+    source_unit: t("unit_conversions.field_unit"),
+    metric_quantity: t("unit_conversions.field_metric_qty"),
+    metric_unit: t("unit_conversions.field_metric_unit"),
+    category: t("unit_conversions.field_category"),
+  };
+  const refuseEmpty = (field: keyof typeof fieldNames) =>
+    toast.error(`${fieldNames[field]}: ${t("common:labels.required")}`);
+  const refuseSave = (error: unknown) =>
+    toast.error(
+      extractApiError(error, t("unit_conversions.error_save"), fieldNames),
+    );
+
   const startEdit = (row: UnitConversion) => {
     setEditingId(row.id);
     setEditDraft({
@@ -106,7 +122,11 @@ export default function UnitConversionsPage() {
   };
 
   const saveEdit = async (row: UnitConversion) => {
-    if (!editDraft || !editDraft.metric_quantity) return;
+    if (!editDraft) return;
+    if (!editDraft.metric_quantity) {
+      refuseEmpty("metric_quantity");
+      return;
+    }
     try {
       await updateMutation.mutateAsync({
         id: row.id,
@@ -119,7 +139,7 @@ export default function UnitConversionsPage() {
       toast.success(t("unit_conversions.updated"));
       cancelEdit();
     } catch (error) {
-      toast.error(extractApiError(error, t("unit_conversions.error_save")));
+      refuseSave(error);
     }
   };
 
@@ -143,20 +163,23 @@ export default function UnitConversionsPage() {
   };
 
   const handleAdd = async () => {
-    if (
-      !form.ingredient_key ||
-      !form.ingredient_name ||
-      !form.source_unit ||
-      !form.metric_quantity
-    ) {
-      toast.error(t("unit_conversions.error_required"));
+    const empty = (
+      [
+        "ingredient_key",
+        "ingredient_name",
+        "source_unit",
+        "metric_quantity",
+      ] as const
+    ).find((field) => form[field] === undefined || form[field] === "");
+    if (empty) {
+      refuseEmpty(empty);
       return;
     }
     try {
       await createMutation.mutateAsync({
-        ingredient_key: form.ingredient_key,
-        ingredient_name: form.ingredient_name,
-        source_unit: form.source_unit,
+        ingredient_key: form.ingredient_key!,
+        ingredient_name: form.ingredient_name!,
+        source_unit: form.source_unit!,
         metric_quantity: Number(form.metric_quantity),
         metric_unit: form.metric_unit || "g",
         category: form.category || "other",
@@ -166,7 +189,7 @@ export default function UnitConversionsPage() {
       setShowAdd(false);
       setForm({ metric_unit: "g", category: "dry", lang });
     } catch (error) {
-      toast.error(extractApiError(error, t("unit_conversions.error_save")));
+      refuseSave(error);
     }
   };
 

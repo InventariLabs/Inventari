@@ -475,6 +475,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The unit conversion table of recipes names tablespoons, teaspoons, cloves,
+  pinches, cubes and sheets in your language. A refused save names the field,
+  and the refusal of a duplicate names the conversion that already holds the
+  ingredient and unit.
 - An equipment import template downloaded in Polish, German, French, Spanish
   or Portuguese arrives with every column mapped: the import recognises the
   template's own translated headers — "Miejsce", "Lagerort", "Numéro

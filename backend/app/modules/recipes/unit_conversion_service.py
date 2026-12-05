@@ -26,13 +26,32 @@ log = get_logger(__name__)
 _CONVERSION_UNIQUE = 'uq_unit_conv_org_ingredient_unit_lang'
 
 
-def _conversion_exists(ingredient_name: str, source_unit: str) -> ConflictException:
+async def _conversion_exists(
+    db: AsyncSession,
+    organization_id: UUID,
+    ingredient_key: str,
+    source_unit: str,
+    lang: str,
+) -> ConflictException:
+    """The refusal, naming the conversion that already holds the unique key.
+
+    Call it after the refused write's savepoint is rolled back, so the session
+    can still be read. A holder deleted before the response is named by its key.
+    """
+    holder_name = await db.scalar(
+        select(UnitConversion.ingredient_name).where(
+            UnitConversion.organization_id == organization_id,
+            UnitConversion.ingredient_key == ingredient_key,
+            UnitConversion.source_unit == source_unit,
+            UnitConversion.lang == lang,
+        )
+    )
     return ConflictException(
         'UNIT_CONVERSION_ALREADY_EXISTS',
         get_error_message(
             'unit_conversion_already_exists',
             get_current_lang(),
-            ingredient=ingredient_name,
+            ingredient=holder_name or ingredient_key,
             unit=source_unit,
         ),
     )
@@ -357,8 +376,12 @@ async def create_conversion(
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, _CONVERSION_UNIQUE):
-            raise _conversion_exists(
-                text['ingredient_name'], text['source_unit']
+            raise await _conversion_exists(
+                db,
+                organization_id,
+                text['ingredient_key'],
+                text['source_unit'],
+                lang,
             ) from exc
         raise
     await db.flush()
@@ -390,21 +413,28 @@ async def update_conversion(
             lang=conv.lang,
         )
 
-    for key, value in _normalized(updates).items():
-        if hasattr(conv, key) and value is not None:
-            setattr(conv, key, value)
-
-    # Read the values the refusal will quote before the savepoint: a failed
-    # flush expires the instance, and touching it then asks the poisoned
-    # session for a lazy load (PendingRollbackError instead of the 409).
-    ingredient_name = conv.ingredient_name
-    source_unit = conv.source_unit
+    changes = {
+        key: value
+        for key, value in _normalized(updates).items()
+        if hasattr(conv, key) and value is not None
+    }
+    # The key the edit asks for, read before the savepoint: rolling it back
+    # expires the instance.
+    ingredient_key = str(changes.get('ingredient_key', conv.ingredient_key))
+    source_unit = str(changes.get('source_unit', conv.source_unit))
+    lang = conv.lang
     try:
+        # Opening a savepoint flushes what is already pending, so the changes
+        # are applied inside it.
         async with db.begin_nested():
+            for key, value in changes.items():
+                setattr(conv, key, value)
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, _CONVERSION_UNIQUE):
-            raise _conversion_exists(ingredient_name, source_unit) from exc
+            raise await _conversion_exists(
+                db, organization_id, ingredient_key, source_unit, lang
+            ) from exc
         raise
     await db.flush()
     await db.refresh(conv)
