@@ -311,6 +311,27 @@ describe("CompositionTab yield editing", () => {
       screen.getByText(/How much one batch of this BOM makes/),
     ).toBeInTheDocument();
   });
+
+  it("stacks the composition header on a phone, so the yield and loss stay on screen", () => {
+    // At 390 px the header's two columns did not fit: the yield and loss
+    // pencils were pushed past the card's edge. On a phone the reader's
+    // description sits above the editors instead of beside them.
+    renderTab();
+    const header = screen.getByTestId("maker-composition-header");
+    expect(header.className).toContain("flex-col");
+    expect(header.className).toContain("sm:flex-row");
+  });
+
+  it("wraps the open yield editor's controls instead of pushing Cancel off screen", () => {
+    renderTab();
+    fireEvent.click(screen.getByTestId("maker-yield-edit"));
+
+    const save = screen.getByTestId("maker-yield-save");
+    const row = save.parentElement as HTMLElement;
+    expect(row.className).toContain("flex-wrap");
+    expect(row.className).toContain("max-w-full");
+    expect(row.className).toContain("justify-end");
+  });
 });
 
 describe("CompositionTab ingredients", () => {

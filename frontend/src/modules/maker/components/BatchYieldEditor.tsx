@@ -91,8 +91,8 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
         </Button>
       </div>
     ) : (
-      <div className="flex flex-col items-end gap-1 shrink-0">
-        <div className="flex items-center gap-1.5">
+      <div className="flex max-w-full flex-col items-end gap-1 shrink-0">
+        <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
           <span className="text-xs text-on-muted">
             {t("composition.batchYieldLabel")}
           </span>
@@ -132,7 +132,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   return (
     <>
-      <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex max-w-full flex-col items-end gap-1 shrink-0">
         {field}
         {yieldDraft === null && <ExpectedLossEditor recipe={recipe} />}
       </div>

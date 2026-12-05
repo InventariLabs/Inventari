@@ -130,6 +130,16 @@ describe("RecipeShortageNotice", () => {
     ).toContain("missing 18 g");
   });
 
+  it("lets a long shortage line wrap instead of cutting the missing amount", () => {
+    // A phone cut the row with an ellipsis, so German read "es fehlen 1 …"
+    // and the amount — the point of the line — was gone.
+    renderNotice();
+
+    const line = screen.getByText("Lye").closest("li") as HTMLElement;
+    expect(line.className).toContain("break-words");
+    expect(line.className).not.toContain("truncate");
+  });
+
   it("offers no way out that this account or this organization cannot use", () => {
     renderNotice({ canAddStock: false, canOrder: false });
     expect(

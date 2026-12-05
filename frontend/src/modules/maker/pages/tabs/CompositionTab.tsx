@@ -136,8 +136,11 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   return (
     <div className="space-y-4">
       <Card className="p-4 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div
+          className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
+          data-testid="maker-composition-header"
+        >
+          <div className="min-w-0">
             <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
               {t("composition.ingredientsTitle")}
             </h3>
