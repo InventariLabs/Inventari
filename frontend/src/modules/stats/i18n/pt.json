@@ -103,7 +103,7 @@
       "wasteReduction": "Potencial de redução do desperdício",
       "noData": "Histórico de compras insuficiente",
       "monthlyAvg": "Média mensal",
-      "wasteReductionHint": "Economia potencial ao reduzir o desperdício",
+      "wasteReductionHint": "Poupança anual se reduzir para metade o desperdício todos os meses, com base nos últimos 30 dias",
       "confidence": "Confiança da previsão",
       "quarter": "Trimestre",
       "trends": {
