@@ -484,6 +484,10 @@ says what the release does rather than what changed since them.
   day, breakfast before lunch before dinner, and never one added after the
   cook began. A meal added to the plan since a cook keeps its **Cook Now**
   button instead of taking the check mark from the meal that was cooked.
+- The expiry forecast on Statistics counts only records that still hold
+  stock, so a product eaten or thrown away no longer reads as expiring today,
+  tomorrow or this week. It agrees with the products list and the overview,
+  which already said nothing was expiring.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
