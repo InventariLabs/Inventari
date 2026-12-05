@@ -93,6 +93,15 @@ async def _blocking_bookings(
                 borrower_name=booking.borrower_name,
                 starts_at=booking.starts_at,
                 ends_at=booking.ends_at,
+                # The window is the promise; these are the times the unit is
+                # really held: from an early hand-out, and open past the due
+                # date when the loan is late.
+                held_from=booking.held_from,
+                held_until=(
+                    None
+                    if booking.status == 'PICKED_UP' and booking.ends_at < world.now
+                    else booking.ends_at
+                ),
                 item_id=item_id,
                 item_name=asset.name,
                 suggested_until=free_until,

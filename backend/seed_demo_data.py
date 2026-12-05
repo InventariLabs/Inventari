@@ -3824,6 +3824,10 @@ DEMO_RENTAL_BORROWERS = [
     ('Northlight Photo Studio', 'studio@northlight.example.com'),
 ]
 
+#: The borrower without an account the demo keeps a partner profile for, as a
+#: booking made with a name and an e-mail does.
+DEMO_RENTAL_PROFILE_CODE = 'BRW-001'
+
 
 def _organization_day(db, org_id):
     """The organization's clock and two ways to name a moment inside its day.
@@ -3859,6 +3863,127 @@ def _organization_day(db, org_id):
         return min(candidate, end_of_day).astimezone(UTC)
 
     return local_at, later_today
+
+
+def _create_rentals_kit_demo(
+    db, org_id, created_by, assets, local_at, profile_id
+) -> int:
+    """A kit and a borrower without an account, for the set's screen and guide.
+
+    The kit is one line on the booking sheet and one scan at the hand-out;
+    its borrower has a name and an e-mail and no account.
+    """
+    from app.modules.rentals.models import (
+        RentalBooking,
+        RentalBookingLine,
+        RentalBookingUnit,
+        RentalKit,
+        RentalKitMember,
+    )
+
+    model = _rental_model_of(assets[3])
+    kit_id = uuid.uuid4()
+    kit = RentalKit(
+        id=kit_id,
+        organization_id=org_id,
+        name='Loan kit',
+        code=f'KIT-{kit_id.hex[:8].upper()}',
+        note='Two units handed out together, with one scan.',
+    )
+    db.add(kit)
+    db.add(
+        RentalKitMember(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            kit_id=kit.id,
+            item_id=assets[3].id,
+        )
+    )
+    kit_model = model or _rental_model_of(assets[0])
+    if kit_model:
+        db.add(
+            RentalKitMember(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                kit_id=kit.id,
+                model=kit_model,
+                quantity=1,
+            )
+        )
+    db.flush()
+
+    kit_start = local_at(7, 9).astimezone(UTC)
+    kit_end = local_at(9, 16).astimezone(UTC)
+    kit_name, kit_email = DEMO_RENTAL_BORROWERS[2]
+    kit_booking = RentalBooking(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        status='RESERVED',
+        borrower_partner_id=profile_id,
+        borrower_name=kit_name,
+        borrower_email=kit_email,
+        starts_at=kit_start,
+        ends_at=kit_end,
+        note='loan kit, borrower without an account',
+        created_by=created_by,
+    )
+    kit_line = RentalBookingLine(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        booking_id=kit_booking.id,
+        item_id=assets[3].id,
+        quantity=1,
+        kit_id=kit.id,
+        kit_name=kit.name,
+    )
+    kit_unit = RentalBookingUnit(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        booking_id=kit_booking.id,
+        line_id=kit_line.id,
+        item_id=assets[3].id,
+    )
+    db.add_all([kit_booking, kit_line, kit_unit])
+    if kit_model:
+        db.add(
+            RentalBookingLine(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                booking_id=kit_booking.id,
+                model=kit_model,
+                quantity=1,
+                kit_id=kit.id,
+                kit_name=kit.name,
+            )
+        )
+    db.flush()
+    return 1
+
+
+def _rental_borrower_profile(db, org_id, created_by) -> Partner:
+    """The partner profile of the borrower without an account."""
+    name, email = DEMO_RENTAL_BORROWERS[2]
+    profile = (
+        db.query(Partner)
+        .filter(
+            Partner.organization_id == org_id,
+            Partner.code == DEMO_RENTAL_PROFILE_CODE,
+        )
+        .first()
+    )
+    if profile is None:
+        profile = Partner(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            name=name,
+            code=DEMO_RENTAL_PROFILE_CODE,
+            type='CUSTOMER',
+            email=email,
+            created_by=created_by,
+        )
+        db.add(profile)
+        db.flush()
+    return profile
 
 
 def _create_rentals_demo(db, org_id, created_by) -> int:
@@ -3907,6 +4032,8 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     local_at, later_today = _organization_day(db, org_id)
     created = 0
 
+    profile = _rental_borrower_profile(db, org_id, created_by)
+
     def booking_for(
         item,
         *,
@@ -3924,6 +4051,7 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
             id=uuid.uuid4(),
             organization_id=org_id,
             status=status,
+            borrower_partner_id=profile.id if name == profile.name else None,
             borrower_name=name,
             borrower_email=email,
             starts_at=starts_at,
@@ -4068,6 +4196,10 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
             )
         )
         _set_equipment_status(assets[4], 'MAINTENANCE')
+
+    created += _create_rentals_kit_demo(
+        db, org_id, created_by, assets, local_at, profile.id
+    )
 
     # A buffer on the first model: the booking sheet explains the gap after a
     # return, and the calendar draws it.
@@ -4878,6 +5010,7 @@ def _clean_module_extras(db, org_id) -> None:
         RentalBlock,
         RentalBooking,
         RentalBufferRule,
+        RentalKit,
     )
 
     # The rentals demo writes nothing outside its own tables and carries no
@@ -4892,6 +5025,9 @@ def _clean_module_extras(db, org_id) -> None:
     db.query(RentalBufferRule).filter(
         RentalBufferRule.organization_id == org_id
     ).delete(synchronize_session=False)
+    db.query(RentalKit).filter(RentalKit.organization_id == org_id).delete(
+        synchronize_session=False
+    )
 
     recipe_ids = [
         row[0]
@@ -4967,7 +5103,10 @@ def clean_seed_data(db, org_id):
         db.query(Partner)
         .filter(
             Partner.organization_id == org_id,
-            or_(*[Partner.code == p[2] for p in DEMO_PARTNERS]),
+            or_(
+                Partner.code == DEMO_RENTAL_PROFILE_CODE,
+                *[Partner.code == p[2] for p in DEMO_PARTNERS],
+            ),
         )
         .delete(synchronize_session=False)
     )

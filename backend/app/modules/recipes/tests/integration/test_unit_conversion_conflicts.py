@@ -8,10 +8,14 @@ person at the screen knows to edit the existing conversion.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
+from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
+
+from app.modules.recipes.models import UnitConversion
 
 RECIPE_URL = '/api/v1/recipes'
 CONVERSIONS_URL = f'{RECIPE_URL}/unit-conversions'
@@ -97,6 +101,81 @@ class TestUnitConversionConflicts:
         )
         assert r.status_code == 409
         assert r.json()['detail']['code'] == 'UNIT_CONVERSION_ALREADY_EXISTS'
+
+    def test_update_refusal_names_the_conversion_that_holds_the_pair(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """The reader is told which conversion to edit, not the one in hand."""
+        client.post(CONVERSIONS_URL, json=_payload(), headers=auth_headers)
+        second_id = client.post(
+            CONVERSIONS_URL,
+            json=_payload(ingredient_key='sugar', ingredient_name='Sugar'),
+            headers=auth_headers,
+        ).json()['id']
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{second_id}',
+            json={'ingredient_key': 'flour'},
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 409, r.text
+        message = r.json()['detail']['message']
+        assert '"Flour"' in message
+        assert 'Sugar' not in message
+
+    def test_a_refused_update_leaves_the_edited_conversion_as_it_was(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        client.post(CONVERSIONS_URL, json=_payload(), headers=auth_headers)
+        second_id = client.post(
+            CONVERSIONS_URL,
+            json=_payload(ingredient_key='sugar', ingredient_name='Sugar'),
+            headers=auth_headers,
+        ).json()['id']
+
+        client.put(
+            f'{CONVERSIONS_URL}/{second_id}',
+            json={'ingredient_key': 'flour', 'ingredient_name': 'Renamed'},
+            headers=auth_headers,
+        )
+
+        listed = client.get(CONVERSIONS_URL, headers=auth_headers).json()['items']
+        row = next(r for r in listed if r['id'] == second_id)
+        assert (row['ingredient_key'], row['ingredient_name']) == ('sugar', 'Sugar')
+
+    def test_overriding_a_default_twice_names_the_override_that_holds_it(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+    ) -> None:
+        """An edit of a system default is refused by naming the organization's own row."""
+        default = UnitConversion(
+            organization_id=None,
+            ingredient_key='flour',
+            ingredient_name='Flour (wheat)',
+            source_unit='cup',
+            metric_quantity=Decimal('125'),
+            metric_unit='g',
+            is_system=True,
+        )
+        db_session.add(default)
+        db_session.commit()
+        client.post(
+            CONVERSIONS_URL,
+            json=_payload(ingredient_name='My flour'),
+            headers=auth_headers,
+        )
+
+        r = client.put(
+            f'{CONVERSIONS_URL}/{default.id}',
+            json={'metric_quantity': '130'},
+            headers=auth_headers,
+        )
+
+        assert r.status_code == 409, r.text
+        assert '"My flour"' in r.json()['detail']['message']
 
     def test_an_update_stores_key_and_units_as_a_create_does(
         self, client: TestClient, auth_headers: dict[str, str]

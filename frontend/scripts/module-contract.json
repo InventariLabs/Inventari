@@ -1260,6 +1260,9 @@
                       "literal": "approval_status_badge"
                     },
                     {
+                      "literal": "asset_detail_extra"
+                    },
+                    {
                       "literal": "dashboard_activity_aside"
                     },
                     {
@@ -1749,6 +1752,9 @@
             },
             {
               "literal": "approval_status_badge"
+            },
+            {
+              "literal": "asset_detail_extra"
             },
             {
               "literal": "dashboard_activity_aside"
@@ -2693,6 +2699,18 @@
             "type": "string"
           },
           "targetType": {
+            "optional": false,
+            "type": "string"
+          }
+        }
+      },
+      "asset_detail_extra": {
+        "obj": {
+          "itemId": {
+            "optional": false,
+            "type": "string"
+          },
+          "itemName": {
             "optional": false,
             "type": "string"
           }
@@ -3704,6 +3722,16 @@
                     "name": {
                       "optional": false,
                       "type": "string"
+                    },
+                    "opened_shelf_life_days": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
                     },
                     "sku": {
                       "optional": true,

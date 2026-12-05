@@ -102,7 +102,8 @@ says what the release does rather than what changed since them.
   a whole week is accepted when the units busy on one day and those promised
   on other days can still be lined up, and refused when they cannot. When a
   repair or a late loan leaves a promise short on one day, the days that
-  still have a free unit stay bookable. A cancel
+  still have a free unit stay bookable, and the booking ahead of the short
+  one is still handed out and taken back. A cancel
   and a hand-out of one booking at the same moment cannot both win, so a
   cancelled booking never keeps units out; the same holds for a return and an
   extension. A failed cancel stays in its dialog with the reason, and a block
@@ -110,6 +111,17 @@ says what the release does rather than what changed since them.
   dark theme. The module needs the equipment register and is switched off on
   its own; it ships in the six maintained languages with demo data and a guide
   page.
+- Rentals kits: a named set of units and models is booked as one line, is free
+  only when every member is, and one scan of its code takes the whole set at
+  the hand-out. A loan can come back in parts, the units still out keeping it
+  handed out and late. A borrower given with a name and an e-mail is saved as a
+  partner by anyone who may add partners, and the partner's page and a unit's
+  timeline list their upcoming bookings, the next one first, and their past
+  ones. The borrower is reminded by e-mail of the units to bring back a day
+  before the return, again before a new return after an extension, and once a
+  day while late, counting the days late on the organization's calendar. A booking prints a pick
+  list and a hand-over sheet, and "Book again" copies a finished one into a new
+  draft.
   **Breaking** for a community module named `rentals`: the name is now the
   shipped module's, so rename yours before you update.
 - Moving in from another tool: the product import suggests the columns of the
@@ -477,6 +489,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The unit conversion table of recipes names tablespoons, teaspoons, cloves,
+  pinches, cubes and sheets in your language. A refused save names the field,
+  and the refusal of a duplicate names the conversion that already holds the
+  ingredient and unit.
+- An equipment import template downloaded in Polish, German, French, Spanish
+  or Portuguese arrives with every column mapped: the import recognises the
+  template's own translated headers — "Miejsce", "Lagerort", "Numéro
+  d'inventaire", "Garantie jusqu'au", "Statut", "Número de inventario",
+  "Estado" and "Observações" — instead of leaving those columns to be matched
+  by hand.
 - An asset that is checked out cannot be used up or thrown away, as it
   already could not be deleted. Swiping its card away, removing an amount from
   it or opening one unit of a record that holds several is refused with "The
@@ -484,6 +506,14 @@ says what the release does rather than what changed since them.
   left stock while the assignment stayed open. For API clients,
   `PATCH /api/v1/items/{id}/consume`, `/discard` and
   `POST /api/v1/items/{id}/use-partially` answer 422 `EQUIPMENT_ASSIGNED`.
+- A warehouse document cannot issue or write off an asset that is checked out.
+  Confirming a dispatch, internal issue or scrap document that names such a
+  record is refused, and so is posting one that would take it; the stock stays
+  where it is and the assignment stays open until the asset is returned. The
+  check follows the document's removal order, so an older checked-out twin
+  blocks a line that names a free unit and the refusal names the unit the draw
+  would take. For API clients, the document's confirm and complete endpoints
+  answer 422 `EQUIPMENT_ASSIGNED`.
 - The equipment import reads a status written in Russian: "Доступно",
   "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
   Available, Checked Out, Maintenance and Retired. Status words and column
@@ -1294,6 +1324,10 @@ says what the release does rather than what changed since them.
   product asked that server for it, which the privacy page does not allow
   for. Add your own photo in the form; a product saved before keeps its
   address until a photo replaces it.
+- A recipe ingredient refuses a negative calorie figure or price: adding or
+  editing one through the API answers 422 naming the field, and a recipe that
+  already holds such a figure leaves the ingredient out of its nutrition and
+  cost totals instead of subtracting from them.
 
 ## v0.13.0 - 2026-11-23
 

@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.modules.equipment.models import EquipmentAssignment
 from app.modules.rentals import service
@@ -50,7 +51,7 @@ async def _booking(db: AsyncSession, asset: CommittedAsset) -> BookingSchema:
             ends_at=starts_at + timedelta(days=2),
             lines=[BookingLineIn(item_id=asset.item_id)],
         ),
-        asset.user_id,
+        UserContextDTO(id=asset.user_id, organization_id=asset.org_id),
     )
     await db.commit()
     return booking

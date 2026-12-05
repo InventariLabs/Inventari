@@ -643,6 +643,7 @@ ERRORS_DE: ErrorMessages = {
     'rental_move_needs_same_model': 'Eine Buchung wechselt nur auf ein Gerät desselben Modells',
     'rental_move_target_taken': 'Das gewählte Gerät ist für diese Buchung nicht frei',
     'rental_block_not_found': 'Servicesperre nicht gefunden',
+    'rental_kit_not_found': 'Set nicht gefunden',
     'rental_buffer_rule_not_found': 'Pufferregel nicht gefunden',
     'rental_availability_needs_target': 'Fragen Sie die Verfügbarkeit eines Geräts oder Modells ab',
     'equipment_module_unavailable': 'Das Gerätemodul ist ausgeschaltet, daher kann nichts ausgegeben werden',
@@ -977,6 +978,10 @@ ERRORS_DE: ErrorMessages = {
     'equipment_still_assigned': (
         'Das Gerät ist noch an eine Person ausgegeben. Nehmen Sie es zuerst zurück.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        'Die Entnahmereihenfolge nimmt zuerst das ausgegebene Gerät {asset}, '
+        'obwohl das Dokument eine andere Einheit nennt. Nehmen Sie es zuerst zurück.'
+    ),
     'equipment_deploy_requires_checkout': (
         'Ein Gerät gilt als ausgegeben, sobald es an eine Person ausgegeben wurde. '
         'Geben Sie es aus, statt den Status zu setzen.'
@@ -1192,4 +1197,12 @@ ERRORS_DE: ErrorMessages = {
     'focus_mode_module_not_enabled': 'Das Modul „{module}“ ist für diese Organisation nicht aktiviert.',
     'focus_mode_already_active': 'Die Organisation ist bereits auf „{module}“ fokussiert.',
     'focus_mode_not_active': 'Die Organisation befindet sich nicht im Einzelmodul-Fokusmodus.',
+    'rental_kit_empty': 'Ein Set braucht mindestens einen Bestandteil.',
+    'rental_kit_line_quantity': 'Eine Set-Position umfasst ein Set.',
+    'rental_kit_member_names_one_kind': 'Ein Set-Bestandteil ist ein Gegenstand oder ein Modell, nicht beides.',
+    'rental_kit_member_on_two_lines': 'Ein Gegenstand steht auf zwei Positionen des Sets.',
+    'rental_kit_name_taken': 'Ein Set mit diesem Namen existiert bereits.',
+    'rental_kit_needs_name': 'Geben Sie dem Set einen Namen.',
+    'rental_model_not_in_fleet': 'Kein Gegenstand dieses Modells ist im Register.',
+    'rental_return_unknown_unit': 'Wählen Sie die Gegenstände, die zurückkommen.',
 }

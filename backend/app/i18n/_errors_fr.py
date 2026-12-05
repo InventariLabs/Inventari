@@ -639,6 +639,7 @@ ERRORS_FR: ErrorMessages = {
     'rental_move_needs_same_model': 'Une réservation ne se déplace que vers un bien du même modèle',
     'rental_move_target_taken': 'Le bien choisi n’est pas libre pour cette réservation',
     'rental_block_not_found': 'Blocage de service introuvable',
+    'rental_kit_not_found': 'Kit introuvable',
     'rental_buffer_rule_not_found': 'Règle de tampon introuvable',
     'rental_availability_needs_target': 'Demandez la disponibilité d’un bien ou d’un modèle',
     'equipment_module_unavailable': 'Le module équipement est désactivé, rien ne peut être remis',
@@ -973,6 +974,10 @@ ERRORS_FR: ErrorMessages = {
         "L'équipement est encore attribué à une personne. "
         'Enregistrez son retour au préalable.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        "L'ordre de sortie prend d'abord l'équipement sorti {asset}, alors "
+        'que le document désigne une autre unité. Enregistrez son retour au préalable.'
+    ),
     'equipment_deploy_requires_checkout': (
         "Un actif devient sorti lorsqu'il est remis à une personne. "
         'Sortez-le au lieu de modifier le statut.'
@@ -1190,4 +1195,12 @@ ERRORS_FR: ErrorMessages = {
     'focus_mode_module_not_enabled': "Le module « {module} » n'est pas activé pour cette organisation.",
     'focus_mode_already_active': "L'organisation est déjà centrée sur « {module} ».",
     'focus_mode_not_active': "L'organisation n'est pas en mode focus sur un seul module.",
+    'rental_kit_empty': 'Un kit doit avoir au moins un membre.',
+    'rental_kit_line_quantity': 'Une ligne de kit prend un kit.',
+    'rental_kit_member_names_one_kind': 'Un membre de kit est un équipement ou un modèle, pas les deux.',
+    'rental_kit_member_on_two_lines': 'Un équipement figure sur deux lignes du kit.',
+    'rental_kit_name_taken': 'Un kit portant ce nom existe déjà.',
+    'rental_kit_needs_name': 'Donnez un nom au kit.',
+    'rental_model_not_in_fleet': "Aucun équipement de ce modèle n'est au registre.",
+    'rental_return_unknown_unit': 'Choisissez les équipements qui reviennent.',
 }

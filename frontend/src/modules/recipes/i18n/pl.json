@@ -577,7 +577,6 @@
     "updated": "Przelicznik zaktualizowany.",
     "deleted": "Przelicznik usunięty.",
     "cannot_delete_system": "Nie można usunąć wartości systemowych. Możesz je nadpisać.",
-    "error_required": "Nazwa składnika, jednostka i wartość metryczna są wymagane.",
     "error_save": "Błąd zapisu.",
     "error_delete": "Błąd usuwania.",
     "field_key": "Klucz składnika (np. flour)",
@@ -588,15 +587,6 @@
     "tooltip_edit": "Edytuj (nadpisuje tylko dla Twojej organizacji)",
     "tooltip_reset": "Przywróć wartości systemowe",
     "override_reset": "Przywrócono domyślne wartości dla {{name}}.",
-    "units": {
-      "cup": "szklanka",
-      "tablespoon": "łyżka",
-      "teaspoon": "łyżeczka",
-      "clove": "ząbek",
-      "pinch": "szczypta",
-      "cube": "kostka",
-      "sheet": "plaster"
-    },
     "showing_one": "Wyświetlono 1 przelicznik",
     "showing_few": "Wyświetlono {{count}} przeliczniki",
     "showing_many": "Wyświetlono {{count}} przeliczników",

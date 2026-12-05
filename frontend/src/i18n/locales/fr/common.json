@@ -790,7 +790,8 @@
         "work_item": "Tâche",
         "partner": "Partenaire",
         "label": "Étiquette",
-        "ai_connection": "Connexion IA"
+        "ai_connection": "Connexion IA",
+        "rental_kit": "Kit"
       },
       "columns": {
         "timestamp": "Quand",
@@ -1062,6 +1063,18 @@
     "pt": "pinte",
     "qt": "quart",
     "gal": "gallon",
+    "tablespoon": "cuillère à soupe",
+    "tablespoon_other": "cuillères à soupe",
+    "teaspoon": "cuillère à café",
+    "teaspoon_other": "cuillères à café",
+    "clove": "gousse",
+    "clove_other": "gousses",
+    "pinch": "pincée",
+    "pinch_other": "pincées",
+    "cube": "cube",
+    "cube_other": "cubes",
+    "sheet": "feuille",
+    "sheet_other": "feuilles",
     "validation": {
       "integerRequired": "Nombres entiers uniquement",
       "tooManyDecimals": "Trop de décimales (max {{places}})",

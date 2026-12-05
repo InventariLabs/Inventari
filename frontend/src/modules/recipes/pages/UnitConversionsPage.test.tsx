@@ -1,10 +1,14 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { AxiosError, type AxiosResponse } from "axios";
+import { toast } from "sonner";
+import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 import UnitConversionsPage from "./UnitConversionsPage";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const conversionsMock = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const mutations = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
 
 const SYSTEM_ROW = {
   id: "s1",
@@ -30,10 +34,15 @@ const CUSTOM_ROW = {
   is_system: false,
 };
 
+vi.mock("@/hooks/useCanWrite", () => ({
+  useCanWrite: () => true,
+  useCanManage: () => true,
+}));
+
 vi.mock("../hooks/useUnitConversions", () => ({
   useUnitConversions: () => ({ data: conversionsMock.rows, isLoading: false }),
-  useCreateUnitConversion: () => ({ mutateAsync: vi.fn() }),
-  useUpdateUnitConversion: () => ({ mutateAsync: vi.fn() }),
+  useCreateUnitConversion: () => ({ mutateAsync: mutations.create }),
+  useUpdateUnitConversion: () => ({ mutateAsync: mutations.update }),
   useDeleteUnitConversion: () => ({ mutateAsync: vi.fn() }),
 }));
 
@@ -63,5 +72,114 @@ describe("UnitConversionsPage — the empty table explains itself", () => {
         "Add one above, or change the search to see every conversion.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+const commonLocales = import.meta.glob<{ units: Record<string, string> }>(
+  "../../../i18n/locales/*/common.json",
+  { eager: true, import: "default" },
+);
+
+describe("UnitConversionsPage — seeded source units", () => {
+  // The source units the recipes module seeds its default conversions with.
+  const seeded = [
+    "cup",
+    "tablespoon",
+    "teaspoon",
+    "clove",
+    "pinch",
+    "cube",
+    "sheet",
+  ];
+
+  it.each(SUPPORTED_LANGUAGES)("names every one in %s", (lang) => {
+    const units =
+      commonLocales[`../../../i18n/locales/${lang}/common.json`]!.units;
+    for (const unit of seeded) expect(units[unit], unit).toBeTruthy();
+  });
+});
+
+/** The refusal FastAPI sends for one body field. */
+const refusedField = (field: string, msg: string) =>
+  new AxiosError("refused", "ERR_BAD_REQUEST", undefined, undefined, {
+    status: 422,
+    data: { detail: [{ loc: ["body", field], msg, type: "value_error" }] },
+  } as AxiosResponse);
+
+describe("UnitConversionsPage — a refused save names its field", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    conversionsMock.rows = [CUSTOM_ROW];
+  });
+
+  const type = (label: RegExp | string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  const openAddForm = () => {
+    render(<UnitConversionsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Add conversion" }));
+  };
+
+  it("leads the server's sentence with the field of an added row", async () => {
+    mutations.create.mockRejectedValue(
+      refusedField("metric_quantity", "Must be greater than 0"),
+    );
+    openAddForm();
+    type(/^Ingredient key/, "flour");
+    type(/^Display name/, "Flour");
+    type(/^Source unit/, "cup");
+    type("Metric quantity", "-1");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add conversion" }).at(-1)!,
+    );
+
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Metric quantity: Must be greater than 0",
+      ),
+    );
+  });
+
+  it("names the field an added row leaves empty", () => {
+    openAddForm();
+    type(/^Display name/, "Flour");
+    type(/^Source unit/, "cup");
+    type("Metric quantity", "5");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Add conversion" }).at(-1)!,
+    );
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Ingredient key (e.g. flour): Required",
+    );
+    expect(mutations.create).not.toHaveBeenCalled();
+  });
+
+  it("leads the server's sentence with the field of an edited row", async () => {
+    mutations.update.mockRejectedValue(
+      refusedField("metric_quantity", "Must be greater than 0"),
+    );
+    render(<UnitConversionsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
+    fireEvent.change(screen.getByRole("spinbutton"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Metric quantity: Must be greater than 0",
+      ),
+    );
+  });
+
+  it("names the quantity an edited row leaves empty", () => {
+    render(<UnitConversionsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(toast.error).toHaveBeenCalledWith("Metric quantity: Required");
+    expect(mutations.update).not.toHaveBeenCalled();
   });
 });

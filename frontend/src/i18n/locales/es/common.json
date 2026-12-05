@@ -790,7 +790,8 @@
         "work_item": "Tarea",
         "partner": "Socio",
         "label": "Etiqueta",
-        "ai_connection": "Conexión de IA"
+        "ai_connection": "Conexión de IA",
+        "rental_kit": "Kit"
       },
       "columns": {
         "timestamp": "Cuándo",
@@ -1062,6 +1063,18 @@
     "pt": "pinta",
     "qt": "cuarto",
     "gal": "galón",
+    "tablespoon": "cucharada",
+    "tablespoon_other": "cucharadas",
+    "teaspoon": "cucharadita",
+    "teaspoon_other": "cucharaditas",
+    "clove": "diente",
+    "clove_other": "dientes",
+    "pinch": "pizca",
+    "pinch_other": "pizcas",
+    "cube": "cubo",
+    "cube_other": "cubos",
+    "sheet": "hoja",
+    "sheet_other": "hojas",
     "validation": {
       "integerRequired": "Solo números enteros",
       "tooManyDecimals": "Demasiados decimales (máx. {{places}})",

@@ -790,7 +790,8 @@
         "work_item": "Task",
         "partner": "Partner",
         "label": "Label",
-        "ai_connection": "AI connection"
+        "ai_connection": "AI connection",
+        "rental_kit": "Kit"
       },
       "columns": {
         "timestamp": "When",
@@ -1062,6 +1063,18 @@
     "pt": "pint",
     "qt": "quart",
     "gal": "gallon",
+    "tablespoon": "tablespoon",
+    "tablespoon_other": "tablespoons",
+    "teaspoon": "teaspoon",
+    "teaspoon_other": "teaspoons",
+    "clove": "clove",
+    "clove_other": "cloves",
+    "pinch": "pinch",
+    "pinch_other": "pinches",
+    "cube": "cube",
+    "cube_other": "cubes",
+    "sheet": "sheet",
+    "sheet_other": "sheets",
     "validation": {
       "integerRequired": "Whole numbers only",
       "tooManyDecimals": "Too many decimal places (max {{places}})",

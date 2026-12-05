@@ -640,6 +640,7 @@ ERRORS_ES: ErrorMessages = {
     'rental_move_needs_same_model': 'Una reserva solo se mueve a un equipo del mismo modelo',
     'rental_move_target_taken': 'El equipo elegido no está libre para esa reserva',
     'rental_block_not_found': 'Bloqueo de servicio no encontrado',
+    'rental_kit_not_found': 'Kit no encontrado',
     'rental_buffer_rule_not_found': 'Regla de margen no encontrada',
     'rental_availability_needs_target': 'Pregunta por la disponibilidad de un equipo o un modelo',
     'equipment_module_unavailable': 'El módulo de equipos está apagado, no se puede entregar nada',
@@ -971,6 +972,10 @@ ERRORS_ES: ErrorMessages = {
     'equipment_still_assigned': (
         'El activo sigue asignado a una persona. Regístralo de vuelta primero.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        'El orden de salida toma primero el activo prestado {asset}, aunque '
+        'el documento nombre otra unidad. Regístralo de vuelta primero.'
+    ),
     'equipment_deploy_requires_checkout': (
         'Un activo pasa a estar prestado cuando se entrega a una persona. '
         'Préstalo en lugar de cambiar el estado.'
@@ -1188,4 +1193,12 @@ ERRORS_ES: ErrorMessages = {
     'focus_mode_module_not_enabled': 'El módulo «{module}» no está habilitado para esta organización.',
     'focus_mode_already_active': 'La organización ya está centrada en «{module}».',
     'focus_mode_not_active': 'La organización no está en el modo de foco en un solo módulo.',
+    'rental_kit_empty': 'Un kit necesita al menos un miembro.',
+    'rental_kit_line_quantity': 'Una línea de kit toma un kit.',
+    'rental_kit_member_names_one_kind': 'Un miembro de kit es un activo o un modelo, no ambos.',
+    'rental_kit_member_on_two_lines': 'Un activo está en dos líneas del kit.',
+    'rental_kit_name_taken': 'Ya existe un kit con este nombre.',
+    'rental_kit_needs_name': 'Ponle nombre al kit.',
+    'rental_model_not_in_fleet': 'Ningún activo de este modelo está en el registro.',
+    'rental_return_unknown_unit': 'Elige los activos que vuelven.',
 }

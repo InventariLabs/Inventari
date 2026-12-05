@@ -506,6 +506,7 @@ ERRORS_PT: ErrorMessages = {
     'rental_move_needs_same_model': 'Uma reserva só se move para um equipamento do mesmo modelo',
     'rental_move_target_taken': 'O equipamento escolhido não está livre para essa reserva',
     'rental_block_not_found': 'Bloqueio de serviço não encontrado',
+    'rental_kit_not_found': 'Conjunto não encontrado',
     'rental_buffer_rule_not_found': 'Regra de margem não encontrada',
     'rental_availability_needs_target': 'Pergunte pela disponibilidade de um equipamento ou modelo',
     'equipment_module_unavailable': 'O módulo de equipamentos está desligado, não se pode entregar nada',
@@ -786,6 +787,7 @@ ERRORS_PT: ErrorMessages = {
         'A organização não mostra o valor do seu estoque, por isso não há demonstração para exportar. Ative primeiro o valor do estoque nas configurações de estatísticas.'
     ),
     'equipment_still_assigned': 'O ativo ainda está retirado por alguém. Faça a devolução primeiro.',
+    'equipment_still_assigned_by_removal_order': 'A ordem de saída retira primeiro o ativo emprestado {asset}, mesmo que o documento indique outra unidade. Faça a devolução dele primeiro.',
     'equipment_deploy_requires_checkout': 'Um ativo passa a ser implantado ao ser retirado por alguém. Faça a retirada em vez de definir o status.',
     'equipment_status_invalid': 'Status inválido: {status}',
     'equipment_status_transition_denied': 'Não é possível alterar o status de {old} para {new}',
@@ -977,4 +979,12 @@ ERRORS_PT: ErrorMessages = {
     'organization_member_limit': 'Limite de membros da organização atingido. Faça upgrade para o Inventari Cloud para mais vagas.',
     'sole_administrator_role_locked': 'Não é possível alterar o papel do único administrador. Promova primeiro outro membro.',
     'sole_administrator_cannot_leave': 'Não é possível sair da organização como único administrador. Atribua primeiro outro administrador.',
+    'rental_kit_empty': 'Um conjunto precisa de pelo menos um membro.',
+    'rental_kit_line_quantity': 'Uma linha de conjunto leva um conjunto.',
+    'rental_kit_member_names_one_kind': 'Um membro do conjunto é um equipamento ou um modelo, não ambos.',
+    'rental_kit_member_on_two_lines': 'Um equipamento está em duas linhas do conjunto.',
+    'rental_kit_name_taken': 'Já existe um conjunto com este nome.',
+    'rental_kit_needs_name': 'Dê um nome ao conjunto.',
+    'rental_model_not_in_fleet': 'Nenhum equipamento deste modelo está no registo.',
+    'rental_return_unknown_unit': 'Escolha os equipamentos que voltam.',
 }
