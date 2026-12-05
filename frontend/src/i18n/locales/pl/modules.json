@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Przepisy",
-      "description": "Twórz i zarządzaj przepisami ze śledzeniem składników."
+      "description": "Gotujesz w domu i planujesz zakupy: przepisy ze składnikami z twojej spiżarni."
     },
     "equipment": {
       "name": "Śledzenie sprzętu",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produkcja",
-      "description": "Receptury, plan tygodnia, partie na kilka dni, etykiety i śledzenie partii, koszty."
+      "description": "Robisz coś i chcesz znać koszt i zapas: receptury, plan tygodnia, partie na kilka dni, etykiety, śledzenie partii."
     },
     "items": {
       "name": "Inwentarz"

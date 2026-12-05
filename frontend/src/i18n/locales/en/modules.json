@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Recipes",
-      "description": "Create and manage recipes with ingredient tracking."
+      "description": "You cook at home and plan the shopping: recipes with ingredients from your pantry."
     },
     "equipment": {
       "name": "Equipment Tracking",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Production",
-      "description": "Making things from ingredients: recipes, weekly planning, batches over several days, batch labels, recall trace and costs."
+      "description": "You make things and want to know their cost and stock: recipes, weekly plan, batches over several days, labels, recall trace."
     },
     "items": {
       "name": "Inventory"

@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Receitas",
-      "description": "Crie e gerencie receitas com controle de ingredientes."
+      "description": "Cozinha em casa e planeja as compras: receitas com ingredientes da sua despensa."
     },
     "equipment": {
       "name": "Controle de equipamentos",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produção",
-      "description": "Listas (BOM), plano semanal, produções de vários dias, etiquetas, rastreabilidade e custos."
+      "description": "Fabrica algo e quer saber custo e estoque: listas de materiais, plano semanal, lotes de vários dias, etiquetas, rastreabilidade."
     },
     "items": {
       "name": "Estoque"
