@@ -57,7 +57,7 @@ approvals | owner=core | expires=2027-06-30 | the approval routers and services 
   app.modules.warehouse.warehouse_api
   app.schemas.pagination
 
-equipment | owner=core | expires=2027-06-30 | equipment screens use the core scan, template, import and upload helpers directly; the module predates the SDK. Its approvals imports are the approvals public API and exception types.
+equipment | owner=core | expires=2027-06-30 | equipment screens use the core scan, template, import and upload helpers directly; the module predates the SDK. Its approvals and warehouse imports are those modules' public APIs and exception types.
   app.config
   app.core.async_utils
   app.core.cache
@@ -88,6 +88,7 @@ equipment | owner=core | expires=2027-06-30 | equipment screens use the core sca
   app.models.item
   app.modules.approvals.approvals_api
   app.modules.approvals.exceptions
+  app.modules.warehouse.warehouse_api
   app.schemas.item
   app.schemas.pagination
 

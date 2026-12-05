@@ -488,6 +488,14 @@ says what the release does rather than what changed since them.
   left stock while the assignment stayed open. For API clients,
   `PATCH /api/v1/items/{id}/consume`, `/discard` and
   `POST /api/v1/items/{id}/use-partially` answer 422 `EQUIPMENT_ASSIGNED`.
+- A warehouse document cannot issue or write off an asset that is checked out.
+  Confirming a dispatch, internal issue or scrap document that names such a
+  record is refused, and so is posting one that would take it; the stock stays
+  where it is and the assignment stays open until the asset is returned. The
+  check follows the document's removal order, so an older checked-out twin
+  blocks a line that names a free unit and the refusal names the unit the draw
+  would take. For API clients, the document's confirm and complete endpoints
+  answer 422 `EQUIPMENT_ASSIGNED`.
 - The equipment import reads a status written in Russian: "Доступно",
   "Выдано", "На обслуживании" and "Выведено из эксплуатации" arrive as
   Available, Checked Out, Maintenance and Retired. Status words and column

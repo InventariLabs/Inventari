@@ -787,6 +787,7 @@ ERRORS_PT: ErrorMessages = {
         'A organização não mostra o valor do seu estoque, por isso não há demonstração para exportar. Ative primeiro o valor do estoque nas configurações de estatísticas.'
     ),
     'equipment_still_assigned': 'O ativo ainda está retirado por alguém. Faça a devolução primeiro.',
+    'equipment_still_assigned_by_removal_order': 'A ordem de saída retira primeiro o ativo emprestado {asset}, mesmo que o documento indique outra unidade. Faça a devolução dele primeiro.',
     'equipment_deploy_requires_checkout': 'Um ativo passa a ser implantado ao ser retirado por alguém. Faça a retirada em vez de definir o status.',
     'equipment_status_invalid': 'Status inválido: {status}',
     'equipment_status_transition_denied': 'Não é possível alterar o status de {old} para {new}',
