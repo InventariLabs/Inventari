@@ -13,7 +13,7 @@ import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { CostFigure } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { weight } from "@/modules/maker/lib/weight";
 
@@ -125,12 +125,12 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   ) {
     return null;
   }
+  const unpricedLines = unpricedLinesOf(order);
+  const unpriced = unpricedLines.length;
   // A total that leaves lines out is no measure against the estimate: the
   // gap would read as money saved.
   const difference =
-    order.total_cost === null ||
-    order.total_cost === undefined ||
-    unpricedLinesOf(order).length > 0
+    order.total_cost === null || order.total_cost === undefined || unpriced > 0
       ? null
       : Number(order.total_cost) - Number(order.estimated_total_cost);
   // Said in words, which way: a bare amount does not tell a cost above its
@@ -142,15 +142,48 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
       ? t("detail.card.estimatedOver", { amount: money })
       : t("detail.card.estimatedUnder", { amount: money });
   };
+  // An estimate built from no priced ingredient and no other cost is
+  // unknown, not zero. Other costs can make it a number worth showing even
+  // when every ingredient lacks a rate.
+  const priced = Math.max(
+    (order.lines ?? []).filter((line) => Number(line.consumed_qty) !== 0)
+      .length - unpriced,
+    Number(order.estimated_total_cost) > 0 ? 1 : 0,
+  );
+  const gapId = "production-estimate-gap";
+  const names = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter((name): name is string => Boolean(name));
   return (
     <StatTile
       label={t("detail.card.estimatedAtCompletion", {
         defaultValue: "Estimated at completion",
       })}
       icon={<Target size={18} />}
-      note={difference === null ? undefined : differenceSentence(difference)}
+      note={
+        difference === null ? (
+          <CostGapNote
+            priced={priced}
+            unpriced={unpriced}
+            names={names}
+            id={gapId}
+          />
+        ) : (
+          differenceSentence(difference)
+        )
+      }
     >
-      {formatMoney(order.estimated_total_cost, currency, i18n.language)}
+      {unpriced > 0 ? (
+        <CostFigure
+          value={order.estimated_total_cost}
+          priced={priced}
+          unpriced={unpriced}
+          announce={false}
+          describedBy={gapId}
+        />
+      ) : (
+        formatMoney(order.estimated_total_cost, currency, i18n.language)
+      )}
     </StatTile>
   );
 }

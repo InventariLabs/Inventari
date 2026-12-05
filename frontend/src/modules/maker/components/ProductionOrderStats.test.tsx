@@ -504,6 +504,59 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
       screen.queryByText("Estimated at completion"),
     ).not.toBeInTheDocument();
   });
+
+  it("states an estimate built from no priced ingredient as unknown, and names it", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          lines: [
+            productionOrderLine({
+              id: "line-1",
+              child_template_id: "tpl-plums",
+              child_template_name: "Damson plums",
+              consumed_qty: "10",
+              unit_cost_snapshot: null,
+            }),
+          ],
+        })}
+      />,
+    );
+
+    // The estimate tile and the total tile both say "—"; zero would read as
+    // a measured cost, and this run never knew one.
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("keeps a zero estimate that every ingredient priced", () => {
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "10",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          lines: [
+            productionOrderLine({
+              id: "line-1",
+              child_template_id: "tpl-water",
+              child_template_name: "Water",
+              consumed_qty: "10",
+              unit_cost_snapshot: "0",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.queryByText("No price yet: Water")).toBeNull();
+    expect(screen.getByText("Estimated at completion")).toBeInTheDocument();
+  });
 });
 
 describe("ProductionOrderStats — cost whose output left the shelf", () => {

@@ -27,7 +27,7 @@ import type {
 } from "@/modules/maker/types/maker";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
-import { CostGapNote } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
@@ -90,29 +90,30 @@ function CardSize({ order }: { order: ProductionOrder }) {
  * read the dash honestly. A run in progress has taken its ingredients but has
  * no total yet, so it reads what it has taken so far, as its page does.
  */
-function CardCost({
-  order,
-  currency,
-  language,
-}: {
-  order: ProductionOrder;
-  currency: string | undefined;
-  language: string;
-}) {
+function CardCost({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   const inProgress = order.status === "IN_PROGRESS";
   const amount = inProgress ? order.material_cost : order.total_cost;
+  // A total that leaves out an ingredient drawn with no cost says so; a run
+  // with no total (cancelled, a draft) has no figure to explain.
+  const unpriced = amount == null ? 0 : (order.uncosted_ingredients ?? 0);
+  const gapId = `production-card-gap-${order.id}`;
   return (
     <div className="text-on-muted text-xs mt-1">
       {inProgress ? t("detail.card.takenSoFar") : t("productionList.card.cost")}
-      : {amount == null ? "—" : formatMoney(amount, currency, language)}
-      {/* A total that leaves out an ingredient drawn with no cost says so; a
-          run with no total (cancelled, a draft) has no figure to explain. */}
-      <CostGapNote
+      :{" "}
+      <CostFigure
+        value={amount ?? null}
         priced={Number(amount) > 0 ? 1 : 0}
-        unpriced={
-          inProgress || amount == null ? 0 : (order.uncosted_ingredients ?? 0)
-        }
+        unpriced={unpriced}
+        announce={false}
+        describedBy={gapId}
+      />
+      <CostGapNote
+        id={gapId}
+        priced={Number(amount) > 0 ? 1 : 0}
+        unpriced={unpriced}
+        names={order.uncosted_ingredient_names}
       />
     </div>
   );
@@ -415,11 +416,7 @@ export default function ProductionListPage() {
                   <div className="font-semibold">
                     <CardSize order={order} />
                   </div>
-                  <CardCost
-                    order={order}
-                    currency={currency}
-                    language={i18n.language}
-                  />
+                  <CardCost order={order} />
                   <ProductionShortageSignal count={order.shortage_count} />
                   <ProductionCoverageBadge coverage={order.coverage} />
                   <CardResult

@@ -271,6 +271,11 @@ def test_the_record_counts_the_ingredients_drawn_with_no_cost(
     listed = client.get(ORDERS, headers=mk_auth_headers).json()['items']
     assert record['uncosted_ingredients'] == 1
     assert {o['id']: o['uncosted_ingredients'] for o in listed}[run_id] == 1
+    # The card has no ingredient rows to read, so the list carries the name
+    # behind the count.
+    assert {o['id']: o['uncosted_ingredient_names'] for o in listed}[run_id] == [
+        'Rye flour'
+    ]
 
 
 def test_a_draft_has_no_record(

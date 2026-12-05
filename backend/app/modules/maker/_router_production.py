@@ -207,6 +207,7 @@ def _to_read(
     portions: list[ProductionPortion] | None = None,
     plan_coverage: planning_service.PlanCoverage | None = None,
     uncosted_ingredients: int = 0,
+    uncosted_ingredient_names: list[str] | None = None,
 ) -> ProductionOrderRead:
     line_rows = lines if lines is not None else []
     return ProductionOrderRead(
@@ -258,6 +259,7 @@ def _to_read(
         result_per_batch=order.result_per_batch,
         lines=[ProductionOrderLineRead.model_validate(line) for line in line_rows],
         uncosted_ingredients=uncosted_ingredients,
+        uncosted_ingredient_names=uncosted_ingredient_names or [],
         started_on=order.started_on,
         planned_for=order.planned_for,
         material_cost=order.material_cost,
@@ -345,14 +347,15 @@ async def list_production_orders(
     plan_coverage = await _plan_coverage_of(db, org_id, list(orders))
     # A closed run's total leaves out an ingredient drawn with no cost; the
     # card says so beside the figure, as the run's page does.
-    uncosted = await recipe_service.uncosted_line_counts(
-        db, [o.id for o in orders if o.status != 'DRAFT']
-    )
+    closed_ids = [o.id for o in orders if o.status != 'DRAFT']
+    uncosted = await recipe_service.uncosted_line_counts(db, closed_ids)
+    uncosted_names = await recipe_service.uncosted_line_names(db, org_id, closed_ids)
     return ProductionOrderListResponse.from_slice(
         items=[
             _to_read(
                 o,
                 uncosted_ingredients=uncosted.get(o.id, 0),
+                uncosted_ingredient_names=uncosted_names.get(o.id),
                 output_uom_symbol=order_uom_symbols.get(o.output_template_id),
                 plan_coverage=plan_coverage.get(o.id),
                 shortage_count=(

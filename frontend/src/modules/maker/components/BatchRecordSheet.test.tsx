@@ -165,6 +165,33 @@ describe("BatchRecordSheet", () => {
     expect(fact).not.toHaveTextContent("0.00");
   });
 
+  it("states every cost unknown and names the ingredient when none was priced", () => {
+    const flour = record.ingredients?.[0];
+    if (!flour) throw new Error("the fixture names one ingredient");
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [{ ...flour, unit_cost: null, cost: null }],
+          uncosted_ingredients: 1,
+          material_cost: "0.00",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          unit_cost: "0.00",
+        }}
+      />,
+    );
+
+    const costs = screen.getByText("Costs").closest("section")!;
+    // Three figures built from an unpriced draw are unknown, not zero, and
+    // the one ingredient is named so it can be priced.
+    expect(within(costs).queryByText(/0\.00/)).toBeNull();
+    expect(within(costs).getAllByText("—").length).toBeGreaterThanOrEqual(3);
+    expect(
+      within(costs).getByText("No price yet: Rye flour"),
+    ).toBeInTheDocument();
+  });
+
   it("is the part of the page that prints", () => {
     render(<BatchRecordSheet record={record} />);
 

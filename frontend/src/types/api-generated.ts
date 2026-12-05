@@ -25098,6 +25098,8 @@ export interface components {
              * @default 0
              */
             uncosted_ingredients: number;
+            /** Uncosted Ingredient Names */
+            uncosted_ingredient_names?: string[];
             /** Started On */
             started_on?: string | null;
             /** Planned For */

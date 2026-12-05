@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A production run made from an ingredient with no price no longer reads as
+  free: its estimate at closing, its card in the run list and its batch
+  record say the cost is unknown and name the ingredients to price. The
+  preview of a run being saved states the partial total instead of a cost per
+  kilogram built from the priced ingredients alone.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only

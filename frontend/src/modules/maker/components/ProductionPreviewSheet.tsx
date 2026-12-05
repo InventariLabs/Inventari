@@ -53,6 +53,11 @@ export function ProductionPreviewSheet({
   const unpriced = breakdown?.missing_cost_lines.length ?? 0;
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const overheads = breakdown ? overheadParts(breakdown) : [];
+  const missingIds = new Set(breakdown?.missing_cost_lines ?? []);
+  const unpricedNames = (breakdown?.entries ?? [])
+    .filter((entry) => missingIds.has(entry.child_template_id))
+    .map((entry) => entry.child_template_name)
+    .filter((name): name is string => Boolean(name));
 
   return (
     <Sheet
@@ -139,6 +144,13 @@ export function ProductionPreviewSheet({
                     </div>
                     <div className="mt-1 text-xs" id="production-preview-gap">
                       {gapSentence({ priced, unpriced })}
+                      {unpricedNames.length > 0 && (
+                        <span className="block">
+                          {t("cost.missingPrices", {
+                            names: unpricedNames.join(", "),
+                          })}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
