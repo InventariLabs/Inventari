@@ -629,9 +629,7 @@ class TestProductionOrderRecipeResolution:
             },
         )
         assert resp.status_code == 400
-        detail = resp.json()['detail']
-        detail_str = detail if isinstance(detail, str) else str(detail)
-        assert 'bom' in detail_str.lower()
+        assert resp.json()['detail']['code'] == 'PRODUCTION_NO_RECIPE'
 
 
 class TestBomAdapterStillWorks:

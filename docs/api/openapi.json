@@ -80267,6 +80267,17 @@
               }
             ],
             "title": "Source Location Name"
+          },
+          "grams_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Unit"
           }
         },
         "type": "object",
@@ -80838,6 +80849,28 @@
               }
             ],
             "title": "Consumption Rule"
+          },
+          "expected_loss_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Loss Pct"
+          },
+          "output_grams_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Grams Per Unit"
           }
         },
         "type": "object",
@@ -101769,10 +101802,12 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
-            "title": "Batch Yield Qty",
-            "default": "1"
+            "title": "Batch Yield Qty"
           },
           "batch_yield_uom_id": {
             "anyOf": [

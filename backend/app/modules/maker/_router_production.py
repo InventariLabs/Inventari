@@ -65,7 +65,12 @@ from .exceptions import (
     ShortageError,
     ShortageWarningError,
 )
-from .models import ProductionOrder, ProductionOrderLine, ProductionPortion
+from .models import (
+    MakerRecipe,
+    ProductionOrder,
+    ProductionOrderLine,
+    ProductionPortion,
+)
 
 router = APIRouter(prefix='/production', tags=['maker'])
 
@@ -172,6 +177,8 @@ async def _read_with_uom(
         ),
         'consumption_rule': recipe.consumption_rule if recipe is not None else None,
     }
+    if order.status == 'IN_PROGRESS':
+        batch.update(await _closing_weights(db, org_id, order, read, recipe))
     if order.output_lot_id is not None:
         lots = await output_batch.lots_of_run_async(db, org_id, order)
         batch['output_batches'] = output_batch.run_batch_reads(lots)
@@ -181,6 +188,34 @@ async def _read_with_uom(
             batch['output_lot_status'] = lots[0].status
             batch['best_before'] = lots[0].expiry_date or lots[0].use_by_date
     return read.model_copy(update=batch)
+
+
+async def _closing_weights(
+    db: AsyncSession,
+    org_id: UUID,
+    order: ProductionOrder,
+    read: ProductionOrderRead,
+    recipe: MakerRecipe | None,
+) -> dict[str, object]:
+    """What a run in progress is weighed by when it closes, for its closing form."""
+    weights = await processing_loss.run_unit_weights(
+        db,
+        org_id,
+        [(line.child_template_id, line.unit) for line in read.lines],
+        order.output_template_id,
+    )
+    return {
+        'lines': [
+            line.model_copy(update={'grams_per_unit': per_unit})
+            for line, per_unit in zip(read.lines, weights.per_line_g, strict=True)
+        ],
+        'output_grams_per_unit': weights.per_output_unit_g,
+        'expected_loss_pct': (
+            await processing_loss.expected_loss_of(db, org_id, recipe)
+            if recipe is not None
+            else None
+        ),
+    }
 
 
 async def _plan_coverage_of(

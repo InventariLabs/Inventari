@@ -163,3 +163,113 @@ class TestARecipeWithItsIngredients:
 
         assert refused.status_code == 422, refused.text
         assert _recipes_of(db_session, bacon) == 0
+
+
+class TestARecipeThatSaysNothingOfItsYield:
+    """A yield nobody stated is not a quantity anybody chose."""
+
+    def test_a_weighed_recipe_makes_what_goes_in(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        """5 kg of meat and 90 g of salt, no loss typed: a batch makes 5.09 kg."""
+        kg, g = _uom(db_session, 'kg'), _uom(db_session, 'g')
+        sausage = _template(db_session, org, 'Country sausage', kg)
+        meat = _template(db_session, org, 'Pork shoulder', kg)
+        salt = _template(db_session, org, 'Curing salt', kg)
+
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(sausage.id),
+                'name': 'Country sausage',
+                'lines': [_line(meat, '5', kg), _line(salt, '90', g)],
+            },
+        )
+
+        assert created.status_code == 201, created.text
+        detail = client.get(f'{RECIPES}/{created.json()["id"]}', headers=headers).json()
+        assert Decimal(detail['batch_yield_qty']) == Decimal('5.09')
+        assert detail['expected_loss_pct'] is None
+        assert detail['implied_loss_pct'] is None
+
+    def test_a_batch_nothing_weighs_asks_for_its_yield(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        dough = _template(db_session, org, 'Egg dough', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+
+        refused = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(dough.id),
+                'name': 'Egg dough',
+                'lines': [_line(eggs, '6', pcs)],
+            },
+        )
+
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'RECIPE_YIELD_UNKNOWN'
+        assert 'Eggs' in refused.json()['detail']['message']
+        assert _recipes_of(db_session, dough) == 0
+
+    def test_a_loss_typed_for_a_batch_nothing_weighs_is_refused(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        dough = _template(db_session, org, 'Egg dough', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+
+        refused = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(dough.id),
+                'name': 'Egg dough',
+                'expected_loss_pct': '10',
+                'lines': [_line(eggs, '6', pcs)],
+            },
+        )
+
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'RECIPE_LOSS_UNWEIGHED'
+        assert _recipes_of(db_session, dough) == 0
+
+    def test_a_yield_stated_with_the_recipe_stays(
+        self,
+        client: TestClient,
+        db_session: Session,
+        org: Organization,
+        headers: dict[str, str],
+    ) -> None:
+        kg, pcs = _uom(db_session, 'kg'), _uom(db_session, 'pcs')
+        dough = _template(db_session, org, 'Egg dough', kg)
+        eggs = _template(db_session, org, 'Eggs', pcs)
+
+        created = client.post(
+            RECIPES,
+            headers=headers,
+            json={
+                'output_template_id': str(dough.id),
+                'name': 'Egg dough',
+                'batch_yield_qty': '0.6',
+                'lines': [_line(eggs, '6', pcs)],
+            },
+        )
+
+        assert created.status_code == 201, created.text
+        assert Decimal(created.json()['batch_yield_qty']) == Decimal('0.6')

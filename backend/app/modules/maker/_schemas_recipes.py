@@ -55,9 +55,10 @@ class RecipeCreate(BaseModel):
 
     output_template_id: UUID
     name: str = Field(min_length=1, max_length=200)
-    batch_yield_qty: Decimal = Field(
-        Decimal('1'), gt=0, max_digits=12, decimal_places=4
-    )
+    #: What one batch makes. Left out, a recipe whose batch and output weigh
+    #: makes what goes in, less the loss it states; one that cannot be weighed
+    #: makes 1 unit.
+    batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
     #: Accepts a bare sentence as well as a step object, so a caller written
     #: before steps carried durations keeps working; the service normalises

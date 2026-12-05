@@ -547,6 +547,7 @@ ERRORS_ES: ErrorMessages = {
     'production_good_batch_not_closed': 'Solo una producción terminada puede marcarse como lote logrado: antes de cerrarla nadie sabe cómo ha salido.',
     'recipe_loss_unweighed': 'La merma de elaboración se mide sobre el peso de un lote, y no se sabe cuánto pesa {ingredient}. Indique el peso por unidad del producto o escriba en su lugar el rendimiento de la fórmula.',
     'recipe_loss_output_unweighed': 'La merma de elaboración se mide sobre el peso de un lote, y no se sabe cuánto pesa una unidad del producto elaborado. Indique su peso por unidad o escriba en su lugar el rendimiento de la fórmula.',
+    'recipe_yield_unknown': 'No se sabe cuánto pesa {ingredient}, así que no se puede calcular cuánto da un lote. Escriba cuánto da un lote.',
     'production_estimate_not_a_group': '{ingredient} no es una clase de la fórmula, así que ningún otro producto puede sustituirlo.',
     'production_estimate_nothing': 'No se usó nada, así que no hay salida que estimar.',
     'production_estimate_too_large': 'Estas cantidades dan más de lo que cabe en una orden de producción.',

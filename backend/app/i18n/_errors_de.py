@@ -550,6 +550,7 @@ ERRORS_DE: ErrorMessages = {
     'production_good_batch_not_closed': 'Nur ein abgeschlossener Lauf kann als gelungene Charge markiert werden: Vorher weiß niemand, wie er ausfällt.',
     'recipe_loss_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht von {ingredient} ist nicht bekannt. Geben Sie dem Produkt ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
     'recipe_loss_output_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht einer Einheit des Erzeugnisses ist nicht bekannt. Geben Sie ihm ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'recipe_yield_unknown': 'Das Gewicht von {ingredient} ist nicht bekannt, daher lässt sich nicht berechnen, wie viel eine Charge ergibt. Tragen Sie ein, wie viel eine Charge ergibt.',
     'production_estimate_not_a_group': '{ingredient} ist keine Klasse der Formel, daher kann kein anderes Produkt dafür eingesetzt werden.',
     'production_estimate_nothing': 'Es wurde nichts verwendet, also gibt es nichts zu schätzen.',
     'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Produktionslauf fassen kann.',

@@ -961,7 +961,7 @@ class TestCreateOrder:
             name='NoRecipe Loc',
         )
 
-        with pytest.raises(ValueError, match='create a BOM first'):
+        with pytest.raises(ValueError, match='create a recipe first'):
             await _draft_order(
                 real_async_db_session,
                 prod_org,

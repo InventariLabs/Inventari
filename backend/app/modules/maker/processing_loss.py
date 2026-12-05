@@ -155,6 +155,49 @@ async def state_expected_loss(
     await follow_expected_loss(db, organization_id, recipe)
 
 
+async def yield_what_goes_in(
+    db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
+) -> None:
+    """Give a recipe that states neither its yield nor its loss what its batch weighs.
+
+    Nobody said how much a batch loses, so none is assumed: five kilograms of
+    meat and ninety grams of salt make 5.09 kg until a loss or a yield is
+    stated. A recipe with no ingredients, or whose output is counted rather
+    than weighed, keeps the yield it has; a batch none of whose ingredients
+    can be weighed is refused, naming them, since how much it makes cannot be
+    counted from it.
+    """
+    if not recipe.lines:
+        return
+    weight = await batch_weight(db, organization_id, recipe)
+    if weight.per_output_unit_g is None:
+        return
+    given = weight.yield_of(Decimal('0'))
+    if given is None or quantise(given, 4) <= 0:
+        raise ServiceRejectionError(
+            'recipe_yield_unknown', ingredient=', '.join(weight.unweighed)
+        )
+    recipe.batch_yield_qty = quantise(given, 4)
+
+
+async def expected_loss_of(
+    db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
+) -> Decimal | None:
+    """The loss a batch of *recipe* is expected to have, in percent, or None.
+
+    The loss the recipe states; otherwise the one its yield implies against
+    what its batch weighs (:func:`implied_loss`, which reads a yield implying
+    none as saying nothing: a run read against 0% would be told every gram it
+    lost was more than expected).
+    """
+    if recipe.expected_loss_pct is not None:
+        return Decimal(recipe.expected_loss_pct)
+    _, implied, _ = await implied_loss(db, organization_id, recipe)
+    if implied is not None and Decimal('0') < implied < _HUNDRED:
+        return implied
+    return None
+
+
 async def follow_stated_yield(
     db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
 ) -> None:
@@ -179,13 +222,69 @@ async def implied_loss(
     db: AsyncSession, organization_id: UUID, recipe: MakerRecipe
 ) -> tuple[Decimal | None, Decimal | None, list[str]]:
     """What one batch weighs going in, the loss its yield implies, in percent,
-    and the ingredients that weight leaves out."""
+    and the ingredients that weight leaves out.
+
+    A yield that is what the batch weighs implies no loss and says nothing of
+    one: it is what a recipe makes when nobody stated a loss, so it is None.
+    """
     weight = await batch_weight(db, organization_id, recipe)
     loss = weight.loss_of(recipe.batch_yield_qty)
+    implied = quantise(loss, 2) if loss is not None else None
     return (
         quantise(weight.in_g, 2) if weight.in_g is not None else None,
-        quantise(loss, 2) if loss is not None else None,
+        implied if implied else None,
         weight.unweighed if weight.in_g is not None else [],
+    )
+
+
+@dataclass(frozen=True)
+class RunUnitWeights:
+    """What one unit of each line of a run weighs, in grams, and of its output.
+
+    None for a line or an output nothing weighs — a casing by the piece whose
+    card states no weight.
+    """
+
+    per_line_g: list[Decimal | None]
+    per_output_unit_g: Decimal | None
+
+
+async def run_unit_weights(
+    db: AsyncSession,
+    organization_id: UUID,
+    lines: list[tuple[UUID, str | None]],
+    output_template_id: UUID,
+) -> RunUnitWeights:
+    """What a unit of each of a run's lines (product, unit symbol) and of its output weighs.
+
+    A run's closing is weighed from these, and the closing form counts what
+    the reader types with the same figures, so the loss it shows before the
+    run closes is the one the closed run keeps.
+    """
+    units = await labelling.units_async(db, organization_id)
+    templates = await core_api.product_templates.get_many_async(
+        db,
+        organization_id,
+        [template_id for template_id, _ in lines] + [output_template_id],
+    )
+    by_symbol = {uom.symbol: uom.id for uom in units.by_id.values()}
+    per_line: list[Decimal | None] = []
+    for template_id, symbol in lines:
+        template = templates.get(template_id)
+        per_line.append(
+            units.grams(
+                Decimal('1'),
+                (by_symbol.get(symbol) if symbol else None)
+                or (template.uom_id if template else None),
+                template,
+            )
+        )
+    output = templates.get(output_template_id)
+    return RunUnitWeights(
+        per_line_g=per_line,
+        per_output_unit_g=(
+            units.grams(Decimal('1'), output.uom_id, output) if output else None
+        ),
     )
 
 
@@ -211,38 +310,32 @@ async def record_closing_weights(
             )
         ).all()
     )
-    units = await labelling.units_async(db, organization_id)
-    templates = await core_api.product_templates.get_many_async(
+    weights = await run_unit_weights(
         db,
         organization_id,
-        [line.child_template_id for line in lines] + [order.output_template_id],
+        [(line.child_template_id, line.unit) for line in lines],
+        order.output_template_id,
     )
-    by_symbol = {uom.symbol: uom.id for uom in units.by_id.values()}
-    weight_in = Decimal('0')
-    for line in lines:
-        template = templates.get(line.child_template_id)
-        grams = units.grams(
-            line.consumed_qty,
-            by_symbol.get(line.unit) or (template.uom_id if template else None),
-            template,
-        )
-        if grams is not None:
-            weight_in += grams
-    output = templates.get(order.output_template_id)
+    weight_in = sum(
+        (
+            line.consumed_qty * per_unit
+            for line, per_unit in zip(lines, weights.per_line_g, strict=True)
+            if per_unit is not None
+        ),
+        Decimal('0'),
+    )
     weight_out = (
-        units.grams(order.actual_qty, output.uom_id, output)
-        if output is not None and order.actual_qty is not None
+        order.actual_qty * weights.per_output_unit_g
+        if weights.per_output_unit_g is not None and order.actual_qty is not None
         else None
     )
     order.weight_in_g = quantise(weight_in, 2) if weight_in else None
     order.weight_out_g = quantise(weight_out, 2) if weight_out is not None else None
-    order.expected_loss_pct = None
-    if recipe is not None and recipe.expected_loss_pct is not None:
-        order.expected_loss_pct = recipe.expected_loss_pct
-    elif recipe is not None:
-        _, implied, _ = await implied_loss(db, organization_id, recipe)
-        if implied is not None and Decimal('0') <= implied < _HUNDRED:
-            order.expected_loss_pct = implied
+    order.expected_loss_pct = (
+        await expected_loss_of(db, organization_id, recipe)
+        if recipe is not None
+        else None
+    )
 
 
 def loss_read(order: ProductionOrder) -> ProcessingLossRead | None:

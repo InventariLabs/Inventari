@@ -432,6 +432,7 @@ ERRORS_PT: ErrorMessages = {
     'production_good_batch_not_closed': 'Só uma produção terminada pode ser marcada como lote bem-sucedido: antes de fechar, ninguém sabe como correu.',
     'recipe_loss_unweighed': 'A perda de processamento mede-se pelo peso de um lote, e não se sabe quanto pesa {ingredient}. Indique o peso por unidade do produto ou escreva antes o rendimento da lista de materiais.',
     'recipe_loss_output_unweighed': 'A perda de processamento mede-se pelo peso de um lote, e não se sabe quanto pesa uma unidade do produto fabricado. Indique o seu peso por unidade ou escreva antes o rendimento da lista de materiais.',
+    'recipe_yield_unknown': 'Não se sabe quanto pesa {ingredient}, por isso não é possível calcular quanto rende um lote. Escreva quanto rende um lote.',
     'production_estimate_not_a_group': '{ingredient} não é uma classe da lista de materiais, por isso nenhum outro produto pode substituí-lo.',
     'production_estimate_nothing': 'Nada foi usado, então não há produção a estimar.',
     'production_estimate_too_large': 'Essas quantidades dão mais do que uma ordem de produção comporta.',
