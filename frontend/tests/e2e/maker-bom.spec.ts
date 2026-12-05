@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
@@ -234,41 +235,22 @@ test.describe("Maker — recipe catalog & formula detail", () => {
       authenticatedPage,
     }) => {
       await page.setViewportSize(viewport);
-      await page.goto("/maker/recipes/new");
-      const field = page.getByTestId("maker-new-recipe-product-search-input");
-      // Letters no seeded product shares: the search is fuzzy, and a match
-      // would stand where the offer to add the name does.
-      const typed = `Qzxwv ${Date.now().toString(36).replace(/\d/g, "q")}`;
-      const addAsNew = page.getByRole("button", {
-        name: `Add "${typed}" as a new product`,
-      });
-      await field.fill(typed);
-      // The list offers to add the name; the reader walks away from it.
-      await expect(addAsNew).toBeVisible({ timeout: 10000 });
-      await page.keyboard.press("Escape");
-      await page.getByRole("heading", { name: "What are you making?" }).click();
-
-      await page.getByTestId("maker-new-recipe-save").click();
-
-      // Back in the field, whose list offers the name again...
-      await expect(field).toBeFocused();
-      await expect(addAsNew).toBeVisible();
-      // ...while the message saying why stays readable: nothing covers it.
-      const message = page
-        .getByRole("alert")
-        .filter({ hasText: "Type what you are making" });
-      await expect(message).toBeInViewport();
-      const onTop = await message.evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(
-          box.left + 4,
-          box.top + box.height / 2,
-        );
-        return !!hit && el.contains(hit);
-      });
-      expect(onTop).toBe(true);
+      await saveTakesBackToTheName(page, (target) => target.click());
     });
   }
+
+  test.describe("on a touch phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    // A finger's tap, not a mouse click: the focus a click handler gives must
+    // survive the touch events that follow it.
+    test("a name never picked: a tap on Save takes the reader back to it", async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await saveTakesBackToTheName(page, (target) => target.tap());
+    });
+  });
 });
 
 test.describe("Maker — composing a formula (Ingredients tab)", () => {
@@ -420,3 +402,48 @@ test.describe("Maker — composing a formula (Ingredients tab)", () => {
     expect(gone.status()).toBe(404);
   });
 });
+
+/**
+ * A typed name left unpicked, then Save: the reader is back in the field,
+ * whose list offers the name again, and the message saying why stays in
+ * sight with nothing over it.
+ */
+async function saveTakesBackToTheName(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  await page.goto("/maker/recipes/new");
+  const field = page.getByTestId("maker-new-recipe-product-search-input");
+  // Letters no seeded product shares: the search is fuzzy, and a match would
+  // stand where the offer to add the name does.
+  const typed = `Qzxwv ${Date.now().toString(36).replace(/\d/g, "q")}`;
+  const addAsNew = page.getByRole("button", {
+    name: `Add "${typed}" as a new product`,
+  });
+  await field.fill(typed);
+  // The list offers to add the name; the reader walks away from it.
+  await expect(addAsNew).toBeVisible({ timeout: 10000 });
+  await page.keyboard.press("Escape");
+  await press(page.getByRole("heading", { name: "What are you making?" }));
+  await expect(field).not.toBeFocused();
+
+  await press(page.getByTestId("maker-new-recipe-save"));
+
+  // Back in the field, whose list offers the name again...
+  await expect(field).toBeFocused();
+  await expect(addAsNew).toBeVisible();
+  // ...while the message saying why stays readable: nothing covers it.
+  const message = page
+    .getByRole("alert")
+    .filter({ hasText: "Type what you are making" });
+  await expect(message).toBeInViewport();
+  const onTop = await message.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + 4,
+      box.top + box.height / 2,
+    );
+    return !!hit && el.contains(hit);
+  });
+  expect(onTop).toBe(true);
+}
