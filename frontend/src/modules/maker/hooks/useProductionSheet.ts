@@ -188,16 +188,23 @@ function outputWords(
   t: TFunction<"maker">,
   {
     mode,
-    preview,
+    preview: answer,
+    templateId,
     symbol,
     fromIngredients,
   }: {
     mode: ProductionMode;
     preview: ProductionPreviewResponse | undefined;
+    /** The product chosen now: an answer about another one says nothing. */
+    templateId: string | undefined;
     symbol: string | null;
     fromIngredients: boolean;
   },
 ) {
+  // Until the answer for a newly chosen product lands, the last one stays on
+  // screen; its batch and unit are another product's.
+  const preview =
+    answer?.output_template_id === templateId ? answer : undefined;
   const unit = preview?.planned_uom_symbol ?? symbol;
   const label = unit ? unitLabel(t, unit) : null;
   // The recipe is written per batch; the person writes what came out.
@@ -460,6 +467,7 @@ export function useProductionForm(
   const { unit, batchHint } = outputWords(t, {
     mode,
     preview: preview.data,
+    templateId: selected?.product_template_id,
     symbol:
       ingredients.estimate?.output_uom_symbol ?? selected?.uom_symbol ?? null,
     fromIngredients,

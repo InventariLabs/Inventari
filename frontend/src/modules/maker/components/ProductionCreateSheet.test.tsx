@@ -684,6 +684,20 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).toBeInTheDocument();
   });
 
+  it("says no batch size from an answer about another product", () => {
+    // Switching the product keeps the last answer on screen until the new
+    // one lands, and a product with no recipe never gets one: its batch is
+    // not the size of the recipe the sheet was opened from.
+    mocks.preview.data = { ...PLUM_PREVIEW, output_template_id: "tpl-bacon" };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      screen.queryByText(/One batch of the recipe makes/),
+    ).not.toBeInTheDocument();
+  });
+
   it("asks before a navigation throws away what was typed", () => {
     renderSheet();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
