@@ -348,7 +348,11 @@
     "processStepsDiscardMessage": "The step you typed has not been added to the list. Closing the editor throws it away.",
     "processStepsDiscardConfirm": "Discard step",
     "processStepsDiscardKeep": "Keep editing",
-    "ingredientsReturned": "Ingredients taken and put back"
+    "ingredientsReturned": "Ingredients taken and put back",
+    "makesPerBatch": "One batch makes {{qty}}",
+    "makesFromWeight": "{{weight}} of ingredients makes about {{qty}}",
+    "lossShort": "processing loss {{percent}}%",
+    "makeBatch": "Make a batch"
   },
   "bom": {
     "childLabel": "Ingredient",
@@ -411,7 +415,9 @@
     "classLabel": "Class (optional)",
     "classPlaceholder": "e.g. Meat class I",
     "classHint": "A line with a class stands for any product of that class: pick the cut you have when you make the batch. The other lines can be counted per kilogram of the classes together.",
-    "ingredientGuard": "The ingredient being added"
+    "ingredientGuard": "The ingredient being added",
+    "moreSettings": "More settings",
+    "moreSettingsHint": "What a batch makes, and what happens when a batch takes other amounts"
   },
   "tree": {
     "title": "Recipes inside recipes",

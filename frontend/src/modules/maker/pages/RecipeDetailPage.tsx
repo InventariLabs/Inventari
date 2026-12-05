@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   BookOpen,
   FlaskConical,
+  Hammer,
   Star,
   Tag,
   Trash2,
@@ -16,7 +17,6 @@ import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { QueryError } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -34,9 +34,10 @@ import { CompositionTab } from "@/modules/maker/pages/tabs/CompositionTab";
 import { CostResultTab } from "@/modules/maker/pages/tabs/CostResultTab";
 import { HistoryTab } from "@/modules/maker/pages/tabs/HistoryTab";
 import { LabelTab } from "@/modules/maker/pages/tabs/LabelTab";
+import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
 import { productUnderName } from "@/modules/maker/lib/productUnderName";
+import { recipeSummary } from "@/modules/maker/lib/recipeSummary";
 import { formatDate } from "@/utils/helpers";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
 type TabKey = "composition" | "cost" | "label" | "history";
 
@@ -48,6 +49,8 @@ export default function RecipeDetailPage() {
   // A formula decides what production takes from stock, so writing it —
   // including deleting it — belongs to maker:manage, not to the floor.
   const canManage = useCanManage("maker");
+  // Starting a batch is the floor's write, as in the catalog.
+  const canWrite = useCanWrite("maker");
   // Two ways out of a missing ingredient, each gated by the door it uses:
   // a stock record needs items:write, and an order needs purchasing on and
   // its own write right.
@@ -60,6 +63,7 @@ export default function RecipeDetailPage() {
   const { data: availability } = useMakerRecipeAvailability(recipeId, "1");
   const [activeTab, setActiveTab] = useState<TabKey>("composition");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [making, setMaking] = useState(false);
 
   const { data: recipe, isLoading, error, refetch } = useMakerRecipe(recipeId);
   // One batch of the product is enough to know the recipe is in use.
@@ -84,11 +88,13 @@ export default function RecipeDetailPage() {
     if (!recipe) return;
     setHeader({
       title: recipe.name,
-      subtitle: productUnderName(recipe),
+      subtitle: [productUnderName(recipe), recipeSummary(t, recipe)]
+        .filter(Boolean)
+        .join(" · "),
       backTo: "/maker",
-      actions: canManage ? (
+      actions: (
         <>
-          {!recipe.is_default && (
+          {canManage && !recipe.is_default && (
             <Button
               variant="outline"
               leftIcon={<Star size={16} />}
@@ -115,25 +121,53 @@ export default function RecipeDetailPage() {
               {t("detail.setAsDefault")}
             </Button>
           )}
-          {/* A safe action and a destructive one share this row: the divider
-              keeps them apart, and the delete's own variant carries the
-              warning at rest — a touch screen has no hover (UI_GUIDELINES
-              §2.13a). */}
-          {recipe.is_default ? null : (
-            <span aria-hidden className="w-px h-5 shrink-0 bg-border mx-1" />
+          {canManage && (
+            <>
+              {/* A safe action and a destructive one share this row: the
+                  divider keeps them apart, and the delete's own variant
+                  carries the warning at rest — a touch screen has no hover
+                  (UI_GUIDELINES §2.13a). */}
+              {recipe.is_default ? null : (
+                <span
+                  aria-hidden
+                  className="w-px h-5 shrink-0 bg-border mx-1"
+                />
+              )}
+              <Button
+                variant="ghostDanger"
+                leftIcon={<Trash2 size={16} />}
+                onClick={() => setShowDeleteConfirm(true)}
+                data-testid="maker-recipe-delete"
+              >
+                {t("detail.deleteRecipe")}
+              </Button>
+            </>
           )}
-          <Button
-            variant="ghostDanger"
-            leftIcon={<Trash2 size={16} />}
-            onClick={() => setShowDeleteConfirm(true)}
-            data-testid="maker-recipe-delete"
-          >
-            {t("detail.deleteRecipe")}
-          </Button>
+          {canWrite && (
+            <Button
+              leftIcon={<Hammer size={16} />}
+              onClick={() => setMaking(true)}
+              data-testid="maker-recipe-make-batch"
+            >
+              {t("detail.makeBatch")}
+            </Button>
+          )}
         </>
-      ) : undefined,
+      ),
     });
-  }, [recipe, setHeader, t, canManage, setDefaultMutate]);
+  }, [recipe, setHeader, t, canManage, canWrite, setDefaultMutate]);
+
+  // One object per recipe: the sheet takes a new one as a new choice and
+  // would drop what was typed on every refetch of this page.
+  const batchOf = useMemo(
+    () =>
+      recipe && {
+        output_template_id: recipe.output_template_id,
+        name: recipe.output_template_name ?? recipe.name,
+        recipe_id: recipe.id,
+      },
+    [recipe],
+  );
 
   function handleDelete() {
     if (!recipe) return;
@@ -174,35 +208,17 @@ export default function RecipeDetailPage() {
 
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* MakerRecipe summary */}
-      <Card className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex-1 min-w-0">
-          {/* The name is the page title just above; the card keeps what the
-              title does not say. */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm text-on-muted">
-              {t("composition.batchYield", {
-                qty: formatQuantityLocalized(
-                  t,
-                  recipe.batch_yield_qty,
-                  recipe.batch_yield_uom_symbol,
-                ),
-              })}
-            </p>
-          </div>
-          {/* Before the first batch the quiet line below says what is at
-              hand; a red count of missing ingredients would repeat it. */}
-          {used && <AvailabilityBadge recipeId={recipe.id} className="mt-1" />}
-          {recipe.source_recipe_id && (
-            <p className="text-xs text-on-muted mt-1 flex items-center gap-1">
-              <BookOpen size={12} />
-              {t("detail.sourceRecipe", {
-                date: formatDate(recipe.source_snapshot_at),
-              })}
-            </p>
-          )}
-        </div>
-      </Card>
+      {/* Before the first batch the quiet line below says what is at hand; a
+          red count of missing ingredients would repeat it. */}
+      {used && <AvailabilityBadge recipeId={recipe.id} />}
+      {recipe.source_recipe_id && (
+        <p className="text-xs text-on-muted flex items-center gap-1">
+          <BookOpen size={12} />
+          {t("detail.sourceRecipe", {
+            date: formatDate(recipe.source_snapshot_at),
+          })}
+        </p>
+      )}
 
       {/* At the top, before the tabs: a formula whose ingredients the
           records do not hold says so on arrival, and the two answers —
@@ -253,6 +269,14 @@ export default function RecipeDetailPage() {
           <HistoryTab recipe={recipe} />
         </TabsContent>
       </Tabs>
+
+      {making && (
+        <ProductionCreateSheet
+          open
+          onClose={() => setMaking(false)}
+          preselectedProduct={batchOf}
+        />
+      )}
 
       <ConfirmDialog
         open={showDeleteConfirm}

@@ -354,7 +354,11 @@
     "processStepsDiscardMessage": "Wpisany krok nie został dodany do listy. Zamknięcie edytora go usunie.",
     "processStepsDiscardConfirm": "Odrzuć krok",
     "processStepsDiscardKeep": "Wróć do edycji",
-    "ingredientsReturned": "Składniki pobrane i zwrócone"
+    "ingredientsReturned": "Składniki pobrane i zwrócone",
+    "makesPerBatch": "Z jednej partii wychodzi {{qty}}",
+    "makesFromWeight": "Z {{weight}} składników wychodzi ok. {{qty}}",
+    "lossShort": "ubytek technologiczny {{percent}}%",
+    "makeBatch": "Zrób partię"
   },
   "bom": {
     "childLabel": "Składnik",
@@ -417,7 +421,9 @@
     "classLabel": "Klasa (opcjonalnie)",
     "classPlaceholder": "np. Mięso klasy I",
     "classHint": "Linia z klasą oznacza dowolny produkt tej klasy: przy produkcji wybierasz element, który masz. Pozostałe składniki liczą się wtedy na kilogram wszystkich klas razem.",
-    "ingredientGuard": "Dodawany składnik"
+    "ingredientGuard": "Dodawany składnik",
+    "moreSettings": "Więcej ustawień",
+    "moreSettingsHint": "Ile wychodzi z partii i co zrobić, gdy do partii pójdzie inna ilość niż w recepturze"
   },
   "tree": {
     "title": "Receptury w recepturze",

@@ -348,7 +348,11 @@
     "processStepsDiscardMessage": "L'étape saisie n'a pas été ajoutée à la liste. Fermer l'éditeur la supprime.",
     "processStepsDiscardConfirm": "Abandonner l'étape",
     "processStepsDiscardKeep": "Continuer la modification",
-    "ingredientsReturned": "Ingrédients prélevés puis remis"
+    "ingredientsReturned": "Ingrédients prélevés puis remis",
+    "makesPerBatch": "Un lot donne {{qty}}",
+    "makesFromWeight": "{{weight}} d’ingrédients donnent environ {{qty}}",
+    "lossShort": "perte à la transformation {{percent}}%",
+    "makeBatch": "Faire un lot"
   },
   "bom": {
     "childLabel": "Ingrédient",
@@ -411,7 +415,9 @@
     "classLabel": "Classe (facultatif)",
     "classPlaceholder": "p. ex. Viande de classe I",
     "classHint": "Une ligne avec une classe représente n’importe quel produit de cette classe : à la fabrication, choisissez le morceau que vous avez. Les autres lignes se comptent alors par kilogramme de toutes les classes.",
-    "ingredientGuard": "L’ingrédient en cours d’ajout"
+    "ingredientGuard": "L’ingrédient en cours d’ajout",
+    "moreSettings": "Plus de réglages",
+    "moreSettingsHint": "Ce que donne un lot, et ce qui se passe quand un lot prend d’autres quantités"
   },
   "tree": {
     "title": "Nomenclature multi-niveaux",

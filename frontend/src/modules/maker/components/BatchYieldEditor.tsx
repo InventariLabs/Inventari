@@ -20,9 +20,7 @@ interface BatchYieldEditorProps {
   recipe: MakerRecipe;
 }
 
-// Lives outside CompositionTab so the tab's page-level function stays under
-// its frozen function-size baseline; the yield read-out with its inline
-// editor is a self-contained block and reaches for nothing the tab owns.
+// The yield read-out with its inline editor, and the loss that goes with it.
 export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
   const { t } = useTranslation("maker");
   const updateRecipe = useUpdateMakerRecipe();
@@ -73,7 +71,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   const field =
     yieldDraft === null ? (
-      <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex flex-col items-start gap-1">
         <Button
           size="contentSm"
           variant="ghost"
@@ -91,7 +89,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
         </Button>
       </div>
     ) : (
-      <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex flex-col items-start gap-1">
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-on-muted">
             {t("composition.batchYieldLabel")}
@@ -124,7 +122,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
             <X size={16} />
           </Button>
         </div>
-        <p className="text-xs text-on-muted max-w-xs text-right">
+        <p className="text-xs text-on-muted max-w-xs">
           {t("composition.batchYieldHint")}
         </p>
       </div>
@@ -132,7 +130,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
 
   return (
     <>
-      <div className="flex flex-col items-end gap-1 shrink-0">
+      <div className="flex flex-col items-start gap-1">
         {field}
         {yieldDraft === null && <ExpectedLossEditor recipe={recipe} />}
       </div>

@@ -348,7 +348,11 @@
     "processStepsDiscardMessage": "El paso escrito no se ha añadido a la lista. Cerrar el editor lo descarta.",
     "processStepsDiscardConfirm": "Descartar paso",
     "processStepsDiscardKeep": "Seguir editando",
-    "ingredientsReturned": "Ingredientes tomados y devueltos"
+    "ingredientsReturned": "Ingredientes tomados y devueltos",
+    "makesPerBatch": "Un lote da {{qty}}",
+    "makesFromWeight": "De {{weight}} de ingredientes salen unos {{qty}}",
+    "lossShort": "merma de elaboración {{percent}}%",
+    "makeBatch": "Hacer un lote"
   },
   "bom": {
     "childLabel": "Ingrediente",
@@ -411,7 +415,9 @@
     "classLabel": "Clase (opcional)",
     "classPlaceholder": "p. ej. Carne de clase I",
     "classHint": "Una línea con clase representa cualquier producto de esa clase: al elaborar, elija la pieza que tenga. Las demás líneas se cuentan entonces por kilo de todas las clases juntas.",
-    "ingredientGuard": "El ingrediente que está añadiendo"
+    "ingredientGuard": "El ingrediente que está añadiendo",
+    "moreSettings": "Más ajustes",
+    "moreSettingsHint": "Cuánto da un lote y qué pasa cuando un lote usa otras cantidades"
   },
   "tree": {
     "title": "Lista de materiales multinivel",

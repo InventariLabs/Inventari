@@ -348,7 +348,11 @@
     "processStepsDiscardTitle": "Descartar a etapa não adicionada?",
     "processStepsDiscardMessage": "A etapa que você digitou não foi adicionada à lista. Fechar o editor a descarta.",
     "processStepsDiscardConfirm": "Descartar etapa",
-    "processStepsDiscardKeep": "Continuar editando"
+    "processStepsDiscardKeep": "Continuar editando",
+    "makesPerBatch": "Um lote dá {{qty}}",
+    "makesFromWeight": "De {{weight}} de ingredientes saem cerca de {{qty}}",
+    "lossShort": "perda no processamento {{percent}}%",
+    "makeBatch": "Fazer um lote"
   },
   "bom": {
     "childLabel": "Produto ingrediente",
@@ -411,7 +415,9 @@
     "classLabel": "Classe (opcional)",
     "classPlaceholder": "p. ex. Carne de classe I",
     "classHint": "Uma linha com classe representa qualquer produto dessa classe: ao produzir, escolha a peça que tem. As outras linhas contam-se então por quilo de todas as classes juntas.",
-    "ingredientGuard": "O ingrediente a adicionar"
+    "ingredientGuard": "O ingrediente a adicionar",
+    "moreSettings": "Mais definições",
+    "moreSettingsHint": "O que dá um lote e o que acontece quando um lote gasta outras quantidades"
   },
   "tree": {
     "title": "Lista de materiais em vários níveis",

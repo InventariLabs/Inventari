@@ -154,6 +154,7 @@ export { AttentionCard } from "@/components/ui/AttentionCard";
 export type { AttentionItem } from "@/components/ui/AttentionCard";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
+export { Disclosure } from "@/components/ui/Disclosure";
 export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
 export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";

@@ -348,7 +348,11 @@
     "processStepsDiscardMessage": "Der eingegebene Schritt wurde der Liste nicht hinzugefügt. Beim Schließen des Editors geht er verloren.",
     "processStepsDiscardConfirm": "Schritt verwerfen",
     "processStepsDiscardKeep": "Weiter bearbeiten",
-    "ingredientsReturned": "Entnommene und zurückgelegte Zutaten"
+    "ingredientsReturned": "Entnommene und zurückgelegte Zutaten",
+    "makesPerBatch": "Eine Charge ergibt {{qty}}",
+    "makesFromWeight": "Aus {{weight}} Zutaten werden etwa {{qty}}",
+    "lossShort": "Verarbeitungsverlust {{percent}}%",
+    "makeBatch": "Charge herstellen"
   },
   "bom": {
     "childLabel": "Zutat",
@@ -411,7 +415,9 @@
     "classLabel": "Klasse (optional)",
     "classPlaceholder": "z. B. Fleischklasse I",
     "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Teilstück, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen.",
-    "ingredientGuard": "Die Zutat, die Sie hinzufügen"
+    "ingredientGuard": "Die Zutat, die Sie hinzufügen",
+    "moreSettings": "Weitere Einstellungen",
+    "moreSettingsHint": "Was eine Charge ergibt und was geschieht, wenn eine Charge andere Mengen verbraucht"
   },
   "tree": {
     "title": "Mehrstufige Formel",

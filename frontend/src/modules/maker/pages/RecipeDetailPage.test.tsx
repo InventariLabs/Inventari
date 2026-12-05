@@ -60,6 +60,19 @@ vi.mock("@/modules/maker/components/AvailabilityBadge", () => ({
   AvailabilityBadge: () => <div data-testid="maker-recipe-availability" />,
 }));
 
+vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
+  ProductionCreateSheet: ({
+    preselectedProduct,
+  }: {
+    preselectedProduct?: { output_template_id: string; recipe_id?: string };
+  }) => (
+    <div role="dialog">
+      new batch of {preselectedProduct?.output_template_id} by{" "}
+      {preselectedProduct?.recipe_id}
+    </div>
+  ),
+}));
+
 vi.mock("./tabs/CompositionTab", () => ({
   CompositionTab: () => <div />,
 }));
@@ -141,7 +154,9 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
   it("names the product under the title only when it is a different name", () => {
     currentRecipe = { ...baseRecipe, name: "Jar", output_template_name: "Jar" };
     const { unmount } = renderPage();
-    expect(screen.getByTestId("header-subtitle")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent(
+      /^One batch makes 1 pcs\.$/,
+    );
     unmount();
 
     currentRecipe = {
@@ -153,7 +168,7 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     expect(screen.getByTestId("header-subtitle")).toHaveTextContent("Jar");
   });
 
-  it("leaves the recipe's name to the page title and keeps the card's own facts", () => {
+  it("leaves the recipe's name to the page title", () => {
     currentRecipe = { ...baseRecipe, is_default: true };
     renderPage();
     // The title is the shell's header; nothing in the page body repeats it.
@@ -161,7 +176,35 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     // "Main" is said in the catalog, beside a second recipe of the product.
     expect(screen.queryByText(/main/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/1/)).toBeInTheDocument();
+  });
+
+  it("says under the title what goes in, what comes out and the loss", () => {
+    currentRecipe = {
+      ...baseRecipe,
+      name: "Smoked bacon",
+      output_template_name: "Smoked bacon",
+      batch_yield_qty: "0.7635",
+      batch_yield_uom_symbol: "kg",
+      batch_weight_g: "1018",
+      expected_loss_pct: "25.00",
+    };
+    renderPage();
+
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent(
+      "1.02 kg of ingredients makes about 0.76 kg · processing loss 25%",
+    );
+  });
+
+  it("starts a batch of this recipe from its own page", () => {
+    currentRecipe = baseRecipe;
+    renderPage();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("maker-recipe-make-batch"));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "new batch of tpl-jar by rec-1",
+    );
   });
 
   it("offers Set as default on a formula that is not the default", () => {

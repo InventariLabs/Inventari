@@ -91,7 +91,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1 shrink-0">
+    <div className="flex flex-col items-start gap-1">
       <div className="flex items-center gap-1.5">
         <span className="text-xs text-on-muted">
           {t("processingLoss.label")}
@@ -128,7 +128,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
           <X size={16} />
         </Button>
       </div>
-      <p className="text-xs text-on-muted max-w-xs text-right">
+      <p className="text-xs text-on-muted max-w-xs">
         {t("expectedLoss.hint", { weight: weight(t, recipe.batch_weight_g) })}
         {leavesOut.length > 0 &&
           ` ${t("expectedLoss.leavesOut", { names: leavesOut.join(", ") })}`}

@@ -96,6 +96,13 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
   }),
 }));
 
+// Which products have a recipe of their own.
+const withRecipe = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock("@/modules/maker/hooks/useBom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/maker/hooks/useBom")>()),
+  useTemplateIdsWithBom: () => ({ data: withRecipe.ids }),
+}));
+
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: ({
     onSelect,
@@ -183,6 +190,7 @@ describe("CompositionTab yield editing", () => {
     vi.clearAllMocks();
     drafts.items = [];
     drafts.unknown = false;
+    withRecipe.ids = [];
     // The tab edits the formula, so the tests render the manager's account.
     signInWith(["maker:read", "maker:write", "maker:manage"]);
   });
@@ -786,9 +794,25 @@ describe("CompositionTab explains itself", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the rare settings folded under one heading", () => {
+    renderTab({ lines: [line] });
+
+    const more = screen.getByTestId("maker-recipe-settings");
+    expect(more).not.toHaveAttribute("open");
+    expect(more).toHaveTextContent("More settings");
+    expect(more).toContainElement(screen.getByTestId("maker-yield-edit"));
+    expect(more).toContainElement(screen.getByTestId("maker-consumption-rule"));
+    // Nothing here has a recipe of its own, so there is nothing to nest.
+    expect(screen.queryByTestId("maker-composition-tree-toggle")).toBeNull();
+  });
+
   /** The sentence was already written — as a comment nobody on screen reads. */
   it("says when the nested view is worth opening", () => {
-    renderTab();
+    withRecipe.ids = ["tpl-oats"];
+    renderTab({ lines: [line] });
+    expect(screen.getByTestId("maker-recipe-settings")).toContainElement(
+      screen.getByTestId("maker-composition-tree-toggle"),
+    );
 
     expect(screen.getByTestId("maker-composition-tree-hint")).toHaveTextContent(
       /nested inside another/i,
