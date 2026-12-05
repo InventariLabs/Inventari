@@ -18478,6 +18478,8 @@ export interface components {
             batches: string;
             /** Ingredients */
             ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Recipe Yield Qty */
             recipe_yield_qty: string;
             /** Batch Yield Qty */

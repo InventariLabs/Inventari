@@ -469,6 +469,8 @@ class TestAClosedRunsLoss:
         assert _dec(loss['percent']) == Decimal('23.9')
         assert _dec(loss['expected_percent']) == Decimal('25.0')
         assert loss['expected'] is True
+        # What went in reads in the output's unit too: 4.072 kg of sausage.
+        assert _dec(done['from_ingredients']['put_in_qty']) == Decimal('4.072')
 
     def test_a_loss_well_above_the_expected_one_says_so(self, sausage: Sausage) -> None:
         sausage.stock()
@@ -524,6 +526,32 @@ class TestAClosedRunsLoss:
         done = sausage.complete(order['id'], '1.5')
 
         assert _dec(done['processing_loss']['weight_in_g']) == Decimal('2036')
+
+    def test_a_line_that_cannot_be_weighed_leaves_the_bound_unknown(
+        self, sausage: Sausage
+    ) -> None:
+        """A casing by the piece says nothing about how much the run can give."""
+        sausage.add_line(sausage.casing, '2', sausage.pcs)
+        sausage.stock()
+        post_on_shelf(
+            sausage.client, sausage.headers, sausage.casing, sausage.cellar.id, '10'
+        )
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'from_ingredients': {
+                    'method': 'LIMITING',
+                    'ingredients': sausage.put_in('2', '1', '1', '72')
+                    + [{'template_id': str(sausage.casing.id), 'qty': '4'}],
+                },
+            },
+            expect=201,
+        )
+
+        assert order['from_ingredients']['put_in_qty'] is None
 
     def test_a_draft_has_no_loss(self, sausage: Sausage) -> None:
         sausage.stock()

@@ -382,4 +382,35 @@ describe("FinishRunAction", () => {
 
     expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
   });
+
+  it("asks before finishing a run sized by its ingredients far above the estimate", () => {
+    const fromIngredients = productionOrder({
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    });
+    render(<FinishRunAction order={fromIngredients} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "18.5" },
+    });
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("estimated from the ingredients");
+    expect(notice.textContent).toContain("went into this run");
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(finishButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(finishButton.disabled).toBe(false);
+  });
 });

@@ -62780,6 +62780,17 @@
             "type": "array",
             "title": "Ingredients"
           },
+          "put_in_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Put In Qty"
+          },
           "recipe_yield_qty": {
             "type": "string",
             "title": "Recipe Yield Qty"

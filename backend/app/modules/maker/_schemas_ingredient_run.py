@@ -180,6 +180,10 @@ class IngredientRunRead(BaseModel):
     method: EstimateMethod
     batches: Decimal
     ingredients: list[RunIngredientRead] = Field(default_factory=list)
+    #: What went into the run, in the output's own unit — the most it can
+    #: give. Null when the output or a line put in cannot be weighed: a run
+    #: of counted pieces takes no such bound.
+    put_in_qty: Decimal | None = None
     recipe_yield_qty: Decimal
     batch_yield_qty: Decimal | None = None
     loss_percent: Decimal | None = None

@@ -475,6 +475,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Closing a production run sized by its ingredients asks before booking an
+  output the ingredients cannot have given. Finishing or completing such a run
+  now names the extra beyond the estimate and beyond what went in, and keeps
+  the button disabled until that very figure is confirmed; before, only runs
+  planned by their output asked, and a slip such as 18.5 kg from 2.36 kg went
+  on the shelf without a word. For API clients, a run's `from_ingredients`
+  carries `put_in_qty`: what went in, in the output's own unit, or null when
+  either side cannot be weighed.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only

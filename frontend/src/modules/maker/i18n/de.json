@@ -919,6 +919,8 @@
   },
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
+    "estimateWarning": "Das sind {{extra}} mehr als die geschätzten {{estimate}} aus den Zutaten. Wenn wirklich so viel herausgekommen ist, fällt der Stückpreis niedriger aus als bei einer echten Charge.",
+    "inputWarning": "Das sind {{extra}} mehr als die {{input}}, die in diesen Lauf gegangen sind. Es kann nicht mehr herauskommen als hineinging; prüfen Sie Menge und Einheit.",
     "confirm": "Ja, der Lauf hat so viel ergeben"
   },
   "fromIngredients": {

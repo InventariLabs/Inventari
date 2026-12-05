@@ -969,6 +969,8 @@
   },
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
+    "estimateWarning": "To {{extra}} więcej niż szacunek {{estimate}} ze składników. Jeśli naprawdę wyszło tyle, koszt jednostkowy wyjdzie niższy niż w prawdziwej partii.",
+    "inputWarning": "To {{extra}} więcej niż {{input}}, które weszło do tego zlecenia. Więcej wyjść niż weszło nie może; sprawdź ilość i jednostkę.",
     "confirm": "Tak, zlecenie dało tyle"
   },
   "fromIngredients": {
