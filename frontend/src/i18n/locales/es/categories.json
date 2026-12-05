@@ -80,6 +80,7 @@
     "created": "¡Categoría creada!",
     "updated": "¡Categoría actualizada!",
     "deleted": "¡Categoría eliminada!",
+    "createError": "No se pudo crear la categoría",
     "deleteError": "No se pudo eliminar la categoría",
     "confirmDelete": "¿Está seguro de que desea eliminar esta categoría?",
     "confirmDeleteWithCount_one": "Esta categoría contiene {{count}} producto — la eliminación se rechazará mientras apunte a ella. Muévelo primero a otra categoría.",

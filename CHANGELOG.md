@@ -477,7 +477,9 @@ says what the release does rather than what changed since them.
 
 - The emoji picker names each group of emoji in your language, and the
   attestation progress bar and a product's photo description speak it too,
-  instead of showing English to everyone else.
+  instead of showing English to everyone else. So do the failure messages of
+  a workspace-mode, single-module or category change, and the labels that
+  expand a bill of materials or stand in for a user's name.
 - The unit conversion table of recipes names tablespoons, teaspoons, cloves,
   pinches, cubes and sheets in your language. A refused save names the field,
   and the refusal of a duplicate names the conversion that already holds the

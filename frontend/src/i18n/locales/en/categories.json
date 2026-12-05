@@ -80,6 +80,7 @@
     "created": "Category created!",
     "updated": "Category updated!",
     "deleted": "Category deleted!",
+    "createError": "Could not create category",
     "deleteError": "Could not delete category",
     "confirmDelete": "Are you sure you want to delete this category?",
     "confirmDeleteWithCount_one": "This category holds {{count}} product — the delete is refused while they point here. Move them to another category first.",

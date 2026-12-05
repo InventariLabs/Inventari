@@ -431,6 +431,8 @@
     "moved": "Zeile verschoben",
     "moveError": "Verschieben fehlgeschlagen",
     "dropHint": "Ziehen zum Verschieben",
+    "expand": "Aufklappen",
+    "collapse": "Zuklappen",
     "onHand": "{{qty}} vorrätig",
     "makeFresh": "Immer frisch herstellen",
     "makeFreshHint": "Ein Lauf stellt diese Zutat jedes Mal nach ihrer Formel her, statt zuerst zu nehmen, was im Regal liegt.",

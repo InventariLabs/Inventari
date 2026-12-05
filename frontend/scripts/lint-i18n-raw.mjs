@@ -8,19 +8,26 @@
  *
  * Scope:
  *   - toast.success|error|info|warning|loading|message|dismiss(...)
- *     when the argument is a bare string or template literal (not t())
+ *     when the argument is a bare string or template literal (not t()), or a
+ *     raw branch of `?:`, `??` or `||`
  *   - window.alert(...) / window.confirm(...)
+ *   - an errorFallback option or prop, which useAppMutation shows as a toast
+ *     whenever the API sends no message of its own
  *   - aria-label="..." / aria-description="..." / aria-placeholder="..." /
- *     alt="..." / placeholder="..." / title="..." JSX attributes whose value
- *     is written out rather than translated, including a string literal in an
- *     expression container and the fixed text of a template. Decision
+ *     alt="..." / errorFallback="..." / placeholder="..." / title="..." JSX
+ *     attributes whose value is written out rather than translated,
+ *     including a string literal in an expression container, the fixed text
+ *     of a template, and each branch of `?:`, `??` or `||`. Decision
  *     recorded here: these attributes ARE covered — they are the class of
  *     user-facing literals a bare text-node rule cannot see, and they include
  *     the tooltip a reader hovers. Language-neutral tokens are allowed: codes
  *     and symbols without lowercase letters (PZ, LOC-001, "—", "•••"), e-mail
  *     examples (name@example.com), URLs, hostnames (smtp.gmail.com), paths /
  *     model ids (google/gemini-2.0-flash-001) and tech placeholders
- *     (<html>...). Prose with lowercase letters is always flagged.
+ *     (<html>...). The address, path and hostname exemptions hold only for
+ *     one unbroken token, so a sentence that contains "/" or "@" is still
+ *     prose. Prose with lowercase letters is always flagged, however short:
+ *     "Go up" is a sentence a reader reads.
  *   - every source directory under src/, not a hand-kept list of screen
  *     folders: a user-facing option table or document title lives in lib/ and
  *     hooks/ too, where a directory list cannot see it.
@@ -108,6 +115,7 @@ const TEXT_ATTRIBUTES = new Set([
   "aria-description",
   "aria-label",
   "aria-placeholder",
+  "errorFallback",
   "placeholder",
   "title",
 ]);
@@ -115,13 +123,20 @@ const TEXT_ATTRIBUTES = new Set([
 // an attribute literal is language-neutral — and therefore fine —
 // when it carries no prose: codes/symbols with no lowercase letters, e-mail
 // examples, URLs, hostnames, paths/model ids, or a <tag>... tech placeholder.
-const looksLanguageNeutral = (s) =>
-  !/\p{Ll}/u.test(s) ||
-  s.includes("@") ||
-  /^https?:\/\//.test(s) ||
-  s.includes("/") ||
-  /^[\w.-]+\.[\w.-]+$/.test(s) ||
-  /^<[a-z]+>(\.\.\.)?$/i.test(s);
+// The `@`, `/` and dot exemptions hold only for one unbroken token — an
+// address, a path, a hostname — never for a sentence that happens to contain
+// the character: "Could not read the file and/or folder" is prose.
+const looksLanguageNeutral = (s) => {
+  const text = s.trim();
+  return (
+    !/\p{Ll}/u.test(text) ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ||
+    /^https?:\/\/\S+$/.test(text) ||
+    /^\S*\/\S*$/.test(text) ||
+    /^[\w.-]+\.[\w.-]+$/.test(text) ||
+    /^<[a-z]+>(\.\.\.)?$/i.test(text)
+  );
+};
 
 // Guard: a template literal containing `{t(` NOT preceded by
 // `$` means a missing `$` before the brace — the i18n key renders
@@ -252,24 +267,49 @@ const templateText = (node) =>
         )
     : null;
 
-/** The text a JSX attribute writes out, across the literal shapes JSX allows. */
-function attributeText(initializer) {
-  if (!initializer) return null;
-  if (ts.isStringLiteral(initializer)) return initializer.text;
-  if (ts.isJsxExpression(initializer) && initializer.expression) {
-    const expression = initializer.expression;
-    return stringOf(expression) ?? templateText(expression);
+/** Every string a display slot can show: a literal, the fixed text of a
+ *  template, or a branch of `?:`, `??` and `||`. A t() call contributes
+ *  none, since it already translates. */
+function displayTexts(node) {
+  if (!node) return [];
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node)
+  ) {
+    return displayTexts(node.expression);
   }
-  return null;
+  const literal = stringOf(node);
+  if (literal !== null) return [literal];
+  const template = templateText(node);
+  if (template !== null) return [template];
+  if (ts.isConditionalExpression(node)) {
+    return [...displayTexts(node.whenTrue), ...displayTexts(node.whenFalse)];
+  }
+  if (ts.isBinaryExpression(node)) {
+    const operator = node.operatorToken.kind;
+    if (
+      operator === ts.SyntaxKind.QuestionQuestionToken ||
+      operator === ts.SyntaxKind.BarBarToken
+    ) {
+      return [...displayTexts(node.left), ...displayTexts(node.right)];
+    }
+  }
+  return [];
 }
 
-/** The text a toast or dialog call writes out, or null when it translates. */
-function callText(argument) {
-  if (!argument) return null;
-  return stringOf(argument) ?? templateText(argument);
+/** The strings a JSX attribute writes out, across the literal shapes JSX
+ *  allows and the branches of a conditional value. */
+function attributeTexts(initializer) {
+  if (!initializer) return [];
+  if (ts.isStringLiteral(initializer)) return [initializer.text];
+  if (ts.isJsxExpression(initializer) && initializer.expression) {
+    return displayTexts(initializer.expression);
+  }
+  return [];
 }
 
-/** A display string that bypasses t() and carries a word to read. */
+/** A display string that bypasses t() and carries lowercase text to read. */
 const isRawDisplayText = (raw) => {
   const text = raw.trim();
   return (
@@ -277,8 +317,7 @@ const isRawDisplayText = (raw) => {
     !isFixedText(text) &&
     !allowIfLooksLikeI18nKey(text) &&
     !/^[\d.]+$/.test(text) &&
-    !looksLanguageNeutral(text) &&
-    carriesWord(text)
+    !looksLanguageNeutral(text)
   );
 };
 
@@ -311,11 +350,12 @@ function checkAst(rel, text, kind, report) {
     if (ts.isJsxAttribute(node)) {
       const name = node.name.getText(source);
       if (TEXT_ATTRIBUTES.has(name)) {
-        const value = attributeText(node.initializer);
-        if (value !== null && isRawDisplayText(value)) {
-          report(
-            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" in ${name}= — move it through t()`,
-          );
+        for (const value of attributeTexts(node.initializer)) {
+          if (isRawDisplayText(value)) {
+            report(
+              `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" in ${name}= — move it through t()`,
+            );
+          }
         }
       }
     }
@@ -334,16 +374,33 @@ function checkAst(rel, text, kind, report) {
         callee.expression.text === "window" &&
         (callee.name.text === "alert" || callee.name.text === "confirm");
       if (toastCall || dialogCall) {
-        const value = callText(node.arguments[0]);
-        if (value !== null && isRawDisplayText(value)) {
+        for (const value of displayTexts(node.arguments[0])) {
+          if (isRawDisplayText(value)) {
+            report(
+              `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" passed directly to ${callee.getText(source)}()`,
+            );
+          }
+        }
+      }
+    }
+
+    // 4. An error fallback: useAppMutation shows it as a toast whenever the
+    //    API sends no message of its own.
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "errorFallback"
+    ) {
+      for (const value of displayTexts(node.initializer)) {
+        if (isRawDisplayText(value)) {
           report(
-            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" passed directly to ${callee.getText(source)}()`,
+            `${rel}:${lineOf(node)}: raw string "${value.trim().slice(0, 60)}" in errorFallback — move it through t()`,
           );
         }
       }
     }
 
-    // 4. A label literal inside a table of options.
+    // 5. A label literal inside a table of options.
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       const isModuleScope = ts.isSourceFile(node.parent?.parent?.parent);
       const initializer =
@@ -362,19 +419,20 @@ function checkAst(rel, text, kind, report) {
             if (!ts.isPropertyAssignment(prop)) continue;
             if (!ts.isIdentifier(prop.name)) continue;
             if (!["name", "label", "title"].includes(prop.name.text)) continue;
-            const value = stringOf(prop.initializer);
-            if (!value) continue;
-            if (TECHNICAL_ID_RE.test(value)) continue;
-            if (!isRawDisplayText(value)) continue;
-            report(
-              `${rel}:${lineOf(prop)}: raw string "${value.slice(0, 60)}" in a rendered ${prop.name.text} — move it through t()`,
-            );
+            for (const value of displayTexts(prop.initializer)) {
+              if (!value) continue;
+              if (TECHNICAL_ID_RE.test(value)) continue;
+              if (!isRawDisplayText(value) || !carriesWord(value)) continue;
+              report(
+                `${rel}:${lineOf(prop)}: raw string "${value.slice(0, 60)}" in a rendered ${prop.name.text} — move it through t()`,
+              );
+            }
           }
         }
       }
     }
 
-    // 5. English glued onto a t() interpolation inside one template literal.
+    // 6. English glued onto a t() interpolation inside one template literal.
     if (ts.isTemplateExpression(node)) {
       const interpolatesT = node.templateSpans.some((span) =>
         isTCall(span.expression),
@@ -442,18 +500,21 @@ function walk(dir, out = []) {
   return out;
 }
 
-function collectFiles() {
+/** Every source file the gate reads, relative to the given tree. Exported so
+ *  the scan scope itself can be tested: narrowing SEARCH_DIRS back to a list
+ *  of screen folders must fail a test, not only leave a comment saying so. */
+export function collectFiles(root = ROOT) {
   const files = [];
   for (const d of SEARCH_DIRS) {
     try {
-      const abs = resolve(ROOT, d);
+      const abs = resolve(root, d);
       if (statSync(abs).isDirectory()) walk(abs, files);
     } catch {
       /* missing dir is OK */
     }
   }
   return files.map((full) => ({
-    path: relative(ROOT, full),
+    path: relative(root, full),
     text: readFileSync(full, "utf8"),
   }));
 }

@@ -93,7 +93,7 @@ function NodeRow({
             type="button"
             onClick={() => toggleCollapse(line.id)}
             className="p-0.5 text-on-muted hover:text-on"
-            aria-label={isCollapsed ? "Expand" : "Collapse"}
+            aria-label={isCollapsed ? t("tree.expand") : t("tree.collapse")}
           >
             {isCollapsed ? (
               <ChevronRight size={14} />

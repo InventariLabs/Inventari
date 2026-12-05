@@ -1209,6 +1209,7 @@
   "additionalInfo": "Dodatkowe informacje",
   "noCategory": "Brak kategorii",
   "unknown": "Nieznany",
+  "user": "Użytkownik",
   "focusLock": {
     "title": "Widoczny jest tylko jeden moduł",
     "body": "Ta przestrzeń pokazuje jeden moduł, więc lista aplikacji i strona Moduły są schowane. Otwórz „Moduły organizacji”, żeby pokazać wszystkie.",

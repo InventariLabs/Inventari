@@ -84,6 +84,7 @@
     "created": "Kategoria utworzona!",
     "updated": "Kategoria zaktualizowana!",
     "deleted": "Kategoria usunięta!",
+    "createError": "Nie można utworzyć kategorii",
     "deleteError": "Nie można usunąć kategorii",
     "confirmDelete": "Czy na pewno chcesz usunąć tę kategorię?",
     "confirmDeleteWithCount_one": "Ta kategoria ma {{count}} produkt — usunięcie zostanie odrzucone, dopóki na nią wskazuje. Najpierw przenieś go do innej kategorii.",

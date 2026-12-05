@@ -431,6 +431,8 @@
     "moved": "Linha movida",
     "moveError": "Não foi possível mover",
     "dropHint": "Arraste para mover",
+    "expand": "Expandir",
+    "collapse": "Recolher",
     "onHand": "{{qty}} em estoque",
     "makeFresh": "Sempre fabricar na hora",
     "makeFreshHint": "Uma produção fabrica este ingrediente a partir da própria lista de materiais toda vez, em vez de consumir primeiro o que está em estoque.",

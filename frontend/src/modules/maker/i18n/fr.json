@@ -431,6 +431,8 @@
     "moved": "Ligne déplacée",
     "moveError": "Échec du déplacement",
     "dropHint": "Glisser pour déplacer",
+    "expand": "Développer",
+    "collapse": "Réduire",
     "onHand": "{{qty}} en stock",
     "makeFresh": "Toujours fabriquer frais",
     "makeFreshHint": "Une production fabrique cet ingrédient à chaque fois selon sa formule, au lieu de prendre d’abord ce qui est en stock.",

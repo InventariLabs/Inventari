@@ -80,6 +80,7 @@
     "created": "Kategorie erstellt!",
     "updated": "Kategorie aktualisiert!",
     "deleted": "Kategorie gelöscht!",
+    "createError": "Kategorie konnte nicht erstellt werden",
     "deleteError": "Kategorie konnte nicht gelöscht werden",
     "confirmDelete": "Möchten Sie diese Kategorie wirklich löschen?",
     "confirmDeleteWithCount_one": "Diese Kategorie enthält {{count}} Artikel — das Löschen wird abgelehnt, solange sie darauf verweisen. Verschieben Sie sie zuerst in eine andere Kategorie.",
