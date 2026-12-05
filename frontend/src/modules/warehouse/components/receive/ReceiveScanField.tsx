@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { documentsProductsApi } from "@/modules/warehouse/api/documents_products";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
+import { createProductTemplate } from "@/lib/api/productTemplateOptions";
+import { ProductQuickCreatePanel } from "@/modules/shared/components/ProductQuickCreateSearch";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -20,25 +23,31 @@ interface Props {
  * and either clicks a row or presses Enter for the first. Both land on the
  * same callback. The list is the catalogue search the rest of the module
  * uses, so the screen names products the same way every other document does.
+ *
+ * A search that matched nothing is not a dead end: an account that may write
+ * the catalogue is offered the product's creation here, with its unit, and
+ * the fresh product lands on the same callback as a hit.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField({ disabled, onSelect }, ref) {
     const { t } = useTranslation("warehouse");
+    const canCreate = useCanWrite("items");
     const [highlighted, setHighlighted] = useState(0);
-    const [missed, setMissed] = useState<string | null>(null);
     const { query, setQuery, results, isLoading, error, search, selectResult } =
       useProductSearch({ onSelect });
 
-    const open = query.trim().length > 0;
+    const typed = query.trim();
+    const open = typed.length > 0;
+    // Nothing is owed while the query is unchanged: an empty list then is
+    // the catalogue's answer, not a search still on its way.
+    const settledEmpty = !isLoading && !error && typed !== "";
 
     const choose = (product: ProductSearchResult) => {
-      setMissed(null);
       setHighlighted(0);
       selectResult(product);
     };
 
     const chooseFirst = async () => {
-      const typed = query.trim();
       if (!typed) return;
       // The list on screen may still answer an earlier query: the shared
       // hook keeps it while the next one is in flight, so a slow reply does
@@ -54,11 +63,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       // keeps a scan from being a miss — and waiting for the pending answer
       // would drop the scan a person sends while the list is still loading.
       const found = await documentsProductsApi.productSearch(typed, 5);
-      if (found.length > 0) {
-        choose(found[0]);
-      } else {
-        setMissed(typed);
-      }
+      if (found.length > 0) choose(found[0]);
     };
 
     return (
@@ -78,7 +83,6 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
           onChange={(event) => {
             const value = event.target.value;
             setHighlighted(0);
-            setMissed(null);
             setQuery(value);
             // Every keystroke asks; the hook keeps only the answer to the
             // last question, so a slow reply to "ba" cannot replace "bar".
@@ -94,7 +98,6 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
               event.preventDefault();
               setHighlighted((current) => Math.max(current - 1, 0));
             } else if (event.key === "Escape") {
-              setMissed(null);
               setQuery("");
             } else if (event.key === "Enter") {
               event.preventDefault();
@@ -105,7 +108,9 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         {open && (
           <div
             id="receive-scan-results"
-            role="listbox"
+            // Rows are options; the empty answer holds the offer to create,
+            // with a unit select and a button, so it is a group of controls.
+            role={results.length > 0 ? "listbox" : "group"}
             aria-label={t("receive.scanLabel")}
             className="absolute left-0 right-0 top-full z-[var(--z-popover)] mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
           >
@@ -139,13 +144,27 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
                   )}
                 </Button>
               ))
+            ) : isLoading ? (
+              <p className="px-2 py-1.5 text-sm text-on-secondary">
+                {t("receive.scanSearching")}
+              </p>
+            ) : canCreate && settledEmpty ? (
+              <ProductQuickCreatePanel
+                query={typed}
+                createProduct={createProductTemplate}
+                onSelect={(product, unit) =>
+                  choose({
+                    ...product,
+                    uom_id: unit.id,
+                    uom_symbol: unit.symbol,
+                    is_stub: false,
+                  })
+                }
+                testId="receive-scan"
+              />
             ) : (
               <p className="px-2 py-1.5 text-sm text-on-secondary">
-                {isLoading
-                  ? t("receive.scanSearching")
-                  : missed
-                    ? t("receive.noProductFound", { code: missed })
-                    : t("receive.scanTypeMore")}
+                {t("receive.noProductFound", { code: typed })}
               </p>
             )}
           </div>

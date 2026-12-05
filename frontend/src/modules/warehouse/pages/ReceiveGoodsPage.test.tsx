@@ -30,6 +30,7 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { serveLocations } from "@/test/serveLocations";
+import { createProductTemplate } from "@/lib/api/productTemplateOptions";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
 import { settle } from "@/test/time";
 
@@ -49,7 +50,7 @@ const state = vi.hoisted(() => ({
   taxHandling: "NONE",
 }));
 
-const rights = vi.hoisted(() => ({ write: true }));
+const rights = vi.hoisted(() => ({ write: true, items: true }));
 const ordersHook = vi.hoisted(() => vi.fn());
 const supplierHook = vi.hoisted(() => vi.fn());
 const openReceiptsHook = vi.hoisted(() => vi.fn());
@@ -69,7 +70,8 @@ vi.mock("@/store/authStore", async (importOriginal) => {
 });
 
 vi.mock("@/hooks/useCanWrite", () => ({
-  useCanWrite: () => rights.write,
+  useCanWrite: (moduleName: string) =>
+    moduleName === "items" ? rights.items : rights.write,
   useCanManage: () => true,
 }));
 
@@ -100,6 +102,16 @@ vi.mock("@/lib/api/productTemplateOptions", () => ({
     { product_template_id: "tpl-dell", name: "Dell laptop" },
   ]),
   createProductTemplate: vi.fn(),
+}));
+
+// The units the receive screen's quick create offers for a new product.
+vi.mock("@/modules/shared/hooks/useUoms", () => ({
+  useFlatUoms: () => ({
+    data: [{ id: "uom-pcs", name: "Pieces", symbol: "pcs" }],
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
 }));
 
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
@@ -451,6 +463,7 @@ describe("ReceiveGoodsPage", () => {
 
   beforeEach(() => {
     rights.write = true;
+    rights.items = true;
     state.valueShown = false;
     state.taxHandling = "NONE";
     openReceiptsHook.mockReturnValue({
@@ -1257,6 +1270,68 @@ describe("ReceiveGoodsPage", () => {
     first.focus();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(first).not.toHaveFocus());
+  });
+
+  it("offers to create a product the catalogue does not hold, and lines it", async () => {
+    // A first delivery of goods the catalogue has never held: the search
+    // must offer the product's creation with its unit, and the made product
+    // must land on the sheet like any hit.
+    state.search.mockResolvedValue([]);
+    vi.mocked(createProductTemplate).mockResolvedValue({
+      product_template_id: "tpl-cable",
+      name: "Kabel sieciowy kat. 6 szary 3 m",
+      sku: null,
+      barcode: null,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.type(scan, "Kabel sieciowy kat. 6 szary 3 m");
+
+    // An empty answer says so; it no longer promises a first result that
+    // pressing Enter would add.
+    expect(await screen.findByText(/No product matches/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Keep typing, or press Enter/),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByLabelText("Unit of measure"),
+      "uom-pcs",
+    );
+    await user.click(screen.getByTestId("receive-scan-create"));
+
+    expect(createProductTemplate).toHaveBeenCalledWith(
+      "Kabel sieciowy kat. 6 szary 3 m",
+      "uom-pcs",
+    );
+    expect(
+      await screen.findByRole("textbox", {
+        name: /How many arrived: Kabel sieciowy kat\. 6 szary 3 m/,
+      }),
+    ).toBeInTheDocument();
+    // The unit picked in the offer is the unit the line counts in.
+    expect(screen.getAllByText(/1 pcs\./).length).toBeGreaterThan(0);
+  });
+
+  it("does not offer a product creation to an account that cannot write the catalogue", async () => {
+    rights.items = false;
+    state.search.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      screen.getByRole("combobox", { name: "Scan or search a product" }),
+      "Kabel sieciowy kat. 6 szary 3 m",
+    );
+
+    expect(
+      await screen.findByText(
+        /No product found for “Kabel sieciowy kat\. 6 szary 3 m”/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("receive-scan-create")).not.toBeInTheDocument();
   });
 
   it("scans the barcode typed now, not the hit of the earlier search", async () => {

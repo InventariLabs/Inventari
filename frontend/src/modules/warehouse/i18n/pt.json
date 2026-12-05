@@ -2137,7 +2137,6 @@
     "scanPlaceholder": "Escaneie um código ou digite o nome de um produto",
     "scanLabel": "Escanear ou buscar um produto",
     "scanSearching": "Buscando…",
-    "scanTypeMore": "Continue digitando ou pressione Enter para adicionar a primeira correspondência.",
     "noProductFound": "Nenhum produto encontrado para “{{code}}”.",
     "pasteRows": "Colar linhas",
     "importUnmatched_one": "1 linha colada não está no catálogo e não foi adicionada:",

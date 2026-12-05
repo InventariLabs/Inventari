@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Receiving goods no longer dead-ends on a product the catalogue does not
+  hold: a search that finds nothing offers the typed name as a new product,
+  asks for its unit and puts it on the line, so a first delivery of new goods
+  can be finished. The field also stopped telling the reader to press Enter
+  for a first result when the search had found none.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
