@@ -1286,6 +1286,10 @@ says what the release does rather than what changed since them.
   product asked that server for it, which the privacy page does not allow
   for. Add your own photo in the form; a product saved before keeps its
   address until a photo replaces it.
+- A recipe ingredient refuses a negative calorie figure or price: adding or
+  editing one through the API answers 422 naming the field, and a recipe that
+  already holds such a figure leaves the ingredient out of its nutrition and
+  cost totals instead of subtracting from them.
 
 ## v0.13.0 - 2026-11-23
 

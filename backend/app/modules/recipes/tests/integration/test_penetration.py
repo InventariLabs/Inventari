@@ -210,9 +210,7 @@ class TestInputValidation:
             ('original_quantity', '-100000000', 'QUANTITY', '9999999.999'),
             ('price', '100000000', 'PRICE', '99999999.9999'),
             ('price', '99999999.99995', 'PRICE', '99999999.9999'),
-            ('price', '-1000000000', 'PRICE', '99999999.9999'),
             ('calories_kcal_per_100g', '1000000', 'CALORIES', '999999.99'),
-            ('calories_kcal_per_100g', '-10000000', 'CALORIES', '999999.99'),
         ],
     )
     def test_create_recipe_overflow_price_or_calories_is_refused(
