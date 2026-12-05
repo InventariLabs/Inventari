@@ -775,6 +775,51 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     }
   });
 
+  it("heads the total, not a per-kilogram cost, while an ingredient has no price", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      total_cost: "0.25",
+      unit_cost: "0.1300",
+      reference_price: null,
+      result_per_unit: null,
+      entries: [
+        {
+          child_template_id: "tpl-bacon",
+          child_template_name: "Pork jowl",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: "0.25",
+          cost: "0.25",
+          percentage_of_total: "100",
+          cost_source: "last_purchase",
+        },
+        {
+          child_template_id: "tpl-meat",
+          child_template_name: "Beef",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: null,
+          cost: null,
+          percentage_of_total: null,
+          cost_source: "none",
+        },
+      ],
+      missing_cost_lines: ["tpl-meat"],
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    const needs = screen.getByTestId("maker-create-needs");
+    // A per-kilogram figure from salt alone is read as the meat's cost and a
+    // margin is set against it; the preview states the partial total and
+    // names the meat to price instead.
+    expect(within(needs).queryByText(/per kg/i)).not.toBeInTheDocument();
+    expect(within(needs).queryByText(/Costs you/i)).not.toBeInTheDocument();
+    expect(within(needs).getByText(/Total cost:/)).toHaveTextContent(/0\.25/);
+    expect(within(needs).getByText("No price yet: Beef")).toBeInTheDocument();
+  });
+
   it("plans the run for a day and offers the shortfall to the shopping list", () => {
     mocks.mutate.mockImplementation((_payload, callbacks) =>
       callbacks.onSuccess({ id: "order-10" }),

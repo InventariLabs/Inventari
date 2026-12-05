@@ -4,7 +4,7 @@ import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatMoney } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
-import { CostGapNote } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import type { BatchRecord } from "@/modules/maker/types/maker";
 
@@ -69,6 +69,107 @@ function OutputBatches({
 }
 
 /**
+ * What the completed run cost: the ingredients, the total, the formula's
+ * estimate and the cost per unit. A draw with no recorded rate makes a
+ * figure unknown rather than zero; the note under it names the ingredient
+ * to price.
+ */
+function BatchRecordCosts({ record }: { record: BatchRecord }) {
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
+  const uncosted = record.uncosted_ingredients ?? 0;
+  const ingredients = record.ingredients ?? [];
+  const ingredientPriced = Math.max(ingredients.length - uncosted, 0);
+  const pricedLines = Math.max(
+    ingredientPriced,
+    Number(record.total_cost) > 0 ? 1 : 0,
+  );
+  const uncostedNames = ingredients
+    .filter((line) => line.unit_cost == null)
+    .map((line) => line.template_name)
+    .filter((name): name is string => Boolean(name));
+  // The estimate has rates of its own, which need not be what the draw
+  // cost: it is judged by them, not by the actual-cost figures beside it.
+  const estimateUnpriced = ingredients.filter(
+    (line) => line.estimated_unit_cost_snapshot == null,
+  );
+  const estimatePriced = Math.max(
+    ingredients.length - estimateUnpriced.length,
+    Number(record.estimated_total_cost) > 0 ? 1 : 0,
+  );
+  const estimateNames = estimateUnpriced
+    .map((line) => line.template_name)
+    .filter((name): name is string => Boolean(name));
+  const estimateKnown = record.estimated_total_cost != null;
+  const gapId = "batch-record-cost-gap";
+  const estimateGapId = "batch-record-estimate-gap";
+  const money = (value: string | number | null | undefined) =>
+    value === null || value === undefined
+      ? "—"
+      : formatMoney(value, currency, i18n.language);
+
+  return (
+    <Section title={t("record.costs")}>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Fact label={t("record.materialCost")}>
+          <CostFigure
+            value={record.material_cost ?? null}
+            priced={ingredientPriced}
+            unpriced={uncosted}
+            announce={false}
+            describedBy={gapId}
+          />
+        </Fact>
+        <Fact label={t("record.totalCost")}>
+          <CostFigure
+            value={record.total_cost ?? null}
+            priced={pricedLines}
+            unpriced={uncosted}
+            announce={false}
+            describedBy={gapId}
+          />
+        </Fact>
+        <Fact label={t("record.estimatedCost")}>
+          <CostFigure
+            value={record.estimated_total_cost ?? null}
+            priced={estimatePriced}
+            unpriced={estimateKnown ? estimateUnpriced.length : 0}
+            announce={false}
+            describedBy={estimateKnown ? estimateGapId : undefined}
+          />
+          {estimateKnown && (
+            <CostGapNote
+              id={estimateGapId}
+              priced={estimatePriced}
+              unpriced={estimateUnpriced.length}
+              names={estimateNames}
+            />
+          )}
+        </Fact>
+        <Fact label={t("record.unitCost")}>
+          {/* No known rate behind the total means none behind the unit
+              figure either; a zero would read as free to make. */}
+          {uncosted > 0 && pricedLines === 0 ? "—" : money(record.unit_cost)}
+        </Fact>
+      </dl>
+      {ingredients.some((line) =>
+        (line.batches ?? []).some((batch) => batch.lot_id),
+      ) && (
+        <p className="text-xs text-on-muted print:text-black">
+          {t("record.costBasis")}
+        </p>
+      )}
+      <CostGapNote
+        id={gapId}
+        priced={pricedLines}
+        unpriced={uncosted}
+        names={uncostedNames}
+      />
+    </Section>
+  );
+}
+
+/**
  * The batch record of a completed run, one page: what was made and in which
  * batch, of what — every ingredient with the batches and quantities taken —
  * what it cost, who planned and who closed it, and what was noted and filed.
@@ -81,11 +182,6 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
   const currency = useOrganizationCurrency();
   const unit = record.output_uom_symbol ?? null;
   const batches = record.output_batches ?? [];
-  const uncosted = record.uncosted_ingredients ?? 0;
-  const pricedLines = Math.max(
-    (record.ingredients ?? []).length - uncosted,
-    Number(record.total_cost) > 0 ? 1 : 0,
-  );
   const money = (value: string | number | null | undefined) =>
     value === null || value === undefined
       ? "—"
@@ -186,30 +282,7 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
         </ul>
       </Section>
 
-      <Section title={t("record.costs")}>
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Fact label={t("record.materialCost")}>
-            {money(record.material_cost)}
-          </Fact>
-          <Fact label={t("record.totalCost")}>{money(record.total_cost)}</Fact>
-          <Fact label={t("record.estimatedCost")}>
-            {money(record.estimated_total_cost)}
-          </Fact>
-          <Fact label={t("record.unitCost")}>
-            {/* No known rate behind the total means none behind the unit
-                figure either; a zero would read as free to make. */}
-            {uncosted > 0 && pricedLines === 0 ? "—" : money(record.unit_cost)}
-          </Fact>
-        </dl>
-        {(record.ingredients ?? []).some((line) =>
-          (line.batches ?? []).some((batch) => batch.lot_id),
-        ) && (
-          <p className="text-xs text-on-muted print:text-black">
-            {t("record.costBasis")}
-          </p>
-        )}
-        <CostGapNote priced={pricedLines} unpriced={uncosted} />
-      </Section>
+      <BatchRecordCosts record={record} />
 
       <Section title={t("record.whoAndWhen")}>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
