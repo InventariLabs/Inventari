@@ -12,6 +12,7 @@ import { server } from "@/test/mocks/server";
 import { keepsUntil } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { productionApi } from "@/modules/maker/api/production";
+import type { EstimateRead } from "@/modules/maker/types/maker";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -549,7 +550,7 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
 });
 
 /** 2.36 kg of pork belly estimates 1.89 kg of bread; it can give no more. */
-const BELLY_ESTIMATE = {
+const BELLY_ESTIMATE: EstimateRead = {
   recipe_id: "recipe-1",
   method: "WEIGHT",
   batch_yield_qty: "1.89",
@@ -885,9 +886,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
   });
 
   it("asks before recording a run from ingredients far above what they can give", async () => {
-    vi.spyOn(productionApi, "estimate").mockResolvedValue(
-      BELLY_ESTIMATE as never,
-    );
+    vi.spyOn(productionApi, "estimate").mockResolvedValue(BELLY_ESTIMATE);
     mocks.madeMutate.mockImplementation((_payload, callbacks) =>
       callbacks.onSuccess({ id: "order-9" }),
     );
