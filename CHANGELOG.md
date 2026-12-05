@@ -475,6 +475,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a 390 px phone the import review gives each ingredient's name a line of
+  its own, so the whole name can be read before the recipe is saved; the match
+  chip and the row's actions wrap under it, and the amount and unit stay
+  editable beside it.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
