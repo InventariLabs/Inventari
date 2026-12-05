@@ -673,6 +673,8 @@
     "finishDay": "Día de fin",
     "finishSuccess": "Orden terminada",
     "finishFailed": "No se pudo terminar la orden",
+    "finishHeldBatch": "Lo que queda se unirá a este lote y no estará disponible hasta que se libere.",
+    "finishHeldConfirm": "Poner igualmente el resto en este lote",
     "portions": "Producción hasta ahora",
     "noPortions": "Todavía no se ha puesto nada en el almacén.",
     "portionQty": "Porción",

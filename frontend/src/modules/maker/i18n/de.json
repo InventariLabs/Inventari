@@ -673,6 +673,8 @@
     "finishDay": "Abschlusstag",
     "finishSuccess": "Lauf abgeschlossen",
     "finishFailed": "Der Lauf konnte nicht abgeschlossen werden",
+    "finishHeldBatch": "Das Übrige kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
+    "finishHeldConfirm": "Das Übrige trotzdem in diese Charge füllen",
     "portions": "Bisheriger Output",
     "noPortions": "Es wurde noch nichts eingelagert.",
     "portionQty": "Teilmenge",

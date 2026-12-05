@@ -703,6 +703,8 @@
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Zlecenie zakończone",
     "finishFailed": "Nie udało się zakończyć zlecenia",
+    "finishHeldBatch": "To, co zostało, dołączy do tej partii i pozostanie niedostępne do czasu jej zwolnienia.",
+    "finishHeldConfirm": "Mimo to włóż to, co zostało, do tej partii",
     "portions": "Dotychczasowy wyrób",
     "noPortions": "Nic nie trafiło jeszcze na półkę.",
     "portionQty": "Porcja",

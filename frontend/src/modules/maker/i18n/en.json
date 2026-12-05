@@ -673,6 +673,8 @@
     "finishDay": "Day it finished",
     "finishSuccess": "Run finished",
     "finishFailed": "Could not finish the run",
+    "finishHeldBatch": "What is left will join this batch and stay unavailable until it is released.",
+    "finishHeldConfirm": "Put what is left into this batch anyway",
     "portions": "Output so far",
     "noPortions": "No output has been added yet.",
     "portionQty": "Portion",

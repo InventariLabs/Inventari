@@ -753,6 +753,8 @@
     "finishDay": "Dia em que terminou",
     "finishSuccess": "Produção concluída",
     "finishFailed": "Não foi possível concluir a produção",
+    "finishHeldBatch": "O que resta entrará neste lote e ficará indisponível até ser liberado.",
+    "finishHeldConfirm": "Colocar o resto neste lote mesmo assim",
     "portions": "Rendimento até agora",
     "noPortions": "Nenhum rendimento foi adicionado ainda.",
     "portionQty": "Parte",

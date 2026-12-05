@@ -8,10 +8,12 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
+import { Checkbox, QUANTITY_STEP } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
+import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
+import { HELD, runBatches } from "@/modules/maker/lib/runBatches";
 import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
 import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
@@ -39,6 +41,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const [qty, setQty] = useState("");
   const [day, setDay] = useState(todayIso());
   const [lot, setLot] = useState("");
+  const [acknowledged, setAcknowledged] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
   const overproduction = useOverproductionGuard(order, qty);
   const portions = order.portions ?? [];
@@ -52,6 +55,29 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
+  // What the closing will name: an empty field keeps the batch the run was
+  // planned with. While that batch is one the stock is held back from,
+  // finishing into it puts what is left under the same hold.
+  const ownBatch = (order.output_lot_name ?? "").trim();
+  const effectiveLot = lot.trim() || ownBatch;
+  const heldBatch = useMemo(() => {
+    if (!effectiveLot) return null;
+    const known = runBatches(order).find(
+      (batch) => batch.lot_name === effectiveLot,
+    );
+    const status =
+      known?.status ??
+      (effectiveLot === ownBatch ? order.output_lot_status : null);
+    if (!status || !HELD.has(status)) return null;
+    return (
+      known ?? {
+        lot_id: order.output_lot_id ?? "",
+        lot_name: effectiveLot,
+        status,
+        best_before: order.best_before ?? null,
+      }
+    );
+  }, [effectiveLot, ownBatch, order]);
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.
@@ -59,6 +85,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     setQty("");
     setDay(todayIso());
     setLot(order.output_lot_name ?? "");
+    setAcknowledged("");
     bestBefore.reset();
     used.reset();
     setAsking(true);
@@ -102,7 +129,11 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         cancelLabel={t("create.cancel")}
         variant="default"
         confirmDisabled={
-          !hasQty || overproduction.blocked || used.invalid || used.blocked
+          !hasQty ||
+          overproduction.blocked ||
+          used.invalid ||
+          used.blocked ||
+          (heldBatch !== null && acknowledged !== effectiveLot)
         }
         errorFallback={t("progress.finishFailed")}
         onConfirm={confirm}
@@ -140,6 +171,24 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             day={day}
             named={Boolean(order.output_lot_name)}
           />
+          {heldBatch && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+              data-testid="maker-finish-held-batch"
+            >
+              <HoldNote batch={heldBatch} />
+              <p>{t("progress.finishHeldBatch")}</p>
+              <Checkbox
+                label={t("progress.finishHeldConfirm")}
+                checked={acknowledged === effectiveLot}
+                onChange={(e) =>
+                  setAcknowledged(e.target.checked ? effectiveLot : "")
+                }
+                data-testid="maker-finish-held-confirm"
+              />
+            </div>
+          )}
           <BestBeforeField
             id="maker-finish-best-before"
             value={bestBefore.value}

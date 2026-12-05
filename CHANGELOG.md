@@ -538,6 +538,10 @@ says what the release does rather than what changed since them.
 - The dialogs that close a production run list a small amount of an
   ingredient in grams or millilitres, as the run's own list does: 23.4 g of
   salt, not 0.0234 kg. What is typed still leaves stock as the same quantity.
+- Finishing a run whose output batch is quarantined no longer puts the rest
+  of the run into that batch unannounced. The batch field names its state and
+  the reason, and **Finish run** waits until the person either ticks that the
+  rest should join the quarantined batch or names another batch.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.

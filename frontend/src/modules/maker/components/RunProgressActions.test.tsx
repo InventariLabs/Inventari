@@ -58,6 +58,32 @@ const order = {
   output_uom_symbol: "L",
 } as unknown as ProductionOrder;
 
+const quarantinedRun = productionOrder({
+  status: "IN_PROGRESS",
+  planned_qty: "1.82",
+  output_uom_symbol: "kg",
+  output_lot_id: "lot-1",
+  output_lot_name: "Słoiki 400 g",
+  output_lot_status: "quarantined",
+  output_batches: [
+    {
+      lot_id: "lot-1",
+      lot_name: "Słoiki 400 g",
+      status: "quarantined",
+      status_reason: "one lid did not seal",
+    },
+  ],
+  portions: [
+    {
+      id: "p1",
+      qty: "1.2",
+      made_on: "2026-12-01",
+      created_at: "",
+      lot_name: "Słoiki 400 g",
+    },
+  ],
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.start.mockResolvedValue({});
@@ -271,6 +297,106 @@ describe("FinishRunAction", () => {
 
     expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
       "Barn smoke",
+    );
+  });
+
+  it("names a quarantined batch and waits for the person to choose it or another", () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const notice = screen.getByTestId("maker-finish-held-batch");
+    expect(notice).toHaveTextContent("Słoiki 400 g");
+    expect(notice).toHaveTextContent("Quarantined");
+    expect(notice).toHaveTextContent("one lid did not seal");
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+    expect(finishButton).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("maker-finish-batch"), {
+      target: { value: "Słoiki 400 g — nowa" },
+    });
+
+    expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
+    expect(finishButton).not.toBeDisabled();
+  });
+
+  it("keeps the warning when the field is emptied, because empty keeps the run's batch", () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+
+    fireEvent.change(screen.getByTestId("maker-finish-batch"), {
+      target: { value: "" },
+    });
+
+    expect(screen.getByTestId("maker-finish-held-batch")).toBeInTheDocument();
+    expect(finishButton).toBeDisabled();
+  });
+
+  it("reads the run's own batch state from the single-batch fields", () => {
+    render(
+      <FinishRunAction
+        order={
+          {
+            ...order,
+            status: "IN_PROGRESS",
+            output_lot_name: "Słoiki 400 g",
+            output_lot_status: "quarantined",
+            portions: [
+              {
+                id: "p1",
+                qty: "1.2",
+                made_on: "2026-12-01",
+                created_at: "",
+                lot_name: "Słoiki 400 g",
+              },
+            ],
+          } as ProductionOrder
+        }
+      />,
+    );
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
+      "Słoiki 400 g — Quarantined, no reason given",
+    );
+  });
+
+  it("does not finish into a quarantined batch until the person ticks it", async () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish run" },
+    ) as HTMLButtonElement;
+
+    await act(async () => {
+      fireEvent.click(finishButton);
+    });
+
+    expect(mocks.finish).not.toHaveBeenCalled();
+    expect(screen.getByTestId("maker-finish-held-batch")).toBeInTheDocument();
+  });
+
+  it("puts what is left into a quarantined batch once the person ticks it", async () => {
+    render(<FinishRunAction order={quarantinedRun} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.click(screen.getByTestId("maker-finish-held-confirm"));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish run",
+        }),
+      );
+    });
+
+    expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
+      "Słoiki 400 g",
     );
   });
 
