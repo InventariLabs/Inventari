@@ -458,6 +458,7 @@
     "saved": "Margen predeterminado guardado",
     "saveFailed": "No se pudo guardar el margen predeterminado",
     "openButton": "Precio de venta",
+    "recipeFallback": "No se puede estimar esta producción a partir de los ingredientes introducidos, así que este precio corresponde a la fórmula, no a esta producción.",
     "errors": {
       "qty": "La cantidad debe ser > 0.",
       "compute": "No se pudo calcular el precio"

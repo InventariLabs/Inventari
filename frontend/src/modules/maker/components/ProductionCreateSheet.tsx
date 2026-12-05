@@ -186,6 +186,7 @@ export function ProductionCreateSheet({
         product={form.selected}
         recipeId={pricedRun.recipeId}
         fromIngredients={pricedRun.fromIngredients}
+        pricesRecipe={pricedRun.pricesRecipe}
         outputLocationId={pricedRun.outputLocationId}
       />
 
@@ -218,10 +219,14 @@ function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
 
 /** The run a price belongs to: a run sized by its ingredients is priced on them. */
 function pricingRun(form: ReturnType<typeof useProductionForm>) {
+  const fromIngredients =
+    form.source === "ingredients" ? form.ingredients.input : null;
   return {
     recipeId: form.ingredients.recipeId ?? form.payload?.recipe_id,
-    fromIngredients:
-      form.source === "ingredients" ? form.ingredients.input : null,
+    fromIngredients,
+    // The form is sized by its ingredients but they cannot be estimated yet:
+    // the calculator falls back to the formula, and says so.
+    pricesRecipe: form.source === "ingredients" && fromIngredients === null,
     outputLocationId: form.storageId || null,
   };
 }

@@ -533,6 +533,66 @@ describe("ProductionCreateSheet — pricing a run sized by its ingredients", () 
       },
     });
   });
+
+  it("tells the calculator when a missing quantity leaves only the recipe to price", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    const quantity = await screen.findByTestId("maker-ingredient-qty-tpl-pork");
+    fireEvent.change(quantity, { target: { value: "1.7" } });
+    pickStorage("Warehouse");
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+
+    fireEvent.change(quantity, { target: { value: "" } });
+
+    await waitFor(() => {
+      expect(pricingProps.current?.fromIngredients).toBeNull();
+      expect(pricingProps.current?.pricesRecipe).toBe(true);
+    });
+  });
 });
 
 describe("ProductionCreateSheet — one action in the footer", () => {

@@ -458,6 +458,7 @@
     "saved": "Marge par défaut enregistrée",
     "saveFailed": "Échec de l'enregistrement de la marge par défaut",
     "openButton": "Prix de vente",
+    "recipeFallback": "Impossible d’estimer cette production à partir des ingrédients saisis : ce prix concerne la formule, pas cette production.",
     "errors": {
       "qty": "La quantité doit être > 0.",
       "compute": "Impossible de calculer le prix"

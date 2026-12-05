@@ -37,6 +37,11 @@ interface PricingCalculatorProps {
    * those quantities, not on the formula scaled to ``producedQty``.
    */
   fromIngredients?: IngredientRunInput | null;
+  /**
+   * The form sizes the run by its ingredients, but they cannot be estimated
+   * yet: the calculation falls back to the formula, and says so.
+   */
+  pricesRecipe?: boolean;
   /** Where the run would draw its sub-assemblies, for the same cost. */
   outputLocationId?: string | null;
 }
@@ -59,6 +64,7 @@ export function PricingCalculator({
   product,
   recipeId,
   fromIngredients,
+  pricesRecipe,
   outputLocationId,
 }: PricingCalculatorProps) {
   const { t } = useTranslation("maker");
@@ -147,6 +153,18 @@ export function PricingCalculator({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        {/* The form says what went in, but it cannot be estimated: price the
+            formula only in plain words, never as if it were the batch. */}
+        {pricesRecipe && (
+          <Card
+            className="p-3 bg-amber-50 border-amber-100 text-on-warning text-sm"
+            role="status"
+            data-testid="maker-pricing-recipe-fallback"
+          >
+            {t("pricing.recipeFallback")}
+          </Card>
+        )}
+
         {storedMargin && !marginLoading && (
           <div className="text-xs text-on-muted">
             {t("pricing.currentDefault")}{" "}

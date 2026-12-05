@@ -255,6 +255,62 @@ describe("PricingCalculator", () => {
       },
     });
     expect((await screen.findAllByText(/40[.,]22/)).length).toBeGreaterThan(0);
+    // What the sheet prices is the batch on the form, so no fallback word is due.
+    expect(
+      screen.queryByTestId("maker-pricing-recipe-fallback"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says plainly when the quantities on the form cannot price the batch", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "30",
+          is_default: true,
+        }),
+      ),
+      http.post("/api/v1/maker/pricing/compute", async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          template_id: "t-1",
+          produced_qty: "1.35",
+          total_cost: "39.51",
+          ingredients_cost: "39.51",
+          fixed_cost: "0.00",
+          labour_cost: "0.00",
+          unit_cost: "29.26",
+          target_margin_pct: "30",
+          unit_sale_price: "41.80",
+          ingredient_count: 4,
+          unrated_ingredient_count: 0,
+          recipe_state: "has_lines",
+          recipe_id: "recipe-1",
+        });
+      }),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="1.35"
+        recipeId="recipe-1"
+        pricesRecipe
+      />,
+    );
+
+    expect(
+      await screen.findByTestId("maker-pricing-recipe-fallback"),
+    ).toHaveTextContent(
+      "The batch cannot be estimated from the ingredients entered, so this price is for the BOM, not this batch.",
+    );
+
+    fireEvent.click(await screen.findByTestId("maker-pricing-preview-button"));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).not.toHaveProperty("from_ingredients");
   });
 
   it("drops the previous product's result when the product changes", async () => {
