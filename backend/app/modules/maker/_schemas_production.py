@@ -268,6 +268,10 @@ class ProductionOrderRead(BaseModel):
     #: filled in portions has one per name its portions were filed under.
     #: On the single-order read only.
     output_batches: list[RunBatchRead] = Field(default_factory=list)
+    #: The product's batches on hold, for a closing that names one of them:
+    #: names are reused, so the batch a run will file into may be one an
+    #: earlier run opened. On the single-order read of a run not yet closed.
+    held_batches: list[RunBatchRead] = Field(default_factory=list)
     #: The output product's shelf life in days: what a best-before is
     #: counted from when the run closes. On the single-order read only.
     shelf_life_days: int | None = None

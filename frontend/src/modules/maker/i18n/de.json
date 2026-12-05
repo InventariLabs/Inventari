@@ -180,7 +180,9 @@
       "description": "Verbraucht die aufgeführten Zutaten und erzeugt das Produkt. Solange nichts davon verwendet wurde, nimmt „Lauf zurücknehmen“ ihn zurück.",
       "actualQtyLabel": "Wie viel herauskam",
       "madeOnLabel": "Herstellungstag",
-      "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein."
+      "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein.",
+      "heldBatch": "Das Ergebnis kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
+      "heldConfirm": "Das Ergebnis trotzdem in diese Charge füllen"
     },
     "cancelConfirm": {
       "title": "Produktionslauf stornieren?",
@@ -673,6 +675,10 @@
     "finishDay": "Abschlusstag",
     "finishSuccess": "Lauf abgeschlossen",
     "finishFailed": "Der Lauf konnte nicht abgeschlossen werden",
+    "finishHeldBatch": "Das Übrige kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
+    "finishHeldConfirm": "Das Übrige trotzdem in diese Charge füllen",
+    "portionHeldBatch": "Diese Portion kommt in die Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
+    "portionHeldConfirm": "Diese Portion trotzdem in die Charge füllen",
     "portions": "Bisheriger Output",
     "noPortions": "Es wurde noch nichts eingelagert.",
     "portionQty": "Teilmenge",

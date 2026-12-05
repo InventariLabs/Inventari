@@ -462,10 +462,13 @@ first, then the product's removal strategy (`records_in_removal_order`).
 | `GET/POST /production/orders/{id}/attachments`, `DELETE …/{attachment_id}` | A run's photos and files, at a product attachment's limits (10 MB, the attachment types, the bytes checked against the declared type); each file filed or removed is a journal entry on the run. Writing needs `items:write`. |
 
 The detail read of an order carries `output_lot_id`, `output_lot_status` (the
-run's own batch's state now — a hold shows), `best_before`, `output_batches`
+run's own batch's state now — a hold shows; before the run files output, the
+state of the batch it was planned with), `best_before`, `output_batches`
 (every batch the output was filed under, each with its state and best-before;
-the batch record carries the same list) and the output product's
-`shelf_life_days`; the preview carries `shelf_life_days` too. Batch labels
+the batch record carries the same list) and, on a draft or a run still open,
+`held_batches` — the product's batches on hold, since a closing may name a
+batch an earlier run opened — and the output product's `shelf_life_days`; the
+preview carries `shelf_life_days` too. Batch labels
 print through the printing module's batch target (`lot_ids`,
 `POST /printing/lot-labels/png`): the product, the batch code in bars, the
 production date and the best-before, up to two hundred copies.

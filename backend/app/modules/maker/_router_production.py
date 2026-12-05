@@ -172,6 +172,15 @@ async def _read_with_uom(
         ),
         'consumption_rule': recipe.consumption_rule if recipe is not None else None,
     }
+    # A closing names a batch that may be one an earlier run opened — names
+    # are reused on purpose — and that batch may be on hold already. Read the
+    # product's held batches before anything is filed into one.
+    opening = order.status in ('DRAFT', 'IN_PROGRESS')
+    product_lots = (
+        await core_api.stock.list_lots_async(db, org_id, order.output_template_id)
+        if opening
+        else []
+    )
     if order.output_lot_id is not None:
         lots = await output_batch.lots_of_run_async(db, org_id, order)
         batch['output_batches'] = output_batch.run_batch_reads(lots)
@@ -180,6 +189,18 @@ async def _read_with_uom(
             # one batch reads.
             batch['output_lot_status'] = lots[0].status
             batch['best_before'] = lots[0].expiry_date or lots[0].use_by_date
+    elif opening and order.output_lot_name:
+        named = next(
+            (lot for lot in product_lots if lot.name == order.output_lot_name),
+            None,
+        )
+        if named is not None:
+            batch['output_lot_status'] = named.status
+            batch['best_before'] = named.expiry_date or named.use_by_date
+    if opening:
+        batch['held_batches'] = output_batch.run_batch_reads(
+            [lot for lot in product_lots if lot.status in output_batch.HELD_STATUSES]
+        )
     return read.model_copy(update=batch)
 
 
