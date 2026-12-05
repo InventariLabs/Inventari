@@ -386,13 +386,15 @@ export default function ProductionListPage() {
                 onClick={() => navigate(`/maker/production/${order.id}`)}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="font-semibold text-sm truncate">
+                  <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-semibold text-sm">
                     {/* The number is what tells two runs on the same product
                         apart; the product name alone never did. A legacy run
-                        without a number falls back to the short UUID. */}
+                        without a number falls back to the short UUID. The
+                        name gives way first: the number wraps under it whole
+                        instead of being cut mid-figure on a phone. */}
                     <Link
                       to={`/maker/production/${order.id}`}
-                      className="inline-block max-w-full truncate py-1 align-bottom hover:text-accent focus-visible:text-accent"
+                      className="min-w-0 max-w-full truncate py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (
                         <span className="font-mono text-xs text-on-muted">
@@ -402,7 +404,7 @@ export default function ProductionListPage() {
                     </Link>
                     {order.number && (
                       <span
-                        className="ml-2 font-mono text-xs text-on-muted font-normal"
+                        className="shrink-0 whitespace-nowrap font-mono text-xs text-on-muted font-normal"
                         data-testid="maker-order-number"
                       >
                         {order.number}

@@ -481,6 +481,11 @@ says what the release does rather than what changed since them.
   states the same rate its lines were costed at. Run pages, the recipe
   catalogue and cost tab, batch records, the runs list and the production
   preview show one figure for one price.
+- A 390 px phone shows what production offers instead of hiding it: the
+  recipe composition's yield and loss editors keep their save and cancel
+  controls on screen, a fixed cost line's description gets a line of its own
+  and a refusal stays under the amount, a run card writes its whole number,
+  and a German shortage notice wraps the missing amount instead of cutting it.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only

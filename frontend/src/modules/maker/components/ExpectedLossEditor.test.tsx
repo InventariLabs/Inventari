@@ -121,6 +121,19 @@ describe("the expected processing loss of a recipe", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it("wraps the open loss editor's controls instead of pushing Cancel off screen", () => {
+    // At 390 px the row was wider than the card and Cancel sat past the
+    // screen's edge; a wrapping row keeps every control reachable.
+    render(<ExpectedLossEditor recipe={weighed()} />);
+
+    fireEvent.click(screen.getByTestId("maker-expected-loss-edit"));
+    const save = screen.getByTestId("maker-expected-loss-save");
+    const row = save.parentElement as HTMLElement;
+    expect(row.className).toContain("flex-wrap");
+    expect(row.className).toContain("max-w-full");
+    expect(row.className).toContain("justify-end");
+  });
+
   it("asks first when open runs take what a batch makes", async () => {
     mocks.openDrafts = 2;
     render(<ExpectedLossEditor recipe={weighed()} />);
