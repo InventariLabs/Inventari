@@ -104,7 +104,7 @@ describe("kits screen", () => {
     renderPage();
     expect(await screen.findByText(t("kits.empty"))).toBeInTheDocument();
     expect(screen.getByTestId("empty-state")).toHaveTextContent(
-      t("kits.empty"),
+      t("kits.emptyHint"),
     );
   });
 
