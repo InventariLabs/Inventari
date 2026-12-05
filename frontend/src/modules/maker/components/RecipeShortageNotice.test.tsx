@@ -228,6 +228,43 @@ describe("RecipeShortageNotice", () => {
     );
   });
 
+  it("takes a small amount in grams and records it in the kilograms the shelf counts", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          {
+            ...allspice.ingredients[0],
+            to_buy: "0.018",
+            to_buy_uom_symbol: "kg",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const row = screen.getByTestId("maker-add-stock-row");
+    expect(row).toHaveTextContent("missing 18 g");
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "4.00" },
+    });
+    // The price is said for the unit the shelf counts in.
+    expect(screen.getByTestId("maker-add-stock-rate").textContent).toMatch(
+      /4\.00.*kg/,
+    );
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "1", purchase_price: "4" }),
+      ),
+    );
+  });
+
   it("records a quantity without a price when nothing was said about the cost", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice({ availability: allspice });

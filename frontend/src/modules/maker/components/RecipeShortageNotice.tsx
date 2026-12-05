@@ -14,7 +14,7 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
-import { readableQty } from "@/modules/maker/lib/readableQty";
+import { fromFinerQty, readableQty } from "@/modules/maker/lib/readableQty";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -275,6 +275,22 @@ interface StockRow {
 const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
 
 /**
+ * How one ingredient is entered: the unit the person types, grams for an
+ * amount the recipe counts in grams, and what that is in the unit the shelf
+ * counts.
+ */
+function entryOf(item: AvailabilityItem) {
+  const stockUnit = item.to_buy_uom_symbol ?? item.uom_symbol ?? null;
+  const short = readableQty(item.to_buy ?? item.shortage, stockUnit);
+  return {
+    stockUnit,
+    short,
+    stocked: (typed: string) =>
+      short.finer ? fromFinerQty(typed, stockUnit) : typed,
+  };
+}
+
+/**
  * Enter the stock that is on the shelf for the ingredients a batch lacks.
  *
  * One record per ingredient, written through the same door a person uses
@@ -335,12 +351,13 @@ function AddIngredientStockSheet({
     try {
       for (const item of toSave) {
         const row = rows[item.child_template_id];
+        const quantity = entryOf(item).stocked(row.quantity);
         await addStock.mutateAsync({
           name: item.child_template_name ?? t("shortage.stockFallbackName"),
           template_id: item.child_template_id,
           location_id: locationId,
-          quantity: row.quantity,
-          purchase_price: ratePer(row.paid, row.quantity),
+          quantity,
+          purchase_price: ratePer(row.paid, quantity),
         });
         saved += 1;
         setSavedIds((prev) => [...prev, item.child_template_id]);
@@ -457,12 +474,11 @@ function StockEntryRow({
   onChange,
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
-  // The quantity is entered in the stock unit, the one the shortfall is
-  // counted in to buy.
-  const unit = item.to_buy_uom_symbol ?? item.uom_symbol;
-  const rate = ratePer(row.paid, row.quantity);
-  // 18 g of salt, as the recipe writes it, not 0.018 kg.
-  const short = readableQty(item.to_buy ?? item.shortage, unit);
+  // 18 g of salt, as the recipe writes it, not 0.018 kg: the shortfall is
+  // named and the quantity typed in the same unit. The price is said for the
+  // unit the shelf counts in.
+  const { stockUnit, short, stocked } = entryOf(item);
+  const rate = ratePer(row.paid, stocked(row.quantity));
   return (
     <div
       className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
@@ -485,7 +501,7 @@ function StockEntryRow({
           min="0"
           step="any"
           label={t("shortage.quantity")}
-          suffix={unitLabel(t, unit)}
+          suffix={unitLabel(t, short.symbol)}
           value={row.quantity}
           onChange={(e) => onChange({ ...row, quantity: e.target.value })}
           data-testid="maker-add-stock-quantity"
@@ -509,7 +525,7 @@ function StockEntryRow({
         >
           {t("shortage.rate", {
             price: formatUnitPrice(rate, currency, language),
-            unit: unitLabel(t, unit),
+            unit: unitLabel(t, stockUnit),
           })}
         </p>
       )}
