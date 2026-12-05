@@ -382,6 +382,27 @@ function DocumentLoadFailed({
   );
 }
 
+/** The document is still on screen after a failed read: say its copy may be
+ * out of date and offer to read it again, without taking the page away from
+ * what the reader is doing over it. */
+function StaleDocumentNotice({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (error == null) return null;
+  return (
+    <InlineQueryError
+      error={error}
+      message={t("errors.staleDocument")}
+      onRetry={onRetry}
+    />
+  );
+}
+
 /** Whether the page shows the corrections card: a completed document the API
  * lets take a correction. A document that only records another step's
  * movement posted nothing, so it has no movement of its own to restate — the
@@ -698,7 +719,7 @@ export default function DocumentDetailPage() {
     );
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !doc) {
     // A network failure is not a deleted document.
     return <DocumentLoadFailed error={error} onRetry={() => void refetch()} />;
   }
@@ -727,6 +748,7 @@ export default function DocumentDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="warehouse" />
+      <StaleDocumentNotice error={error} onRetry={() => void refetch()} />
       <DocumentStateNotes doc={doc} />
       {approval && approval.status === "REJECTED" && (
         <DocumentApprovalRejectedBanner

@@ -1388,6 +1388,10 @@ says what the release does rather than what changed since them.
   editing one through the API answers 422 naming the field, and a recipe that
   already holds such a figure leaves the ingredient out of its nutrition and
   cost totals instead of subtracting from them.
+- A warehouse document stays on screen when a refresh of it fails, with
+  anything typed in a form over it, and says the copy may be out of date. A
+  dropped connection while a correction was being saved replaced the whole
+  page with an error and lost the correction's quantities and reason.
 
 ## v0.13.0 - 2026-11-23
 

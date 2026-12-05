@@ -365,6 +365,7 @@
     "lineQuantityPositive": "Die Menge muss größer als 0 sein",
     "loadDocumentsFailed": "Belege konnten nicht geladen werden",
     "loadDocumentFailed": "Dieses Beleg konnte nicht geladen werden",
+    "staleDocument": "Dieses Dokument konnte nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
     "loadApprovalsFailed": "Die Genehmigungswarteschlange konnte nicht geladen werden",
     "loadPeriodsFailed": "Zeiträume konnten nicht geladen werden",
     "loadPutawayRulesFailed": "Einlagerungsregeln konnten nicht geladen werden",

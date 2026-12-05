@@ -411,6 +411,7 @@
     "lineQuantityPositive": "Ilość musi być większa niż 0",
     "loadDocumentsFailed": "Nie udało się wczytać dokumentów",
     "loadDocumentFailed": "Nie udało się wczytać tego dokumentu",
+    "staleDocument": "Nie udało się odświeżyć dokumentu. Pokazane dane mogą być nieaktualne.",
     "loadApprovalsFailed": "Nie udało się wczytać kolejki akceptacji",
     "loadPeriodsFailed": "Nie udało się wczytać okresów",
     "loadPutawayRulesFailed": "Nie udało się wczytać reguł rozmieszczania",

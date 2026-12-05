@@ -365,6 +365,7 @@
     "lineQuantityPositive": "A quantidade deve ser maior que 0",
     "loadDocumentsFailed": "Falha ao carregar os documentos",
     "loadDocumentFailed": "Falha ao carregar este documento",
+    "staleDocument": "Não foi possível atualizar este documento. Os dados apresentados podem estar desatualizados.",
     "loadApprovalsFailed": "Falha ao carregar a fila de aprovação",
     "loadPeriodsFailed": "Falha ao carregar os períodos",
     "loadPutawayRulesFailed": "Falha ao carregar as regras de armazenagem",
