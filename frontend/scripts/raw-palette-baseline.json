@@ -78,7 +78,6 @@
     "src/modules/maker/components/BatchRecordSheet.tsx": 2,
     "src/modules/maker/components/BomTreeEditor.tsx": 1,
     "src/modules/maker/components/CostFigure.tsx": 4,
-    "src/modules/maker/components/MakerResultWidget.tsx": 3,
     "src/modules/maker/components/MakerSettingsPanel.tsx": 1,
     "src/modules/maker/components/OutputBatchCard.tsx": 2,
     "src/modules/maker/components/OverproductionGuard.tsx": 2,

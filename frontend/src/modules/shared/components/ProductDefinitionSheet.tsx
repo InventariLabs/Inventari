@@ -222,7 +222,7 @@ function DefinitionForm({
             />
           </div>
           {uomId !== (template.uom_id ?? null) && (
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="text-xs text-on-warning">
               {t("productDefinition.unitChanged")}
             </p>
           )}
@@ -296,7 +296,7 @@ function MeasureField({
         </div>
       </div>
       {invalid && (
-        <p role="alert" className="text-xs text-red-600 font-medium">
+        <p role="alert" className="text-xs text-on-danger font-medium">
           {t("productDefinition.measureInvalid")}
         </p>
       )}
