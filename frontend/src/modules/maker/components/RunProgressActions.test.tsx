@@ -466,4 +466,56 @@ describe("FinishRunAction", () => {
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
     expect(finishButton.disabled).toBe(false);
   });
+
+  it("asks against the ingredients the finish states as used", () => {
+    const spent = productionOrder({
+      status: "IN_PROGRESS",
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      lines: [
+        productionOrderLine({
+          child_template_id: "pork",
+          child_template_name: "Pork belly",
+          unit: "kg",
+          consumed_qty: "2.3600",
+        }),
+      ],
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    });
+    render(<FinishRunAction order={spent} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "1" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("1 kg");
+    const finish = within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Finish run",
+    }) as HTMLButtonElement;
+    expect(finish.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(finish.disabled).toBe(false);
+  });
 });

@@ -59,15 +59,15 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     qty.trim() === "" && portions.length > 0
       ? formatDecimalQty(portionsQty)
       : qty;
-  const overproduction = useOverproductionGuard(
-    runOverproductionBasis(order),
-    closesAt,
-  );
-  const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
   const used = useUsedIngredients(
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
+  const overproduction = useOverproductionGuard(
+    runOverproductionBasis(order, used),
+    closesAt,
+  );
+  const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
 
   // Every opening starts from empty fields: a refused or cancelled attempt
   // leaves nothing behind to be confirmed again by accident.

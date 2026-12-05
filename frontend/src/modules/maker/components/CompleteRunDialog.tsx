@@ -41,7 +41,7 @@ export function CompleteRunDialog({
   const { t } = useTranslation("maker");
   const anyShort = run.batches.short.size > 0;
   const overproduction = useOverproductionGuard(
-    runOverproductionBasis(order),
+    runOverproductionBasis(order, run.used),
     run.actualQty,
   );
   const planned = formatQuantityLocalized(

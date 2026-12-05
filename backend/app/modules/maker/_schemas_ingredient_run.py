@@ -160,6 +160,8 @@ class RunIngredientRead(BaseModel):
 
     On a line that stands for a class, ``group_name`` names the class and
     ``fills`` the line's own product when another product filled it.
+    ``put_in_qty`` is what this line's quantity weighs in the run's output
+    unit — the most that line can give. Null when it cannot be weighed.
     """
 
     template_id: UUID
@@ -169,6 +171,7 @@ class RunIngredientRead(BaseModel):
     uom_symbol: str | None = None
     fills: UUID | None = None
     group_name: str | None = None
+    put_in_qty: Decimal | None = None
 
 
 class IngredientRunRead(BaseModel):

@@ -481,9 +481,12 @@ says what the release does rather than what changed since them.
   beyond what went in, and keeps the button disabled until that very figure is
   confirmed; a run left to close at its portions' sum is judged by that sum.
   Before, only runs planned by their output asked, and a slip such as 18.5 kg
-  from 2.36 kg went on the shelf without a word. For API clients, a run's
+  from 2.36 kg went on the shelf without a word. A closing that states less
+  of an ingredient than the run took lowers the bound to what really went in,
+  so 1.5 kg out of 1 kg of pork is asked about too. For API clients, a run's
   `from_ingredients` and the estimate both carry `put_in_qty`: what went in,
-  in the output's own unit, or null when either side cannot be weighed.
+  in the output's own unit, or null when either side cannot be weighed; each
+  ingredient of a run carries its own `put_in_qty` as well.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only

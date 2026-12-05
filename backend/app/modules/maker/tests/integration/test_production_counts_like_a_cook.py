@@ -479,6 +479,17 @@ class TestAClosedRunsLoss:
         assert loss['expected'] is True
         # What went in reads in the output's unit too: 4.072 kg of sausage.
         assert _dec(done['from_ingredients']['put_in_qty']) == Decimal('4.072')
+        # Each line says what it gave, so a closing that takes less of one
+        # can measure the output against the ingredients actually used.
+        assert {
+            row['name']: _dec(row['put_in_qty'])
+            for row in done['from_ingredients']['ingredients']
+        } == {
+            'Pork shoulder': Decimal('2.4'),
+            'Pork belly': Decimal('1.2'),
+            'Pork jowl': Decimal('0.4'),
+            'Curing salt': Decimal('0.072'),
+        }
 
     def test_a_loss_well_above_the_expected_one_says_so(self, sausage: Sausage) -> None:
         sausage.stock()

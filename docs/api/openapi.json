@@ -89920,6 +89920,17 @@
               }
             ],
             "title": "Group Name"
+          },
+          "put_in_qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Put In Qty"
           }
         },
         "type": "object",
@@ -89928,7 +89939,7 @@
           "qty"
         ],
         "title": "RunIngredientRead",
-        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it."
+        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it.\n``put_in_qty`` is what this line's quantity weighs in the run's output\nunit \u2014 the most that line can give. Null when it cannot be weighed."
       },
       "SavingsOpportunity": {
         "properties": {

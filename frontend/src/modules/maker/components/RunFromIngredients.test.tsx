@@ -498,6 +498,71 @@ describe("closing a run from ingredients", () => {
     ).toBe(false);
   });
 
+  it("asks against the ingredients the closing says were used, not the run's first figure", async () => {
+    const spent: ProductionOrder = {
+      ...draft,
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    };
+    vi.mocked(batchesApi.ingredientBatches).mockResolvedValue({
+      ingredients: [
+        {
+          template_id: "pork",
+          template_name: "Pork belly",
+          uom_symbol: "kg",
+          needed: "2.36",
+          plan: [],
+          batches: [],
+        },
+      ],
+    });
+    withProviders(<Closing order={spent} />);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.change(await screen.findByTestId("maker-used-pork"), {
+      target: { value: "1" },
+    });
+    // The used difference asks its own question first.
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("1 kg");
+    const complete = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Complete run" },
+    ) as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(complete.disabled).toBe(false);
+
+    // Another used amount moves the bound, so the same output asks again.
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "0.5" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+    expect(complete.disabled).toBe(true);
+  });
+
   it("asks nothing within the estimate and within what went in", () => {
     const withinIt: ProductionOrder = {
       ...draft,

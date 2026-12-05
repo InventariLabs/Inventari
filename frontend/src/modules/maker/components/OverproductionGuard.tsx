@@ -6,6 +6,11 @@ import {
   aboveInputExtra,
   overproductionExtra,
 } from "@/modules/maker/lib/overproduction";
+import {
+  usedDifferences,
+  type UsedRow,
+  type UsedValues,
+} from "@/modules/maker/lib/usedIngredients";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /** What the question measures a closing quantity against. */
@@ -19,15 +24,59 @@ export interface OverproductionBasis {
   put_in_qty?: string | number | null;
 }
 
+/** The used quantities a closing states, as typed. */
+interface UsedAmounts {
+  rows: UsedRow[];
+  values: UsedValues;
+}
+
+/**
+ * What went into the run after the closing states less — or more — of an
+ * ingredient than it took: each difference moves the bound by what that
+ * ingredient's own quantity gives. Falls back to the stored figure when a
+ * changed line has nothing to weigh it by.
+ */
+function putInAfterUsed(
+  order: ProductionOrder,
+  used: UsedAmounts | undefined,
+): string | number | null | undefined {
+  const stored = order.from_ingredients?.put_in_qty;
+  if (stored == null || used === undefined || used.rows.length === 0) {
+    return stored;
+  }
+  const stated = new Map<string, { put_in_qty?: string | null }>();
+  for (const line of order.from_ingredients?.ingredients ?? []) {
+    stated.set(line.template_id, line);
+    if (line.fills) stated.set(line.fills, line);
+  }
+  let total = Number(stored);
+  if (!Number.isFinite(total)) return stored;
+  for (const { row, used: amount } of usedDifferences(used.rows, used.values)) {
+    const line = stated.get(row.templateId);
+    const linePutIn = Number(line?.put_in_qty);
+    const start = row.taken / row.perStock;
+    if (
+      line?.put_in_qty == null ||
+      !Number.isFinite(linePutIn) ||
+      !(start > 0)
+    ) {
+      return stored;
+    }
+    total += linePutIn * (amount / row.perStock / start - 1);
+  }
+  return total;
+}
+
 /** The basis a stored run's closing dialogs judge a quantity against. */
 export function runOverproductionBasis(
   order: ProductionOrder,
+  used?: UsedAmounts,
 ): OverproductionBasis {
   return {
     planned_qty: order.planned_qty,
     output_uom_symbol: order.output_uom_symbol,
     fromIngredients: Boolean(order.from_ingredients),
-    put_in_qty: order.from_ingredients?.put_in_qty,
+    put_in_qty: putInAfterUsed(order, used),
   };
 }
 
@@ -57,6 +106,9 @@ export function useOverproductionGuard(
   const inputExtra = basis.fromIngredients
     ? aboveInputExtra(basis.put_in_qty, typed)
     : null;
+  // The tick belongs to the question as asked: another output quantity — or
+  // another amount put in, which moves the input bound — asks again.
+  const mark = inputExtra === null ? value : `${value}|${inputExtra}`;
 
   // An emptied field (a dialog opened afresh) forgets the tick.
   useEffect(() => {
@@ -117,8 +169,8 @@ export function useOverproductionGuard(
         )}
         <Checkbox
           label={t("overproduction.confirm")}
-          checked={acknowledged === value}
-          onChange={(e) => setAcknowledged(e.target.checked ? value : "")}
+          checked={acknowledged === mark}
+          onChange={(e) => setAcknowledged(e.target.checked ? mark : "")}
           data-testid="maker-overproduction-confirm"
         />
       </div>
@@ -128,7 +180,7 @@ export function useOverproductionGuard(
     notice,
     /** True while the quantity needs a tick that has not been given. */
     blocked:
-      (estimateExtra !== null || inputExtra !== null) && acknowledged !== value,
+      (estimateExtra !== null || inputExtra !== null) && acknowledged !== mark,
     /** Forget a tick that belonged to an earlier opening. */
     reset: () => setAcknowledged(""),
   };

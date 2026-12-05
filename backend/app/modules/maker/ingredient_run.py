@@ -442,6 +442,31 @@ def class_split(
     ]
 
 
+def _weights_in_output_unit(
+    units: labelling.Units,
+    output: ProductTemplateDTO | None,
+    lines: Iterable[tuple[Decimal, UUID | None, ProductTemplateDTO | None]],
+) -> list[Decimal] | None:
+    """Each line's quantity in the output's own unit, in order.
+
+    Null when the output or any line put in has no weight — a recipe counted
+    in pieces gives no such bound. A line put in as 0 weighs nothing.
+    """
+    per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
+    if per_output is None or per_output <= 0:
+        return None
+    weights: list[Decimal] = []
+    for qty, uom_id, template in lines:
+        if qty <= 0:
+            weights.append(Decimal('0'))
+            continue
+        grams = units.grams(qty, uom_id, template)
+        if grams is None:
+            return None
+        weights.append(grams / per_output)
+    return weights
+
+
 def _put_in_in_output_unit(
     units: labelling.Units,
     output: ProductTemplateDTO | None,
@@ -453,18 +478,8 @@ def _put_in_in_output_unit(
     counted in. Null when the output or a line put in has no weight — a
     recipe counted in pieces gives no such bound.
     """
-    per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
-    if per_output is None or per_output <= 0:
-        return None
-    total = Decimal('0')
-    for qty, uom_id, template in lines:
-        if qty <= 0:
-            continue
-        grams = units.grams(qty, uom_id, template)
-        if grams is None:
-            return None
-        total += grams
-    return quantise(total / per_output, 4)
+    weights = _weights_in_output_unit(units, output, lines)
+    return quantise(sum(weights, Decimal('0')), 4) if weights is not None else None
 
 
 async def estimate(
@@ -862,32 +877,6 @@ async def _class_split_of(
     )
 
 
-async def _put_in_qty(
-    db: AsyncSession,
-    organization_id: UUID,
-    order: ProductionOrder,
-    ingredients: list[RunIngredientRead],
-) -> Decimal | None:
-    """What went into *order*, in the output's own unit.
-
-    The most a run can give is what it took: every line's quantity weighed
-    against one output unit. Null when the output or one of the lines put in
-    has no weight — a recipe counted in pieces gives no such bound.
-    """
-    put_in = [each for each in ingredients if each.qty > 0]
-    units = await labelling.units_async(db, organization_id)
-    templates = await core_api.product_templates.get_many_async(
-        db,
-        organization_id,
-        [each.template_id for each in put_in] + [order.output_template_id],
-    )
-    return _put_in_in_output_unit(
-        units,
-        templates.get(order.output_template_id),
-        ((each.qty, each.uom_id, templates.get(each.template_id)) for each in put_in),
-    )
-
-
 async def run_read(
     db: AsyncSession, organization_id: UUID, order: ProductionOrder
 ) -> IngredientRunRead | None:
@@ -898,15 +887,39 @@ async def run_read(
         or order.estimate_method is None
     ):
         return None
-    ingredients = await _ingredient_reads(
-        db, organization_id, [order], only_put_in=False
+    ingredients = (
+        await _ingredient_reads(db, organization_id, [order], only_put_in=False)
+    )[order.id]
+    # What each line gave, in the output's own unit, so a closing that states
+    # less of an ingredient than the run took measures the output against what
+    # really went in rather than against the run's first figure.
+    units = await labelling.units_async(db, organization_id)
+    templates = await core_api.product_templates.get_many_async(
+        db,
+        organization_id,
+        [each.template_id for each in ingredients] + [order.output_template_id],
     )
+    weights = _weights_in_output_unit(
+        units,
+        templates.get(order.output_template_id),
+        (
+            (each.qty, each.uom_id, templates.get(each.template_id))
+            for each in ingredients
+        ),
+    )
+    if weights is not None:
+        ingredients = [
+            each.model_copy(update={'put_in_qty': quantise(weight, 4)})
+            for each, weight in zip(ingredients, weights, strict=True)
+        ]
     batches = order.batches_put_in
     read = IngredientRunRead(
         method=order.estimate_method,
         batches=batches,
-        ingredients=ingredients[order.id],
-        put_in_qty=await _put_in_qty(db, organization_id, order, ingredients[order.id]),
+        ingredients=ingredients,
+        put_in_qty=(
+            quantise(sum(weights, Decimal('0')), 4) if weights is not None else None
+        ),
         recipe_yield_qty=order.estimate_yield_qty,
         class_split=await _class_split_of(db, organization_id, order),
     )
