@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AxiosError, type AxiosResponse } from "axios";
+import { signInWith, signOut } from "@/test/auth";
 import { CostLinesEditor } from "./CostLinesEditor";
 import type { RecipeCostLine } from "@/modules/maker/types/maker";
 
@@ -49,6 +50,14 @@ function renderEditor(
 }
 
 describe("CostLinesEditor", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
   it("lists existing cost lines with kind badge and formatted amount", () => {
     renderEditor();
     expect(screen.getByText("Oven time")).toBeInTheDocument();
@@ -285,6 +294,29 @@ describe("CostLinesEditor", () => {
 
     expect(screen.getByText("No fixed costs set")).toBeInTheDocument();
     expect(screen.queryByText(/PLN 0[.,]00/)).toBeNull();
+  });
+});
+
+describe("CostLinesEditor — a read-only account", () => {
+  it("offers no add, edit or delete without maker:manage", () => {
+    // maker:write is the floor's right and covers the reference price next
+    // door; the cost lines are the formula's own price, which the endpoints
+    // guard with maker:manage alone.
+    signInWith(["maker:read", "maker:write"]);
+    renderEditor();
+
+    expect(screen.queryByTestId("maker-cost-line-add")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Edit")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Delete")).not.toBeInTheDocument();
+  });
+
+  it("still shows the lines, their amounts and the total", () => {
+    signInWith(["maker:read"]);
+    renderEditor();
+
+    expect(screen.getByText("Oven time")).toBeInTheDocument();
+    expect(screen.getAllByText("PLN 12.50")).toHaveLength(1);
+    expect(screen.getByText("PLN 16.50")).toBeInTheDocument();
   });
 });
 

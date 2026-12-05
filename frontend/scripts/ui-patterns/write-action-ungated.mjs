@@ -45,6 +45,15 @@ import { withoutComments } from "./lib.mjs";
  * that asks for itself excuses the page, the same way a threaded `canWrite`
  * prop does.
  *
+ * A page's own helper under `pages/` is neither a screen nor a leaf below
+ * `components/`: the page walk stops at `pages/`, and the component walk reads
+ * only `components/`, so a helper that asked one question and mounted a
+ * writer under another was read by neither. The cost tab is that shape: it
+ * asks `maker:write` for the reference price and renders the fixed-cost
+ * editor, whose endpoints ask `maker:manage`, with no gate in between. A
+ * helper under `pages/` is now read as a component — a writer it mounts
+ * unguarded, and which asks nothing itself, fails the rule.
+ *
  * A walk of every no-permission cell in the app found the other half of that
  * boundary, so it is written down here rather than re-discovered: six screens
  * offered writes a read-only account was refused, and all six pass this rule.
@@ -415,6 +424,72 @@ const GATED_ELSEWHERE = new Map([
 /** The leaf components under `modules/*\/components/` that offer a write. */
 const COMPONENT = /^modules\/[^/]+\/components\/(?:[^/]+\/)*[^/]+\.tsx$/;
 
+/** A screen the router mounts directly, and whose own rule is above. */
+const ROUTED_PAGE = /^modules\/[^/]+\/pages\/[^/]+\.tsx$/;
+
+/**
+ * A page's own helper under `pages/`, rendered by the screen and not routed.
+ *
+ * It is a component in the render tree, not a screen: the page rule skips it
+ * when it follows a page's children (`renderedFiles` stops at `pages/`), so
+ * nothing above it reads the writers it mounts. The cost tab is this shape —
+ * it asks `maker:write` for the reference price and renders the fixed-cost
+ * editor, which asks nothing and writes under `maker:manage`.
+ */
+const NESTED_PAGE = /^modules\/[^/]+\/pages\/.+\/[^/]+\.tsx$/;
+
+/** A prop that hands a permission answer to the component it mounts. */
+const GATE_PROP = /\bcan(?:Write|Manage)\w*\s*=/;
+
+/**
+ * A mount whose visibility the parent owns: a sheet or modal opened by a
+ * control the parent gates, so the writer below is one gated click away.
+ */
+const OPEN_PROP = /\b(?:open|isOpen|visible|show|onClose|onOpenChange)\s*=/;
+
+/** Is this JSX mount inside a condition rather than on the screen? */
+function conditionalMount(text, at) {
+  return enclosingOpeners(text, at).some(
+    (line) => /\{\s*[^}]*&&/.test(line) || /\{\s*[^}]*\?/.test(line),
+  );
+}
+
+/**
+ * Writer mounts under a page-level file that no question in this file guards.
+ *
+ * The page rule follows a screen's children but stops at `pages/`, and the
+ * component rule reads only `components/`; a helper under `pages/` was
+ * therefore read by neither. Its own ask does not excuse what it mounts: the
+ * cost tab asks about the reference price and offers the fixed-cost editor,
+ * whose endpoints ask `maker:manage`, to an account that holds only
+ * `maker:write`. A mount is guarded when the file's question encloses it or
+ * is handed down as a prop, or when the parent owns its open state.
+ */
+function ungatedWriterMounts(file, byPath, hooks) {
+  const text = withoutComments(file.text);
+  if (EARLY_RETURN.test(text)) return false;
+  if (writesItself(file, hooks) && !ASKS.test(text)) return true;
+
+  for (const { specifier, names } of importsIn(text)) {
+    const target = resolveImport(byPath, specifier);
+    if (!target || target.path === file.path) continue;
+    if (ROUTED_PAGE.test(target.path)) continue;
+    const childText = withoutComments(target.text);
+    if (ASKS.test(childText) || !/<Button(?=[\s/>])/.test(childText)) continue;
+    if (!anyWriteBelow(target.path, byPath, hooks, new Set())) continue;
+    for (const name of names) {
+      for (const tag of text.matchAll(new RegExp(`<${name}(?=[\\s/>])`, "g"))) {
+        const open = text.slice(tag.index, tagEnd(text, tag.index));
+        if (GUARD.test(open) || GATE_PROP.test(open) || OPEN_PROP.test(open))
+          continue;
+        if (conditionalMount(text, tag.index)) continue;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * A component that names a permission, offers a write, and does not let the
  * permission decide whether the write is offered.
@@ -517,9 +592,16 @@ export default {
       .filter((file) => ungatedControls(file, byPath, hooks).length > 0)
       .map((file) => file.path);
 
+    // A page helper that mounts a writer without guarding it: the page rule
+    // stops at `pages/`, so these would otherwise be read by neither half.
+    const nested = files
+      .filter((file) => NESTED_PAGE.test(file.path))
+      .filter((file) => ungatedWriterMounts(file, byPath, hooks))
+      .map((file) => file.path);
+
     return {
       considered: considered.length,
-      findings: [...new Set([...findings, ...ungated])],
+      findings: [...new Set([...findings, ...ungated, ...nested])],
     };
   },
 };

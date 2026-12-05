@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A read-only account no longer sees Add, Edit or Delete on a recipe's fixed
+  costs. Those controls change the formula's price, which the server lets only
+  an account that may manage the maker module write, so a viewer was offered
+  the whole edit and refused at the end; the lines, their amounts and the total
+  stay readable.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own
