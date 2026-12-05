@@ -211,6 +211,8 @@
       "unshelvedValue": "La producción vendida o usada antes de cerrar esta orden salió del almacén con {{amount}} más de lo que la orden terminó costando.",
       "totalCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
       "totalCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
+      "closedRunCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
       "estimatedAtCompletion": "Estimado al cerrar",
       "estimatedOver": "Coste real: {{amount}} por encima de la estimación",
       "estimatedUnder": "Coste real: {{amount}} por debajo de la estimación",

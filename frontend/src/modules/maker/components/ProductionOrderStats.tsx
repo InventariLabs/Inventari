@@ -9,6 +9,7 @@ import {
   formatQuantityValue,
 } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { useCanManage } from "@/hooks/useCanWrite";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
@@ -106,6 +107,16 @@ function unpricedLinesOf(order: ProductionOrder) {
   return (order.lines ?? []).filter(
     (line) =>
       line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
+  );
+}
+
+/**
+ * A run that has stopped taking stock. Its cost is what it recorded, so a
+ * price set on the recipe afterwards belongs to the next run, not this one.
+ */
+function isClosedRun(status: string) {
+  return (
+    status === "COMPLETED" || status === "CANCELLED" || status === "REVERSED"
   );
 }
 
@@ -373,6 +384,9 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const { t, i18n } = useTranslation("maker");
   const resultTerm = useResultTerms();
   const currency = useOrganizationCurrency();
+  // Setting an ingredient's price is `maker:manage`; the recipe's composition
+  // asks the same right before it offers the editor.
+  const canManage = useCanManage("maker");
 
   // A line whose consumed stock carried no cost adds nothing to the total,
   // so a closed run's figure is a floor until the page says which lines it
@@ -386,6 +400,11 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const hasOtherCosts = Number(order.total_cost) > 0;
   const priced = Math.max(closedLines.length - unpriced, hasOtherCosts ? 1 : 0);
   const gapId = "production-total-gap";
+  const unpricedNames = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter(Boolean)
+    .join(", ");
+  const closed = isClosedRun(order.status);
   // A run in progress has no total yet: what its ingredients cost is the
   // figure it holds until it closes.
   const shownCost =
@@ -408,16 +427,18 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
         )}
         {unpriced > 0 && (
           <span id={gapId} className="block text-amber-700 dark:text-amber-400">
-            {t("detail.card.totalCostGap", {
-              count: unpriced,
-              names: unpricedLines
-                .map((line) => line.child_template_name)
-                .filter(Boolean)
-                .join(", "),
-            })}
+            {closed
+              ? t("detail.card.closedRunCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })
+              : t("detail.card.totalCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })}
           </span>
         )}
-        {unpriced > 0 && order.recipe_id && (
+        {unpriced > 0 && !closed && canManage && order.recipe_id && (
           <Link
             to={`/maker/recipes/${order.recipe_id}`}
             className="block font-medium text-accent-700 underline-offset-2 hover:underline dark:text-accent-300"

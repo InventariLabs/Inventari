@@ -211,6 +211,8 @@
       "unshelvedValue": "A produção vendida ou usada antes de a ordem ser encerrada saiu do estoque com {{amount}} a mais do que a ordem acabou custando.",
       "totalCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
       "totalCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A produção está fechada, então o custo dele continuará desconhecido.",
+      "closedRunCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A produção está fechada, então o custo deles continuará desconhecido.",
       "estimatedAtCompletion": "Estimativa na conclusão",
       "estimatedOver": "Custo real: {{amount}} acima da estimativa",
       "estimatedUnder": "Custo real: {{amount}} abaixo da estimativa",

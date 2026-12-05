@@ -546,6 +546,10 @@ says what the release does rather than what changed since them.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.
+- A closed production run that names ingredients with no recorded cost no
+  longer offers to fill their prices in on the recipe, where the run's cost
+  would not change. It says that the cost stays unknown instead, and the
+  way to the recipe is offered only to an account that may set the prices.
 - Quantities on a recipe's composition are edited as you write numbers: a
   line, its yield loss and the batch yield open without padding zeros
   ("13", not "13.0000") and with your decimal mark, and a comma typed in a
