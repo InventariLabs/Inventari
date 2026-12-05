@@ -48,54 +48,14 @@ export function NewRecipeIngredients({
   return (
     <div className="space-y-3">
       {rows.map((row, index) => (
-        <div
+        <IngredientRow
           key={row.product.product_template_id}
-          className="flex flex-wrap items-start gap-2"
-          data-testid="maker-new-recipe-ingredient"
-        >
-          <p className="min-w-40 flex-1 pt-2 text-sm font-medium text-on">
-            {row.product.name}
-          </p>
-          <Input
-            inputMode="decimal"
-            aria-label={t("newRecipe.qtyOf", { name: row.product.name })}
-            value={row.qty}
-            onChange={(e) => update(index, { qty: e.target.value })}
-            error={errors[index]?.qty}
-            wrapperClassName="w-24 shrink-0"
-            data-testid={`maker-new-recipe-qty-${index}`}
-          />
-          <div className="w-28 shrink-0">
-            <UomSelect
-              compact
-              inline
-              value={row.uomId || null}
-              onChange={(uomId) => update(index, { uomId })}
-              convertibleTo={
-                row.product.uom_id
-                  ? [row.product.uom_id, ...(row.product.measure_uom_ids ?? [])]
-                  : null
-              }
-            />
-            {errors[index]?.unit && (
-              <p className="mt-1 text-xs text-red-600" role="alert">
-                {errors[index]?.unit}
-              </p>
-            )}
-          </div>
-          {/* ui-pattern: destructive-as-neutral — the row lives in the
-              unsaved form; nothing is written until the recipe is saved */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
-            aria-label={t("newRecipe.removeIngredient", {
-              name: row.product.name,
-            })}
-          >
-            <Trash2 size={16} className="text-red-500" />
-          </Button>
-        </div>
+          row={row}
+          index={index}
+          error={errors[index]}
+          onChange={(patch) => update(index, patch)}
+          onRemove={() => onChange(rows.filter((_, i) => i !== index))}
+        />
       ))}
       <ProductSearchInput
         label={t("newRecipe.addIngredient")}
@@ -110,6 +70,70 @@ export function NewRecipeIngredients({
           ]);
         }}
       />
+    </div>
+  );
+}
+
+function IngredientRow({
+  row,
+  index,
+  error,
+  onChange,
+  onRemove,
+}: {
+  row: DraftIngredient;
+  index: number;
+  error: DraftIngredientError | undefined;
+  onChange: (patch: Partial<DraftIngredient>) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  const { product } = row;
+  return (
+    <div
+      className="flex flex-wrap items-start gap-2"
+      data-testid="maker-new-recipe-ingredient"
+    >
+      <p className="min-w-40 flex-1 pt-2 text-sm font-medium text-on">
+        {product.name}
+      </p>
+      <Input
+        inputMode="decimal"
+        aria-label={t("newRecipe.qtyOf", { name: product.name })}
+        value={row.qty}
+        onChange={(e) => onChange({ qty: e.target.value })}
+        error={error?.qty}
+        wrapperClassName="w-24 shrink-0"
+        data-testid={`maker-new-recipe-qty-${index}`}
+      />
+      <div className="w-28 shrink-0">
+        <UomSelect
+          compact
+          inline
+          value={row.uomId || null}
+          onChange={(uomId) => onChange({ uomId })}
+          convertibleTo={
+            product.uom_id
+              ? [product.uom_id, ...(product.measure_uom_ids ?? [])]
+              : null
+          }
+        />
+        {error?.unit && (
+          <p className="mt-1 text-xs text-red-600" role="alert">
+            {error.unit}
+          </p>
+        )}
+      </div>
+      {/* ui-pattern: destructive-as-neutral — the row lives in the
+          unsaved form; nothing is written until the recipe is saved */}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onRemove}
+        aria-label={t("newRecipe.removeIngredient", { name: product.name })}
+      >
+        <Trash2 size={16} className="text-red-500" />
+      </Button>
     </div>
   );
 }

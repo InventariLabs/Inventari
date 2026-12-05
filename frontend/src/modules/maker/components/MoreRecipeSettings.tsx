@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "@/module-sdk";
 import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
@@ -43,10 +44,18 @@ export function MoreRecipeSettings({
  */
 function NestedRecipes({ recipe }: { recipe: MakerRecipe }) {
   const { t } = useTranslation("maker");
-  const { data: withRecipe = [] } = useTemplateIdsWithBom();
+  const templates = useTemplateIdsWithBom();
   const [open, setOpen] = useState(false);
+  if (templates.isError) {
+    return (
+      <QueryFailure
+        error={templates.error}
+        onRetry={() => void templates.refetch()}
+      />
+    );
+  }
   const nested = (recipe.lines ?? []).some((line) =>
-    withRecipe.includes(line.child_template_id),
+    templates.data?.includes(line.child_template_id),
   );
   if (!nested) return null;
   return (

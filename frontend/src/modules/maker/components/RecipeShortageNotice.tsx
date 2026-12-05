@@ -289,8 +289,8 @@ function entryOf(item: AvailabilityItem) {
   const finer = finerUnitOf(stockUnit);
   const inFiner = finer !== null && item.uom_symbol === finer;
   return {
-    stockUnit,
     typedUnit: inFiner ? finer : stockUnit,
+    stockUnit: stockUnit,
     stocked: (typed: string) =>
       inFiner && stockUnit ? fromFinerQty(typed, stockUnit) : typed,
   };
@@ -480,11 +480,11 @@ function StockEntryRow({
   onChange,
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
-  const { stockUnit, typedUnit, stocked } = entryOf(item);
+  const entry = entryOf(item);
   // 18 g of salt, not 0.018 kg. The price is said for the unit the shelf
   // counts in.
-  const short = readableQty(item.to_buy ?? item.shortage, stockUnit);
-  const rate = ratePer(row.paid, stocked(row.quantity));
+  const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
+  const rate = ratePer(row.paid, entry.stocked(row.quantity));
   return (
     <div
       className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
@@ -507,7 +507,7 @@ function StockEntryRow({
           min="0"
           step="any"
           label={t("shortage.quantity")}
-          suffix={unitLabel(t, typedUnit)}
+          suffix={unitLabel(t, entry.typedUnit)}
           value={row.quantity}
           onChange={(e) => onChange({ ...row, quantity: e.target.value })}
           data-testid="maker-add-stock-quantity"
@@ -531,7 +531,7 @@ function StockEntryRow({
         >
           {t("shortage.rate", {
             price: formatUnitPrice(rate, currency, language),
-            unit: unitLabel(t, stockUnit),
+            unit: unitLabel(t, entry.stockUnit),
           })}
         </p>
       )}

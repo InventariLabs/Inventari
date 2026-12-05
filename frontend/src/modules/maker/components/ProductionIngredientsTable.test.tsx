@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { productionOrderLine } from "@/test/factories/maker";
 import type { ReactElement } from "react";
 import {
   render as renderPlain,
@@ -439,7 +440,7 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
   });
 
   it("repeats no planned figure that is the cost itself", () => {
-    const asPlanned = {
+    const asPlanned = productionOrderLine({
       id: "line-same",
       production_order_id: "order-1",
       child_template_id: "tpl-wax",
@@ -450,7 +451,7 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
       cost_source: "fifo",
       estimated_qty: "10",
       estimated_unit_cost_snapshot: "5",
-    } as unknown as ProductionOrderLine;
+    });
 
     render(<ProductionIngredientsTable lines={[asPlanned]} />);
 

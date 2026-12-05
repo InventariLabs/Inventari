@@ -11,6 +11,7 @@ import { useCanManage } from "@/hooks/useCanWrite";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { QueryFailure } from "@/components/ui/QueryResult";
 import { extractApiError } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale, typedDecimal } from "@/utils/formatters";
@@ -127,9 +128,11 @@ export default function RecipeNewPage() {
   const { setHeader } = useModulePageHeader();
   const canManage = useCanManage("maker");
   const createMutation = useCreateMakerRecipe();
-  const { data: uoms = [] } = useFlatUoms();
+  const flatUoms = useFlatUoms();
+  const uoms = flatUoms.data ?? [];
   const { data: categories } = useUoms();
-  const { data: withRecipe = [] } = useTemplateIdsWithBom(true);
+  const recipeProducts = useTemplateIdsWithBom(true);
+  const withRecipe = recipeProducts.data ?? [];
 
   const [product, setProduct] = useState<ProductOption | null>(
     () =>
@@ -228,6 +231,15 @@ export default function RecipeNewPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
+      {(flatUoms.isError || recipeProducts.isError) && (
+        <QueryFailure
+          error={flatUoms.error ?? recipeProducts.error}
+          onRetry={() => {
+            void flatUoms.refetch();
+            void recipeProducts.refetch();
+          }}
+        />
+      )}
       <Card className="p-4 space-y-3">
         <h3 className="text-sm font-semibold text-on">
           {t("newRecipe.making")}

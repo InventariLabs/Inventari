@@ -23,13 +23,13 @@ export function recipeSummary(
   );
   const loss = recipe.expected_loss_pct ?? recipe.implied_loss_pct;
   if (recipe.batch_weight_g == null || loss == null) {
-    return t("detail.makesPerBatch", { qty });
+    return t("maker:detail.makesPerBatch", { qty });
   }
-  const makes = t("detail.makesFromWeight", {
+  const makes = t("maker:detail.makesFromWeight", {
     weight: weight(t, recipe.batch_weight_g),
     qty,
   });
   if (!(Number(loss) > 0)) return makes;
   const percent = formatQuantityValue(formatDecimalQty(loss, 1));
-  return `${makes} · ${t("detail.lossShort", { percent })}`;
+  return `${makes} · ${t("maker:detail.lossShort", { percent })}`;
 }

@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import RecipeDetailPage from "./RecipeDetailPage";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
@@ -287,5 +289,25 @@ describe("RecipeDetailPage — what a batch would lack", () => {
     // The endpoint's own default is no batches; without this the notice was
     // handed an empty need and a short BOM read as a covered one.
     expect(availabilityArgs.calls[0]?.[1]).toBe("1");
+  });
+});
+
+describe("RecipeDetailPage — whether a batch was ever made", () => {
+  it("says it could not ask, and offers to ask again", async () => {
+    currentRecipe = baseRecipe;
+    server.use(
+      http.get("*/api/v1/maker/production/orders", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+      http.get("*/api/v1/maker/recipes/:recipeId/yields", () =>
+        HttpResponse.json({ recipe_id: "rec-1", batch_yield_qty: "1" }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
   });
 });

@@ -17,7 +17,7 @@ import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { Button } from "@/components/ui/Button";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
@@ -67,11 +67,11 @@ export default function RecipeDetailPage() {
 
   const { data: recipe, isLoading, error, refetch } = useMakerRecipe(recipeId);
   // One batch of the product is enough to know the recipe is in use.
-  const { data: batches } = useProductionOrders(
+  const batches = useProductionOrders(
     { output_template_id: recipe?.output_template_id, limit: 1 },
     { enabled: Boolean(recipe) },
   );
-  const used = (batches?.items.length ?? 0) > 0;
+  const used = (batches.data?.items.length ?? 0) > 0;
 
   // Deleting a formula lived on the removed /maker/bom screen, where it
   // deleted "the recipe of this product" — meaningless once a product can
@@ -231,13 +231,23 @@ export default function RecipeDetailPage() {
       {/* At the top, before the tabs: a formula whose ingredients the
           records do not hold says so on arrival, and the two answers —
           enter the stock, or order it — are on the same notice. */}
-      <RecipeShortageNotice
-        recipeId={recipe.id}
-        availability={availability}
-        canAddStock={canAddStock}
-        canOrder={canOrder}
-        used={used}
-      />
+      {batches.isError && (
+        <QueryFailure
+          error={batches.error}
+          onRetry={() => void batches.refetch()}
+        />
+      )}
+      {/* Which notice is right depends on whether a batch was ever made, so
+          none is drawn until that is known. */}
+      {batches.data && (
+        <RecipeShortageNotice
+          recipeId={recipe.id}
+          availability={availability}
+          canAddStock={canAddStock}
+          canOrder={canOrder}
+          used={used}
+        />
+      )}
 
       <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />
 

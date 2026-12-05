@@ -121,8 +121,15 @@ export default function ProductionPlanPage() {
         </Button>
       </div>
 
-      {runs.isError ? (
-        <QueryFailure error={runs.error} onRetry={() => runs.refetch()} />
+      {runs.isError || started.isError ? (
+        // A calendar missing the batches under way would read as free days.
+        <QueryFailure
+          error={runs.error ?? started.error}
+          onRetry={() => {
+            void runs.refetch();
+            void started.refetch();
+          }}
+        />
       ) : (
         <PlanCalendar
           period={period}

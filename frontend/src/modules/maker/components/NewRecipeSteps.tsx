@@ -33,53 +33,14 @@ export function NewRecipeSteps({ steps, onChange }: NewRecipeStepsProps) {
   return (
     <div className="space-y-3">
       {steps.map((step, index) => (
-        <div
+        <StepRow
           // Steps have no identity until saved; their order is what they are.
           key={index}
-          className="flex flex-wrap items-start gap-2"
-        >
-          <span className="w-5 shrink-0 pt-2.5 text-sm font-medium text-on-muted">
-            {index + 1}.
-          </span>
-          <MarkdownEditor
-            value={step.text}
-            onChange={(text) => update(index, { text })}
-            rows={3}
-            className="min-w-48 flex-1"
-            aria-label={t("detail.processStepsEditStep", {
-              number: index + 1,
-            })}
-            data-testid={`maker-new-recipe-step-${index}`}
-          />
-          <div className="flex flex-wrap items-end gap-2">
-            <StepDurationInput
-              label={t("steps.work")}
-              ariaLabel={t("detail.processStepMinutesLabel", {
-                number: index + 1,
-              })}
-              minutes={step.minutes}
-              onChange={(minutes) => update(index, { minutes })}
-              testId={`maker-new-recipe-step-minutes-${index}`}
-            />
-            <StepDurationInput
-              label={t("steps.wait")}
-              ariaLabel={t("steps.waitOf", { number: index + 1 })}
-              minutes={step.wait}
-              onChange={(wait) => update(index, { wait })}
-              testId={`maker-new-recipe-step-wait-${index}`}
-            />
-          </div>
-          {/* ui-pattern: destructive-as-neutral — the step lives in the
-              unsaved form; nothing is written until the recipe is saved */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onChange(steps.filter((_, i) => i !== index))}
-            aria-label={t("newRecipe.removeStep", { number: index + 1 })}
-          >
-            <Trash2 size={16} className="text-red-500" />
-          </Button>
-        </div>
+          step={step}
+          number={index + 1}
+          onChange={(patch) => update(index, patch)}
+          onRemove={() => onChange(steps.filter((_, i) => i !== index))}
+        />
       ))}
       <Button
         variant="outline"
@@ -91,6 +52,62 @@ export function NewRecipeSteps({ steps, onChange }: NewRecipeStepsProps) {
         {t("detail.processStepsAdd")}
       </Button>
       <p className="text-xs text-on-muted">{t("steps.waitHint")}</p>
+    </div>
+  );
+}
+
+function StepRow({
+  step,
+  number,
+  onChange,
+  onRemove,
+}: {
+  step: DraftStep;
+  number: number;
+  onChange: (patch: Partial<DraftStep>) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  const index = number - 1;
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      <span className="w-5 shrink-0 pt-2.5 text-sm font-medium text-on-muted">
+        {number}.
+      </span>
+      <MarkdownEditor
+        value={step.text}
+        onChange={(text) => onChange({ text })}
+        rows={3}
+        className="min-w-48 flex-1"
+        aria-label={t("detail.processStepsEditStep", { number })}
+        data-testid={`maker-new-recipe-step-${index}`}
+      />
+      <div className="flex flex-wrap items-end gap-2">
+        <StepDurationInput
+          label={t("steps.work")}
+          ariaLabel={t("detail.processStepMinutesLabel", { number })}
+          minutes={step.minutes}
+          onChange={(minutes) => onChange({ minutes })}
+          testId={`maker-new-recipe-step-minutes-${index}`}
+        />
+        <StepDurationInput
+          label={t("steps.wait")}
+          ariaLabel={t("steps.waitOf", { number })}
+          minutes={step.wait}
+          onChange={(wait) => onChange({ wait })}
+          testId={`maker-new-recipe-step-wait-${index}`}
+        />
+      </div>
+      {/* ui-pattern: destructive-as-neutral — the step lives in the
+          unsaved form; nothing is written until the recipe is saved */}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onRemove}
+        aria-label={t("newRecipe.removeStep", { number })}
+      >
+        <Trash2 size={16} className="text-red-500" />
+      </Button>
     </div>
   );
 }

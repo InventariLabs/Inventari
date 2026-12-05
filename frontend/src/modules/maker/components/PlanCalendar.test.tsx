@@ -6,6 +6,7 @@ import { PlanCalendar } from "./PlanCalendar";
 import { addWeeks } from "date-fns";
 import { planPeriod } from "@/modules/maker/lib/planPeriod";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { productionOrder } from "@/test/factories/maker";
 
 const mutate = vi.fn();
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
@@ -85,14 +86,14 @@ describe("PlanCalendar", () => {
     // A week ahead, so that "until today" does not stretch it.
     const ahead = planPeriod("week", addWeeks(new Date(), 2));
     const [first, second, third, fourth] = ahead.days;
-    const curing = {
+    const curing = productionOrder({
       ...order("c", first, "covered"),
       status: "IN_PROGRESS",
       started_on: first,
       steps: [
         { text: "Cure", minutes: null, wait_minutes: "2880", done_on: first },
       ],
-    } as unknown as ProductionOrder;
+    });
     render(
       <MemoryRouter>
         <PlanCalendar period={ahead} canWrite orders={[]} running={[curing]} />
