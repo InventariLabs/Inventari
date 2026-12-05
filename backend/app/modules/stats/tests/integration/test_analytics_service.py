@@ -560,6 +560,85 @@ class TestStatsAnalyticsService:
 
         assert not [a for a in result['alerts'] if a['item_name'] == 'Eaten yogurt']
 
+    async def test_expiry_forecast_counts_only_stock_still_held(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+    ) -> None:
+        """A record eaten or thrown away has no stock left to warn about.
+
+        Consuming or disposing the last unit files the record under a virtual
+        place, which is a move target and never stock whatever quantity its
+        row carries. A record at quantity 0 on a shelf holds nothing either.
+        Only the record that still holds stock belongs in the forecast.
+        """
+        db = real_async_db_session
+        today = await core_api.organizations.today_async(db, async_test_household.id)
+        eaten = StorageLocation(
+            organization_id=async_test_household.id,
+            name='Consumed',
+            usage='customer',
+            created_by=async_test_storage_location.created_by,
+        )
+        thrown_away = StorageLocation(
+            organization_id=async_test_household.id,
+            name='Losses',
+            usage='inventory',
+            created_by=async_test_storage_location.created_by,
+        )
+        db.add_all([eaten, thrown_away])
+        await db.flush()
+        db.add_all(
+            [
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name='On the shelf',
+                    quantity=Decimal('1'),
+                    expiry_date=today + timedelta(days=3),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=eaten.id,
+                    name='Eaten yogurt',
+                    quantity=Decimal('0'),
+                    expiry_date=today + timedelta(days=3),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=thrown_away.id,
+                    name='Correction filed as a loss',
+                    quantity=Decimal('2'),
+                    expiry_date=today - timedelta(days=5),
+                ),
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name='Emptied packet',
+                    quantity=Decimal('0'),
+                    expiry_date=today + timedelta(days=1),
+                ),
+            ]
+        )
+        await db.flush()
+
+        forecast = {
+            bucket.period: bucket.count
+            for bucket in await core_api.queries.get_expiry_forecast_async(
+                db, async_test_household.id
+            )
+        }
+
+        assert forecast == {
+            'Expired': 0,
+            'Today': 0,
+            'Tomorrow': 0,
+            'This week': 1,
+            'Next 2 weeks': 0,
+            'This month': 0,
+        }
+
     async def test_smart_alerts_low_stock(
         self,
         real_async_db_session: AsyncSession,
