@@ -583,15 +583,23 @@ says what the release does rather than what changed since them.
   ingredients lack a cost, and a month with only such runs shows no figure
   rather than zero. `GET /maker/production/monthly-result` answers
   `unpriced_orders` and `unpriced_ingredients` beside each month.
-- A price below a grosz or cent is kept. A product's purchase price, an
-  ingredient's own price on a recipe and a price moved in from Grocy keep four
-  decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
+- A price below a grosz or cent is kept. A product's purchase price, its cost
+  history, the price typed for an ingredient of a BOM and a price moved in
+  from Grocy keep six decimal places, so a price per kilogram survives on a
+  product kept in grams: 7.99 a kilogram is 0.00799 a gram and reads back as
+  7.99 a kilogram, not 8.00, and 1000 g bought for 7.99 is valued at 7.99,
+  whether it is added as stock, received on a document in kilograms or
+  typed per kilogram. A 20 g bag of allspice for 2.50 is 0.125 a gram rather
   than 0.13, and curing salt at 4 a kilogram is 0.004 a gram rather than
   nothing; the product's page, its edit form and a recipe's cost read them as
-  kept. The API answers a product's `purchase_price` and a recipe
-  ingredient's `price` with four places (`"0.1250"`), the same number as
-  before for every price already stored. A Grocy price below a
-  hundredth of a cent per unit is still left behind and counted.
+  kept. An ingredient's own price on a recipe keeps four places, in the unit
+  it was typed in. The API answers a product's `purchase_price` and a BOM
+  line's `typed_unit_price` and `used_unit_price` with six places
+  (`"0.125000"`) and a recipe ingredient's `price` with four (`"0.1250"`),
+  the same number as before for every price already stored. A Grocy price
+  below a millionth per unit is still left behind and counted. For module
+  authors, the module SDK exports `PRICE_MAX_DIGITS` and `PRICE_SCALE`, the
+  shape of a per-unit price column, and `PRICE_MAX` is 99999999.999999.
 - An ingredient's own price on a recipe, and the price typed for an
   ingredient of a BOM, are entered for an amount in a unit of your choice:
   4 for 1 kg, or 2.50 for a 20 g bag. A recipe keeps the price with its unit

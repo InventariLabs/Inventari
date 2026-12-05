@@ -1,6 +1,6 @@
 """A purchase price the column cannot hold is a refusal naming the field.
 
-``items.purchase_price`` keeps twelve digits, four of them after the point,
+``items.purchase_price`` keeps fourteen digits, six of them after the point,
 and a price below zero is nobody's price. Every door that takes one from a request —
 create, edit, scan, the bulk asset form — answers it with a validation error,
 and a price restated into the card's unit past the same ceiling is refused by
@@ -25,7 +25,7 @@ from app.models.storage_location import StorageLocation
 pytestmark = pytest.mark.integration
 
 ITEMS_URL = '/api/v1/items'
-TOO_BIG = ['1e12', '100000000', '99999999.99995', '-1']
+TOO_BIG = ['1e12', '100000000', '99999999.9999995', '-1']
 
 
 def _create(
@@ -99,7 +99,7 @@ def test_edit_refuses_a_price_out_of_range(
     assert item.purchase_price == Decimal('3.50')
 
 
-@pytest.mark.parametrize('price', ['0', '0.0001', '99999999.9999'])
+@pytest.mark.parametrize('price', ['0', '0.000001', '99999999.999999'])
 def test_the_ends_of_the_range_are_kept(
     price: str,
     client: TestClient,
