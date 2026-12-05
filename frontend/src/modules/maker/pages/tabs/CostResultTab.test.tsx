@@ -299,6 +299,31 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(screen.getByText(/Savings vs shop price:/)).toBeInTheDocument();
   });
 
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 9.00 reference − 8.9907 a gram = 0.0093 saved on each gram; the
+    // currency's two places read that as 0.01, a tenth more than it is.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "44.9535",
+      ingredients_cost: "44.9535",
+      unit_cost: "8.9907",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "8.9907",
+          cost: "44.9535",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    renderTab();
+
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0093/);
+    expect(line.textContent).not.toMatch(/0[.,]01\b/);
+  });
+
   it("names ingredient amounts in the reader's unit language", async () => {
     // The cost tab kept its own convention: a raw symbol ("1 pcs") where
     // the shelf list next to it says "1 szt.". One formatter, one word.

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
@@ -239,7 +239,10 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               ) : (
                 <TrendingDown size={12} />
               )}
-              {resultTerm.label}: {formatMoney(result, currency, i18n.language)}
+              {/* The result is a margin or saving per unit, a rate like the
+                  cost it subtracts: 0.0093 a gram is not 0.01. */}
+              {resultTerm.label}:{" "}
+              {formatUnitPrice(result, currency, i18n.language)}
             </p>
           )}
           {result !== null && (

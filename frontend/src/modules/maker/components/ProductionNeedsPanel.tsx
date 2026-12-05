@@ -195,9 +195,10 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
         {t("create.needs.cost", {
           unitCost: unitPrice(preview.unit_cost),
           unit,
-          total: money(
-            Number(preview.unit_cost) * Number(preview.planned_qty || 0),
-          ),
+          // The batch's own total, not the rounded rate times the quantity:
+          // a four-place rate multiplied by a large count drifts from the
+          // lines it was costed at.
+          total: money(preview.total_cost),
         })}
       </p>
       <CostGapNote priced={priced} unpriced={unpriced} />

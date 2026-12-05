@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useCanManage } from "@/hooks/useCanWrite";
-import { formatMoney } from "@/utils/formatters";
+import { formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
@@ -132,7 +132,9 @@ export function RecipeCard({ recipe, onProduce }: RecipeCardProps) {
             </span>
           </span>
           <span className="font-medium tabular-nums shrink-0">
-            {formatMoney(result, currency, i18n.language)}
+            {/* The result is a margin or saving per unit, a rate like the
+                cost it subtracts: 0.0093 a gram is not 0.01. */}
+            {formatUnitPrice(result, currency, i18n.language)}
           </span>
         </div>
       )}

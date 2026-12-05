@@ -153,6 +153,21 @@ describe("RecipeCard result display", () => {
     expect(resultRow).toHaveTextContent("PLN 1.25");
   });
 
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01 — a tenth more than the recipe earns.
+    renderCard({
+      ...baseRecipe,
+      unit_cost: "0.0007",
+      reference_price: "0.0100",
+      result: "0.0093",
+    });
+
+    const resultRow = screen.getByTestId("maker-recipe-card-result");
+    expect(resultRow).toHaveTextContent("PLN 0.0093");
+    expect(resultRow).not.toHaveTextContent("PLN 0.01");
+  });
+
   it("renders nothing when result is null", () => {
     renderCard({ ...baseRecipe, result: null, reference_direction: null });
     expect(

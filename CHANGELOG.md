@@ -480,9 +480,11 @@ says what the release does rather than what changed since them.
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
   states the same rate its lines were costed at. Run pages, the recipe
   catalogue and cost tab, batch records, the runs list and the production
-  preview show one figure for one price. The pricing calculator and a
-  finished run's result per unit keep those places too, so a product kept in
-  grams is never priced or measured by whole grosze.
+  preview show one figure for one price. The pricing calculator's suggested
+  sale price and a finished run's result per unit keep those places too, and
+  the production preview's total is the batch's own cost rather than a
+  rounded rate times the quantity, so a product kept in grams is never
+  priced or measured by whole grosze.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own

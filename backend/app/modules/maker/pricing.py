@@ -66,8 +66,11 @@ def compute_sale_price(
 
     >>> compute_sale_price(Decimal('10'), Decimal('50'))
     Decimal('20.00')
-    >>> compute_sale_price(Decimal('10'), Decimal('0'))
-    Decimal('10.00')
+    >>> compute_sale_price(Decimal('0.0018'), Decimal('30'))
+    Decimal('0.0026')
+
+    A cost finer than the currency's smallest place makes a price finer
+    too: two places would read 0.0026 as 0.00, free to sell.
     """
     if target_margin_pct < 0:
         raise ServiceRejectionError('margin_negative')
@@ -75,9 +78,13 @@ def compute_sale_price(
         raise ServiceRejectionError('margin_too_high')
 
     margin = target_margin_pct / Decimal('100')
-    if margin == 0:
-        return quantise(unit_cost)
-    return quantise(unit_cost / (Decimal('1') - margin))
+    gross = unit_cost if margin == 0 else unit_cost / (Decimal('1') - margin)
+    # A cost below a grosz is a rate, and so is the price built on it: a
+    # product kept in grams can cost 0.0018 a gram, whose 30% price 0.0026
+    # the currency's two places read as 0.00. A cost already charged in
+    # whole grosze keeps the two places a price is charged in.
+    places = 2 if unit_cost == quantise(unit_cost) else 4
+    return quantise(gross, places)
 
 
 def _read_maker_meta(template_meta: dict[str, Any] | None) -> dict[str, Any]:

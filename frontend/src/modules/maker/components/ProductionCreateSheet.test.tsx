@@ -555,7 +555,7 @@ const PLUM_PREVIEW = {
   output_template_id: "tpl-bread",
   planned_qty: "20",
   planned_uom_symbol: "kg",
-  total_cost: "150.00",
+  total_cost: "159.00",
   entries: [],
   missing_cost_lines: [],
   recipe_state: "has_lines",
@@ -699,6 +699,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     mocks.preview.data = {
       ...PLUM_PREVIEW,
       planned_uom_symbol: "g",
+      total_cost: "0.14",
       unit_cost: "0.0070",
       reference_price: null,
       result_per_unit: null,
@@ -710,6 +711,29 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       within(screen.getByTestId("maker-create-needs")).getByText(
         "Costs you 0.007 zł per g · 0.14 zł in total",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("reads the run's total from the batch cost, not the rounded rate", () => {
+    // 0.0018 a gram over 675 g costs 1.19; the four-place rate times the
+    // quantity drifts to 1.22, disagreeing with the lines it was costed at.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "1.19",
+      unit_cost: "0.0018",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.0018 zł per g · 1.19 zł in total",
       ),
     ).toBeInTheDocument();
   });
@@ -791,6 +815,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
       ...PLUM_PREVIEW,
       planned_qty: "675",
       planned_uom_symbol: "g",
+      total_cost: "0.47",
       unit_cost: "0.0007",
       reference_price: "0.01",
       result_per_unit: "0.0093",
