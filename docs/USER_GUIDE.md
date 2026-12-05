@@ -965,7 +965,9 @@ over the useful life — and **Attachments** such as invoices and manuals),
 
 While an asset is checked out it stays in stock: deleting it, using it up,
 throwing it away and issuing or writing it off in a warehouse document are
-refused until it is returned.
+refused until it is returned. A document takes stock in the removal order, so
+an older identical unit that is checked out blocks the document even when its
+line names a free one; the refusal names the unit the draw would take.
 
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.

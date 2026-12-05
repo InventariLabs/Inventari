@@ -741,6 +741,7 @@ class ErrorMessages(TypedDict):
     assignment_already_returned: str
     attestation_assignment_required: str
     equipment_still_assigned: str
+    equipment_still_assigned_by_removal_order: str
     equipment_deploy_requires_checkout: str
     equipment_status_invalid: str
     equipment_status_transition_denied: str

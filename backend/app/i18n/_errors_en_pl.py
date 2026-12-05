@@ -985,6 +985,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'equipment_still_assigned': (
             'The asset is still checked out to someone. Return it first.'
         ),
+        'equipment_still_assigned_by_removal_order': (
+            'The removal order takes the checked-out asset {asset} first, '
+            'even though the document names another unit. Return it first.'
+        ),
         'equipment_deploy_requires_checkout': (
             'An asset becomes deployed by checking it out to someone. '
             'Check it out instead of setting the status.'
@@ -2164,6 +2168,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         ),
         'equipment_still_assigned': (
             'Zasób jest nadal wydany osobie. Najpierw go przyjmij.'
+        ),
+        'equipment_still_assigned_by_removal_order': (
+            'Kolejność wydania najpierw zdejmuje wypożyczony zasób {asset}, '
+            'mimo że dokument wskazuje inną jednostkę. Najpierw go zwróć.'
         ),
         'stock_as_of_no_history': (
             'Nic jeszcze się nie ruszyło, więc nie ma historii do '

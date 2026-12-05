@@ -82,6 +82,44 @@ def _issue_body(
     return body
 
 
+def _units_on_one_shelf(
+    db_session: Session,
+    engine: AsyncEngine,
+    org: Organization,
+    shelf: StorageLocation,
+    category: Category,
+    count: int,
+) -> list[Item]:
+    """Free units of one product on one shelf, in removal order.
+
+    They are records of one product, as several deliveries of a batchless
+    product are: the shelf holds them in one grain, and the removal order
+    takes the oldest one first whatever a document line names.
+    """
+    h = ModuleTestHelper(db_session)
+    template = h.create_template(org, name=f'Spare Laptop {uuid4().hex[:6]}')
+    units = [
+        sow(
+            db_session,
+            engine,
+            org,
+            template,
+            shelf.id,
+            Decimal('1'),
+            backdate_days=count - index,
+        )
+        for index in range(count)
+    ]
+    for record in units:
+        record.category_id = category.id
+        record.meta_data = {
+            **(record.meta_data or {}),
+            'equipment': {'equipment_status': 'AVAILABLE'},
+        }
+    db_session.commit()
+    return units
+
+
 def _two_units_on_one_shelf(
     db_session: Session,
     engine: AsyncEngine,
@@ -89,33 +127,52 @@ def _two_units_on_one_shelf(
     shelf: StorageLocation,
     category: Category,
 ) -> tuple[Item, Item]:
-    """Two free units of one product on one shelf, the first received a day earlier.
-
-    They are two records of one product, as two deliveries of a batchless
-    product are: the shelf holds them in one grain, and the removal order
-    takes the older one first whatever a document line names.
-    """
-    h = ModuleTestHelper(db_session)
-    template = h.create_template(org, name=f'Spare Laptop {uuid4().hex[:6]}')
-    older = sow(
-        db_session, engine, org, template, shelf.id, Decimal('1'), backdate_days=1
-    )
-    newer = sow(db_session, engine, org, template, shelf.id, Decimal('1'))
-    for record in (older, newer):
-        record.category_id = category.id
-        record.meta_data = {
-            **(record.meta_data or {}),
-            'equipment': {'equipment_status': 'AVAILABLE'},
-        }
-    db_session.commit()
+    older, newer = _units_on_one_shelf(db_session, engine, org, shelf, category, 2)
     return older, newer
 
 
-def _assert_refused(response: Any) -> None:
+def _three_units_on_one_shelf(
+    db_session: Session,
+    engine: AsyncEngine,
+    org: Organization,
+    shelf: StorageLocation,
+    category: Category,
+) -> tuple[Item, Item, Item]:
+    first, second, third = _units_on_one_shelf(
+        db_session, engine, org, shelf, category, 3
+    )
+    return first, second, third
+
+
+def _multi_line_body(
+    first: Item,
+    second: Item,
+    shelf: StorageLocation,
+    doc_type: str,
+    partner: Partner | None = None,
+) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        'type': doc_type,
+        'source_location_id': str(shelf.id),
+        'lines': [
+            {'item_id': str(first.id), 'expected_quantity': 1},
+            {'item_id': str(second.id), 'expected_quantity': 1},
+        ],
+    }
+    if doc_type == 'SCRAP':
+        body['reason_code'] = 'DAMAGED'
+    if doc_type == 'OUT' and partner is not None:
+        body['partner_id'] = str(partner.id)
+    return body
+
+
+def _assert_refused(
+    response: Any, key: str = 'equipment_still_assigned', **details: Any
+) -> None:
     assert response.status_code == 422, response.text
     detail = response.json()['detail']
     assert detail['code'] == 'EQUIPMENT_ASSIGNED'
-    assert detail['message'] == get_error_message('equipment_still_assigned', 'en')
+    assert detail['message'] == get_error_message(key, 'en', **details)
 
 
 def _open_assignments(db_session: Session, org_id: Any) -> int:
@@ -217,8 +274,9 @@ class TestDocumentOutflows:
         """The record leaving the shelf must be free, whichever twin the line names.
 
         Two units of one product stand on the shelf; the line names the free
-        one, but the removal order takes the older, lent one. The posting is
-        refused so the lent record keeps its stock and its assignment.
+        one, but the removal order takes the older, lent one. The refusal
+        names that unit and the order that reached it, so the reader knows
+        why the free twin the line picked cannot leave.
         """
         _enable_warehouse(db_session, eq_org)
         lent, free = _two_units_on_one_shelf(
@@ -233,12 +291,91 @@ class TestDocumentOutflows:
         document = create_document(client, eq_auth_headers, body)
         confirm_document(client, eq_auth_headers, document['id'])
 
-        _assert_refused(ask_to_complete(client, eq_auth_headers, document['id']))
+        _assert_refused(
+            ask_to_complete(client, eq_auth_headers, document['id']),
+            key='equipment_still_assigned_by_removal_order',
+            asset=lent.name,
+        )
 
         db_session.expire_all()
         assert lent.quantity == Decimal('1')
         assert free.quantity == Decimal('1')
         assert _open_assignments(db_session, eq_org.id) == 1
+
+    @pytest.mark.parametrize('doc_type', ['SCRAP', 'INTERNAL_OUT', 'OUT'])
+    def test_a_later_line_is_checked_against_what_earlier_lines_took(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_category: Category,
+        eq_partner: Partner,
+        eq_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        doc_type: str,
+    ) -> None:
+        """Each line is planned against the shelf the earlier lines left.
+
+        Three units stand in removal order: a free one, a lent one, then a
+        free one. The document names the two free units; the first line takes
+        the first unit, which puts the lent one next for the second line's
+        draw. Refusing keeps both free units and the lent one in stock.
+        """
+        _enable_warehouse(db_session, eq_org)
+        first, lent, last = _three_units_on_one_shelf(
+            db_session, async_engine_fixture, eq_org, eq_storage_location, eq_category
+        )
+        _check_out(client, eq_auth_headers, lent)
+        body = _multi_line_body(first, last, eq_storage_location, doc_type, eq_partner)
+        document = create_document(client, eq_auth_headers, body)
+        confirm_document(client, eq_auth_headers, document['id'])
+
+        _assert_refused(
+            ask_to_complete(client, eq_auth_headers, document['id']),
+            key='equipment_still_assigned_by_removal_order',
+            asset=lent.name,
+        )
+
+        db_session.expire_all()
+        assert first.quantity == Decimal('1')
+        assert lent.quantity == Decimal('1')
+        assert last.quantity == Decimal('1')
+        assert _open_assignments(db_session, eq_org.id) == 1
+
+    def test_two_lines_take_the_free_units_in_removal_order(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_category: Category,
+        eq_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+    ) -> None:
+        """Three free units: the lines take the first two, as the executor does.
+
+        The check follows the draws line by line, so a posting whose records
+        are all free still goes through and the leftover is the newest unit.
+        """
+        _enable_warehouse(db_session, eq_org)
+        first, second, last = _three_units_on_one_shelf(
+            db_session, async_engine_fixture, eq_org, eq_storage_location, eq_category
+        )
+        document = create_document(
+            client,
+            eq_auth_headers,
+            _multi_line_body(first, last, eq_storage_location, 'SCRAP'),
+        )
+        confirm_document(client, eq_auth_headers, document['id'])
+
+        completed = ask_to_complete(client, eq_auth_headers, document['id'])
+
+        assert completed.status_code == 200, completed.text
+        db_session.expire_all()
+        assert first.quantity == Decimal('0')
+        assert second.quantity == Decimal('0')
+        assert last.quantity == Decimal('1')
 
     def test_a_returned_asset_may_be_written_off(
         self,

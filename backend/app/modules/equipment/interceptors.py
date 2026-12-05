@@ -8,7 +8,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import ModuleContext, build_module_context
-from app.core.contracts import DocumentLineToPostDTO, DocumentToPostDTO
+from app.core.contracts import (
+    DocumentLineToPostDTO,
+    DocumentToPostDTO,
+    QuantConsumptionDTO,
+)
 from app.core.interceptors import InterceptorError, ItemInterceptor, StorageInterceptor
 from app.core.logging import get_logger
 from app.core.module_scope import get_context_tags_of
@@ -171,6 +175,29 @@ async def _refuse_while_checked_out(item_id: UUID, context: ModuleContext) -> No
     await _refuse_any_while_checked_out({item_id}, context)
 
 
+async def _open_assignment_item_ids_async(
+    item_ids: set[UUID], context: ModuleContext
+) -> set[UUID]:
+    """Which of *item_ids* somebody still holds, by an open assignment."""
+    from app.modules.equipment.models import EquipmentAssignment
+
+    if not item_ids or not context.organization_id:
+        return set()
+
+    db = context._db
+    if db is None:
+        return set()
+
+    result = await db.execute(
+        select(EquipmentAssignment.item_id).where(
+            EquipmentAssignment.item_id.in_(item_ids),
+            EquipmentAssignment.organization_id == context.organization_id,
+            EquipmentAssignment.checked_in_at.is_(None),
+        )
+    )
+    return set(result.scalars().all())
+
+
 async def _refuse_any_while_checked_out(
     item_ids: set[UUID], context: ModuleContext
 ) -> None:
@@ -222,23 +249,58 @@ async def refuse_a_checked_out_asset_leaving_async(
     if document.type not in _DOCUMENT_OUTFLOWS:
         return
     context = build_module_context(db, org_id)
-    item_ids = {line.item_id for line in document.lines if line.item_id is not None}
-    item_ids |= await _records_the_draw_names_async(db, org_id, document)
-    await _refuse_any_while_checked_out(item_ids, context)
+    named_ids = {line.item_id for line in document.lines if line.item_id is not None}
+    drawn_ids = await _records_the_draw_takes_async(db, org_id, document)
+    held = await _open_assignment_item_ids_async(named_ids | set(drawn_ids), context)
+    if not held:
+        return
+    if named_ids & held:
+        raise InterceptorError(
+            get_error_message('equipment_still_assigned', get_current_lang()),
+            error_code='EQUIPMENT_ASSIGNED',
+        )
+    drawn = next(item_id for item_id in drawn_ids if item_id in held)
+    item = await core_api.items.get_async(db, org_id, drawn)
+    raise InterceptorError(
+        get_error_message(
+            'equipment_still_assigned_by_removal_order',
+            get_current_lang(),
+            asset=item.name if item is not None else '',
+        ),
+        error_code='EQUIPMENT_ASSIGNED',
+    )
 
 
-async def _records_the_draw_names_async(
+async def _records_the_draw_takes_async(
     db: AsyncSession, org_id: UUID, document: DocumentToPostDTO
-) -> set[UUID]:
-    """The records the posting's draw will take, asked the way the executor asks.
+) -> list[UUID]:
+    """The records the posting's draws will take, in the order they are taken.
 
-    The executor plans a draw per line from the product and the shelf the line
-    takes from, in the removal order, and writes the records that plan names.
-    A line says how much is being posted in ``done_quantity`` once the posting
-    starts; a line posting nothing draws nothing. A line without a product or
-    a shelf comes off its own record alone, which the caller already checks.
+    The executor plans one draw per line, in line order, against the shelf the
+    earlier lines have already left. A two-line posting therefore cannot be
+    judged by planning each line against the untouched shelf: both plans name
+    the same first record, while the second draw reaches whatever stands next
+    in the removal order.
+
+    Each product and shelf is planned whole once, in the executor's removal
+    order, and a line takes its share from that plan in memory; the next line
+    sees what the earlier ones left. A scrap that names a batch may reach a
+    held batch no ordinary draw touches, so that batch is planned on its own
+    terms as well. A line says how much is being posted in ``done_quantity``
+    once the posting starts; a line posting nothing draws nothing. A line
+    without a product or a shelf comes off its own record alone, which the
+    caller already checks.
     """
-    record_ids: set[UUID] = set()
+    remaining: dict[UUID, Decimal] = {}
+    by_place: dict[tuple[UUID, UUID], list[QuantConsumptionDTO]] = {}
+    by_lot: dict[tuple[UUID, UUID, UUID], list[QuantConsumptionDTO]] = {}
+    taken: list[UUID] = []
+
+    def remember(draws: list[QuantConsumptionDTO]) -> None:
+        for draw in draws:
+            if draw.record_id is not None:
+                remaining.setdefault(draw.record_id, draw.consumed)
+
     for line in document.lines:
         quantity = line.done_quantity or Decimal('0')
         if quantity <= 0:
@@ -260,30 +322,94 @@ async def _records_the_draw_names_async(
         )
         if shelf_id is None:
             continue
+        place = (template_id, shelf_id)
+        if place not in by_place:
+            by_place[place] = await core_api.stock.plan_draw_async(
+                db,
+                org_id,
+                template_id,
+                shelf_id,
+                None,
+                # The executor takes whose goods stand on the shelf, not only
+                # the organization's own, so the plan is asked at the same
+                # scope.
+                any_owner=True,
+                by_record=True,
+            )
+            remember(by_place[place])
+        candidates = await _the_line_draw_candidates_async(
+            db,
+            org_id,
+            document,
+            line,
+            template_id=template_id,
+            shelf_id=shelf_id,
+            whole=by_place[place],
+            by_lot=by_lot,
+            remaining=remaining,
+        )
         stock_quantity = await core_api.uoms.to_stock_uom_async(
             db, org_id, template_id, quantity, line.uom_id
         )
-        lot_id = await _the_batch_the_line_names_async(db, org_id, line)
-        draws = await core_api.stock.plan_draw_async(
+        wanted = stock_quantity
+        for draw in candidates:
+            if wanted <= 0:
+                break
+            if draw.record_id is None:
+                continue
+            available = remaining.get(draw.record_id, Decimal('0'))
+            if available <= 0:
+                continue
+            take = min(available, wanted)
+            remaining[draw.record_id] = available - take
+            wanted -= take
+            taken.append(draw.record_id)
+    return taken
+
+
+async def _the_line_draw_candidates_async(
+    db: AsyncSession,
+    org_id: UUID,
+    document: DocumentToPostDTO,
+    line: DocumentLineToPostDTO,
+    *,
+    template_id: UUID,
+    shelf_id: UUID,
+    whole: list[QuantConsumptionDTO],
+    by_lot: dict[tuple[UUID, UUID, UUID], list[QuantConsumptionDTO]],
+    remaining: dict[UUID, Decimal],
+) -> list[QuantConsumptionDTO]:
+    """The records a line may take from, in the order it takes them.
+
+    A line naming no batch draws from the whole shelf plan. One naming a batch
+    draws from that batch alone; a scrap may also reach the batch whatever
+    state it is in, so a held batch no ordinary draw touches is planned on its
+    own terms.
+    """
+    lot_id = await _the_batch_the_line_names_async(db, org_id, line)
+    if lot_id is None:
+        return whole
+    candidates = [draw for draw in whole if draw.lot_id == lot_id]
+    if document.type != 'SCRAP':
+        return candidates
+    lot = (template_id, shelf_id, lot_id)
+    if lot not in by_lot:
+        by_lot[lot] = await core_api.stock.plan_draw_async(
             db,
             org_id,
             template_id,
             shelf_id,
-            stock_quantity,
-            # The executor takes whose goods stand on the shelf, not only the
-            # organization's own, so the plan is asked at the same scope.
+            None,
             any_owner=True,
             lot_id=lot_id,
-            # A scrap may take the batch it names whatever state the batch is
-            # in. A line naming no batch follows the removal guard, as the
-            # taking call reads it.
-            require_active_lot=not (document.type == 'SCRAP' and lot_id is not None),
+            require_active_lot=False,
             by_record=True,
         )
-        record_ids.update(
-            draw.record_id for draw in draws if draw.record_id is not None
-        )
-    return record_ids
+        for draw in by_lot[lot]:
+            if draw.record_id is not None:
+                remaining.setdefault(draw.record_id, draw.consumed)
+    named = {draw.record_id for draw in candidates}
+    return candidates + [draw for draw in by_lot[lot] if draw.record_id not in named]
 
 
 async def _the_batch_the_line_names_async(

@@ -967,6 +967,10 @@ ERRORS_ES: ErrorMessages = {
     'equipment_still_assigned': (
         'El activo sigue asignado a una persona. Regístralo de vuelta primero.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        'El orden de salida toma primero el activo prestado {asset}, aunque '
+        'el documento nombre otra unidad. Regístralo de vuelta primero.'
+    ),
     'equipment_deploy_requires_checkout': (
         'Un activo pasa a estar prestado cuando se entrega a una persona. '
         'Préstalo en lugar de cambiar el estado.'

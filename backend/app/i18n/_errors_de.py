@@ -973,6 +973,10 @@ ERRORS_DE: ErrorMessages = {
     'equipment_still_assigned': (
         'Das Gerät ist noch an eine Person ausgegeben. Nehmen Sie es zuerst zurück.'
     ),
+    'equipment_still_assigned_by_removal_order': (
+        'Die Entnahmereihenfolge nimmt zuerst das ausgegebene Gerät {asset}, '
+        'obwohl das Dokument eine andere Einheit nennt. Nehmen Sie es zuerst zurück.'
+    ),
     'equipment_deploy_requires_checkout': (
         'Ein Gerät gilt als ausgegeben, sobald es an eine Person ausgegeben wurde. '
         'Geben Sie es aus, statt den Status zu setzen.'
