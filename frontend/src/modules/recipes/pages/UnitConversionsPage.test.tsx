@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { AxiosError } from "axios";
+import { AxiosError, type AxiosResponse } from "axios";
 import { toast } from "sonner";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 import UnitConversionsPage from "./UnitConversionsPage";
@@ -104,7 +104,7 @@ const refusedField = (field: string, msg: string) =>
   new AxiosError("refused", "ERR_BAD_REQUEST", undefined, undefined, {
     status: 422,
     data: { detail: [{ loc: ["body", field], msg, type: "value_error" }] },
-  } as never);
+  } as AxiosResponse);
 
 describe("UnitConversionsPage — a refused save names its field", () => {
   beforeEach(() => {
