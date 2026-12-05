@@ -555,11 +555,12 @@
     "warnHint": "Sie können den Entwurf dennoch erstellen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
     "warnConfirm": "Trotzdem erstellen",
     "completeShortage": "Abschluss nicht möglich — unzureichender Bestand",
+    "startShortage": "Start nicht möglich — zu wenig Zutaten",
     "completeShortageHint": "Diese Zutaten sind seit der Erstellung des Entwurfs ausgelaufen.",
     "unknown_one": "{{count}} Zutat ist nicht vergleichbar",
     "unknown_other": "{{count}} Zutaten sind nicht vergleichbar",
     "shortUnknown": "unbekannt",
-    "completeShortageHintNever": "Diese Zutaten reichten nie für diese Charge — sie wurde über den Bestand hinaus angelegt.",
+    "completeShortageHintNever": "Diese Zutaten reichten nie für diese Charge — sie wurde für mehr geplant, als vorhanden ist.",
     "unitMismatchTitle": "Weiter nicht möglich — eine Einheit passt nicht",
     "unitMismatchHint": "Es fehlt keine Menge: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen. Korrigieren Sie die Einheit in der Formelzeile."
   },

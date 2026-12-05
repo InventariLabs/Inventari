@@ -555,11 +555,12 @@
     "warnHint": "You can still create the draft — availability will be re-checked at completion.",
     "warnConfirm": "Create anyway",
     "completeShortage": "Cannot complete — insufficient stock",
+    "startShortage": "Cannot start — not enough ingredients",
     "completeShortageHint": "These ingredients ran out since the draft was created.",
     "unknown_one": "{{count}} ingredient cannot be compared",
     "unknown_other": "{{count}} ingredients cannot be compared",
     "shortUnknown": "unknown",
-    "completeShortageHintNever": "These ingredients were never enough for this batch — it was created over stock.",
+    "completeShortageHintNever": "These ingredients were never enough for this batch — it was planned for more than you have.",
     "unitMismatchTitle": "Cannot continue — a unit does not match",
     "unitMismatchHint": "No quantity is missing: the ingredient's unit cannot be compared with the stock. Fix the unit in the recipe."
   },

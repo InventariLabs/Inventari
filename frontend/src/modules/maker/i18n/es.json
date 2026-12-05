@@ -555,11 +555,12 @@
     "warnHint": "Puedes crear el borrador — la disponibilidad se re-verificará al completar.",
     "warnConfirm": "Crear de todos modos",
     "completeShortage": "No se puede completar — stock insuficiente",
+    "startShortage": "No se puede empezar — faltan ingredientes",
     "completeShortageHint": "Estos ingredientes se agotaron desde la creación del borrador.",
     "unknown_one": "{{count}} ingrediente no comparable",
     "unknown_other": "{{count}} ingredientes no comparables",
     "shortUnknown": "se desconoce",
-    "completeShortageHintNever": "Estos ingredientes nunca bastaron para este lote: se creó por encima de las existencias.",
+    "completeShortageHintNever": "Estos ingredientes nunca bastaron para este lote: se planificó para más de lo que tienes.",
     "unitMismatchTitle": "No se puede continuar: una unidad no coincide",
     "unitMismatchHint": "No falta ninguna cantidad: la unidad de la línea no se puede comparar con el stock. Corrija la unidad de la línea de la fórmula."
   },

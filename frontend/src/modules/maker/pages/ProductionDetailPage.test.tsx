@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import {
@@ -17,6 +17,7 @@ import { keepsUntil } from "@/module-sdk";
 const updateMutate = vi.fn();
 const duplicateMutate = vi.fn();
 const completeMutate = vi.fn();
+const startMutate = vi.fn();
 const reverseMutate = vi.fn();
 
 vi.mock("sonner", () => ({
@@ -85,7 +86,11 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
     isPending: false,
   }),
   useCancelProduction: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useStartProduction: () => ({ mutate: vi.fn(), isPending: false }),
+  useStartProduction: () => ({
+    mutate: vi.fn(),
+    mutateAsync: startMutate,
+    isPending: false,
+  }),
   useFinishProduction: () => ({ mutate: vi.fn(), isPending: false }),
   useAddPortion: () => ({ mutate: vi.fn(), isPending: false }),
   useTickStep: () => ({ mutate: vi.fn(), isPending: false }),
@@ -271,6 +276,26 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     expect(
       screen.queryByText(/never enough for this batch/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("says a refused start could not start, not that it could not finish", async () => {
+    // Starting takes the ingredients off the shelf: a shortage there is a
+    // batch that cannot begin, and nothing about it was ever finished.
+    currentOrder = draftOrder;
+    startMutate.mockRejectedValueOnce(shortageError(true));
+    renderPage();
+    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Start batch",
+        }),
+      );
+    });
+
+    expect(await screen.findByText(/cannot start/i)).toBeInTheDocument();
+    expect(screen.queryByText(/cannot complete/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/created over stock/i)).not.toBeInTheDocument();
   });
 });
 

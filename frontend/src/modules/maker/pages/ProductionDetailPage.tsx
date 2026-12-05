@@ -134,6 +134,7 @@ export default function ProductionDetailPage() {
     shortages: completeShortages,
     setShortages: setCompleteShortages,
     shortAtCreate,
+    refusedAt,
     showShortage,
   } = completeRun;
 
@@ -339,7 +340,11 @@ export default function ProductionDetailPage() {
         variant="danger"
         shortages={completeShortages ?? []}
         canConfirm={false}
-        title={t("availability.completeShortage")}
+        title={
+          refusedAt === "start"
+            ? t("availability.startShortage")
+            : t("availability.completeShortage")
+        }
         // Two different facts share one refusal: the run was born over stock
         // (the order recorded it), or the stock moved since. Saying the same
         // sentence for both sent readers looking for a theft of wax that

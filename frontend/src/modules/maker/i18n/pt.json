@@ -555,11 +555,12 @@
     "warnHint": "Você ainda pode criar o rascunho — a disponibilidade será verificada de novo na conclusão.",
     "warnConfirm": "Criar mesmo assim",
     "completeShortage": "Não é possível concluir — estoque insuficiente",
+    "startShortage": "Não é possível começar — faltam ingredientes",
     "completeShortageHint": "Esses ingredientes acabaram desde que o rascunho foi criado.",
     "unknown_one": "{{count}} ingrediente não pode ser comparado",
     "unknown_other": "{{count}} ingredientes não podem ser comparados",
     "shortUnknown": "desconhecido",
-    "completeShortageHintNever": "Esses ingredientes nunca foram suficientes para este lote — ele foi criado acima do estoque.",
+    "completeShortageHintNever": "Esses ingredientes nunca foram suficientes para este lote — ele foi planejado para mais do que você tem.",
     "unitMismatchTitle": "Não é possível continuar — uma unidade não corresponde",
     "unitMismatchHint": "Não falta quantidade: a unidade da linha não pode ser comparada com o estoque. Corrija a unidade na linha da lista."
   },

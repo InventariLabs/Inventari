@@ -555,11 +555,12 @@
     "warnHint": "Vous pouvez créer le brouillon — la disponibilité sera revérifiée à l'achèvement.",
     "warnConfirm": "Créer quand même",
     "completeShortage": "Achèvement impossible — stock insuffisant",
+    "startShortage": "Démarrage impossible — ingrédients insuffisants",
     "completeShortageHint": "Ces ingrédients sont épuisés depuis la création du brouillon.",
     "unknown_one": "{{count}} ingrédient non comparable",
     "unknown_other": "{{count}} ingrédients non comparables",
     "shortUnknown": "inconnu",
-    "completeShortageHintNever": "Ces ingrédients n'ont jamais suffi pour ce lot — il a été créé au-delà du stock.",
+    "completeShortageHintNever": "Ces ingrédients n'ont jamais suffi pour ce lot — il a été prévu pour plus que ce que vous avez.",
     "unitMismatchTitle": "Impossible de continuer — une unité ne correspond pas",
     "unitMismatchHint": "Aucune quantité ne manque : l'unité de la ligne ne peut pas être comparée au stock. Corrigez l'unité de la ligne de la formule."
   },
