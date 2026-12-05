@@ -98,6 +98,16 @@ says what the release does rather than what changed since them.
   in service, and overdue is read from the window rather than stored. The
   module needs the equipment register and is switched off on its own; it ships
   in the six maintained languages with demo data and a guide page.
+- Rentals kits: a named set of units and models is booked as one line, is free
+  only when every member is, and one scan of its code takes the whole set at
+  the hand-out. A loan can come back in parts, the units still out keeping it
+  handed out and late. A borrower given with a name and an e-mail is saved as a
+  partner by anyone who may add partners, and the partner's page and a unit's
+  timeline list their past and upcoming bookings. The borrower is reminded by
+  e-mail of the units to bring back a day before the return, again before a new
+  return after an extension, and once a day while late. A booking prints a pick
+  list and a hand-over sheet, and "Book again" copies a finished one into a new
+  draft.
   **Breaking** for a community module named `rentals`: the name is now the
   shipped module's, so rename yours before you update.
 - Moving in from another tool: the product import suggests the columns of the
@@ -1311,6 +1321,10 @@ says what the release does rather than what changed since them.
   product asked that server for it, which the privacy page does not allow
   for. Add your own photo in the form; a product saved before keeps its
   address until a photo replaces it.
+- A recipe ingredient refuses a negative calorie figure or price: adding or
+  editing one through the API answers 422 naming the field, and a recipe that
+  already holds such a figure leaves the ingredient out of its nutrition and
+  cost totals instead of subtracting from them.
 
 ## v0.13.0 - 2026-11-23
 

@@ -535,6 +535,7 @@
         "RENTAL_BLOCK",
         "RENTAL_BOOKING",
         "RENTAL_BUFFER_RULE",
+        "RENTAL_KIT",
         "ROLE",
         "SHOPPING_LIST",
         "STOCK_LOT",
@@ -3202,6 +3203,10 @@
           "required": false,
           "type": "str | None"
         },
+        "frozen_shelf_life_days": {
+          "required": false,
+          "type": "int | None"
+        },
         "id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
@@ -3222,6 +3227,10 @@
           "required": true,
           "type": "<class 'str'>"
         },
+        "opened_shelf_life_days": {
+          "required": false,
+          "type": "int | None"
+        },
         "organization_id": {
           "required": false,
           "type": "uuid.UUID | None"
@@ -3229,6 +3238,10 @@
         "removal_strategy": {
           "required": false,
           "type": "str | None"
+        },
+        "shelf_life_days": {
+          "required": false,
+          "type": "int | None"
         },
         "sku": {
           "required": false,
@@ -5558,6 +5571,10 @@
         "place": {
           "required": false,
           "type": "str | None"
+        },
+        "place_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
         },
         "sentence": {
           "required": false,

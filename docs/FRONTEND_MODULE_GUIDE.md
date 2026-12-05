@@ -386,6 +386,7 @@ moduleRegistry.register({
 | `document_approval_setup_notice` | The warehouse's document approval settings — what the threshold and types do given the workflows that exist | `approvalRequested` | Active |
 | `partner_tab` | Partner page (`/partners/:id`) — one tab per contribution, after the partner's Details; the contribution's `tab` names it (see "A tab on the partner page") | `partner` | Active |
 | `partner_header_actions` | Partner page — the header, after **Edit** | `partner` | Render site only (extension point) |
+| `asset_detail_extra` | Equipment asset page → Timeline tab — below the asset timeline | `itemId`, `itemName` | Active |
 
 > **Status semantics — what does "Active" vs "Extension point" mean for you?**
 >

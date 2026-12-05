@@ -434,4 +434,13 @@ export interface SlotDataMap {
   document_approval_setup_notice: {
     approvalRequested: boolean;
   };
+  /**
+   * The timeline tab of an equipment asset: the rentals the asset was part
+   * of, beside what the equipment module already records about it. The asset
+   * page knows the item; the bookings are the rentals module's.
+   */
+  asset_detail_extra: {
+    itemId: string;
+    itemName: string;
+  };
 }

@@ -194,7 +194,12 @@ async def _resolve_ingredient_nutrition(
     )
     if default:
         return _default_to_nutrition_info(default), template
-    if ingredient.calories_kcal_per_100g is not None:
+    # A negative figure is not a measurement: it lends no calories rather
+    # than subtracting them, and the ingredient reads as one nobody knew.
+    if (
+        ingredient.calories_kcal_per_100g is not None
+        and ingredient.calories_kcal_per_100g >= 0
+    ):
         return {'calories_kcal': float(ingredient.calories_kcal_per_100g)}, template
     return None, template
 
