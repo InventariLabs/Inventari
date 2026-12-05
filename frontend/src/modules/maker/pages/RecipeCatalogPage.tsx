@@ -15,6 +15,7 @@ import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
 import { MakerResultWidget } from "@/modules/maker/components/MakerResultWidget";
 import { RecipeCard } from "@/modules/maker/components/RecipeCard";
 import { RecipeTable } from "@/modules/maker/components/RecipeTable";
+import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
 import type {
   RecipeCatalogItem,
@@ -172,10 +173,13 @@ export default function RecipeCatalogPage() {
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data.items.map((recipe) => (
+              {data.items.map((recipe, _i, all) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
+                  showMain={productsWithSeveralRecipes(all).has(
+                    recipe.output_template_id,
+                  )}
                   onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
                 />
               ))}

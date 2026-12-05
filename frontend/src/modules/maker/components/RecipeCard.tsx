@@ -17,9 +17,15 @@ import { productUnderName } from "@/modules/maker/lib/productUnderName";
 interface RecipeCardProps {
   recipe: RecipeCatalogItem;
   onProduce?: (recipe: RecipeCatalogItem) => void;
+  /** The product has another recipe too, so which one is main is worth saying. */
+  showMain?: boolean;
 }
 
-export function RecipeCard({ recipe, onProduce }: RecipeCardProps) {
+export function RecipeCard({
+  recipe,
+  onProduce,
+  showMain = false,
+}: RecipeCardProps) {
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
@@ -74,7 +80,7 @@ export function RecipeCard({ recipe, onProduce }: RecipeCardProps) {
             )}
           </div>
         </div>
-        {recipe.is_default && (
+        {showMain && recipe.is_default && (
           <span className="text-[10px] font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
             {t("catalog.default")}
           </span>

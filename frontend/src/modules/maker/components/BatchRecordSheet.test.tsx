@@ -91,7 +91,7 @@ describe("BatchRecordSheet for a run filled in portions", () => {
     expect(screen.getAllByText(/WB/).length).toBeGreaterThanOrEqual(2);
     // The hold and its reason are on the record.
     expect(screen.getByTestId("maker-batch-hold-note")).toHaveTextContent(
-      "WB — Quarantined: Cloudy",
+      "WB — On hold: Cloudy",
     );
   });
 });

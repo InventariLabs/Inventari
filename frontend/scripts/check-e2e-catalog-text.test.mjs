@@ -113,6 +113,22 @@ describe("findStaleText", () => {
     ).toMatchObject([{ line: 1 }]);
   });
 
+  it("asks for a count's noun only after a number", () => {
+    const spec = [
+      "page.getByText('1 run');",
+      "page.getByText(/\\d+ run$/);",
+      "page.getByText(`${count} run`);",
+      "throw new Error('then run npm run test:e2e:steps');",
+      "expect(status, 'the backend must run with TESTING=true');",
+      "console.log('Run the tests through make test-e2e');",
+    ];
+    expect(
+      renamed("{{count}} run", "{{count}} batch", spec).map(
+        (finding) => finding.line,
+      ),
+    ).toEqual([1, 2, 3]);
+  });
+
   it("is quiet when only the variable names or the letter case changed", () => {
     const spec = "page.getByText('Delete Add Product');";
     expect(

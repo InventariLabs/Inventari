@@ -12,6 +12,7 @@ import { useCanManage } from "@/hooks/useCanWrite";
 import { formatMoney } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatDate } from "@/utils/helpers";
+import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
 import { productUnderName } from "@/modules/maker/lib/productUnderName";
 
@@ -37,6 +38,7 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
   // Same split as the card: producing is the page's `onProduce` (absent for
   // an account that may not), adding ingredients is the manager's.
   const canManage = useCanManage("maker");
+  const several = productsWithSeveralRecipes(recipes);
 
   // The direction is an organisation-level setting, so the column has one
   // heading for every row; the first row that carries it decides the word.
@@ -126,11 +128,12 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                           {recipe.name}
                         </Link>
                       </span>
-                      {recipe.is_default && (
-                        <span className="shrink-0 text-[10px] font-medium uppercase text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                          {t("catalog.default")}
-                        </span>
-                      )}
+                      {recipe.is_default &&
+                        several.has(recipe.output_template_id) && (
+                          <span className="shrink-0 text-[10px] font-medium uppercase text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                            {t("catalog.default")}
+                          </span>
+                        )}
                     </div>
                     {product && (
                       <span className="block text-xs text-on-muted truncate max-w-[260px]">

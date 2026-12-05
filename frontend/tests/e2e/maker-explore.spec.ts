@@ -68,14 +68,14 @@ test.describe.serial("Maker exploratory", () => {
       await expect(
         page.getByText(seededTemplate.name, { exact: true }).first(),
       ).toBeVisible({ timeout: 10000 });
-      await expect(page.getByText(/no production runs yet/i)).toHaveCount(0);
+      await expect(page.getByText(/no batches yet/i)).toHaveCount(0);
     });
 
     test("search by partial template id finds matching orders", async ({
       page,
       authenticatedPage,
     }) => {
-      const search = page.getByPlaceholder(/search by output product/i).first();
+      const search = page.getByPlaceholder(/search by what is made/i).first();
       await expect(search).toBeVisible({ timeout: 10000 });
       // The list matches on the output template id, not only its name.
       await search.fill(seededTemplate.id.slice(0, 8));

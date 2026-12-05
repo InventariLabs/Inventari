@@ -66,7 +66,7 @@ function openDialog(of: ProductionOrder = order) {
 
 const completeButton = () =>
   within(screen.getByRole("alertdialog")).getByRole("button", {
-    name: "Complete run",
+    name: "Finish batch",
   });
 
 describe("closing a run asks what it needs", () => {
@@ -151,7 +151,7 @@ describe("CompleteRunDialog overproduction", () => {
     });
     const dialog = screen.getByRole("alertdialog");
     const complete = within(dialog).getByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     }) as HTMLButtonElement;
 
     const notice = screen.getByTestId("maker-overproduction-notice");
@@ -204,7 +204,7 @@ describe("CompleteRunDialog overproduction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Complete run",
+          name: "Finish batch",
         }),
       );
     });

@@ -138,13 +138,13 @@ describe("ProductionListPage tools over an empty list", () => {
     renderPage();
 
     expect(
-      screen.queryByPlaceholderText("Search by output product…"),
+      screen.queryByPlaceholderText("Search by what is made…"),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Draft" }),
     ).not.toBeInTheDocument();
     // The empty state keeps its own way of putting something in the list.
-    expect(screen.getByText("No production runs yet")).toBeInTheDocument();
+    expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /new production/i }),
     ).toBeInTheDocument();
@@ -154,12 +154,12 @@ describe("ProductionListPage tools over an empty list", () => {
     signInWith(["maker:read"]);
     renderPage();
 
-    expect(screen.getByText("No production runs yet")).toBeInTheDocument();
+    expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
       screen.queryByText(/schedule a production run/i),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/will appear here once someone schedules them/i),
+      screen.getByText(/appear here once someone plans or records them/i),
     ).toBeInTheDocument();
   });
 
@@ -173,13 +173,13 @@ describe("ProductionListPage tools over an empty list", () => {
     };
     renderPage();
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No run matches")).toBeInTheDocument();
+    expect(screen.getByText("No batch matches")).toBeInTheDocument();
     expect(
-      screen.getByPlaceholderText("Search by output product…"),
+      screen.getByPlaceholderText("Search by what is made…"),
     ).toBeInTheDocument();
     // Creating a run is not the answer to a search that found nothing.
     expect(
@@ -234,12 +234,12 @@ describe("ProductionListPage view toggle", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "zzz" },
     });
 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByText("No run matches")).toBeInTheDocument();
+    expect(screen.getByText("No batch matches")).toBeInTheDocument();
   });
 });
 
@@ -308,12 +308,12 @@ describe("ProductionListPage run numbers", () => {
   it("finds a run by its number", () => {
     renderPage();
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "PR/2026/0007" },
     });
 
     expect(screen.getByTestId("maker-order-number")).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "PR/2026/9999" },
     });
     expect(screen.queryByTestId("maker-order-number")).not.toBeInTheDocument();
@@ -342,7 +342,7 @@ describe("ProductionListPage run numbers", () => {
     };
     renderPage();
 
-    expect(screen.getByText(/Taken so far:/)).toHaveTextContent(/9[.,]00/);
+    expect(screen.getByText(/Ingredient cost:/)).toHaveTextContent(/9[.,]00/);
   });
 });
 
@@ -385,7 +385,7 @@ describe("ProductionListPage run card day and cost note", () => {
       uncosted_ingredients: 1,
     });
 
-    expect(screen.getByText(/has no rate/)).toBeInTheDocument();
+    expect(screen.getByText(/has no price/)).toBeInTheDocument();
   });
 });
 
@@ -488,9 +488,7 @@ describe("ProductionListPage — a read-only account", () => {
 
     listData = { items: [], total: 0, limit: 50, offset: 0, has_more: false };
     renderPage();
-    expect(
-      await screen.findByText("No production runs yet"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No batches yet")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /new production/i }),
     ).not.toBeInTheDocument();

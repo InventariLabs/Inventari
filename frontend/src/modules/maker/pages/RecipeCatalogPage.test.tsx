@@ -177,7 +177,7 @@ describe("RecipeCatalogPage produce + create wiring", () => {
       has_more: false,
     };
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "New BOM" }));
+    fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
 
     expect(pathname).toBe("/maker/recipes/new");
   });
@@ -230,7 +230,7 @@ describe("RecipeCatalogPage pagination", () => {
   it("resets skip to 0 when the search changes", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "granola" },
     });
 
@@ -277,26 +277,26 @@ describe("RecipeCatalogPage states", () => {
     };
     renderPage();
 
-    expect(screen.getByText("No BOMs yet")).toBeInTheDocument();
+    expect(screen.getByText("No recipes yet")).toBeInTheDocument();
     expect(
-      screen.queryByPlaceholderText("Search BOMs…"),
+      screen.queryByPlaceholderText("Search recipes…"),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
   });
 
   it("keeps the search when it is the search that emptied the list", () => {
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No BOM matches")).toBeInTheDocument();
+    expect(screen.getByText("No recipe matches")).toBeInTheDocument();
     // The way out of a failed search has to stay on screen.
-    expect(screen.getByPlaceholderText("Search BOMs…")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search recipes…")).toBeInTheDocument();
     // Nothing to create from a failed search — the CTA belongs to the
     // genuinely empty catalog.
     expect(
-      screen.queryByRole("button", { name: "New BOM" }),
+      screen.queryByRole("button", { name: "New recipe" }),
     ).not.toBeInTheDocument();
   });
 });

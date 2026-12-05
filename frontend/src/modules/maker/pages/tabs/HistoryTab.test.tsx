@@ -52,7 +52,7 @@ describe("HistoryTab", () => {
     renderTab();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
-      screen.getByText("No production runs for this BOM yet."),
+      screen.getByText("No batches for this recipe yet."),
     ).toBeInTheDocument();
   });
 

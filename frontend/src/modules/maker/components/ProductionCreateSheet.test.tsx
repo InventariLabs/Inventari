@@ -478,7 +478,7 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
       screen.getByText("Select a target location to enable preview."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Pick an output product to enable preview."),
+      screen.queryByText("Pick what you are making to see the preview."),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
@@ -527,7 +527,7 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
     pickStorage("Warehouse");
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(
-      screen.getByText("Pick an output product to enable preview."),
+      screen.getByText("Pick what you are making to see the preview."),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Select a target location to enable preview."),
@@ -615,7 +615,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(screen.getByText("kg")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "One batch of the BOM makes 1 kg. Enter what came out, not the number of batches.",
+        "One batch of the recipe makes 1 kg. Enter what came out, not the number of batches.",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
@@ -673,7 +673,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     // sentence must not add a second one after it.
     expect(
       screen.getByText(
-        "One batch of the BOM makes 1 pcs. Enter what came out, not the number of batches.",
+        "One batch of the recipe makes 1 pcs. Enter what came out, not the number of batches.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("pcs.")).toBeInTheDocument();
@@ -690,7 +690,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
 
     typeQuantity("20");
 
-    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
   });
 
   it("sends the batch named for the output, and none when the field is left empty", () => {
@@ -794,7 +794,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
       output_location_id: "loc-1",
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Plan the run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan the batch" }));
     expect(mocks.madeMutate).not.toHaveBeenCalled();
     expect(mocks.mutate.mock.calls[0][0].production_date).toMatch(
       /^\d{4}-\d{2}-\d{2}$/,
@@ -869,9 +869,11 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
 
     const save = screen.getByRole("button", { name: "Save as made" });
     expect(save).toBeDisabled();
-    expect(save).toHaveAccessibleDescription("Needs a BOM first");
+    expect(save).toHaveAccessibleDescription("Add a recipe first");
     planInstead();
-    expect(screen.getByRole("button", { name: "Plan the run" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Plan the batch" }),
+    ).toBeDisabled();
   });
 
   it("does not offer Save as made for a BOM that lists no ingredients, and says why", () => {
@@ -888,7 +890,7 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     const save = screen.getByRole("button", { name: "Save as made" });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription(
-      "Add ingredients to the BOM first",
+      "Add ingredients to the recipe first",
     );
     fireEvent.click(save);
     expect(mocks.madeMutate).not.toHaveBeenCalled();
@@ -906,7 +908,7 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     typeQuantity("1");
     pickStorage("Warehouse");
 
-    const plan = screen.getByRole("button", { name: "Plan the run" });
+    const plan = screen.getByRole("button", { name: "Plan the batch" });
     expect(plan).toBeEnabled();
     expect(plan).not.toHaveAccessibleDescription();
   });

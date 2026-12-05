@@ -19,7 +19,7 @@ describe("MissingRecipeNotice", () => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     renderNotice();
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
     expect(screen.getByTestId("missing-recipe-create-link")).toHaveAttribute(
       "href",
       "/maker/recipes/new",
@@ -30,7 +30,7 @@ describe("MissingRecipeNotice", () => {
     signInWith(["maker:read", "maker:write"]);
     renderNotice();
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
     expect(
       screen.queryByTestId("missing-recipe-create-link"),
     ).not.toBeInTheDocument();

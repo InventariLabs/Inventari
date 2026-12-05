@@ -303,7 +303,7 @@ export default function ProductionDetailPage() {
       <ConfirmDialog
         open={showCancelConfirm}
         title={t("detail.cancelConfirm.title", {
-          defaultValue: "Cancel production run?",
+          defaultValue: "Cancel batch?",
         })}
         message={
           order.status === "IN_PROGRESS"
@@ -314,10 +314,10 @@ export default function ProductionDetailPage() {
               })
         }
         confirmLabel={t("detail.cancelConfirm.confirm", {
-          defaultValue: "Yes, cancel run",
+          defaultValue: "Yes, cancel batch",
         })}
         cancelLabel={t("detail.cancelConfirm.keep", {
-          defaultValue: "Keep run",
+          defaultValue: "Keep batch",
         })}
         errorFallback={t("detail.cancelFailed", {
           defaultValue: "Failed to cancel production",

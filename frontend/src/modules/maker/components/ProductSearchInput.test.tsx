@@ -391,7 +391,7 @@ describe("ProductSearchInput", () => {
     await screen.findAllByTestId("maker-product-search-result");
     const marked = screen.getAllByTestId("maker-product-search-has-formula");
     expect(marked).toHaveLength(1);
-    expect(marked[0]).toHaveAttribute("aria-label", "Has a BOM");
+    expect(marked[0]).toHaveAttribute("aria-label", "Has a recipe");
     expect(marked[0].closest("button")).toHaveTextContent("Soup base");
   });
 

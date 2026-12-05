@@ -30,7 +30,7 @@ describe("CostFigure", () => {
     expect(screen.getByText("4.00 zł")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
+        "1 ingredient has no price, so it is missing from this figure.",
       ),
     ).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe("CostFigure", () => {
     expect(screen.getByText("4.00 z\u0142")).toBeInTheDocument();
     expect(
       screen.queryByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
+        "1 ingredient has no price, so it is missing from this figure.",
       ),
     ).toBeNull();
   });
@@ -111,7 +111,7 @@ describe("CostFigure", () => {
 
     const figure = screen.getByText("4.00 z\u0142").closest("span");
     expect(figure).toHaveAttribute("aria-describedby", "cost-gap-note");
-    expect(screen.getByText(/1 ingredient has no rate/)).toHaveAttribute(
+    expect(screen.getByText(/1 ingredient has no price/)).toHaveAttribute(
       "id",
       "cost-gap-note",
     );
@@ -167,17 +167,17 @@ describe("CostGapNote", () => {
 
     expect(
       screen.getByText(
-        "3 ingredients have no rate, so they are missing from this figure.",
+        "3 ingredients have no price, so they are missing from this figure.",
       ),
     ).toBeInTheDocument();
   });
 
-  it("explains a refused figure by counting what has no rate", () => {
+  it("explains a refused figure by counting what has no price", () => {
     render(<CostGapNote priced={0} unpriced={2} />);
 
     expect(
       screen.getByText(
-        "No rate for any of the 2 ingredients — there is nothing to add up.",
+        "None of the 2 ingredients has a price — there is nothing to add up.",
       ),
     ).toBeInTheDocument();
   });

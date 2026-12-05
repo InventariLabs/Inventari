@@ -390,9 +390,9 @@ describe("a closed run from ingredients", () => {
   it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
     withProviders(<ProductionOrderStats order={closed} />);
 
-    expect(screen.getByText("Yield of this run")).toBeInTheDocument();
+    expect(screen.getByText("Yield of this batch")).toBeInTheDocument();
     expect(screen.getByText(/6 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 8 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/Recipe: 8 pcs\.? per batch/)).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
@@ -413,7 +413,9 @@ describe("a closed run from ingredients", () => {
     withProviders(<ProductionOrderStats order={order} />);
 
     expect(screen.getByText(/9\.35 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 9\.33 pcs\.? per batch/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Recipe: 9\.33 pcs\.? per batch/),
+    ).toBeInTheDocument();
   });
 });
 

@@ -96,7 +96,7 @@ describe("PricingCalculator", () => {
     expect(screen.queryByText(/0[.,]00/)).toBeNull();
     expect(
       screen.getAllByText(
-        "No rate for any of the 2 ingredients — there is nothing to add up.",
+        "None of the 2 ingredients has a price — there is nothing to add up.",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -160,7 +160,7 @@ describe("PricingCalculator", () => {
       recipe_id: null,
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/no recipe/i);
     expect(screen.queryByText(/no ingredients/i)).not.toBeInTheDocument();
     expect(
       screen.getByTestId("missing-recipe-create-link"),
@@ -235,7 +235,7 @@ describe("PricingCalculator", () => {
     const { rerender } = render(sheet("t-1"));
 
     fireEvent.click(await screen.findByTestId("maker-pricing-preview-button"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/no recipe/i);
 
     rerender(sheet("t-2"));
 

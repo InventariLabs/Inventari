@@ -33,7 +33,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'storage_update_failed': 'Failed to update storage location',
         'storage_delete_failed': 'Failed to delete storage location',
         'storage_delete_failed_items': 'Cannot delete a storage location that contains items or that items are checked out to. Move, return or delete them first.',
-        'storage_delete_blocked_by_production_orders': 'Cannot delete storage location: it is used by production orders.',
+        'storage_delete_blocked_by_production_orders': 'Cannot delete storage location: it is used by production batches.',
         'storage_type_not_found': 'Storage location type not found',
         'storage_type_create_failed': 'Failed to create storage location type',
         'storage_type_update_failed': 'Failed to update storage location type',
@@ -373,8 +373,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'document_correction_lines_reference_items': 'Correction document lines must reference existing items',
         'document_adjustment_lines_reference_items': 'Adjustment document lines must reference existing items',
         'recipe_collection_name_taken': 'A recipe collection named "{name}" already exists in this organisation.',
-        'recipe_name_taken': 'A BOM with this name already exists for this product.',
-        'bridge_yield_differs': 'A BOM made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that BOM first.',
+        'recipe_name_taken': 'A recipe with this name already exists for this product.',
+        'bridge_yield_differs': 'A recipe made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that recipe first.',
         'bridge_yield_required': 'This product is kept in {unit}, so the number of servings cannot stand for the batch yield; enter how much one batch makes in {unit}.',
         'recipe_not_found': 'Recipe not found',
         'picking_active_recipe_locked': 'Ingredients cannot be edited while a picking session is active. Cancel or complete the session first.',
@@ -388,7 +388,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'shopping_item_already_purchased_reset': 'This item is already marked as purchased. Mark it as not purchased first to change it.',
         'shopping_list_not_editable': 'A completed or archived shopping list cannot be edited.',
         'shopping_lists_module_disabled': 'The shopping lists module is not enabled for this organisation.',
-        'maker_recipe_not_found': 'BOM not found',
+        'maker_recipe_not_found': 'Recipe not found',
         'uom_quantity_non_negative': 'Quantity must be non-negative',
         'uom_conversion_unavailable': (
             'Quantity in {unit} cannot be converted to the stock unit {stock_unit}'
@@ -427,91 +427,90 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_not_saved_syntax': 'The template was not saved: line {line}: {detail}',
         'model_not_found': 'Equipment model not found',
         'widget_not_found': 'Widget not found',
-        'bom_line_not_found': 'BOM line not found',
+        'bom_line_not_found': 'Recipe line not found',
         'bom_line_already_exists': (
-            'This BOM already lists that ingredient — a BOM line between the '
+            'This recipe already lists that ingredient — a recipe line between the '
             'two products already exists.'
         ),
         'bom_depth_exceeded': (
-            'This BOM is nested more than {max_depth} levels deep — too deep to '
+            'This recipe is nested more than {max_depth} levels deep — too deep to '
             'resolve.'
         ),
         'cost_line_not_found': 'Cost line not found',
         'production_order_not_found': 'Production order not found',
-        'production_needs_scope': 'The needs of planned runs are read for one run, or for both ends of a period',
+        'production_needs_scope': 'The needs of planned batches are read for one batch, or for both ends of a period',
         'production_needs_period_reversed': 'The period ends before it starts',
-        'production_output_receiving': 'A receiving area cannot take what a production run makes: goods only wait there. Choose the location they will be kept in.',
-        'production_output_quarantine': 'A quarantine location cannot take what a production run makes: goods held back are not kept there. Choose the location they will be kept in.',
-        'production_no_recipe': ('No BOM for this product — create a BOM first'),
+        'production_output_receiving': 'A receiving area cannot take what a batch makes: goods only wait there. Choose the location they will be kept in.',
+        'production_output_quarantine': 'A quarantine location cannot take what a batch makes: goods held back are not kept there. Choose the location they will be kept in.',
+        'production_no_recipe': ('No recipe for this product — create a recipe first'),
         'production_recipe_not_found': (
-            'BOM {recipe_id} not found in this organization'
+            'Recipe {recipe_id} not found in this organization'
         ),
         'production_recipe_product_mismatch': (
-            'This BOM does not belong to this product'
+            'This recipe does not belong to this product'
         ),
         'production_complete_not_draft': (
-            'This production order already has status {status} — only a draft '
-            'can be completed.'
+            'This batch already has status {status} — only a draft can be completed.'
         ),
         'production_reverse_not_completed': (
-            'This production run is {status}, so there is nothing to take back — only a completed run can be undone.'
+            'This batch is {status}, so there is nothing to take back — only a finished batch can be undone.'
         ),
         'production_reverse_output_used': (
-            'This run cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead.'
+            'This batch cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead.'
         ),
-        'production_cancel_not_draft': 'This production order already has status {status} — only a draft or a run in progress can be cancelled.',
-        'production_start_not_draft': 'This production order already has status {status} — only a draft can be started.',
-        'production_run_not_in_progress': 'This production run has status {status} — only a run in progress can be filled in portions, ticked off or finished.',
-        'production_finish_below_portions': 'This run has already put {made} on the shelf in portions, so it cannot finish with less than that.',
-        'production_portion_above_plan': 'A portion cannot take the run above its plan ({planned}) — what comes out beyond it is put on the shelf when the run finishes.',
-        'production_estimate_not_in_recipe': '{ingredient} is not an ingredient of this BOM.',
+        'production_cancel_not_draft': 'This batch already has status {status} — only a draft or a batch in progress can be cancelled.',
+        'production_start_not_draft': 'This batch already has status {status} — only a draft can be started.',
+        'production_run_not_in_progress': 'This batch has status {status} — only a batch in progress can take ready parts, have its steps ticked off or be finished.',
+        'production_finish_below_portions': 'This batch has already put {made} on the shelf as ready parts, so it cannot finish with less than that.',
+        'production_portion_above_plan': 'A ready part cannot take the batch above its plan ({planned}) — what comes out beyond it is put on the shelf when the batch finishes.',
+        'production_estimate_not_in_recipe': '{ingredient} is not an ingredient of this recipe.',
         'production_estimate_ingredient_missing': 'Say how much of {ingredient} went in; enter 0 if none did.',
         'production_estimate_no_weight': 'The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient.',
-        'production_estimate_unit': 'The unit entered for {ingredient} cannot be converted to the unit of the BOM.',
+        'production_estimate_unit': 'The unit entered for {ingredient} cannot be converted to the unit of the recipe.',
         'production_estimate_fraction': 'The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.',
-        'production_good_batch_not_closed': 'Only a finished run can be marked as a good batch: until it closes, nobody knows how it turned out.',
-        'recipe_loss_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the BOM’s yield instead.',
-        'recipe_loss_output_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the BOM’s yield instead.',
-        'production_estimate_not_a_group': '{ingredient} is not a class of the BOM, so no other product can stand in for it.',
+        'production_good_batch_not_closed': 'Only a finished batch can be marked as an especially good batch: until it closes, nobody knows how it turned out.',
+        'recipe_loss_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the recipe’s yield instead.',
+        'recipe_loss_output_unweighed': 'A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the recipe’s yield instead.',
+        'production_estimate_not_a_group': '{ingredient} is not a class of the recipe, so no other product can stand in for it.',
         'production_estimate_nothing': 'Nothing was put in, so there is no output to estimate.',
-        'production_estimate_too_large': 'These quantities give more output than a production run can hold.',
-        'production_planned_from_ingredients': 'The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in.',
-        'production_run_one_size': 'Size the run one way: give the quantity to make, or the ingredients put in.',
-        'production_actual_without_ingredients': 'The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make.',
+        'production_estimate_too_large': 'These quantities give more output than a batch can hold.',
+        'production_planned_from_ingredients': 'The quantity of this batch is estimated from its ingredients. Plan a new batch to change what goes in.',
+        'production_run_one_size': 'Size the batch one way: give the quantity to make, or the ingredients put in.',
+        'production_actual_without_ingredients': 'The quantity that came out goes with a batch started from its ingredients; otherwise it is the quantity to make.',
         'production_estimate_ingredient_twice': 'An ingredient is listed more than once.',
-        'production_used_not_in_run': '{ingredient} is not an ingredient this run takes.',
-        'production_used_refused': 'This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used.',
-        'production_used_differs': 'What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities.',
-        'production_cancel_has_portions': 'This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead.',
-        'production_step_not_found': 'This run has no such step.',
+        'production_used_not_in_run': '{ingredient} is not an ingredient this batch takes.',
+        'production_used_refused': 'This recipe takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used.',
+        'production_used_differs': 'What was used differs from what the batch takes: {lines}. Confirm to close the batch with these quantities.',
+        'production_cancel_has_portions': 'This batch has already put output on the shelf as ready parts, so it cannot be cancelled — finish it instead.',
+        'production_step_not_found': 'This batch has no such step.',
         'production_update_not_draft': (
-            'This production order already has status {status} — only a draft '
+            'This batch already has status {status} — only a draft '
             'can change its quantity or day; its notes stay editable.'
         ),
         'production_actual_qty_must_be_positive': (
             'The produced quantity must be greater than zero.'
         ),
         'production_overproduction_disabled': (
-            'Overproduction is disabled in settings — this order cannot produce '
+            'Overproduction is disabled in settings — this batch cannot produce '
             'more than planned.'
         ),
         'production_unit_cost_above_ceiling': (
-            'The run costs {cost} per unit of {product}, and a stock record keeps '
-            'at most {ceiling}. Record more output or correct what the run cost '
+            'The batch costs {cost} per unit of {product}, and a stock record keeps '
+            'at most {ceiling}. Record more output or correct what the batch cost '
             'before finishing.'
         ),
         'production_ingredient_unmeasurable': (
             "An ingredient's unit cannot be compared with its stock, so what to "
-            "take off the shelf for it is unknown — fix the BOM line's unit first."
+            "take off the shelf for it is unknown — fix the recipe line's unit first."
         ),
-        'production_short_of_stock': 'Not enough ingredients in stock for this production order.',
-        'production_best_before_before_made': 'The best-before date {best_before} is before the day the run was made ({made}).',
-        'production_batch_not_an_ingredient': '{ingredient} is not an ingredient of this run.',
+        'production_short_of_stock': 'Not enough ingredients in stock for this batch.',
+        'production_best_before_before_made': 'The use-by date {best_before} is before the day the batch was made ({made}).',
+        'production_batch_not_an_ingredient': '{ingredient} is not an ingredient of this batch.',
         'production_batch_of_another_product': 'Batch {batch} is not a batch of {ingredient}.',
-        'production_batch_choice_mismatch': 'The batches chosen for {ingredient} give {chosen}, but the run takes {needed}.',
+        'production_batch_choice_mismatch': 'The batches chosen for {ingredient} give {chosen}, but {needed} is needed.',
         'production_batch_short': 'Batch {batch} of {ingredient} has {available} free, not the {chosen} chosen — it may be on hold, reserved or used up.',
-        'production_output_batch_missing': 'This run put its output in no batch, so there is no batch to hold or release.',
-        'production_record_not_completed': 'A batch record exists only for a completed run.',
+        'production_output_batch_missing': 'This batch was saved without a batch number, so there is nothing to hold or release.',
+        'production_record_not_completed': 'A batch record exists only for a finished batch.',
         'output_template_not_found': 'Output template not found',
         'purchase_order_not_found': 'Purchase order not found',
         'reorder_rule_not_found': 'Reorder rule not found',
@@ -915,12 +914,12 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'bom_line_unit_other_kind': 'This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line.',
         'bridge_line_unit_other_kind': 'The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line.',
         'bom_line_self_reference': (
-            'A BOM line cannot reference the product itself — it would make '
-            'the product an ingredient of its own BOM.'
+            'A recipe line cannot reference the product itself — it would make '
+            'the product an ingredient of its own recipe.'
         ),
         'bom_line_cycle': (
             'This line would close a cycle: the product would become an '
-            'ingredient of its own BOM.'
+            'ingredient of its own recipe.'
         ),
         'uom_quantity_requires_whole_number': (
             'The unit {unit} takes whole numbers only, so {quantity} cannot '
@@ -1122,8 +1121,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'ai_purpose_unknown': "Unknown AI purpose '{purpose}'",
         'attachment_file_type_invalid': 'Invalid file type: {file_type}',
         'not_an_equipment_model': 'Not an equipment model',
-        'bom_line_parent_mismatch': "The line's parent product does not match the product this BOM produces",
-        'bom_cycle_detected': 'BOM cycle detected at {template_id}',
+        'bom_line_parent_mismatch': "The line's parent product does not match the product this recipe produces",
+        'bom_cycle_detected': 'Recipe cycle detected at {template_id}',
         'margin_negative': 'The margin must be 0% or more',
         'margin_too_high': 'The margin must be below 100% to give a finite price',
         'label_size_invalid': 'A label height and width must be > 0.',
@@ -1242,7 +1241,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'storage_update_failed': 'Nie udało się zaktualizować miejsca przechowywania',
         'storage_delete_failed': 'Nie udało się usunąć miejsca przechowywania',
         'storage_delete_failed_items': 'Nie można usunąć miejsca, w którym są produkty lub do którego coś wydano. Przenieś, zwróć lub usuń je najpierw.',
-        'storage_delete_blocked_by_production_orders': 'Nie można usunąć miejsca: jest ono używane przez zlecenia produkcyjne.',
+        'storage_delete_blocked_by_production_orders': 'Nie można usunąć miejsca: używają go partie produkcji.',
         'storage_type_not_found': 'Typ miejsca przechowywania nie został znaleziony',
         'storage_type_create_failed': 'Nie udało się utworzyć typu miejsca przechowywania',
         'storage_type_update_failed': 'Nie udało się zaktualizować typu miejsca przechowywania',
@@ -1643,7 +1642,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_not_saved_syntax': 'Szablon nie został zapisany: wiersz {line}: {detail}',
         'model_not_found': 'Model sprzętu nie został znaleziony',
         'widget_not_found': 'Widget nie został znaleziony',
-        'bom_line_not_found': 'Pozycja BOM nie została znaleziona',
+        'bom_line_not_found': 'Nie znaleziono składnika receptury',
         'bom_line_already_exists': (
             'Ta receptura ma już ten składnik — linia między tymi produktami '
             'już istnieje.'
@@ -1653,11 +1652,11 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'nie da się jej rozwinąć.'
         ),
         'cost_line_not_found': 'Pozycja kosztowa nie została znaleziona',
-        'production_order_not_found': 'Zlecenie produkcyjne nie zostało znalezione',
-        'production_needs_scope': 'Potrzeby zaplanowanych zleceń czyta się dla jednego zlecenia albo dla obu końców okresu',
+        'production_order_not_found': 'Nie znaleziono partii',
+        'production_needs_scope': 'Potrzeby zaplanowanych partii czyta się dla jednej partii albo dla obu końców okresu',
         'production_needs_period_reversed': 'Okres kończy się przed swoim początkiem',
-        'production_output_receiving': 'Strefa przyjęć nie może przyjąć tego, co powstaje w zleceniu produkcji: towar tylko tam czeka. Wskaż miejsce, w którym będzie trzymany.',
-        'production_output_quarantine': 'Miejsce kwarantanny nie może przyjąć tego, co powstaje w zleceniu produkcji: wstrzymany towar nie jest tam trzymany. Wskaż miejsce, w którym będzie trzymany.',
+        'production_output_receiving': 'Strefa przyjęć nie może przyjąć tego, co wychodzi z partii: towar tylko tam czeka. Wskaż miejsce, w którym będzie trzymany.',
+        'production_output_quarantine': 'Miejsce kwarantanny nie może przyjąć tego, co wychodzi z partii: wstrzymany towar nie jest tam trzymany. Wskaż miejsce, w którym będzie trzymany.',
         'production_no_recipe': (
             'Brak receptury dla tego produktu — najpierw utwórz recepturę'
         ),
@@ -1666,68 +1665,67 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         ),
         'production_recipe_product_mismatch': ('Receptura nie należy do tego produktu'),
         'production_complete_not_draft': (
-            'To zlecenie produkcyjne ma już status {status} — zakończyć można '
-            'tylko wersję roboczą.'
+            'Ta partia ma już status {status} — zakończyć można tylko zaplanowaną.'
         ),
         'production_reverse_not_completed': (
-            'Ten przebieg produkcji ma status {status}, więc nie ma czego cofać — cofnąć można tylko zakończony przebieg.'
+            'Ta partia ma status {status}, więc nie ma czego cofać — cofnąć można tylko zakończenie partii.'
         ),
         'production_reverse_output_used': (
-            'Tego przebiegu nie można cofnąć: część tego, co wyprodukował, zeszła już z półki. Zamiast tego zapisz korektę stanu tego, co zostało.'
+            'Zakończenia tej partii nie można cofnąć: część tego, co z niej wyszło, zeszła już z półki. Zamiast tego zapisz korektę stanu tego, co zostało.'
         ),
-        'production_cancel_not_draft': 'To zlecenie produkcyjne ma już status {status} — anulować można tylko wersję roboczą albo zlecenie w toku.',
-        'production_start_not_draft': 'To zlecenie produkcyjne ma już status {status} — rozpocząć można tylko wersję roboczą.',
-        'production_run_not_in_progress': 'To zlecenie produkcyjne ma status {status} — porcjami, krokami i zakończeniem można zająć się tylko w zleceniu w toku.',
-        'production_finish_below_portions': 'To zlecenie odłożyło już na półkę {made} w porcjach, więc nie może się zakończyć mniejszą ilością.',
-        'production_portion_above_plan': 'Porcja nie może wynieść zlecenia ponad plan ({planned}) — to, co wyjdzie ponad niego, trafia na półkę przy zakończeniu.',
+        'production_cancel_not_draft': 'Ta partia ma już status {status} — anulować można tylko zaplanowaną albo w toku.',
+        'production_start_not_draft': 'Ta partia ma już status {status} — zacząć można tylko zaplanowaną.',
+        'production_run_not_in_progress': 'Ta partia ma status {status} — gotowe części, kroki i zakończenie dotyczą tylko partii w toku.',
+        'production_finish_below_portions': 'Z tej partii odłożono już na półkę {made}, więc nie może się zakończyć mniejszą ilością.',
+        'production_portion_above_plan': 'Gotowa część nie może wynieść partii ponad plan ({planned}) — to, co wyjdzie ponad niego, trafia na półkę przy zakończeniu.',
         'production_estimate_not_in_recipe': '{ingredient} nie jest składnikiem tej receptury.',
         'production_estimate_ingredient_missing': 'Podaj, ile składnika {ingredient} weszło; wpisz 0, jeśli wcale.',
         'production_estimate_no_weight': 'Nie da się oszacować wyniku wagowo: nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo licz według składnika, którego jest najmniej.',
         'production_estimate_unit': 'Jednostki podanej dla składnika {ingredient} nie da się przeliczyć na jednostkę z receptury.',
         'production_estimate_fraction': 'Ilość składnika {ingredient} jest drobniejsza, niż pozwala jednostka magazynowa: rzecz liczona w całych sztukach schodzi ze stanu w całych sztukach.',
-        'production_good_batch_not_closed': 'Jako udaną partię można oznaczyć tylko zakończone zlecenie: przed końcem nie wiadomo, jak wyszło.',
+        'production_good_batch_not_closed': 'Jako wyjątkowo udaną można oznaczyć tylko zakończoną partię: przed końcem nie wiadomo, jak wyszła.',
         'recipe_loss_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży {ingredient}. Podaj na karcie produktu wagę jednostki albo wpisz w recepturze, ile wychodzi.',
         'recipe_loss_output_unweighed': 'Ubytek technologiczny liczy się od tego, ile waży partia, a nie wiadomo, ile waży jednostka wyrobu. Podaj na jego karcie wagę jednostki albo wpisz w recepturze, ile wychodzi.',
         'production_estimate_not_a_group': '{ingredient} nie jest klasą w recepturze, więc nie można go zastąpić innym produktem.',
         'production_estimate_nothing': 'Nic nie weszło, więc nie ma czego szacować.',
-        'production_estimate_too_large': 'Z tych ilości wychodzi więcej, niż może pomieścić zlecenie produkcji.',
-        'production_planned_from_ingredients': 'Ilość w tym zleceniu jest szacowana ze składników. Aby zmienić to, co ma wejść, zaplanuj nowe zlecenie.',
-        'production_run_one_size': 'Rozmiar zlecenia podaje się w jeden sposób: ilość do zrobienia albo składniki, które weszły.',
-        'production_actual_without_ingredients': 'Ilość, która wyszła, podaje się przy zleceniu od składników; w innym zleceniu jest nią ilość do zrobienia.',
+        'production_estimate_too_large': 'Z tych ilości wychodzi więcej, niż może pomieścić jedna partia.',
+        'production_planned_from_ingredients': 'Ilość tej partii jest liczona ze składników. Aby zmienić to, co ma wejść, zaplanuj nową partię.',
+        'production_run_one_size': 'Wielkość partii podaje się w jeden sposób: ilość do zrobienia albo składniki, które weszły.',
+        'production_actual_without_ingredients': 'Ilość, która wyszła, podaje się przy partii liczonej od składników; w innej jest nią ilość do zrobienia.',
         'production_estimate_ingredient_twice': 'Któryś składnik jest wpisany więcej niż raz.',
-        'production_used_not_in_run': '{ingredient} nie jest składnikiem, który zużywa to zlecenie.',
+        'production_used_not_in_run': '{ingredient} nie jest składnikiem, który zużywa ta partia.',
         'production_used_refused': 'Ta receptura zużywa składniki tak, jak są zapisane, więc inna ilość jest odrzucana: {lines}. Zmień jej regułę dla różnic, aby zapisać to, co naprawdę zużyto.',
-        'production_used_differs': 'Zużycie różni się od tego, co bierze zlecenie: {lines}. Potwierdź, aby zamknąć zlecenie z tymi ilościami.',
-        'production_cancel_has_portions': 'To zlecenie odłożyło już wyrób na półkę w porcjach, więc nie można go anulować — zakończ je.',
-        'production_step_not_found': 'To zlecenie nie ma takiego kroku.',
+        'production_used_differs': 'Zużycie różni się od tego, co bierze partia: {lines}. Potwierdź, aby zakończyć partię z tymi ilościami.',
+        'production_cancel_has_portions': 'Z tej partii odłożono już gotową część na półkę, więc nie można jej anulować — zakończ ją.',
+        'production_step_not_found': 'Ta partia nie ma takiego kroku.',
         'production_update_not_draft': (
-            'To zlecenie produkcyjne ma już status {status} — ilość i dzień '
-            'można zmienić tylko w wersji roboczej; notatki da się edytować.'
+            'Ta partia ma już status {status} — ilość i dzień '
+            'można zmienić tylko w zaplanowanej; notatki da się edytować.'
         ),
         'production_actual_qty_must_be_positive': (
             'Ilość wyprodukowana musi być większa od zera.'
         ),
         'production_overproduction_disabled': (
-            'Nadprodukcja jest wyłączona w ustawieniach — to zlecenie nie może '
+            'Nadprodukcja jest wyłączona w ustawieniach — ta partia nie może '
             'wyprodukować więcej niż zaplanowano.'
         ),
         'production_unit_cost_above_ceiling': (
-            'Zlecenie kosztuje {cost} na jednostkę produktu {product}, a kartoteka '
+            'Partia kosztuje {cost} na jednostkę produktu {product}, a kartoteka '
             'zapasu mieści najwyżej {ceiling}. Zapisz większą produkcję albo '
-            'popraw to, ile zlecenie kosztowało, przed zakończeniem.'
+            'popraw to, ile partia kosztowała, przed zakończeniem.'
         ),
         'production_ingredient_unmeasurable': (
             'Jednostki składnika nie da się porównać z jego stanem, więc nie wiadomo, '
             'ile zdjąć z półki — najpierw popraw jednostkę w wierszu receptury.'
         ),
-        'production_short_of_stock': 'Na stanie jest za mało składników na to zlecenie produkcyjne.',
-        'production_best_before_before_made': 'Data „najlepiej spożyć przed” {best_before} wypada przed dniem produkcji ({made}).',
-        'production_batch_not_an_ingredient': '{ingredient} nie jest składnikiem tej produkcji.',
+        'production_short_of_stock': 'Na stanie jest za mało składników na tę partię.',
+        'production_best_before_before_made': 'Data „ważne do” {best_before} wypada przed dniem produkcji ({made}).',
+        'production_batch_not_an_ingredient': '{ingredient} nie jest składnikiem tej partii.',
         'production_batch_of_another_product': 'Partia {batch} nie jest partią produktu {ingredient}.',
-        'production_batch_choice_mismatch': 'Partie wybrane dla składnika {ingredient} dają {chosen}, a produkcja zużywa {needed}.',
+        'production_batch_choice_mismatch': 'Partie wybrane dla składnika {ingredient} dają {chosen}, a potrzeba {needed}.',
         'production_batch_short': 'Partia {batch} składnika {ingredient} ma wolne {available}, a nie wybrane {chosen} — może być wstrzymana, zarezerwowana albo zużyta.',
-        'production_output_batch_missing': 'Ta produkcja nie odłożyła wyrobu do żadnej partii, więc nie ma czego wstrzymać ani zwolnić.',
-        'production_record_not_completed': 'Karta partii istnieje tylko dla zakończonej produkcji.',
+        'production_output_batch_missing': 'Ta partia została zapisana bez numeru, więc nie ma czego wstrzymać ani zwolnić.',
+        'production_record_not_completed': 'Karta partii istnieje tylko dla zakończonej partii.',
         'output_template_not_found': 'Szablon produktu wyjściowego nie został znaleziony',
         'purchase_order_not_found': 'Zamówienie zakupu nie zostało znalezione',
         'reorder_rule_not_found': 'Reguła uzupełniania nie została znaleziona',

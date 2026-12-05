@@ -1544,7 +1544,7 @@
       "lot": "Partia",
       "lotPlaceholder": "Numer partii (opcjonalnie)",
       "scanLot": "Zeskanuj numer partii",
-      "expiry": "Termin ważności",
+      "expiry": "Ważne do",
       "expiryRequired": "Wpisz termin ważności z opakowania",
       "confirm": "Przyjmij"
     },

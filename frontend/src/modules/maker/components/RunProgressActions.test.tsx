@@ -77,7 +77,7 @@ describe("StartRunAction", () => {
     const dialog = screen.getByRole("alertdialog");
     await act(async () => {
       fireEvent.click(
-        within(dialog).getByRole("button", { name: "Start run" }),
+        within(dialog).getByRole("button", { name: "Start batch" }),
       );
     });
 
@@ -99,7 +99,7 @@ describe("StartRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start run",
+          name: "Start batch",
         }),
       );
     });
@@ -117,7 +117,7 @@ describe("StartRunAction", () => {
     fireEvent.click(screen.getByTestId("maker-detail-start-button"));
 
     const start = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Start run",
+      name: "Start batch",
     });
     expect((start as HTMLButtonElement).disabled).toBe(true);
   });
@@ -145,7 +145,7 @@ describe("StartRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start run",
+          name: "Start batch",
         }),
       );
     });
@@ -169,7 +169,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -198,7 +198,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -218,7 +218,7 @@ describe("FinishRunAction", () => {
     expect(qty.placeholder).toBe("");
     expect(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     ).toBeDisabled();
   });
@@ -243,7 +243,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -264,7 +264,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -284,7 +284,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -314,7 +314,7 @@ describe("FinishRunAction", () => {
     });
     const dialog = screen.getByRole("alertdialog");
     const finishButton = within(dialog).getByRole("button", {
-      name: "Finish run",
+      name: "Finish batch",
     }) as HTMLButtonElement;
 
     const notice = screen.getByTestId("maker-overproduction-notice");
@@ -356,7 +356,7 @@ describe("FinishRunAction", () => {
     fireEvent.change(field, { target: { value: "4" } });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(screen.getByTestId("maker-used-warning").textContent).toContain(
       "−1",

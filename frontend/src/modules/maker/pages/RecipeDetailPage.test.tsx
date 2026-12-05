@@ -159,7 +159,8 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     // The title is the shell's header; nothing in the page body repeats it.
     expect(screen.queryByText("Jar of jam")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(screen.getByText(/default/i)).toBeInTheDocument();
+    // "Main" is said in the catalog, beside a second recipe of the product.
+    expect(screen.queryByText(/main/i)).not.toBeInTheDocument();
     expect(screen.getByText(/1/)).toBeInTheDocument();
   });
 
@@ -177,7 +178,6 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     expect(
       screen.queryByTestId("maker-recipe-set-default"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/default/i)).toBeInTheDocument();
   });
 
   it("sends is_default: true through the update mutation and confirms", () => {

@@ -104,7 +104,7 @@ test.describe("Maker — production list page", () => {
   }) => {
     const h1 = page.getByRole("heading", {
       level: 1,
-      name: /production runs/i,
+      name: /^batches$/i,
     });
     await expect(h1).toBeVisible({ timeout: 15000 });
 
@@ -146,9 +146,7 @@ test.describe("Maker — production list page", () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     expect((await answered).status()).toBe(200);
-    await expect(page.getByText(/failed to load production orders/i)).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(/failed to load the batches/i)).toHaveCount(0);
   });
 
   test("filters the list by status", async ({ page, authenticatedPage }) => {

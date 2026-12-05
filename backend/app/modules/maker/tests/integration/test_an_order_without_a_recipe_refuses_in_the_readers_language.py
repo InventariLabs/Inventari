@@ -85,5 +85,7 @@ class TestNoRecipeRefusal:
 
         assert resp.status_code == 400, resp.text
         detail = resp.json()['detail']
-        assert detail['message'] == ('No BOM for this product — create a BOM first')
+        assert detail['message'] == (
+            'No recipe for this product — create a recipe first'
+        )
         assert detail['lang'] == 'en'

@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produkcja",
-      "description": "Receptury (BOM), plan tygodnia, zlecenia wielodniowe, etykiety i śledzenie partii, koszty."
+      "description": "Receptury, plan tygodnia, partie na kilka dni, etykiety i śledzenie partii, koszty."
     },
     "items": {
       "name": "Inwentarz"

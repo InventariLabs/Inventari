@@ -128,7 +128,7 @@
       "recalled": "Wycofana"
     },
     "fields": {
-      "expiry": "Termin ważności",
+      "expiry": "Ważne do",
       "production": "Data produkcji",
       "useBy": "Spożyć do",
       "kind": "Rodzaj"
@@ -219,7 +219,7 @@
       "batch": "Partia",
       "product": "Produkt",
       "status": "Status",
-      "expiry": "Termin ważności",
+      "expiry": "Ważne do",
       "onHand": "Na stanie",
       "actions": "Akcje"
     },

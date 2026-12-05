@@ -307,6 +307,7 @@ function Estimate({
         {estimate.method === "WEIGHT"
           ? t("fromIngredients.byWeight", {
               putIn: weight(t, estimate.weight_in_g),
+              output: formatQuantityLocalized(t, estimate.planned_qty, unit),
               batch: weight(t, estimate.batch_weight_g),
               batches,
               yield: batchYield,

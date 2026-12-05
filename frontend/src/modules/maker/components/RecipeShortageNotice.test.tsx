@@ -375,7 +375,7 @@ describe("RecipeShortageNotice — a unit that does not match, and an order plac
     renderNotice({ availability: mismatch });
 
     expect(
-      screen.getByText("A unit on this BOM does not match the stock"),
+      screen.getByText("A unit on this recipe does not match the stock"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Not in the records/)).toBeNull();
     expect(screen.queryByTestId("maker-recipe-add-stock")).toBeNull();

@@ -182,11 +182,6 @@ export default function RecipeDetailPage() {
                 ),
               })}
             </p>
-            {recipe.is_default && (
-              <span className="text-[10px] font-medium uppercase text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                {t("catalog.default")}
-              </span>
-            )}
           </div>
           <AvailabilityBadge recipeId={recipe.id} className="mt-1" />
           {recipe.source_recipe_id && (

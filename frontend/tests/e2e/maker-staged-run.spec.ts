@@ -122,7 +122,7 @@ test.describe("Maker — a started run chooses its batches", () => {
         request.method() === "POST" &&
         request.url().endsWith(`/orders/${orderId}/start`),
     );
-    await dialog.getByRole("button", { name: "Start run" }).click();
+    await dialog.getByRole("button", { name: "Start batch" }).click();
     const body = (await started).postDataJSON();
     expect(body.ingredient_lots).toEqual([
       expect.objectContaining({

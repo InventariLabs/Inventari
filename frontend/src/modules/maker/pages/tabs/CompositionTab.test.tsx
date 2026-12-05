@@ -193,7 +193,7 @@ describe("CompositionTab yield editing", () => {
 
   it("edits the batch yield quantity via PATCH", async () => {
     renderTab();
-    expect(screen.getByText("This BOM makes 5")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 5")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     const input = screen.getByTestId("maker-yield-input");
@@ -221,7 +221,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this BOM and change with it: 2",
+      "Open drafts that read this recipe and change with it: 2",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -244,7 +244,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this BOM change with it; how many is not known.",
+      "Any open drafts that read this recipe change with it; how many is not known.",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -258,15 +258,15 @@ describe("CompositionTab yield editing", () => {
   it("names the yield's unit when the BOM takes it from its product", () => {
     // A BOM made in its product's unit stores no unit of its own; the server
     // sends the product's symbol, and the header beside this tab already
-    // reads "This BOM makes 5 kg".
+    // reads "This recipe makes 5 kg".
     renderTab({ batch_yield_uom_id: null, batch_yield_uom_symbol: "kg" });
 
-    expect(screen.getByText("This BOM makes 5 kg")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 5 kg")).toBeInTheDocument();
   });
 
   it("shows the yield without the column's zero padding, and edits it that way", () => {
     renderTab({ batch_yield_qty: "12.0000" });
-    expect(screen.getByText("This BOM makes 12")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 12")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     expect(screen.getByTestId("maker-yield-input")).toHaveValue("12");
@@ -308,7 +308,7 @@ describe("CompositionTab yield editing", () => {
     renderTab();
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     expect(
-      screen.getByText(/How much one batch of this BOM makes/),
+      screen.getByText(/How much one batch of this recipe makes/),
     ).toBeInTheDocument();
   });
 });
@@ -468,7 +468,7 @@ describe("CompositionTab ingredients", () => {
 
     expect(
       screen.getByTestId("maker-composition-unit-mismatch"),
-    ).toHaveTextContent(/set one before the next run/);
+    ).toHaveTextContent(/set one before the next batch/);
   });
 
   it("leaves a line whose unit reads as the stock unit unmarked", () => {
@@ -516,7 +516,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this BOM and change with it: 1",
+      "Open drafts that read this recipe and change with it: 1",
     );
   });
 
@@ -527,7 +527,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this BOM change with it; how many is not known.",
+      "Any open drafts that read this recipe change with it; how many is not known.",
     );
   });
 

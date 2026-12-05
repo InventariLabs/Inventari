@@ -103,7 +103,7 @@ describe("BoMEntrySlot", () => {
     renderSlot(makeItem());
 
     const link = await screen.findByTestId("maker-bom-entry-link");
-    expect(link).toHaveTextContent("Open this product's BOM");
+    expect(link).toHaveTextContent("Open this product's recipe");
     fireEvent.click(link);
 
     expect(await screen.findByTestId("probe-recipe")).toBeInTheDocument();

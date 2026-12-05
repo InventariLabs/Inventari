@@ -178,7 +178,7 @@ describe("ProductionDetailPage — the manager's cancel", () => {
 });
 
 describe("ProductionDetailPage — the cancel question", () => {
-  it("pairs 'Yes, cancel run' with a dismiss that does not read Cancel", () => {
+  it("pairs 'Yes, cancel batch' with a dismiss that does not read Cancel", () => {
     currentOrder = draftOrder;
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
     renderPage();
@@ -186,10 +186,10 @@ describe("ProductionDetailPage — the cancel question", () => {
 
     const dialog = screen.getByRole("alertdialog");
     expect(
-      within(dialog).getByRole("button", { name: "Yes, cancel run" }),
+      within(dialog).getByRole("button", { name: "Yes, cancel batch" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: "Keep run" }),
+      within(dialog).getByRole("button", { name: "Keep batch" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Cancel" }),
@@ -242,12 +242,12 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
     expect(
-      await screen.findByText(/never enough for this run/i),
+      await screen.findByText(/never enough for this batch/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/ran out since the draft was created/i),
@@ -261,7 +261,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
@@ -269,7 +269,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
       await screen.findByText(/ran out since the draft was created/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/never enough for this run/i),
+      screen.queryByText(/never enough for this batch/i),
     ).not.toBeInTheDocument();
   });
 });
@@ -447,7 +447,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
@@ -482,7 +482,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
       target: { value: "6" },
     });
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
@@ -532,7 +532,7 @@ describe("ProductionDetailPage header identity", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/no ingredients/i);
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled();
     currentRecipe = undefined;
@@ -721,12 +721,12 @@ describe("ProductionDetailPage — undoing a completed run", () => {
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo finish" }));
     expect(reverseMutate).not.toHaveBeenCalled();
     expect(
       screen.getByText(/go back to the locations and batches/),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Yes, undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
     expect(reverseMutate).toHaveBeenCalledWith("ord-1");
   });
@@ -758,7 +758,7 @@ describe("ProductionDetailPage — the action row fits a phone", () => {
   it("wraps instead of running off the screen, in every state", () => {
     // The row carried the status badge and up to four buttons in one
     // unwrapped flex line: at 390 px it ran past the edge under an
-    // overflow-hidden ancestor, so "Complete run" was cut mid-label and
+    // overflow-hidden ancestor, so "Finish batch" was cut mid-label and
     // "Duplicate" was off the screen entirely — the only ways to finish or
     // duplicate a draft order. The warehouse module's action row
     // (DocumentActionButtons) wraps; this one does too now, and the pin
@@ -805,7 +805,7 @@ describe("ProductionDetailPage — the draft says when its quantities are read",
     renderPage();
 
     expect(
-      screen.getByText(/read from the BOM when the run closes/i),
+      screen.getByText(/read from the recipe when the batch closes/i),
     ).toBeInTheDocument();
     currentPlanned = undefined;
   });
@@ -860,7 +860,7 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     fireEvent.keyDown(scan, { key: "Enter" });
     typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 

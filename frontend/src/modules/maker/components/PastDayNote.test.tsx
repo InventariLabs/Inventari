@@ -10,8 +10,8 @@ describe("PastDayNote", () => {
     render(<PastDayNote day={past} />);
     const note = screen.getByTestId("maker-past-day-note").textContent;
     expect(note).toContain("on the day it is recorded");
-    // Start creates no batch, so the note makes no claim about one.
-    expect(note).not.toMatch(/batch/i);
+    // Start gives the batch no number yet, so the note claims none.
+    expect(note).not.toMatch(/batch number|lot/i);
   });
 
   it("stays silent for today and for an empty field", () => {

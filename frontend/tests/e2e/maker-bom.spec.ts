@@ -70,7 +70,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
   }) => {
     await page.goto("/maker");
     await expect(
-      page.getByRole("heading", { level: 1, name: /bills of materials/i }),
+      page.getByRole("heading", { level: 1, name: /^recipes$/i }),
     ).toBeVisible({ timeout: 10000 });
     // Card shows the formula name, the output product name and the
     // ingredient count.
@@ -162,7 +162,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     await page.goto("/maker/bom");
     await expect(page).toHaveURL(/\/maker$/, { timeout: 10000 });
     await expect(
-      page.getByRole("heading", { level: 1, name: /bills of materials/i }),
+      page.getByRole("heading", { level: 1, name: /^recipes$/i }),
     ).toBeVisible({ timeout: 10000 });
   });
 
@@ -175,10 +175,8 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     });
 
     await page.goto("/maker");
-    await page.getByRole("button", { name: /new bom/i }).click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await page.getByRole("button", { name: /new recipe/i }).click();
+    await expect(page).toHaveURL(/\/maker\/recipes\/new$/, { timeout: 5000 });
 
     // The search is debounced and answered over the network; wait for the
     // search call for this very name, then for the result row. Waiting only
@@ -193,23 +191,21 @@ test.describe("Maker — recipe catalog & formula detail", () => {
         r.ok(),
       { timeout: 10000 },
     );
-    await dialog
-      .getByTestId("maker-recipe-create-product-input")
+    await page
+      .getByTestId("maker-new-recipe-product-search-input")
       .fill(product.name);
     await searchResponse;
-    // The result list is portalled to document.body so it can escape the
-    // sheet's overflow — scope this to the page, not to the dialog. Filter
-    // by name: the response can land a render before the row for this
-    // product has been painted.
+    // Filter by name: the response can land a render before the row for
+    // this product has been painted.
     const result = page
-      .getByTestId("maker-recipe-create-product-result")
+      .getByTestId("maker-new-recipe-product-search-result")
       .filter({ hasText: product.name })
       .first();
     await expect(result).toBeVisible({ timeout: 10000 });
     await result.click();
 
-    // Selecting the product pre-fills the formula name — submit directly.
-    await dialog.getByTestId("maker-recipe-create-submit").click();
+    // What is made is all a recipe needs to be saved; the rest can follow.
+    await page.getByTestId("maker-new-recipe-save").click();
 
     // Success navigates to the new formula's detail page.
     await expect(page).toHaveURL(/\/maker\/recipes\//, { timeout: 10000 });
@@ -360,7 +356,7 @@ test.describe("Maker — composing a formula (Composition tab)", () => {
     await page.getByTestId("maker-recipe-delete").click();
     const dlg = page.locator('[role="alertdialog"]').last();
     await expect(dlg).toBeVisible({ timeout: 5000 });
-    await dlg.getByRole("button", { name: /delete bom/i }).click();
+    await dlg.getByRole("button", { name: /delete recipe/i }).click();
 
     await expect(page).toHaveURL(/\/maker$/, { timeout: 10000 });
 
