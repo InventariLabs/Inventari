@@ -166,7 +166,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     ).toBeVisible({ timeout: 10000 });
   });
 
-  test("'New formula' sheet creates a formula and navigates to its detail", async ({
+  test("the new recipe page creates a recipe and navigates to its detail", async ({
     page,
     authenticatedPage,
   }) => {
@@ -208,8 +208,11 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     await page.getByTestId("maker-new-recipe-save").click();
 
     // Success navigates to the new formula's detail page.
-    await expect(page).toHaveURL(/\/maker\/recipes\//, { timeout: 10000 });
-    const idMatch = page.url().match(/\/maker\/recipes\/([0-9a-f-]+)/);
+    // The new recipe page is under /maker/recipes too: wait for an id.
+    await expect(page).toHaveURL(/\/maker\/recipes\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
+    const idMatch = page.url().match(/\/maker\/recipes\/([0-9a-f-]{36})/);
     expect(idMatch).not.toBeNull();
     await expect(
       page.getByRole("heading", { name: product.name }).first(),
