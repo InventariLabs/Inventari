@@ -422,6 +422,11 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             : item,
         );
         setState({ phase: "active", session, items: updated });
+        // A partial take moves the row to the next record; putting the take
+        // back changes which record the shelf recommends first. Read the
+        // checklist again so the row names the shelf it will reach for, not
+        // the one it pointed at while the take was short.
+        await showChecklist(session);
         return result;
       } catch (e: unknown) {
         setError(extractApiError(e, fallback.undo()));
@@ -429,7 +434,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setIsLoading(false);
       }
     },
-    [state, recipeId, invalidateStock],
+    [state, recipeId, invalidateStock, showChecklist],
   );
 
   // Both answer whether the database took the request: the caller reports

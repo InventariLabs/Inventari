@@ -174,7 +174,7 @@ function RowActions({
   t: TFunction;
 }) {
   return (
-    <div className="flex items-center gap-2 shrink-0">
+    <div className="flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0 self-end sm:self-auto">
       <span
         className={`text-xs whitespace-nowrap ${
           fractionalCountable || partial
@@ -286,7 +286,7 @@ const PickingItemRow = memo(function PickingItemRow({
               }
             }
       }
-      className={`flex items-center justify-between gap-3 px-5 py-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+      className={`flex flex-col gap-2 px-5 py-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
         isDisabled
           ? "opacity-60 cursor-default"
           : "cursor-pointer hover:bg-surface active:bg-surface"

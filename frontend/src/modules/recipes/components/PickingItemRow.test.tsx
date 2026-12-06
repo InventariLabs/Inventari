@@ -138,6 +138,22 @@ describe("PickingItemRow — a partial take", () => {
 
     expect(onUndo).toHaveBeenCalledWith(partial);
   });
+
+  it("folds the take, state and undo under the name on a phone", () => {
+    // The partial row carries an amount, a longer badge and an undo control
+    // beside the name. On a phone that right side took the width the name
+    // needs, leaving a few letters of it. Below `sm` the row folds into a
+    // column, with the controls on their own line at the right edge.
+    renderRow(partial);
+
+    const row = screen.getByRole("button", { name: /Flour/ });
+    expect(row.className).toContain("flex-col");
+    expect(row.className).toContain("sm:flex-row");
+
+    const actions = screen.getByTitle("Undo").parentElement;
+    expect(actions?.className).toContain("self-end");
+    expect(actions?.className).toContain("sm:self-auto");
+  });
 });
 
 describe("PickingItemRow — status badge case", () => {

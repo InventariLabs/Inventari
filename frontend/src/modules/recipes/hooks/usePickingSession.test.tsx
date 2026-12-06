@@ -254,6 +254,78 @@ describe("usePickingSession — a partial take", () => {
     }
   });
 
+  it("reads the checklist again after an undo, so the row names the shelf's record", async () => {
+    // A partial take moves the row to the next record. Putting the take back
+    // changes which record the shelf recommends first, and the row must not
+    // keep naming the one it pointed at while the stock was short.
+    let checklistReads = 0;
+    server.use(
+      http.post("/api/v1/recipes/:id/picking/:sessionId/scan", () =>
+        HttpResponse.json({
+          status: "picked",
+          ingredient_id: "ing-1",
+          ingredient_name: "Spaghetti",
+          quantity_consumed: "50",
+          uom_symbol: "g",
+          ingredient_remaining_quantity: "150",
+          session_complete: false,
+          message: "picked",
+        }),
+      ),
+      http.get("/api/v1/recipes/:id/picking/:sessionId", () => {
+        checklistReads += 1;
+        const afterTake = checklistReads === 1;
+        return HttpResponse.json({
+          ...mockPickingStartResponse,
+          items_to_pick: [
+            {
+              ...mockPickingStartResponse.items_to_pick[0],
+              status: afterTake ? "picked" : "pending",
+              quantity_picked: afterTake ? 50 : 0,
+              recommended_item_id: afterTake ? "item-2" : "item-1",
+              location: afterTake ? "Lodówka" : "Półka A",
+            },
+          ],
+        });
+      }),
+      http.post("/api/v1/recipes/:id/picking/:sessionId/undo", () =>
+        HttpResponse.json({
+          status: "undone",
+          ingredient_id: "ing-1",
+          ingredient_name: "Spaghetti",
+          quantity_restored: "50",
+          uom_symbol: "g",
+          message: "undone",
+        }),
+      ),
+    );
+    const { result } = renderPicking();
+
+    await act(async () => {
+      await result.current.startSession(2);
+    });
+    await act(async () => {
+      await result.current.scan({ item_id: "item-1" });
+    });
+    expect(result.current.state.phase).toBe("active");
+    if (result.current.state.phase === "active") {
+      expect(result.current.state.items[0].location).toBe("Lodówka");
+    }
+
+    await act(async () => {
+      await result.current.undoPick("ing-1");
+    });
+
+    expect(result.current.state.phase).toBe("active");
+    if (result.current.state.phase === "active") {
+      const [row] = result.current.state.items;
+      expect(row.location).toBe("Półka A");
+      expect(row.status).toBe("pending");
+      expect(row.quantity_picked).toBe(0);
+      expect(checklistReads).toBe(2);
+    }
+  });
+
   it("adds the next record's take until the ingredient is complete", async () => {
     let scans = 0;
     server.use(
@@ -373,6 +445,11 @@ describe("usePickingSession — the stock views behind the sheet", () => {
           uom_symbol: "g",
           message: "undone",
         }),
+      ),
+      // The undo re-reads the checklist, whose row now points at the record
+      // the stock went back to.
+      http.get("/api/v1/recipes/:id/picking/:sessionId", () =>
+        HttpResponse.json(mockPickingStartResponse),
       ),
     );
     const { result, client } = renderPicking();
