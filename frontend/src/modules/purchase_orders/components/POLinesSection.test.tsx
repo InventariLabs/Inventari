@@ -5,6 +5,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { POLinesSection, type POLineInput } from "./POLinesSection";
+import en from "../i18n/en.json";
+
+/** The module's English text for a key, so the test reads what a person sees. */
+function translate(key: string): string {
+  const found = key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      en,
+    );
+  return typeof found === "string" ? found : key;
+}
 
 // A purchase order's lines name catalogue products, not opened records, so
 // the quantity field keeps the whole-number rule of a sealed piece.
@@ -88,7 +100,7 @@ function renderSection(
           onManualCode={vi.fn()}
           onUpdateData={onUpdateData}
           onRemove={vi.fn()}
-          t={(key) => key}
+          t={translate}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -113,7 +125,7 @@ describe("POLinesSection quantity field", () => {
   it("refuses a fraction of a sealed piece, as the order line always did", () => {
     renderSection({ ...emptyLine, quantity_ordered: 0.8 });
 
-    const field = screen.getByRole("spinbutton", { name: "form.lineQuantity" });
+    const field = screen.getByRole("spinbutton", { name: "Quantity" });
 
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText(/at least 1/i)).toBeInTheDocument();
