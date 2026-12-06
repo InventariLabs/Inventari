@@ -1440,6 +1440,7 @@
       "skippedBackorder": "Nachlieferung",
       "skippedNotComing": "Kommt nicht",
       "skippedNote": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen, oder legen Sie fest, was beim Abschluss des Belegs daraus wird: Nachlieferung bucht sie als fehlend unter Fehlmenge und legt einen Nachlieferungsentwurf an; Kommt nicht bucht sie unter Sonstige und schließt die Differenz.",
+      "skippedNoteOrder": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen. Nachlieferung bucht sie als fehlend unter Fehlmenge, Kommt nicht unter Sonstige; keine von beiden legt einen Nachlieferungsentwurf an, und die Bestellung erwartet die Menge weiterhin.",
       "skippedDecide": "Beantworten Sie zuerst jede übersprungene Position: Überspringen rückgängig, Nachlieferung oder Kommt nicht."
     },
     "error": {

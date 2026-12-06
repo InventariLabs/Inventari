@@ -1440,6 +1440,7 @@
       "skippedBackorder": "Backorder",
       "skippedNotComing": "Not coming",
       "skippedNote": "A skipped line is not received. Undo the skip to receive it, or say what it becomes when the document is completed: Backorder records it as missing under Shortage and creates a backorder draft for it; Not coming records it under Other and closes the gap.",
+      "skippedNoteOrder": "A skipped line is not received. Undo the skip to receive it. Backorder records it as missing under Shortage, Not coming under Other; neither creates a backorder draft, and the order still expects the quantity.",
       "skippedDecide": "Answer every skipped line first: Undo skip, Backorder or Not coming."
     },
     "error": {

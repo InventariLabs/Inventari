@@ -1440,6 +1440,7 @@
       "skippedBackorder": "Reliquat",
       "skippedNotComing": "Ne viendra pas",
       "skippedNote": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner, ou dites ce qu'elle devient à la fin du document : Reliquat l'enregistre comme manquante sous Manquant et crée un brouillon de reliquat ; Ne viendra pas l'enregistre sous Autre et clôt l'écart.",
+      "skippedNoteOrder": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner. Reliquat l'enregistre comme manquante sous Manquant, Ne viendra pas sous Autre ; aucune des deux ne crée de brouillon de reliquat, et la commande attend toujours la quantité.",
       "skippedDecide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Ne viendra pas."
     },
     "error": {

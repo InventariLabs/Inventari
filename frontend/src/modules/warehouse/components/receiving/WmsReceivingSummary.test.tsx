@@ -229,3 +229,62 @@ describe("WmsReceivingSummary — a skipped line waits for an answer", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("WmsReceivingSummary — an answer says what completion does", () => {
+  function renderSkipped(rows: WmsReceiveLine[]) {
+    render(
+      <WmsReceivingSummary
+        lines={rows}
+        onClose={vi.fn()}
+        onUndoSkip={vi.fn()}
+        onAnswerSkip={vi.fn()}
+      />,
+    );
+  }
+
+  it("says the order keeps the quantity and no backorder draft is made", () => {
+    renderSkipped([{ ...lines[1], from_order: true }]);
+
+    expect(
+      screen.getByText(/neither creates a backorder draft/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/order still expects the quantity/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/closes the gap/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the draft and closed-gap wording for a line with no order", () => {
+    renderSkipped([{ ...lines[1], from_order: false }]);
+
+    expect(screen.getByText(/creates a backorder draft/)).toBeInTheDocument();
+    expect(screen.getByText(/closes the gap/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/order still expects the quantity/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains a mixed summary line by line", () => {
+    renderSkipped([
+      {
+        ...lines[1],
+        id: "ordered",
+        product_name: "Ordered flour",
+        from_order: true,
+      },
+      {
+        ...lines[1],
+        id: "unordered",
+        product_name: "Bought flour",
+        from_order: false,
+      },
+    ]);
+
+    expect(
+      screen.getByText(/neither creates a backorder draft/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/and creates a backorder draft/),
+    ).toBeInTheDocument();
+  });
+});
