@@ -565,11 +565,14 @@ says what the release does rather than what changed since them.
 - Stock value reads keep the currency their cost history was written in.
   After the organization's currency changes in Settings, *Stock on a date*
   names that former currency and states no złoty total instead of showing
-  "0,00" and saying the products have no cost history; the value movement no
-  longer prints former-currency issues under the new currency or balances
-  them with a false "other changes" line, and the products list footer names
-  the money its left-out positions are priced in. The amounts themselves are
-  not converted — the Settings warning still stands.
+  "0,00" and saying the products have no cost history; the value movement
+  names it in a quiet period too, when only the shelf, and no movement, is
+  what cannot be stated, and no longer prints former-currency issues under
+  the new currency or balances them with a false "other changes" line. The
+  products list footer names the money its left-out positions are priced in,
+  and says a position has no cost on hand instead of claiming it has no cost
+  history. The amounts themselves are not converted — the Settings warning
+  still stands.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the

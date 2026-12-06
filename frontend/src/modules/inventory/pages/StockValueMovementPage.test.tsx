@@ -226,6 +226,31 @@ describe("StockValueMovementPage", () => {
     expect(screen.queryByText(/No cost history is kept/)).toBeNull();
   });
 
+  it("names the former currency of a quiet shelf instead of calling it no history", () => {
+    // Nothing moved in the period, so no movement was left out; the stock
+    // on the shelf is priced in dollars, and that is why no figure stands.
+    mocks.state.data = {
+      ...STATEMENT,
+      currency: "PLN",
+      value_source: null,
+      opening_value: null,
+      closing_value: null,
+      excluded_currency_receipts: 0,
+      excluded_currency_issues: 0,
+      excluded_currency_products: 5,
+      excluded_currencies: ["USD"],
+    };
+    renderPage();
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /5 products on the shelf are priced in USD, not in the organization's currency \(PLN\)/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No cost history is kept/)).toBeNull();
+  });
+
   it("says which movements it left out because of their currency", () => {
     mocks.state.data = {
       ...STATEMENT,
