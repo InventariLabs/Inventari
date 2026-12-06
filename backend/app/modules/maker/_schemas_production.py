@@ -294,7 +294,8 @@ class ProductionOrderRead(BaseModel):
     # Name of the item this run produced — the detail page linked to a bare
     # identifier before, which told the operator nothing.
     produced_item_name: str | None = None
-    # Derived: total_cost / actual_qty (same expression as the receipt).
+    # The run's close rate: ``unit_cost_snapshot`` (six places, from the cost
+    # the layers gave up) when the run closed; otherwise total / actual.
     unit_cost: Decimal | None = None
     # Drafts only: how many ingredients the planned consumption cannot cover,
     # counted the way completion counts them when it refuses a run — at the
