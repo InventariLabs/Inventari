@@ -28,6 +28,7 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
 )
+from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
@@ -425,6 +426,12 @@ async def refuse_a_count_the_unit_cannot_hold(
     then written to the shelf by the finalization as whatever the column
     rounded it to.
 
+    An opened package is the exception the rule already reads into the data:
+    a record that holds a fraction below one is what is left of one opened
+    unit, and the count records it as it stands. A sealed record still takes
+    whole numbers — 1.5 pieces is an opened part beside a sealed one, and
+    they are two records.
+
     Rows with no unit are left alone: a product that predates units is a real
     and blameless case, and the rule cannot be stricter than the data.
     """
@@ -433,7 +440,11 @@ async def refuse_a_count_the_unit_cannot_hold(
     from app.core.public_api import core_api
 
     await core_api.uoms.validate_quantity_precision_async(
-        db, stock_take_item.uom_id, quantity, organization_id
+        db,
+        stock_take_item.uom_id,
+        quantity,
+        organization_id,
+        allow_open_remainder=is_open_remainder(stock_take_item.system_quantity),
     )
 
 
@@ -733,10 +744,16 @@ async def add_surplus_item(
         raise NotFoundException('item', lang)
     # A count typed against a surplus row is a count like any other: asked
     # against the unit's smallest step, so that "2.5 pieces" is refused here
-    # and not written to the shelf by the finalization.
+    # and not written to the shelf by the finalization. The find may be an
+    # opened package already holding its fraction, and that remainder is
+    # counted as it stands.
     if item.uom_id is not None:
         await core_api.uoms.validate_quantity_precision_async(
-            db, item.uom_id, counted_quantity, org_id
+            db,
+            item.uom_id,
+            counted_quantity,
+            org_id,
+            allow_open_remainder=is_open_remainder(item.quantity),
         )
 
     stock_take = await db.get(StockTake, stock_take_id)

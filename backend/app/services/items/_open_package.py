@@ -33,7 +33,13 @@ from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
-from app.core.open_package import OPENED_KEY, USE_BY_KEY, opened_at, use_by_of
+from app.core.open_package import (
+    OPENED_KEY,
+    USE_BY_KEY,
+    is_open_remainder,
+    opened_at,
+    use_by_of,
+)
 from app.core.shelf_life import keeps_until
 from app.models.item import Item
 from app.models.item_history import ItemAction
@@ -62,7 +68,7 @@ def is_open(item: Item) -> bool:
     """
     if opened_at(item.meta_data) is not None:
         return True
-    return item.quantity is not None and Decimal('0') < item.quantity < Decimal('1')
+    return is_open_remainder(item.quantity)
 
 
 def _with_opening(meta_data: dict[str, Any] | None, when: datetime) -> dict[str, Any]:

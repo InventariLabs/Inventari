@@ -10,7 +10,8 @@ arrives in, the lot-trace source a module names its movements through, the
 pagination envelopes with the helper that pages a query into one, the helper
 that writes a location's path, the resolver that reads a free-text unit
 against the catalogue, the file an import hands its refused rows back in,
-and the effective-expiry rule an opened package is judged by. Anything under ``app.`` that is not
+the effective-expiry rule an opened package is judged by and the quantity
+check that says a record is what is left of one. Anything under ``app.`` that is not
 re-exported here is Core's own business: it may be renamed, split or deleted
 between releases.
 
@@ -127,7 +128,7 @@ from app.core.move_contributors import (
     MoveMatches,
     register_move_contributor,
 )
-from app.core.open_package import effective_expiry
+from app.core.open_package import effective_expiry, is_open_remainder
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
@@ -262,6 +263,7 @@ __all__ = [
     'hit_constraint',
     'if_match_holds',
     'interceptor_pipeline',
+    'is_open_remainder',
     'join_location_path',
     'journal_config_change',
     'keeps_until',

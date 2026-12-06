@@ -335,7 +335,14 @@ export function useStockTakeCounting(id: string | undefined) {
     // checks it on the way in. Asked here first, the answer arrives while the
     // person is still standing at the shelf and the number is still on the
     // card — a refusal after the save takes the count off the card with it.
-    if (!fitsUnitStep(quantity, line?.uom_rounding)) {
+    // A row whose record holds a fraction below one is an opened package:
+    // its remainder is what the counter sees, and it may be typed as it
+    // stands. A sealed row keeps the step.
+    const allowOpenRemainder =
+      line?.system_quantity != null &&
+      Number(line.system_quantity) > 0 &&
+      Number(line.system_quantity) < 1;
+    if (!fitsUnitStep(quantity, line?.uom_rounding, allowOpenRemainder)) {
       // The refusal names the unit; the name is the reader's word for it, not
       // the record's symbol ("pcs" inside an English sentence is readable,
       // "pcs" inside a Polish one is not).

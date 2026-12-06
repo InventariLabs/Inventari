@@ -515,6 +515,12 @@ says what the release does rather than what changed since them.
   one-kilogram bag at 6.49 is 1.30, not 1,298.00, and a recipe costing 7.85 no
   longer writes an internal issue of 1,603.82. The issue also charges no VAT:
   internal consumption is not a sale.
+- A package opened by cooking or by *Use partially* can be counted, issued and
+  moved in the quantity it holds: a count of the shelf records the 0.8 pcs left
+  in the bag with no difference, and an internal issue or a transfer carries
+  that remainder instead of refusing it as a fraction of a piece. A whole piece
+  and a fraction together, or a fraction typed into a new record, is still
+  refused.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
