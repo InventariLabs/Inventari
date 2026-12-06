@@ -475,6 +475,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A blind stock take shows the unit beside each count box, so a number typed
+  without the expected quantities beside it still says whether it is
+  kilograms, litres or pieces. The expected quantity stays hidden.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing

@@ -146,6 +146,63 @@ describe("StockTakeItemCard — two records of one product", () => {
   });
 });
 
+describe("StockTakeItemCard — blind count shows the unit", () => {
+  const card = (blindMode: boolean) => (
+    <StockTakeItemCard
+      itemId="coffee"
+      item={buildItem({ id: "coffee", name: "Ethiopia Sidamo" })}
+      stockTakeItem={
+        {
+          item_name: "Ethiopia Sidamo",
+          uom_symbol: "pcs",
+          system_quantity: "5.000",
+          counted_quantity: null,
+        } as unknown as StockTakeItem
+      }
+      counted=""
+      savedCount={null}
+      discrepancy={null}
+      isSaved={false}
+      isUnsaved={false}
+      isUpdatePending={false}
+      isInProgress={true}
+      blindMode={blindMode}
+      note=""
+      awaitingRecount={false}
+      counts={[]}
+      onRequestRecount={() => {}}
+      reasonCode=""
+      reasonNote=""
+      showReasonErrors={false}
+      onReasonChange={() => {}}
+      onNoteChange={() => {}}
+      onQuantityChange={() => {}}
+      onQuantityStep={() => {}}
+      onSave={() => {}}
+    />
+  );
+
+  // A blind card shows the unit beside the box; the step buttons' names are
+  // otherwise its only carrier, and "1" for a bag of coffee becomes one gram.
+  it("puts the unit beside the box and keeps the expected quantity out", () => {
+    render(card(true));
+
+    const field = screen.getByRole("textbox", {
+      name: "Counted quantity of Ethiopia Sidamo",
+    });
+    expect(screen.getByText("pcs.")).toBeVisible();
+    expect(field).toHaveAccessibleDescription("pcs.");
+    expect(screen.queryByText(/Expected/)).toBeNull();
+    expect(screen.queryByText(/5 pcs\./)).toBeNull();
+  });
+
+  it("leaves the unit in the figures when the count is not blind", () => {
+    render(card(false));
+    expect(screen.getByText(/5 pcs\./)).toBeInTheDocument();
+    expect(screen.queryByText("pcs.")).toBeNull();
+  });
+});
+
 describe("StockTakeItemCard — identical records of one product", () => {
   const card = (
     position: number,
