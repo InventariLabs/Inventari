@@ -385,6 +385,7 @@ export default function WmsReceivingView({
     errorStatus,
     errorContext,
     errorLineId,
+    arrivedCompleted,
     heldSession,
     releaseHeldSession,
     takeOverHeldSession,
@@ -613,10 +614,14 @@ export default function WmsReceivingView({
 
   // The phone posts the completion by itself, and the server refuses it while
   // a skipped line has no answer: that case gets the summary, below. Once
-  // shown, the summary is the phone's ending too.
+  // shown, the summary is the phone's ending too. A session the start handed
+  // back already finished is the summary left open without its button:
+  // showing it again keeps the document open, as the summary promises, and
+  // only a completion made on this screen ends the delivery by itself.
   const phoneDone =
     isPhone &&
     !summaryShown &&
+    !arrivedCompleted &&
     !state.lines.some((l) => l.status === "skipped");
   if (state.phase === "completed" && state.session && phoneDone) {
     return (

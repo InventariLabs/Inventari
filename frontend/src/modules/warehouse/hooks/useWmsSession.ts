@@ -148,6 +148,12 @@ export function useWmsSession<
   // machine-readable context in the detail envelope (the session id a held
   // document can be released with) that the sentence alone leaves behind.
   const [startError, setStartError] = useState<unknown>(null);
+  // Whether the start handed back a session that already finished: its
+  // summary was left without completing the document, so the screen opens
+  // on that summary rather than on the automatic ending a session finished
+  // here has. Any action clears it: from then on the completion is this
+  // screen's own work.
+  const [arrivedCompleted, setArrivedCompleted] = useState(false);
 
   /**
    * Run one action against the live session and report what happened.
@@ -165,6 +171,7 @@ export function useWmsSession<
       lineId: string | null = null,
     ): Promise<T | null> => {
       if (!state.session) return null;
+      setArrivedCompleted(false);
       setIsLoading(true);
       setError(null);
       setErrorContext(null);
@@ -194,10 +201,10 @@ export function useWmsSession<
       // Start hands back a session that already finished when its summary
       // was left without completing the document: the sheet opens on that
       // summary, whose close completes it, not on lines to scan again.
+      const open = OPEN_SESSION_STATUSES.has(session.status);
+      setArrivedCompleted(!open);
       setState({
-        phase: OPEN_SESSION_STATUSES.has(session.status)
-          ? "active"
-          : "completed",
+        phase: open ? "active" : "completed",
         session,
         lines: transport.linesOf(session),
         shortLine: null,
@@ -319,6 +326,7 @@ export function useWmsSession<
 
   const reset = useCallback(() => {
     setState({ phase: "idle", session: null, lines: [], shortLine: null });
+    setArrivedCompleted(false);
     setError(null);
     setErrorCode(null);
     setErrorStatus(null);
@@ -415,6 +423,7 @@ export function useWmsSession<
     doneCount,
     pendingCount,
     totalCount: state.lines.length,
+    arrivedCompleted,
     startSession,
     skipLine,
     undoLine,

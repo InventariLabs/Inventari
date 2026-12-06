@@ -1089,7 +1089,9 @@ describe("WmsReceivingView on a phone", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={onClose} />,
+    );
     expect(
       (await screen.findAllByRole("button", { name: /undo skip/i })).length,
     ).toBe(skipped.length);
@@ -1110,13 +1112,13 @@ describe("WmsReceivingView on a phone", () => {
       expect(completions).toBe(0);
     }
 
-    return { onClose, completions, user };
+    return { onClose, completions, user, first };
   }
 
   /**
-   * A phone session the server finished with short lines and no skip: the
-   * phone posts the completion at once and says what became of what did not
-   * arrive.
+   * A phone session with its lines already counted short and no skip: the
+   * worker's own Complete finishes it on this screen, the phone posts the
+   * document at once, and says what became of what did not arrive.
    */
   async function finishShortPhoneSession(
     short: Array<{ id: string; fromOrder: boolean; code: string }>,
@@ -1134,9 +1136,11 @@ describe("WmsReceivingView on a phone", () => {
                 from_order: sk.fromOrder,
               }),
             ),
-            "completed",
           ),
         ),
+      ),
+      http.post(`${BASE}/session-1/complete`, () =>
+        HttpResponse.json(session([], "completed")),
       ),
       http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
         completions += 1;
@@ -1155,8 +1159,12 @@ describe("WmsReceivingView on a phone", () => {
         });
       }),
     );
+    const user = userEvent.setup();
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Complete receiving" }),
+    );
     await waitFor(() => expect(completions).toBe(1));
   }
 
@@ -1196,6 +1204,35 @@ describe("WmsReceivingView on a phone", () => {
       screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("opens the summary again after it was left without its button, and posts nothing", async () => {
+    // The summary says every other way out keeps the document open. Leaving
+    // it and scanning the receipt again hands back the finished session;
+    // that is the summary's own screen, not the phone's automatic ending,
+    // so nothing is completed behind it.
+    const { completions, user, first, onClose } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+    ]);
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+    first.unmount();
+
+    const onCloseAgain = vi.fn();
+    render(<WmsReceivingView documentId={DOC} onClose={onCloseAgain} />);
+
+    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Received 0 lines/ })).toBe(
+      null,
+    );
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onCloseAgain).toHaveBeenCalledExactlyOnceWith(true);
+    expect(completions).toBe(0);
   });
 
   it("does not say the missing goods stay expected when no order stands behind them", async () => {

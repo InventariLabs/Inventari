@@ -388,6 +388,7 @@ export function useWmsReceiving(documentId: string) {
     receivedCount: session.doneCount,
     pendingCount: session.pendingCount,
     totalCount: session.totalCount,
+    arrivedCompleted: session.arrivedCompleted,
     startSession: session.startSession,
     scan,
     refreshPlans,
