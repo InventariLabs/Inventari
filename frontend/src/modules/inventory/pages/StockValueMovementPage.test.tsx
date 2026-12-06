@@ -226,9 +226,9 @@ describe("StockValueMovementPage", () => {
     expect(screen.queryByText(/No cost history is kept/)).toBeNull();
   });
 
-  it("names the former currency of a quiet shelf instead of calling it no history", () => {
+  it("names the former currency of a quiet period instead of calling it no history", () => {
     // Nothing moved in the period, so no movement was left out; the stock
-    // on the shelf is priced in dollars, and that is why no figure stands.
+    // on hand is priced in dollars, and that is why no figure stands.
     mocks.state.data = {
       ...STATEMENT,
       currency: "PLN",
@@ -245,7 +245,7 @@ describe("StockValueMovementPage", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        /5 products on the shelf are priced in USD, not in the organization's currency \(PLN\)/i,
+        /5 products on hand are priced in USD, not in the organization's currency \(PLN\)/i,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/No cost history is kept/)).toBeNull();

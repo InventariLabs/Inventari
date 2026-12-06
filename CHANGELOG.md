@@ -566,8 +566,8 @@ says what the release does rather than what changed since them.
   After the organization's currency changes in Settings, *Stock on a date*
   names that former currency and states no złoty total instead of showing
   "0,00" and saying the products have no cost history; the value movement
-  names it in a quiet period too, when only the shelf, and no movement, is
-  what cannot be stated, and no longer prints former-currency issues under
+  names it in a quiet period too, when only the stock on hand, and no
+  movement, is what cannot be stated, and no longer prints former-currency issues under
   the new currency or balances them with a false "other changes" line. The
   products list footer names the money its left-out positions are priced in,
   and says a position has no cost on hand instead of claiming it has no cost

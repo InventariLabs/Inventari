@@ -198,7 +198,8 @@ function Statement({ statement, money }: StatementProps) {
     (statement.excluded_currency_receipts ?? 0) +
     (statement.excluded_currency_issues ?? 0);
   // Stock can be priced only in the former currency while nothing moves at
-  // all: the shelf, not a movement, is then what the statement cannot state.
+  // all: the stock on hand, not a movement, is then what the statement
+  // cannot state.
   const excludedProducts = statement.excluded_currency_products ?? 0;
 
   // An organization that keeps no cost history has quantities and no
