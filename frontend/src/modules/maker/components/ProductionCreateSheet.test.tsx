@@ -43,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   madeMutate: vi.fn(),
   addMutate: vi.fn(),
   preview: { data: undefined as unknown, isFetching: false, error: null },
+  previewRequests: [] as unknown[],
   offer: {} as Record<string, unknown>,
   places: [] as { id: string; name: string; path?: string }[],
   scope: vi.fn(),
@@ -86,7 +87,10 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
     mutate: mocks.addMutate,
     isPending: false,
   }),
-  useProductionPreview: () => mocks.preview,
+  useProductionPreview: (payload: unknown) => {
+    mocks.previewRequests.push(payload);
+    return mocks.preview;
+  },
 }));
 
 vi.mock("@/modules/maker/hooks/useRecipes", async (importOriginal) => ({
@@ -114,9 +118,19 @@ vi.mock("@/hooks/useCanWrite", () => ({
 afterEach(() => {
   writeAccess.items = true;
 });
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
-}));
+vi.mock("@/hooks/useMoney", () => {
+  // A rate keeps the places a price below a grosz has, up to the four a
+  // stored price keeps; an amount keeps the currency's own two.
+  const unitPrice = (amount: unknown) => {
+    const n = Number(amount);
+    const text = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text.includes(".") ? text : `${text}.00`} zł`;
+  };
+  return {
+    useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
+    useUnitPrice: () => unitPrice,
+  };
+});
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
@@ -741,7 +755,7 @@ const PLUM_PREVIEW = {
   output_template_id: "tpl-bread",
   planned_qty: "20",
   planned_uom_symbol: "kg",
-  total_cost: "150.00",
+  total_cost: "159.00",
   entries: [],
   missing_cost_lines: [],
   recipe_state: "has_lines",
@@ -780,6 +794,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     mocks.madeMutate.mockReset();
     mocks.addMutate.mockReset();
     mocks.navigate.mockReset();
+    mocks.previewRequests.length = 0;
     mocks.preview.data = PLUM_PREVIEW;
   });
 
@@ -852,6 +867,14 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     )) as HTMLInputElement;
     expect(sugar.value).toBe("9");
     fireEvent.change(sugar, { target: { value: "8.5" } });
+
+    // The list and the cost the form shows are the server's answer to the
+    // run with these amounts, not the recipe's answer without them.
+    await waitFor(() =>
+      expect(mocks.previewRequests.at(-1)).toMatchObject({
+        used: [{ template_id: "tpl-sugar", qty: "8.5000" }],
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
 
     expect(mocks.madeMutate.mock.calls[0][0].used).toEqual([
@@ -892,6 +915,50 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       screen.queryByText(/One batch of the recipe makes/),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps a gram-priced batch's cost per unit below a grosz", () => {
+    // The preview's per-unit cost is the run's: 0.007 a gram, not 0.01.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "g",
+      total_cost: "0.14",
+      unit_cost: "0.0070",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.007 zł per g · 0.14 zł in total",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("reads the run's total from the batch cost, not the rounded rate", () => {
+    // 0.0018 a gram over 675 g costs 1.19; the four-place rate times the
+    // quantity drifts to 1.22, disagreeing with the lines it was costed at.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "1.19",
+      unit_cost: "0.0018",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.0018 zł per g · 1.19 zł in total",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("asks before a navigation throws away what was typed", () => {
@@ -962,6 +1029,54 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       within(needs).queryByTestId("maker-create-add-shortfall"),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps a gram product's result per unit below a grosz", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01, a tenth more than the run earns.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.01",
+      result_per_unit: "0.0093",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a reference price below a grosz in the margin sentence", () => {
+    // The sale price is a per-unit rate like the cost it is measured
+    // against: 0.001 zł a gram is a price, not 0.00.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.001",
+      result_per_unit: "0.0003",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.001 zł, which leaves 0.0003 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("calls the reference price the shop's when the result is savings", () => {

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
@@ -19,7 +19,10 @@ import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart"
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { readableQty } from "@/modules/maker/lib/readableQty";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import type {
+  CostBreakdownResponse,
+  MakerRecipe,
+} from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
   /** Opens where an ingredient's price is set: the composition tab. */
@@ -35,6 +38,17 @@ function labourMinutesOf(recipe: MakerRecipe) {
       0,
     ) ?? 0
   );
+}
+
+/** The batch estimate divided once by the yield, or null while nothing is priced. */
+function unitCostOf(
+  breakdown: CostBreakdownResponse | undefined,
+  priced: number,
+  batchYieldQty: string,
+): number | null {
+  if (!breakdown || priced <= 0) return null;
+  if (breakdown.unit_cost != null) return Number(breakdown.unit_cost);
+  return Number(breakdown.total_cost) / Number(batchYieldQty);
 }
 
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
@@ -74,11 +88,10 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const labourMinutes = labourMinutesOf(recipe);
   // breakdown is a full batch of this formula, its total already carrying
-  // the fixed lines and the labour: one division, batch → unit.
-  const unitCost =
-    breakdown && priced > 0
-      ? Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
-      : null;
+  // the fixed lines and the labour: one division, batch → unit. The server
+  // divides the unrounded total; dividing its grosze-rounded total here
+  // again is how this tab and the recipe card came to disagree.
+  const unitCost = unitCostOf(breakdown, priced, recipe.batch_yield_qty);
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
     : null;
@@ -194,7 +207,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 <Input
                   wrapperClassName="w-24"
                   type="number"
-                  step="0.01"
+                  step="any"
                   min="0"
                   value={refPriceDraft}
                   onChange={(e) => setRefPriceDraft(e.target.value)}
@@ -224,7 +237,10 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           </div>
           <p className="text-xl font-semibold text-on mt-1">
             {refPriceDraft === null
-              ? formatMoney(recipe.reference_price, currency, i18n.language)
+              ? // A sale price is a rate for what one unit of output sells
+                // for, so a product kept in grams keeps the places below a
+                // grosz: 0.001 a gram is a price, not 0.00.
+                formatUnitPrice(recipe.reference_price, currency, i18n.language)
               : "—"}
           </p>
           {result !== null && (
@@ -238,7 +254,10 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               ) : (
                 <TrendingDown size={12} />
               )}
-              {resultTerm.label}: {formatMoney(result, currency, i18n.language)}
+              {/* The result is a margin or saving per unit, a rate like the
+                  cost it subtracts: 0.0093 a gram is not 0.01. */}
+              {resultTerm.label}:{" "}
+              {formatUnitPrice(result, currency, i18n.language)}
             </p>
           )}
           {result !== null && (

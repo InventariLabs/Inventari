@@ -147,7 +147,7 @@ class TestRecipeCrud:
         body = resp.json()
         assert body['name'] == 'Renamed'
         assert body['batch_yield_qty'] == '6.0000'
-        assert body['reference_price'] == '25.00'
+        assert body['reference_price'] == '25.0000'
 
     def test_delete_recipe_returns_204(
         self,

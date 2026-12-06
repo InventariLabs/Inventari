@@ -23,7 +23,9 @@ interface Props {
   /** Takes a skip back: the line returns to the list to be received. */
   onUndoSkip?: (line: WmsReceiveLine) => void;
   /** Answers a skipped line as nothing received, under the code the person
-   * chose: SHORTAGE owes the rest on a backorder, OTHER closes the gap. */
+   * chose: SHORTAGE records it as missing, OTHER as other. An order behind the
+   * line keeps the quantity either way; otherwise the rest is owed on a
+   * backorder or closed. */
   onAnswerSkip?: (line: WmsReceiveLine, code: SkipOutcome) => void;
   /** Disables the answers while one is on its way. */
   isLoading?: boolean;
@@ -154,7 +156,7 @@ export default function WmsReceivingSummary({
                 </span>
               </div>
               {answersSkips && ln.status === "skipped" && (
-                <div className="mt-2">
+                <div className="mt-2 space-y-2">
                   <SkippedLineAnswers
                     labels={{
                       undo: t("receiving.summary.skippedUndo"),
@@ -168,17 +170,19 @@ export default function WmsReceivingSummary({
                     }}
                     isLoading={isLoading}
                   />
+                  {/* What each answer does depends on whose the missing
+                      quantity is: an order keeps it expected, a line with no
+                      order gets a backorder draft or a closed gap. */}
+                  <p className="text-sm text-on-secondary">
+                    {ln.from_order
+                      ? t("receiving.summary.skippedNoteOrder")
+                      : t("receiving.summary.skippedNote")}
+                  </p>
                 </div>
               )}
             </div>
           ))}
         </div>
-
-        {answersSkips && skipped.length > 0 && (
-          <p className="mt-4 text-sm text-on-secondary">
-            {t("receiving.summary.skippedNote")}
-          </p>
-        )}
 
         {(skipFault ?? error) && (
           <p role="alert" className="mt-2 text-sm text-on-danger">

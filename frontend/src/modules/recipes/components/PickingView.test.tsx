@@ -237,6 +237,7 @@ const makePickingItem = (
   overrides: Partial<PickingItem> & { ingredient_id: string; name: string },
 ): PickingItem => ({
   quantity_to_pick: 2,
+  quantity_picked: 0,
   uom_symbol: "kg",
   recommended_item_id: "item-1",
   location: null,

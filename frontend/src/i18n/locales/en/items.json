@@ -597,8 +597,10 @@
     "positions_one": "{{count}} position",
     "positions_other": "{{count}} positions",
     "unlistedLayers": "Cost the ledger holds for products with no position here is not in this sum — the statistics total counts it.",
-    "unpriced_one": "{{count}} position has no cost history and is left out of the value.",
-    "unpriced_other": "{{count}} positions have no cost history and are left out of the value.",
+    "unpriced_one": "{{count}} position has no cost on hand and is left out of the value.",
+    "unpriced_other": "{{count}} positions have no cost on hand and are left out of the value.",
+    "excludedCurrency_one": "{{count}} position is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
+    "excludedCurrency_other": "{{count}} positions are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not added to the total.",
     "valueUnavailableUnderFilter": "The cost layers hold no value for a filtered slice — clear the filters to see the stock value.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"

@@ -91,7 +91,7 @@ class MakerRecipe(Base):
         JSONB, nullable=True
     )
     reference_price: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 2),
+        Numeric(12, 4),
         nullable=True,
     )
     is_default: Mapped[bool] = mapped_column(
@@ -344,10 +344,14 @@ class ProductionOrder(Base):
     # order (survives recipe edits/deletes). Legacy orders (recipe_id=None)
     # keep NULL values; the FE renders "—".
     unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    reference_price_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    #: The recipe's sale price at completion. Four places, like the unit cost
+    #: it is subtracted from: a product kept in grams earns a fraction of a
+    #: grosz a gram, so two places stored 0.001 as 0.00.
+    reference_price_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     # reference_price − unit_cost (per unit of output) — NULL when the recipe
-    # had no reference price at completion.
-    result_per_unit: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # had no reference price at completion. Four places, like the cost it is
+    # measured against: a gram of output can earn a fraction of a grosz.
+    result_per_unit: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     # result_per_unit × recipe.batch_yield_qty (per produced batch).
     result_per_batch: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     production_date: Mapped[date | None] = mapped_column(Date())

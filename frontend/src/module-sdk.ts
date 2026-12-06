@@ -267,5 +267,9 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // store the instant, and for a stored instant shown back on that clock.
 export { zonedWallTimeToInstant, instantToZonedWall } from "@/utils/formatters";
 export { formatQuantityLocale } from "@/utils/formatters";
+// A line's money, rounded the way the server rounds it: a rate times a
+// quantity can land on half a grosz, where the float product falls a hair
+// short (67.5 × 0.018) and the currency's two places read it low.
+export { roundHalfUp } from "@/utils/money";
 // The date a product card's days give: a day plus how long the goods keep.
 export { keepsUntil } from "@/utils/shelfLife";

@@ -268,7 +268,15 @@ export function useStockTakeCounting(id: string | undefined) {
     if (existingItem) {
       handleQuantityStep(item.id, 1);
     } else {
-      setCountedQuantities((prev) => ({ ...prev, [item.id]: "1" }));
+      // A find joins the list before it is counted: the row carries the
+      // record's unit, batch and expected quantity, and its box stays empty
+      // until the counter says what is on the shelf. A prefilled 1 was a
+      // count nobody made, and it left the bar still saying the record was
+      // outside the list.
+      setCountedQuantities((prev) =>
+        prev[item.id] === undefined ? { ...prev, [item.id]: "" } : prev,
+      );
+      surplusMutation.mutate({ itemId: item.id });
     }
     setSearchQuery("");
     setIsAddingNewItem(false);
@@ -335,7 +343,14 @@ export function useStockTakeCounting(id: string | undefined) {
     // checks it on the way in. Asked here first, the answer arrives while the
     // person is still standing at the shelf and the number is still on the
     // card — a refusal after the save takes the count off the card with it.
-    if (!fitsUnitStep(quantity, line?.uom_rounding)) {
+    // A row whose record holds a fraction below one is an opened package:
+    // its remainder is what the counter sees, and it may be typed as it
+    // stands. A sealed row keeps the step.
+    const allowOpenRemainder =
+      line?.system_quantity != null &&
+      Number(line.system_quantity) > 0 &&
+      Number(line.system_quantity) < 1;
+    if (!fitsUnitStep(quantity, line?.uom_rounding, allowOpenRemainder)) {
       // The refusal names the unit; the name is the reader's word for it, not
       // the record's symbol ("pcs" inside an English sentence is readable,
       // "pcs" inside a Polish one is not).

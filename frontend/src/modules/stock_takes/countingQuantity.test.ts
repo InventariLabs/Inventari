@@ -48,6 +48,19 @@ describe("fitsUnitStep", () => {
     expect(fitsUnitStep(3, "1.000000")).toBe(true);
   });
 
+  it("lets a part of one piece through where the row is an opened package", () => {
+    // 0.8 pcs is what a bag opened by cooking holds, and 0 pcs is an empty
+    // shelf; neither is a fraction of a sealed piece.
+    expect(fitsUnitStep(0.8, "1.000000", true)).toBe(true);
+    expect(fitsUnitStep(0, "1.000000", true)).toBe(true);
+    // A whole piece and a fraction is still two records.
+    expect(fitsUnitStep(1.5, "1.000000", true)).toBe(false);
+  });
+
+  it("refuses the same fraction on a row that is not an opened package", () => {
+    expect(fitsUnitStep(0.8, "1.000000")).toBe(false);
+  });
+
   it("asks nothing of a row that carries no unit", () => {
     expect(fitsUnitStep(3.5, null)).toBe(true);
     expect(fitsUnitStep(3.5, undefined)).toBe(true);

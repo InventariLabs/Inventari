@@ -157,7 +157,8 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
     'document.lines': {
         'description': (
             'The lines, for {% for line in document.lines %} — each carries '
-            'name, quantity, done_quantity, uom and the value columns'
+            'name, quantity, expected_quantity, ordered_quantity (what its '
+            'order line asked for), done_quantity, uom and the value columns'
         ),
         'possibly_empty': False,
     },
@@ -209,15 +210,23 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
         'description': 'Sum of expected quantities across all lines',
         'possibly_empty': False,
     },
+    'total_ordered': {
+        'description': (
+            'Sum of the quantities the lines that name an order asked for; '
+            '0 when no line names one'
+        ),
+        'possibly_empty': False,
+    },
     'total_done': {
         'description': 'Sum of done quantities across all lines',
         'possibly_empty': False,
     },
     'totals_by_unit': {
         'description': (
-            'Quantity totals grouped by unit — [{symbol, expected, done}] — '
-            'one entry per unit; quantities in different units have no '
-            'common sum, so a layout printing a total prints these'
+            'Quantity totals grouped by unit — [{symbol, expected, ordered, '
+            'done}] — one entry per unit, ordered counting only lines that '
+            'name an order; quantities in different units have no common '
+            'sum, so a layout printing a total prints these'
         ),
         'possibly_empty': True,
     },
@@ -454,6 +463,9 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         done_quantity=0,
         line_number=1,
     )
+    # What an order line asked for, as the read path puts it on a receipt
+    # line; the catalog and the import check read a layout that prints it.
+    line.ordered_quantity = 2  # type: ignore[attr-defined]
     doc.lines.append(line)
     # One package holding the line, so a packing slip previews with a sheet
     # rather than an empty page.

@@ -976,9 +976,11 @@ def _snapshot_financial_result(
     order.unit_cost_snapshot = quantise(unit_cost, 4)
     order.reference_price_snapshot = recipe.reference_price
     if recipe.reference_price is not None and not uncosted:
-        result_per_unit = quantise(recipe.reference_price - unit_cost)
-        order.result_per_unit = result_per_unit
-        order.result_per_batch = quantise(result_per_unit * recipe.batch_yield_qty)
+        result = recipe.reference_price - unit_cost
+        # The per-unit result keeps four places like the cost it subtracts;
+        # the batch's total stays an amount in grosze.
+        order.result_per_unit = quantise(result, 4)
+        order.result_per_batch = quantise(result * recipe.batch_yield_qty)
 
 
 @dataclass
@@ -2346,6 +2348,7 @@ async def preview_production(
     from .availability_service import compute_availability, resolve_check_location
 
     planned_qty, formula, batched_qty = data.planned_qty, None, None
+    used = used_ingredients.stated(data.used) if data.used else None
     if planned_qty is not None:
         await _refuse_a_part_of_a_piece(
             db, organization_id, data.output_template_id, planned_qty
@@ -2370,6 +2373,7 @@ async def preview_production(
         formula=formula,
         overheads_qty=batched_qty,
         whole=True,
+        used=used,
     )
     preview = ProductionPreviewResponse(**breakdown.model_dump())
     if breakdown.recipe_id is None:
@@ -2390,6 +2394,7 @@ async def preview_production(
         planned_qty=planned_qty,
         location_id=check_location_id,
         formula=formula,
+        used=used,
     )
     preview.ingredients = [
         IngredientAvailabilityItem.model_validate(ingredient, from_attributes=True)
@@ -2415,7 +2420,7 @@ async def preview_production(
             preview.unit_cost = quantise(breakdown.total_cost / costed_qty, 4)
     if breakdown.total_cost > 0 and recipe.reference_price is not None:
         preview.result_per_unit = quantise(
-            recipe.reference_price - breakdown.total_cost / costed_qty
+            recipe.reference_price - breakdown.total_cost / costed_qty, 4
         )
     return preview
 

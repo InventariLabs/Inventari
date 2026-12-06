@@ -404,6 +404,8 @@ ERRORS_ES: ErrorMessages = {
     'stock_take_tolerance_not_allowed': 'Aceptar una diferencia por encima de la tolerancia requiere el permiso de aprobación de inventarios.',
     'stock_take_awaiting_recount': 'En {count} artículo(s) se pidió volver a contar. Cuéntalos otra vez y luego finaliza el inventario.',
     'stock_take_stock_moved': '{count} línea(s) se contaron contra una cantidad que las existencias ya no tienen. Se han devuelto para volver a contarlas.',
+    'stock_take_records_outside_list': 'Hay {count} registros en los lugares contados que no están en la lista del inventario. Añádelos al inventario antes de finalizarlo.',
+    'stock_take_records_outside_list_one': 'Hay un registro en un lugar contado que no está en la lista del inventario. Añádelo al inventario antes de finalizarlo.',
     'document_not_found': 'Documento no encontrado',
     'work_item_not_found': 'Tarea no encontrada',
     'work_item_taken': 'Otra persona acaba de tomar esta tarea.',

@@ -385,6 +385,7 @@ export default function WmsReceivingView({
     errorStatus,
     errorContext,
     errorLineId,
+    arrivedCompleted,
     heldSession,
     releaseHeldSession,
     takeOverHeldSession,
@@ -402,6 +403,14 @@ export default function WmsReceivingView({
     reset,
   } = useWmsReceiving(documentId);
   const isPhone = useMediaQuery(PHONE_QUERY);
+  // A summary reached on a phone stays until its own button completes the
+  // document: answering a skipped line decides what the line became, not
+  // that the stock is booked. The phone's automatic ending belongs to the
+  // deliveries that never showed a summary.
+  const [summaryShown, setSummaryShown] = useState(false);
+  useEffect(() => {
+    if (state.phase !== "completed") setSummaryShown(false);
+  }, [state.phase]);
 
   const sessionError =
     error ?? sessionFailure(t, errorContext, state.lines, errorLineId);
@@ -604,8 +613,16 @@ export default function WmsReceivingView({
   }
 
   // The phone posts the completion by itself, and the server refuses it while
-  // a skipped line has no answer: that case gets the summary, below.
-  const phoneDone = isPhone && !state.lines.some((l) => l.status === "skipped");
+  // a skipped line has no answer: that case gets the summary, below. Once
+  // shown, the summary is the phone's ending too. A session the start handed
+  // back already finished is the summary left open without its button:
+  // showing it again keeps the document open, as the summary promises, and
+  // only a completion made on this screen ends the delivery by itself.
+  const phoneDone =
+    isPhone &&
+    !summaryShown &&
+    !arrivedCompleted &&
+    !state.lines.some((l) => l.status === "skipped");
   if (state.phase === "completed" && state.session && phoneDone) {
     return (
       <WmsReceivingPhoneDone
@@ -633,8 +650,12 @@ export default function WmsReceivingView({
         // other way keeps it open, as received, the way picking does.
         onClose={summaryExit(reset, onClose, true)}
         onLeave={summaryExit(reset, onClose, false)}
-        // The document behind the summary refreshes as the summary appears.
-        onShown={invalidateDocument}
+        // The document behind the summary refreshes as the summary appears,
+        // and the phone's automatic ending is off from here on.
+        onShown={() => {
+          setSummaryShown(true);
+          invalidateDocument();
+        }}
       />
     );
   }

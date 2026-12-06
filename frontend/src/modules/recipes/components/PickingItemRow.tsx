@@ -5,12 +5,20 @@ import {
   Clock,
   ChevronRight,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import type { PickingItem } from "@/modules/recipes/types/core";
 import type { PickingRefusal } from "../hooks/usePickingSession";
-import { fmtQty, isFractionalCountable, needsProductLink } from "../utils";
+import {
+  fmtQty,
+  isFractionalCountable,
+  isPickingItemPartial,
+  needsProductLink,
+} from "../utils";
 import IngredientLinkButton from "./IngredientLinkButton";
 import { formatDate } from "@/utils/helpers";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -20,10 +28,22 @@ const itemStatusVariant: Record<
   "success" | "warning" | "secondary" | "danger"
 > = {
   picked: "success",
+  partial: "warning",
   pending: "secondary",
   skipped: "warning",
   missing: "danger",
   unknown: "secondary",
+};
+
+/** The label each row state reads. The table keeps the wire's id out of the
+ *  key, and check-i18n-keys reads every value here as a used key. */
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  picked: "picking.status.picked",
+  partial: "picking.status.partial",
+  pending: "picking.status.pending",
+  skipped: "picking.status.skipped",
+  missing: "picking.status.missing",
+  unknown: "picking.status.unknown",
 };
 
 interface Props {
@@ -35,6 +55,183 @@ interface Props {
   /** Set to offer linking in place on rows nothing could match. */
   recipeId?: string;
   onLinked?: () => void;
+}
+
+function StatusIcon({
+  status,
+  itemStatus,
+}: {
+  status: string;
+  itemStatus: string;
+}) {
+  if (status === "picked") {
+    return <CheckCircle2 size={18} className="text-success-500" />;
+  }
+  if (status === "partial") {
+    return <Clock size={18} className="text-amber-500" />;
+  }
+  if (itemStatus === "missing") {
+    return <Package size={18} className="text-red-400" />;
+  }
+  if (itemStatus === "unknown") {
+    return <Clock size={18} className="text-on-muted/60" />;
+  }
+  return <Clock size={18} className="text-on-muted" />;
+}
+
+/** The left half of a row: what the ingredient is, where it is, and what the
+ *  sheet already said about it. */
+function RowDetails({
+  item,
+  partial,
+  needsLink,
+  refusal,
+  t,
+}: {
+  item: PickingItem;
+  partial: boolean;
+  needsLink: boolean;
+  refusal?: PickingRefusal;
+  t: TFunction;
+}) {
+  return (
+    <div className="flex items-center gap-3 min-w-0 flex-1">
+      <span className="shrink-0 mt-0.5">
+        <StatusIcon
+          status={partial ? "partial" : item.status}
+          itemStatus={item.status}
+        />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-on line-clamp-2">{item.name}</p>
+        {item.location && (
+          <p className="text-xs text-on-secondary truncate mt-0.5">
+            {item.location}
+          </p>
+        )}
+        {partial && (
+          // The amount still needed, kept beside the row for as long as the
+          // session is open — not only in the toast that announced the take.
+          <p className="text-xs text-amber-600 mt-0.5">
+            {t("picking.partial_remaining", {
+              quantity: fmtQty(
+                Math.max(0, item.quantity_to_pick - item.quantity_picked),
+              ),
+              uom: unitLabel(t, item.uom_symbol),
+            })}
+          </p>
+        )}
+        {needsLink && (
+          <p className="text-xs text-on-muted mt-0.5">
+            {t("picking.unlinked_badge")}
+          </p>
+        )}
+        {refusal && (
+          // The scan that was refused took nothing off the shelf, and the
+          // toast saying so is gone in seconds. The row keeps the fact for
+          // as long as the checklist is open.
+          <p className="text-xs text-on-warning flex items-center gap-1 mt-0.5">
+            <AlertTriangle size={11} aria-hidden="true" className="shrink-0" />
+            {t(`picking.not_taken.${refusal}`)}
+          </p>
+        )}
+        {item.fefo_expiry_date != null && (
+          <p className="text-xs text-amber-600 flex items-center gap-0.5 mt-0.5">
+            <AlertTriangle size={10} />
+            {t("availability.fefo_expiry", {
+              date: formatDate(item.fefo_expiry_date),
+            })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The right half of a row: the amount against the requirement, the state,
+ *  and the ways to take the rest, link the product or put a pick back. */
+function RowActions({
+  item,
+  partial,
+  status,
+  fractionalCountable,
+  hasStock,
+  needsLink,
+  recipeId,
+  onUndo,
+  onLinked,
+  t,
+}: {
+  item: PickingItem;
+  partial: boolean;
+  status: string;
+  fractionalCountable: boolean;
+  hasStock: boolean;
+  needsLink: boolean;
+  recipeId?: string;
+  onUndo: (item: PickingItem) => void;
+  onLinked?: () => void;
+  t: TFunction;
+}) {
+  return (
+    <div className="flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0 self-end sm:self-auto">
+      <span
+        className={`text-xs whitespace-nowrap ${
+          fractionalCountable || partial
+            ? "text-amber-600 font-medium"
+            : "text-on-secondary"
+        }`}
+      >
+        {partial
+          ? `${fmtQty(item.quantity_picked)}/${fmtQty(item.quantity_to_pick)}`
+          : fmtQty(item.quantity_to_pick)}{" "}
+        {unitLabel(t, item.uom_symbol)}
+      </span>
+      <Badge
+        variant={itemStatusVariant[status] ?? "secondary"}
+        className="text-xs"
+      >
+        {t(STATUS_LABEL_KEYS[status] ?? "picking.status.unknown")}
+      </Badge>
+      {needsLink && recipeId && (
+        // Icon-only on a phone; the popover it opens does the naming.
+        <span onClick={(e) => e.stopPropagation()}>
+          <IngredientLinkButton
+            ingredientId={item.ingredient_id}
+            recipeId={recipeId}
+            ingredientName={item.name}
+            uomSymbol={item.uom_symbol}
+            onLinked={onLinked}
+            primary
+          />
+        </span>
+      )}
+      {(item.status === "pending" || partial) && hasStock && (
+        <ChevronRight size={14} className="text-on-muted" />
+      )}
+      {partial && (
+        // Tapping the row takes the rest; this puts back the part already
+        // taken without closing the row's way to the next record.
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="rounded text-on-muted hover:bg-surface-inset"
+          title={t("picking.undo_hint")}
+          aria-label={t("picking.undo_hint")}
+          onClick={(e) => {
+            e.stopPropagation();
+            onUndo(item);
+          }}
+        >
+          <RotateCcw size={16} />
+        </Button>
+      )}
+      {item.status === "picked" && !partial && (
+        <span className="text-xs text-on-muted">{t("picking.undo_hint")}</span>
+      )}
+    </div>
+  );
 }
 
 const PickingItemRow = memo(function PickingItemRow({
@@ -53,17 +250,27 @@ const PickingItemRow = memo(function PickingItemRow({
     item.quantity_to_pick,
     item.uom_symbol,
   );
-  const variant = itemStatusVariant[item.status] ?? "secondary";
+  // A pick that took only part of the requirement is not a full tick: the
+  // row says how much came off the shelf and how much is still needed, and
+  // tapping it reaches for another record.
+  const partial = isPickingItemPartial(item);
+  const status = partial ? "partial" : item.status;
   // An ingredient with nothing to pick is not tappable — the row must not
   // pretend otherwise. That is a stock fact, so it reads the recommendation.
   const hasStock = item.recommended_item_id != null;
+  const canContinue = (item.status === "pending" || partial) && hasStock;
+  // A partial take is still stock that left the shelf, so it can be undone
+  // even when no other record is left to take the remainder from.
+  const canUndo = item.status === "picked";
   const isDisabled =
-    item.status === "skipped" || item.status === "missing" || !hasStock;
+    item.status === "skipped" ||
+    item.status === "missing" ||
+    (!canContinue && !canUndo);
   const needsLink = needsProductLink(item);
 
   const activate = () => {
-    if (item.status === "pending" && item.recommended_item_id) onTap(item);
-    else if (item.status === "picked") onUndo(item);
+    if (canContinue) onTap(item);
+    else if (canUndo) onUndo(item);
   };
 
   return (
@@ -79,7 +286,7 @@ const PickingItemRow = memo(function PickingItemRow({
               }
             }
       }
-      className={`flex items-center justify-between gap-3 px-5 py-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+      className={`flex flex-col gap-2 px-5 py-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
         isDisabled
           ? "opacity-60 cursor-default"
           : "cursor-pointer hover:bg-surface active:bg-surface"
@@ -90,90 +297,25 @@ const PickingItemRow = memo(function PickingItemRow({
       role={isDisabled ? undefined : "button"}
       tabIndex={isDisabled ? undefined : 0}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="shrink-0 mt-0.5">
-          {item.status === "picked" ? (
-            <CheckCircle2 size={18} className="text-success-500" />
-          ) : item.status === "missing" ? (
-            <Package size={18} className="text-red-400" />
-          ) : item.status === "unknown" ? (
-            <Clock size={18} className="text-on-muted/60" />
-          ) : (
-            <Clock size={18} className="text-on-muted" />
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-on line-clamp-2">
-            {item.name}
-          </p>
-          {item.location && (
-            <p className="text-xs text-on-secondary truncate mt-0.5">
-              {item.location}
-            </p>
-          )}
-          {needsLink && (
-            <p className="text-xs text-on-muted mt-0.5">
-              {t("picking.unlinked_badge")}
-            </p>
-          )}
-          {refusal && (
-            // The scan that was refused took nothing off the shelf, and the
-            // toast saying so is gone in seconds. The row keeps the fact for
-            // as long as the checklist is open.
-            <p className="text-xs text-on-warning flex items-center gap-1 mt-0.5">
-              <AlertTriangle
-                size={11}
-                aria-hidden="true"
-                className="shrink-0"
-              />
-              {t(`picking.not_taken.${refusal}`)}
-            </p>
-          )}
-          {item.fefo_expiry_date != null && (
-            <p className="text-xs text-amber-600 flex items-center gap-0.5 mt-0.5">
-              <AlertTriangle size={10} />
-              {t("availability.fefo_expiry", {
-                date: formatDate(item.fefo_expiry_date),
-              })}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <span
-          className={`text-xs whitespace-nowrap ${
-            fractionalCountable
-              ? "text-amber-600 font-medium"
-              : "text-on-secondary"
-          }`}
-        >
-          {fmtQty(item.quantity_to_pick)} {unitLabel(t, item.uom_symbol)}
-        </span>
-        <Badge variant={variant} className="text-xs">
-          {t(`picking.status.${item.status}`)}
-        </Badge>
-        {needsLink && recipeId && (
-          // Icon-only on a phone; the popover it opens does the naming.
-          <span onClick={(e) => e.stopPropagation()}>
-            <IngredientLinkButton
-              ingredientId={item.ingredient_id}
-              recipeId={recipeId}
-              ingredientName={item.name}
-              uomSymbol={item.uom_symbol}
-              onLinked={onLinked}
-              primary
-            />
-          </span>
-        )}
-        {item.status === "pending" && hasStock && (
-          <ChevronRight size={14} className="text-on-muted" />
-        )}
-        {item.status === "picked" && (
-          <span className="text-xs text-on-muted">
-            {t("picking.undo_hint")}
-          </span>
-        )}
-      </div>
+      <RowDetails
+        item={item}
+        partial={partial}
+        needsLink={needsLink}
+        refusal={refusal}
+        t={t}
+      />
+      <RowActions
+        item={item}
+        partial={partial}
+        status={status}
+        fractionalCountable={fractionalCountable}
+        hasStock={hasStock}
+        needsLink={needsLink}
+        recipeId={recipeId}
+        onUndo={onUndo}
+        onLinked={onLinked}
+        t={t}
+      />
     </div>
   );
 });

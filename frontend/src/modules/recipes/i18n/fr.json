@@ -175,6 +175,7 @@
     "completeAllConfirmMessage": "Tout ce qui figure sur la liste est prélevé. Terminer le prélèvement ?",
     "completeZeroConfirmTitle": "Rien n'a encore été collecté ?",
     "completeZeroConfirmMessage": "Aucun ingrédient n'a été collecté. Terminer quand même ?",
+    "completePartialConfirmMessage": "Certains ingrédients ne sont que partiellement collectés. Le reste sera marqué comme manquant. Terminer la collecte ?",
     "cancel": "Annuler le prélèvement",
     "undo_hint": "Annuler",
     "undo_success": "Annulé : {{ingredient}}",
@@ -182,9 +183,11 @@
     "unlinked_notice_one": "{{count}} ingrédient sur {{total}} n'est lié à aucun produit — impossible de le prélever du stock",
     "unlinked_notice_other": "{{count}} ingrédients sur {{total}} ne sont liés à aucun produit — impossible de les prélever du stock",
     "nothing_in_stock_notice": "Rien de cette recette n'est actuellement en stock",
+    "partial_remaining": "Encore {{quantity}} {{uom}} à prélever",
     "status": {
       "pending": "À sélectionner",
       "picked": "Sélectionné",
+      "partial": "Partiellement sélectionné",
       "skipped": "Ignoré",
       "missing": "Manquant",
       "unknown": "Inconnu"

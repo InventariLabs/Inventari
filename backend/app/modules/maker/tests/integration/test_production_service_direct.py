@@ -1209,8 +1209,8 @@ class TestCompleteProduction:
         assert completed.scrap_qty == Decimal('1')
         assert completed.unit_cost_snapshot == Decimal('6.6667')
         assert completed.reference_price_snapshot == Decimal('10.00')
-        assert completed.result_per_unit == Decimal('3.33')
-        assert completed.result_per_batch == Decimal('6.66')
+        assert completed.result_per_unit == Decimal('3.3333')
+        assert completed.result_per_batch == Decimal('6.67')
         assert completed.produced_item_id is not None
 
         ingredient_shelf = await _get_shelf(

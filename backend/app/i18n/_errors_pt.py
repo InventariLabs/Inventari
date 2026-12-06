@@ -309,6 +309,8 @@ ERRORS_PT: ErrorMessages = {
     'stock_take_tolerance_not_allowed': 'Aceitar uma diferença além da tolerância exige a permissão de aprovação de contagem de estoque.',
     'stock_take_awaiting_recount': '{count} linha(s) foram devolvidas para serem contadas novamente. Conte-as e depois finalize a contagem de estoque.',
     'stock_take_stock_moved': '{count} linha(s) foram contadas em relação a uma quantidade que o estoque não tem mais. Elas foram devolvidas para serem contadas novamente.',
+    'stock_take_records_outside_list': '{count} registos estão nos locais contados mas não constam da lista do inventário. Adicione-os ao inventário antes de o concluir.',
+    'stock_take_records_outside_list_one': 'Um registo está num local contado mas não consta da lista do inventário. Adicione-o ao inventário antes de o concluir.',
     'document_not_found': 'Documento não encontrado',
     'work_item_not_found': 'Tarefa não encontrada',
     'work_item_taken': 'Outra pessoa acabou de assumir esta tarefa.',

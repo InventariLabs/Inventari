@@ -514,6 +514,13 @@ class StockAsOfReportDTO(BaseModel):
     #: Rows left out of the total because their currency is not the
     #: organization's — two currencies do not add.
     excluded_currency_rows: int = 0
+    #: Products whose priced cost history is kept only in another currency.
+    #: Their amounts are left out for that reason, not because no history
+    #: exists, and the screen says so.
+    excluded_currency_products: int = 0
+    #: The currencies those rows and products are priced in, so the reader
+    #: sees which money the amounts are in instead of a bare zero.
+    excluded_currencies: list[str] = []
     #: The value of every row, whichever page ``items`` holds, plus what
     #: production runs that were started and not yet finished still held.
     total_value: Decimal | None = None
@@ -558,6 +565,16 @@ class StockValueMovementDTO(BaseModel):
     #: Receipts in the period left out because their currency is not the
     #: organization's — two currencies do not add.
     excluded_currency_receipts: int = 0
+    #: Issues in the period left out for the same reason. An outflow posted
+    #: before a currency change is not an issue of the new currency either.
+    excluded_currency_issues: int = 0
+    #: Products on the last day whose priced history is kept only in another
+    #: currency. A period in which nothing moved still has a shelf, and its
+    #: amounts are left out for their currency, not because no history exists.
+    excluded_currency_products: int = 0
+    #: The currencies those movements and products are priced in, named for
+    #: the reader.
+    excluded_currencies: list[str] = []
     #: The stock-on-a-date figure for the evening before ``date_from``.
     opening_value: Decimal | None = None
     #: Goods that came in from outside.

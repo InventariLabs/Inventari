@@ -407,6 +407,8 @@ ERRORS_DE: ErrorMessages = {
     'stock_take_tolerance_not_allowed': 'Eine Abweichung über der Toleranz anzunehmen erfordert die Berechtigung, Inventuren zu genehmigen.',
     'stock_take_awaiting_recount': 'Bei {count} Position(en) wurde eine erneute Zählung angefordert. Zählen Sie sie noch einmal und schließen Sie die Inventur dann ab.',
     'stock_take_stock_moved': '{count} Position(en) wurden gegen einen Bestand gezählt, den das Lager nicht mehr hat. Sie wurden zur erneuten Zählung zurückgeschickt.',
+    'stock_take_records_outside_list': '{count} Datensätze stehen an den gezählten Orten, sind aber nicht auf der Liste der Inventur. Fügen Sie sie vor dem Abschluss zur Inventur hinzu.',
+    'stock_take_records_outside_list_one': 'Ein Datensatz steht an einem gezählten Ort, ist aber nicht auf der Liste der Inventur. Fügen Sie ihn vor dem Abschluss zur Inventur hinzu.',
     'document_not_found': 'Dokument nicht gefunden',
     'work_item_not_found': 'Aufgabe nicht gefunden',
     'work_item_taken': 'Jemand anderes hat diese Aufgabe gerade übernommen.',

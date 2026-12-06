@@ -302,6 +302,8 @@ async def validate_quantity_precision_async(
     uom_id: UUID,
     quantity: Decimal,
     organization_id: UUID | None = None,
+    *,
+    allow_open_remainder: bool = False,
 ) -> None:
     """Async: refuse a *quantity* the given UoM cannot hold.
 
@@ -318,6 +320,13 @@ async def validate_quantity_precision_async(
     "fine" would apply a stranger's step (or none at all) to their stock.
     Without it the lookup is unscoped, which is the internal path whose ids
     already came from org-scoped rows.
+
+    *allow_open_remainder* says the quantity is what an opened package holds,
+    not a sealed number somebody typed: a counted unit still takes whole
+    numbers, but the fraction below one that is left in an opened package is
+    stock and has to be countable, issuable and movable. It is the caller's
+    word because only the caller holds the record; a new record has no opened
+    package behind it and keeps the whole-number rule.
     """
     if uom_id is None:
         return
@@ -337,7 +346,13 @@ async def validate_quantity_precision_async(
         return
     rounding = Decimal(str(uom.rounding))
     if rounding >= Decimal('1'):
-        if quantity != quantity.to_integral_value():
+        # A whole piece and a fraction — 1.5 pcs — is two records, never one.
+        # The part below one is different: it is what is left of an opened
+        # package, and the caller that holds such a record says so.
+        part_of_one = Decimal('0') < quantity < Decimal('1')
+        if quantity != quantity.to_integral_value() and not (
+            allow_open_remainder and part_of_one
+        ):
             raise ServiceRejectionError(
                 'uom_quantity_requires_whole_number',
                 unit=get_unit_label(uom.symbol),

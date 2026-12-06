@@ -293,6 +293,25 @@ describe("ProductionListPage run card result", () => {
     ).toBeNull();
   });
 
+  it("keeps a gram run's result per unit below a grosz", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...listData.items[0],
+          actual_qty: "675",
+          result_per_unit: "0.0093",
+          output_uom_symbol: "g",
+        },
+      ],
+    };
+    renderPage();
+
+    const note = screen.getByText(/per g/);
+    expect(note).toHaveTextContent(/0[.,]0093/);
+    expect(note).not.toHaveTextContent(/0[.,]01\b/);
+  });
+
   it("names a counted unit in the reader's word on the card", async () => {
     listData = {
       ...listData,

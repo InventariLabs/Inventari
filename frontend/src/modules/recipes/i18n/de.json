@@ -175,6 +175,7 @@
     "completeAllConfirmMessage": "Alles auf der Liste ist entnommen. Entnahme abschließen?",
     "completeZeroConfirmTitle": "Noch nichts gesammelt?",
     "completeZeroConfirmMessage": "Es wurden keine Zutaten gesammelt. Trotzdem abschließen?",
+    "completePartialConfirmMessage": "Einige Zutaten sind nur teilweise gesammelt. Der Rest wird als fehlend gekennzeichnet. Sammeln abschließen?",
     "cancel": "Entnahme abbrechen",
     "undo_hint": "Rückgängig",
     "undo_success": "Rückgängig: {{ingredient}}",
@@ -182,9 +183,11 @@
     "unlinked_notice_one": "{{count}} von {{total}} Zutaten ist mit keinem Produkt verknüpft — sie lässt sich nicht aus dem Bestand entnehmen",
     "unlinked_notice_other": "{{count}} von {{total}} Zutaten sind mit keinem Produkt verknüpft — sie lassen sich nicht aus dem Bestand entnehmen",
     "nothing_in_stock_notice": "Nichts aus diesem Rezept ist derzeit auf Lager",
+    "partial_remaining": "Noch {{quantity}} {{uom}} benötigt",
     "status": {
       "pending": "Ausstehend",
       "picked": "Ausgewählt",
+      "partial": "Teilweise ausgewählt",
       "skipped": "Übersprungen",
       "missing": "Fehlt",
       "unknown": "Unbekannt"

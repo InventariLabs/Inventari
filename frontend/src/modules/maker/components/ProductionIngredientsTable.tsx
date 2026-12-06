@@ -3,7 +3,8 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { roundHalfUp } from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
@@ -93,7 +94,14 @@ function fromLine(line: ProductionOrderLine): Row {
     lineCost:
       priced || nothingTaken
         ? String(
-            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            // A rate and a quantity are decimals on the wire, and their
+            // product can land on half a grosz: 67.5 g at 0.018 is 1.215,
+            // which the server rounds to 1.22. Multiplying the two floats
+            // gives 1.2149999…, which the currency's two places read as
+            // 1.21 beside the run's own 1.22.
+            roundHalfUp(
+              Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            ),
           )
         : null,
     costSource: nothingTaken && !priced ? null : line.cost_source,
@@ -184,7 +192,11 @@ function EstimateNote({
 }) {
   const { t, i18n } = useTranslation("maker");
   if (row.estimatedUnitCost == null || row.estimatedQty == null) return null;
-  const estimated = Number(row.estimatedUnitCost) * Number(row.estimatedQty);
+  // A rate and a quantity are decimals on the wire, and their product can land
+  // on half a grosz: it is rounded as the server rounds it.
+  const estimated = roundHalfUp(
+    Number(row.estimatedUnitCost) * Number(row.estimatedQty),
+  );
   const apart = (value: number | null | undefined): value is number =>
     value != null && Math.abs(value) >= 0.005;
   const differs =
@@ -420,7 +432,11 @@ export function ProductionIngredientsTable({
                       {row.unitCost === null
                         ? "—"
                         : perUnit(
-                            formatMoney(row.unitCost, currency, i18n.language),
+                            formatUnitPrice(
+                              row.unitCost,
+                              currency,
+                              i18n.language,
+                            ),
                             row,
                           )}
                     </div>

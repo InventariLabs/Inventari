@@ -162,6 +162,21 @@
       "message_few": "{{count}} policzone ilości różnią się od stanu w systemie bardziej, niż pozwala ten spis: {{rows}}. Przyjąć je i zaksięgować policzone liczby?",
       "message_many": "{{count}} policzonych ilości różni się od stanu w systemie bardziej, niż pozwala ten spis: {{rows}}. Przyjąć je i zaksięgować policzone liczby?",
       "message_other": "{{count}} policzonej ilości różni się od stanu w systemie bardziej, niż pozwala ten spis: {{rows}}. Przyjąć je i zaksięgować policzone liczby?"
+    },
+    "outside": {
+      "title": "Rekordy poza spisem",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "partia {{batch}}",
+      "noBatch": "bez partii",
+      "add": "Dodaj do spisu",
+      "message_one": "Jeden rekord stoi w liczonym miejscu, ale nie ma go na liście tego spisu: {{rows}}. Dodać go do spisu i policzyć przed zakończeniem?",
+      "message_few": "{{count}} rekordy stoją w liczonych miejscach, ale nie ma ich na liście tego spisu: {{rows}}. Dodać je do spisu i policzyć przed zakończeniem?",
+      "message_many": "{{count}} rekordów stoi w liczonych miejscach, ale nie ma ich na liście tego spisu: {{rows}}. Dodać je do spisu i policzyć przed zakończeniem?",
+      "message_other": "{{count}} rekordu stoi w liczonych miejscach, ale nie ma go na liście tego spisu: {{rows}}. Dodać je do spisu i policzyć przed zakończeniem?",
+      "added_one": "Jeden rekord został dodany do spisu. Policz go, a potem zakończ spis.",
+      "added_few": "{{count}} rekordy zostały dodane do spisu. Policz je, a potem zakończ spis.",
+      "added_many": "{{count}} rekordów zostało dodanych do spisu. Policz je, a potem zakończ spis.",
+      "added_other": "{{count}} rekordu zostało dodane do spisu. Policz je, a potem zakończ spis."
     }
   },
   "deleteAriaLabel": "Usuń inwentaryzację",

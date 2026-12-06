@@ -242,8 +242,10 @@
     "caption": "Estoque de {{organization}} em {{date}}",
     "completeFrom": "O registro de movimentações começa em {{date}}. Nada antes disso é conhecido — não é zero.",
     "noValueSource": "Não há histórico de custos, então nenhum valor é informado. O preço de compra hoje é apenas um campo de formulário; ele não diz quanto valia uma prateleira no mês passado.",
-    "excludedCurrency_one": "{{count}} linha ficou fora do total: a moeda dela não é a da organização.",
-    "excludedCurrency_other": "{{count}} linhas ficaram fora do total: a moeda delas não é a da organização.",
+    "excludedCurrency_one": "{{count}} linha ficou fora do total: valorizada em {{currencies}}, não na moeda da organização ({{currency}}).",
+    "excludedCurrency_other": "{{count}} linhas ficaram fora do total: valorizadas em {{currencies}}, não na moeda da organização ({{currency}}).",
+    "formerCurrency_one": "{{count}} produto está valorizado em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos nem entram no total.",
+    "formerCurrency_other": "{{count}} produtos estão valorizados em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos nem entram no total.",
     "cannotAnswer": "Não é possível responder para esta data.",
     "empty": {
       "title": "Não havia nada na prateleira",
@@ -272,8 +274,12 @@
     "noValueSource": "Não há histórico de custos, então não há valor a informar. O demonstrativo é montado a partir do histórico de custos do que entrou e saiu.",
     "valueHidden": "O modo de trabalho não mostra o valor do estoque, então não há demonstrativo para ler aqui.",
     "cannotAnswer": "Não é possível responder para este período.",
-    "excludedCurrency_one": "{{count}} recebimento deixado de fora: a moeda dele não é a da organização.",
-    "excludedCurrency_other": "{{count}} recebimentos deixados de fora: a moeda deles não é a da organização.",
+    "excludedCurrency_one": "{{count}} movimento ficou de fora: valorizado em {{currencies}}, não na moeda da organização ({{currency}}).",
+    "excludedCurrency_other": "{{count}} movimentos ficaram de fora: valorizados em {{currencies}}, não na moeda da organização ({{currency}}).",
+    "formerCurrency_one": "{{count}} movimento deste período está valorizado em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos, por isso o extrato não tem números.",
+    "formerCurrency_other": "{{count}} movimentos deste período estão valorizados em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos, por isso o extrato não tem números.",
+    "formerCurrencyProducts_one": "{{count}} produto em stock está valorizado em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos, por isso o extrato não tem números.",
+    "formerCurrencyProducts_other": "{{count}} produtos em stock estão valorizados em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos, por isso o extrato não tem números.",
     "columns": {
       "line": "Linha",
       "value": "Valor"

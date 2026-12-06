@@ -175,6 +175,7 @@
     "completeAllConfirmMessage": "Tudo o que está na lista foi separado. Concluir a separação?",
     "completeZeroConfirmTitle": "Nada separado ainda?",
     "completeZeroConfirmMessage": "Nenhum ingrediente foi separado. Concluir mesmo assim?",
+    "completePartialConfirmMessage": "Alguns ingredientes foram separados apenas em parte. O restante ficará marcado como em falta. Concluir a separação?",
     "cancel": "Cancelar separação",
     "undo_hint": "Desfazer",
     "undo_success": "Desfeito: {{ingredient}}",
@@ -182,9 +183,11 @@
     "unlinked_notice_one": "{{count}} de {{total}} ingredientes não está vinculado a um produto — não é possível separá-lo do estoque",
     "unlinked_notice_other": "{{count}} de {{total}} ingredientes não estão vinculados a produtos — não é possível separá-los do estoque",
     "nothing_in_stock_notice": "Nada desta receita está em estoque agora",
+    "partial_remaining": "Faltam {{quantity}} {{uom}}",
     "status": {
       "pending": "A separar",
       "picked": "Separado",
+      "partial": "Separado em parte",
       "skipped": "Ignorado",
       "missing": "Em falta",
       "unknown": "Desconhecido"

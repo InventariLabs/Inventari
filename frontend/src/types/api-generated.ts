@@ -9011,7 +9011,9 @@ export interface paths {
          * @description Add a surplus item to a stock take.
          *
          *     Used when an item is found during counting that was not in the original list.
-         *     The item must exist in the organization.
+         *     The item must exist in the organization. Without a counted quantity the
+         *     row joins the list and waits for the counter: the record's unit, batch
+         *     and quantity say what is there, and the number is still to be typed.
          */
         post: operations["add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post"];
         delete?: never;
@@ -18871,6 +18873,16 @@ export interface components {
             /** Unpriced Count */
             unpriced_count: number;
             /**
+             * Excluded Currency Count
+             * @default 0
+             */
+            excluded_currency_count: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
+            /**
              * Excludes Module Items
              * @default false
              */
@@ -23800,6 +23812,11 @@ export interface components {
             name: string;
             /** Quantity To Pick */
             quantity_to_pick: number;
+            /**
+             * Quantity Picked
+             * @default 0
+             */
+            quantity_picked: number;
             /** Uom Symbol */
             uom_symbol: string | null;
             /** Recommended Item Id */
@@ -25251,6 +25268,8 @@ export interface components {
             confirm_shortage?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
         };
         /**
          * ProductionPreviewResponse
@@ -29061,6 +29080,16 @@ export interface components {
              * @default 0
              */
             excluded_currency_rows: number;
+            /**
+             * Excluded Currency Products
+             * @default 0
+             */
+            excluded_currency_products: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
             /** Total Value */
             total_value?: string | null;
             /** Work In Progress Value */
@@ -30044,6 +30073,21 @@ export interface components {
              * @default 0
              */
             excluded_currency_receipts: number;
+            /**
+             * Excluded Currency Issues
+             * @default 0
+             */
+            excluded_currency_issues: number;
+            /**
+             * Excluded Currency Products
+             * @default 0
+             */
+            excluded_currency_products: number;
+            /**
+             * Excluded Currencies
+             * @default []
+             */
+            excluded_currencies: string[];
             /** Opening Value */
             opening_value?: string | null;
             /** Receipts */

@@ -69,7 +69,10 @@ class RecipeCreate(BaseModel):
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    #: The sale price of one output unit. A product kept in grams is sold by
+    #: the gram, so the price is a rate like its unit cost: 0.001 a gram is
+    #: a price, and four places hold the same precision the cost subtracts at.
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool = False
     source_recipe_id: UUID | None = None
     consumption_rule: ConsumptionRule = 'WARN'
@@ -104,7 +107,7 @@ class RecipeUpdate(BaseModel):
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool | None = None
     consumption_rule: ConsumptionRule | None = None
     #: The processing loss a batch is expected to have, in percent of what

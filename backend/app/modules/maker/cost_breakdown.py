@@ -9,6 +9,7 @@ Returns ``CostBreakdownResponse`` with:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -19,7 +20,7 @@ from app.core.cost_estimates import UnitCostEstimate
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 
-from . import bom_service, cost_rollup
+from . import bom_service, cost_rollup, used_ingredients
 from ._schemas_breakdown import (
     CostBreakdownEntry,
     CostBreakdownPlannedDraw,
@@ -41,6 +42,7 @@ async def compute_breakdown(
     formula: MakerRecipe | None = None,
     overheads_qty: Decimal | None = None,
     whole: bool = False,
+    used: Mapping[UUID, Decimal] | None = None,
 ) -> CostBreakdownResponse:
     """Resolve the multi-level BOM and compute per-ingredient cost & percentage.
 
@@ -48,6 +50,8 @@ async def compute_breakdown(
     *overheads_qty* the output its fixed costs and labour are scaled to.
     *whole* asks what a run takes, an ingredient counted in whole pieces
     taken whole; without it a piece is costed by the share used of it.
+    *used* replaces an ingredient's quantity with what it really used, in its
+    stock unit, the way closing the run does.
 
     ``recipe_id`` picks a specific formula, the way completing a
     production order does. Without it the template's default formula
@@ -114,6 +118,8 @@ async def compute_breakdown(
         formula=formula,
         whole=whole,
     )
+    if used:
+        flat = await used_ingredients.applied(db, organization_id, flat, used)
     estimates = await fetch_estimates_batch(db, organization_id, flat)
     rates = {tid: estimate.unit_cost for tid, estimate in estimates.items()}
 
@@ -136,8 +142,13 @@ async def compute_breakdown(
     for child_id, child_qty, unit in flat:
         rate = rates.get(child_id)
         if rate is None:
-            missing.append(str(child_id))
-            rows.append((child_id, child_qty, unit, None))
+            # A line used in no quantity adds no cost, so it is never a
+            # missing price the reader is sent to fill in.
+            if child_qty > 0:
+                missing.append(str(child_id))
+            rows.append(
+                (child_id, child_qty, unit, None if child_qty > 0 else Decimal('0'))
+            )
         else:
             rows.append((child_id, child_qty, unit, rate * child_qty))
 
@@ -162,7 +173,10 @@ async def compute_breakdown(
                 child_template_id=child_id,
                 consumed_qty=child_qty,
                 unit=unit,
-                unit_cost=quantise_or_none(rates.get(child_id)),
+                # The rate keeps the four places its column holds: a gram
+                # price below a grosz (0.007) rounded to 0.01 here disagrees
+                # with the line it costed and with the run page.
+                unit_cost=quantise_or_none(rates.get(child_id), 4),
                 cost=quantise_or_none(cost) if cost is not None else None,
                 percentage_of_total=pct,
                 cost_source={

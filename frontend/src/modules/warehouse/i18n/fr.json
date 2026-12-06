@@ -365,6 +365,7 @@
     "lineQuantityPositive": "La quantité doit être supérieure à 0",
     "loadDocumentsFailed": "Impossible de charger les documents",
     "loadDocumentFailed": "Impossible de charger ce document",
+    "staleDocument": "Ce document n’a pas pu être actualisé. Les données affichées peuvent être obsolètes.",
     "loadApprovalsFailed": "Impossible de charger la file d’approbation",
     "loadPeriodsFailed": "Impossible de charger les périodes",
     "loadPutawayRulesFailed": "Impossible de charger les règles de stockage",
@@ -1439,6 +1440,7 @@
       "skippedBackorder": "Reliquat",
       "skippedNotComing": "Ne viendra pas",
       "skippedNote": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner, ou dites ce qu'elle devient à la fin du document : Reliquat l'enregistre comme manquante sous Manquant et crée un brouillon de reliquat ; Ne viendra pas l'enregistre sous Autre et clôt l'écart.",
+      "skippedNoteOrder": "Une ligne sautée n'est pas réceptionnée. Annulez l'omission pour la réceptionner. Reliquat l'enregistre comme manquante sous Manquant, Ne viendra pas sous Autre ; aucune des deux ne crée de brouillon de reliquat, et la commande attend toujours la quantité.",
       "skippedDecide": "Répondez d'abord à chaque ligne sautée : Annuler l'omission, Reliquat ou Ne viendra pas."
     },
     "error": {
@@ -2137,7 +2139,6 @@
     "scanPlaceholder": "Scannez un code ou saisissez un nom de produit",
     "scanLabel": "Scanner ou rechercher un produit",
     "scanSearching": "Recherche…",
-    "scanTypeMore": "Continuez à taper ou appuyez sur Entrée pour ajouter le premier résultat.",
     "noProductFound": "Aucun produit trouvé pour « {{code}} ».",
     "pasteRows": "Coller des lignes",
     "importUnmatched_one": "1 ligne collée n'existe pas dans le catalogue et n'a pas été ajoutée :",

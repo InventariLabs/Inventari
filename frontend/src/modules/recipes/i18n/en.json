@@ -175,6 +175,7 @@
     "completeAllConfirmMessage": "Everything on the list is picked. Finish picking?",
     "completeZeroConfirmTitle": "Nothing picked yet?",
     "completeZeroConfirmMessage": "No ingredients were picked. Finish anyway?",
+    "completePartialConfirmMessage": "Some ingredients are only partly picked. The rest will be left as missing. Finish picking?",
     "cancel": "Cancel picking",
     "undo_hint": "Undo",
     "undo_success": "Undone: {{ingredient}}",
@@ -182,9 +183,11 @@
     "unlinked_notice_one": "{{count}} of {{total}} ingredients is not linked to a product — it cannot be picked from stock",
     "unlinked_notice_other": "{{count}} of {{total}} ingredients are not linked to products — they cannot be picked from stock",
     "nothing_in_stock_notice": "Nothing from this recipe is in stock right now",
+    "partial_remaining": "{{quantity}} {{uom}} still needed",
     "status": {
       "pending": "To pick",
       "picked": "Picked",
+      "partial": "Partly picked",
       "skipped": "Skipped",
       "missing": "Missing",
       "unknown": "Unknown"

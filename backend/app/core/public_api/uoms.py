@@ -194,16 +194,25 @@ class CoreUomsAPI:
         uom_id: UUID,
         quantity: Decimal,
         organization_id: UUID,
+        *,
+        allow_open_remainder: bool = False,
     ) -> None:
         """Async: raise ValueError if quantity violates the precision rules of the given UoM.
 
         The unit must be owned by *organization_id* or be a system unit;
         another organization's unit is refused like an unknown one.
+        *allow_open_remainder* lets a counted unit hold the fraction below
+        one that is left of an opened package, for a caller that holds the
+        record; a sealed number keeps the whole-number rule.
         """
         from app.services.uom_service import validate_quantity_precision_async
 
         return await validate_quantity_precision_async(
-            db, uom_id, quantity, organization_id
+            db,
+            uom_id,
+            quantity,
+            organization_id,
+            allow_open_remainder=allow_open_remainder,
         )
 
     @reads

@@ -99,6 +99,50 @@ describe("HistoryTab", () => {
     );
   });
 
+  it("keeps a gram run's unit cost at the places it was recorded with", () => {
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "675",
+        actual_qty: "675",
+        output_uom_symbol: "g",
+        unit_cost_snapshot: "0.007",
+        result_per_unit: null,
+        total_cost: "4.72",
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    // The table and the phone's card carry the same figure.
+    expect(screen.getAllByText("PLN 0.007")).toHaveLength(2);
+    expect(screen.queryByText("PLN 0.01")).toBeNull();
+  });
+
+  it("keeps a gram run's result per unit below a grosz", () => {
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "675",
+        actual_qty: "675",
+        output_uom_symbol: "g",
+        unit_cost_snapshot: "0.0007",
+        result_per_unit: "0.0093",
+        total_cost: "0.47",
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    // The table and the phone's card carry the same figure.
+    expect(screen.getAllByText("PLN 0.0093")).toHaveLength(2);
+    expect(screen.queryByText("PLN 0.01")).toBeNull();
+  });
+
   it("calls the figure beside a run from ingredients its estimate", () => {
     read.items = [
       {

@@ -598,8 +598,10 @@
     "positions_one": "{{count}} posição",
     "positions_other": "{{count}} posições",
     "unlistedLayers": "O custo que o livro-razão guarda para produtos sem posição aqui não entra nesta soma — o total das estatísticas o conta.",
-    "unpriced_one": "{{count}} posição não tem histórico de custo e fica de fora do valor.",
-    "unpriced_other": "{{count}} posições não têm histórico de custo e ficam de fora do valor.",
+    "unpriced_one": "{{count}} posição não tem custo em stock e fica de fora do valor.",
+    "unpriced_other": "{{count}} posições não têm custo em stock e ficam de fora do valor.",
+    "excludedCurrency_one": "{{count}} posição está valorizada em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
+    "excludedCurrency_other": "{{count}} posições estão valorizadas em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
     "valueUnavailableUnderFilter": "As camadas de custo não têm valor para uma parte filtrada — limpe os filtros para ver o valor do estoque.",
     "volume": "{{volume}} l",
     "weight": "{{weight}} kg"

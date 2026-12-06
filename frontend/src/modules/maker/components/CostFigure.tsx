@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
-import { useMoney } from "@/hooks/useMoney";
+import { useMoney, useUnitPrice } from "@/hooks/useMoney";
 
 interface CostGapProps {
   /** Ingredients that carried a rate and are inside the figure. */
@@ -86,6 +86,11 @@ export function CostFigure({
 }: CostFigureProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
+  // A cost per unit is a rate: the price of a gram or a millilitre can sit
+  // below the currency's smallest coin, and two places would round it to a
+  // different price than the one the line was costed at.
+  const unitPrice = useUnitPrice();
+  const formatted = perUnit ? unitPrice(value) : money(value);
 
   if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (
@@ -110,7 +115,7 @@ export function CostFigure({
   }
 
   if (unpriced === 0) {
-    return <>{money(value)}</>;
+    return <>{formatted}</>;
   }
 
   const sentence = note ?? gapSentence(t, { priced, unpriced });
@@ -120,7 +125,7 @@ export function CostFigure({
       title={announce ? sentence : undefined}
       aria-describedby={describedBy}
     >
-      {money(value)}
+      {formatted}
       <AlertTriangle
         size={13}
         aria-hidden

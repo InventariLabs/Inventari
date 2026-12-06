@@ -4,8 +4,8 @@
 from what a batch weighs, which follows the ingredients as they change. The
 recipes already saved had their yields typed, so they read as stated.
 
-Revision ID: 031_recipe_yield_stated
-Revises: 030_result_per_unit_four_places
+Revision ID: 032_recipe_yield_stated
+Revises: 031_reference_price_four_places
 Create Date: 2026-12-05
 """
 
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '031_recipe_yield_stated'
-down_revision: str | None = '030_result_per_unit_four_places'
+revision: str = '032_recipe_yield_stated'
+down_revision: str | None = '031_reference_price_four_places'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

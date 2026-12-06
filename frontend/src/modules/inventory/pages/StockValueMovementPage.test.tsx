@@ -30,6 +30,8 @@ const STATEMENT = {
   currency: "USD",
   value_source: "valuation_layers",
   excluded_currency_receipts: 0,
+  excluded_currency_issues: 0,
+  excluded_currencies: [],
   opening_value: "20.00",
   receipts: "20.00",
   internal_receipts: "0.00",
@@ -197,6 +199,75 @@ describe("StockValueMovementPage", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText(/No cost history is kept/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+  });
+
+  it("names the money a period is priced in instead of calling it no history", () => {
+    // After a currency change every layer is in the former money. There is
+    // no statement of value in the new one, but the movements are still
+    // named with the currency they are in.
+    mocks.state.data = {
+      ...STATEMENT,
+      currency: "PLN",
+      value_source: null,
+      opening_value: null,
+      closing_value: null,
+      excluded_currency_receipts: 1,
+      excluded_currency_issues: 2,
+      excluded_currencies: ["USD"],
+    };
+    renderPage();
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /3 movements in this period are priced in USD, not in the organization's currency \(PLN\)/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No cost history is kept/)).toBeNull();
+  });
+
+  it("names the former currency of a quiet period instead of calling it no history", () => {
+    // Nothing moved in the period, so no movement was left out; the stock
+    // on hand is priced in dollars, and that is why no figure stands.
+    mocks.state.data = {
+      ...STATEMENT,
+      currency: "PLN",
+      value_source: null,
+      opening_value: null,
+      closing_value: null,
+      excluded_currency_receipts: 0,
+      excluded_currency_issues: 0,
+      excluded_currency_products: 5,
+      excluded_currencies: ["USD"],
+    };
+    renderPage();
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /5 products on hand are priced in USD, not in the organization's currency \(PLN\)/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No cost history is kept/)).toBeNull();
+  });
+
+  it("says which movements it left out because of their currency", () => {
+    mocks.state.data = {
+      ...STATEMENT,
+      currency: "PLN",
+      excluded_currency_receipts: 1,
+      excluded_currency_issues: 1,
+      excluded_currencies: ["USD"],
+    };
+    renderPage();
+
+    // The figures in złoty stand; the USD movements are named beside them,
+    // not printed as złoty and balanced under "other changes".
+    expect(
+      screen.getByText(
+        /2 movements left out: priced in USD, not in the organization's currency \(PLN\)/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("prints a refusal where the table would be", () => {

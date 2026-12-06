@@ -365,6 +365,7 @@
     "lineQuantityPositive": "La cantidad debe ser mayor que 0",
     "loadDocumentsFailed": "No se pudieron cargar los documentos",
     "loadDocumentFailed": "No se pudo cargar este documento",
+    "staleDocument": "No se pudo actualizar este documento. Los datos mostrados pueden estar desactualizados.",
     "loadApprovalsFailed": "No se pudo cargar la cola de aprobaciones",
     "loadPeriodsFailed": "No se pudieron cargar los periodos",
     "loadPutawayRulesFailed": "No se pudieron cargar las reglas de almacenamiento",
@@ -1439,6 +1440,7 @@
       "skippedBackorder": "Pedido pendiente",
       "skippedNotComing": "No llegará",
       "skippedNote": "Una línea omitida no está recibida. Deshaga la omisión para recibirla, o diga en qué se convierte al completar el documento: Pedido pendiente la registra como faltante bajo Faltante y crea un borrador de pedido pendiente; No llegará la registra bajo Otro y cierra la diferencia.",
+      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión para recibirla. Pedido pendiente la registra como faltante bajo Faltante, No llegará bajo Otro; ninguna de las dos crea un borrador de pedido pendiente, y el pedido sigue esperando la cantidad.",
       "skippedDecide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No llegará."
     },
     "error": {
@@ -2137,7 +2139,6 @@
     "scanPlaceholder": "Escanea un código o escribe el nombre del producto",
     "scanLabel": "Escanear o buscar un producto",
     "scanSearching": "Buscando…",
-    "scanTypeMore": "Sigue escribiendo o pulsa Intro para añadir el primer resultado.",
     "noProductFound": "No se ha encontrado ningún producto para «{{code}}».",
     "pasteRows": "Pegar filas",
     "importUnmatched_one": "1 fila pegada no está en el catálogo y no se añadió:",

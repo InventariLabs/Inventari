@@ -142,6 +142,7 @@ const makePicking = (
   ingredient_id: "ing-1",
   name: "Flour",
   quantity_to_pick: 2,
+  quantity_picked: 0,
   uom_symbol: "kg",
   recommended_item_id: recommendedItemId,
   location: "Pantry",

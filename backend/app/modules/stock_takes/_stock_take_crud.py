@@ -28,6 +28,7 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
 )
+from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
@@ -425,6 +426,12 @@ async def refuse_a_count_the_unit_cannot_hold(
     then written to the shelf by the finalization as whatever the column
     rounded it to.
 
+    An opened package is the exception the rule already reads into the data:
+    a record that holds a fraction below one is what is left of one opened
+    unit, and the count records it as it stands. A sealed record still takes
+    whole numbers — 1.5 pieces is an opened part beside a sealed one, and
+    they are two records.
+
     Rows with no unit are left alone: a product that predates units is a real
     and blameless case, and the rule cannot be stricter than the data.
     """
@@ -433,7 +440,11 @@ async def refuse_a_count_the_unit_cannot_hold(
     from app.core.public_api import core_api
 
     await core_api.uoms.validate_quantity_precision_async(
-        db, stock_take_item.uom_id, quantity, organization_id
+        db,
+        stock_take_item.uom_id,
+        quantity,
+        organization_id,
+        allow_open_remainder=is_open_remainder(stock_take_item.system_quantity),
     )
 
 
@@ -697,7 +708,7 @@ async def add_surplus_item(
     stock_take_id: UUID,
     org_id: UUID,
     item_id: UUID,
-    counted_quantity: Decimal,
+    counted_quantity: Decimal | None,
     notes: str | None = None,
     user_id: UUID | None = None,
     storage_location_id: UUID | None = None,
@@ -711,6 +722,11 @@ async def add_surplus_item(
     four recorded nowhere. The growth cap checks it as well, and it skips rows
     whose system quantity is falsy.
 
+    An empty *counted_quantity* is the find before it is counted: the row
+    carries the record's unit, batch and quantity and waits with no number,
+    the way the outside-items bar adds it to the list. The counter then says
+    what stands on the shelf through the ordinary counting door.
+
     The item must be stored inside the tree this count covers. It was looked
     up across the whole organization, so the thing being "found" could be on a
     different shelf entirely — and counting it here overwrote the quantity it
@@ -723,7 +739,8 @@ async def add_surplus_item(
     # A count typed against a surplus row is a count like any other: asked
     # against the column's own ceiling, so a number the row cannot store is
     # refused here and not met as the driver's overflow on the INSERT.
-    refuse_a_count_the_column_cannot_hold(counted_quantity)
+    if counted_quantity is not None:
+        refuse_a_count_the_column_cannot_hold(counted_quantity)
     await acquire_advisory_lock(db, f'stock_take:surplus:{stock_take_id}:{item_id}')
     lang = get_current_lang()
 
@@ -733,10 +750,16 @@ async def add_surplus_item(
         raise NotFoundException('item', lang)
     # A count typed against a surplus row is a count like any other: asked
     # against the unit's smallest step, so that "2.5 pieces" is refused here
-    # and not written to the shelf by the finalization.
-    if item.uom_id is not None:
+    # and not written to the shelf by the finalization. The find may be an
+    # opened package already holding its fraction, and that remainder is
+    # counted as it stands.
+    if item.uom_id is not None and counted_quantity is not None:
         await core_api.uoms.validate_quantity_precision_async(
-            db, item.uom_id, counted_quantity, org_id
+            db,
+            item.uom_id,
+            counted_quantity,
+            org_id,
+            allow_open_remainder=is_open_remainder(item.quantity),
         )
 
     stock_take = await db.get(StockTake, stock_take_id)
@@ -812,6 +835,9 @@ async def add_surplus_item(
         item_name=item.name,
         item_brand=getattr(item, 'brand', None),
         uom_id=getattr(item, 'uom_id', None),
+        # The row counts one record, so it names that record's batch: a
+        # find on the shelf is told from its siblings by it.
+        lot_id=item.lot_id,
         system_quantity=item.quantity or Decimal('0'),
         notes=notes,
     )
@@ -830,7 +856,9 @@ async def add_surplus_item(
             'name': stock_take.name,
             'item_name': surplus.item_name,
             'item_id': str(item.id),
-            'counted_quantity': str(counted_quantity),
+            'counted_quantity': (
+                str(counted_quantity) if counted_quantity is not None else None
+            ),
             'system_quantity': str(surplus.system_quantity),
             'surplus': True,
         },
@@ -844,15 +872,19 @@ def _count_on(
     row: StockTakeItem,
     record: ItemDTO,
     shelf_id: UUID | None,
-    counted_quantity: Decimal,
+    counted_quantity: Decimal | None,
     paths: dict[UUID, str],
 ) -> None:
-    """Count *row* on *shelf_id*, remembering where its record stands if elsewhere.
+    """Place *row* on *shelf_id*, and count it there when a number is given.
 
     A unit counted away from its record's shelf is a difference of place
     even when the quantity agrees: it was not where the records said, and
     the counter says why, the way they do for any difference. Counted back
     on its own shelf, it is an ordinary row again.
+
+    No number is a row that joined the list and waits for the counter: it
+    still names its shelf, its batch and what the record held, but it is not
+    a count of none.
     """
     at_home = shelf_id == record.location_id
     row.storage_location_id = shelf_id
@@ -866,7 +898,10 @@ def _count_on(
     )
     row.counted_quantity = counted_quantity
     row.is_discrepancy = (
-        1 if not at_home or counted_quantity != row.system_quantity else 0
+        1
+        if counted_quantity is not None
+        and (not at_home or counted_quantity != row.system_quantity)
+        else 0
     )
 
 
@@ -876,7 +911,7 @@ async def _the_row_counted_where_found(
     row: StockTakeItem,
     record: ItemDTO,
     shelf_id: UUID,
-    counted_quantity: Decimal,
+    counted_quantity: Decimal | None,
     paths: dict[UUID, str],
     user_id: UUID | None,
 ) -> StockTakeItem:
@@ -901,7 +936,9 @@ async def _the_row_counted_where_found(
             'name': stock_take.name,
             'item_name': row.item_name,
             'item_id': str(record.id),
-            'counted_quantity': str(counted_quantity),
+            'counted_quantity': (
+                str(counted_quantity) if counted_quantity is not None else None
+            ),
             # Where the unit was counted: the journal reads the path.
             'location': paths.get(shelf_id),
         },

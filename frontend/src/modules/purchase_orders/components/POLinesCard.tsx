@@ -6,6 +6,7 @@ import {
   formatPercentLocale,
   formatQuantityValue,
 } from "@/utils/formatters";
+import { lineAmounts } from "@/utils/money";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -38,11 +39,13 @@ interface LineFigures {
 function figuresOf(line: POLine): LineFigures {
   const qty = Number(line.quantity_ordered) || 0;
   const received = Number(line.quantity_received) || 0;
-  const price = Number(line.unit_price) || 0;
   const taxRate = Number(line.tax_rate) || 0;
-  const net = qty * price;
-  const tax = (net * taxRate) / 100;
-  return { line, qty, received, taxRate, net, tax, gross: net + tax };
+  const { net, tax, gross } = lineAmounts(
+    line.quantity_ordered,
+    line.unit_price,
+    line.tax_rate,
+  );
+  return { line, qty, received, taxRate, net, tax, gross };
 }
 
 /**

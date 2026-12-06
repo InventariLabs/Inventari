@@ -276,11 +276,109 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/14[.,]00/);
   });
 
+  it("keeps a gram product's unit cost at the places the server computed", () => {
+    // The total is stored to grosze: 0.01 zł over a 2 g batch divides to
+    // 0.005 a gram, while the same batch's unrounded total says 0.0075 —
+    // the figure the recipe card shows.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.01",
+      ingredients_cost: "0.01",
+      unit_cost: "0.0075",
+      entries: [
+        {
+          ...entry,
+          unit_cost: "0.007",
+          cost: "0.01",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            batch_yield_qty: "2",
+            output_template_name: "Seasoning 2 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/0[.,]0075/);
+    expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
+  });
+
   it("still states the savings, because the cost is a figure", () => {
     renderTab();
 
     // 9.00 reference − 10.00/5 unit cost = 7.00 saved per unit.
     expect(screen.getByText(/Savings vs shop price:/)).toBeInTheDocument();
+  });
+
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 9.00 reference − 8.9907 a gram = 0.0093 saved on each gram; the
+    // currency's two places read that as 0.01, a tenth more than it is.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "44.9535",
+      ingredients_cost: "44.9535",
+      unit_cost: "8.9907",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "8.9907",
+          cost: "44.9535",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    renderTab();
+
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0093/);
+    expect(line.textContent).not.toMatch(/0[.,]01\b/);
+  });
+
+  it("shows a reference price below a grosz at the rate it was typed", () => {
+    // A product kept in grams is sold by the gram, so 0.001 zł a gram is a
+    // price. The currency's two places read it as 0.00 — as if it were free
+    // — while the result beside it is measured against 0.001.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.4725",
+      ingredients_cost: "0.4725",
+      unit_cost: "0.0007",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "0.0007",
+          cost: "0.4725",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            reference_price: "0.001",
+            batch_yield_qty: "675",
+            output_template_name: "Seasoning 675 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("0.001 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0003/);
   });
 
   it("names ingredient amounts in the reader's unit language", async () => {

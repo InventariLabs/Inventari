@@ -5,6 +5,16 @@ import { CostFigure, CostGapNote } from "./CostFigure";
 vi.mock("@/hooks/useMoney", () => ({
   useMoney: () => (value: string | number | null) =>
     value === null ? "—" : `${Number(value).toFixed(2)} zł`,
+  // The rate keeps the places a price below a grosz has, up to four.
+  useUnitPrice: () => (value: string | number | null) => {
+    if (value === null) return "—";
+    const n = Number(value);
+    const places = Math.min(
+      4,
+      Math.max(2, (String(n).split(".")[1] ?? "").length),
+    );
+    return `${n.toFixed(places)} zł`;
+  },
 }));
 
 describe("CostFigure", () => {
@@ -51,6 +61,14 @@ describe("CostFigure", () => {
     render(<CostFigure value="12.40" priced={5} unpriced={0} perUnit />);
 
     expect(screen.getByText("12.40 zł")).toBeInTheDocument();
+  });
+
+  it("keeps a cost per unit below a grosz instead of rounding it away", () => {
+    render(<CostFigure value="0.007" priced={5} unpriced={0} perUnit />);
+
+    expect(screen.getByText("0.007 zł")).toBeInTheDocument();
+    expect(screen.queryByText("0.01 zł")).toBeNull();
+    expect(screen.queryByText("0.00 zł")).toBeNull();
   });
 
   it("states a genuine zero from a fully priced formula", () => {

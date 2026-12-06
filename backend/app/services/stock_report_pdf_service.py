@@ -37,6 +37,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Printed',
         'complete_from': 'The movement ledger starts on',
         'no_value_source': 'no cost history, so no value is stated',
+        'former_currency': 'Cost history kept in another currency',
         'excluded': 'Rows left out for a foreign currency',
         'unpriced': 'Products with no cost history, left out of the total',
         'nothing': 'Nothing was on the shelf on this date.',
@@ -54,6 +55,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Wydruk',
         'complete_from': 'Rejestr ruchów zaczyna się',
         'no_value_source': 'brak historii kosztów, więc bez wartości',
+        'former_currency': 'Historia kosztów w innej walucie',
         'excluded': 'Wiersze pominięte z powodu obcej waluty',
         'unpriced': 'Produkty bez historii kosztów, poza sumą',
         'nothing': 'Na ten dzień nic nie stało na półce.',
@@ -71,6 +73,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Gedruckt',
         'complete_from': 'Das Bewegungsjournal beginnt am',
         'no_value_source': 'keine Kostenhistorie, daher ohne Wert',
+        'former_currency': 'Kostenhistorie in einer anderen Währung',
         'excluded': 'Wegen Fremdwährung ausgelassene Zeilen',
         'unpriced': 'Produkte ohne Kostenhistorie, nicht in der Summe',
         'nothing': 'An diesem Tag lag nichts im Lager.',
@@ -88,6 +91,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Imprimé le',
         'complete_from': 'Le journal des mouvements commence le',
         'no_value_source': "pas d'historique des coûts, donc sans valeur",
+        'former_currency': 'Historique des coûts dans une autre devise',
         'excluded': 'Lignes écartées pour cause de devise étrangère',
         'unpriced': 'Produits sans historique des coûts, hors du total',
         'nothing': "Rien n'était en stock à cette date.",
@@ -105,6 +109,7 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Impreso',
         'complete_from': 'El libro de movimientos empieza el',
         'no_value_source': 'sin historial de costes, por eso sin valor',
+        'former_currency': 'Historial de costes en otra moneda',
         'excluded': 'Filas excluidas por moneda extranjera',
         'unpriced': 'Productos sin historial de costes, fuera del total',
         'nothing': 'En esa fecha no había nada en las estanterías.',
@@ -173,11 +178,16 @@ async def generate_stock_as_of_pdf(
         ),
         'value_source': report.value_source,
         'excluded_currency_rows': report.excluded_currency_rows,
+        # A report whose only priced receipts are in another currency states
+        # why there is no total, and names that money, instead of calling a
+        # cost history nobody kept absent.
+        'excluded_currencies': ', '.join(report.excluded_currencies),
         # A printed report is filed and read months later, so the caveat
-        # matters more here than on the screen, not less.
-        'unpriced_rows': sum(1 for row in report.items if row.value is None)
-        if report.value_source is not None
-        else 0,
+        # matters more here than on the screen, not less. The service counts
+        # the rows whose history is absent apart from the ones whose history
+        # is in another currency; counting every valueless row here named
+        # those products twice and contradicted the screen.
+        'unpriced_rows': report.unpriced if report.value_source is not None else 0,
     }
     html = _svc.render_filesystem_template('stock_as_of.html', context)
     # The paper the organization prints on — stated after the body, so

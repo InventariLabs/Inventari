@@ -537,8 +537,11 @@ pack goes before a sealed one, then the order the product's stock leaves in
 Units come in groups — weight, volume, length and counts. Quantities convert
 within a group (500 g and 0.5 kg are the same thing) but not across groups:
 a pack is not converted to pieces, nor a cup to grams. Counted units (pieces,
-packs, bottles…) take whole numbers only, so "0.5 pcs" is refused. Changing a
-product to a unit from another group clears its quantity.
+packs, bottles…) take whole numbers only, so "0.5 pcs" is refused — except for
+a package you opened: what is left of it is a fraction below one, and a stock
+take, an internal issue, a transfer and the record's own edit accept that
+remainder as it stands. Changing a product to a unit from another group clears
+its quantity.
 
 ---
 
@@ -2153,9 +2156,9 @@ holds **Edit** and the actions the modules add, and its tabs start with
 one tab for each module that keeps the partner's records: **Purchases** with the
 purchase orders placed with it, **Documents** with its warehouse documents.
 A module's tab carries the number the partners list shows (documents without
-drafts, purchase orders of every status) and lists the latest ten, newest first,
-with a button to the full list filtered to the partner. The quick look links to
-each tab by the same name and number, and a tab's address
+drafts or cancellations, purchase orders of every status) and lists the latest
+ten, newest first, with a button to the full list filtered to the partner. The
+quick look links to each tab by the same name and number, and a tab's address
 (`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
 while its module is on, and only to a role that may read that module's
 records.

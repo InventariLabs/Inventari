@@ -158,7 +158,7 @@ class TestPlaceholdersEndpoint:
         assert 'Decimal(' not in text
         assert "{'" not in text
         assert 'None' not in text
-        assert catalog['{{totals_by_unit}}'] == 'expected: 2, done: 0'
+        assert catalog['{{totals_by_unit}}'] == 'expected: 2, ordered: 2, done: 0'
 
     def test_the_examples_follow_the_readers_language(self) -> None:
         """``doc_title`` and ``print_status`` were English demo values in a

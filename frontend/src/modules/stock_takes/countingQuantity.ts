@@ -55,14 +55,24 @@ export function countedAmount(text: string | null | undefined): number | null {
  */
 export { decimalsAllowedBy } from "@/utils/formatters";
 
-/** Whether a count sits on the unit's step. A row without a unit asks nothing. */
+/**
+ * Whether a count sits on the unit's step. A row without a unit asks nothing.
+ *
+ * `allowOpenRemainder` says the row's record is an opened package: its
+ * fraction below one is what is left of a piece, not half of a sealed one.
+ * A whole piece and a fraction (1.5) is still two records and is refused, as
+ * the server refuses it.
+ */
 export function fitsUnitStep(
   amount: number,
   rounding: string | number | null | undefined,
+  allowOpenRemainder = false,
 ): boolean {
   const step = toAmount(stepText(rounding));
   if (step === null || step <= 0) return true;
-  if (step >= 1) return Number.isInteger(amount);
+  if (step >= 1) {
+    return Number.isInteger(amount) || (allowOpenRemainder && amount < 1);
+  }
   // The same comparison the server makes: a remainder within a thousandth of
   // the step counts as sitting on it, because 2.1 % 0.001 is not 0 in binary
   // floating point and never will be.

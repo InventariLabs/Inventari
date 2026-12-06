@@ -408,6 +408,45 @@ class TestRecipeReferencePrice:
         assert free.status_code == 200, free.text
         assert Decimal(free.json()['reference_price']) == 0
 
+    def test_a_reference_price_below_a_grosz_is_kept(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """A product kept in grams is sold by the gram, so its sale price is a
+        rate like its unit cost: 0.001 a gram is a price, not a third decimal
+        the schema refuses. The column keeps four places, the same as the
+        unit cost the result subtracts it from."""
+        template = ProductTemplate(organization_id=mk_org.id, name='Seasoning')
+        db_session.add(template)
+        db_session.commit()
+        db_session.refresh(template)
+
+        recipe = _create_recipe(
+            client,
+            mk_auth_headers,
+            template.id,
+            name='Seasoned salt',
+            reference_price='0.001',
+        )
+        assert Decimal(recipe['reference_price']) == Decimal('0.001')
+
+        url = f'/api/v1/maker/recipes/{recipe["id"]}'
+        changed = client.patch(
+            url, headers=mk_auth_headers, json={'reference_price': '0.0007'}
+        )
+        assert changed.status_code == 200, changed.text
+        assert Decimal(changed.json()['reference_price']) == Decimal('0.0007')
+
+        # Four places is the ceiling: the fifth is refused, naming the field.
+        refused = client.patch(
+            url, headers=mk_auth_headers, json={'reference_price': '0.00001'}
+        )
+        assert refused.status_code == 422
+        assert refused.json()['detail'][0]['loc'][-1] == 'reference_price'
+
 
 class TestBomLinePatch:
     """PATCH /maker/recipes/{id}/bom-lines/{line_id} — in-place edit."""

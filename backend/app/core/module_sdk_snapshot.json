@@ -3823,6 +3823,16 @@
       },
       "type": "InterceptorPipeline"
     },
+    "is_open_remainder": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "quantity",
+          "required": true
+        }
+      ]
+    },
     "join_location_path": {
       "kind": "function",
       "params": [

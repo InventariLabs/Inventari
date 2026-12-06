@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { useMoney } from "@/hooks/useMoney";
+import { useMoney, useUnitPrice } from "@/hooks/useMoney";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { extractApiError } from "@/lib/errors";
@@ -171,6 +171,8 @@ function referenceSentence(
 function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { t } = useTranslation("maker");
   const money = useMoney();
+  // The preview's cost per unit is the run's rate: 0.007 a gram, not 0.01.
+  const unitPrice = useUnitPrice();
   // The reference price is a sale price for a margin and a shop price for
   // savings ("Shop price minus the cost to make it"): a savings organization
   // was told it sells at the shop's price. Margin until the server says.
@@ -222,19 +224,23 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
     <Card className="p-3 bg-surface-raised text-sm space-y-1">
       <p className="text-on">
         {t("create.needs.cost", {
-          unitCost: money(preview.unit_cost),
+          unitCost: unitPrice(preview.unit_cost),
           unit,
-          total: money(
-            Number(preview.unit_cost) * Number(preview.planned_qty || 0),
-          ),
+          // The batch's own total, not the rounded rate times the quantity:
+          // a four-place rate multiplied by a large count drifts from the
+          // lines it was costed at.
+          total: money(preview.total_cost),
         })}
       </p>
       <CostGapNote priced={priced} unpriced={unpriced} />
       {preview.reference_price != null && result != null && (
         <p className="text-on-secondary">
           {referenceSentence(t, savings, result, {
-            price: money(preview.reference_price),
-            result: money(Math.abs(result)),
+            // The reference is what one unit of output sells for, a rate
+            // like the cost beside it: 0.001 a gram is not 0.00.
+            price: unitPrice(preview.reference_price),
+            // The result is a margin per unit, a rate like the cost.
+            result: unitPrice(Math.abs(result)),
             unit,
           })}
         </p>

@@ -16,7 +16,7 @@ from pydantic import (
 from sqlalchemy import inspect as sa_inspect
 
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
 from app.core.money import line_amounts
 from app.schemas.pagination import PaginatedResponse
 
@@ -86,7 +86,7 @@ class PurchaseOrderLineCreate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
     quantity_ordered: Decimal = Field(gt=0)
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
     uom_id: UUID | None = None
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
@@ -236,8 +236,8 @@ class PurchaseOrderSchema(BaseModel):
         if partner is not None:
             partner_name = getattr(partner, 'name', None)
         lines = getattr(data, 'lines', None) or []
-        total_net = Decimal('0')
-        total_tax = Decimal('0')
+        total_net = Decimal('0.00')
+        total_tax = Decimal('0.00')
         every_line_priced = True
         for line in lines:
             price = getattr(line, 'unit_price', None)
@@ -245,9 +245,7 @@ class PurchaseOrderSchema(BaseModel):
             if price is None or qty is None:
                 every_line_priced = False
                 continue
-            amounts = line_amounts(
-                qty, price, getattr(line, 'tax_rate', None), places=None
-            )
+            amounts = line_amounts(qty, price, getattr(line, 'tax_rate', None))
             total_net += amounts.net
             total_tax += amounts.tax
         return {
@@ -309,17 +307,16 @@ class PurchaseOrderUnitProgressSchema(BaseModel):
 class OrderLineTally:
     """What the list prints of an order's lines, summed in the database.
 
-    ``net`` and ``tax_basis`` are the priced lines' ``quantity × price`` and
-    ``quantity × price × rate``; the tax is the basis over a hundred, which
-    is exactly what ``line_amounts`` adds up line by line — the same digits
-    the card prints. ``unpriced`` counts the lines with no price: one of them
-    leaves the order without a total, as it does on the card.
+    ``net`` and ``tax`` are the sums of each priced line's rounded amount —
+    the figures the card and the printout state, added up. ``unpriced`` counts
+    the lines with no price: one of them leaves the order without a total, as
+    it does on the card.
     """
 
     count: int = 0
     unit_progress: list[PurchaseOrderUnitProgressSchema] = field(default_factory=list)
     net: Decimal | None = None
-    tax_basis: Decimal | None = None
+    tax: Decimal | None = None
     unpriced: int = 0
 
 
@@ -339,12 +336,8 @@ class PurchaseOrderListRowSchema(PurchaseOrderSchema):
 
     @classmethod
     def of(cls, order: PurchaseOrderSchema, tally: OrderLineTally) -> Self:
-        net = tally.net if tally.net is not None else Decimal('0')
-        tax = (
-            tally.tax_basis / Decimal('100')
-            if tally.tax_basis is not None
-            else Decimal('0')
-        )
+        net = tally.net if tally.net is not None else Decimal('0.00')
+        tax = tally.tax if tally.tax is not None else Decimal('0.00')
         known = not tally.unpriced
         return cls(
             **order.model_dump(exclude={'total_net', 'total_tax', 'total_gross'}),

@@ -398,15 +398,16 @@ export default function OnboardingPage() {
     return <ForbiddenScreen onSignOut={() => void logout()} />;
   }
 
-  // `pt-16` reserves the floating strip's own height: the page is taller
-  // than a phone, so there it starts at the top of the viewport and the strip
-  // sat on the wordmark.
+  // The exits take the first row of the page's flow, above the wizard at
+  // every scroll position: a pair pinned to the viewport lies across whichever
+  // module row scrolls under it, with a live sign-out under the tap meant for
+  // the row.
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-surface p-4 pt-16 sm:p-8">
+    <div className="min-h-screen flex flex-col bg-surface">
       {/* The two ways off this screen. Without them the only exit from a
           first run started on the wrong account, or in the wrong language,
           was to clear the session cookie by hand. */}
-      <div className="fixed top-4 right-4 flex items-center gap-1">
+      <div className="flex items-center justify-end gap-1 px-4 pt-4 sm:px-8 sm:pt-8">
         <LanguageSelector align="right" />{" "}
         <Button
           className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
@@ -418,146 +419,148 @@ export default function OnboardingPage() {
         </Button>
       </div>
 
-      {/* Header */}
-      <div className="mb-10 text-center max-w-md">
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <PackageSearch size={32} className="text-primary-600" />
-          <span className="text-xl font-semibold text-on tracking-tight">
-            Inventari
-          </span>
+      <div className="flex flex-1 flex-col items-center justify-center px-4 pb-4 pt-4 sm:px-8 sm:pb-8 sm:pt-6">
+        {/* Header */}
+        <div className="mb-10 text-center max-w-md">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <PackageSearch size={32} className="text-primary-600" />
+            <span className="text-xl font-semibold text-on tracking-tight">
+              Inventari
+            </span>
+          </div>
+          <h1 className="text-xl font-semibold text-on">
+            {t(STEP_COPY[step].title)}
+          </h1>
+          <p className="text-sm text-on-secondary">
+            {t(STEP_COPY[step].subtitle)}
+          </p>
         </div>
-        <h1 className="text-xl font-semibold text-on">
-          {t(STEP_COPY[step].title)}
-        </h1>
-        <p className="text-sm text-on-secondary">
-          {t(STEP_COPY[step].subtitle)}
-        </p>
-      </div>
 
-      {/* Profile cards */}
-      {step === "focus" ? (
-        <FocusModuleStep selected={focusModule} onSelect={setFocusModule} />
-      ) : step === "modules" && activeProfile ? (
-        <ModuleChoiceStep
-          profile={activeProfile}
-          selected={modules}
-          onToggle={toggleModule}
+        {/* Profile cards */}
+        {step === "focus" ? (
+          <FocusModuleStep selected={focusModule} onSelect={setFocusModule} />
+        ) : step === "modules" && activeProfile ? (
+          <ModuleChoiceStep
+            profile={activeProfile}
+            selected={modules}
+            onToggle={toggleModule}
+          />
+        ) : isLoading || orgLoading ? (
+          <LoadingSpinner />
+        ) : (
+          <ModeChoice
+            profiles={profiles}
+            error={lookupError}
+            onRetry={retryLookups}
+            selected={selectedProfile}
+            onSelect={setSelectedProfile}
+          />
+        )}
+
+        <OrganizationNameField
+          visible={step === "profile"}
+          value={nameShown}
+          onChange={setOrganizationName}
+          blank={nameBlank}
         />
-      ) : isLoading || orgLoading ? (
-        <LoadingSpinner />
-      ) : (
-        <ModeChoice
-          profiles={profiles}
-          error={lookupError}
-          onRetry={retryLookups}
-          selected={selectedProfile}
-          onSelect={setSelectedProfile}
-        />
-      )}
 
-      <OrganizationNameField
-        visible={step === "profile"}
-        value={nameShown}
-        onChange={setOrganizationName}
-        blank={nameBlank}
-      />
+        <CountryPresetOffer country={country} offer={countryOffer} />
 
-      <CountryPresetOffer country={country} offer={countryOffer} />
-
-      {/* Fleet valuation and every price sum in this currency. */}
-      <div className="mt-6 w-full max-w-2xl flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        {/* The hint and its 192 px select stood side by side with the actions
+        {/* Fleet valuation and every price sum in this currency. */}
+        <div className="mt-6 w-full max-w-2xl flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          {/* The hint and its 192 px select stood side by side with the actions
             on every width; on a phone the three together ran off the screen.
             Stacked below `sm`, hidden there once the choice is made — an
             invisible block still holds its space, which on a phone is a gap
             with nothing in it. */}
-        <div
-          className={cn(
-            // One grid for both answers: the two hints differ in length, and
-            // separate rows left their selects ending at different edges.
-            "grid gap-2 sm:grid-cols-[auto_18rem] sm:items-center sm:gap-x-2 sm:gap-y-4",
-            step !== "profile" && "hidden sm:invisible sm:grid",
-          )}
-        >
-          <div>
-            <label
-              htmlFor="onboarding-currency"
-              className="block text-sm text-on-secondary"
-            >
-              {t("currencyLabel")}
-            </label>
-            <p className="text-xs text-on-muted">{t("currencyHint")}</p>
-          </div>
-          {/* The same list the rest of the application offers. Four options
+          <div
+            className={cn(
+              // One grid for both answers: the two hints differ in length, and
+              // separate rows left their selects ending at different edges.
+              "grid gap-2 sm:grid-cols-[auto_18rem] sm:items-center sm:gap-x-2 sm:gap-y-4",
+              step !== "profile" && "hidden sm:invisible sm:grid",
+            )}
+          >
+            <div>
+              <label
+                htmlFor="onboarding-currency"
+                className="block text-sm text-on-secondary"
+              >
+                {t("currencyLabel")}
+              </label>
+              <p className="text-xs text-on-muted">{t("currencyHint")}</p>
+            </div>
+            {/* The same list the rest of the application offers. Four options
               here meant an organization settling in Swiss francs had to pick
               a currency that was not theirs and correct it later. */}
-          <NativeSelect
-            wrapperClassName="w-full"
-            id="onboarding-currency"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-          >
-            {CURRENCY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {code} — {currencyLabel(code, i18n.language)}
-              </option>
-            ))}
-          </NativeSelect>
-          <div className="mt-2 sm:mt-0">
-            <label
-              htmlFor="onboarding-country"
-              className="block text-sm text-on-secondary"
+            <NativeSelect
+              wrapperClassName="w-full"
+              id="onboarding-currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
             >
-              {t("countryLabel")}
-            </label>
-            <p className="text-xs text-on-muted">{t("countryHint")}</p>
+              {CURRENCY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {currencyLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
+            <div className="mt-2 sm:mt-0">
+              <label
+                htmlFor="onboarding-country"
+                className="block text-sm text-on-secondary"
+              >
+                {t("countryLabel")}
+              </label>
+              <p className="text-xs text-on-muted">{t("countryHint")}</p>
+            </div>
+            <NativeSelect
+              wrapperClassName="w-full"
+              id="onboarding-country"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+            >
+              <option value="">{t("countryNone")}</option>
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {countryLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
-          <NativeSelect
-            wrapperClassName="w-full"
-            id="onboarding-country"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-          >
-            <option value="">{t("countryNone")}</option>
-            {COUNTRY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {code} — {countryLabel(code, i18n.language)}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          {step !== "profile" && (
-            <Button
-              variant="ghost"
-              onClick={() => setStep("profile")}
-              disabled={isPending}
-            >
-              {t("back")}
-            </Button>
-          )}
-          <Button
-            onClick={
-              step === "profile" && hasOffer ? handleContinue : handleConfirm
-            }
-            disabled={
-              !selectedProfile ||
-              isPending ||
-              isIncomplete(step, nameBlank, focusModule)
-            }
-            className="w-full min-w-[140px] sm:w-auto"
-          >
-            {isPending ? (
-              <span className="flex items-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border border-white border-t-transparent" />
-                {t("profileApplying")}
-              </span>
-            ) : step === "profile" && hasOffer ? (
-              t("continue")
-            ) : (
-              t("startWithProfile")
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            {step !== "profile" && (
+              <Button
+                variant="ghost"
+                onClick={() => setStep("profile")}
+                disabled={isPending}
+              >
+                {t("back")}
+              </Button>
             )}
-          </Button>
+            <Button
+              onClick={
+                step === "profile" && hasOffer ? handleContinue : handleConfirm
+              }
+              disabled={
+                !selectedProfile ||
+                isPending ||
+                isIncomplete(step, nameBlank, focusModule)
+              }
+              className="w-full min-w-[140px] sm:w-auto"
+            >
+              {isPending ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border border-white border-t-transparent" />
+                  {t("profileApplying")}
+                </span>
+              ) : step === "profile" && hasOffer ? (
+                t("continue")
+              ) : (
+                t("startWithProfile")
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

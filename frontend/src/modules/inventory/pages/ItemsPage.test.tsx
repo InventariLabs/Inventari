@@ -1925,7 +1925,7 @@ describe("ItemsPage — grouping and whole-set totals", () => {
     await screen.findAllByText(/Test Item/i);
     // Left out of the sum, and said so — not summed as if worth nothing.
     expect(
-      await screen.findByText(/3 positions have no cost history/i),
+      await screen.findByText(/3 positions have no cost on hand/i),
     ).toBeInTheDocument();
   });
 

@@ -327,8 +327,8 @@ def _values_as_of(
     today for last week lands in last week, on both sides of the report.
     Ordering matches the live FIFO down to the tiebreakers, so replaying the
     draw here and drawing it there cannot reach two different answers. A
-    receipt priced in another currency is left out of the draw; the report
-    counts those apart.
+    receipt or an issue priced in another currency is left out of the draw;
+    the report counts those apart.
     """
     layer = StockValuationLayer
     delivered = (
@@ -340,6 +340,10 @@ def _values_as_of(
             layer.organization_id == organization_id,
             layer.direction == 'OUT',
             _layers_dated_by(as_of, zone),
+            # An issue priced in another currency drained receipts in that
+            # currency, not the organization's: subtracting it here would
+            # take goods off a shelf it never touched.
+            (layer.currency.is_(None)) | (layer.currency == org_currency),
         )
         .group_by(layer.product_template_id)
         .subquery('delivered')
@@ -414,12 +418,42 @@ async def _foreign_receipts_async(
                 StockValuationLayer.organization_id == organization_id,
                 StockValuationLayer.direction == 'IN',
                 _layers_dated_by(as_of, zone),
+                StockValuationLayer.carries_a_cost,
                 StockValuationLayer.currency.is_not(None),
                 StockValuationLayer.currency != org_currency,
             )
         )
         or 0
     )
+
+
+async def _foreign_currencies_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    as_of: datetime,
+    org_currency: str,
+    zone: tzinfo = UTC,
+) -> list[str]:
+    """The currencies those receipts are priced in, named for the reader.
+
+    One currency is the usual case — the organization's own before a change
+    in Settings — but an imported receipt may carry a supplier's, so the
+    answer is a list and the screen names every one it left out.
+    """
+    currencies = await db.scalars(
+        select(StockValuationLayer.currency)
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.direction == 'IN',
+            _layers_dated_by(as_of, zone),
+            StockValuationLayer.carries_a_cost,
+            StockValuationLayer.currency.is_not(None),
+            StockValuationLayer.currency != org_currency,
+        )
+        .distinct()
+        .order_by(StockValuationLayer.currency)
+    )
+    return [currency for currency in currencies if currency]
 
 
 @dataclass(frozen=True)
@@ -430,6 +464,12 @@ class StockAsOfPage:
     state and ``total_value`` adds the value of every row, whichever page
     ``rows`` holds: the reader of a page reads the warehouse's figures
     under it, not the page's.
+
+    ``excluded_currency_rows`` counts the receipts left out because they are
+    priced in another currency; ``excluded_currency_products`` counts the
+    products that have no value for that reason alone, and
+    ``excluded_currencies`` names the money their history is in so the
+    screen can say it instead of calling the history absent.
     """
 
     rows: list[StockAsOfRowDTO]
@@ -437,6 +477,8 @@ class StockAsOfPage:
     unpriced: int
     total_value: Decimal | None
     excluded: int
+    excluded_products: int
+    excluded_currencies: list[str]
 
 
 async def report_async(
@@ -494,6 +536,24 @@ async def report_async(
         values = _values_as_of(organization_id, as_of, org_currency, zone).cte(
             'stock_values'
         )
+        # A product whose only priced receipts are in another currency has a
+        # cost history — it just cannot be added to this one. Counting it as
+        # "no cost history" told the reader the opposite of what the ledger
+        # holds.
+        layer = StockValuationLayer
+        foreign_receipts = (
+            select(layer.product_template_id)
+            .where(
+                layer.organization_id == organization_id,
+                layer.direction == 'IN',
+                _layers_dated_by(as_of, zone),
+                layer.carries_a_cost,
+                layer.currency.is_not(None),
+                layer.currency != org_currency,
+            )
+            .distinct()
+            .cte('foreign_receipt_products')
+        )
         rows = (
             select(
                 quantities.c.product_template_id,
@@ -505,31 +565,39 @@ async def report_async(
                 # rounded one. The total adds the rounded figures the rows
                 # print, half away from zero as ``quantise`` rounds.
                 func.round(values.c.value, 2).label('value'),
+                foreign_receipts.c.product_template_id.is_not(None).label(
+                    'foreign_history'
+                ),
             )
             .select_from(
                 quantities.outerjoin(
                     values,
                     values.c.product_template_id == quantities.c.product_template_id,
+                ).outerjoin(
+                    foreign_receipts,
+                    foreign_receipts.c.product_template_id
+                    == quantities.c.product_template_id,
                 )
             )
             .cte('report_rows')
         )
-        any_priced: ColumnElement[Any] = select(
-            func.bool_or(values.c.priced)
-        ).scalar_subquery()
+        foreign_products_count: ColumnElement[Any] = func.count(
+            rows.c.product_template_id
+        ).filter(and_(rows.c.value.is_(None), rows.c.foreign_history))
     else:
         rows = select(
             quantities.c.product_template_id,
             quantities.c.quantity,
             cast(null(), Numeric).label('value'),
+            literal(False).label('foreign_history'),
         ).cte('report_rows')
-        any_priced = literal(False)
+        foreign_products_count = literal(0)
 
     figures = select(
         func.count().label('total'),
         func.count(rows.c.value).label('stated'),
         func.sum(rows.c.value).label('total_value'),
-        any_priced.label('any_priced'),
+        foreign_products_count.label('foreign_products'),
     ).subquery('figures')
     ordered = (
         select(
@@ -573,6 +641,8 @@ async def report_async(
             unpriced=0,
             total_value=(quantise(Decimal('0')) if priced else None),
             excluded=0,
+            excluded_products=0,
+            excluded_currencies=[],
         )
 
     excluded = (
@@ -580,6 +650,12 @@ async def report_async(
         if priced
         else 0
     )
+    excluded_currencies = (
+        await _foreign_currencies_async(db, organization_id, as_of, org_currency, zone)
+        if excluded
+        else []
+    )
+    foreign_products = int(head.foreign_products or 0) if priced else 0
     # A product is worth what its priced layers still hold; one whose shelf
     # holds nothing anybody priced is worth nothing anybody can state, and
     # the two must not print the same.
@@ -598,18 +674,24 @@ async def report_async(
     # The total adds what is known and the rows say what is not, as the list
     # footer does. But an organization that never named a price, in any
     # currency, has a ledger full of quantities and not one cost in it: a
-    # total there is not 0.00, it is no valuation at all.
+    # total there is not 0.00, it is no valuation at all. The same is true
+    # where nothing on the shelf states a value in this money but products
+    # on it keep their history in another: a receipt that was used up is not
+    # a valuation of what is left, and 0.00 would read as "worth nothing" —
+    # say no total and let the counts name the money it is kept in.
     total_value: Decimal | None = (
         quantise(head.total_value or Decimal('0'))
-        if priced and (head.any_priced or excluded)
+        if priced and (head.stated or not foreign_products)
         else None
     )
     return StockAsOfPage(
         rows=page_rows,
         total=head.total,
-        unpriced=head.total - head.stated,
+        unpriced=max(0, head.total - head.stated - foreign_products),
         total_value=total_value,
         excluded=excluded,
+        excluded_products=foreign_products,
+        excluded_currencies=excluded_currencies,
     )
 
 
@@ -618,8 +700,10 @@ class LayerMovements:
     """What the cost layers say moved the stock's value inside a period.
 
     Signed as they change the value: receipts are positive, issues negative.
-    ``excluded`` counts the receipts left out because they are priced in a
-    currency that is not the organization's.
+    ``excluded_receipts`` and ``excluded_issues`` count the movements left
+    out because they are priced in a currency that is not the
+    organization's — an outflow from before a currency change cannot
+    reappear under the new currency and be balanced away.
     """
 
     receipts: Decimal
@@ -628,7 +712,9 @@ class LayerMovements:
     disposed: Decimal
     dispatched: Decimal
     other_issues: Decimal
-    excluded: int
+    excluded_receipts: int
+    excluded_issues: int
+    excluded_currencies: list[str]
 
 
 async def layer_movements_async(
@@ -683,11 +769,12 @@ async def layer_movements_async(
         )
         .where(
             *in_period,
-            # Two currencies do not add: a receipt in another one is
-            # counted below, and left out here as it is from the value.
-            (layer.direction == 'OUT')
-            | (layer.currency.is_(None))
-            | (layer.currency == org_currency),
+            # Two currencies do not add: a movement in another one is counted
+            # below and left out here, on both sides. An outflow recorded
+            # before a currency change is still an outflow of the old money;
+            # adding it to the new currency's issues invented a loss and an
+            # equal "other change" to balance it.
+            (layer.currency.is_(None)) | (layer.currency == org_currency),
         )
         .subquery()
     )
@@ -714,17 +801,31 @@ async def layer_movements_async(
         else:
             other -= total
 
-    excluded = int(
-        await db.scalar(
-            select(func.count()).where(
+    excluded_receipts, excluded_issues = (
+        await db.execute(
+            select(
+                func.count().filter(layer.direction == 'IN').label('excluded_receipts'),
+                func.count().filter(layer.direction == 'OUT').label('excluded_issues'),
+            ).where(
                 *in_period,
-                layer.direction == 'IN',
                 layer.currency.is_not(None),
                 layer.currency != org_currency,
             )
         )
-        or 0
-    )
+    ).one()
+    excluded_currencies = []
+    if excluded_receipts or excluded_issues:
+        currencies = await db.scalars(
+            select(layer.currency)
+            .where(
+                *in_period,
+                layer.currency.is_not(None),
+                layer.currency != org_currency,
+            )
+            .distinct()
+            .order_by(layer.currency)
+        )
+        excluded_currencies = [currency for currency in currencies if currency]
     return LayerMovements(
         receipts=quantise(receipts),
         internal_receipts=quantise(internal),
@@ -732,5 +833,7 @@ async def layer_movements_async(
         disposed=quantise(disposed),
         dispatched=quantise(dispatched),
         other_issues=quantise(other),
-        excluded=excluded,
+        excluded_receipts=int(excluded_receipts or 0),
+        excluded_issues=int(excluded_issues or 0),
+        excluded_currencies=excluded_currencies,
     )

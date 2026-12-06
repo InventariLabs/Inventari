@@ -33626,7 +33626,7 @@
           "Stock Takes"
         ],
         "summary": "Add Surplus Stock Take Item",
-        "description": "Add a surplus item to a stock take.\n\nUsed when an item is found during counting that was not in the original list.\nThe item must exist in the organization.",
+        "description": "Add a surplus item to a stock take.\n\nUsed when an item is found during counting that was not in the original list.\nThe item must exist in the organization. Without a counted quantity the\nrow joins the list and waits for the counter: the record's unit, batch\nand quantity say what is there, and the number is still to be typed.",
         "operationId": "add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post",
         "security": [
           {
@@ -63920,6 +63920,19 @@
             "type": "integer",
             "title": "Unpriced Count"
           },
+          "excluded_currency_count": {
+            "type": "integer",
+            "title": "Excluded Currency Count",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
+          },
           "excludes_module_items": {
             "type": "boolean",
             "title": "Excludes Module Items",
@@ -76802,6 +76815,11 @@
             "type": "number",
             "title": "Quantity To Pick"
           },
+          "quantity_picked": {
+            "type": "number",
+            "title": "Quantity Picked",
+            "default": 0
+          },
           "uom_symbol": {
             "anyOf": [
               {
@@ -81285,6 +81303,14 @@
               }
             ],
             "title": "Actual Qty"
+          },
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
           }
         },
         "type": "object",
@@ -91739,6 +91765,19 @@
             "title": "Excluded Currency Rows",
             "default": 0
           },
+          "excluded_currency_products": {
+            "type": "integer",
+            "title": "Excluded Currency Products",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
+          },
           "total_value": {
             "anyOf": [
               {
@@ -94153,6 +94192,24 @@
             "type": "integer",
             "title": "Excluded Currency Receipts",
             "default": 0
+          },
+          "excluded_currency_issues": {
+            "type": "integer",
+            "title": "Excluded Currency Issues",
+            "default": 0
+          },
+          "excluded_currency_products": {
+            "type": "integer",
+            "title": "Excluded Currency Products",
+            "default": 0
+          },
+          "excluded_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Currencies",
+            "default": []
           },
           "opening_value": {
             "anyOf": [

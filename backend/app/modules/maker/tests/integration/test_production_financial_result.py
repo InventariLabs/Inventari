@@ -21,12 +21,14 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe, ProductionOrder
 from tests.integration._shelf import post_on_shelf
@@ -39,11 +41,24 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 # ---------------------------------------------------------------------------
 
 
-def _template(db: Session, org: Organization, *, name: str = 'T') -> ProductTemplate:
+def _uom(db: Session, symbol: str) -> Uom:
+    uom = db.scalars(select(Uom).where(Uom.symbol == symbol)).first()
+    assert uom is not None, f'the seed has no {symbol!r} unit'
+    return uom
+
+
+def _template(
+    db: Session,
+    org: Organization,
+    *,
+    name: str = 'T',
+    uom_id: UUID | None = None,
+) -> ProductTemplate:
     t = ProductTemplate(
         organization_id=org.id,
         name=name,
         sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=uom_id,
     )
     db.add(t)
     db.commit()
@@ -81,6 +96,7 @@ def _bom_line(
     parent_id: UUID,
     child_id: UUID,
     qty: str = '1.0',
+    unit: str = 'kg',
 ) -> BoMLine:
     parent = db.get(ProductTemplate, parent_id)
     assert parent is not None
@@ -90,7 +106,7 @@ def _bom_line(
         parent_template_id=parent_id,
         child_template_id=child_id,
         qty_per_batch=Decimal(qty),
-        unit='kg',
+        unit=unit,
     )
     db.add(line)
     db.commit()
@@ -212,8 +228,8 @@ class TestResultSnapshot:
         # yield=2, planned=4 → 2 batches × 1.0 kg @ 2.00 = 4.00 total
         # → unit cost 1.00; ref 12.50 → 11.50/unit, 23.00/batch.
         assert body['unit_cost_snapshot'] == '1.0000'
-        assert body['reference_price_snapshot'] == '12.50'
-        assert body['result_per_unit'] == '11.50'
+        assert body['reference_price_snapshot'] == '12.5000'
+        assert body['result_per_unit'] == '11.5000'
         assert body['result_per_batch'] == '23.00'
 
     def test_snapshot_uses_actual_qty_for_unit_cost(
@@ -260,8 +276,138 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
         assert body['unit_cost_snapshot'] == '2.6667'
-        assert body['result_per_unit'] == '9.83'
+        assert body['result_per_unit'] == '9.8333'
         assert body['result_per_batch'] == '9.83'
+
+    def test_a_gram_run_keeps_its_result_per_unit_below_a_grosz(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A 675 g run costs 0.0007 a gram and earns 0.0093 against 0.01.
+
+        Stored at the currency's two places the result per unit read 0.01, and
+        multiplying that by the output overstated the run's margin by 42 grosze
+        per 675 g batch (6.75 instead of 6.28).
+        """
+        gram = _uom(db_session, 'g')
+        salt = _template(db_session, mk_org, name='Salt', uom_id=gram.id)
+        blend = _template(db_session, mk_org, name='Blend', uom_id=gram.id)
+        recipe = _recipe(
+            db_session,
+            mk_org,
+            blend.id,
+            batch_yield_qty='675',
+            reference_price='0.01',
+        )
+        _bom_line(
+            db_session,
+            recipe_id=recipe.id,
+            parent_id=blend.id,
+            child_id=salt.id,
+            qty='67.5',
+            unit='g',
+        )
+        post_on_shelf(
+            client,
+            mk_auth_headers,
+            salt,
+            mk_input_loc.id,
+            '1000.000',
+            purchase_price='0.007',
+        )
+
+        create_resp = client.post(
+            '/api/v1/maker/production/orders',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(blend.id),
+                'planned_qty': '675.000',
+                'output_location_id': str(mk_output_loc.id),
+            },
+        )
+        assert create_resp.status_code == 201, create_resp.text
+        order_id = create_resp.json()['id']
+
+        complete_resp = client.post(
+            f'/api/v1/maker/production/orders/{order_id}/complete',
+            headers=mk_auth_headers,
+            json={},
+        )
+        assert complete_resp.status_code == 200, complete_resp.text
+        body = complete_resp.json()
+
+        assert body['unit_cost_snapshot'] == '0.0007'
+        assert body['result_per_unit'] == '0.0093'
+        assert body['result_per_batch'] == '6.28'
+
+    def test_a_reference_price_below_a_grosz_survives_into_the_batch(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A 675 g batch is sold by the gram, so its reference price is a rate
+        too: 0.001 a gram is kept as stored rather than rounded to 0.00, and
+        the result per unit is measured against the rate that was typed."""
+        gram = _uom(db_session, 'g')
+        salt = _template(db_session, mk_org, name='Salt', uom_id=gram.id)
+        blend = _template(db_session, mk_org, name='Blend', uom_id=gram.id)
+        recipe = _recipe(
+            db_session,
+            mk_org,
+            blend.id,
+            batch_yield_qty='675',
+            reference_price='0.001',
+        )
+        _bom_line(
+            db_session,
+            recipe_id=recipe.id,
+            parent_id=blend.id,
+            child_id=salt.id,
+            qty='67.5',
+            unit='g',
+        )
+        post_on_shelf(
+            client,
+            mk_auth_headers,
+            salt,
+            mk_input_loc.id,
+            '1000.000',
+            purchase_price='0.007',
+        )
+
+        create_resp = client.post(
+            '/api/v1/maker/production/orders',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(blend.id),
+                'planned_qty': '675.000',
+                'output_location_id': str(mk_output_loc.id),
+            },
+        )
+        assert create_resp.status_code == 201, create_resp.text
+        order_id = create_resp.json()['id']
+
+        complete_resp = client.post(
+            f'/api/v1/maker/production/orders/{order_id}/complete',
+            headers=mk_auth_headers,
+            json={},
+        )
+        assert complete_resp.status_code == 200, complete_resp.text
+        body = complete_resp.json()
+
+        assert body['unit_cost_snapshot'] == '0.0007'
+        assert body['reference_price_snapshot'] == '0.0010'
+        assert body['result_per_unit'] == '0.0003'
+        assert body['result_per_batch'] == '0.20'
 
     def test_a_run_with_an_uncosted_ingredient_states_no_result(
         self,
@@ -471,7 +617,7 @@ class TestOrderResultFields:
         )
         assert list_resp.status_code == 200
         item = list_resp.json()['items'][0]
-        assert item['result_per_unit'] == '10.50'
+        assert item['result_per_unit'] == '10.5000'
         assert item['result_per_batch'] == '10.50'
 
         detail_resp = client.get(
@@ -481,8 +627,8 @@ class TestOrderResultFields:
         assert detail_resp.status_code == 200
         detail = detail_resp.json()
         assert detail['unit_cost_snapshot'] == '2.0000'
-        assert detail['reference_price_snapshot'] == '12.50'
-        assert detail['result_per_unit'] == '10.50'
+        assert detail['reference_price_snapshot'] == '12.5000'
+        assert detail['result_per_unit'] == '10.5000'
 
 
 class TestMonthlyResult:

@@ -192,6 +192,7 @@
     "completeAllConfirmMessage": "Wszystko z listy jest pobrane. Zakończyć pobieranie?",
     "completeZeroConfirmTitle": "Nic jeszcze nie zebrano?",
     "completeZeroConfirmMessage": "Nie zebrano żadnych składników. Mimo to zakończyć?",
+    "completePartialConfirmMessage": "Niektóre składniki są zebrane tylko częściowo. Reszta zostanie oznaczona jako brakująca. Zakończyć pobieranie?",
     "cancel": "Anuluj pobieranie",
     "undo_hint": "Cofnij",
     "undo_success": "Cofnięto: {{ingredient}}",
@@ -201,9 +202,11 @@
     "unlinked_notice_many": "{{count}} z {{total}} składników nie jest powiązanych z produktami — nie pobierzesz ich ze stanu",
     "unlinked_notice_other": "{{count}} z {{total}} składników nie jest powiązanych z produktami — nie pobierzesz ich ze stanu",
     "nothing_in_stock_notice": "Nic z tego przepisu nie jest teraz na stanie",
+    "partial_remaining": "Brakuje {{quantity}} {{uom}}",
     "status": {
       "pending": "Do zebrania",
       "picked": "Zebrano",
+      "partial": "Zebrano częściowo",
       "skipped": "Pominięto",
       "missing": "Brak",
       "unknown": "Nieznany"

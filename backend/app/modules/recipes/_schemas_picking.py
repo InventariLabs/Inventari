@@ -114,6 +114,11 @@ class PickingItemSchema(BaseModel):
     ingredient_id: UUID
     name: str
     quantity_to_pick: float
+    # How much of ``quantity_to_pick`` this session has already collected, in
+    # the same recipe unit. A reading for the cook like ``quantity_to_pick``,
+    # not a stock quantity: zero on a fresh row, below the requirement while
+    # a partial take is open.
+    quantity_picked: float = 0
     uom_symbol: str | None
     recommended_item_id: UUID | None
     location: str | None

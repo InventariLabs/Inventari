@@ -882,7 +882,8 @@ async def create_draft_pos_from_alerts_async(
             unit_price = None
             uom_id = rule.uom_id
             if offer is not None:
-                # The pricelist stores 4 decimal places, an order line 2.
+                # The pricelist stores 4 decimal places; a proposal quotes
+                # the offer rounded to a grosz.
                 unit_price = offer.unit_price.quantize(
                     Decimal('0.01'), rounding=ROUND_HALF_UP
                 )
