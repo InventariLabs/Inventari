@@ -367,7 +367,7 @@ function lossSentence(
     : t("progress.lossSentenceExpected", {
         in: values.in,
         out: values.out,
- percent: values.percent,
+        percent: values.percent,
         expected: percent(expected),
       });
 }
