@@ -499,4 +499,14 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     await user.click(screen.getByRole("button", { name: "clear context" }));
     expect(useScanStore.getState().storageContext).toBeNull();
   });
+
+  it("keeps the scanner beneath the phone's module bar", () => {
+    const { container } = renderPage();
+
+    // The More sheet grows upward from that bar. At the app bar's layer the
+    // scanner painted over it and a tap on More looked like nothing.
+    expect(container.firstElementChild).toHaveClass(
+      "z-[calc(var(--z-module-nav)-1)]",
+    );
+  });
 });

@@ -166,6 +166,95 @@ export function LabelRow({
   );
 }
 
+/**
+ * One label on a phone, where the table's six columns would either shrink to
+ * unreadable or push the actions off the screen. Same facts and same actions
+ * as the row it stands for, in a wrapping line: code, state, what it points
+ * at, and the buttons last.
+ */
+export function LabelPhoneRow({
+  label,
+  isSelected,
+  onToggleSelect,
+  onPreviewSingle,
+  onDelete,
+  canWrite = true,
+}: LabelRowProps) {
+  const { t } = useTranslation(["labels", "common"]);
+  const purposeName = useLabelPurposeName();
+  const stateName = useLabelStateName();
+  const state = labelState(label);
+  return (
+    <li
+      data-testid="label-phone-row"
+      className={`flex flex-wrap items-start gap-2 px-3 py-3 transition-colors ${
+        isSelected ? "bg-accent-500/10" : ""
+      }`}
+    >
+      <Checkbox
+        touchTarget
+        checked={isSelected}
+        onChange={onToggleSelect}
+        aria-label={t("labels:actions.selectLabel", {
+          code: label.short_code,
+        })}
+        className="w-4 h-4 accent-primary-500"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono font-bold text-sm text-on break-words">
+            {label.short_code}
+          </span>
+          <span
+            className={`text-xs font-medium px-1.5 py-0.5 rounded-full uppercase border ${
+              state === "ASSIGNED"
+                ? "bg-accent-50 text-accent-700 border-accent-100"
+                : "bg-surface-raised text-on-secondary border-border"
+            }`}
+          >
+            {stateName(state)}
+          </span>
+        </div>
+        <div className="mt-1 text-xs text-on-secondary break-words">
+          {label.is_assigned && label.assigned_item_name
+            ? `${label.assigned_item_name} · ${assignmentSubtitle(label, t, purposeName)}`
+            : label.description || "-"}
+        </div>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onPreviewSingle}
+          className="text-accent-700 hover:bg-accent-50"
+          title={t("labels:actions.previewLabel", { code: label.short_code })}
+          aria-label={t("labels:actions.previewLabel", {
+            code: label.short_code,
+          })}
+        >
+          <Eye size={16} />
+        </Button>
+        {label.is_assigned && canWrite && <FreeLabelButton label={label} />}
+        {!label.is_assigned && canWrite && (
+          <Button
+            data-testid="label-delete-btn"
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            className="text-on-secondary hover:bg-surface-raised"
+            title={t("labels:actions.deleteLabel", { code: label.short_code })}
+            aria-label={t("labels:actions.deleteLabel", {
+              code: label.short_code,
+            })}
+          >
+            <Trash2 size={16} />
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 /** A deleted item keeps its name and kind in the label's history, but is no
  * longer "in use". */
 function assignmentSubtitle(

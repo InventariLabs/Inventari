@@ -369,4 +369,69 @@ describe("WebhookForm — warnings and failures", () => {
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Quota reached");
   });
+
+  it("brings a refused address and its reason into view, and focuses it", async () => {
+    const onSave = vi.fn().mockRejectedValue(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: "Unprocessable Content",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: {
+              field: "url",
+              code: "WEBHOOK_URL_PRIVATE",
+              message: "Private network addresses are not allowed",
+            },
+          },
+        },
+      ),
+    );
+    renderForm(undefined, onSave);
+    const url = await screen.findByLabelText(/target url/i);
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: "Home Assistant" },
+    });
+    fireEvent.change(url, {
+      target: { value: "http://192.168.1.20:8123/api/webhook" },
+    });
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    // The message appears under the field, which sits above the sheet's
+    // scroll area on a phone; without scrolling to it and focusing the
+    // field, Save looks like it did nothing.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Private network addresses are not allowed",
+    );
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("describes a partial use as stock taken, not as the item running out", async () => {
+    server.use(
+      http.get("*/webhooks/events", () =>
+        HttpResponse.json([
+          {
+            event_type: "item.used",
+            description: "An item was used up",
+            available: true,
+            source_module: null,
+          },
+        ]),
+      ),
+    );
+    renderForm();
+
+    expect(
+      await screen.findByText(
+        /part or all; the record's quantity in the payload is what is left/i,
+      ),
+    ).toBeInTheDocument();
+  });
 });

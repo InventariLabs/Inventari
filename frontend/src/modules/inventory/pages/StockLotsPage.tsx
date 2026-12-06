@@ -27,6 +27,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useMediaQuery } from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { formatDate, formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -46,6 +47,15 @@ const STATUSES: LotStatus[] = [
   "expired",
   "recalled",
 ];
+
+/** The five states, spelled out so no translation key is built at run time. */
+const STATUS_LABEL_KEY: Record<string, string> = {
+  active: "inventory:lot.status.active",
+  quarantined: "inventory:lot.status.quarantined",
+  held: "inventory:lot.status.held",
+  expired: "inventory:lot.status.expired",
+  recalled: "inventory:lot.status.recalled",
+};
 
 /** Held, quarantined and recalled all mean "do not pick it" — say which. */
 const STATUS_TONE: Record<string, "success" | "warning" | "danger"> = {
@@ -87,10 +97,20 @@ export default function StockLotsPage() {
   // Holding a batch back is a stock write — `PATCH /stock-lots/{id}` asks for
   // `items:write`, the same key the products list is guarded by.
   const canWrite = useCanWrite("items");
+  // Six columns, one of them a date and one a quantity, do not fit a phone;
+  // the table also breaks a batch number at its hyphens. The same facts fit
+  // a card, with the actions beside them.
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   const { data, isLoading, isError, error, refetch } = useStockLots(filters);
   const lots = data?.items ?? [];
   const total = data?.total ?? 0;
+
+  /** A batch's state in the reader's language, or the name the API sent. */
+  const statusLabel = (status: string) => {
+    const key = STATUS_LABEL_KEY[status];
+    return key ? t(key) : status;
+  };
 
   // Returns the promise: the dialog waits on it, and a refusal keeps the
   // dialog open with the reason still typed rather than losing both.
@@ -101,10 +121,23 @@ export default function StockLotsPage() {
     setPending(null);
     toast.success(
       t("inventory:lots.statusChanged", {
-        status: t(`inventory:lot.status.${status}`),
+        status: statusLabel(status),
       }),
     );
   };
+
+  /** The states this batch is not in, as the row's ⋯ menu offers them. */
+  const statusActions = (lot: (typeof lots)[number]) =>
+    STATUSES.filter((value) => value !== lot.status).map((value) => ({
+      id: value,
+      label: t(`inventory:lots.setTo.${value}`),
+      onSelect: () =>
+        setPending({
+          lotId: lot.id,
+          lotName: lot.name,
+          status: value,
+        }),
+    }));
 
   return (
     <div className="space-y-6">
@@ -164,106 +197,159 @@ export default function StockLotsPage() {
         />
       ) : (
         <>
-          <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
-            <div className="relative overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
-                    <th scope="col" className="px-4 py-3">
-                      {t("inventory:lots.columns.batch")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("inventory:lots.columns.product")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("inventory:lots.columns.status")}
-                    </th>
-                    <th scope="col" className="px-4 py-3">
-                      {t("inventory:lots.columns.expiry")}
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right">
-                      {t("inventory:lots.columns.onHand")}
-                    </th>
-                    {canWrite && (
-                      <th scope="col" className="px-4 py-3 w-12">
-                        <span className="sr-only">
-                          {t("inventory:lots.columns.actions")}
-                        </span>
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lots.map((lot) => (
-                    <tr
-                      key={lot.id}
-                      className="border-b border-border last:border-0 text-sm hover:bg-surface-raised/50"
+          {isPhone ? (
+            <ul data-testid="lot-cards" className="space-y-3">
+              {lots.map((lot) => (
+                <li
+                  key={lot.id}
+                  data-testid="lot-card"
+                  className="bg-surface-card rounded-2xl border border-border shadow-sm p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <Link
+                      to={`/inventory/lots/${lot.id}`}
+                      className="font-mono font-semibold text-on-primary hover:underline whitespace-nowrap"
                     >
-                      <td className="px-4 py-2.5">
-                        <Link
-                          to={`/inventory/lots/${lot.id}`}
-                          className="text-on-primary hover:underline"
-                        >
-                          {lot.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-2.5 text-on">
-                        {lot.product_name ?? "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
-                          {t(`inventory:lot.status.${lot.status}`, {
-                            defaultValue: lot.status,
-                          })}
-                        </Badge>
-                        {/* Under the badge, not in a tooltip: "why is this
-                            held" is the question the column is opened for,
-                            and a hover is not an answer on a phone. */}
-                        {lot.status_reason && (
-                          <p className="mt-1 max-w-xs text-xs text-on-secondary break-words">
-                            {lot.status_reason}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-on-secondary whitespace-nowrap">
+                      {lot.name}
+                    </Link>
+                    <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
+                      {statusLabel(lot.status)}
+                    </Badge>
+                  </div>
+                  <div className="text-sm text-on break-words">
+                    {lot.product_name ?? "—"}
+                  </div>
+                  {lot.status_reason && (
+                    <p className="text-xs text-on-secondary break-words">
+                      {lot.status_reason}
+                    </p>
+                  )}
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-xs font-medium text-on-muted uppercase tracking-wide">
+                        {t("inventory:lots.columns.expiry")}
+                      </dt>
+                      <dd className="mt-0.5 text-on-secondary tabular-nums">
                         {lot.expiry_date ? formatDate(lot.expiry_date) : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
+                      </dd>
+                    </div>
+                    <div className="text-right">
+                      <dt className="text-xs font-medium text-on-muted uppercase tracking-wide">
+                        {t("inventory:lots.columns.onHand")}
+                      </dt>
+                      <dd className="mt-0.5 tabular-nums text-on">
                         {formatQuantityLocalized(
                           t,
                           formatDecimalQty(lot.on_hand),
                           lot.uom_symbol,
                         )}
-                      </td>
+                      </dd>
+                    </div>
+                  </dl>
+                  {canWrite && (
+                    <div className="flex justify-end">
+                      <ActionMenu
+                        label={t("inventory:lots.actionsFor", {
+                          name: lot.name,
+                        })}
+                        actions={statusActions(lot)}
+                      />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
+              <div className="relative overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
+                      <th scope="col" className="px-4 py-3">
+                        {t("inventory:lots.columns.batch")}
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        {t("inventory:lots.columns.product")}
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        {t("inventory:lots.columns.status")}
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        {t("inventory:lots.columns.expiry")}
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right">
+                        {t("inventory:lots.columns.onHand")}
+                      </th>
                       {canWrite && (
-                        <td className="px-4 py-2.5">
-                          {/* The record's own actions live in the ⋯ menu, the
-                            same as everywhere else in the app. */}
-                          <ActionMenu
-                            label={t("inventory:lots.actionsFor", {
-                              name: lot.name,
-                            })}
-                            actions={STATUSES.filter(
-                              (value) => value !== lot.status,
-                            ).map((value) => ({
-                              id: value,
-                              label: t(`inventory:lots.setTo.${value}`),
-                              onSelect: () =>
-                                setPending({
-                                  lotId: lot.id,
-                                  lotName: lot.name,
-                                  status: value,
-                                }),
-                            }))}
-                          />
-                        </td>
+                        <th scope="col" className="px-4 py-3 w-12">
+                          <span className="sr-only">
+                            {t("inventory:lots.columns.actions")}
+                          </span>
+                        </th>
                       )}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {lots.map((lot) => (
+                      <tr
+                        key={lot.id}
+                        className="border-b border-border last:border-0 text-sm hover:bg-surface-raised/50"
+                      >
+                        <td className="px-4 py-2.5">
+                          <Link
+                            to={`/inventory/lots/${lot.id}`}
+                            className="text-on-primary hover:underline"
+                          >
+                            {lot.name}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5 text-on">
+                          {lot.product_name ?? "—"}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <Badge
+                            variant={STATUS_TONE[lot.status] ?? "secondary"}
+                          >
+                            {statusLabel(lot.status)}
+                          </Badge>
+                          {/* Under the badge, not in a tooltip: "why is this
+                            held" is the question the column is opened for,
+                            and a hover is not an answer on a phone. */}
+                          {lot.status_reason && (
+                            <p className="mt-1 max-w-xs text-xs text-on-secondary break-words">
+                              {lot.status_reason}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-on-secondary whitespace-nowrap">
+                          {lot.expiry_date ? formatDate(lot.expiry_date) : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
+                          {formatQuantityLocalized(
+                            t,
+                            formatDecimalQty(lot.on_hand),
+                            lot.uom_symbol,
+                          )}
+                        </td>
+                        {canWrite && (
+                          <td className="px-4 py-2.5">
+                            {/* The record's own actions live in the ⋯ menu, the
+                            same as everywhere else in the app. */}
+                            <ActionMenu
+                              label={t("inventory:lots.actionsFor", {
+                                name: lot.name,
+                              })}
+                              actions={statusActions(lot)}
+                            />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
           <LotStatusDialog
             request={pending}
             onConfirm={change}

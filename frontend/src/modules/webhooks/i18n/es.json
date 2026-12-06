@@ -135,12 +135,12 @@
       "deactivated": "Se desactivó un producto",
       "deleted": "Se eliminó un producto",
       "discarded": "Se desechó un producto",
-      "disposed": "Se dio de baja un producto",
+      "disposed": "Se dio de baja un producto en parte o del todo; su cantidad en el payload es lo que queda",
       "moved": "Un producto cambió de ubicación",
       "status_changed": "Un producto cambió de estado",
       "transferred": "Se transfirió un producto a otra ubicación",
       "updated": "Se modificó un producto",
-      "used": "Se agotó un producto"
+      "used": "Se usó un producto en parte o del todo; su cantidad en el payload es lo que queda"
     },
     "label": {
       "assigned": "Se asignó una etiqueta a un producto",

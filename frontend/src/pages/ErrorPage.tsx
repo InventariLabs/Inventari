@@ -1,4 +1,4 @@
-import { useRouteError, isRouteErrorResponse, Link } from "react-router-dom";
+import { useRouteError, isRouteErrorResponse } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { logger } from "@/utils/logger";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -61,15 +61,19 @@ export default function ErrorPage() {
           >
             {t("errors.reloadPage")}
           </Button>
-          <Link
-            to="/"
+          {/* A real navigation, not the router's link: this screen is also the
+              error element of the public tree, whose only route is the
+              attestation page, so a client-side push to "/" lands on that
+              tree's own 404. A page load hands "/" to the application. */}
+          <a
+            href="/"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
               "w-full",
             )}
           >
             {t("errors.goHome")}
-          </Link>
+          </a>
         </div>
       </div>
       {!stale && <ErrorDetails error={error} />}

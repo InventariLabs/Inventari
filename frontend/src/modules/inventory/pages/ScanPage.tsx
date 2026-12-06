@@ -289,7 +289,11 @@ export default function ScanPage() {
   }, [scannedLabelData, addToShoppingListMutateAsync, resumeCamera, tScan]);
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-app-bar)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:h-[calc(100dvh-2rem)] bg-black overflow-hidden lg:rounded-2xl lg:m-4 lg:shadow-lg">
+    // The scanner fills the screen between the app bar and the phone's module
+    // bar, so it belongs under that bar — the More sheet grows upward over
+    // the page area. At the app bar's layer it painted over the sheet and a
+    // tap on More looked like it did nothing.
+    <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:h-[calc(100dvh-2rem)] bg-black overflow-hidden lg:rounded-2xl lg:m-4 lg:shadow-lg">
       {/* No storages warning banner */}
       {hasNoStorages && (
         <div className="absolute top-0 left-0 right-0 z-50 p-3">

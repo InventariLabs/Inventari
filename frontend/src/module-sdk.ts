@@ -79,6 +79,9 @@ export { downloadBlob } from "@/utils/helpers";
 
 // What the signed-in user may do, and the page header ModuleShell renders.
 export { useCanWrite } from "@/hooks/useCanWrite";
+// Whether the screen is a phone or a desktop, for a list that lays its rows
+// out differently at the two sizes.
+export { useMediaQuery } from "@/hooks/useMediaQuery";
 // A single permission key, for a right another module's manifest declares —
 // a screen offering an approval decision asks `approvals:approve` here.
 export { useHasPermission } from "@/hooks/useHasPermission";

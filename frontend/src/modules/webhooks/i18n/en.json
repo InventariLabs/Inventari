@@ -134,12 +134,12 @@
       "deactivated": "An item was deactivated",
       "deleted": "An item was removed",
       "discarded": "An item was discarded as waste",
-      "disposed": "An item was written off",
+      "disposed": "Stock was written off, part or all; the record's quantity in the payload is what is left",
       "moved": "A product was moved to another location",
       "status_changed": "An item changed status",
       "transferred": "An item was transferred to another location",
       "updated": "An item was modified",
-      "used": "An item was used up"
+      "used": "Stock was taken from a product, part or all; the record's quantity in the payload is what is left"
     },
     "label": {
       "assigned": "A label was assigned to an item",

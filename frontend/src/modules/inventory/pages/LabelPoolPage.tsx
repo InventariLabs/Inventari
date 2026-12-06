@@ -16,7 +16,10 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LabelCard } from "@/modules/inventory/components/labels/LabelCard";
-import { LabelRow } from "@/modules/inventory/components/labels/LabelRow";
+import {
+  LabelRow,
+  LabelPhoneRow,
+} from "@/modules/inventory/components/labels/LabelRow";
 import { LabelGenerateModal } from "@/modules/inventory/components/labels/LabelGenerateModal";
 import {
   LabelPreviewModal,
@@ -34,6 +37,7 @@ import { BulkActionBar } from "@/modules/inventory/components/labels/BulkActionB
 import { PrintQueuePanel } from "@/modules/inventory/components/labels/PrintQueuePanel";
 import { useLabelStatusTabs } from "@/modules/inventory/hooks/useLabelStateName";
 import { LabelPageSelectAll } from "@/modules/inventory/components/labels/LabelPageSelectAll";
+import { useMediaQuery } from "@/module-sdk";
 
 const PAGE_SIZE = 50;
 
@@ -83,6 +87,10 @@ export default function LabelPoolPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [showGenForm, setShowGenForm] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  // A list of labels becomes cards on a phone: the table's six columns put
+  // the row's actions past the screen edge, most visibly once a state word
+  // as long as "Archived" widens the row.
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   useEffect(() => {
     setHeader({
@@ -315,6 +323,33 @@ export default function LabelPoolPage() {
                 />
               ))}
             </div>
+          ) : isPhone ? (
+            <ul
+              data-testid="label-phone-list"
+              className="bg-surface-card rounded-2xl shadow-sm border border-border divide-y divide-border"
+            >
+              <li className="flex items-center gap-2 px-3 py-2">
+                <LabelPageSelectAll
+                  labels={labels}
+                  selectedIds={selectedIds}
+                  setSelectedIds={setSelectedIds}
+                />
+                <span className="text-xs font-medium text-on-secondary">
+                  {t("filters.found", { count: total })}
+                </span>
+              </li>
+              {labels.map((label) => (
+                <LabelPhoneRow
+                  key={label.id}
+                  label={label}
+                  isSelected={selectedIds.includes(label.id)}
+                  onToggleSelect={() => handleToggleSelect(label.id)}
+                  onPreviewSingle={() => handlePreviewSingle(label.id)}
+                  onDelete={(e) => handleDeleteLabel(label.id, e)}
+                  canWrite={canWrite}
+                />
+              ))}
+            </ul>
           ) : (
             <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
               <table className="w-full text-left border-collapse">

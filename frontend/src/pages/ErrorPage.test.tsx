@@ -101,6 +101,17 @@ describe("ErrorPage", () => {
     }
   });
 
+  it("offers Home as a real page load, which needs no router", () => {
+    // This screen is also the error element of the public attestation tree,
+    // whose only route is the attestation page. A router link would push "/"
+    // at that tree and land on its 404; an anchor hands "/" to the app.
+    render(<ErrorPage />);
+
+    const home = screen.getByRole("link", { name: "Go Home" });
+    expect(home.tagName).toBe("A");
+    expect(home).toHaveAttribute("href", "/");
+  });
+
   it("reloads the page when the reader presses Reload Page", () => {
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, reload });

@@ -12,7 +12,7 @@
  * learned something a single derived number would have hidden.
  */
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -161,6 +161,20 @@ export default function StockLotPage() {
   return (
     <div className="space-y-6">
       <Card className="p-6 space-y-5">
+        {/* The product is the page's subtitle, and the phone layout drops
+            that subtitle: a reader who arrived from a scan or a link then
+            cannot tell what they are about to put on hold. It is named here
+            as well, linking to the product's own stock. */}
+        {lot.product_name && (
+          <h2 className="text-base font-semibold text-on break-words">
+            <Link
+              to={`/inventory/stock?template=${lot.product_template_id}`}
+              className="hover:underline"
+            >
+              {lot.product_name}
+            </Link>
+          </h2>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
             {t(`inventory:lot.status.${lot.status}`, {
@@ -185,9 +199,6 @@ export default function StockLotPage() {
           </span>
         </div>
 
-        {/* The product is the page's subtitle already -- repeating it as the
-            first row pushes the dates, which are the reason anyone opened
-            this screen, below the fold. */}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
           <Field
             label={t("inventory:lot.fields.expiry")}

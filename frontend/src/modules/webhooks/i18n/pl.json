@@ -140,12 +140,12 @@
       "deactivated": "Produkt został zdezaktywowany",
       "deleted": "Produkt został usunięty",
       "discarded": "Produkt trafił do odpadów",
-      "disposed": "Produkt został spisany ze stanu",
+      "disposed": "Produkt został spisany ze stanu częściowo lub całkowicie; jego ilość w ładunku to stan, który pozostał",
       "moved": "Produkt zmienił miejsce",
       "status_changed": "Produkt zmienił status",
       "transferred": "Produkt został przeniesiony do innego miejsca",
       "updated": "Produkt został zmieniony",
-      "used": "Produkt został zużyty do końca"
+      "used": "Produkt został użyty częściowo lub całkowicie; jego ilość w ładunku to stan, który pozostał"
     },
     "label": {
       "assigned": "Etykieta została przypisana do produktu",
