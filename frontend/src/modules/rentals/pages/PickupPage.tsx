@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
+import { CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
 
 import {
   Button,
@@ -371,13 +371,6 @@ export default function PickupPage() {
           {t("errors.loadChoices")}
         </p>
       ) : null}
-      <Link
-        to={id ? `/rentals/bookings/${id}` : "/rentals"}
-        className="inline-flex min-h-11 items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("pickup.back")}
-      </Link>
 
       <Card className="flex flex-col gap-0.5 px-4 py-3">
         <span className="text-base font-semibold">{t("pickup.title")}</span>

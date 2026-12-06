@@ -148,6 +148,21 @@ describe("the return form and the way out of the page", () => {
     expect(dirty()).toBe("The return form");
   });
 
+  it("leaves the way back to the shell's arrow, which asks, and draws no link of its own that would not", async () => {
+    const user = renderDetail();
+    await screen.findByText("Return");
+    await user.click(
+      screen.getByRole("button", { name: "Damaged but working" }),
+    );
+    expect(dirty()).toBe("The return form");
+
+    const away = screen
+      .queryAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href === "/rentals");
+    expect(away).toEqual([]);
+  });
+
   it("asks while a unit is left out, and lets go once part of the loan is back", async () => {
     const secondUnit = {
       ...pickedBooking.lines[0].units[0],

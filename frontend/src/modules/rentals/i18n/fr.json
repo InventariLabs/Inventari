@@ -206,7 +206,6 @@
   },
   "pickup": {
     "title": "Remise",
-    "back": "Retour à la réservation",
     "toHandOut_one": "À remettre · {{picked}} sur {{total}}",
     "toHandOut_other": "À remettre · {{picked}} sur {{total}}",
     "specificUnit": "bien précis · en attente d’un scan",

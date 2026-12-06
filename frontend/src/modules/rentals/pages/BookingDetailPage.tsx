@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Printer, RotateCcw } from "lucide-react";
+import { Printer, RotateCcw } from "lucide-react";
 
 import {
   Button,
@@ -81,13 +81,6 @@ export default function BookingDetailPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      <Link
-        to="/rentals"
-        className="inline-flex min-h-11 items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("title")}
-      </Link>
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
           <BookingHeader booking={data} canWrite={canWrite} />

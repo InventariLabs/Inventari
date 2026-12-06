@@ -206,7 +206,6 @@
   },
   "pickup": {
     "title": "Entrega",
-    "back": "Volver a la reserva",
     "toHandOut_one": "Para entregar · {{picked}} de {{total}}",
     "toHandOut_other": "Para entregar · {{picked}} de {{total}}",
     "specificUnit": "unidad concreta · esperando escaneo",

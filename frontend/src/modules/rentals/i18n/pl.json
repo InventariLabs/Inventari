@@ -222,7 +222,6 @@
   },
   "pickup": {
     "title": "Wydanie",
-    "back": "Wróć do rezerwacji",
     "toHandOut_one": "Do wydania · {{picked}} z {{total}}",
     "toHandOut_few": "Do wydania · {{picked}} z {{total}}",
     "toHandOut_many": "Do wydania · {{picked}} z {{total}}",
