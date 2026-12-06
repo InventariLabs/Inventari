@@ -178,11 +178,13 @@ export function useCompleteStockTakeFlow(
 
     // A record that appeared while the count was open has no row, so it is
     // named with its batch and quantity before the close writes anything.
-    // Adding it to the count is the counter's answer: the row arrives with an
-    // empty box, and the number on the shelf is typed there like any other.
+    // Every one is named, not a sample: the count opening the dialog is the
+    // count of rows written out, so a name left off is a record the counter
+    // agrees to without seeing it. Adding it to the count is the counter's
+    // answer: the row arrives with an empty box, and the number on the shelf
+    // is typed there like any other.
     const askAboutOutside = async (rows: Record<string, unknown>[]) => {
       const named = rows
-        .slice(0, ROWS_SHOWN)
         .map((row) =>
           t("confirm.outside.row", {
             name: String(row.item_name ?? ""),

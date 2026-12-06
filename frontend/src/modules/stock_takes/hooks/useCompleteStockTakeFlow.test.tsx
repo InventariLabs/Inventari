@@ -594,6 +594,88 @@ describe("useCompleteStockTakeFlow", () => {
     expect(asked[1].message).toContain("batch 06.12/2");
     expect(asked[1].message).toContain("1.25 kg");
   });
+
+  // The dialog's count and the rows it names must agree: a close that says
+  // "4 records" over three batches leaves the fourth unseen, and the counter
+  // agrees to a write nobody described.
+  it("names every record outside the list, not the first three", async () => {
+    server.use(
+      http.post("/api/v1/stock-takes/1/complete", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "STOCK_TAKE_RECORDS_OUTSIDE_LIST",
+              message: "records outside the list",
+              outside_items: [
+                {
+                  item_id: "item-6",
+                  item_name: "Sausage",
+                  batch: "06.12/9",
+                  quantity: "1.25",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-7",
+                  item_name: "Sausage",
+                  batch: "06.12/8",
+                  quantity: "2.5",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-8",
+                  item_name: "Sausage",
+                  batch: "06.12/6",
+                  quantity: "1",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-9",
+                  item_name: "Sausage",
+                  batch: "06.12/7",
+                  quantity: "0.75",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    let calls = 0;
+    confirm.mockImplementation(async (options: { message?: string }) => {
+      asked.push(options);
+      calls += 1;
+      // The completion is confirmed; the outside dialog is declined, so
+      // nothing is posted and the message itself is what is under test.
+      return calls === 1;
+    });
+
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked).toHaveLength(2));
+    const message = asked[1].message ?? "";
+    expect(message).toContain("4 records stand in the counted locations");
+    for (const [batch, quantity] of [
+      ["06.12/9", "1.25 kg"],
+      ["06.12/8", "2.5 kg"],
+      ["06.12/6", "1 kg"],
+      ["06.12/7", "0.75 kg"],
+    ]) {
+      expect(message).toContain(`batch ${batch}`);
+      expect(message).toContain(quantity);
+    }
+  });
 });
 
 describe("useCompleteStockTakeFlow — a failure that is not a question", () => {
