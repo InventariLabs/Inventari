@@ -475,6 +475,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A cooking issue is worth what the recipe took off the shelf. 200 g of a
+  one-kilogram bag at 6.49 is 1.30, not 1,298.00, and a recipe costing 7.85 no
+  longer writes an internal issue of 1,603.82. The issue also charges no VAT:
+  internal consumption is not a sale.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
