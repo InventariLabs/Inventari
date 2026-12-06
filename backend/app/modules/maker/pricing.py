@@ -196,10 +196,13 @@ async def compute_pricing(
     )
 
     return PricingOutcome(
-        total_cost=total_cost,
-        ingredients_cost=rollup.total,
-        fixed_cost=fixed_cost,
-        labour_cost=labour_cost,
+        # The parts and the total stay amounts of money; the unit cost and
+        # the suggested price above are derived from their unrounded values,
+        # the same figures the run's preview shows.
+        total_cost=quantise(total_cost),
+        ingredients_cost=quantise(rollup.total),
+        fixed_cost=quantise(fixed_cost),
+        labour_cost=quantise(labour_cost),
         unit_cost=unit_cost,
         unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=rollup.ingredient_count,

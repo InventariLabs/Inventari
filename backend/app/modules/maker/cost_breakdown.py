@@ -184,8 +184,10 @@ async def compute_breakdown(
         planned_uom_symbol=planned_uom.symbol if planned_uom else None,
         total_cost=quantise_or_none(total_cost) or Decimal('0.00'),
         ingredients_cost=quantise_or_none(ingredients_cost) or Decimal('0.00'),
-        fixed_cost=fixed_cost,
-        labour_cost=labour_cost,
+        # The parts stay amounts of money; the total and the unit above are
+        # derived from their unrounded values.
+        fixed_cost=quantise(fixed_cost),
+        labour_cost=quantise(labour_cost),
         unit_cost=(quantise(total_cost / qty, PRICE_SCALE) if total_cost > 0 else None),
         entries=entries,
         missing_cost_lines=missing,

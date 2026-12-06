@@ -10,12 +10,14 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.modules.maker.maker_api import maker_api
 from tests.integration._shelf import post_on_shelf, run_in_async_session
 
@@ -95,6 +97,85 @@ def timed_batch_with_a_fixed_cost(
     return output, recipe_id
 
 
+#: A part batch: 1.35 kg of batch, 1.85 kg planned. Fixed costs and labour
+#: scale by 1.85/1.35 and join the ingredients before the division, so the
+#: unit cost is the whole unrounded total over the quantity.
+PART_BATCH_YIELD = Decimal('1.35')
+PART_BATCH_PLAN = Decimal('1.85')
+PART_BATCH_UNIT = Decimal('77.285018')
+
+
+@pytest.fixture
+def a_timed_batch_of_bacon(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    db_session: Session,
+) -> tuple[ProductTemplate, str]:
+    """A 1.35 kg batch whose 1.85 kg preview is more than one batch."""
+    kg = db_session.scalars(select(Uom).where(Uom.symbol == 'kg')).first()
+    assert kg is not None
+    output = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Bacon',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=kg.id,
+    )
+    ingredient = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Pork',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=kg.id,
+    )
+    db_session.add_all([output, ingredient])
+    db_session.commit()
+    post_on_shelf(
+        client,
+        mk_auth_headers,
+        ingredient,
+        mk_input_loc.id,
+        '10',
+        purchase_price='29.418351',
+    )
+    recipe = client.post(
+        '/api/v1/maker/recipes',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(output.id),
+            'name': 'Cured loin',
+            'batch_yield_qty': str(PART_BATCH_YIELD),
+            'is_default': True,
+            'process_steps': [{'text': 'Cure', 'minutes': '163.65'}],
+        },
+    )
+    assert recipe.status_code == 201, recipe.text
+    recipe_id = recipe.json()['id']
+    line = client.post(
+        f'/api/v1/maker/recipes/{recipe_id}/bom-lines',
+        headers=mk_auth_headers,
+        json={
+            'child_template_id': str(ingredient.id),
+            'qty_per_batch': str(PART_BATCH_YIELD),
+            'unit': 'kg',
+        },
+    )
+    assert line.status_code == 201, line.text
+    cost_line = client.post(
+        f'/api/v1/maker/recipes/{recipe_id}/cost-lines',
+        headers=mk_auth_headers,
+        json={'kind': 'PACKAGING', 'label': 'Wrap', 'amount': '10.07'},
+    )
+    assert cost_line.status_code == 201, cost_line.text
+    settings = client.patch(
+        '/api/v1/maker/settings',
+        headers=mk_auth_headers,
+        json={'labor_hourly_rate': '20.00'},
+    )
+    assert settings.status_code == 200, settings.text
+    return output, recipe_id
+
+
 def test_the_calculator_prices_ingredients_fixed_costs_and_labour(
     client: TestClient,
     mk_auth_headers: dict[str, str],
@@ -123,6 +204,53 @@ def test_the_calculator_prices_ingredients_fixed_costs_and_labour(
     # The unit cost is the one the recipe page quotes for the same batch.
     recipe = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert Decimal(body['unit_cost']) == Decimal(recipe.json()['estimated_unit_cost'])
+
+
+def test_a_part_batch_shows_the_recipe_s_own_unit_cost(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_output_loc: StorageLocation,
+    a_timed_batch_of_bacon: tuple[ProductTemplate, str],
+) -> None:
+    """1.85 kg of a 1.35 kg batch costs 77.29 a kg, as the recipe itself does.
+
+    The fixed costs and labour scale by 1.85/1.35 and join the ingredients
+    before the division, so the preview and the recipe's own batch show one
+    cost per kilogram.
+    """
+    output, recipe_id = a_timed_batch_of_bacon
+
+    preview = client.post(
+        '/api/v1/maker/production/orders/preview',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(output.id),
+            'recipe_id': recipe_id,
+            'planned_qty': str(PART_BATCH_PLAN),
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+    assert preview.status_code == 200, preview.text
+
+    recipe = client.get(
+        f'/api/v1/maker/bom/{output.id}/cost-estimate',
+        headers=mk_auth_headers,
+        params={'qty': str(PART_BATCH_YIELD), 'recipe_id': recipe_id},
+    )
+    assert recipe.status_code == 200, recipe.text
+
+    preview_body = preview.json()
+    recipe_body = recipe.json()
+    # One recipe, one cost per kilogram on the preview and the cost tab.
+    assert Decimal(preview_body['unit_cost']) == Decimal(recipe_body['unit_cost'])
+    assert Decimal(preview_body['unit_cost']) == PART_BATCH_UNIT
+    assert Decimal(preview_body['unit_cost']).quantize(Decimal('0.01')) == Decimal(
+        '77.29'
+    )
+    # The total and its parts stay amounts of money.
+    assert Decimal(preview_body['total_cost']) == Decimal('142.98')
+    assert Decimal(preview_body['fixed_cost']) == Decimal('13.80')
+    assert Decimal(preview_body['labour_cost']) == Decimal('74.75')
 
 
 def test_the_cost_estimate_carries_the_whole_batch_cost(
