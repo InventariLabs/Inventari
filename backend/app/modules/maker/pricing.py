@@ -246,7 +246,15 @@ async def _price_the_stated_run(
         overheads_qty=plan.batches * recipe.batch_yield_qty,
         whole=True,
     )
-    exact_unit_cost = breakdown.total_cost / produced_qty
+    # The breakdown divides its unrounded total over the run's own quantity;
+    # dividing its grosze-rounded total here again is how the calculator and
+    # the preview came to quote different unit costs. Rescale that rate when
+    # the form prices a different output.
+    exact_unit_cost = (
+        breakdown.unit_cost * breakdown.planned_qty / produced_qty
+        if breakdown.unit_cost is not None
+        else Decimal('0')
+    )
     unit_cost = quantise(exact_unit_cost)
     return PricingOutcome(
         total_cost=breakdown.total_cost,

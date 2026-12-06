@@ -253,6 +253,114 @@ def test_a_part_batch_shows_the_recipe_s_own_unit_cost(
     assert Decimal(preview_body['labour_cost']) == Decimal('74.75')
 
 
+def test_a_run_from_ingredients_suggests_a_price_on_its_unrounded_cost(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+) -> None:
+    """2 kg costing 21.006 zł is 10.50 a kg: a price on 21.01 would suggest 15.01.
+
+    The stated run's calculator divided the breakdown's grosze-rounded total
+    again, so its unit cost and suggestion disagreed with the same run's
+    preview, which divides the unrounded total.
+    """
+    kg = db_session.scalars(select(Uom).where(Uom.symbol == 'kg')).first()
+    assert kg is not None
+    output = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Bacon',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=kg.id,
+    )
+    ingredient = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Pork',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=kg.id,
+    )
+    db_session.add_all([output, ingredient])
+    db_session.commit()
+    post_on_shelf(
+        client,
+        mk_auth_headers,
+        ingredient,
+        mk_input_loc.id,
+        '10',
+        purchase_price='4.503',
+    )
+    recipe = client.post(
+        '/api/v1/maker/recipes',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(output.id),
+            'name': 'Cured loin',
+            'batch_yield_qty': '1',
+            'is_default': True,
+        },
+    )
+    assert recipe.status_code == 201, recipe.text
+    recipe_id = recipe.json()['id']
+    line = client.post(
+        f'/api/v1/maker/recipes/{recipe_id}/bom-lines',
+        headers=mk_auth_headers,
+        json={
+            'child_template_id': str(ingredient.id),
+            'qty_per_batch': '1',
+            'unit': 'kg',
+        },
+    )
+    assert line.status_code == 201, line.text
+    cost_line = client.post(
+        f'/api/v1/maker/recipes/{recipe_id}/cost-lines',
+        headers=mk_auth_headers,
+        json={'kind': 'PACKAGING', 'label': 'Wrap', 'amount': '6.00'},
+    )
+    assert cost_line.status_code == 201, cost_line.text
+
+    stated = {
+        'method': 'WEIGHT',
+        'ingredients': [{'template_id': str(ingredient.id), 'qty': '2'}],
+    }
+    preview = client.post(
+        '/api/v1/maker/production/orders/preview',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(output.id),
+            'recipe_id': recipe_id,
+            'output_location_id': str(mk_output_loc.id),
+            'from_ingredients': stated,
+        },
+    )
+    assert preview.status_code == 200, preview.text
+    priced = client.post(
+        '/api/v1/maker/pricing/compute',
+        headers=mk_auth_headers,
+        json={
+            'template_id': str(output.id),
+            'produced_qty': '2',
+            'target_margin_pct': '30',
+            'recipe_id': recipe_id,
+            'output_location_id': str(mk_output_loc.id),
+            'from_ingredients': stated,
+        },
+    )
+    assert priced.status_code == 200, priced.text
+
+    preview_body = preview.json()
+    priced_body = priced.json()
+    assert Decimal(priced_body['total_cost']) == Decimal(preview_body['total_cost'])
+    # 21.006 / 2 = 10.503, which the preview shows as 10.50; 21.01 / 2 would
+    # read 10.51.
+    assert Decimal(preview_body['unit_cost']).quantize(Decimal('0.01')) == Decimal(
+        '10.50'
+    )
+    assert Decimal(priced_body['unit_cost']) == Decimal('10.50')
+    assert Decimal(priced_body['unit_sale_price']) == Decimal('15.00')
+
+
 def test_the_cost_estimate_carries_the_whole_batch_cost(
     client: TestClient,
     mk_auth_headers: dict[str, str],
