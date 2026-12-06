@@ -228,7 +228,11 @@ async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -
 
     A receipt posted against an order keeps the order line on each of its
     lines (``source_po_line_id``); the order lists its receipts, and this is
-    the way back, for the page and the printout. Without the orders module
+    the way back, for the page and the printout. Each such line also carries
+    ``ordered_quantity`` — what its order line asked for, which the printout
+    states beside what this delivery brought. A receipt line's own expected
+    quantity states this delivery's plan, which the receive screen writes
+    from its count; it is not the order's quantity. Without the orders module
     the lines name no order the warehouse can read, and the list is empty.
     """
     po_line_ids = list(
@@ -240,9 +244,17 @@ async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -
         if orders is not None
         else []
     )
+    ordered = (
+        await orders.get_ordered_quantities_in_line_uom_async(db, org_id, po_line_ids)
+        if orders is not None
+        else {}
+    )
     doc.source_orders = [  # type: ignore[attr-defined]
         {'id': order_id, 'number': number} for order_id, number in named
     ]
+    for line in doc.lines:
+        if line.source_po_line_id is not None:
+            line.ordered_quantity = ordered.get(line.source_po_line_id)  # type: ignore[attr-defined]
 
 
 async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> None:
