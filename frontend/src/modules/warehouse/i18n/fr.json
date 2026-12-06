@@ -365,6 +365,7 @@
     "lineQuantityPositive": "La quantité doit être supérieure à 0",
     "loadDocumentsFailed": "Impossible de charger les documents",
     "loadDocumentFailed": "Impossible de charger ce document",
+    "staleDocument": "Ce document n’a pas pu être actualisé. Les données affichées peuvent être obsolètes.",
     "loadApprovalsFailed": "Impossible de charger la file d’approbation",
     "loadPeriodsFailed": "Impossible de charger les périodes",
     "loadPutawayRulesFailed": "Impossible de charger les règles de stockage",

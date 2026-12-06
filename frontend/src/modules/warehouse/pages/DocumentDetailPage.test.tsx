@@ -87,6 +87,7 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
   useDuplicateDocument: () => DUPLICATE_MUTATION,
   useSetLineTarget: () => ({ mutate: vi.fn(), isPending: false }),
   useSetDocumentMetaData: () => ({ mutateAsync: vi.fn() }),
+  useCreateCorrection: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("@/modules/shared/hooks/useUoms", () => ({
@@ -188,29 +189,34 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
+function pageTree(client: QueryClient) {
+  return (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+        <Routes>
+          <Route
+            path="/warehouse/documents/:id"
+            element={
+              <ShellWrapper>
+                <DocumentDetailPage />
+              </ShellWrapper>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
 async function renderWithRoute() {
-  await act(async () => {
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
-          <Routes>
-            <Route
-              path="/warehouse/documents/:id"
-              element={
-                <ShellWrapper>
-                  <DocumentDetailPage />
-                </ShellWrapper>
-              }
-            />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
   });
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(pageTree(client));
+  });
+  return { view, client };
 }
 
 function buildDocument(
@@ -296,11 +302,16 @@ function approvalSlotProps() {
 
 let locationRequests: URLSearchParams[] = [];
 
-/** The page reads this document, already loaded. */
-function showDocument(data: WarehouseDocument) {
+/** The page reads this document, already loaded; overrides shape a failed
+ * refresh of it without a second unchecked cast in every test. */
+function showDocument(
+  data: WarehouseDocument,
+  overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
+) {
   vi.mocked(documentHooks.useDocument).mockReturnValue({
     data,
     isLoading: false,
+    ...overrides,
   } as unknown as ReturnType<typeof documentHooks.useDocument>);
 }
 
@@ -1515,6 +1526,61 @@ describe("DocumentDetailPage", () => {
     expect(screen.queryByText(/123\.00/)).not.toBeInTheDocument();
     expect(screen.queryByText("Unit price")).not.toBeInTheDocument();
   });
+  it("keeps the page and a typed correction when a refetch fails", async () => {
+    // The failed write's invalidation asks for the document again, and the
+    // network is down by then. What is on screen is still the document the
+    // reader was working on, so the page stays, with the form over it and
+    // everything typed in it, and says the copy may be out of date.
+    const refetch = vi.fn();
+    const completed = buildDocument({
+      type: "IN",
+      status: "COMPLETED",
+      confirmed_at: "2026-04-01T11:00:00Z",
+      completed_at: "2026-04-02T09:00:00Z",
+      lines: [
+        documentLine({
+          id: "line-1",
+          document_id: "doc-1",
+          name: "Widget",
+          quantity: "4",
+          done_quantity: "4",
+          line_number: 1,
+        }),
+      ],
+    });
+    showDocument(completed);
+
+    const { view, client } = await renderWithRoute();
+
+    fireEvent.click(screen.getByRole("button", { name: "New correction" }));
+    fireEvent.change(screen.getByLabelText("Change"), {
+      target: { value: "-2" },
+    });
+    fireEvent.change(screen.getByTestId("correction-reason-code"), {
+      target: { value: "WRONG_QUANTITY" },
+    });
+
+    showDocument(completed, {
+      isError: true,
+      error: new Error("Network Error"),
+      refetch,
+    });
+    await act(async () => {
+      view.rerender(pageTree(client));
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "Create correction" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Change")).toHaveValue(-2);
+    expect(screen.getByTestId("correction-reason-code")).toHaveValue(
+      "WRONG_QUANTITY",
+    );
+    expect(screen.getByText(/may be out of date/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("offers a way back when the document does not exist", async () => {
     // The not-found state rendered a single sentence: no heading, no link, no
     // way on except the browser's back button.
