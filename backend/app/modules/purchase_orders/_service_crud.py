@@ -283,7 +283,10 @@ async def order_line_tallies_async(
     }
     line = PurchaseOrderLine
     priced = line.unit_price.is_not(None)
-    net = line.quantity_ordered * line.unit_price
+    # Each line is rounded first, then summed: the list prints the same line
+    # amounts the card does, so its footer adds up.
+    net = func.round(line.quantity_ordered * line.unit_price, 2)
+    tax = func.round(net * func.coalesce(line.tax_rate, 0) / 100, 2)
     rows = await db.execute(
         select(
             line.purchase_order_id,
@@ -292,7 +295,7 @@ async def order_line_tallies_async(
             func.sum(line.quantity_ordered),
             func.sum(func.coalesce(line.quantity_received, 0)),
             func.sum(net).filter(priced),
-            func.sum(net * func.coalesce(line.tax_rate, 0)).filter(priced),
+            func.sum(tax).filter(priced),
             func.count().filter(line.unit_price.is_(None)),
         )
         .join(PurchaseOrder, PurchaseOrder.id == line.purchase_order_id)
@@ -320,9 +323,7 @@ async def order_line_tallies_async(
         group.received += received
         if net_sum is not None:
             tally.net = net_sum if tally.net is None else tally.net + net_sum
-            tally.tax_basis = (
-                tax_sum if tally.tax_basis is None else tally.tax_basis + tax_sum
-            )
+            tally.tax = tax_sum if tally.tax is None else tally.tax + tax_sum
     return tallies
 
 

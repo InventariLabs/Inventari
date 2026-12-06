@@ -49,13 +49,33 @@ class TestLineAmounts:
         assert no_tax.tax == Decimal('0.00')
         assert no_tax.gross == Decimal('8.00')
 
-    def test_unrounded_mode_keeps_full_precision(self) -> None:
-        """Callers that total many lines round once, at the end."""
-        amounts = line_amounts(
-            Decimal('3'), Decimal('0.333'), Decimal('23'), places=None
-        )
-        assert amounts.net == Decimal('0.999')
-        assert amounts.tax == Decimal('0.22977')
+    def test_the_tax_is_charged_on_the_rounded_net(self) -> None:
+        """The printed net is the base: 0.022 rounds to 0.02, and 23% of it is 0.00."""
+        amounts = line_amounts(Decimal('1'), Decimal('0.022'), Decimal('23'))
+        assert amounts.net == Decimal('0.02')
+        assert amounts.tax == Decimal('0.00')
+        assert amounts.gross == Decimal('0.02')
+
+    @pytest.mark.parametrize(
+        ('quantity', 'unit_price', 'expected_net', 'expected_tax', 'expected_gross'),
+        [
+            (Decimal('200'), Decimal('0.125'), '25.00', '5.75', '30.75'),
+            (Decimal('6000'), Decimal('0.01998'), '119.88', '27.57', '147.45'),
+        ],
+    )
+    def test_the_full_unit_price_is_the_multiplier(
+        self,
+        quantity: Decimal,
+        unit_price: Decimal,
+        expected_net: str,
+        expected_tax: str,
+        expected_gross: str,
+    ) -> None:
+        """A price per gram or millilitre is not rounded to the currency's two places first."""
+        amounts = line_amounts(quantity, unit_price, Decimal('23'))
+        assert amounts.net == Decimal(expected_net)
+        assert amounts.tax == Decimal(expected_tax)
+        assert amounts.gross == Decimal(expected_gross)
 
     @pytest.mark.parametrize(
         ('quantity', 'unit_price', 'tax_rate', 'expected_gross'),
