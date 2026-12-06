@@ -195,7 +195,6 @@
   "src/modules/stats/components/RotationAnalysisCard.test.tsx": 3,
   "src/modules/stats/components/StatsCostAnalysis.unpriced.test.tsx": 3,
   "src/modules/stats/components/StatsCostAnalysis.unvalued.test.tsx": 1,
-  "src/modules/stock_takes/components/StockTakeItemCard.test.tsx": 2,
   "src/modules/stock_takes/components/StockTakeItemCardHeader.test.tsx": 1,
   "src/modules/stock_takes/components/StockTakeItemsList.test.tsx": 1,
   "src/modules/stock_takes/hooks/useCompleteStockTakeFlow.test.tsx": 10,
