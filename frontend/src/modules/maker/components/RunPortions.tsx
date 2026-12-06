@@ -149,7 +149,7 @@ export function RunPortions({
           {heldBatch && (
             <div
               role="alert"
-              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+              className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
               data-testid="maker-portion-held-batch"
             >
               <HoldNote batch={heldBatch} />
