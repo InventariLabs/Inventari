@@ -171,15 +171,16 @@ class PartnerListItem(PartnerSchema):
 
     document_count: int = 0
     total_amount: Decimal | None = None
-    # Currency of ``total_amount`` — set only when the partner's non-draft
-    # documents fall under exactly one currency; None means no turnover or
-    # multiple currencies, and the UI says so instead of guessing.
+    # Currency of ``total_amount`` — set only when the partner's countable
+    # documents (left draft, not cancelled) fall under exactly one currency;
+    # None means no turnover or multiple currencies, and the UI says so
+    # instead of guessing.
     turnover_currency: str | None = None
     last_activity_at: datetime | None = None
     # Every status counts (DRAFT and CANCELLED included): the sheet link this
     # number backs opens the purchase-order list, whose status filter defaults
-    # to ALL. ``document_count`` beside it deliberately excludes DRAFT — the
-    # two semantics are both intentional, not an oversight.
+    # to ALL. ``document_count`` beside it deliberately excludes DRAFT and
+    # CANCELLED — the two semantics are both intentional, not an oversight.
     purchase_order_count: int = 0
 
 
