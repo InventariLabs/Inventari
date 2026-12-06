@@ -213,6 +213,64 @@ class TestStockIsKeptInOneUnit:
         assert layer.unit_cost == Decimal('0.00699')
         assert layer.total_value == Decimal('6.99')
 
+    @pytest.mark.parametrize(
+        ('card_unit', 'line_unit', 'unit_price', 'expected_rate'),
+        [
+            ('g', 'kg', '64.50', Decimal('0.0645')),
+            ('ml', 'l', '23.50', Decimal('0.0235')),
+        ],
+    )
+    def test_a_receipt_in_a_bigger_unit_keeps_the_rate_per_small_unit(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_org: Organization,
+        db_session: Session,
+        card_unit: str,
+        line_unit: str,
+        unit_price: str,
+        expected_rate: Decimal,
+    ) -> None:
+        """The record keeps the rate in its own unit, not a rounded one.
+
+        A card kept in grams or millilitres is priced per gram or millilitre,
+        a thousandth of the unit the supplier quoted: 64.50 a kilogram is
+        0.0645 a gram and 23.50 a litre is 0.0235 a millilitre. Both the
+        record and the layer hold that rate, and the delivery is still worth
+        the price the document stated.
+        """
+        h = ModuleTestHelper(db_session)
+        card_uom, line_uom = h.get_uom(card_unit), h.get_uom(line_unit)
+        card = h.create_template(
+            doc_org, name=f'Priced in {card_unit}', uom_id=str(card_uom.id)
+        )
+
+        code, body = _receive(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            location_id=doc_target_location.id,
+            template_id=card.id,
+            quantity='1',
+            uom_id=line_uom.id,
+            unit_price=unit_price,
+        )
+        assert code == status.HTTP_200_OK, body
+
+        db_session.expire_all()
+        item = db_session.scalars(select(Item).where(Item.template_id == card.id)).one()
+        layer = db_session.scalars(
+            select(StockValuationLayer).where(
+                StockValuationLayer.product_template_id == card.id,
+                StockValuationLayer.direction == 'IN',
+            )
+        ).one()
+        assert item.purchase_price == expected_rate
+        assert layer.unit_cost == expected_rate
+        assert layer.total_value == Decimal(unit_price)
+
     def test_a_line_in_the_products_own_unit_is_untouched(
         self,
         client: TestClient,
