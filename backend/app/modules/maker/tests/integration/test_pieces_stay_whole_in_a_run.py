@@ -15,6 +15,7 @@ how much of the piece is used.
 from __future__ import annotations
 
 import uuid
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -32,7 +33,7 @@ from app.models.uom import Uom
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import anchor_pending_records, post_on_shelf
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 ORDERS = '/api/v1/maker/production/orders'
 
@@ -402,7 +403,9 @@ def test_the_week_plan_needs_the_share_and_not_the_whole_bag(
     """Two bakes need 0,8 and 1,2 packs; 1,2 and 1,4 held cover them."""
     bread, rye, wheat, recipe = _bread(db_session, mk_org)
     _hold(db_session, mk_org, mk_output_loc, (rye, '1.2'), (wheat, '1.4'))
-    for day in ('2026-12-08', '2026-12-11'):
+    today = date.today()
+    days = [today + timedelta(days=1), today + timedelta(days=4)]
+    for day in days:
         planned = _order(
             client,
             mk_auth_headers,
@@ -410,14 +413,14 @@ def test_the_week_plan_needs_the_share_and_not_the_whole_bag(
             recipe,
             mk_output_loc,
             '2',
-            production_date=day,
+            production_date=day.isoformat(),
         )
         assert planned.status_code == 201, planned.text
 
     needs = client.get(
         '/api/v1/maker/production/needs',
         headers=mk_auth_headers,
-        params={'date_from': '2026-12-08', 'date_to': '2026-12-11'},
+        params={'date_from': days[0].isoformat(), 'date_to': days[-1].isoformat()},
     )
 
     assert needs.status_code == 200, needs.text
