@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ArrowDownToLine, FileText, Gauge, Tags } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Disclosure } from "@/module-sdk";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import type { useDocumentProfileDraft } from "@/modules/warehouse/hooks/useDocumentProfileDraft";
 import { ApprovalWorkflowSettings } from "./ApprovalWorkflowSettings";
 import { DocumentFormatSettings } from "./DocumentFormatSettings";

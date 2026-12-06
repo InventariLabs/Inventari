@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
-import { Disclosure } from "@/module-sdk";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
 import { BomTreeEditor } from "@/modules/maker/components/BomTreeEditor";
 import { ConsumptionRuleCard } from "@/modules/maker/components/ConsumptionRuleCard";

@@ -29,7 +29,7 @@ import { OutputBatchCard } from "@/modules/maker/components/OutputBatchCard";
 import { RunAttachmentsSection } from "@/modules/maker/components/RunAttachmentsSection";
 import { formatDecimalQty } from "@/utils/formatters";
 import { formatDate } from "@/utils/helpers";
-import { Disclosure } from "@/module-sdk";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   useCancelProduction,
   useOrderStockMoves,

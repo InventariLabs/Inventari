@@ -11,11 +11,11 @@ import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import {
   Checkbox,
-  Disclosure,
   QUANTITY_STEP,
   keepsUntil,
   useFormGuard,
 } from "@/module-sdk";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   formatDecimalQty,
   formatQuantityValue,
