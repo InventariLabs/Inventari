@@ -2138,7 +2138,6 @@
     "scanPlaceholder": "Scan a code or type a product name",
     "scanLabel": "Scan or search a product",
     "scanSearching": "Searching…",
-    "scanTypeMore": "Keep typing, or press Enter to add the first match.",
     "noProductFound": "No product found for “{{code}}”.",
     "pasteRows": "Paste rows",
     "importUnmatched_one": "1 pasted row is not in the catalogue and was not added:",

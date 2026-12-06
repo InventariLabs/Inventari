@@ -2138,7 +2138,6 @@
     "scanPlaceholder": "Code scannen oder Produktnamen eingeben",
     "scanLabel": "Produkt scannen oder suchen",
     "scanSearching": "Suche…",
-    "scanTypeMore": "Weiter tippen oder Enter drücken, um den ersten Treffer hinzuzufügen.",
     "noProductFound": "Kein Produkt für „{{code}}“ gefunden.",
     "pasteRows": "Zeilen einfügen",
     "importUnmatched_one": "1 eingefügte Zeile ist nicht im Katalog und wurde nicht übernommen:",

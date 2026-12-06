@@ -2302,7 +2302,6 @@
     "scanPlaceholder": "Zeskanuj kod albo wpisz nazwę produktu",
     "scanLabel": "Zeskanuj albo wyszukaj produkt",
     "scanSearching": "Szukam…",
-    "scanTypeMore": "Pisz dalej albo naciśnij Enter, żeby dodać pierwszy wynik.",
     "noProductFound": "Nie znaleziono produktu „{{code}}”.",
     "pasteRows": "Wklej wiersze",
     "importUnmatched_one": "1 wklejony wiersz nie ma produktu w katalogu i nie został dodany:",
