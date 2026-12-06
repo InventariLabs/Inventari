@@ -519,6 +519,12 @@ says what the release does rather than what changed since them.
   asks for its unit and puts it on the line, so a first delivery of new goods
   can be finished. The field also stopped telling the reader to press Enter
   for a first result when the search had found none.
+- An ingredient the shelf could not fully cover no longer reads as collected:
+  the picking row says how much came off the shelf against the whole
+  requirement and how much is still needed. Tapping it takes the rest from
+  another record, and a resumed session keeps that reading; finishing with
+  part of an ingredient left names the line and the amount still needed
+  before the cooking is saved.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
