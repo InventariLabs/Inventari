@@ -8,7 +8,7 @@ archived, 404 variants) live in ``_query_special.py``.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -512,6 +512,12 @@ class ItemTotals:
     total_value: float | None
     value_source: str
     unpriced_count: int
+    #: Records whose product has a priced cost history only in a currency
+    #: other than the organization's. They are left out of the figure for
+    #: that reason, not because the history is missing; the footer says so.
+    excluded_currency_count: int = 0
+    #: The currencies that history is in, named for the reader.
+    excluded_currencies: list[str] = field(default_factory=list)
     #: True when the set the footer describes leaves out the items a
     #: vertical module owns (the list's default view excludes them while
     #: the statistics tile sums the whole ledger) — the two figures agree
@@ -580,11 +586,12 @@ def get_items_aggregates(
     the sources the reader is looking at.
 
     ``unpriced_count`` is how many of the counted records the sum could not
-    price — no cost history, or no price on the card, or a price in a
-    currency other than the organization's (two currencies have no sum;
-    the statistics tile applies the same policy and counts what it leaves
-    out). A footer that summed them as nothing said "worth 0.00" about
-    stock nobody had valued.
+    price — no cost history, or no price on the card. A price in another
+    currency is not in ``unpriced_count`` when it is the only price the
+    product has: its history is not missing, it is in money this total
+    cannot add, and ``excluded_currency_count`` names it. A footer that
+    summed either as nothing said "worth 0.00" about stock nobody had
+    valued.
 
     Weight is the ADR-015 line weight, derived not stored: a line counted in
     a continuous unit (grams, millilitres) carries its weight in the quantity
@@ -695,9 +702,14 @@ def get_items_aggregates(
         value_columns = [
             func.coalesce(func.sum(groups.c.priced_value), 0.0).label('value'),
             func.coalesce(func.sum(groups.c.unpriced), 0).label('unpriced'),
+            literal(0).label('excluded_currency_count'),
         ]
     else:
-        value_columns = [literal(None).label('value'), literal(0).label('unpriced')]
+        value_columns = [
+            literal(None).label('value'),
+            literal(0).label('unpriced'),
+            literal(0).label('excluded_currency_count'),
+        ]
     query = select(
         func.coalesce(func.sum(groups.c.records), 0).label('records'),
         func.count(distinct(groups.c.template_id)).label('products'),
@@ -735,14 +747,43 @@ def get_items_aggregates(
             sums.c.volume,
             valued.c.value,
             valued.c.unpriced,
+            valued.c.excluded_currency_count,
         ).select_from(sums.join(valued, true()))
 
-    count, product_count, total_weight, total_volume, total_value, unpriced = (
-        db.execute(query).one()
-    )
+    (
+        count,
+        product_count,
+        total_weight,
+        total_volume,
+        total_value,
+        unpriced,
+        excluded_currency_count,
+    ) = db.execute(query).one()
     if has_layers and filtered:
         source = VALUE_NOT_AVAILABLE_UNDER_FILTER
         unpriced = 0
+        excluded_currency_count = 0
+
+    excluded_currencies: list[str] = []
+    if (
+        excluded_currency_count
+        and user_organization_id is not None
+        and org_currency is not None
+    ):
+        currencies = db.scalars(
+            select(StockValuationLayer.currency)
+            .where(
+                StockValuationLayer.organization_id == user_organization_id,
+                StockValuationLayer.direction == 'IN',
+                StockValuationLayer.remaining_qty > 0,
+                StockValuationLayer.carries_a_cost,
+                StockValuationLayer.currency.is_not(None),
+                StockValuationLayer.currency != org_currency,
+            )
+            .distinct()
+            .order_by(StockValuationLayer.currency)
+        )
+        excluded_currencies = [currency for currency in currencies if currency]
 
     # The claimed set is a property of the running build, not of the
     # organization — "module-scoped" alone says nothing about what THIS
@@ -846,6 +887,8 @@ def get_items_aggregates(
         total_value=None if total_value is None else float(total_value),
         value_source=source,
         unpriced_count=int(unpriced),
+        excluded_currency_count=int(excluded_currency_count),
+        excluded_currencies=excluded_currencies,
         excludes_module_items=excludes_module_items,
         excludes_unlisted_layers=excludes_unlisted_layers,
     )
@@ -935,8 +978,15 @@ def _ledger_value(
                 0.0,
             ).label('value'),
             func.coalesce(
-                func.sum(card.c.records).filter(rates.c.rate.is_(None)), 0
+                func.sum(card.c.records).filter(
+                    and_(rates.c.rate.is_(None), rates.c.excluded_currency.is_(None))
+                ),
+                0,
             ).label('unpriced'),
+            func.coalesce(
+                func.sum(card.c.records).filter(rates.c.excluded_currency.is_not(None)),
+                0,
+            ).label('excluded_currency_count'),
         )
         .select_from(card)
         .outerjoin(
@@ -1005,11 +1055,27 @@ def _layer_average_rates(
         on_hand.c.currencies == 1,
         or_(on_hand.c.currency.is_(None), on_hand.c.currency == org_currency),
     )
+    # The other side of the same question: the product's open layers agree on
+    # one currency and it is not the organization's. Its rate is withheld —
+    # two currencies do not add — but the history is not missing, and the
+    # footer will say which money it is in rather than "no cost history".
+    excluded_currency = case(
+        (
+            and_(
+                on_hand.c.currencies == 1,
+                on_hand.c.currency.is_not(None),
+                on_hand.c.currency != org_currency,
+            ),
+            on_hand.c.currency,
+        ),
+        else_=None,
+    )
     return select(
         on_hand.c.organization_id,
         on_hand.c.product_template_id,
         on_hand.c.on_hand_qty,
         case((in_house_money, on_hand.c.rate), else_=None).label('rate'),
+        excluded_currency.label('excluded_currency'),
     ).subquery()
 
 

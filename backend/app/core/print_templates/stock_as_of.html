@@ -67,7 +67,7 @@
   <p class="note">
     {{ labels.complete_from }}: {{ complete_from_text }}
     {% if show_value %}
-    {% if value_source is none %} · {{ labels.no_value_source }}{% endif %}
+    {% if value_source is none %}{% if excluded_currencies %} · {{ labels.former_currency }}: {{ excluded_currencies }} ({{ currency }}){% else %} · {{ labels.no_value_source }}{% endif %}{% endif %}
     {% if unpriced_rows %} · {{ labels.unpriced }}: {{ unpriced_rows }}{% endif %}
     {% if excluded_currency_rows %} · {{ labels.excluded }}: {{ excluded_currency_rows }}{% endif %}
     {% endif %}

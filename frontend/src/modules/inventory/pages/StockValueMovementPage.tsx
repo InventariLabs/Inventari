@@ -192,16 +192,29 @@ interface StatementProps {
 
 function Statement({ statement, money }: StatementProps) {
   const { t } = useTranslation(["inventory"]);
+  const excludedCurrencies = statement.excluded_currencies ?? [];
+  const excludedCurrenciesText = excludedCurrencies.join(", ");
+  const excludedMovements =
+    (statement.excluded_currency_receipts ?? 0) +
+    (statement.excluded_currency_issues ?? 0);
 
   // An organization that keeps no cost history has quantities and no
   // figure: say that, instead of a column of dashes dressed as a statement.
+  // A history kept in another currency is not that case — the layers hold
+  // amounts, just not in this money.
   if (statement.value_source == null || statement.opening_value == null) {
     return (
       <Card className="p-4">
         <div className="flex items-start gap-2 text-on-secondary" role="note">
           <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p className="text-sm">
-            {t("inventory:valueMovement.noValueSource")}
+            {excludedMovements > 0
+              ? t("inventory:valueMovement.formerCurrency", {
+                  count: excludedMovements,
+                  currencies: excludedCurrenciesText,
+                  currency: statement.currency ?? "",
+                })
+              : t("inventory:valueMovement.noValueSource")}
           </p>
         </div>
       </Card>
@@ -325,10 +338,12 @@ function Statement({ statement, money }: StatementProps) {
             date: formatDate(statement.complete_from),
           })}
         </p>
-        {Boolean(statement.excluded_currency_receipts) && (
+        {excludedMovements > 0 && (
           <p>
             {t("inventory:valueMovement.excludedCurrency", {
-              count: statement.excluded_currency_receipts ?? 0,
+              count: excludedMovements,
+              currencies: excludedCurrenciesText,
+              currency: statement.currency ?? "",
             })}
           </p>
         )}

@@ -142,6 +142,8 @@ async def _build_report(
         currency=org_currency,
         value_source=VALUE_FROM_LAYERS if page.total_value is not None else None,
         excluded_currency_rows=page.excluded,
+        excluded_currency_products=page.excluded_products,
+        excluded_currencies=page.excluded_currencies,
         total_value=(
             page.total_value + in_production if page.total_value is not None else None
         ),
@@ -403,11 +405,6 @@ async def _build_value_movement(
         'organization_name': closing.organization_name,
         'currency': closing.currency,
     }
-    if opening.total_value is None or closing.total_value is None:
-        # No cost history: the two ends are quantities only, and a statement
-        # of value over them would be a page of zeros nobody computed.
-        return StockValueMovementDTO(**base)
-
     moved = await layer_movements_async(
         db,
         org_id,
@@ -416,6 +413,18 @@ async def _build_value_movement(
         org_currency=closing.currency or '',
         zone=await core_api.organizations.timezone_async(db, org_id),
     )
+    excluded = {
+        'excluded_currency_receipts': moved.excluded_receipts,
+        'excluded_currency_issues': moved.excluded_issues,
+        'excluded_currencies': moved.excluded_currencies,
+    }
+    if opening.total_value is None or closing.total_value is None:
+        # No cost history in this money: the two ends are quantities only,
+        # and a statement of value over them would be a page of zeros nobody
+        # computed. The movements in another currency are still named, so a
+        # reader can tell "no cost" from "the cost is kept elsewhere".
+        return StockValueMovementDTO(**base, **excluded)
+
     in_production = (closing.work_in_progress_value or Decimal('0')) - (
         opening.work_in_progress_value or Decimal('0')
     )
@@ -430,8 +439,8 @@ async def _build_value_movement(
     )
     return StockValueMovementDTO(
         **base,
+        **excluded,
         value_source=closing.value_source,
-        excluded_currency_receipts=moved.excluded,
         opening_value=opening.total_value,
         receipts=moved.receipts,
         internal_receipts=moved.internal_receipts,
