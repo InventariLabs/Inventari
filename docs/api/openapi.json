@@ -33626,7 +33626,7 @@
           "Stock Takes"
         ],
         "summary": "Add Surplus Stock Take Item",
-        "description": "Add a surplus item to a stock take.\n\nUsed when an item is found during counting that was not in the original list.\nThe item must exist in the organization.",
+        "description": "Add a surplus item to a stock take.\n\nUsed when an item is found during counting that was not in the original list.\nThe item must exist in the organization. Without a counted quantity the\nrow joins the list and waits for the counter: the record's unit, batch\nand quantity say what is there, and the number is still to be typed.",
         "operationId": "add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post",
         "security": [
           {

@@ -4,7 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCompleteStockTake } from "@/modules/stock_takes/hooks/useStockTakes";
+import {
+  useAddStockTakeItem,
+  useCompleteStockTake,
+} from "@/modules/stock_takes/hooks/useStockTakes";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { extractApiError, extractApiErrorRows } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -38,6 +41,10 @@ export function useCompleteStockTakeFlow(
   const navigate = useNavigate();
   const completeMutation = useCompleteStockTake(id);
   const completeMutate = completeMutation.mutate;
+  // A record the close names as standing outside the list joins the count
+  // the same way a find from the counting screen does: the row carries its
+  // unit, batch and what the record held, and waits for a number.
+  const addItem = useAddStockTakeItem(id).mutateAsync;
   // Accepting a difference the organization's own tolerance calls too large
   // — or a count far above the system stock — is not the counter's decision.
   // One key, `stock_takes:approve`, guards both refusals on the server. Asked
@@ -169,6 +176,56 @@ export function useCompleteStockTakeFlow(
         confirmLabel: t("confirm.overTolerance.confirmLabel"),
       });
 
+    // A record that appeared while the count was open has no row, so it is
+    // named with its batch and quantity before the close writes anything.
+    // Adding it to the count is the counter's answer: the row arrives with an
+    // empty box, and the number on the shelf is typed there like any other.
+    const askAboutOutside = async (rows: Record<string, unknown>[]) => {
+      const named = rows
+        .slice(0, ROWS_SHOWN)
+        .map((row) =>
+          t("confirm.outside.row", {
+            name: String(row.item_name ?? ""),
+            batch: row.batch
+              ? t("confirm.outside.batch", { batch: String(row.batch) })
+              : t("confirm.outside.noBatch"),
+            quantity: formatQuantityLocalized(
+              t,
+              row.quantity as string | null | undefined,
+              row.uom_symbol as string | null | undefined,
+              row.uom_rounding as string | null | undefined,
+            ),
+          }),
+        )
+        .join("; ")
+        .replace(/\.$/, "");
+      return confirm({
+        title: t("confirm.outside.title"),
+        message: t("confirm.outside.message", {
+          count: rows.length,
+          rows: named,
+        }),
+        confirmLabel: t("confirm.outside.add"),
+      });
+    };
+
+    const addOutsideToCount = async (rows: Record<string, unknown>[]) => {
+      const itemIds = rows
+        .map((row) => row.item_id)
+        .filter((itemId): itemId is string => typeof itemId === "string");
+      try {
+        for (const itemId of itemIds) {
+          await addItem({ itemId });
+        }
+      } catch (error) {
+        toast.error(extractApiError(error, t("errors.addItemFailed")));
+        return;
+      }
+      if (itemIds.length > 0) {
+        toast.success(t("confirm.outside.added", { count: itemIds.length }));
+      }
+    };
+
     // The server answers one refusal at a time, and so does this: a
     // difference nobody has explained cannot be accepted, so that message
     // stands on its own and no button offers to override it.
@@ -206,6 +263,13 @@ export function useCompleteStockTakeFlow(
         }
         return;
       }
+      const outside = extractApiErrorRows(error, "outside_items");
+      if (outside && outside.length > 0) {
+        if (await askAboutOutside(outside)) {
+          await addOutsideToCount(outside);
+        }
+        return;
+      }
       reportFailure(error);
     };
 
@@ -219,6 +283,7 @@ export function useCompleteStockTakeFlow(
   }, [
     confirm,
     completeMutate,
+    addItem,
     navigate,
     id,
     t,

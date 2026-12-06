@@ -9011,7 +9011,9 @@ export interface paths {
          * @description Add a surplus item to a stock take.
          *
          *     Used when an item is found during counting that was not in the original list.
-         *     The item must exist in the organization.
+         *     The item must exist in the organization. Without a counted quantity the
+         *     row joins the list and waits for the counter: the record's unit, batch
+         *     and quantity say what is there, and the number is still to be typed.
          */
         post: operations["add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post"];
         delete?: never;

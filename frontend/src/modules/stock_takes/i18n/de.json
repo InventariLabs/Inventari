@@ -148,6 +148,17 @@
       "confirmLabel": "Abweichungen annehmen",
       "message_one": "Eine gezählte Menge weicht stärker vom Systembestand ab, als diese Inventur zulässt: {{rows}}. Annehmen und die gezählte Zahl buchen?",
       "message_other": "{{count}} gezählte Mengen weichen stärker vom Systembestand ab, als diese Inventur zulässt: {{rows}}. Annehmen und die gezählten Zahlen buchen?"
+    },
+    "outside": {
+      "title": "Datensätze außerhalb der Inventur",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "Charge {{batch}}",
+      "noBatch": "ohne Charge",
+      "add": "Zur Inventur hinzufügen",
+      "message_one": "Ein Datensatz steht an einem gezählten Ort, ist aber nicht auf der Liste dieser Inventur: {{rows}}. Vor dem Abschluss zur Inventur hinzufügen und zählen?",
+      "message_other": "{{count}} Datensätze stehen an gezählten Orten, sind aber nicht auf der Liste dieser Inventur: {{rows}}. Vor dem Abschluss zur Inventur hinzufügen und zählen?",
+      "added_one": "Ein Datensatz wurde zur Inventur hinzugefügt. Zählen Sie ihn und schließen Sie dann die Inventur ab.",
+      "added_other": "{{count}} Datensätze wurden zur Inventur hinzugefügt. Zählen Sie sie und schließen Sie dann die Inventur ab."
     }
   },
   "deleteAriaLabel": "Inventur löschen",

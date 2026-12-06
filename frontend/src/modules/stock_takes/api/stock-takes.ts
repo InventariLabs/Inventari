@@ -93,7 +93,8 @@ export const stockTakesApi = {
     stockTakeId: string,
     data: {
       item_id: string;
-      counted_quantity: number;
+      /** Left out when the find joins the list and waits for its count. */
+      counted_quantity?: number;
       notes?: string | null;
       /** The shelf the goods were found on, when it is not the record's own. */
       location_id?: string;

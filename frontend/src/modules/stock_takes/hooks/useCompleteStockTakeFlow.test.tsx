@@ -536,6 +536,64 @@ describe("useCompleteStockTakeFlow", () => {
       expect(asked).toHaveLength(1);
     });
   });
+
+  // A record that appeared while the count was open has no row. The close
+  // names it with its batch and quantity and lets the counter add it, rather
+  // than posting the counted batch on top of stock nobody looked at.
+  it("names a record outside the list and adds it to the count", async () => {
+    const itemPosts: Record<string, unknown>[] = [];
+    const completeBodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post("/api/v1/stock-takes/1/complete", async ({ request }) => {
+        completeBodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "STOCK_TAKE_RECORDS_OUTSIDE_LIST",
+              message: "records outside the list",
+              outside_items: [
+                {
+                  item_id: "item-9",
+                  item_name: "Sausage",
+                  batch: "06.12/2",
+                  quantity: "1.25",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                  location: "Cold store",
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        );
+      }),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        itemPosts.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: "sti-9" }, { status: 201 });
+      }),
+    );
+    confirm.mockImplementation(async (options: { message?: string }) => {
+      asked.push(options);
+      return true;
+    });
+
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(itemPosts).toHaveLength(1));
+    expect(itemPosts[0]).toEqual({ item_id: "item-9" });
+    // One close, refused; adding the find is not another close.
+    expect(completeBodies).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+    expect(asked[1].message).toContain("Sausage");
+    expect(asked[1].message).toContain("batch 06.12/2");
+    expect(asked[1].message).toContain("1.25 kg");
+  });
 });
 
 describe("useCompleteStockTakeFlow — a failure that is not a question", () => {
