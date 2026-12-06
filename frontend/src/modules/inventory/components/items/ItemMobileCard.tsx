@@ -1,4 +1,7 @@
-import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
+import {
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
 import { memo, useEffect, useState, useRef } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
@@ -321,8 +324,11 @@ export default memo(function ItemMobileCard({
     const storage = storages.find((s) => s.id === storageId);
     if (!storage)
       return String(t("unknown", { ns: "common", defaultValue: "Unknown" }));
-    // A used-up record is filed under a system place: its name says nothing.
-    if (isVirtualUsage(storage.usage)) return t("items:usedUpPlace");
+    // A record in a system place is named by what happened to its stock: a
+    // disposed one is a loss, not something somebody consumed.
+    if (isVirtualUsage(storage.usage)) {
+      return virtualUsageLabel(t, storage.usage ?? "");
+    }
 
     // Show leaf name only (+ shelf if present), and the partner a place
     // stands at: its goods are offered to nobody else.

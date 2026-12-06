@@ -91,6 +91,13 @@ export default function InventoryDashboard() {
   const placeLabel = useStorageLocationLabels(
     attention.groups.map((group) => group.items[0].location_id),
   );
+  const attentionItems = toAttentionItems(
+    attention.groups,
+    (id) => placeLabel(id, attention.locations.get(id)?.name) ?? undefined,
+    attention.lowProducts,
+    t,
+    partialOf,
+  );
   const [isReplenishOpen, setIsReplenishOpen] = useState(false);
 
   // A count that did not arrive is left out of the sentence, never read as
@@ -116,14 +123,7 @@ export default function InventoryDashboard() {
   return (
     <div className="space-y-6">
       <AttentionCard
-        items={toAttentionItems(
-          attention.groups,
-          (id) =>
-            placeLabel(id, attention.locations.get(id)?.name) ?? undefined,
-          attention.lowProducts,
-          t,
-          partialOf,
-        )}
+        items={attentionItems}
         attentionLabel={t("common:dashboard.attention.heading", {
           count: attention.count,
         })}

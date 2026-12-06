@@ -1085,7 +1085,6 @@
   "dashboard": {
     "products": "Produkte",
     "replenishAll": "Nachkauf-Vorschläge ansehen",
-    "replenishPolicy": "Produkte, von denen noch Bestand anderswo in Gebrauch ist, gelten nicht als knapp und werden nicht nachbestellt.",
     "replenishModalTitle": "Vorschläge prüfen",
     "replenishModalDesc": "Wählen Sie Produkte aus, die Sie zur Einkaufsliste hinzufügen möchten.",
     "addSelected": "Ausgewählte hinzufügen ({{count}})",
@@ -1156,7 +1155,9 @@
       "summaryInAll": "Insgesamt: {{summary}}",
       "showAll_one": "Alle {{count}} anzeigen",
       "showAll_other": "Alle {{count}} anzeigen"
-    }
+    },
+    "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:",
+    "replenishNeedsPermission": "Ihnen fehlt die Berechtigung, Produkte auf eine Einkaufsliste zu setzen."
   },
   "search": "Suchen",
   "noResults": "Keine Ergebnisse",

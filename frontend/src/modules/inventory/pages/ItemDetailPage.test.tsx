@@ -476,6 +476,90 @@ describe("ItemDetailPage", () => {
     expect(within(table).getByText(/Server Rack B/)).toBeInTheDocument();
   });
 
+  it("shows the moves of a record emptied into a system place", async () => {
+    // Emptying the record moved its location into the virtual place, which
+    // holds no moves; the ledger still remembers the shelf the goods left.
+    // Filtered by the record's new location it answered "did not move here".
+    enabledModules = ["warehouse"];
+    const emptied = {
+      ...item,
+      quantity: 0,
+      template_id: "tpl-1",
+      location_id: "loc-loss",
+    };
+    const removal = {
+      id: "m2",
+      organization_id: "org-1",
+      product_template_id: "tpl-1",
+      from_location_id: rack.id,
+      to_location_id: null,
+      quantity: "1.000",
+      lot_id: null,
+      state: "done",
+      reference_type: "item",
+      reference_id: "item-1",
+      created_by: "u1",
+      created_at: "2026-08-03T09:00:00Z",
+      updated_at: null,
+      completed_at: "2026-08-03T09:00:00Z",
+      product_name: "Rack 42U Open Frame",
+      uom_symbol: "pcs",
+      from_location_name: "Server Rack B",
+      to_location_name: null,
+      lot_name: null,
+      user_name: "Hanna Kowal",
+    };
+    server.use(
+      http.get("*/items/item-1", () => HttpResponse.json(emptied)),
+      http.get("*/items/product-templates/tpl-1/stock", () =>
+        HttpResponse.json({
+          product_template_id: "tpl-1",
+          total_quantity: "0",
+          uom_symbol: null,
+        }),
+      ),
+      http.get("*/locations", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...rack,
+              id: "loc-loss",
+              name: "Inventory Loss (Virtual)",
+              full_path: "Inventory Loss (Virtual)",
+              usage: "inventory",
+            },
+          ]),
+        ),
+      ),
+      http.get("*/stock-moves", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        // The real ledger answers nothing for a virtual place; the shelf
+        // the record left is where its receipt and removal are.
+        const moves = params.has("location_id") ? [] : [removal];
+        return HttpResponse.json({
+          items: moves,
+          total: moves.length,
+          limit: 20,
+          offset: 0,
+          has_more: false,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemDetailPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await screen.findByText("Digitus");
+    await user.click(screen.getByRole("tab", { name: /movements/i }));
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText(/Hanna Kowal/)).toBeInTheDocument();
+    expect(screen.queryByText("This product has not moved here")).toBeNull();
+  });
+
   it("hides the movements tab where nothing records movements", async () => {
     enabledModules = [];
     server.use(

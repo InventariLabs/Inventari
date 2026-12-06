@@ -1,4 +1,8 @@
-import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
+import {
+  isInVirtualPlace,
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
 import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -112,7 +116,7 @@ function getCategoryName(
   return categoryLabel(t, category.code, category.name);
 }
 
-/** Where the record stands; a used-up one has no shelf to name. */
+/** Where the record stands; a virtual place is named by what happened to the stock. */
 function ItemLocation({
   item,
   storages,
@@ -122,9 +126,12 @@ function ItemLocation({
 }) {
   const { t } = useTranslation(["items", "common"]);
   const atPartner = useAtPartnerName();
-  if (isInVirtualPlace(item.location_id, storages)) {
+  const storage = storages?.find((s) => s.id === item.location_id);
+  if (storage && isVirtualUsage(storage.usage)) {
     return (
-      <span className="text-sm text-on-muted">{t("items:usedUpPlace")}</span>
+      <span className="text-sm text-on-muted">
+        {virtualUsageLabel(t, storage.usage ?? "")}
+      </span>
     );
   }
   const path = getStoragePath(

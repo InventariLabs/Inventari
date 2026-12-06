@@ -86,7 +86,9 @@
       "locationDescription": "Un movimiento se registra cuando la mercancía entra, sale o pasa por esta ubicación.",
       "documentTitle": "Este documento no movió nada",
       "documentDescription": "Sus líneas no se han ejecutado contra el stock, así que ningún movimiento lleva su nombre.",
-      "documentRecordOnlyDescription": "El stock ya se modificó en el paso que este documento registra. El documento solo lo registra, así que ningún movimiento lleva su nombre."
+      "documentRecordOnlyDescription": "El stock ya se modificó en el paso que este documento registra. El documento solo lo registra, así que ningún movimiento lleva su nombre.",
+      "productTitleEverywhere": "Este producto no se ha movido",
+      "productDescriptionEverywhere": "Las entradas, salidas y transferencias de este producto aparecerán aquí, dondequiera que hayan ocurrido."
     },
     "tab": "Movimientos",
     "itemCaption": "Movimientos de este producto en {{location}}. Dos registros del mismo producto en una ubicación comparten estas filas.",
@@ -100,7 +102,8 @@
     "movements_one": "movimiento",
     "movements_other": "movimientos",
     "movedWith": "Trasladado con {{name}}",
-    "topLevel": "Nivel superior"
+    "topLevel": "Nivel superior",
+    "itemCaptionEverywhere": "Movimientos de este producto en todas las ubicaciones. El registro está en una ubicación del sistema, que no tiene movimientos propios."
   },
   "lot": {
     "pageTitle": "Lote",

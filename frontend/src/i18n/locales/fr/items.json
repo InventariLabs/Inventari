@@ -541,7 +541,7 @@
     "description": "Description / notes",
     "labelCode": "Code d'étiquette",
     "addedOn": "Ajouté le",
-    "virtualStorageHint": "Consommé à zéro, cet enregistrement a été déplacé ici par le système — il ne compte plus dans les stocks. « Déplacer » le ramène sur une étagère, « Ajouter » restaure la quantité.",
+    "virtualStorageHint": "{{location}} : le système a déplacé cet enregistrement ici lorsque son stock a été vidé — il ne compte plus dans les stocks. « Déplacer » le ramène sur une étagère, puis « Ajouter » restaure la quantité.",
     "notFound": "Ce produit n'existe plus, ou vous n'y avez pas accès.",
     "inArchive": "Ce produit est dans l'archive.",
     "inArchiveDesc": "Supprimer un produit est réversible — la quantité, l'emplacement et le prix reviennent à la restauration. Seule la suppression définitive est vraiment irréversible.",
@@ -613,7 +613,6 @@
     "keepTemplate": "Garder {{unit}}"
   },
   "showUsedUp": "Afficher les consommés",
-  "usedUpPlace": "Consommé",
   "removalStrategy": {
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",

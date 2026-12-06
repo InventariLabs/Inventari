@@ -749,6 +749,25 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
     });
 
+    it("names a thrown-away record as a loss, not as consumed", () => {
+      render(
+        <ItemTable
+          {...baseProps}
+          storages={[
+            makeStorageSummary({
+              id: "loss-1",
+              name: "Inventory Loss (Virtual)",
+              usage: "inventory",
+            }),
+          ]}
+          items={[makeItem("1", { location_id: "loss-1" })]}
+        />,
+      );
+
+      expect(screen.getByText("Inventory loss")).toBeInTheDocument();
+      expect(screen.queryByText("Consumed")).toBeNull();
+    });
+
     it("does not offer a unit the server would refuse", () => {
       renderUsedUp();
 

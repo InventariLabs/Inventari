@@ -91158,6 +91158,11 @@
             },
             "type": "array",
             "title": "Suggestions"
+          },
+          "already_listed_count": {
+            "type": "integer",
+            "title": "Already Listed Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -91165,7 +91170,7 @@
           "suggestions"
         ],
         "title": "ShoppingSuggestionPreview",
-        "description": "What the app would propose buying \u2014 and nothing it has done.\n\nDeliberately not ``ShoppingSuggestionResponse``: that one carries\n``added``, and a preview adds nothing. Reporting a zero there would be\nthe same shape of untruth as the list this preview exists to stop\ncreating."
+        "description": "What the app would propose buying \u2014 and nothing it has done.\n\nDeliberately not ``ShoppingSuggestionResponse``: that one carries\n``added``, and a preview adds nothing. Reporting a zero there would be\nthe same shape of untruth as the list this preview exists to stop\ncreating.\n\n``already_listed_count`` counts the proposals an active list already holds.\nAn empty preview is not the same as an empty active list: the door that\nstays shut over a list that holds every suggestion says so, instead of\nblaming a purchasing rule that did not withhold anything."
       },
       "ShoppingSuggestionResponse": {
         "properties": {

@@ -95,6 +95,25 @@ describe("ItemDetailOverview — where the record is", () => {
     expect(screen.getByText(/brings it back to a shelf/i)).toBeInTheDocument();
   });
 
+  it("names a thrown-away record as a loss, not as something consumed", () => {
+    const loss = makeStorageSummary({
+      id: "loc-loss",
+      name: "Inventory Loss (Virtual)",
+      usage: "inventory",
+    });
+    renderOverview({
+      item: item({ location_id: "loc-loss" }),
+      storages: [shelf, loss],
+    });
+
+    expect(screen.getByText("Inventory loss")).toBeInTheDocument();
+    expect(screen.queryByText("Consumed")).not.toBeInTheDocument();
+    // The note says what happened, the same way the place does.
+    expect(
+      screen.getByText(/^Inventory loss: the system/i),
+    ).toBeInTheDocument();
+  });
+
   it("writes the weight the way the rest of the app writes amounts", () => {
     // The card printed the serialized column verbatim — "1.6000000000000
     // kg" on every one of the 66 items that had a weight. The conversion
@@ -169,6 +188,18 @@ describe("ItemDetailOverview — the price of one product", () => {
     });
 
     expect(screen.getByText("$0.125")).toBeInTheDocument();
+  });
+
+  it("shows a stored price in the record's own currency", () => {
+    // The organization's currency changed after this record was received in
+    // another one: "12,50 zł" for 12.50 EUR is a different amount of money.
+    renderOverview({
+      item: item({ purchase_price: "12.50", currency: "EUR" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("€12.50")).toBeInTheDocument();
+    expect(screen.queryByText("$12.50")).not.toBeInTheDocument();
   });
 
   it("has no price row for a product with no price set", () => {

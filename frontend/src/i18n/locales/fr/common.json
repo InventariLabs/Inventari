@@ -1085,7 +1085,6 @@
   "dashboard": {
     "products": "Produits",
     "replenishAll": "Voir quoi racheter",
-    "replenishPolicy": "Les produits dont une partie du stock est utilisée ailleurs ne sont ni comptés comme bas ni recommandés.",
     "replenishModalTitle": "Examiner les suggestions",
     "replenishModalDesc": "Sélectionnez les produits à ajouter à votre liste de courses.",
     "addSelected": "Ajouter la sélection ({{count}})",
@@ -1156,7 +1155,9 @@
       "summaryInAll": "Au total : {{summary}}",
       "showAll_one": "Afficher les {{count}}",
       "showAll_other": "Afficher les {{count}}"
-    }
+    },
+    "replenishAlreadyListed": "Déjà sur votre liste de courses :",
+    "replenishNeedsPermission": "Vous n’avez pas l’autorisation d’ajouter des produits à une liste de courses."
   },
   "search": "Rechercher",
   "noResults": "Aucun résultat",

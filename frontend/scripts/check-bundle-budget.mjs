@@ -837,6 +837,15 @@ const dist = join(root, "dist");
  * 510; the other screens stand under theirs (app first paint 417.9 of 420,
  * login 422.8 of 425, launcher 437.8 of 440, start 706.8 of 710, issue 658.5
  * of 660, history 677.6 of 680, products 689.0 of 690, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that makes four product screens stop
+ * saying something false: the branch's copy in six languages — what emptied a
+ * record and how its movements are read, the stock card's two figures and the
+ * replenish reasons — takes the products screen from 689.0 to 690.1 KiB gz.
+ * It is copy, not an import. That phone budget moves a step of five, to 695;
+ * the other screens stand under theirs (app first paint 418.8 of 420, login
+ * 423.8 of 425, launcher 438.7 of 440, start 707.9 of 710, receive 506.4 of
+ * 510, issue 659.6 of 660, history 678.7 of 680, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

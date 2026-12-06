@@ -1085,7 +1085,6 @@
   "dashboard": {
     "products": "Produtos",
     "replenishAll": "Rever o que repor",
-    "replenishPolicy": "Os produtos com estoque em uso em outro local não contam como baixos nem são repostos.",
     "replenishModalTitle": "Revisar sugestões",
     "replenishModalDesc": "Selecione os produtos que você quer adicionar à sua lista de compras.",
     "addSelected": "Adicionar selecionados ({{count}})",
@@ -1156,7 +1155,9 @@
       "showAll_other": "Mostrar todos os {{count}}"
     },
     "recordCountMore_one": "mais de {{count}} registro",
-    "recordCountMore_other": "mais de {{count}} registros"
+    "recordCountMore_other": "mais de {{count}} registros",
+    "replenishAlreadyListed": "Já está na sua lista de compras:",
+    "replenishNeedsPermission": "Você não tem permissão para adicionar produtos a uma lista de compras."
   },
   "search": "Buscar",
   "noResults": "Nenhum resultado",

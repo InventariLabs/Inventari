@@ -35,13 +35,20 @@ export function useMoney(): (
  * keeping the places a price below a grosz or cent has (0.125 a gram), up
  * to the four a stored price keeps. `useMoney` is for amounts of money;
  * this is for rates.
+ *
+ * A price stored on a record carries the currency it was received in, and
+ * that one wins over the organization's: after a switch from USD to PLN a
+ * 4300 USD record read "4300,00 zł". The call site passes the record's own
+ * currency when it has one.
  */
 export function useUnitPrice(): (
   amount: number | string | null | undefined,
+  currency?: string | null,
 ) => string {
   const orgCurrency = useOrganizationCurrency();
   const { i18n } = useTranslation();
   const locale = i18n.language || "en";
 
-  return (amount) => formatUnitPrice(amount, orgCurrency, locale);
+  return (amount, currency) =>
+    formatUnitPrice(amount, currency ?? orgCurrency, locale);
 }
