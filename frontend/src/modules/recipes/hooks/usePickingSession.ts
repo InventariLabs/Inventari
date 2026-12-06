@@ -45,7 +45,7 @@ type PickingState =
       items: PickingItem[];
       scanResult: PickingScanResponse;
     }
-  | { phase: "complete" }
+  | { phase: "complete"; sessionId: string }
   | { phase: "cancelled" };
 
 /** Scan outcomes that took nothing off the shelf. */
@@ -77,7 +77,9 @@ function afterLastPick(
   session: PickingStartResponse,
   items: PickingItem[],
 ): PickingState {
-  return closed ? { phase: "complete" } : { phase: "active", session, items };
+  return closed
+    ? { phase: "complete", sessionId: session.picking_session_id }
+    : { phase: "active", session, items };
 }
 
 /**
@@ -376,7 +378,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       // A refused close keeps the suggestion where it is; dismissing it again
       // is the retry.
       if (await finishInDatabase(session.picking_session_id)) {
-        setState({ phase: "complete" });
+        setState({
+          phase: "complete",
+          sessionId: session.picking_session_id,
+        });
       }
     } else {
       setState({ phase: "active", session, items });
@@ -435,7 +440,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         state.session.picking_session_id,
       );
       invalidateStock();
-      setState({ phase: "complete" });
+      setState({
+        phase: "complete",
+        sessionId: state.session.picking_session_id,
+      });
       return true;
     } catch (e: unknown) {
       setError(extractApiError(e, fallback.complete()));

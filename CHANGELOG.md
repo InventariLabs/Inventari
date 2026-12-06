@@ -485,6 +485,11 @@ says what the release does rather than what changed since them.
   the production preview's total is the batch's own cost rather than a
   rounded rate times the quantity, so a product kept in grams is never
   priced or measured by whole grosze.
+- Taking the last ingredient of a recipe from stock finishes the pick
+  visibly: the sheet says the ingredients were collected, and the session
+  carries into cooking step by step, which no longer offers to take the same
+  ingredients a second time. A pick started from a meal plan marks that meal
+  and asks for a rating, as finishing it by hand already did.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
