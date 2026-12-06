@@ -12,7 +12,7 @@ import type { MakerRecipe } from "@/modules/maker/types/maker";
 import { formatDate } from "@/utils/helpers";
 import { runDay } from "@/modules/maker/lib/runDay";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
+import { formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
@@ -43,10 +43,11 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
   });
 
   const orders = data?.items ?? [];
-  const money = (value: string | number | null | undefined) =>
+  // A run's cost per unit is a rate: in grams it can sit below a grosz.
+  const unitPrice = (value: string | number | null | undefined) =>
     value === null || value === undefined
       ? "—"
-      : formatMoney(value, currency, i18n.language);
+      : formatUnitPrice(value, currency, i18n.language);
 
   if (isLoading) {
     return (
@@ -168,7 +169,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     {/* A rate per unit built from part of a batch total reads
                       as the product's cost, so an unpriced draw withholds
                       it; the note under the total names what is missing. */}
-                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                    {uncosted > 0 ? "—" : unitPrice(order.unit_cost_snapshot)}
                   </td>
                   <td
                     className={`py-2.5 pr-3 text-right tabular-nums ${
@@ -178,7 +179,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                         : "text-accent-600"
                     }`}
                   >
-                    {money(order.result_per_unit)}
+                    {unitPrice(order.result_per_unit)}
                   </td>
                   <td className="py-2.5 pr-3 text-right font-medium text-on tabular-nums">
                     <CostFigure
@@ -250,7 +251,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     {t("detail.history.unitCostColumn")}
                   </span>
                   <span className="text-sm text-on tabular-nums">
-                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                    {uncosted > 0 ? "—" : unitPrice(order.unit_cost_snapshot)}
                   </span>
                 </span>
                 {order.result_per_unit !== null && (
@@ -267,7 +268,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                           : "text-accent-600"
                       }`}
                     >
-                      {money(order.result_per_unit)}
+                      {unitPrice(order.result_per_unit)}
                     </span>
                   </span>
                 )}

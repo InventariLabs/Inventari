@@ -475,6 +475,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A price per unit below a grosz keeps the places it was stored with instead
+  of being rounded to the currency's two: a product kept in grams whose batch
+  costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
+  states the same rate its lines were costed at. Run pages, the recipe
+  catalogue and cost tab, batch records, the runs list and the production
+  preview show one figure for one price. The pricing calculator's suggested
+  sale price and a finished run's result per unit keep those places too, and
+  the production preview's total is the batch's own cost rather than a
+  rounded rate times the quantity, so a product kept in grams is never
+  priced or measured by whole grosze.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing

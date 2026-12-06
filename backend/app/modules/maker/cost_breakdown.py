@@ -162,7 +162,10 @@ async def compute_breakdown(
                 child_template_id=child_id,
                 consumed_qty=child_qty,
                 unit=unit,
-                unit_cost=quantise_or_none(rates.get(child_id)),
+                # The rate keeps the four places its column holds: a gram
+                # price below a grosz (0.007) rounded to 0.01 here disagrees
+                # with the line it costed and with the run page.
+                unit_cost=quantise_or_none(rates.get(child_id), 4),
                 cost=quantise_or_none(cost) if cost is not None else None,
                 percentage_of_total=pct,
                 cost_source={

@@ -112,7 +112,6 @@
   "src/modules/maker/components/PlanCalendar.test.tsx": 1,
   "src/modules/maker/components/ProductionCreateSheet.test.tsx": 2,
   "src/modules/maker/components/ProductionIngredientsTable.test.tsx": 4,
-  "src/modules/maker/components/ProductionOrderStats.test.tsx": 14,
   "src/modules/maker/components/RecipeIngredientForm.unitGuard.test.tsx": 1,
   "src/modules/maker/components/RecipeProcessSteps.test.tsx": 1,
   "src/modules/maker/components/RunDialogsStayOpen.test.tsx": 1,
