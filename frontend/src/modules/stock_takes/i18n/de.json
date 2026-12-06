@@ -280,7 +280,7 @@
     "noMatchTitle": "Kein Lagerplatz passt",
     "noMatchDescription": "Versuchen Sie einen anderen Teil des Namens oder scannen Sie das Etikett des Lagerplatzes.",
     "blind": "Blindzählung: erwartete Mengen ausblenden",
-    "start": "{{location}} zählen",
+    "start": "Zählen",
     "chooseFirst": "Wählen Sie einen Lagerplatz zum Zählen",
     "name": "Zählung: {{location}} — {{date}}",
     "neverCounted": "Nie gezählt",

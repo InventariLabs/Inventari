@@ -54,6 +54,37 @@ describe("SearchableCombobox", () => {
     expect(screen.getByText("Banana")).toBeInTheDocument();
   });
 
+  it("shows the selected name whole in the trigger instead of clipping it", () => {
+    // A phone has no hover, so the `title` on the trigger is not a way to
+    // learn which place is chosen. The name that names the record has to
+    // wrap inside the trigger, the same as a row-name in any other row.
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+        value="1"
+      />,
+    );
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toContain("truncate");
+  });
+
+  it("shows an option's whole name in the picker instead of clipping it", () => {
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toContain("truncate");
+  });
+
   it("keeps a neutral border and weight when filled (§2.10)", () => {
     render(<SearchableCombobox {...baseProps} value="2" />);
     const trigger = screen.getByRole("combobox");

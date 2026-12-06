@@ -314,7 +314,7 @@
     "noMatchTitle": "Żadne miejsce nie pasuje",
     "noMatchDescription": "Spróbuj innej części nazwy albo zeskanuj etykietę miejsca.",
     "blind": "Liczenie na ślepo: ukryj, czego oczekuje system",
-    "start": "Policz: {{location}}",
+    "start": "Policz",
     "chooseFirst": "Wybierz miejsce do policzenia",
     "name": "Liczenie: {{location}} — {{date}}",
     "neverCounted": "Nigdy nie liczone",

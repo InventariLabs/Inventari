@@ -161,7 +161,8 @@ describe("the location table reads at the products list size", () => {
       </>,
     );
 
-    // The table cell, then the card's badge and its category line.
+    // The table cell, then the card's one badge: a record prints its amount
+    // once on the card, not again on the line that names its category.
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -171,7 +172,16 @@ describe("the location table reads at the products list size", () => {
       const text = walker.currentNode.textContent?.trim() ?? "";
       if (/^\d+(\.\d+)?$/.test(text)) amounts.push(text);
     }
-    expect(amounts).toEqual(["0.9", "0.9", "0.9"]);
+    expect(amounts).toEqual(["0.9", "0.9"]);
+  });
+
+  it("keeps a long card name readable beside the row's action", () => {
+    const long = { ...item, name: "N".repeat(80) };
+    render(<StorageItemsCards {...props} filteredItems={[long]} />);
+
+    // The card's name wraps in the room the quantity badge leaves; the
+    // class is the shared rule that also lets it break an unbroken run.
+    expect(screen.getByText(long.name)).toHaveClass("row-name");
   });
 
   it("sets the quantity as data with tabular figures", () => {

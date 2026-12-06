@@ -1308,7 +1308,6 @@
         "done_other": "Ponumerowano kolejność obchodu dla {{count}} miejsc"
       },
       "panel": {
-        "title": "Ustawienia miejsca",
         "formLabel": "Ustawienia miejsca {{name}}",
         "walkOrderError": "Wpisz liczbę całkowitą równą zero lub większą.",
         "mixing": "Co może stać w tym miejscu",

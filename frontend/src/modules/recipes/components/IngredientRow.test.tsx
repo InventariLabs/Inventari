@@ -595,8 +595,9 @@ describe("IngredientRow — measures that cannot be compared", () => {
 describe("IngredientRow — mobile link button", () => {
   // Real geometry (container width > 0 at 390 px) is asserted by the
   // Playwright spec; jsdom has no layout, so here we pin the CSS contract
-  // that produces it: truncate on the name container + icon-only button.
-  it("truncates the name container so it clips instead of overflowing", () => {
+  // that produces it: a wrapping name + an amount that keeps its line and
+  // every digit, beside the icon-only button.
+  it("wraps the name and keeps the whole amount beside it", () => {
     render(
       <IngredientRow
         ingredient={{ ...base, status: "unknown", is_linked: false }}
@@ -605,9 +606,13 @@ describe("IngredientRow — mobile link button", () => {
     );
     const nameContainer = screen.getByTestId("ingredient-name");
     expect(nameContainer).toHaveClass("flex-1", "min-w-0");
-    // The clipping sits on the line itself, so the meta row below it — the
-    // location, the expiry warning — still wraps rather than being cut off.
-    expect(nameContainer.firstElementChild).toHaveClass("truncate");
+    // The row wraps, and only the name gives up width: the amount never
+    // shrinks and never breaks inside a number.
+    const line = nameContainer.firstElementChild!;
+    expect(line).toHaveClass("flex-wrap");
+    expect(line.firstElementChild).toHaveClass("row-name");
+    const amount = screen.getByText("2 szt");
+    expect(amount).toHaveClass("shrink-0", "whitespace-nowrap");
   });
 
   it("renders an icon-only link button below sm with an accessible label", () => {

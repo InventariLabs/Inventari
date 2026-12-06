@@ -1202,7 +1202,6 @@
         "done_other": "Laufreihenfolge für {{count}} Lagerorte nummeriert"
       },
       "panel": {
-        "title": "Lagerort-Einstellungen",
         "formLabel": "Lagerort-Einstellungen für {{name}}",
         "walkOrderError": "Geben Sie eine ganze Zahl ab null ein.",
         "mixing": "Was am Lagerort stehen darf",

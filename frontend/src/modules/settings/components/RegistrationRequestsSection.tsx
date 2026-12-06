@@ -101,14 +101,14 @@ export default function RegistrationRequestsSection() {
         {pending.map((req) => (
           <li
             key={req.id}
-            className="flex items-center gap-3 rounded-lg border border-border bg-surface-raised px-3 py-2"
+            className="flex flex-col gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-on">
+              <p className="row-name text-sm font-medium text-on">
                 {req.full_name || req.email}
               </p>
               {req.full_name && (
-                <p className="truncate text-xs text-on-secondary">
+                <p className="row-name text-xs text-on-secondary">
                   {req.email}
                 </p>
               )}
@@ -116,45 +116,47 @@ export default function RegistrationRequestsSection() {
                 {formatDate(req.created_at)}
               </p>
             </div>
-            {req.accepted_at && (
-              <span className="text-xs text-on-secondary">
-                {t("settings.organization.requests.awaitingRegistration")}
-              </span>
-            )}
-            <Button
-              size="sm"
-              onClick={() => handleApprove(req.id)}
-              disabled={approveMutation.isPending || rejectMutation.isPending}
-              aria-label={
-                req.accepted_at
-                  ? t("settings.organization.requests.newLinkFor", {
-                      name: req.full_name || req.email,
-                    })
-                  : t("settings.organization.requests.approveFor", {
-                      name: req.full_name || req.email,
-                    })
-              }
-              leftIcon={<Check size={14} />}
-            >
-              {t(
-                req.accepted_at
-                  ? "settings.organization.requests.newLink"
-                  : "settings.organization.requests.approve",
+            <div className="flex flex-wrap items-center gap-2 self-end sm:shrink-0 sm:self-auto">
+              {req.accepted_at && (
+                <span className="text-xs text-on-secondary">
+                  {t("settings.organization.requests.awaitingRegistration")}
+                </span>
               )}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setToReject({ id: req.id, email: req.email })}
-              disabled={approveMutation.isPending || rejectMutation.isPending}
-              leftIcon={<X size={14} />}
-              aria-label={t("settings.organization.requests.rejectFor", {
-                name: req.full_name || req.email,
-              })}
-              className="text-on-secondary hover:text-red-600"
-            >
-              {t("settings.organization.requests.reject")}
-            </Button>
+              <Button
+                size="sm"
+                onClick={() => handleApprove(req.id)}
+                disabled={approveMutation.isPending || rejectMutation.isPending}
+                aria-label={
+                  req.accepted_at
+                    ? t("settings.organization.requests.newLinkFor", {
+                        name: req.full_name || req.email,
+                      })
+                    : t("settings.organization.requests.approveFor", {
+                        name: req.full_name || req.email,
+                      })
+                }
+                leftIcon={<Check size={14} />}
+              >
+                {t(
+                  req.accepted_at
+                    ? "settings.organization.requests.newLink"
+                    : "settings.organization.requests.approve",
+                )}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setToReject({ id: req.id, email: req.email })}
+                disabled={approveMutation.isPending || rejectMutation.isPending}
+                leftIcon={<X size={14} />}
+                aria-label={t("settings.organization.requests.rejectFor", {
+                  name: req.full_name || req.email,
+                })}
+                className="text-on-secondary hover:text-red-600"
+              >
+                {t("settings.organization.requests.reject")}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

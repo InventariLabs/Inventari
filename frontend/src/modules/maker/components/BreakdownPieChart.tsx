@@ -1,13 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { Card } from "@/components/ui/Card";
 import { formatNumberLocale, formatQuantityValue } from "@/utils/formatters";
 import { overheadParts } from "@/modules/maker/components/overheadParts";
@@ -117,15 +110,27 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
                 ];
               }}
             />
-            <Legend
-              verticalAlign="bottom"
-              height={36}
-              iconSize={8}
-              wrapperStyle={{ fontSize: 11 }}
-            />
           </PieChart>
         </ResponsiveContainer>
       </div>
+      {/* The legend is laid out by the page, not by the chart: a product name
+          that wraps needs the height its lines take, and a fixed chart legend
+          painted over the heading below it. */}
+      <ul className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-xs text-on-secondary">
+        {slices.map((slice) => (
+          <li
+            key={slice.fullId}
+            className="flex min-w-0 max-w-full items-start gap-1.5"
+          >
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: slice.color }}
+            />
+            <span className="row-name">{slice.name}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

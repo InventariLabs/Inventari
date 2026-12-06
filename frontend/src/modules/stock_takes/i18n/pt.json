@@ -280,7 +280,7 @@
     "noMatchTitle": "Nenhum local encontrado",
     "noMatchDescription": "Tente outra parte do nome ou escaneie a etiqueta do local.",
     "blind": "Contagem cega: ocultar o que o sistema espera",
-    "start": "Contar {{location}}",
+    "start": "Contar",
     "chooseFirst": "Escolha um local para contar",
     "name": "Contagem: {{location}} — {{date}}",
     "neverCounted": "Nunca contado",
