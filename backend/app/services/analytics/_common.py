@@ -232,10 +232,16 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     )
 
 
-def bought_onto_standing_records(
+def purchases_onto_standing_records(
     organization_id: UUID, date_from: datetime
 ) -> Subquery:
-    """``(item_id, quantity)`` — what the window's purchases added to records.
+    """One row per purchase the window added to a record already standing.
+
+    The row is ``(item_id, quantity, purchased_at)`` — what the top-up
+    brought, in the unit the record is kept in now
+    (:func:`_converted_since`), and when it happened. A report that sums what
+    was spent reads the quantity; one that counts purchases or measures how
+    often a product is bought also needs the date of each delivery.
 
     A receipt into a place that already holds the product tops its record up,
     a correction raises a receipt afterwards, and a rescan adds to the record
@@ -244,9 +250,6 @@ def bought_onto_standing_records(
     it writes says ``purchase: true``
     (:func:`declared_as_a_purchase`), which is how a module declares goods it
     bought as opposed to goods it merely moved or made.
-
-    Quantities are read in the unit the record is kept in now
-    (:func:`_converted_since`).
 
     Each part is windowed on its own date: the birth on ``Item.created_at``,
     a top-up on ``ItemHistory.created_at``. A record born before the window
@@ -283,14 +286,36 @@ def bought_onto_standing_records(
         organization_id, ItemHistory.item_id, ItemHistory.created_at
     )
     return (
-        select(ItemHistory.item_id, func.sum(converted).label('quantity'))
+        select(
+            ItemHistory.item_id,
+            converted.label('quantity'),
+            ItemHistory.created_at.label('purchased_at'),
+        )
         .where(
             ItemHistory.organization_id == organization_id,
             ItemHistory.created_at >= date_from,
             or_(scanned, received, declared),
             added > 0,
         )
-        .group_by(ItemHistory.item_id)
+        .subquery()
+    )
+
+
+def bought_onto_standing_records(
+    organization_id: UUID, date_from: datetime
+) -> Subquery:
+    """``(item_id, quantity)`` — what the window's purchases added to records.
+
+    The per-record sum of :func:`purchases_onto_standing_records`, in the unit
+    the record is kept in now.
+    """
+    added = purchases_onto_standing_records(organization_id, date_from)
+    return (
+        select(
+            added.c.item_id,
+            func.sum(added.c.quantity).label('quantity'),
+        )
+        .group_by(added.c.item_id)
         .subquery()
     )
 
@@ -424,8 +449,9 @@ async def stock_value_async(
     org_id: UUID,
     storage_ids: list[UUID],
     hidden_tags: set[str] | None = None,
-) -> tuple[float, str, int, str]:
-    """``(value, source, excluded, scope)`` — what the stock on hand is worth.
+) -> tuple[float, str, int, str, float]:
+    """``(value, source, excluded, scope, in_production)`` — what the stock on
+    hand is worth.
 
     From the valuation layers where the organization keeps them: a receipt
     posts a layer at what it cost, and the remaining quantity times that cost
@@ -447,6 +473,11 @@ async def stock_value_async(
     it answers for the whole organization and says so, rather than taking the
     filter and dropping it: a count of records in the internal locations
     would otherwise sit beside a value for every location there is.
+
+    *in_production* is the part of *value* that belongs to no record: what a
+    production run under way took off the shelves and has not put back. A
+    screen that shows the figure without it cannot be reconciled with the
+    rows beside it.
     """
     from app.models.stock_valuation_layer import StockValuationLayer
 
@@ -493,6 +524,7 @@ async def stock_value_async(
             VALUE_FROM_LAYERS,
             int(excluded or 0),
             VALUE_SCOPE_ORGANIZATION,
+            float(in_production),
         )
 
     value = await db.scalar(
@@ -522,6 +554,7 @@ async def stock_value_async(
         VALUE_FROM_PURCHASE_PRICE,
         int(excluded or 0),
         VALUE_SCOPE_LOCATIONS,
+        0.0,
     )
 
 

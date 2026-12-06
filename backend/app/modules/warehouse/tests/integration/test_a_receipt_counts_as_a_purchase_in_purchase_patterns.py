@@ -30,6 +30,7 @@ def _receive(
     target: Any,
     template: Any,
     price: str,
+    quantity: str = '1',
 ) -> None:
     created = create_document(
         client,
@@ -41,7 +42,7 @@ def _receive(
             'lines': [
                 {
                     'product_template_id': str(template.id),
-                    'expected_quantity': '1',
+                    'expected_quantity': quantity,
                     'unit_price': price,
                 }
             ],
@@ -80,3 +81,45 @@ def test_two_receipts_of_a_product_are_two_purchases(
     rows = {r['name']: r for r in response.json()['top_recurring_products']}
     assert doc_template.name in rows
     assert rows[doc_template.name]['total_purchases_last_6_months'] == 2
+
+
+def test_two_receipts_onto_one_record_are_two_purchases(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Any,
+    doc_target_location: Any,
+    doc_template: Any,
+) -> None:
+    """A second delivery tops up the record the first one opened.
+
+    It is still a purchase somebody paid for: three units at 20.00 and two
+    more at the same price make five, and 100.00 spent in two deliveries —
+    not the 60.00 of the first one alone.
+    """
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        '20.00',
+        quantity='3',
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        '20.00',
+        quantity='2',
+    )
+
+    response = client.get('/api/v1/stats/purchase-patterns', headers=doc_auth_headers)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    rows = {r['name']: r for r in response.json()['top_recurring_products']}
+    row = rows[doc_template.name]
+    assert row['total_purchases_last_6_months'] == 2
+    assert row['total_spent'] == 100.0
+    assert row['avg_quantity'] == 2.5

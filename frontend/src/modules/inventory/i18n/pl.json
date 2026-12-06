@@ -251,6 +251,7 @@
     "searchPlaceholder": "Szukaj produktu…",
     "print": "Drukuj",
     "total": "Razem",
+    "workInProgress": "Produkcja w toku",
     "caption": "Stan magazynu {{organization}} na {{date}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
     "noValueSource": "Nie ma historii kosztów, więc wartość nie jest podawana. Cena zakupu to pole w formularzu dzisiaj; nie powie, ile półka była warta miesiąc temu.",

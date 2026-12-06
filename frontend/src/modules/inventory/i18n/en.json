@@ -239,6 +239,7 @@
     "searchPlaceholder": "Search a product…",
     "print": "Print",
     "total": "Total",
+    "workInProgress": "Production in progress",
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
     "noValueSource": "No cost history is kept, so no value is stated. A purchase price is a field on a form today; it cannot say what a shelf was worth last month.",

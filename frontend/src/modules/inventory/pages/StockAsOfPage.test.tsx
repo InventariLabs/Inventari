@@ -131,6 +131,28 @@ describe("StockAsOfPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows production in progress as its own line, so rows plus it are the total", () => {
+    // A started run took 12.00 off the shelves and put nothing back yet. The
+    // total includes it, so the table states it beside the rows instead of
+    // leaving a difference no line explains.
+    state = {
+      data: {
+        ...REPORT,
+        total_value: "156.84",
+        work_in_progress_value: "12.00",
+      },
+      isError: false,
+    };
+    renderPage();
+
+    const table = screen.getByRole("table");
+    expect(
+      within(table).getByText("Production in progress"),
+    ).toBeInTheDocument();
+    expect(within(table).getByText(/12\.00/)).toBeInTheDocument();
+    expect(within(table).getByText(/156\.84/)).toBeInTheDocument();
+  });
+
   it("names the former currency instead of calling a priced history absent", () => {
     // The organization switched from USD to PLN in Settings. The layers
     // still hold 144.84 USD; no złoty total can be stated, and the report

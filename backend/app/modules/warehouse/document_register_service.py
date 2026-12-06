@@ -56,11 +56,18 @@ def _window_conditions(
         else DocumentStatus.COMPLETED.value
     )
 
+    # A document an Undo reversed, and the reversal it wrote, are not in
+    # force: the stock is back where it was, and the register totals the
+    # books are closed from must not count either. Imported here because the
+    # document query service already reads this module's date column.
+    from .document_query_service import not_undone_conditions
+
     conditions: list[Any] = [
         Document.organization_id == org_id,
         document_date_column() >= date_from,
         document_date_column() <= date_to,
         Document.status == effective_status,
+        *not_undone_conditions(),
     ]
     if doc_type:
         conditions.append(Document.type == doc_type.upper())

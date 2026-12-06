@@ -53,6 +53,11 @@ class OverviewDTO(BaseModel):
     #: per-category subtotals — an organization whose products carry no
     #: category still has stock, and still has a value for it.
     total_value: float = 0.0
+    #: The part of ``total_value`` that belongs to no record on a shelf: what
+    #: production runs under way took off the shelves and have not put back.
+    #: Zero when nothing is in progress; the tile states it whenever the total
+    #: includes some, so the figure can be reconciled with the rows.
+    work_in_progress_value: float = 0.0
     #: False when the value is read off the records and none of them carries
     #: a price: ``total_value`` is then the sum of no prices, and a screen
     #: shows the value as unknown, not as 0.00.

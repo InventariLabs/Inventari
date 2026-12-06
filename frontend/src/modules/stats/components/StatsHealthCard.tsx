@@ -18,6 +18,12 @@ type Props = {
    */
   totalInventoryValue: number | null;
   /**
+   * How much of the value is work a production run under way still holds:
+   * material taken off the shelves that no record stands for yet. Said
+   * beside the figure so the total can be reconciled with the rows.
+   */
+  workInProgressValue?: number;
+  /**
    * Rows left out of the value because their currency is neither the
    * organization's nor unstated. Two currencies do not add, and dropping
    * them without a word turns "we cannot total this" into a confident sum.
@@ -59,6 +65,7 @@ export function StatsHealthCard({
   needsAttentionCount,
   lowStockCount,
   totalInventoryValue,
+  workInProgressValue = 0,
   excludedOtherCurrencyCount = 0,
   unvaluedStockCount = 0,
   unpricedItemCount = 0,
@@ -164,6 +171,13 @@ export function StatsHealthCard({
                   ? t("stats:health.totalValueHintLedger")
                   : t("stats:health.totalValueHint")}
             </p>
+            {totalInventoryValue !== null && workInProgressValue > 0 && (
+              <p className="text-xs text-accent-700 mt-2">
+                {t("stats:health.workInProgress", {
+                  amount: money(workInProgressValue),
+                })}
+              </p>
+            )}
             {totalInventoryValue !== null && unpricedItemCount > 0 && (
               <p className="text-xs text-on-warning mt-2">
                 {t("stats:health.unpricedItems", { total: unpricedItemCount })}

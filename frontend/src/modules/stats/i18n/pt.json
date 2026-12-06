@@ -144,6 +144,7 @@
     "totalValue": "Valor estimado",
     "totalValueHint": "Valor total aproximado de todos os itens.",
     "totalValueHintLedger": "Quanto custou o estoque disponível, segundo o livro de custos — a organização inteira, não apenas os locais contados acima.",
+    "workInProgress": "Inclui a produção em curso: {{amount}}.",
     "actionsHint": "Use como sua verificação rápida do dia a dia. Abra os detalhes só quando precisar.",
     "hideDetails": "Ocultar estatísticas detalhadas",
     "showDetails": "Mostrar estatísticas detalhadas",

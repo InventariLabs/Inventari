@@ -512,6 +512,10 @@ class ItemTotals:
     total_value: float | None
     value_source: str
     unpriced_count: int
+    #: The part of ``total_value`` that belongs to no record on a shelf: what
+    #: production runs under way took off the shelves and have not put back.
+    #: Zero unless the ledger prices the whole organization and a run is open.
+    work_in_progress_value: float = 0.0
     #: Records whose product has a priced cost history only in a currency
     #: other than the organization's. They are left out of the figure for
     #: that reason, not because the history is missing; the footer says so.
@@ -552,6 +556,7 @@ def get_items_aggregates(
     today: date | None = None,
     has_layers: bool = False,
     org_currency: str | None = None,
+    work_in_progress_value: float = 0.0,
 ) -> ItemTotals:
     """Count, total weight and total value over the whole filtered set.
 
@@ -759,10 +764,17 @@ def get_items_aggregates(
         unpriced,
         excluded_currency_count,
     ) = db.execute(query).one()
+    in_production = 0.0
     if has_layers and filtered:
         source = VALUE_NOT_AVAILABLE_UNDER_FILTER
         unpriced = 0
         excluded_currency_count = 0
+    elif has_layers and total_value is not None:
+        # What a run under way took off the shelves has no record to stand
+        # in, so it is added to the value the footer shows — the same part
+        # the statistics tile and the stock-on-a-date total include.
+        in_production = float(work_in_progress_value)
+        total_value = float(total_value) + in_production
 
     excluded_currencies: list[str] = []
     if (
@@ -887,6 +899,7 @@ def get_items_aggregates(
         total_value=None if total_value is None else float(total_value),
         value_source=source,
         unpriced_count=int(unpriced),
+        work_in_progress_value=in_production,
         excluded_currency_count=int(excluded_currency_count),
         excluded_currencies=excluded_currencies,
         excludes_module_items=excludes_module_items,

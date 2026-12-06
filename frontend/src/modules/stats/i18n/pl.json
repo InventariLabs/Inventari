@@ -159,6 +159,7 @@
     "totalValue": "Szacunkowa wartość",
     "totalValueHint": "Przybliżona łączna wartość wszystkich pozycji.",
     "totalValueHintLedger": "Koszt zapasu na stanie według księgi kosztów — cała organizacja, nie tylko miejsca liczone powyżej.",
+    "workInProgress": "Zawiera produkcję w toku: {{amount}}.",
     "actionsHint": "Potraktuj to jako szybki codzienny przegląd. Szczegóły otwieraj tylko w razie potrzeby.",
     "hideDetails": "Ukryj szczegółowe statystyki",
     "showDetails": "Pokaż szczegółowe statystyki",

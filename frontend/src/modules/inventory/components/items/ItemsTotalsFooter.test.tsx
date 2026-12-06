@@ -29,6 +29,7 @@ function aggregates(over: Partial<ItemAggregates> = {}): ItemAggregates {
     total_weight: 0,
     total_volume: 0,
     total_value: 65,
+    work_in_progress_value: 0,
     value_source: "valuation_layers",
     unpriced_count: 0,
     excluded_currency_count: 0,

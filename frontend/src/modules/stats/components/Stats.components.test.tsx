@@ -76,6 +76,7 @@ const overview: OverviewStats = {
   expired: 1,
   low_stock: 5,
   total_value: 1250.5,
+  work_in_progress_value: 0,
   value_source: "valuation_layers",
   value_scope: "organization",
   excluded_other_currency_count: 0,
@@ -371,6 +372,7 @@ describe("StatsOverviewCards", () => {
       expired: 0,
       low_stock: 0,
       total_value: 0,
+      work_in_progress_value: 0,
       value_source: "purchase_price",
       value_scope: "locations",
       excluded_other_currency_count: 0,
@@ -473,6 +475,20 @@ describe("StatsHealthCard", () => {
       screen.getByText(/No product here has a price yet/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/0[.,]00/)).not.toBeInTheDocument();
+  });
+
+  it("says how much of the value is production in progress", () => {
+    const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
+    expect(
+      screen.queryByText(/Includes production in progress/),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      wrap(<StatsHealthCard {...defaultProps} workInProgressValue={50.08} />),
+    );
+    expect(
+      screen.getByText(/Includes production in progress: .*50[.,]08/),
+    ).toBeInTheDocument();
   });
 
   it("calls no unknown value a lower bound", () => {
