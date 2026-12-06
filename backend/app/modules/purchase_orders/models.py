@@ -18,7 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
-from app.core.module_sdk import utc_now
+from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, utc_now
 from app.database import Base
 
 # Core tables this module may not import, even for typing, stay ``Any`` here:
@@ -112,7 +112,11 @@ class PurchaseOrderLine(Base):
         Numeric(12, 3), default=Decimal('0')
     )
 
-    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    #: The rate of one line unit — the same width a record's price and a cost
+    #: layer keep, so a price typed per gram passes into the layer unchanged.
+    unit_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
 
     uom_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('uoms.id'), nullable=True

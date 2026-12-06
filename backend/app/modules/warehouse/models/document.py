@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.module_sdk import CoreModelBase
+from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase
 from app.core.utils import safe_get_loaded_attr
 
 
@@ -425,7 +425,11 @@ class DocumentLine(CoreModelBase):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     discrepancy_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     discrepancy_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    #: The rate of one line unit — the same width a record's price and a cost
+    #: layer keep, so a price typed per gram passes into the layer unchanged.
+    unit_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=True
+    )
     tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     line_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     line_tax: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)

@@ -963,6 +963,11 @@ says what the release does rather than what changed since them.
   kilogram, not 0.02. A price, or a share of the delivery's costs, that comes
   to more than a record can keep once restated is refused with the figure and
   the limit named, not with a server error.
+- A document or order line keeps a price to six decimal places, the same
+  width a product's purchase price and its cost layers keep: 200 g of
+  allspice at 0.125 a gram is a line worth 25.00, and a 500 ml bottle at
+  0.01998 a millilitre is no longer rounded by hand to 0.02. A price with
+  more than six places is still refused.
 - Ordering what a recipe or a production plan is missing works with a price of
   more than two decimals: the order line takes it rounded to two, and a price
   that rounds to nothing leaves the line unpriced for the buyer to fill in.

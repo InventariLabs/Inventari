@@ -2822,7 +2822,7 @@ class TestDocumentValueLayer:
 
         assert response.status_code == status.HTTP_201_CREATED
         data = response.json()
-        assert data['lines'][0]['unit_price'] == '25.50'
+        assert data['lines'][0]['unit_price'] == '25.500000'
         assert data['lines'][0]['tax_rate'] == '23.00'
 
     def test_line_value_computation(
