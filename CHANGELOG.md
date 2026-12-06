@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a phone, the language and sign-out controls of the first-day setup screen
+  keep to the top of the page instead of floating over the wizard: they no
+  longer cover the mode cards or the module list at any scroll position, and a
+  tap on a module row ticks or unticks it rather than signing the reader out
+  and taking the chosen mode and modules with it.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

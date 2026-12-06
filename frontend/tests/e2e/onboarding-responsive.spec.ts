@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { test, expect } from "./fixtures/auth";
 
 /**
@@ -11,6 +13,11 @@ import { test, expect } from "./fixtures/auth";
  * 177 px on the second, where the back button joins the row. The footer is
  * the assertion here: no horizontal scroll, and the primary action inside
  * the screen on both steps.
+ *
+ * The exit pair is measured the same way. Its boxes and the boxes of the
+ * mode cards and the module rows never share a point, at the scroll stop that
+ * puts a row in the corner the pair occupies at the top, and a tap there never
+ * reaches the sign-out button.
  */
 
 /** A whole list as the one page the endpoint answers with. */
@@ -22,9 +29,49 @@ const onePage = <T>(items: T[]) => ({
   has_more: false,
 });
 
+/**
+ * What the module step offers: enough rows for the wizard to be taller than a
+ * phone, so the first row can be scrolled into the corner the pair occupies
+ * at the top of the page.
+ */
+const offered = [
+  ["recipes", "Recipes", "Cook from what you have", "ChefHat"],
+  [
+    "equipment",
+    "Equipment Tracking",
+    "Track IT assets and equipment.",
+    "Monitor",
+  ],
+  ["rentals", "Rentals", "Hand equipment out and take it back.", "Calendar"],
+  [
+    "warehouse",
+    "Warehouse",
+    "Receive, issue, move and count stock.",
+    "Warehouse",
+  ],
+  ["maker", "Production", "Turn components into a finished thing", "Hammer"],
+  ["purchase_orders", "Purchase Orders", "Order from suppliers.", "Clipboard"],
+  [
+    "printing",
+    "Label Printing",
+    "Print labels for products and places.",
+    "Printer",
+  ],
+  ["stock_takes", "Stock Takes", "Count what is on the shelves.", "ListChecks"],
+  ["partners", "Partners", "Suppliers and customers.", "Users"],
+  ["shopping_lists", "Shopping Lists", "What to buy next.", "ShoppingCart"],
+  ["vision", "Photo Recognition", "Read a label off a photo.", "Camera"],
+  ["stats", "Statistics", "Consumption and waste analysis.", "ChartBar"],
+].map(([name, display_name, description, icon]) => ({
+  name,
+  display_name,
+  description,
+  icon,
+  is_always_on: false,
+}));
+
 // Three profiles and the one-module card: as many cards as the real first-run
-// screen carries, so the wizard is taller than the phone and starts at the top
-// of the page — the state the fixed strip and the header collide in.
+// screen carries, so the wizard is taller than the phone.
 const profiles = [
   {
     id: "food_home",
@@ -38,6 +85,7 @@ const profiles = [
     name: "Equipment & Warehouse",
     description: "Track IT assets and equipment with warehouse procurement.",
     default_modules: ["items"],
+    suggested_modules: offered.map((module) => module.name),
   },
   {
     id: "clean_core",
@@ -55,24 +103,35 @@ const catalogue = [
     icon: "Box",
     is_always_on: true,
   },
-  {
-    name: "recipes",
-    display_name: "Recipes",
-    description: "Cook from what you have",
-    icon: "ChefHat",
-    is_always_on: false,
-  },
+  ...offered,
 ];
 
+/** The wizard as a fresh organization sees it, without touching the stack. */
+async function mockWizard(page: Page) {
+  // Matched on the path: the reader asks for the list a page at a time,
+  // so the address carries `limit` and `offset`.
+  await page.route(
+    (url) => url.pathname === "/api/v1/profiles",
+    (route) => route.fulfill({ json: onePage(profiles) }),
+  );
+  await page.route("**/api/v1/organizations/my", (route) =>
+    route.fulfill({ json: { id: "org-e2e", onboarding_completed: false } }),
+  );
+  await page.route(
+    (url) => url.pathname === "/api/v1/modules/available",
+    (route) => route.fulfill({ json: onePage(catalogue) }),
+  );
+  await page.route("**/api/v1/modules/my", (route) =>
+    route.fulfill({ json: ["items"] }),
+  );
+}
+
 /**
- * The floating strip is positioned against the viewport while the header
- * scrolls under it: on a phone the wordmark and "EN / Sign out" sat on top of
- * each other. Both are measured as boxes, because whether one covers the
+ * The pair and the wordmark are boxes in the page's flow: the header follows
+ * the exit row. Both are measured as boxes, because whether one covers the
  * other is not a class anyone can point at.
  */
-async function expectWordmarkClearOfTheStrip(
-  page: import("@playwright/test").Page,
-) {
+async function expectWordmarkClearOfTheStrip(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const wordmark = (await page
     .getByText("Inventari", { exact: true })
@@ -94,16 +153,13 @@ async function expectWordmarkClearOfTheStrip(
 }
 
 async function expectInsideTheScreen(
-  page: import("@playwright/test").Page,
+  page: Page,
   button: import("@playwright/test").Locator,
 ) {
   // Under mobile emulation `innerWidth` grows with the overflowing content,
   // so the width the page was asked to fit in is the one to compare against.
   const width = await page.evaluate(() =>
-    Math.max(
-      document.documentElement.scrollWidth,
-      document.body.scrollWidth,
-    ),
+    Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
   );
   expect(width).toBeLessThanOrEqual(360);
 
@@ -113,26 +169,61 @@ async function expectInsideTheScreen(
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);
 }
 
+/**
+ * The exit pair must not share a point with the content it stands above.
+ *
+ * A pair positioned against the viewport while the page scrolls under it lies
+ * across whichever row is in its corner, with the row's words showing through
+ * and a live sign-out under the thumb. The stops walk the page: the top, the
+ * one that puts the first row in that corner, the 330 px of the report and
+ * the bottom. Rectangles come from the browser because JSDOM answers zeroes.
+ */
+async function expectExitPairClearOfContent(page: Page, content: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const first = await page.locator(content).first().boundingBox();
+  const scrollable = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+  const limit = Math.max(scrollable, 0);
+  const stops = [0, (first?.y ?? 0) - 20, 330, scrollable].map((stop) =>
+    Math.min(Math.max(stop, 0), limit),
+  );
+  for (const stop of stops) {
+    await page.evaluate((top) => window.scrollTo(0, top), stop);
+    const overlaps = await page.evaluate((selector) => {
+      const exits = [...document.querySelectorAll("button")].filter(
+        (button) =>
+          /sign out/i.test(button.textContent ?? "") ||
+          /language/i.test(button.getAttribute("aria-label") ?? ""),
+      );
+      const touches = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right &&
+        a.right > b.left &&
+        a.top < b.bottom &&
+        a.bottom > b.top;
+      return [...document.querySelectorAll(selector)].flatMap((element) => {
+        const box = element.getBoundingClientRect();
+        return exits
+          .filter((exit) => touches(exit.getBoundingClientRect(), box))
+          .map((exit) => ({
+            content: (element.textContent ?? "").trim().slice(0, 48),
+            exit: (exit.textContent ?? "").trim() || "language",
+          }));
+      });
+    }, content);
+    expect(
+      overlaps,
+      `content shares a point with an exit control at scroll ${stop}`,
+    ).toEqual([]);
+  }
+}
+
 test.describe("Onboarding — phone width", () => {
   test.use({ viewport: { width: 360, height: 844 } });
 
   test.beforeEach(async ({ page, authenticatedPage }) => {
-    // Matched on the path: the reader asks for the list a page at a time,
-    // so the address carries `limit` and `offset`.
-    await page.route(
-      (url) => url.pathname === "/api/v1/profiles",
-      (route) => route.fulfill({ json: onePage(profiles) }),
-    );
-    await page.route("**/api/v1/organizations/my", (route) =>
-      route.fulfill({ json: { id: "org-e2e", onboarding_completed: false } }),
-    );
-    await page.route(
-      (url) => url.pathname === "/api/v1/modules/available",
-      (route) => route.fulfill({ json: onePage(catalogue) }),
-    );
-    await page.route("**/api/v1/modules/my", (route) =>
-      route.fulfill({ json: ["items"] }),
-    );
+    void authenticatedPage;
+    await mockWizard(page);
   });
 
   test("the first step keeps its primary button on the screen", async ({
@@ -163,3 +254,77 @@ test.describe("Onboarding — phone width", () => {
     await expectWordmarkClearOfTheStrip(page);
   });
 });
+
+for (const width of [360, 390]) {
+  test.describe(`Onboarding — the exit pair at ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test.beforeEach(async ({ page, authenticatedPage }) => {
+      void authenticatedPage;
+      await mockWizard(page);
+    });
+
+    test("the work-mode cards never pass under the language and sign-out controls", async ({
+      page,
+    }) => {
+      await page.goto("/onboarding");
+      await expect(
+        page.getByRole("button", { name: /Equipment & Warehouse/i }),
+      ).toBeVisible({ timeout: 15000 });
+
+      await expectExitPairClearOfContent(page, "button[aria-pressed]");
+    });
+
+    test("the module rows never pass under the language and sign-out controls", async ({
+      page,
+    }) => {
+      await page.goto("/onboarding");
+      await page
+        .getByRole("button", { name: /Equipment & Warehouse/i })
+        .click();
+      await page.getByRole("button", { name: /continue/i }).click();
+
+      const row = page.locator('label[for^="onboarding-module-"]').first();
+      await expect(row).toBeVisible({ timeout: 15000 });
+
+      await expectExitPairClearOfContent(
+        page,
+        'label[for^="onboarding-module-"]',
+      );
+    });
+
+    test("a tap on a module row never signs the person out", async ({
+      page,
+    }) => {
+      await page.goto("/onboarding");
+      await page
+        .getByRole("button", { name: /Equipment & Warehouse/i })
+        .click();
+      await page.getByRole("button", { name: /continue/i }).click();
+
+      const row = page.locator('label[for^="onboarding-module-"]').first();
+      await expect(row).toBeVisible({ timeout: 15000 });
+
+      // The row's first line sits where the pair occupies the corner at the
+      // top of the page: the position the report was taken from.
+      const box = (await row.boundingBox())!;
+      await page.evaluate((top) => window.scrollBy(0, top - 20), box.y);
+      const placed = (await row.boundingBox())!;
+      expect(placed.y).toBeLessThanOrEqual(40);
+
+      let signedOut = false;
+      await page.route("**/api/v1/auth/logout", (route) => {
+        signedOut = true;
+        return route.fulfill({ status: 204, body: "" });
+      });
+
+      const checkbox = row.getByRole("checkbox");
+      const wasOn = await checkbox.isChecked();
+      await page.mouse.click(placed.x + placed.width - 16, 40);
+
+      await expect(checkbox).toBeChecked({ checked: !wasOn });
+      expect(signedOut).toBe(false);
+      await expect(page).toHaveURL(/\/onboarding/);
+    });
+  });
+}
