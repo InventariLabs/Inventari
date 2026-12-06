@@ -30,11 +30,18 @@ export function effectsOf(line: ProductionOrderLine): {
     line.estimated_qty === null || line.estimated_qty === undefined
       ? null
       : Number(line.estimated_qty);
-  // The ledger records the draw to three places; a difference below that is
-  // the same amount written twice at different precisions, not a variance.
-  // An untouched run whose standard is 2.3004 and draw 2.3000 read -0.01.
+  // The ledger records the draw to three places, so a difference smaller
+  // than half a place is the same amount written twice at different
+  // precisions, not a variance. An untouched run whose standard is 2.3004
+  // and draw 2.3000 is the same amount, not -0.01. Anything the ledger can
+  // see keeps its own size: rounding 2.5 g to 0.003 kg first charged 0.5 g
+  // too much and put a grosz of it on the run's cost gap.
   const quantityDifference =
-    standardQty === null ? null : Number((consumed - standardQty).toFixed(3));
+    standardQty === null
+      ? null
+      : Math.abs(consumed - standardQty) < 0.0005
+        ? 0
+        : consumed - standardQty;
   return {
     priceEffect: (Number(actualRate) - Number(estimatedRate)) * consumed,
     qtyEffect:

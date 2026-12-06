@@ -565,6 +565,39 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("does not round a few grams of quantity variance into another grosz", () => {
+    // Cinnamon was planned at 0.0500 kg and 0.0525 kg was drawn — 2.5 g.
+    // At 22.80 that is 5.7 grosz, so the run is 0.06 over its estimate; the
+    // difference rounded to 0.003 kg first made the tile say 0.07.
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "1",
+          total_cost: "1.20",
+          estimated_total_cost: "1.14",
+          lines: [
+            productionOrderLine({
+              id: "line-cinnamon",
+              child_template_id: "tpl-cinnamon",
+              child_template_name: "Cinnamon",
+              consumed_qty: "0.0525",
+              unit_cost_snapshot: "22.80",
+              estimated_qty: "0.0500",
+              estimated_unit_cost_snapshot: "22.80",
+            }),
+          ],
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Actual cost: PLN 0.06 above the estimate"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Actual cost: PLN 0.07 above the estimate"),
+    ).not.toBeInTheDocument();
+  });
+
   it("says so when the run cost what it was estimated at", () => {
     render(
       <ProductionOrderStats
