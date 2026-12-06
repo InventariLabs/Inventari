@@ -47,7 +47,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     const open = typed.length > 0;
     // Nothing is owed while the query is unchanged: an empty list then is
     // the catalogue's answer, not a search still on its way.
-    const settledEmpty = !isLoading && !error && typed !== "";
+    const settledEmpty = !isLoading && !error;
 
     // The lines card clips its rounded table with overflow-hidden, and with
     // one row its edge crosses this panel: an absolutely placed panel is cut
@@ -89,7 +89,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         window.removeEventListener("resize", update);
         window.removeEventListener("scroll", update, true);
       };
-    }, [open, results.length, isLoading]);
+    }, [open, results.length]);
 
     const choose = (product: ProductSearchResult) => {
       setHighlighted(0);
@@ -168,14 +168,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             // with a unit select and a button, so it is a group of controls.
             role={results.length > 0 ? "listbox" : "group"}
             aria-label={t("receive.scanLabel")}
-            style={{
-              position: "fixed",
-              top: panelPos.top,
-              bottom: panelPos.bottom,
-              left: panelPos.left,
-              width: panelPos.width,
-              maxHeight: panelPos.maxHeight,
-            }}
+            style={{ position: "fixed", ...panelPos }}
             className="z-[var(--z-popover)] overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
           >
             {error ? (
