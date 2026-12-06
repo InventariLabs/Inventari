@@ -480,8 +480,9 @@ says what the release does rather than what changed since them.
   access requests, recipe rows, equipment, custom-field rows, the shelf
   settings header, the count button and the place picker keep the identifying
   text readable and their controls on screen; a chart legend grows with its
-  labels, the confirmation dialog keeps a long name inside it, and a webhook
-  delivery row keeps its time and expand control on the card.
+  labels, the confirmation dialog keeps a long name inside it, a webhook
+  delivery row keeps its time and expand control on the card, and the
+  recent-moves card keeps its times beside an unbroken product name.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
