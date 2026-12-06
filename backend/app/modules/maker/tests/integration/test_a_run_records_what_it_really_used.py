@@ -954,3 +954,93 @@ class TestPackingOneBatchIntoJars:
 
         assert kitchen.on_hand(jam) == Decimal('5.2')
         assert kitchen.on_hand(kitchen.tomatoes) == Decimal('30')
+
+
+class TestThePreviewFollowsWhatWasUsed:
+    """Before saving, the list and the cost name what the close will do."""
+
+    def test_the_list_and_the_cost_follow_the_amount_typed(
+        self, kitchen: Kitchen
+    ) -> None:
+        """6 kg of tomatoes typed: 6 leave and 6 are paid for, not the formula's 5."""
+        preview = kitchen.post(
+            f'{ORDERS}/preview',
+            {
+                'output_template_id': str(kitchen.sauce.id),
+                'planned_qty': '8',
+                'output_location_id': str(kitchen.pantry.id),
+                'used': kitchen.used((kitchen.tomatoes, '6')),
+            },
+        )
+
+        # 6 kg at 2.00 and the formula's 0.1 kg of salt at 1.00.
+        assert _dec(preview['total_cost']) == Decimal('12.10')
+        tomatoes = next(
+            row
+            for row in preview['ingredients']
+            if row['child_template_id'] == str(kitchen.tomatoes.id)
+        )
+        assert _dec(tomatoes['needed']) == Decimal('6')
+        assert _dec(tomatoes['shortage']) == Decimal('0')
+
+    def test_a_part_of_a_pack_reads_in_the_unit_the_line_names(
+        self, kitchen: Kitchen
+    ) -> None:
+        """0.4 of a 1 kg bag is 400 g, and only that share is charged."""
+        g = _uom(kitchen.db, 'g')
+        rye = ProductTemplate(
+            organization_id=kitchen.org.id,
+            name='Rye flour',
+            sku=f'SKU-{uuid.uuid4().hex[:8]}',
+            uom_id=kitchen.pcs.id,
+            weight_value=Decimal('1000'),
+            weight_uom_id=g.id,
+        )
+        kitchen.db.add(rye)
+        kitchen.db.commit()
+        kitchen.db.refresh(rye)
+        post_on_shelf(
+            kitchen.client,
+            kitchen.headers,
+            rye,
+            kitchen.pantry.id,
+            '2',
+            purchase_price='5.49',
+        )
+        recipe = kitchen.post(
+            RECIPES,
+            {
+                'output_template_id': str(kitchen.sauce.id),
+                'name': 'Rye loaf',
+                'batch_yield_qty': '1',
+            },
+            expect=201,
+        )
+        kitchen.post(
+            f'{RECIPES}/{recipe["id"]}/bom-lines',
+            {
+                'child_template_id': str(rye.id),
+                'qty_per_batch': '1000',
+                'unit': 'g',
+                'uom_id': str(g.id),
+            },
+            expect=201,
+        )
+
+        preview = kitchen.post(
+            f'{ORDERS}/preview',
+            {
+                'output_template_id': str(kitchen.sauce.id),
+                'recipe_id': recipe['id'],
+                'planned_qty': '1',
+                'output_location_id': str(kitchen.pantry.id),
+                'used': kitchen.used((rye, '0.4')),
+            },
+        )
+
+        # 0.4 of a bag at 5.49 is 2.20, not the bag the formula takes.
+        assert _dec(preview['total_cost']) == Decimal('2.20')
+        (row,) = preview['ingredients']
+        assert row['uom_symbol'] == 'g'
+        assert _dec(row['needed']) == Decimal('400')
+        assert _dec(row['shortage']) == Decimal('0')

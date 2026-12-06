@@ -491,6 +491,11 @@ says what the release does rather than what changed since them.
   instead of a prefilled 1 with nothing to identify it. For API clients,
   `POST /stock-takes/{id}/items` accepts a record without
   `counted_quantity`; the row then waits for its number.
+- A production sheet filled in as already made follows the amounts typed
+  under *Used ingredients*: the list headed *Will leave stock* and the cost
+  beside it now name what the save will take and charge, not what the recipe
+  asked for. Typing 0.4 of a bag of rye under a recipe that takes one leaves
+  and costs 0.4, and a shortfall is judged against that amount.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

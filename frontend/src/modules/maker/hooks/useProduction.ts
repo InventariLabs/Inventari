@@ -12,6 +12,7 @@ import type {
   ProductionOrderStart,
   ProductionPortionCreate,
   ProductionOrderUpdate,
+  ProductionPreviewInput,
   ProductionStatus,
 } from "@/modules/maker/types/maker";
 
@@ -67,12 +68,10 @@ export function useCreateProductionOrder() {
 }
 
 /** The production sheet's live preview; idle until the form names a run. */
-export function useProductionPreview(
-  payload: ProductionOrderCreateInput | null,
-) {
+export function useProductionPreview(payload: ProductionPreviewInput | null) {
   return useQuery({
     queryKey: queryKeys.maker.productionPreview(payload),
-    queryFn: () => productionApi.preview(payload as ProductionOrderCreateInput),
+    queryFn: () => productionApi.preview(payload as ProductionPreviewInput),
     enabled: payload !== null,
     placeholderData: (prev) => prev,
   });

@@ -25262,6 +25262,8 @@ export interface components {
             confirm_shortage?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
         };
         /**
          * ProductionPreviewResponse

@@ -81270,6 +81270,14 @@
               }
             ],
             "title": "Actual Qty"
+          },
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
           }
         },
         "type": "object",
