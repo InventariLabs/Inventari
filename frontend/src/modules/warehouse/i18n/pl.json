@@ -910,6 +910,7 @@
     "totalDocuments": "Dokumenty",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, z odpisami",
+    "summaryMixedTypes": "Netto i Brutto obejmują wszystkie typy dokumentów: przyjęcia dodają się do sumy, a wydania i zwroty ją zmniejszają.",
     "totalTax": "VAT",
     "totalGross": "Brutto",
     "groupSum": "Suma grupy",

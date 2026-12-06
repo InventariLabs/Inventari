@@ -826,6 +826,7 @@
     "totalDocuments": "Dokumente",
     "totalNet": "Netto",
     "totalNetWithScrap": "Netto, inkl. Abschreibungen",
+    "summaryMixedTypes": "Netto und Brutto umfassen alle Dokumenttypen: Eingänge erhöhen die Summe, Ausgänge und Rücksendungen verringern sie.",
     "totalTax": "MwSt.",
     "totalGross": "Brutto",
     "groupSum": "Gruppensumme",

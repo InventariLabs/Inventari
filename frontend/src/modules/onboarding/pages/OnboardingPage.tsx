@@ -466,36 +466,25 @@ export default function OnboardingPage() {
 
         <CountryPresetOffer country={country} offer={countryOffer} />
 
-        {/* Fleet valuation and every price sum in this currency. */}
-        <div className="mt-6 w-full max-w-2xl flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          {/* The hint and its 192 px select stood side by side with the actions
-            on every width; on a phone the three together ran off the screen.
-            Stacked below `sm`, hidden there once the choice is made — an
-            invisible block still holds its space, which on a phone is a gap
-            with nothing in it. */}
+        <div className="mt-6 w-full max-w-2xl space-y-4">
+          {/* One column, like the name above them: a label beside each select
+            squeezed both into a narrow strip, and the hint wrapped in the
+            space that was left. The fields keep the form's own width, so the
+            action under them ends on the same edge. */}
           <div
             className={cn(
-              // One grid for both answers: the two hints differ in length, and
-              // separate rows left their selects ending at different edges.
-              "grid gap-2 sm:grid-cols-[auto_18rem] sm:items-center sm:gap-x-2 sm:gap-y-4",
-              step !== "profile" && "hidden sm:invisible sm:grid",
+              "space-y-4",
+              step !== "profile" && "hidden sm:invisible sm:block",
             )}
           >
-            <div>
-              <label
-                htmlFor="onboarding-currency"
-                className="block text-sm text-on-secondary"
-              >
-                {t("currencyLabel")}
-              </label>
-              <p className="text-xs text-on-muted">{t("currencyHint")}</p>
-            </div>
             {/* The same list the rest of the application offers. Four options
               here meant an organization settling in Swiss francs had to pick
               a currency that was not theirs and correct it later. */}
             <NativeSelect
               wrapperClassName="w-full"
               id="onboarding-currency"
+              label={t("currencyLabel")}
+              description={t("currencyHint")}
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
@@ -505,18 +494,11 @@ export default function OnboardingPage() {
                 </option>
               ))}
             </NativeSelect>
-            <div className="mt-2 sm:mt-0">
-              <label
-                htmlFor="onboarding-country"
-                className="block text-sm text-on-secondary"
-              >
-                {t("countryLabel")}
-              </label>
-              <p className="text-xs text-on-muted">{t("countryHint")}</p>
-            </div>
             <NativeSelect
               wrapperClassName="w-full"
               id="onboarding-country"
+              label={t("countryLabel")}
+              description={t("countryHint")}
               value={country}
               onChange={(e) => setCountry(e.target.value)}
             >
@@ -528,7 +510,7 @@ export default function OnboardingPage() {
               ))}
             </NativeSelect>
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex w-full items-center gap-2 sm:justify-end">
             {step !== "profile" && (
               <Button
                 variant="ghost"

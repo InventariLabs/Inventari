@@ -475,6 +475,24 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The sign-in and registration screens say what happened instead of blaming the
+  reader. On a phone the heading and the line under it share one alignment, a
+  server failure while creating an account reads as a problem on our side
+  rather than "check your data", and a signed-in visitor opening the request
+  form is shown the notice alone. The password hint says what to type — at
+  most 72 characters, fewer with accented letters — without the byte
+  mechanism, and no rule is ticked before anything is typed; the profile's
+  password card shows the same rules. A successful password reset takes an
+  earlier "passwords do not match" message off the screen. The first-run screen
+  keeps the currency and country fields in one column beside the organization
+  name and ends its action on the form's own edge, and the one-module choice
+  carries an icon of its own rather than the custom mode's.
+- The document register's date fields and its type and grouping chips stand at
+  one height with one label style; on a phone each group's net, tax and gross
+  carry their names, and when every type is shown a line says that receipts
+  add to the net while issues and returns subtract. Invitations explain why
+  "Send again" is unavailable and show the whole address and expiry date on a
+  phone.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged

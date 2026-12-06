@@ -14,7 +14,7 @@ import { useAuthStore } from "@/store/authStore";
 import type { AuthState } from "@/store/authStore";
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }));
 
 vi.mock("@/lib/api/auth", () => ({
@@ -91,18 +91,19 @@ describe("ResetPasswordPage", () => {
       "a digit",
     );
     expect(screen.getByTestId("password-rule-maxBytes")).toHaveTextContent(
-      "at most 72 bytes",
+      "at most 72 characters",
     );
   });
 
-  it("names the byte rule a long password breaks instead of sending it", async () => {
+  it("names the length rule in characters when a long password breaks it", async () => {
     // 73 bytes in UTF-8: 35 two-byte letters plus 'Aa1' — every character
     // rule passes, only the bcrypt byte ceiling breaks.
     fill("Ą".repeat(35) + "Aa1");
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "Password may be at most 72 bytes long.",
+        "The password can be at most 72 characters — fewer with accented letters.",
+        expect.objectContaining({ id: "reset-password-error" }),
       ),
     );
     expect(authApi.confirmPasswordReset).not.toHaveBeenCalled();
@@ -114,6 +115,7 @@ describe("ResetPasswordPage", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "Password must contain an uppercase letter.",
+        expect.objectContaining({ id: "reset-password-error" }),
       ),
     );
     expect(authApi.confirmPasswordReset).not.toHaveBeenCalled();
@@ -125,6 +127,7 @@ describe("ResetPasswordPage", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         "Password must contain a digit.",
+        expect.objectContaining({ id: "reset-password-error" }),
       ),
     );
     expect(authApi.confirmPasswordReset).not.toHaveBeenCalled();
@@ -140,6 +143,28 @@ describe("ResetPasswordPage", () => {
         "GoodPass1",
       ),
     );
+  });
+
+  it("takes the mismatch refusal off the screen when the save succeeds", async () => {
+    // The success card must not carry the refusal that belonged to the
+    // previous attempt — about the password that has just been saved.
+    vi.mocked(authApi.confirmPasswordReset).mockResolvedValue(undefined);
+    fill("GoodPass1", "OtherPass2");
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Passwords do not match.",
+        expect.objectContaining({ id: "reset-password-error" }),
+      ),
+    );
+
+    fireEvent.change(screen.getByLabelText(/^Confirm password/), {
+      target: { value: "GoodPass1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set new password" }));
+
+    expect(await screen.findByTestId("reset-success")).toBeInTheDocument();
+    expect(toast.dismiss).toHaveBeenCalledWith("reset-password-error");
   });
 
   it("replaces the form with a refusal when the link is spent", async () => {

@@ -36,6 +36,7 @@ import { DOCUMENT_TYPES } from "@/modules/warehouse/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { formatMoney, formatDate, todayIso } from "@/utils/formatters";
@@ -227,6 +228,43 @@ interface GroupRowProps {
 }
 
 /**
+ * One group amount under its own name.
+ *
+ * The stacked branch has no column headings to tell net from tax and gross,
+ * and three bare numbers in a row read as three versions of the same sum.
+ * The label is a micro label, not a heading of its own.
+ */
+function GroupMoney({
+  label,
+  value,
+  minWidth,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  /** Keeps the three columns lined up between the group header and footer,
+   *  as the fixed column widths do on the desktop table. */
+  minWidth: string;
+  strong?: boolean;
+}) {
+  return (
+    <span className={cn("flex flex-col items-end gap-0.5", minWidth)}>
+      <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-on-muted">
+        {label}
+      </span>
+      <span
+        className={cn(
+          "tabular-nums",
+          strong ? "font-semibold text-accent-700" : "text-on-secondary",
+        )}
+      >
+        {value}
+      </span>
+    </span>
+  );
+}
+
+/**
  * One group as a collapsed card (mobile) — sums in the header, rows paged
  * under them once the reader opens it.
  */
@@ -304,15 +342,26 @@ function GroupRow({
           </Badge>
         </div>
         <div className="flex items-center gap-3 text-xs text-on-secondary sm:pr-1 font-mono whitespace-nowrap w-full justify-end sm:w-auto">
-          <span className="min-w-[5rem] text-right tabular-nums">
-            {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
-          </span>
-          <span className="min-w-[4rem] text-right tabular-nums">
-            {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
-          </span>
-          <span className="min-w-[6rem] text-right font-medium text-on tabular-nums">
-            {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
-          </span>
+          <GroupMoney
+            label={t("register.totalNet")}
+            value={fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+            minWidth="min-w-[5rem]"
+          />
+          <GroupMoney
+            label={t("register.totalTax")}
+            value={fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+            minWidth="min-w-[4rem]"
+          />
+          <GroupMoney
+            label={t("register.totalGross")}
+            value={fmt(
+              groupAmount("total_gross"),
+              groupCurrency,
+              i18n.language,
+            )}
+            minWidth="min-w-[6rem]"
+            strong
+          />
         </div>
       </Button>
 
@@ -425,15 +474,34 @@ function GroupRow({
             </span>
             <span className="text-on-secondary">{group.document_count}</span>
             <div className="ml-auto flex items-center gap-3 font-mono whitespace-nowrap basis-full justify-end sm:basis-auto">
-              <span className="min-w-[5rem] text-right text-on-secondary tabular-nums">
-                {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
-              </span>
-              <span className="min-w-[4rem] text-right text-on-secondary tabular-nums">
-                {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
-              </span>
-              <span className="min-w-[6rem] text-right font-semibold text-accent-700 tabular-nums">
-                {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
-              </span>
+              <GroupMoney
+                label={t("register.totalNet")}
+                value={fmt(
+                  groupAmount("total_net"),
+                  groupCurrency,
+                  i18n.language,
+                )}
+                minWidth="min-w-[5rem]"
+              />
+              <GroupMoney
+                label={t("register.totalTax")}
+                value={fmt(
+                  groupAmount("total_tax"),
+                  groupCurrency,
+                  i18n.language,
+                )}
+                minWidth="min-w-[4rem]"
+              />
+              <GroupMoney
+                label={t("register.totalGross")}
+                value={fmt(
+                  groupAmount("total_gross"),
+                  groupCurrency,
+                  i18n.language,
+                )}
+                minWidth="min-w-[6rem]"
+                strong
+              />
             </div>
             {multiCurrency && (
               <div className="basis-full flex flex-col gap-1 mt-1">
@@ -881,7 +949,7 @@ export default function DocumentRegisterPage() {
 
           {/* Type chips */}
           <div>
-            <p className="block text-xs text-on-secondary mb-1">
+            <p className={cn(FIELD_LABEL_CLASS, "mb-1.5")}>
               {t("register.docType")}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -894,7 +962,9 @@ export default function DocumentRegisterPage() {
                   size="sm"
                   onClick={() => setTypeFilter(t_opt)}
                   className={cn(
-                    "px-2.5 rounded-md font-medium transition-colors",
+                    // One control height with the date fields beside them on
+                    // a desktop, where `sm` alone is a 32 px chip.
+                    "px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
                 >
@@ -909,7 +979,7 @@ export default function DocumentRegisterPage() {
 
           {/* Group by */}
           <div>
-            <p className="block text-xs text-on-secondary mb-1">
+            <p className={cn(FIELD_LABEL_CLASS, "mb-1.5")}>
               {t("register.groupBy")}
             </p>
             <div className="flex gap-1">
@@ -922,7 +992,7 @@ export default function DocumentRegisterPage() {
                   size="sm"
                   onClick={() => setGroupBy(opt)}
                   className={cn(
-                    "px-2.5 rounded-md font-medium transition-colors",
+                    "px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     groupBy === opt && "border border-primary-600",
                   )}
                 >
@@ -993,6 +1063,12 @@ export default function DocumentRegisterPage() {
             </p>
           </Card>
         </div>
+      )}
+
+      {data && typeFilter === "ALL" && (
+        <p className="text-xs text-on-secondary">
+          {t("register.summaryMixedTypes")}
+        </p>
       )}
 
       {data && <TotalsNotes summary={data.summary} />}
