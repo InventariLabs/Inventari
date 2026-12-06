@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +35,21 @@ logger = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 
+def _on_org_clock(value: datetime | None, org_timezone: tzinfo) -> datetime | None:
+    """A stored instant read as the organization's wall clock.
+
+    The database keeps moments in UTC; a signed document prints them beside
+    the organization's own day, so a Warsaw reader sees ``23:54`` when the
+    row holds ``22:54``. A naive arrival is read as UTC first, the same
+    normalization the expected return day uses.
+    """
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(org_timezone)
+
+
 async def _build_context_async(
     db: AsyncSession,
     assignment: EquipmentAssignment,
@@ -50,6 +65,9 @@ async def _build_context_async(
         db, assignment.organization_id
     )
     country = organization.country if organization else None
+    org_timezone = await core_api.organizations.timezone_async(
+        db, assignment.organization_id
+    )
     issuer = (
         await core_api.users.get_async(
             db, assignment.organization_id, assignment.checked_out_by
@@ -82,13 +100,7 @@ async def _build_context_async(
     # forward for every organization west of UTC, while the screen showed
     # the day the form picked (review 2026-09-23). The document a person
     # signs prints the day the screen showed them.
-    return_day = assignment.expected_return_at
-    if return_day is not None:
-        if return_day.tzinfo is None:
-            return_day = return_day.replace(tzinfo=UTC)
-        return_day = return_day.astimezone(
-            await core_api.organizations.timezone_async(db, assignment.organization_id)
-        )
+    return_day = _on_org_clock(assignment.expected_return_at, org_timezone)
 
     return {
         'item_name': item.name if item else '—',
@@ -112,10 +124,14 @@ async def _build_context_async(
         'assigned_to_name': assignment.assigned_to_name,
         'assigned_to_email': assignment.assigned_to_email or '',
         'checked_out_at': format_datetime_for(
-            lang, assignment.checked_out_at, country=country
+            lang,
+            _on_org_clock(assignment.checked_out_at, org_timezone),
+            country=country,
         ),
         'checked_in_at': format_datetime_for(
-            lang, assignment.checked_in_at, country=country
+            lang,
+            _on_org_clock(assignment.checked_in_at, org_timezone),
+            country=country,
         ),
         'expected_return_at': format_date_for(lang, return_day, country=country),
         'checkout_notes': assignment.checkout_notes or '',
@@ -124,7 +140,9 @@ async def _build_context_async(
         'issued_by_name': issuer.full_name or issuer.email if issuer else '—',
         'issued_by_email': issuer.email if issuer else '',
         'organization_name': org_name or '—',
-        'document_date': format_date_for(lang, datetime.now(), country=country),
+        'document_date': format_date_for(
+            lang, datetime.now(org_timezone), country=country
+        ),
         'document_number': doc_number,
     }
 

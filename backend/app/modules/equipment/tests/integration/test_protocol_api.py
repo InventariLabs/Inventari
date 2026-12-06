@@ -638,3 +638,99 @@ class TestTheProtocolPrintsTheReturnDayOnTheOrgClock:
         cell = re.search(r'Expected Return</th>\s*<td>([^<]+)</td>', resp.text)
         assert cell is not None
         assert cell.group(1).strip() == 'Sep 30, 2026'
+
+
+@pytest.mark.integration
+class TestTheProtocolPrintsTimestampsOnTheOrgClock:
+    """A signed handover and return prints the moments on the organization's clock.
+
+    The stored instants are UTC, and the document a worker signs reads them
+    beside the organization's own day and the screen they opened it from.
+    A Warsaw organization's 22:54 UTC checkout is 23:54 local, and a return
+    just after midnight UTC is already the next local day.
+    """
+
+    def test_a_warsaw_protocol_prints_checkout_return_and_document_dates_locally(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        eq_org: Any,
+        db_session: Session,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from app.modules.equipment import protocol_service
+        from app.modules.equipment.models import EquipmentAssignment
+
+        eq_org.timezone = 'Europe/Warsaw'
+        db_session.commit()
+
+        r = client.post(
+            '/api/v1/equipment/assignments',
+            headers=eq_auth_headers,
+            json={
+                'item_id': str(eq_item.id),
+                'assigned_to_name': 'Jan Kowalski',
+            },
+        )
+        assert r.status_code == status.HTTP_201_CREATED
+        assignment_id = r.json()['id']
+
+        assignment = (
+            db_session.query(EquipmentAssignment)
+            .filter(EquipmentAssignment.id == assignment_id)
+            .one()
+        )
+        # 23:54 Warsaw on 5 December, and 00:58 Warsaw the next day.
+        assignment.checked_out_at = datetime(2026, 12, 5, 22, 54, 57, tzinfo=UTC)
+        assignment.checked_in_at = datetime(2026, 12, 5, 23, 58, 17, tzinfo=UTC)
+        db_session.commit()
+
+        # The document is generated at 00:30 Warsaw on 7 December — 23:30
+        # UTC on the 6th, so printing the server's UTC day would name the
+        # day before the one the organization is living in.
+        class FixedClock:
+            @staticmethod
+            def now(tz: Any = None) -> datetime:
+                fixed = datetime(2026, 12, 6, 23, 30, tzinfo=UTC)
+                return fixed.astimezone(tz) if tz is not None else fixed
+
+        monkeypatch.setattr(protocol_service, 'datetime', FixedClock)
+
+        headers = {**eq_auth_headers, 'Accept-Language': 'pl'}
+        html_resp = client.get(
+            f'/api/v1/equipment/assignments/{assignment_id}/protocol/html',
+            headers=headers,
+        )
+        assert html_resp.status_code == status.HTTP_200_OK
+        html = html_resp.text
+        checkout = re.search(r'Data wydania</th>\s*<td>([^<]+)</td>', html)
+        assert checkout is not None
+        assert checkout.group(1).strip() == '05.12.2026 23:54'
+        checkin = re.search(r'Data zwrotu</th>\s*<td>([^<]+)</td>', html)
+        assert checkin is not None
+        assert checkin.group(1).strip() == '06.12.2026 00:58'
+        assert re.search(
+            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2026', html
+        )
+
+        pdf_resp = client.get(
+            f'/api/v1/equipment/assignments/{assignment_id}/protocol/pdf',
+            headers=headers,
+        )
+        assert pdf_resp.status_code == status.HTTP_200_OK
+        from io import BytesIO
+
+        from pypdf import PdfReader
+
+        pdf_text = ' '.join(
+            page.extract_text() or ''
+            for page in PdfReader(BytesIO(pdf_resp.content)).pages
+        )
+        pdf_text = re.sub(r'\s+', ' ', pdf_text)
+        assert 'Data wydania 05.12.2026 23:54' in pdf_text
+        assert 'Data zwrotu 06.12.2026 00:58' in pdf_text
+        assert re.search(
+            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2026',
+            pdf_text,
+        )

@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A handover or return protocol prints the checkout time, the return time and
+  the document's date on the organization's clock. A Warsaw organization reads
+  19:54 for a handover stored at 18:54 UTC, and a return just after midnight
+  is dated on the local day it happened, instead of both showing the UTC wall
+  clock and sometimes the day before.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
