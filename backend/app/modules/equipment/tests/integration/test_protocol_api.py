@@ -682,8 +682,10 @@ class TestTheProtocolPrintsTimestampsOnTheOrgClock:
             .one()
         )
         # 23:54 Warsaw on 5 December, and 00:58 Warsaw the next day.
-        assignment.checked_out_at = datetime(2026, 12, 5, 22, 54, 57, tzinfo=UTC)
-        assignment.checked_in_at = datetime(2026, 12, 5, 23, 58, 17, tzinfo=UTC)
+        # A fixed moment in the past: nothing here reads the real clock, so
+        # the calendar can never overtake it.
+        assignment.checked_out_at = datetime(2025, 12, 5, 22, 54, 57, tzinfo=UTC)
+        assignment.checked_in_at = datetime(2025, 12, 5, 23, 58, 17, tzinfo=UTC)
         db_session.commit()
 
         # The document is generated at 00:30 Warsaw on 7 December — 23:30
@@ -692,7 +694,7 @@ class TestTheProtocolPrintsTimestampsOnTheOrgClock:
         class FixedClock:
             @staticmethod
             def now(tz: Any = None) -> datetime:
-                fixed = datetime(2026, 12, 6, 23, 30, tzinfo=UTC)
+                fixed = datetime(2025, 12, 6, 23, 30, tzinfo=UTC)
                 return fixed.astimezone(tz) if tz is not None else fixed
 
         monkeypatch.setattr(protocol_service, 'datetime', FixedClock)
@@ -706,12 +708,12 @@ class TestTheProtocolPrintsTimestampsOnTheOrgClock:
         html = html_resp.text
         checkout = re.search(r'Data wydania</th>\s*<td>([^<]+)</td>', html)
         assert checkout is not None
-        assert checkout.group(1).strip() == '05.12.2026 23:54'
+        assert checkout.group(1).strip() == '05.12.2025 23:54'
         checkin = re.search(r'Data zwrotu</th>\s*<td>([^<]+)</td>', html)
         assert checkin is not None
-        assert checkin.group(1).strip() == '06.12.2026 00:58'
+        assert checkin.group(1).strip() == '06.12.2025 00:58'
         assert re.search(
-            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2026', html
+            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2025', html
         )
 
         pdf_resp = client.get(
@@ -728,9 +730,9 @@ class TestTheProtocolPrintsTimestampsOnTheOrgClock:
             for page in PdfReader(BytesIO(pdf_resp.content)).pages
         )
         pdf_text = re.sub(r'\s+', ' ', pdf_text)
-        assert 'Data wydania 05.12.2026 23:54' in pdf_text
-        assert 'Data zwrotu 06.12.2026 00:58' in pdf_text
+        assert 'Data wydania 05.12.2025 23:54' in pdf_text
+        assert 'Data zwrotu 06.12.2025 00:58' in pdf_text
         assert re.search(
-            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2026',
+            r'Wygenerowano przez Inventari\s*(?:&mdash;|—)\s*07\.12\.2025',
             pdf_text,
         )
