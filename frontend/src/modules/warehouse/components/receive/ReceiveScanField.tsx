@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -8,8 +8,13 @@ import { documentsProductsApi } from "@/modules/warehouse/api/documents_products
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
+import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
 import { ProductQuickCreatePanel } from "@/modules/shared/components/ProductQuickCreateSearch";
 import { cn } from "@/lib/utils";
+
+/** A plain barcode is 8–14 digits (`backend/app/core/barcode.py`); anything
+ *  else in the field is a name a person typed. */
+const PLAIN_BARCODE = /^\d{8,14}$/;
 
 interface Props {
   disabled: boolean;
@@ -32,7 +37,9 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField({ disabled, onSelect }, ref) {
     const { t } = useTranslation("warehouse");
     const canCreate = useCanWrite("items");
+    const fieldRef = useRef<HTMLDivElement>(null);
     const [highlighted, setHighlighted] = useState(0);
+    const [panelPos, setPanelPos] = useState<ListPanelPlace | null>(null);
     const { query, setQuery, results, isLoading, error, search, selectResult } =
       useProductSearch({ onSelect });
 
@@ -42,10 +49,59 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     // the catalogue's answer, not a search still on its way.
     const settledEmpty = !isLoading && !error && typed !== "";
 
+    // The lines card clips its rounded table with overflow-hidden, and with
+    // one row its edge crosses this panel: an absolutely placed panel is cut
+    // to a sliver. Fixed against the viewport is not clipped by it; placing
+    // it against the field keeps the offer under the input it answers.
+    useEffect(() => {
+      if (!open) {
+        setPanelPos(null);
+        return;
+      }
+      const update = () => {
+        const rect = fieldRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const estimatedHeight =
+          results.length > 0
+            ? Math.min(240, Math.max(56, results.length * 48))
+            : 220;
+        const next = placeListPanel(
+          rect,
+          estimatedHeight,
+          window.innerHeight,
+          document.documentElement.clientHeight || window.innerHeight,
+        );
+        setPanelPos((current) =>
+          current &&
+          current.top === next.top &&
+          current.bottom === next.bottom &&
+          current.left === next.left &&
+          current.width === next.width &&
+          current.maxHeight === next.maxHeight
+            ? current
+            : next,
+        );
+      };
+      update();
+      window.addEventListener("resize", update);
+      window.addEventListener("scroll", update, true);
+      return () => {
+        window.removeEventListener("resize", update);
+        window.removeEventListener("scroll", update, true);
+      };
+    }, [open, results.length, isLoading]);
+
     const choose = (product: ProductSearchResult) => {
       setHighlighted(0);
       selectResult(product);
     };
+
+    // A code read into the field is both the new product's name and its
+    // barcode: kept off the product, the next scan of the same code misses.
+    const createFromQuery = (name: string, uomId: string) =>
+      PLAIN_BARCODE.test(name)
+        ? createProductTemplate(name, uomId, { barcode: name })
+        : createProductTemplate(name, uomId);
 
     const chooseFirst = async () => {
       if (!typed) return;
@@ -67,7 +123,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     };
 
     return (
-      <div className="relative min-w-0 flex-1">
+      <div ref={fieldRef} className="min-w-0 flex-1">
         <Input
           ref={ref}
           type="text"
@@ -105,14 +161,22 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             }
           }}
         />
-        {open && (
+        {open && panelPos && (
           <div
             id="receive-scan-results"
             // Rows are options; the empty answer holds the offer to create,
             // with a unit select and a button, so it is a group of controls.
             role={results.length > 0 ? "listbox" : "group"}
             aria-label={t("receive.scanLabel")}
-            className="absolute left-0 right-0 top-full z-[var(--z-popover)] mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
+            style={{
+              position: "fixed",
+              top: panelPos.top,
+              bottom: panelPos.bottom,
+              left: panelPos.left,
+              width: panelPos.width,
+              maxHeight: panelPos.maxHeight,
+            }}
+            className="z-[var(--z-popover)] overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
           >
             {error ? (
               <p role="alert" className="px-2 py-1.5 text-sm text-on-danger">
@@ -151,7 +215,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             ) : canCreate && settledEmpty ? (
               <ProductQuickCreatePanel
                 query={typed}
-                createProduct={createProductTemplate}
+                createProduct={createFromQuery}
                 onSelect={(product, unit) =>
                   choose({
                     ...product,

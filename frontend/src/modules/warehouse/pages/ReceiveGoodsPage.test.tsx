@@ -1315,6 +1315,64 @@ describe("ReceiveGoodsPage", () => {
     expect(screen.getAllByText(/1 pcs\./).length).toBeGreaterThan(0);
   });
 
+  it("offers the creation clear of the lines card above a single row", async () => {
+    // The lines card clips its rounded table with overflow-hidden. The offer
+    // hangs below the scan field; with one row the card ends just under it,
+    // so an absolutely placed offer is cut to a sliver. Fixed against the
+    // viewport is not clipped by the card.
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.type(scan, "rice");
+    await user.keyboard("{Enter}");
+    await screen.findByRole("textbox", {
+      name: /How many arrived: Jasmine Rice/,
+    });
+
+    state.search.mockResolvedValue([]);
+    await user.type(scan, "Kabel sieciowy kat. 6 szary 3 m");
+    const offer = await screen.findByTestId("receive-scan-create");
+    const panel = offer.closest("#receive-scan-results") as HTMLElement;
+    expect(panel.style.position).toBe("fixed");
+    expect(panel.style.top).not.toBe("");
+  });
+
+  it("keeps a typed barcode on the product it creates, so the next scan finds it", async () => {
+    // A code scanned into the field is not a name: made a product without
+    // its barcode, the next scan of the same code is a miss.
+    const barcode = "5901234123457";
+    state.search.mockResolvedValue([]);
+    vi.mocked(createProductTemplate).mockResolvedValue({
+      product_template_id: "tpl-cable",
+      name: barcode,
+      sku: null,
+      barcode,
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const scan = screen.getByRole("combobox", {
+      name: "Scan or search a product",
+    });
+    await user.type(scan, barcode);
+    await screen.findByText(/No product matches/);
+    await user.selectOptions(
+      screen.getByLabelText("Unit of measure"),
+      "uom-pcs",
+    );
+    await user.click(screen.getByTestId("receive-scan-create"));
+
+    expect(createProductTemplate).toHaveBeenCalledWith(barcode, "uom-pcs", {
+      barcode,
+    });
+    expect(
+      await screen.findByRole("textbox", {
+        name: new RegExp(`How many arrived: ${barcode}`),
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer a product creation to an account that cannot write the catalogue", async () => {
     rights.items = false;
     state.search.mockResolvedValue([]);
