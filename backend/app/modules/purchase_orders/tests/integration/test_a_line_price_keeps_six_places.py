@@ -113,6 +113,60 @@ def test_a_receipt_line_keeps_a_price_per_gram(
     assert record.purchase_price == Decimal('0.125')
 
 
+def test_a_receipt_of_millilitres_books_every_amount_from_the_full_price(
+    client: TestClient,
+    po_auth_headers: dict[str, str],
+    db_session: Session,
+    po_org: Organization,
+    po_location: Any,
+    po_partner: Any,
+    h: ModuleTestHelper,
+) -> None:
+    """6000 ml at 0.01998 a millilitre is 119.88 net, not 120.00."""
+    card = h.create_template(po_org, name='Rapeseed oil', uom_id=h.get_uom('ml').id)
+    payload = _receipt(po_location.id, card.id, '0.01998', quantity='6000')
+    payload['partner_id'] = str(po_partner.id)
+    payload['lines'][0]['tax_rate'] = '23'
+
+    created = client.post(DOCUMENTS_URL, headers=po_auth_headers, json=payload)
+    assert created.status_code == status.HTTP_201_CREATED, created.text
+    document_id = created.json()['id']
+    confirmed = client.patch(
+        f'{DOCUMENTS_URL}/{document_id}/confirm', headers=po_auth_headers
+    )
+    assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+    completed = client.patch(
+        f'{DOCUMENTS_URL}/{document_id}/complete',
+        headers=po_auth_headers,
+        json={'complete_as_planned': True},
+    )
+    assert completed.status_code == status.HTTP_200_OK, completed.text
+
+    document = completed.json()
+    assert (
+        Decimal(document['total_net']),
+        Decimal(document['total_tax']),
+        Decimal(document['total_gross']),
+    ) == (Decimal('119.88'), Decimal('27.57'), Decimal('147.45'))
+    line = document['lines'][0]
+    assert (
+        Decimal(line['line_value']),
+        Decimal(line['line_tax']),
+        Decimal(line['line_gross']),
+    ) == (Decimal('119.88'), Decimal('27.57'), Decimal('147.45'))
+
+    layer = db_session.scalars(
+        select(StockValuationLayer).where(
+            StockValuationLayer.document_line_id == line['id']
+        )
+    ).one()
+    assert layer.unit_cost == Decimal('0.01998')
+    assert layer.total_value == Decimal('119.88')
+    record = db_session.get(Item, line['item_id'])
+    assert record is not None
+    assert record.purchase_price == Decimal('0.01998')
+
+
 def test_an_order_line_keeps_a_price_per_millilitre(
     client: TestClient,
     po_auth_headers: dict[str, str],

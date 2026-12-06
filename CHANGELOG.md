@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An order's lines add up to the footer it prints: net, VAT and gross are the
+  sums of the rounded line amounts, and the order form, the saved order, the
+  list, the order page and the PDF show the same figures. The tax is charged
+  on the line's rounded net — the rule a receipt made from the order already
+  uses — and every amount is computed from the full unit price, so 6000 ml at
+  0.01998 zł books 119,88 zł rather than the 120,00 zł a two-place rate gives.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

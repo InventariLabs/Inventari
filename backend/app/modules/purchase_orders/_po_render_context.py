@@ -79,10 +79,9 @@ def _line_row(line: Any) -> dict[str, Any]:
             'tax': _NO_LINE_AMOUNT,
             'gross': _NO_LINE_AMOUNT,
         }
-    # Unrounded on purpose: the template rounds once, at the total.
-    amounts = line_amounts(
-        line.quantity_ordered, line.unit_price, line.tax_rate, places=None
-    )
+    # The same rounded amounts the screens show: the printed net and tax add
+    # up to the printed gross, and the footer sums these lines.
+    amounts = line_amounts(line.quantity_ordered, line.unit_price, line.tax_rate)
     return {**row, 'net': amounts.net, 'tax': amounts.tax, 'gross': amounts.gross}
 
 
@@ -102,8 +101,9 @@ def _totals(rows: list[dict[str, Any]], labels: dict[str, str]) -> dict[str, Any
             'tax_by_rate': [],
         }
     return {
-        # Rounded once, here: a custom layout prints {{ total_net }} as the
-        # order's amount, not as the unrounded sum of its lines.
+        # The sums of the rounded line amounts: every printed line adds up to
+        # the footer, and a custom layout prints {{ total_net }} as the
+        # order's amount.
         'total_net': quantise(sum((row['net'] for row in rows), ZERO)),
         'total_tax': quantise(sum((row['tax'] for row in rows), ZERO)),
         'total_gross': quantise(sum((row['gross'] for row in rows), ZERO)),
