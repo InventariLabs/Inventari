@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Answering a skipped line on a phone's receiving summary no longer completes
+  the document and books the stock in the same tap: the person stays on the
+  summary, and the stock is booked by the button that says it completes the
+  document. On a receipt from a purchase order, the summary now explains that
+  neither answer creates a backorder draft and the order still expects the
+  quantity, which is what completion does.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing

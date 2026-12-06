@@ -1022,9 +1022,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   /**
-   * A delivery whose only line was skipped on the desktop: the phone opens the
-   * finished session, posts the completion at once, and a refusal of it still
-   * offers a way to undo the skip or say what became of it.
+   * A delivery whose lines were skipped on the desktop: the phone opens the
+   * finished session on the summary. An answer says what a skipped line
+   * became; the document is completed and the stock booked only by the
+   * summary's own button.
    */
   async function answerSkippedLines(
     skipped: Array<{
@@ -1062,7 +1063,9 @@ describe("WmsReceivingView on a phone", () => {
         answered.push({ line_id: body.line_id, code: body.discrepancy_code });
         return HttpResponse.json({
           status: "short_receive_confirmed",
-          session_complete: answered.length === skipped.length,
+          // The server counts a skipped line as resolved: answering one of
+          // several leaves the finished session finished.
+          session_complete: true,
         });
       }),
       http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
@@ -1084,61 +1087,121 @@ describe("WmsReceivingView on a phone", () => {
       }),
     );
     const user = userEvent.setup();
+    const onClose = vi.fn();
 
-    let view = render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
     expect(
       (await screen.findAllByRole("button", { name: /undo skip/i })).length,
     ).toBe(skipped.length);
     expect(completions).toBe(0);
 
     for (const [i, sk] of skipped.entries()) {
-      if (i > 0) {
-        // An answer takes the worker off the summary: the next line is
-        // reached by opening the receipt again, where only it is left.
-        view.unmount();
-        view = render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
-        await screen.findAllByRole("button", { name: /undo skip/i });
-      }
       await user.click(
         screen.getAllByRole("button", {
           name: sk.answer === "SHORTAGE" ? /backorder/i : /not coming/i,
         })[0],
       );
       await waitFor(() => expect(answered).toHaveLength(i + 1));
-      expect(answered[i]).toEqual({
-        line_id: sk.id,
-        code: sk.answer,
-      });
+      expect(answered[i]).toEqual({ line_id: sk.id, code: sk.answer });
+      // An answer is a decision about the line, not one to book the stock:
+      // the summary stays and nothing is completed by the answer.
+      expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(completions).toBe(0);
     }
+
+    return { onClose, completions, user };
+  }
+
+  /**
+   * A phone session the server finished with short lines and no skip: the
+   * phone posts the completion at once and says what became of what did not
+   * arrive.
+   */
+  async function finishShortPhoneSession(
+    short: Array<{ id: string; fromOrder: boolean; code: string }>,
+    backorder?: { id: string; number: string },
+  ) {
+    serveDocument();
+    let completions = 0;
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session(
+            short.map((sk) =>
+              line(sk.id, sk.id, {
+                status: "short",
+                from_order: sk.fromOrder,
+              }),
+            ),
+            "completed",
+          ),
+        ),
+      ),
+      http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
+        completions += 1;
+        return HttpResponse.json({
+          id: DOC,
+          number: "PZ/2026/015",
+          type: "IN",
+          status: "COMPLETED",
+          reversed_by_id: null,
+          generated_backorder_id: backorder?.id ?? null,
+          generated_backorder_number: backorder?.number ?? null,
+          lines: short.map((sk) => ({
+            id: `doc-${sk.id}`,
+            discrepancy_code: sk.code,
+          })),
+        });
+      }),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     await waitFor(() => expect(completions).toBe(1));
   }
 
-  const answerSkippedLine = (opts: {
-    fromOrder: boolean;
-    backorder?: { id: string; number: string };
-  }) =>
-    answerSkippedLines(
-      [
-        {
-          id: "plums",
-          fromOrder: opts.fromOrder,
-          answer: opts.backorder ? "SHORTAGE" : "OTHER",
-        },
-      ],
-      opts.backorder,
-    );
+  it("keeps the summary after a skipped line is answered, and books nothing until its button", async () => {
+    const { onClose, completions, user } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+    ]);
 
-  it("hands a delivery finished with a skipped line to the answers, not to a dead end", async () => {
-    await answerSkippedLine({ fromOrder: true });
+    // The answer is behind the worker, and the summary is still the screen.
+    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+    // Completing the document is the page's step, reached through onClose;
+    // this screen posts nothing by itself.
+    expect(completions).toBe(0);
+  });
+
+  it("stays on the summary while several skipped lines are answered", async () => {
+    const { onClose, completions, user } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+      { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+    ]);
+
     expect(
-      await screen.findByText(
-        "0 of 1 lines arrived and are in stock. What did not come stays expected on the order.",
-      ),
-    ).toBeInTheDocument();
+      screen.queryAllByRole("button", { name: /undo skip/i }),
+    ).toHaveLength(0);
+    expect(screen.getByText("Receiving complete")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it("does not say the missing goods stay expected when no order stands behind them", async () => {
-    await answerSkippedLine({ fromOrder: false });
+    await finishShortPhoneSession([
+      { id: "plums", fromOrder: false, code: "OTHER" },
+    ]);
     expect(
       await screen.findByText(
         "0 of 1 lines arrived and are in stock. What did not come is closed: nothing is left expected.",
@@ -1148,10 +1211,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   it("names the backorder opened for goods that came without an order", async () => {
-    await answerSkippedLine({
-      fromOrder: false,
-      backorder: { id: "bo-1", number: "PZ/2026/016" },
-    });
+    await finishShortPhoneSession(
+      [{ id: "plums", fromOrder: false, code: "SHORTAGE" }],
+      { id: "bo-1", number: "PZ/2026/016" },
+    );
     expect(
       await screen.findByText(
         "0 of 1 lines arrived and are in stock. What did not come waits on backorder PZ/2026/016.",
@@ -1160,10 +1223,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   it("does not attribute one line's backorder to a line that was closed", async () => {
-    await answerSkippedLines(
+    await finishShortPhoneSession(
       [
-        { id: "plums", fromOrder: false, answer: "OTHER" },
-        { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+        { id: "plums", fromOrder: false, code: "OTHER" },
+        { id: "gouda", fromOrder: false, code: "SHORTAGE" },
       ],
       { id: "bo-1", number: "PZ/2026/016" },
     );
@@ -1176,10 +1239,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   it("does not call goods closed when one line stays on the order and the other is on a backorder", async () => {
-    await answerSkippedLines(
+    await finishShortPhoneSession(
       [
-        { id: "plums", fromOrder: true, answer: "OTHER" },
-        { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+        { id: "plums", fromOrder: true, code: "OTHER" },
+        { id: "gouda", fromOrder: false, code: "SHORTAGE" },
       ],
       { id: "bo-1", number: "PZ/2026/016" },
     );

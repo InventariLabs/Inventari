@@ -1439,6 +1439,7 @@
       "skippedBackorder": "Pedido pendente",
       "skippedNotComing": "Não chegará",
       "skippedNote": "Uma linha ignorada não está recebida. Desfaça para recebê-la, ou diga o que ela se torna ao concluir o documento: Pedido pendente a registra como faltante em Falta e cria um rascunho de pedido pendente; Não chegará a registra em Outro e fecha a diferença.",
+      "skippedNoteOrder": "Uma linha ignorada não está recebida. Desfaça para recebê-la. Pedido pendente a registra como faltante em Falta, Não chegará em Outro; nenhuma das duas cria um rascunho de pedido pendente, e o pedido continua esperando a quantidade.",
       "skippedDecide": "Responda a todas as linhas ignoradas primeiro: Desfazer, Pedido pendente ou Não chegará."
     },
     "error": {

@@ -1559,6 +1559,7 @@
       "skippedBackorder": "Dostawa uzupełniająca",
       "skippedNotComing": "Nie dojdzie",
       "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie dojdzie zapisuje ją pod kodem Inne i zamyka różnicę.",
+      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć. Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości, Nie dojdzie pod kodem Inne; żadna z tych odpowiedzi nie tworzy szkicu dostawy uzupełniającej, a ilość pozostaje oczekiwana w zamówieniu.",
       "skippedDecide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie dojdzie."
     },
     "error": {
