@@ -20,7 +20,7 @@ test("a visitor confirms an order without prices and sees it through", async ({
   const status = await request.get("/api/v1/auth/init-status");
   test.skip(
     !(await status.json()).is_demo,
-    "runs only on an instance built as the demo",
+    "only an instance built as the demo has this",
   );
 
   await page.goto("/login");
@@ -37,7 +37,9 @@ test("a visitor confirms an order without prices and sees it through", async ({
   await page
     .getByRole("button", { name: "Northgate IT Distribution", exact: true })
     .click();
-  await form.getByRole("combobox", { name: /product/i }).fill("Natural Yoghurt");
+  await form
+    .getByRole("combobox", { name: /product/i })
+    .fill("Natural Yoghurt");
   await page
     .getByRole("option", { name: /natural yoghurt/i })
     .first()

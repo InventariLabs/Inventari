@@ -95,7 +95,7 @@ describe("BatchRecordSheet for a run filled in portions", () => {
     expect(screen.getAllByText(/WB/).length).toBeGreaterThanOrEqual(2);
     // The hold and its reason are on the record.
     expect(screen.getByTestId("maker-batch-hold-note")).toHaveTextContent(
-      "WB — Quarantined: Cloudy",
+      "WB — On hold: Cloudy",
     );
   });
 });
@@ -226,7 +226,7 @@ describe("BatchRecordSheet", () => {
     const costs = screen.getByText("Costs").closest("section")!;
     // The stock had no cost, but the formula priced the flour at 3.00: the
     // estimate is a measurement and is not missing that ingredient.
-    const estimate = within(costs).getByText("BOM estimate").closest("div")!;
+    const estimate = within(costs).getByText("Recipe estimate").closest("div")!;
     expect(estimate).toHaveTextContent("15.00");
     expect(estimate).not.toHaveTextContent("—");
     // The draw itself still names the ingredient that needs a cost.
@@ -262,7 +262,7 @@ describe("BatchRecordSheet", () => {
     const costs = screen.getByText("Costs").closest("section")!;
     // The draw cost money, but the estimate never had a rate for it: the
     // zero the sum leaves is no answer, and the ingredient is named.
-    const estimate = within(costs).getByText("BOM estimate").closest("div")!;
+    const estimate = within(costs).getByText("Recipe estimate").closest("div")!;
     expect(estimate).toHaveTextContent("—");
     expect(estimate).not.toHaveTextContent("0.00");
     expect(

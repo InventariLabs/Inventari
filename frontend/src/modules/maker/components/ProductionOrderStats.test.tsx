@@ -431,7 +431,7 @@ describe("ProductionOrderStats", () => {
         screen.queryByTestId("maker-run-add-prices"),
       ).not.toBeInTheDocument();
       expect(
-        screen.getByText(/The run is closed, so its cost stays unknown\./),
+        screen.getByText(/The batch is closed, so its cost stays unknown\./),
       ).toBeInTheDocument();
     });
 
@@ -456,7 +456,7 @@ describe("ProductionOrderStats", () => {
           screen.queryByTestId("maker-run-add-prices"),
         ).not.toBeInTheDocument();
         expect(
-          screen.getByText(/The run is closed, so its cost stays unknown\./),
+          screen.getByText(/The batch is closed, so its cost stays unknown\./),
         ).toBeInTheDocument();
       },
     );
@@ -765,7 +765,7 @@ describe("ProductionOrderStats — cost whose output left the shelf", () => {
       />,
     );
     expect(
-      screen.getByText(/PLN 0\.50 of this run's cost is not in stock/),
+      screen.getByText(/PLN 0\.50 of this batch's cost is not in stock/),
     ).toBeInTheDocument();
   });
 
@@ -782,7 +782,7 @@ describe("ProductionOrderStats — cost whose output left the shelf", () => {
       />,
     );
     expect(
-      screen.getByText(/left at PLN 2\.52 more than the run came to cost/),
+      screen.getByText(/left at PLN 2\.52 more than the batch came to cost/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/not in stock/)).not.toBeInTheDocument();
   });

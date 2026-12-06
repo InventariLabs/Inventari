@@ -36,7 +36,14 @@ const RULES: {
   { field: "batch_number", includes: ["batch", "lot", "partia", "seria"] },
   {
     field: "expiry_date",
-    includes: ["expir", "ważno", "wazno", "best before"],
+    includes: [
+      "expir",
+      "ważno",
+      "wazno",
+      "ważne do",
+      "wazne do",
+      "best before",
+    ],
   },
 ];
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import {
@@ -24,6 +24,21 @@ vi.mock("@/modules/maker/api/planning", () => ({
   },
 }));
 
+function renderPlan() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <PageHeaderContext.Provider
+      value={{ data: {}, setHeader: (_data: PageHeaderData) => undefined }}
+    >
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ProductionPlanPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </PageHeaderContext.Provider>,
+  );
+}
+
 describe("ProductionPlanPage", () => {
   beforeEach(() => {
     signInWith(["maker:write"]);
@@ -38,20 +53,7 @@ describe("ProductionPlanPage", () => {
   });
 
   it("asks for the runs planned in the period, not those made in it", async () => {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <PageHeaderContext.Provider
-        value={{ data: {}, setHeader: (_data: PageHeaderData) => undefined }}
-      >
-        <QueryClientProvider client={qc}>
-          <MemoryRouter>
-            <ProductionPlanPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
-    );
+    renderPlan();
 
     await waitFor(() => expect(list).toHaveBeenCalled());
     const params = list.mock.calls[0][0];
@@ -61,5 +63,17 @@ describe("ProductionPlanPage", () => {
     expect(params.planned_to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(params.date_from).toBeUndefined();
     expect(params.date_to).toBeUndefined();
+  });
+
+  // A calendar drawn without the batches under way would read as free days.
+  it("draws no calendar when the batches under way cannot be read", async () => {
+    list.mockImplementation(async (params: { status?: string }) => {
+      if (params.status === "IN_PROGRESS") throw new Error("down");
+      return { items: [], total: 0, limit: 200, offset: 0, has_more: false };
+    });
+    renderPlan();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-plan-calendar")).not.toBeInTheDocument();
   });
 });

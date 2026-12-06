@@ -548,6 +548,7 @@ ERRORS_FR: ErrorMessages = {
     'production_good_batch_not_closed': 'Seule une production terminée peut être marquée comme lot réussi : avant la fin, personne ne sait comment elle a tourné.',
     'recipe_loss_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids de {ingredient} n’est pas connu. Indiquez le poids unitaire du produit ou saisissez plutôt le rendement de la formule.',
     'recipe_loss_output_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids d’une unité du produit fabriqué n’est pas connu. Indiquez son poids unitaire ou saisissez plutôt le rendement de la formule.',
+    'recipe_yield_unknown': 'Le poids de {ingredient} n’est pas connu : impossible de calculer ce que donne un lot. Indiquez ce que donne un lot.',
     'production_estimate_not_a_group': '{ingredient} n’est pas une classe de la formule : aucun autre produit ne peut le remplacer.',
     'production_estimate_nothing': "Rien n'a été utilisé, il n'y a donc rien à estimer.",
     'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’un ordre de fabrication peut contenir.',

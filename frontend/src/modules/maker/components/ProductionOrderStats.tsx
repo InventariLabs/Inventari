@@ -91,7 +91,7 @@ function totalCostLabel(status: string, t: TFunction): string {
   }
   if (status === "REVERSED") {
     return t("detail.card.totalCostUndone", {
-      defaultValue: "Cost before the run was undone",
+      defaultValue: "Cost before the batch was undone",
     });
   }
   return t("detail.card.totalCost", { defaultValue: "Total cost" });

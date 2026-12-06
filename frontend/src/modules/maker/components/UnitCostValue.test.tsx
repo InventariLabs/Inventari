@@ -30,7 +30,7 @@ describe("UnitCostValue", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "4 ingredients in the last run had no purchase cost recorded.",
+        "4 ingredients in the last batch had no purchase cost recorded.",
       ),
     ).toBeInTheDocument();
   });
@@ -44,7 +44,7 @@ describe("UnitCostValue", () => {
     expect(screen.queryByText(/0[.,]12/)).toBeNull();
     expect(
       screen.getByText(
-        "4 ingredients in the last run had no purchase cost recorded.",
+        "4 ingredients in the last batch had no purchase cost recorded.",
       ),
     ).toBeInTheDocument();
   });

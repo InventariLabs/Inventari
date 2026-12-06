@@ -117,7 +117,7 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
 
     expect(
       screen.getAllByText(
-        "No rate for any of the 2 ingredients — there is nothing to add up.",
+        "None of the 2 ingredients has a price — there is nothing to add up.",
       ).length,
     ).toBeGreaterThan(0);
   });

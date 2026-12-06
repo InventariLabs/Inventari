@@ -1,14 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  FlaskConical,
-  Pencil,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Check, FlaskConical, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
@@ -20,10 +12,8 @@ import {
   useDeleteBomLine,
   useUpdateBomLine,
 } from "@/modules/maker/hooks/useRecipes";
-import { BomTreeEditor } from "@/modules/maker/components/BomTreeEditor";
 import { RemoveIngredientDialog } from "@/modules/maker/components/RemoveIngredientDialog";
-import { BatchYieldEditor } from "@/modules/maker/components/BatchYieldEditor";
-import { ConsumptionRuleCard } from "@/modules/maker/components/ConsumptionRuleCard";
+import { MoreRecipeSettings } from "@/modules/maker/components/MoreRecipeSettings";
 import { RecipeIngredientForm } from "@/modules/maker/components/RecipeIngredientForm";
 import { IngredientName } from "@/modules/maker/components/IngredientName";
 import { IngredientPriceEditor } from "@/modules/maker/components/IngredientPriceEditor";
@@ -61,7 +51,6 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   const deleteLine = useDeleteBomLine();
   const [editing, setEditing] = useState<EditState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BomLine | null>(null);
-  const [showTree, setShowTree] = useState(false);
 
   // Per-recipe lines come from the recipe detail payload — correct for
   // products that share one template across multiple formulas.
@@ -136,19 +125,13 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   return (
     <div className="space-y-4">
       <Card className="p-4 space-y-3">
-        <div
-          className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
-          data-testid="maker-composition-header"
-        >
-          <div className="min-w-0">
-            <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
-              {t("composition.ingredientsTitle")}
-            </h3>
-            <p className="text-xs text-on-muted mt-0.5">
-              {t("composition.perBatchHint")}
-            </p>
-          </div>
-          {canManage && <BatchYieldEditor recipe={recipe} />}
+        <div>
+          <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+            {t("composition.ingredientsTitle")}
+          </h3>
+          <p className="text-xs text-on-muted mt-0.5">
+            {t("composition.perBatchHint")}
+          </p>
         </div>
 
         {lines.length === 0 ? (
@@ -355,46 +338,9 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
         )}
       </Card>
 
-      {/* Sub-assemblies: the only view that shows a formula nested inside a
-          formula, and the only place a line can be re-parented. Re-parenting
-          writes the formula, so the whole section is the manager's. */}
-      {canManage && (
-        <div>
-          {" "}
-          <Button
-            size="content"
-            type="button"
-            variant="ghost"
-            onClick={() => setShowTree((v) => !v)}
-            className="px-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 gap-1 text-xs uppercase tracking-widest text-on-muted font-medium hover:text-on hover:bg-transparent active:bg-transparent"
-            aria-expanded={showTree}
-            aria-describedby="maker-composition-tree-hint"
-            data-testid="maker-composition-tree-toggle"
-          >
-            {showTree ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            {t("bom.treeToggle")}
-          </Button>
-          <p
-            id="maker-composition-tree-hint"
-            className="px-1 mt-1 text-xs text-on-muted max-w-prose"
-            data-testid="maker-composition-tree-hint"
-          >
-            {t("bom.treeHint")}
-          </p>
-          {showTree && (
-            <div className="mt-3">
-              <BomTreeEditor
-                templateId={recipe.output_template_id}
-                recipeId={recipe.id}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
       <RecipeProcessSteps recipe={recipe} />
 
-      <ConsumptionRuleCard recipe={recipe} canManage={canManage} />
+      <MoreRecipeSettings recipe={recipe} canManage={canManage} />
 
       <RemoveIngredientDialog
         recipe={recipe}

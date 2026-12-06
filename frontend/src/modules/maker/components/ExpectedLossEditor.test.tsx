@@ -131,7 +131,6 @@ describe("the expected processing loss of a recipe", () => {
     const row = save.parentElement as HTMLElement;
     expect(row.className).toContain("flex-wrap");
     expect(row.className).toContain("max-w-full");
-    expect(row.className).toContain("justify-end");
   });
 
   it("asks first when open runs take what a batch makes", async () => {

@@ -38,9 +38,9 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
 
     A blank name must not be glued to the possessive: "My's Organization"
     is no one's name. The command-line `create-admin` uses the same
-    "My Organization" fallback. The name is stored, so it is written in the
-    language the person registered in: a Polish reader was offered
-    "Piotr Nowak's Organization" on the first screen.
+    fallback, in the language it is given. The name is stored, so it is
+    written in the language the person registered in: a Polish reader was
+    offered "Piotr Nowak's Organization" on the first screen.
     """
     name = (full_name or '').strip()
     language = lang or 'en'
@@ -52,6 +52,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
             de='Meine Organisation',
             fr='Mon organisation',
             es='Mi organización',
+            pt='Minha organização',
         )
     return pick_by_lang(
         language,
@@ -60,6 +61,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
         de=f'Organisation von {name}',
         fr=f'Organisation de {name}',
         es=f'Organización de {name}',
+        pt=f'Organização de {name}',
     )
 
 

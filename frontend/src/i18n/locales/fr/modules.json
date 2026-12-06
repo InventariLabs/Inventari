@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Recettes",
-      "description": "Créez et gérez des recettes avec suivi des ingrédients."
+      "description": "Vous cuisinez à la maison et planifiez les courses : des recettes avec les ingrédients de votre garde-manger."
     },
     "equipment": {
       "name": "Suivi des équipements",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Fabrication",
-      "description": "Nomenclatures (BOM), plan hebdo, ordres sur plusieurs jours, étiquettes, traçabilité, coûts."
+      "description": "Vous fabriquez et voulez connaître coût et stock : formules, plan de la semaine, lots sur plusieurs jours, étiquettes, traçabilité."
     },
     "items": {
       "name": "Inventaire"

@@ -524,6 +524,26 @@ class TestAClosedRunsLoss:
         assert _dec(loss['expected_percent']) == Decimal('1.8')
         assert loss['expected'] is False
 
+    def test_a_yield_of_what_goes_in_expects_no_loss(self, sausage: Sausage) -> None:
+        """A yield equal to the batch's weight states no loss to be measured against."""
+        sausage.stock()
+        sausage.patch_recipe(batch_yield_qty='1.018')
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'planned_qty': '2',
+            },
+            expect=201,
+        )
+
+        done = sausage.complete(order['id'], '1.5')
+
+        assert done['processing_loss']['expected_percent'] is None
+        assert done['processing_loss']['expected'] is True
+
     def test_a_run_weighs_what_can_be_weighed(self, sausage: Sausage) -> None:
         """Two batches take 2036 g of meat and salt, and four casings by the piece."""
         sausage.add_line(sausage.casing, '2', sausage.pcs)
@@ -577,6 +597,59 @@ class TestAClosedRunsLoss:
         order = sausage.run(sausage.put_in('2.4', '1.2', '0.4', '72'))
 
         assert order['processing_loss'] is None
+
+
+class TestARunBeingClosedIsWeighed:
+    """A run in progress carries what its closing is read against."""
+
+    def test_its_lines_and_output_say_what_a_unit_weighs(
+        self, sausage: Sausage
+    ) -> None:
+        sausage.add_line(sausage.casing, '2', sausage.pcs)
+        sausage.stock()
+        post_on_shelf(
+            sausage.client, sausage.headers, sausage.casing, sausage.cellar.id, '10'
+        )
+        sausage.patch_recipe(expected_loss_pct='25')
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'planned_qty': '2',
+            },
+            expect=201,
+        )
+
+        started = sausage.call('post', f'{ORDERS}/{order["id"]}/start', {})
+
+        assert _dec(started['expected_loss_pct']) == Decimal('25')
+        assert _dec(started['output_grams_per_unit']) == Decimal('1000')
+        per_unit = {
+            line['child_template_id']: line['grams_per_unit']
+            for line in started['lines']
+        }
+        assert _dec(per_unit[str(sausage.salt.id)]) == Decimal('1000')
+        assert per_unit[str(sausage.casing.id)] is None
+
+    def test_a_recipe_stating_no_loss_expects_none(self, sausage: Sausage) -> None:
+        sausage.stock()
+        sausage.patch_recipe(batch_yield_qty='1.018')
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'planned_qty': '1',
+            },
+            expect=201,
+        )
+
+        started = sausage.call('post', f'{ORDERS}/{order["id"]}/start', {})
+
+        assert started['expected_loss_pct'] is None
 
 
 class TestAGoodBatch:

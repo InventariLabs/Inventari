@@ -109,7 +109,6 @@ interface ProductionSheetProps {
 }
 
 const productionSheetCalls: ProductionSheetProps[] = [];
-const recipeSheetCalls: { open: boolean; onClose: () => void }[] = [];
 
 vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: (props: ProductionSheetProps) => {
@@ -118,12 +117,13 @@ vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   },
 }));
 
-vi.mock("@/modules/maker/components/RecipeCreateSheet", () => ({
-  RecipeCreateSheet: (props: { open: boolean; onClose: () => void }) => {
-    recipeSheetCalls.push(props);
-    return null;
-  },
-}));
+/** Where the page last sent the reader. */
+let pathname = "/maker";
+
+function PathProbe() {
+  pathname = useLocation().pathname;
+  return null;
+}
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -131,6 +131,7 @@ function renderPage() {
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={["/maker"]}>
+          <PathProbe />
           <RecipeCatalogPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -142,7 +143,6 @@ describe("RecipeCatalogPage produce + create wiring", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     refetch.mockReset();
@@ -168,7 +168,7 @@ describe("RecipeCatalogPage produce + create wiring", () => {
     });
   });
 
-  it("opens the recipe create sheet from the empty-state CTA", () => {
+  it("opens the new recipe page from the empty-state CTA", () => {
     catalogData = {
       items: [],
       total: 0,
@@ -177,10 +177,9 @@ describe("RecipeCatalogPage produce + create wiring", () => {
       has_more: false,
     };
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "New BOM" }));
+    fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
 
-    const last = recipeSheetCalls[recipeSheetCalls.length - 1];
-    expect(last.open).toBe(true);
+    expect(pathname).toBe("/maker/recipes/new");
   });
 
   it("shows the monthly production result on the module's start screen", async () => {
@@ -231,7 +230,7 @@ describe("RecipeCatalogPage pagination", () => {
   it("resets skip to 0 when the search changes", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "granola" },
     });
 
@@ -278,26 +277,26 @@ describe("RecipeCatalogPage states", () => {
     };
     renderPage();
 
-    expect(screen.getByText("No BOMs yet")).toBeInTheDocument();
+    expect(screen.getByText("No recipes yet")).toBeInTheDocument();
     expect(
-      screen.queryByPlaceholderText("Search BOMs…"),
+      screen.queryByPlaceholderText("Search recipes…"),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
   });
 
   it("keeps the search when it is the search that emptied the list", () => {
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No BOM matches")).toBeInTheDocument();
+    expect(screen.getByText("No recipe matches")).toBeInTheDocument();
     // The way out of a failed search has to stay on screen.
-    expect(screen.getByPlaceholderText("Search BOMs…")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search recipes…")).toBeInTheDocument();
     // Nothing to create from a failed search — the CTA belongs to the
     // genuinely empty catalog.
     expect(
-      screen.queryByRole("button", { name: "New BOM" }),
+      screen.queryByRole("button", { name: "New recipe" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -405,7 +404,6 @@ describe("RecipeCatalogPage — a read-only account", () => {
   beforeEach(() => {
     signInWith(["maker:read"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     catalogData = {
       items: [recipe],
@@ -441,56 +439,5 @@ describe("RecipeCatalogPage — a read-only account", () => {
     expect(
       screen.queryByTestId("maker-recipe-row-add-ingredients"),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("RecipeCatalogPage — arriving from a product with no formula", () => {
-  const product = { product_template_id: "tpl-1", name: "Granola Bars 500g" };
-
-  function renderArriving() {
-    let seen: unknown = "unset";
-    const Probe = () => {
-      seen = useLocation().state;
-      return null;
-    };
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
-        <QueryClientProvider client={qc}>
-          <MemoryRouter
-            initialEntries={[
-              { pathname: "/maker", state: { createRecipeFor: product } },
-            ]}
-          >
-            <Probe />
-            <RecipeCatalogPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
-    );
-    return () => seen;
-  }
-
-  beforeEach(() => {
-    recipeSheetCalls.length = 0;
-    catalogState = { isLoading: false, isError: false };
-  });
-
-  it("opens the create sheet for a manager", () => {
-    signInWith(["maker:read", "maker:write", "maker:manage"]);
-    const state = renderArriving();
-
-    expect(recipeSheetCalls.some((call) => call.open)).toBe(true);
-    expect(state()).toBeNull();
-  });
-
-  it("opens nothing for an account that cannot manage formulas", () => {
-    signInWith(["maker:read", "maker:write"]);
-    const state = renderArriving();
-
-    expect(recipeSheetCalls.every((call) => !call.open)).toBe(true);
-    expect(state()).toBeNull();
   });
 });

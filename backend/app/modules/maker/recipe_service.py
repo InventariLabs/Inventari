@@ -239,7 +239,13 @@ async def create_recipe(
     data: RecipeCreate,
     user: UserContextDTO | None = None,
 ) -> MakerRecipe:
-    """Create a new recipe. The first recipe for a template is auto-default."""
+    """Create a new recipe with its ingredients. The first is auto-default.
+
+    Each ingredient goes through :func:`add_bom_line`, so a line is refused on
+    the same grounds as one added later, and the refusal rolls back the whole
+    recipe with it. A stated loss is checked as a loss stated later is; with
+    neither a loss nor a yield, the yield is what the batch weighs.
+    """
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -256,13 +262,13 @@ async def create_recipe(
         organization_id=organization_id,
         output_template_id=data.output_template_id,
         name=data.name,
-        batch_yield_qty=data.batch_yield_qty,
+        batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
+        yield_stated=data.batch_yield_qty is not None,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
         consumption_rule=data.consumption_rule,
-        expected_loss_pct=data.expected_loss_pct,
         source_recipe_id=data.source_recipe_id,
         # Any creation stamped with a culinary source is a frozen
         # snapshot — record when it was taken (the source itself is a
@@ -288,6 +294,16 @@ async def create_recipe(
             'is_default': is_default,
         },
     )
+    for line in data.lines:
+        await add_bom_line(db, organization_id, recipe.id, line, user)
+    await db.refresh(recipe, ['lines'])
+    if data.expected_loss_pct is not None:
+        await processing_loss.state_expected_loss(
+            db, organization_id, recipe, data.expected_loss_pct
+        )
+    elif data.batch_yield_qty is None:
+        await processing_loss.yield_what_goes_in(db, organization_id, recipe)
+    await db.flush()
     return recipe
 
 
@@ -522,6 +538,7 @@ async def update_recipe(
         recipe.name = data.name
     if data.batch_yield_qty is not None:
         recipe.batch_yield_qty = data.batch_yield_qty
+        recipe.yield_stated = True
     if data.batch_yield_uom_id is not None:
         recipe.batch_yield_uom_id = data.batch_yield_uom_id
     if data.process_steps is not None:
@@ -534,8 +551,13 @@ async def update_recipe(
         await processing_loss.state_expected_loss(
             db, organization_id, recipe, data.expected_loss_pct
         )
-    elif data.batch_yield_qty is not None or data.batch_yield_uom_id is not None:
+    elif recipe.yield_stated and (
+        data.batch_yield_qty is not None or data.batch_yield_uom_id is not None
+    ):
         await processing_loss.follow_stated_yield(db, organization_id, recipe)
+    elif data.batch_yield_uom_id is not None:
+        # Nobody gave the yield: it is counted again in the unit now named.
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two

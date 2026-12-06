@@ -190,7 +190,7 @@ export type ShortageEntry = components["schemas"]["ShortageItemRead"];
 /**
  * Router state the recipe catalog accepts: an entry point elsewhere in the
  * app (item edit modal) sends a product that has no formula yet, and the
- * catalog opens the create sheet already pointed at it.
+ * new recipe page opens with it already chosen.
  */
 export interface RecipeCatalogLocationState {
   createRecipeFor?: ProductOption;

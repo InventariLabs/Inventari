@@ -5,12 +5,19 @@ import { Card } from "@/components/ui/Card";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  isServerRefusal,
+} from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { NativeSelect, QUANTITY_STEP } from "@/module-sdk";
 import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
+import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { weight } from "@/modules/maker/lib/weight";
+import type { ProductOption } from "@/modules/maker/api/products";
 import type {
   IngredientRunForm,
   StatedRow,
@@ -24,11 +31,31 @@ import type {
 /**
  * "What went in": every ingredient of the recipe, starting at one batch, how
  * to estimate the output from them, and the estimate with how it was reached.
+ *
+ * A product without a recipe is told so, with the way out; another refusal
+ * says the server's reason, and only a failure offers a retry.
  */
-export function IngredientRunFields({ run }: { run: IngredientRunForm }) {
+export function IngredientRunFields({
+  run,
+  product = null,
+}: {
+  run: IngredientRunForm;
+  /** The product the run makes: a missing recipe is named after it. */
+  product?: ProductOption | null;
+}) {
   const { t } = useTranslation("maker");
   if (run.error) {
-    return <QueryFailure error={run.error} onRetry={run.retry} />;
+    if (extractApiErrorCode(run.error) === "PRODUCTION_NO_RECIPE") {
+      return <MissingRecipeNotice product={product} />;
+    }
+    return isServerRefusal(run.error) ? (
+      <QueryFailure
+        error={run.error}
+        message={extractApiError(run.error, t("preview.loadFailed"))}
+      />
+    ) : (
+      <QueryFailure error={run.error} onRetry={run.retry} />
+    );
   }
   if (run.isEmptyRecipe) {
     return <EmptyBomNotice recipeId={run.recipeId} />;
@@ -307,6 +334,7 @@ function Estimate({
         {estimate.method === "WEIGHT"
           ? t("fromIngredients.byWeight", {
               putIn: weight(t, estimate.weight_in_g),
+              output: formatQuantityLocalized(t, estimate.planned_qty, unit),
               batch: weight(t, estimate.batch_weight_g),
               batches,
               yield: batchYield,
