@@ -15,6 +15,7 @@ import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { weight } from "@/modules/maker/lib/weight";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
@@ -141,34 +142,22 @@ function estimatedUnpricedLinesOf(order: ProductionOrder) {
 
 /**
  * The gap between what the run cost and what the formula predicted, from the
- * lines' own six-place rates. The stored totals are each rounded to grosz, so
- * their difference can be a grosz off; the fixed costs and labour both sides
- * share cancel. Null when a line cannot give both sides — a run from before
- * the estimate was kept falls back to the stored totals.
+ * lines' own six-place rates and the same effects the ingredient rows show.
+ * The stored totals are each rounded to grosz, so their difference can be a
+ * grosz off; the fixed costs and labour both sides share cancel. Null when a
+ * line carries no rate on either side — a run from before the estimate was
+ * kept falls back to the stored totals.
  */
 function unroundedCostGap(order: ProductionOrder): number | null {
   const lines = order.lines ?? [];
   if (lines.length === 0) return null;
-  let actual = 0;
-  let estimate = 0;
+  let gap = 0;
   for (const line of lines) {
-    const consumed = Number(line.consumed_qty);
-    if (line.unit_cost_snapshot === null) {
-      // Nothing taken costs nothing; taken stock with no rate is a gap the
-      // caller never subtracts.
-      if (consumed !== 0) return null;
-    } else {
-      actual += Number(line.unit_cost_snapshot) * consumed;
-    }
-    const standardQty = line.estimated_qty;
-    if (standardQty === null || standardQty === undefined) return null;
-    if (Number(standardQty) !== 0) {
-      const estimatedRate = line.estimated_unit_cost_snapshot;
-      if (estimatedRate === null || estimatedRate === undefined) return null;
-      estimate += Number(estimatedRate) * Number(standardQty);
-    }
+    const effects = effectsOf(line);
+    if (effects.priceEffect === null || effects.qtyEffect === null) return null;
+    gap += effects.priceEffect + effects.qtyEffect;
   }
-  return actual - estimate;
+  return gap;
 }
 
 /**
