@@ -75,6 +75,19 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 10000,
     // Each test file runs in its own forked process (full isolation).
+    //
+    // Measured on the full suite (1362 files, 14174 tests) on a quiet machine
+    // (2026-12-06): 249 s, the median of three runs (257, 247, 249). The same
+    // run takes 246 s on `pool: "threads"` and 222 s on threads with the
+    // catalogs loaded lazily (English and Polish come with the setup, the
+    // other four arrive with the switch that reads them). Threads alone bought
+    // nothing, and three calendar tests set `process.env.TZ` per case — a
+    // worker thread keeps the process's timezone, so they failed, and the
+    // pool would need a project of its own for them. `isolate: false` is no
+    // way out either: it failed across hundreds of files, and Vitest's import
+    // diagnostic puts its whole upside at about 3% of the run. Neither
+    // reached the 20% a change has to save to be worth the risk, so the fork
+    // stays. The per-phase table is in the commit that added this note.
     pool: "forks",
     exclude: [
       "node_modules",
