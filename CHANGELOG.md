@@ -487,7 +487,9 @@ says what the release does rather than what changed since them.
   part of a batch divides its unrounded fixed costs and labour too, so 1.85 kg
   of a 1.35 kg batch reads the same 77.29 zł a kilogram as its recipe. A
   quantity difference below the ledger's precision is no longer shown as
-  money.
+  money, and the gap between a run's actual and estimated cost is read from
+  the lines' unrounded costs, so a run 1.47 zł below its estimate no longer
+  reads 1.48.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing

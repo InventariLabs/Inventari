@@ -140,6 +140,38 @@ function estimatedUnpricedLinesOf(order: ProductionOrder) {
 }
 
 /**
+ * The gap between what the run cost and what the formula predicted, from the
+ * lines' own six-place rates. The stored totals are each rounded to grosz, so
+ * their difference can be a grosz off; the fixed costs and labour both sides
+ * share cancel. Null when a line cannot give both sides — a run from before
+ * the estimate was kept falls back to the stored totals.
+ */
+function unroundedCostGap(order: ProductionOrder): number | null {
+  const lines = order.lines ?? [];
+  if (lines.length === 0) return null;
+  let actual = 0;
+  let estimate = 0;
+  for (const line of lines) {
+    const consumed = Number(line.consumed_qty);
+    if (line.unit_cost_snapshot === null) {
+      // Nothing taken costs nothing; taken stock with no rate is a gap the
+      // caller never subtracts.
+      if (consumed !== 0) return null;
+    } else {
+      actual += Number(line.unit_cost_snapshot) * consumed;
+    }
+    const standardQty = line.estimated_qty;
+    if (standardQty === null || standardQty === undefined) return null;
+    if (Number(standardQty) !== 0) {
+      const estimatedRate = line.estimated_unit_cost_snapshot;
+      if (estimatedRate === null || estimatedRate === undefined) return null;
+      estimate += Number(estimatedRate) * Number(standardQty);
+    }
+  }
+  return actual - estimate;
+}
+
+/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -165,7 +197,8 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
     unpricedLinesOf(order).length > 0 ||
     unpriced > 0
       ? null
-      : Number(order.total_cost) - Number(order.estimated_total_cost);
+      : (unroundedCostGap(order) ??
+        Number(order.total_cost) - Number(order.estimated_total_cost));
   // Said in words, which way: a bare amount does not tell a cost above its
   // estimate from one below it.
   const differenceSentence = (amount: number): string => {

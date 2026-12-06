@@ -531,6 +531,40 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads the gap from the lines' unrounded costs, not two rounded totals", () => {
+    // The run closed at 141.504 and was estimated at 142.976: the stored
+    // totals round to 141.50 and 142.98, whose difference is 1.48, while the
+    // run really came 1.47 below its estimate — the figure the ingredient
+    // line shows as its quantity effect.
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "3",
+          total_cost: "141.50",
+          estimated_total_cost: "142.98",
+          lines: [
+            productionOrderLine({
+              id: "line-pork",
+              child_template_id: "tpl-pork",
+              child_template_name: "Pork",
+              consumed_qty: "3",
+              unit_cost_snapshot: "47.168",
+              estimated_qty: "3",
+              estimated_unit_cost_snapshot: "47.658667",
+            }),
+          ],
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Actual cost: PLN 1.47 below the estimate"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Actual cost: PLN 1.48 below the estimate"),
+    ).not.toBeInTheDocument();
+  });
+
   it("says so when the run cost what it was estimated at", () => {
     render(
       <ProductionOrderStats
