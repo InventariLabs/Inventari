@@ -400,6 +400,41 @@ describe("useEquipmentForm — the serial number has one home", () => {
   });
 });
 
+describe("useEquipmentForm — an edited asset changes its place", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sends the chosen location so the saved asset moves", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValue(
+      mockItem({ location_id: "loc-1" }),
+    );
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    // The pre-fill carries the place the asset stands on; the reader picks
+    // another one, and the save owes that choice to the record.
+    await waitFor(() => expect(result.current.form.location_id).toBe("loc-1"));
+
+    act(() => {
+      result.current.set("location_id", "loc-2");
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as React.FormEvent);
+    });
+
+    expect(itemsApi.update).toHaveBeenCalledWith(
+      "edit-1",
+      expect.objectContaining({ location_id: "loc-2" }),
+    );
+  });
+});
+
 describe("useEquipmentForm — invalidates cache after create + image upload", () => {
   beforeEach(() => {
     vi.clearAllMocks();

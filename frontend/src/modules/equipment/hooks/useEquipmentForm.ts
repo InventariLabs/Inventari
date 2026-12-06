@@ -321,6 +321,7 @@ export function useEquipmentForm(
       if (isEditMode && editItemId) {
         const updatePayload: ItemUpdate = {
           name: form.name.trim(),
+          location_id: form.location_id,
           category_id: form.category_id || null,
           barcode: form.barcode.trim() || null,
           purchase_price: form.purchase_price
