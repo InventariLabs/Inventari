@@ -553,6 +553,14 @@ says what the release does rather than what changed since them.
   19:54 for a handover stored at 18:54 UTC, and a return just after midnight
   is dated on the local day it happened, instead of both showing the UTC wall
   clock and sometimes the day before.
+- Long names, addresses and place paths no longer disappear beside the
+  buttons that act on a record. On a phone, product cards, shopping lists,
+  access requests, recipe rows, equipment, custom-field rows, the shelf
+  settings header, the count button and the place picker keep the identifying
+  text readable and their controls on screen; a chart legend grows with its
+  labels, the confirmation dialog keeps a long name inside it, a webhook
+  delivery row keeps its time and expand control on the card, and the
+  recent-moves card keeps its times beside an unbroken product name.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

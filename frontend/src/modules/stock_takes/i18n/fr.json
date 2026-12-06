@@ -280,7 +280,7 @@
     "noMatchTitle": "Aucun emplacement ne correspond",
     "noMatchDescription": "Essayez une autre partie du nom ou scannez l’étiquette de l’emplacement.",
     "blind": "Comptage à l’aveugle : masquer les quantités attendues",
-    "start": "Compter {{location}}",
+    "start": "Compter",
     "chooseFirst": "Choisissez un emplacement à compter",
     "name": "Comptage : {{location}} — {{date}}",
     "neverCounted": "Jamais compté",

@@ -338,7 +338,10 @@ export function SheetTitle({
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2 className={cn("text-lg font-semibold text-on", className)} {...props} />
+    <h2
+      className={cn("row-name text-lg font-semibold text-on", className)}
+      {...props}
+    />
   );
 }
 
@@ -475,7 +478,7 @@ export function SheetHeader({
           size="icon"
           onClick={onClose}
           aria-label={closeLabel ?? t("a11y.close")}
-          className="rounded-full text-on-muted"
+          className="shrink-0 rounded-full text-on-muted"
         >
           <X size={20} />
         </Button>

@@ -55,8 +55,9 @@ test.describe("Count a location — the pinned footer leaves the list clickable"
     expect(hitsRow).toBe(true);
 
     await row.click();
+    await expect(page.getByTestId("chosen-place")).toContainText(name);
     await expect(
-      page.getByRole("button", { name: new RegExp(`Count .*${name}`) }),
+      page.getByRole("button", { name: "Start counting" }),
     ).toBeEnabled();
   });
 });

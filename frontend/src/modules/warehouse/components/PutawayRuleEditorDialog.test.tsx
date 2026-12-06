@@ -971,7 +971,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
     await user.click(setLimit);
 
     const panel = await screen.findByRole("dialog", {
-      name: "Location settings",
+      name: /^Location settings/,
     });
     // Over the rule editor, not instead of it.
     expect(screen.getAllByRole("dialog")).toHaveLength(2);
@@ -1016,7 +1016,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
       }),
     );
     const panel = await screen.findByRole("dialog", {
-      name: "Location settings",
+      name: /^Location settings/,
     });
     const limitField = within(panel).getByRole("spinbutton", {
       name: "Limit for Damson Plums",
@@ -1029,7 +1029,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Location settings" }),
+        screen.queryByRole("dialog", { name: /^Location settings/ }),
       ).not.toBeInTheDocument(),
     );
     // The pair and its state come from the read the save refreshed: 46 of

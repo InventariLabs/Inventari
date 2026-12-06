@@ -66,7 +66,7 @@ export function StorageItemsCards({
 
             <div className="flex-1 min-w-0">
               <div className="flex justify-between items-start gap-2">
-                <h3 className="font-semibold text-on truncate leading-tight">
+                <h3 className="row-name font-semibold text-on leading-tight">
                   {item.name}
                 </h3>
                 <div className="flex shrink-0 gap-1 items-center">
@@ -115,10 +115,6 @@ export function StorageItemsCards({
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-raised rounded-full text-[10px] font-medium text-on-secondary uppercase">
                   <Tag size={10} />
                   {getCategoryName(item.category, item.category_id)}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-50 rounded-full text-[10px] font-medium text-primary-700">
-                  {formatQuantityValue(item.quantity, item.uom?.rounding)}{" "}
-                  {unitLabel(t, item.uom?.symbol) || "—"}
                 </span>
               </div>
             </div>

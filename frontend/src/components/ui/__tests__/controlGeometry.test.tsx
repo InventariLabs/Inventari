@@ -18,10 +18,15 @@ import FieldBuilder from "@/components/ui/FieldBuilder";
  */
 
 const SCALE = ["h-11", "md:h-10", "rounded-lg"];
+/**
+ * The same 44px/40px floor, kept as a minimum rather than a fixed height: a
+ * control whose chosen name wraps grows by a line instead of clipping it.
+ */
+const GROWING_SCALE = ["min-h-11", "md:min-h-10", "rounded-lg"];
 const OFF_SCALE = ["border-2", "rounded-xl", "rounded-2xl"];
 
-function expectOnScale(el: HTMLElement) {
-  for (const cls of SCALE) expect(el.className.split(/\s+/)).toContain(cls);
+function expectOnScale(el: HTMLElement, scale: string[] = SCALE) {
+  for (const cls of scale) expect(el.className.split(/\s+/)).toContain(cls);
   for (const cls of OFF_SCALE)
     expect(el.className.split(/\s+/)).not.toContain(cls);
 }
@@ -70,7 +75,12 @@ describe("form controls share one geometry scale", () => {
         title="All storages"
       />,
     );
-    expectOnScale(screen.getByRole("combobox", { name: "All storages" }));
+    // The selected name wraps inside the trigger, so its 44px/40px floor is
+    // a minimum: a fixed height would cut the second line off the box.
+    expectOnScale(
+      screen.getByRole("combobox", { name: "All storages" }),
+      GROWING_SCALE,
+    );
   });
 });
 

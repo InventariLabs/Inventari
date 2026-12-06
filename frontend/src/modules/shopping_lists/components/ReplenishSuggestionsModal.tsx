@@ -331,9 +331,9 @@ export default function ReplenishSuggestionsModal({
                         isUrgent ? "accent-red-600" : "accent-indigo-600"
                       }`}
                     />
-                    <div className="min-w-0">
+                    <div className="row-name">
                       <p
-                        className={`font-semibold truncate text-sm ${
+                        className={`row-name font-semibold text-sm ${
                           isSelected
                             ? isUrgent
                               ? "text-red-900"
@@ -344,14 +344,14 @@ export default function ReplenishSuggestionsModal({
                         {item.name}
                       </p>
                       {item.notes && (
-                        <p className="text-[10px] text-on-secondary truncate italic">
+                        <p className="row-name text-[10px] text-on-secondary italic">
                           {item.notes}
                         </p>
                       )}
                     </div>
                   </label>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     {/* Priority toggle */}
                     <Button
                       variant="ghost"

@@ -263,8 +263,8 @@ const IngredientRow = memo(function IngredientRow({
           </span>
         )}
         {ingredient.best_item?.location && (
-          <span className="flex items-center gap-0.5 text-xs text-on-muted">
-            <MapPin size={9} />
+          <span className="row-name flex max-w-full items-center gap-0.5 text-xs text-on-muted">
+            <MapPin size={9} className="shrink-0" />
             {ingredient.best_item.location}
           </span>
         )}
@@ -317,12 +317,12 @@ const IngredientRow = memo(function IngredientRow({
           in its own words and this is the same amount in a unit the app can
           count. Nothing restates an amount that was typed here. */}
       <div className="flex-1 min-w-0" data-testid="ingredient-name">
-        <div className="truncate">
-          <span className="text-sm text-on">
+        <div className="flex flex-wrap items-baseline gap-x-1">
+          <span className="row-name flex-1 text-sm text-on">
             {ingredient.display_text ?? ingredient.name}
           </span>
           <span
-            className={`text-sm tabular-nums ${
+            className={`shrink-0 whitespace-nowrap text-sm tabular-nums ${
               fractional ? "text-amber-600 font-medium" : "text-on-muted"
             }`}
             title={fractional ? t("availability.fractional_hint") : undefined}

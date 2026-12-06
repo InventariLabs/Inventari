@@ -42,10 +42,12 @@ describe("controls that appear only when filtering", () => {
       />,
     );
 
-    // Measured at 40px — the filter pickers on the product list.
+    // Measured at 40px — the filter pickers on the product list. The floor
+    // is a minimum, not a height: a chosen name that wraps grows the trigger
+    // by a line instead of clipping it.
     const trigger = screen.getByRole("combobox", { name: "All storages" });
-    expect(trigger.className).toContain("h-11");
-    expect(trigger.className).toContain("md:h-10");
+    expect(trigger.className).toContain("min-h-11");
+    expect(trigger.className).toContain("md:min-h-10");
   });
 });
 

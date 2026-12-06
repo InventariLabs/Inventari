@@ -1202,7 +1202,6 @@
         "done_other": "Ordre de passage numéroté pour {{count}} emplacements"
       },
       "panel": {
-        "title": "Réglages de l’emplacement",
         "formLabel": "Réglages de l’emplacement {{name}}",
         "walkOrderError": "Saisissez un nombre entier supérieur ou égal à zéro.",
         "mixing": "Ce qui peut tenir dans cet emplacement",
