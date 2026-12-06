@@ -522,6 +522,13 @@ says what the release does rather than what changed since them.
   the production preview's total is the batch's own cost rather than a
   rounded rate times the quantity, so a product kept in grams is never
   priced or measured by whole grosze.
+- A formula's reference sale price keeps four places, so a product kept in
+  grams can be sold below a grosz a gram: 0.001 zł a gram is accepted and
+  reads back at that rate on the cost tab and in the run preview, rather
+  than refused as a third decimal place or shown as 0.00. An ingredient line
+  on a finished run also adds its rate and quantity the way the server does,
+  so 67.5 g at 0.018 zł reads 1.22 zł on the line where the run's own total
+  already says 1.22 zł, not 1.21 zł.
 - Taking the last ingredient of a recipe from stock finishes the pick
   visibly: the sheet says the ingredients were collected, and the session
   carries into cooking step by step, which no longer offers to take the same

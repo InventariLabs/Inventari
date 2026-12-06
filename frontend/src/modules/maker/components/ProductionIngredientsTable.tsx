@@ -4,6 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { roundHalfUp } from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
@@ -93,7 +94,14 @@ function fromLine(line: ProductionOrderLine): Row {
     lineCost:
       priced || nothingTaken
         ? String(
-            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            // A rate and a quantity are decimals on the wire, and their
+            // product can land on half a grosz: 67.5 g at 0.018 is 1.215,
+            // which the server rounds to 1.22. Multiplying the two floats
+            // gives 1.2149999…, which the currency's two places read as
+            // 1.21 beside the run's own 1.22.
+            roundHalfUp(
+              Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            ),
           )
         : null,
     costSource: nothingTaken && !priced ? null : line.cost_source,
@@ -414,8 +422,10 @@ export function ProductionIngredientsTable({
                           <div>
                             {t("detail.line.estimated", {
                               amount: formatMoney(
-                                Number(row.estimatedUnitCost) *
-                                  Number(row.estimatedQty),
+                                roundHalfUp(
+                                  Number(row.estimatedUnitCost) *
+                                    Number(row.estimatedQty),
+                                ),
                                 currency,
                                 i18n.language,
                               ),

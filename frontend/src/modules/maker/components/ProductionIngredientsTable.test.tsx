@@ -436,6 +436,37 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
   });
 });
 
+describe("ProductionIngredientsTable — a line cost landing on half a grosz", () => {
+  it("rounds the line and its estimate up, as the run's own total does", () => {
+    const gramLine: ProductionOrderLine = {
+      id: "line-salt",
+      production_order_id: "order-1",
+      child_template_id: "tpl-salt",
+      child_template_name: "Salt",
+      consumed_qty: "67.5",
+      unit: "g",
+      source_location_id: null,
+      unit_cost_snapshot: "0.018",
+      cost_source: "fifo",
+      estimated_qty: "67.5",
+      estimated_unit_cost_snapshot: "0.018",
+    };
+
+    render(<ProductionIngredientsTable lines={[gramLine]} />);
+
+    // 67.5 g at 0.018 is exactly 1.215, which the server rounds to 1.22 —
+    // the figure the run's header, estimate tile and batch record show. In
+    // floats the product is 1.2149999…, and the table printed 1.21 beside
+    // that header.
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(within(row).getByText("$1.22")).toBeInTheDocument();
+    expect(screen.getByTestId("maker-line-estimate")).toHaveTextContent(
+      "Est. $1.22",
+    );
+    expect(screen.queryByText("$1.21")).not.toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — where an ingredient came from", () => {
   it("names the shelf by its path, so two shelves of one name tell apart", async () => {
     serveLocations([
