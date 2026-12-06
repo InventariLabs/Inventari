@@ -19,7 +19,10 @@ import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart"
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { readableQty } from "@/modules/maker/lib/readableQty";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import type {
+  CostBreakdownResponse,
+  MakerRecipe,
+} from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
   /** Opens where an ingredient's price is set: the composition tab. */
@@ -35,6 +38,22 @@ function labourMinutesOf(recipe: MakerRecipe) {
       0,
     ) ?? 0
   );
+}
+
+/**
+ * The batch's cost per unit. The server divides the unrounded total; dividing
+ * its grosze-rounded total here again is how this tab and the recipe card came
+ * to disagree.
+ */
+function unitCostOf(
+  breakdown: CostBreakdownResponse | undefined,
+  priced: number,
+  batchYield: string,
+): number | null {
+  if (!breakdown || priced === 0) return null;
+  return breakdown.unit_cost != null
+    ? Number(breakdown.unit_cost)
+    : Number(breakdown.total_cost) / Number(batchYield);
 }
 
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
@@ -75,10 +94,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   const labourMinutes = labourMinutesOf(recipe);
   // breakdown is a full batch of this formula, its total already carrying
   // the fixed lines and the labour: one division, batch → unit.
-  const unitCost =
-    breakdown && priced > 0
-      ? Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
-      : null;
+  const unitCost = unitCostOf(breakdown, priced, recipe.batch_yield_qty);
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
     : null;

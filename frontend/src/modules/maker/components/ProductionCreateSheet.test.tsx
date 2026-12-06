@@ -875,7 +875,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(screen.getByText("pcs.")).toBeInTheDocument();
     expect(
       within(screen.getByTestId("maker-create-needs")).getByText(
-        "Costs you 7.95 zł per pcs. · 159.00 zł in total",
+        "Costs you 7.95 zł per pcs. · 150.00 zł in total",
       ),
     ).toBeInTheDocument();
   });
@@ -937,7 +937,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).toBeInTheDocument();
     expect(within(needs).getByText("25 kg in stock")).toBeInTheDocument();
     expect(
-      within(needs).getByText("Costs you 7.95 zł per kg · 159.00 zł in total"),
+      within(needs).getByText("Costs you 7.95 zł per kg · 150.00 zł in total"),
     ).toBeInTheDocument();
     expect(
       within(needs).getByText(

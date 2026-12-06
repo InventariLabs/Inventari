@@ -610,3 +610,49 @@ class TestPricingEndpoint:
             headers=mk_auth_headers,
         )
         assert response.status_code == 404, response.text
+
+    def test_the_suggested_price_divides_the_cost_before_its_grosze_are_rounded(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """79.4886 for 3 kg at 30% is 37.85, not 26.50 / 0.7 = 37.86."""
+        parent = _make_template(db_session, mk_org, name='Sausage')
+        meat = _make_template(db_session, mk_org, name='Pork')
+        recipe = _ensure_recipe(db_session, mk_org, template_id=parent.id)
+        db_session.add(
+            BoMLine(
+                organization_id=mk_org.id,
+                recipe_id=recipe.id,
+                parent_template_id=parent.id,
+                child_template_id=meat.id,
+                qty_per_batch=Decimal('1'),
+                unit='kg',
+            )
+        )
+        db_session.commit()
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=meat.id,
+            qty='100',
+            unit_cost='26.4962',
+        )
+
+        response = client.post(
+            self.URL_COMPUTE,
+            headers=mk_auth_headers,
+            json={
+                'template_id': str(parent.id),
+                'produced_qty': '3',
+                'target_margin_pct': '30',
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        # The shown cost keeps the grosze; the suggestion follows the cost.
+        assert Decimal(body['unit_cost']) == Decimal('26.50')
+        assert Decimal(body['unit_sale_price']) == Decimal('37.85')

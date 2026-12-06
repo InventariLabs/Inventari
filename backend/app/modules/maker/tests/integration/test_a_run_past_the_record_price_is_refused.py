@@ -118,10 +118,10 @@ async def test_a_cost_that_rounds_past_the_snapshot_is_refused(
     real_async_db_session: AsyncSession,
     async_test_household: Organization,
 ) -> None:
-    """The run's snapshot keeps four places; the record's ceiling has six.
+    """The run's snapshot keeps six places; the record's ceiling has six.
 
-    99999999.99996 is under the record's ceiling but rounds to 100000000.0000
-    in the snapshot, which the column cannot hold.
+    99999999.9999996 is under the record's ceiling but rounds to
+    100000000.000000 in the snapshot, which the column cannot hold.
     """
     order = ProductionOrder(
         organization_id=async_test_household.id, output_template_id=uuid.uuid4()
@@ -132,7 +132,7 @@ async def test_a_cost_that_rounds_past_the_snapshot_is_refused(
             real_async_db_session,
             async_test_household.id,
             order,
-            Decimal('99999999.99996'),
+            Decimal('99999999.9999996'),
         )
 
     assert refused.value.key == 'production_unit_cost_above_ceiling'

@@ -184,6 +184,10 @@ async def compute_pricing(
     total_cost = rollup.total + fixed_cost + labour_cost
 
     unit_cost = quantise(total_cost / produced_qty)
+    # The price divides the cost before its grosze are rounded away: 26.4962
+    # a unit at 30% is 37.85, while 26.50 is 37.86. The shown cost keeps the
+    # currency's places; the suggestion is built on what the batch costs.
+    exact_unit_cost = total_cost / produced_qty
 
     recipe_state = (
         'no_recipe'
@@ -197,7 +201,7 @@ async def compute_pricing(
         fixed_cost=fixed_cost,
         labour_cost=labour_cost,
         unit_cost=unit_cost,
-        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=rollup.ingredient_count,
         unrated_ingredient_count=rollup.unrated_count,
         recipe_state=recipe_state,
@@ -239,14 +243,15 @@ async def _price_the_stated_run(
         overheads_qty=plan.batches * recipe.batch_yield_qty,
         whole=True,
     )
-    unit_cost = quantise(breakdown.total_cost / produced_qty)
+    exact_unit_cost = breakdown.total_cost / produced_qty
+    unit_cost = quantise(exact_unit_cost)
     return PricingOutcome(
         total_cost=breakdown.total_cost,
         ingredients_cost=breakdown.ingredients_cost,
         fixed_cost=breakdown.fixed_cost,
         labour_cost=breakdown.labour_cost,
         unit_cost=unit_cost,
-        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=len(breakdown.entries),
         unrated_ingredient_count=len(breakdown.missing_cost_lines),
         recipe_state=breakdown.recipe_state,

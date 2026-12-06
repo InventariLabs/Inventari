@@ -1207,7 +1207,7 @@ class TestCompleteProduction:
         assert completed.actual_qty == Decimal('3')
         assert completed.overproduced is False
         assert completed.scrap_qty == Decimal('1')
-        assert completed.unit_cost_snapshot == Decimal('6.6667')
+        assert completed.unit_cost_snapshot == Decimal('6.666667')
         assert completed.reference_price_snapshot == Decimal('10.00')
         assert completed.result_per_unit == Decimal('3.33')
         assert completed.result_per_batch == Decimal('6.66')

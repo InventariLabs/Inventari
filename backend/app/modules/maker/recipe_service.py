@@ -24,7 +24,7 @@ from app.core.exceptions import (
     EntityNotFoundError,
     ServiceRejectionError,
 )
-from app.core.module_sdk import UomResolverAsync
+from app.core.module_sdk import PRICE_SCALE, UomResolverAsync
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label
@@ -1193,6 +1193,7 @@ async def get_last_unit_costs(
             ProductionOrder.id,
             ProductionOrder.recipe_id,
             ProductionOrder.total_cost,
+            ProductionOrder.unit_cost_snapshot,
             ProductionOrder.planned_qty,
             ProductionOrder.actual_qty,
             ProductionOrder.overproduced,
@@ -1218,14 +1219,18 @@ async def get_last_unit_costs(
 
     costs: dict[UUID, LastProduction] = {}
     for rid, row in latest.items():
-        # unit_cost = total_cost / actual_qty (fallback to planned).
+        # The run's own closing rate: six places, divided once at the close
+        # from the cost the layers gave up. A legacy row without one divides
+        # its stored total, still once.
         effective_qty = row.actual_qty or row.planned_qty
-        if effective_qty and effective_qty > 0 and row.total_cost is not None:
+        unit_cost = row.unit_cost_snapshot
+        if unit_cost is None and row.total_cost is not None:
+            if effective_qty and effective_qty > 0:
+                unit_cost = quantise(row.total_cost / effective_qty, PRICE_SCALE)
+        if unit_cost is not None:
             # Quantize so the API never emits scientific-notation Decimals
             # (e.g. Decimal('0E+1') for a zero-cost division).
-            unit_cost = quantise(row.total_cost / effective_qty, 4)
-        else:
-            unit_cost = None
+            unit_cost = quantise(unit_cost, PRICE_SCALE)
         costs[rid] = LastProduction(
             unit_cost=unit_cost,
             completed_at=row.completed_at,
