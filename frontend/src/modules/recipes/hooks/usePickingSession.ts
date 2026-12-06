@@ -45,7 +45,7 @@ type PickingState =
       items: PickingItem[];
       scanResult: PickingScanResponse;
     }
-  | { phase: "complete" }
+  | { phase: "complete"; sessionId: string }
   | { phase: "cancelled" };
 
 /** Scan outcomes that took nothing off the shelf. */
@@ -59,15 +59,27 @@ function refusalOf(status: string): PickingRefusal | null {
     : null;
 }
 
-function pickedIn(
-  items: PickingItem[],
-  ingredientId: string | null | undefined,
-) {
-  return items.map((item) =>
-    item.ingredient_id === ingredientId
-      ? { ...item, status: "picked" as const }
-      : item,
-  );
+/** Applies a pick's answer to its row: what the session has collected so far,
+ *  read against the requirement. A take smaller than the recipe asks leaves
+ *  the row partly picked, so the rest can come off another record; the stored
+ *  status stays "picked" because stock did leave the shelf. */
+function pickedIn(items: PickingItem[], result: PickingScanResponse) {
+  const ingredientId = result.ingredient_id;
+  const remaining = result.ingredient_remaining_quantity;
+  return items.map((item) => {
+    if (item.ingredient_id !== ingredientId) return item;
+    const consumed = Number(result.quantity_consumed ?? 0);
+    const picked =
+      remaining == null
+        ? (item.quantity_picked ?? 0) + consumed
+        : Math.max(0, item.quantity_to_pick - Number(remaining));
+    return { ...item, status: "picked" as const, quantity_picked: picked };
+  });
+}
+
+/** Whether the take left part of the ingredient for another record. */
+function isPartialPick(result: PickingScanResponse): boolean {
+  return Number(result.ingredient_remaining_quantity ?? 0) > 0;
 }
 
 /** Where the sheet goes once the last ingredient is off the shelf: over if the
@@ -77,7 +89,9 @@ function afterLastPick(
   session: PickingStartResponse,
   items: PickingItem[],
 ): PickingState {
-  return closed ? { phase: "complete" } : { phase: "active", session, items };
+  return closed
+    ? { phase: "complete", sessionId: session.picking_session_id }
+    : { phase: "active", session, items };
 }
 
 /**
@@ -101,7 +115,7 @@ async function putSealedPickBack(
   }
   return state.items.map((item) =>
     item.ingredient_id === ingredientId
-      ? { ...item, status: "pending" as const }
+      ? { ...item, status: "pending" as const, quantity_picked: 0 }
       : item,
   );
 }
@@ -274,7 +288,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
           setState({
             phase: "opened_suggestion",
             session,
-            items: pickedIn(items, result.ingredient_id),
+            items: pickedIn(items, result),
             scanResult: result,
           });
         } else if (result.status === "picked" && result.session_complete) {
@@ -282,20 +296,17 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
           // The last ingredient is off the shelf either way; whether the
           // session is over depends on the database having closed it.
           const closed = await finishInDatabase(session.picking_session_id);
-          setState(
-            afterLastPick(
-              closed,
-              session,
-              pickedIn(items, result.ingredient_id),
-            ),
-          );
+          setState(afterLastPick(closed, session, pickedIn(items, result)));
         } else if (result.status === "picked") {
           markPicked(result.ingredient_id);
           setState({
             phase: "active",
             session,
-            items: pickedIn(items, result.ingredient_id),
+            items: pickedIn(items, result),
           });
+          // The record just emptied is not the one to tap next: read the
+          // sheet again so the row points at the record holding the rest.
+          if (isPartialPick(result)) await showChecklist(session);
         } else {
           // The request succeeded and the pick did not. The row is ticked off only
           // for a pick the answer confirms, so a refused scan never reads as done
@@ -339,15 +350,13 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       if (result.status === "picked" && result.session_complete) {
         markPicked(result.ingredient_id);
         const closed = await finishInDatabase(session.picking_session_id);
-        setState(
-          afterLastPick(closed, session, pickedIn(items, result.ingredient_id)),
-        );
+        setState(afterLastPick(closed, session, pickedIn(items, result)));
       } else if (result.status === "picked" && result.opened_suggestion) {
         markPicked(result.ingredient_id);
         setState({
           phase: "opened_suggestion",
           session,
-          items: pickedIn(items, result.ingredient_id),
+          items: pickedIn(items, result),
           scanResult: result,
         });
       } else if (result.status === "picked") {
@@ -355,8 +364,9 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setState({
           phase: "active",
           session,
-          items: pickedIn(items, result.ingredient_id),
+          items: pickedIn(items, result),
         });
+        if (isPartialPick(result)) await showChecklist(session);
       } else {
         // Picking the candidate the reader chose can still be refused — the
         // unit bridge is checked after the item is known, not before.
@@ -376,12 +386,16 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       // A refused close keeps the suggestion where it is; dismissing it again
       // is the retry.
       if (await finishInDatabase(session.picking_session_id)) {
-        setState({ phase: "complete" });
+        setState({
+          phase: "complete",
+          sessionId: session.picking_session_id,
+        });
       }
     } else {
       setState({ phase: "active", session, items });
+      if (isPartialPick(state.scanResult)) await showChecklist(session);
     }
-  }, [state, finishInDatabase]);
+  }, [state, finishInDatabase, showChecklist]);
 
   const dismissFefoMismatch = useCallback(() => {
     if (state.phase !== "fefo_mismatch") return;
@@ -409,10 +423,15 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         invalidateStock();
         const updated = items.map((item) =>
           item.ingredient_id === result.ingredient_id
-            ? { ...item, status: "pending" as const }
+            ? { ...item, status: "pending" as const, quantity_picked: 0 }
             : item,
         );
         setState({ phase: "active", session, items: updated });
+        // A partial take moves the row to the next record; putting the take
+        // back changes which record the shelf recommends first. Read the
+        // checklist again so the row names the shelf it will reach for, not
+        // the one it pointed at while the take was short.
+        await showChecklist(session);
         return result;
       } catch (e: unknown) {
         setError(extractApiError(e, fallback.undo()));
@@ -420,7 +439,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setIsLoading(false);
       }
     },
-    [state, recipeId, invalidateStock],
+    [state, recipeId, invalidateStock, showChecklist],
   );
 
   // Both answer whether the database took the request: the caller reports
@@ -435,7 +454,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         state.session.picking_session_id,
       );
       invalidateStock();
-      setState({ phase: "complete" });
+      setState({
+        phase: "complete",
+        sessionId: state.session.picking_session_id,
+      });
       return true;
     } catch (e: unknown) {
       setError(extractApiError(e, fallback.complete()));

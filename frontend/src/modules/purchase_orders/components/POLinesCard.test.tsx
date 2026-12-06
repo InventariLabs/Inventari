@@ -221,6 +221,72 @@ describe("POLinesCard — the lines read as columns", () => {
   });
 });
 
+describe("POLinesCard — the lines add up to the footer", () => {
+  it("prints each line's rounded gross and the footer it sums to", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <POLinesCard
+          lines={[
+            line({
+              id: "ethiopia",
+              name: "Ethiopia",
+              quantity_ordered: "5.000",
+              unit_price: "78.90",
+              line_number: 1,
+            }),
+            line({
+              id: "colombia",
+              name: "Colombia",
+              quantity_ordered: "3.000",
+              unit_price: "64.50",
+              line_number: 2,
+            }),
+            line({
+              id: "syrup",
+              name: "Syrup",
+              quantity_ordered: "6.000",
+              unit_price: "23.50",
+              line_number: 3,
+            }),
+            line({
+              id: "filters",
+              name: "Filters",
+              quantity_ordered: "500.000",
+              unit_price: "0.09",
+              line_number: 4,
+            }),
+          ]}
+          poNet={774}
+          poTax={178.03}
+          poTotal={952.03}
+          currency="PLN"
+          locale="pl"
+          status="CONFIRMED"
+          t={tFor("purchase_orders")}
+        />,
+      );
+
+      const table = screen.getByRole("table");
+      const headers = within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent?.trim());
+      const column = headers.indexOf("Suma");
+      expect(column).not.toBe(-1);
+      const grosses = within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[column]);
+
+      expect(grosses).toHaveLength(4);
+      expect(grosses[0]).toHaveTextContent(pln(485.24));
+      expect(grosses[1]).toHaveTextContent(pln(238.01));
+      expect(grosses[2]).toHaveTextContent(pln(173.43));
+      expect(grosses[3]).toHaveTextContent(pln(55.35));
+      expect(screen.getByText(pln(952.03))).toBeInTheDocument();
+    });
+  });
+});
+
 describe("POLinesCard — a line with no price", () => {
   it("says the total is not known instead of printing a sum", () => {
     render(

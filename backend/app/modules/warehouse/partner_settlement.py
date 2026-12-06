@@ -28,7 +28,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException, ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
 from app.core.public_api import core_api
 from app.i18n.service import stated_quantity
 
@@ -47,7 +47,7 @@ class PartnerSettlementLine(BaseModel):
     sold_quantity: Decimal | None = Field(default=None, ge=0)
     left_quantity: Decimal | None = Field(default=None, ge=0)
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
 
     @model_validator(mode='after')

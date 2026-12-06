@@ -168,6 +168,23 @@ describe("RecipeTable — the result column", () => {
     );
   });
 
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01, a tenth more than the recipe earns.
+    renderTable([
+      {
+        ...baseRecipe,
+        unit_cost: "0.0007",
+        reference_price: "0.0100",
+        result: "0.0093",
+      },
+    ]);
+
+    const cell = screen.getByTestId("maker-recipe-row-result");
+    expect(cell).toHaveTextContent("PLN 0.0093");
+    expect(cell).not.toHaveTextContent("PLN 0.01");
+  });
+
   it("follows the direction the rows carry", () => {
     renderTable([{ ...baseRecipe, reference_direction: "SAVINGS" }]);
 

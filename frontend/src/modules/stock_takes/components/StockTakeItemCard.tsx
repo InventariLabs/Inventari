@@ -46,10 +46,19 @@ function showsGeneralNote(
   return !discrepancy || note !== "" || !!line?.notes;
 }
 
-function malformedCountProps(counted: string, id: string) {
-  return isMalformedCount(counted)
-    ? { "aria-invalid": true, "aria-describedby": id }
-    : {};
+function malformedCountProps(
+  counted: string,
+  id: string,
+  alsoDescribedBy?: string | null,
+) {
+  const malformed = isMalformedCount(counted);
+  const describedBy = [malformed ? id : null, alsoDescribedBy]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    ...(malformed ? { "aria-invalid": true } : {}),
+    ...(describedBy ? { "aria-describedby": describedBy } : {}),
+  };
 }
 
 function MalformedCountNote({ counted, id }: { counted: string; id: string }) {
@@ -60,6 +69,41 @@ function MalformedCountNote({ counted, id }: { counted: string; id: string }) {
       {t("item.countMalformed")}
     </p>
   );
+}
+
+/**
+ * A blind count has no figures to carry the unit, so the box carries it:
+ * without it, "1" for a bag of coffee records one gram.
+ *
+ * Beside the box, not inside it: the field is 64 px wide from `xs` up, and
+ * a suffix there leaves no room for the number.
+ */
+function BlindCountUnit({
+  id,
+  unit,
+  shown,
+}: {
+  id: string;
+  unit: string;
+  shown: boolean;
+}) {
+  if (!shown || !unit) return null;
+  return (
+    <span id={id} className="shrink-0 text-sm text-on-secondary">
+      {unit}
+    </span>
+  );
+}
+
+/** The box is described by the unit beside it, and only when there is one:
+ * a row with no unit leaves the description unset instead of pointing at an
+ * element that is not there. */
+function blindUnitDescription(
+  blindMode: boolean,
+  unit: string,
+  unitId: string,
+): string | null {
+  return blindMode && unit ? unitId : null;
 }
 
 interface Props {
@@ -138,6 +182,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   // `StockTakeItemFigures` beside it does for the figures.
   const unit = unitLabel(t, stockTakeItem?.uom_symbol);
   const malformedId = `${itemId}-count-malformed`;
+  const unitId = `${itemId}-count-unit`;
   return (
     <div
       data-testid="stock-take-item-card"
@@ -201,8 +246,13 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
               onChange={(e) => onQuantityChange(itemId, e.target.value)}
               className="h-11 text-center"
               aria-label={t("item.countFor", { name: productName })}
-              {...malformedCountProps(counted, malformedId)}
+              {...malformedCountProps(
+                counted,
+                malformedId,
+                blindUnitDescription(blindMode, unit, unitId),
+              )}
             />
+            <BlindCountUnit id={unitId} unit={unit} shown={blindMode} />
             <Button
               size="icon"
               variant="outline"

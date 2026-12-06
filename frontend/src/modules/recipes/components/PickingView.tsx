@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { usePickingSession } from "../hooks/usePickingSession";
 import type {
@@ -144,25 +144,37 @@ export default function PickingView({
     }
   };
 
+  // The sheet closes once, whichever path finishes the run: the explicit
+  // buttons and the last ingredient both land on the complete phase, and the
+  // effect below may answer it beside the handler that asked for the close.
+  const closed = useRef(false);
+  const finishSheet = useCallback(
+    (completed: boolean, sessionId?: string) => {
+      if (closed.current) return;
+      closed.current = true;
+      if (completed) toast.success(t("picking.session_complete"));
+      else toast(t("picking.cancelled"));
+      reset();
+      onClose(completed, sessionId);
+    },
+    [onClose, reset, t],
+  );
+
   const handleComplete = async () => {
-    // Capture before completeSession()/reset() drops the session from state —
-    // callers (e.g. meal plan rating prompt) need the completed session id.
+    // Capture before completeSession() drops the session from state — the
+    // cook and the meal plan need the run the pick closed.
     const sessionId =
       state.phase === "active" ? state.session.picking_session_id : undefined;
     // A refused completion leaves the session open: no toast, no close, and
     // the error stays above the checklist for the retry.
     if (!(await completeSession())) return;
-    toast.success(t("picking.session_complete"));
-    reset();
-    onClose(true, sessionId);
+    finishSheet(true, sessionId);
   };
 
   const handleCancel = async () => {
     // Nothing went back to the shelf until the server says so.
     if (!(await cancelSession())) return;
-    toast(t("picking.cancelled"));
-    reset();
-    onClose();
+    finishSheet(false);
   };
 
   const handleClose = () => {
@@ -175,14 +187,14 @@ export default function PickingView({
     onClose();
   };
 
-  // Fallback: if complete/cancelled phase is reached (shouldn't normally happen)
+  // A session the database closes on its own — the last ingredient — reaches
+  // the sheet here rather than through a button. It says the pick finished and
+  // carries the session id, or the cook offers to take the same ingredients a
+  // second time and the meal plan asks nothing afterwards.
   useEffect(() => {
-    if (state.phase === "complete" || state.phase === "cancelled") {
-      const wasComplete = state.phase === "complete";
-      reset();
-      onClose(wasComplete);
-    }
-  }, [state.phase, reset, onClose]);
+    if (state.phase === "complete") finishSheet(true, state.sessionId);
+    else if (state.phase === "cancelled") finishSheet(false);
+  }, [state, finishSheet]);
 
   if (state.phase === "idle") {
     return (

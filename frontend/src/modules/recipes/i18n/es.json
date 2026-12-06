@@ -175,6 +175,7 @@
     "completeAllConfirmMessage": "Todo lo de la lista está recogido. ¿Terminar de recoger?",
     "completeZeroConfirmTitle": "¿Todavía no has recogido nada?",
     "completeZeroConfirmMessage": "No se ha recogido ningún ingrediente. ¿Terminar de todos modos?",
+    "completePartialConfirmMessage": "Algunos ingredientes solo se han recogido en parte. El resto se marcará como faltante. ¿Terminar la recogida?",
     "cancel": "Cancelar la recogida",
     "undo_hint": "Deshacer",
     "undo_success": "Deshecho: {{ingredient}}",
@@ -182,9 +183,11 @@
     "unlinked_notice_one": "{{count}} de {{total}} ingredientes no está vinculado a un producto — no podrás retirarlo del stock",
     "unlinked_notice_other": "{{count}} de {{total}} ingredientes no están vinculados a productos — no podrás retirarlos del stock",
     "nothing_in_stock_notice": "Nada de esta receta está ahora en stock",
+    "partial_remaining": "Faltan {{quantity}} {{uom}}",
     "status": {
       "pending": "Pendiente",
       "picked": "Seleccionado",
+      "partial": "Seleccionado en parte",
       "skipped": "Omitido",
       "missing": "Faltante",
       "unknown": "Desconocido"

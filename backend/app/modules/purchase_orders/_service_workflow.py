@@ -25,6 +25,7 @@ from app.core.contracts.events import (
 )
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
+from app.core.money import line_amounts
 from app.core.public_api import core_api
 from app.i18n.service import (
     get_current_lang,
@@ -101,12 +102,14 @@ def po_net_total(po: PurchaseOrder) -> Decimal | None:
     (``PurchaseOrderTargetSummaryDTO.total_value``) shows it. A second
     computation of "what is this order worth" is how the card came to show a
     partial sum about an order the rule refused to call below the limit.
+    Each line's net is rounded as the order states it, so the limit and the
+    card compare the same figure.
     """
     total: Decimal = Decimal('0')
     for line in po.lines:
         if line.unit_price is None:
             return None
-        total += line.quantity_ordered * line.unit_price
+        total += line_amounts(line.quantity_ordered, line.unit_price, line.tax_rate).net
     return total
 
 

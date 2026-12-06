@@ -741,6 +741,13 @@ class ItemAggregates(BaseModel):
     total_value: float | None
     value_source: str
     unpriced_count: int
+    #: Records whose product has a priced cost history only in a currency
+    #: other than the organization's. They are left out of the figure for
+    #: that reason, not because the history is missing; the footer says so
+    #: instead of counting them as having no cost history.
+    excluded_currency_count: int = 0
+    #: The currencies that history is in, named for the reader.
+    excluded_currencies: list[str] = []
     #: True when the summed set leaves out the items a vertical module owns:
     #: the list's default view excludes them while the statistics tile sums
     #: the whole ledger, so the two figures differ by exactly those items —

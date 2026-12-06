@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@/test/utils";
 import { BatchRecordSheet } from "@/modules/maker/components/BatchRecordSheet";
 import type { BatchRecord } from "@/modules/maker/types/maker";
+
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "PLN",
+}));
 
 const record: BatchRecord = {
   order_id: "ord-1",
@@ -264,6 +268,23 @@ describe("BatchRecordSheet", () => {
     expect(
       within(costs).getByText("No price yet: Rye flour"),
     ).toBeInTheDocument();
+  });
+
+  it("keeps a gram run's unit cost at the places it was recorded with", () => {
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          output_uom_symbol: "g",
+          actual_qty: "675",
+          unit_cost: "0.007",
+        }}
+      />,
+    );
+
+    const fact = screen.getByText("Per unit").closest("div");
+    expect(fact).toHaveTextContent("PLN 0.007");
+    expect(fact).not.toHaveTextContent("PLN 0.01");
   });
 
   it("is the part of the page that prints", () => {

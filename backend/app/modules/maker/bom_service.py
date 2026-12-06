@@ -939,12 +939,17 @@ def whole_pieces(
     uoms: Mapping[UUID, UomDTO],
     templates: Mapping[UUID, ProductTemplateDTO | None],
 ) -> list[Leaf]:
-    """*flat* with every ingredient counted in whole pieces taken whole.
+    """*flat* with the lines written in pieces taken as whole pieces.
 
     A run that scales to a part of a piece takes the piece. The step is the
     ingredient's stock unit's and it is asked of everything the run takes of
-    that ingredient, so two halves reached by two lines are one; what is
-    added goes on the last of them, in the unit that one is written in. An
+    that ingredient in pieces, so two halves reached by two lines are one;
+    what is added goes on the last of them, in the unit that one is written
+    in.
+
+    A line written in a measure — grams, millilitres — is a share of the
+    pack, read through what the product says one pack weighs or holds; the
+    recipe divides that pack, so its share is taken and not a whole one. An
     ingredient with a line that cannot be read in its stock unit is left as
     written: the availability check refuses it. *uoms* must hold the stock
     units and the lines' own.
@@ -960,6 +965,11 @@ def whole_pieces(
         template = templates.get(child_id)
         stock = uoms.get(template.uom_id) if template and template.uom_id else None
         if stock is None or core_api.uoms.quantity_step(stock) < 1:
+            continue
+        line = uoms.get(line_uom_id) if line_uom_id is not None else None
+        if line is not None and line.category_id != stock.category_id:
+            # The line crosses the measure into the pack: it is a share, not
+            # a piece, and takes no rounding.
             continue
         in_stock, readable = qty, True
         if line_uom_id is None:

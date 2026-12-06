@@ -436,10 +436,14 @@ async def _validate_quantity_and_currency(
         else item.quantity
     )
     if effective_uom_id and effective_quantity is not None:
+        from app.services.items._open_package import is_open
         from app.services.uom_service import validate_quantity_precision_async
 
         await validate_quantity_precision_async(
-            db, effective_uom_id, Decimal(str(effective_quantity))
+            db,
+            effective_uom_id,
+            Decimal(str(effective_quantity)),
+            allow_open_remainder=is_open(item),
         )
 
     new_currency = update_data.get('currency')

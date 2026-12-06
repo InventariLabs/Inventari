@@ -1,12 +1,20 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { documentsProductsApi } from "@/modules/warehouse/api/documents_products";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
+import { createProductTemplate } from "@/lib/api/productTemplateOptions";
+import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
+import { ProductQuickCreatePanel } from "@/modules/shared/components/ProductQuickCreateSearch";
 import { cn } from "@/lib/utils";
+
+/** A plain barcode is 8–14 digits (`backend/app/core/barcode.py`); anything
+ *  else in the field is a name a person typed. */
+const PLAIN_BARCODE = /^\d{8,14}$/;
 
 interface Props {
   disabled: boolean;
@@ -20,25 +28,82 @@ interface Props {
  * and either clicks a row or presses Enter for the first. Both land on the
  * same callback. The list is the catalogue search the rest of the module
  * uses, so the screen names products the same way every other document does.
+ *
+ * A search that matched nothing is not a dead end: an account that may write
+ * the catalogue is offered the product's creation here, with its unit, and
+ * the fresh product lands on the same callback as a hit.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField({ disabled, onSelect }, ref) {
     const { t } = useTranslation("warehouse");
+    const canCreate = useCanWrite("items");
+    const fieldRef = useRef<HTMLDivElement>(null);
     const [highlighted, setHighlighted] = useState(0);
-    const [missed, setMissed] = useState<string | null>(null);
+    const [panelPos, setPanelPos] = useState<ListPanelPlace | null>(null);
     const { query, setQuery, results, isLoading, error, search, selectResult } =
       useProductSearch({ onSelect });
 
-    const open = query.trim().length > 0;
+    const typed = query.trim();
+    const open = typed.length > 0;
+    // Nothing is owed while the query is unchanged: an empty list then is
+    // the catalogue's answer, not a search still on its way.
+    const settledEmpty = !isLoading && !error;
+
+    // The lines card clips its rounded table with overflow-hidden, and with
+    // one row its edge crosses this panel: an absolutely placed panel is cut
+    // to a sliver. Fixed against the viewport is not clipped by it; placing
+    // it against the field keeps the offer under the input it answers.
+    useEffect(() => {
+      if (!open) {
+        setPanelPos(null);
+        return;
+      }
+      const update = () => {
+        const rect = fieldRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const estimatedHeight =
+          results.length > 0
+            ? Math.min(240, Math.max(56, results.length * 48))
+            : 220;
+        const next = placeListPanel(
+          rect,
+          estimatedHeight,
+          window.innerHeight,
+          document.documentElement.clientHeight || window.innerHeight,
+        );
+        setPanelPos((current) =>
+          current &&
+          current.top === next.top &&
+          current.bottom === next.bottom &&
+          current.left === next.left &&
+          current.width === next.width &&
+          current.maxHeight === next.maxHeight
+            ? current
+            : next,
+        );
+      };
+      update();
+      window.addEventListener("resize", update);
+      window.addEventListener("scroll", update, true);
+      return () => {
+        window.removeEventListener("resize", update);
+        window.removeEventListener("scroll", update, true);
+      };
+    }, [open, results.length]);
 
     const choose = (product: ProductSearchResult) => {
-      setMissed(null);
       setHighlighted(0);
       selectResult(product);
     };
 
+    // A code read into the field is both the new product's name and its
+    // barcode: kept off the product, the next scan of the same code misses.
+    const createFromQuery = (name: string, uomId: string) =>
+      PLAIN_BARCODE.test(name)
+        ? createProductTemplate(name, uomId, { barcode: name })
+        : createProductTemplate(name, uomId);
+
     const chooseFirst = async () => {
-      const typed = query.trim();
       if (!typed) return;
       // The list on screen may still answer an earlier query: the shared
       // hook keeps it while the next one is in flight, so a slow reply does
@@ -54,15 +119,11 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       // keeps a scan from being a miss — and waiting for the pending answer
       // would drop the scan a person sends while the list is still loading.
       const found = await documentsProductsApi.productSearch(typed, 5);
-      if (found.length > 0) {
-        choose(found[0]);
-      } else {
-        setMissed(typed);
-      }
+      if (found.length > 0) choose(found[0]);
     };
 
     return (
-      <div className="relative min-w-0 flex-1">
+      <div ref={fieldRef} className="min-w-0 flex-1">
         <Input
           ref={ref}
           type="text"
@@ -78,7 +139,6 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
           onChange={(event) => {
             const value = event.target.value;
             setHighlighted(0);
-            setMissed(null);
             setQuery(value);
             // Every keystroke asks; the hook keeps only the answer to the
             // last question, so a slow reply to "ba" cannot replace "bar".
@@ -94,7 +154,6 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
               event.preventDefault();
               setHighlighted((current) => Math.max(current - 1, 0));
             } else if (event.key === "Escape") {
-              setMissed(null);
               setQuery("");
             } else if (event.key === "Enter") {
               event.preventDefault();
@@ -102,12 +161,15 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             }
           }}
         />
-        {open && (
+        {open && panelPos && (
           <div
             id="receive-scan-results"
-            role="listbox"
+            // Rows are options; the empty answer holds the offer to create,
+            // with a unit select and a button, so it is a group of controls.
+            role={results.length > 0 ? "listbox" : "group"}
             aria-label={t("receive.scanLabel")}
-            className="absolute left-0 right-0 top-full z-[var(--z-popover)] mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
+            style={{ position: "fixed", ...panelPos }}
+            className="z-[var(--z-popover)] overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
           >
             {error ? (
               <p role="alert" className="px-2 py-1.5 text-sm text-on-danger">
@@ -139,13 +201,27 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
                   )}
                 </Button>
               ))
+            ) : isLoading ? (
+              <p className="px-2 py-1.5 text-sm text-on-secondary">
+                {t("receive.scanSearching")}
+              </p>
+            ) : canCreate && settledEmpty ? (
+              <ProductQuickCreatePanel
+                query={typed}
+                createProduct={createFromQuery}
+                onSelect={(product, unit) =>
+                  choose({
+                    ...product,
+                    uom_id: unit.id,
+                    uom_symbol: unit.symbol,
+                    is_stub: false,
+                  })
+                }
+                testId="receive-scan"
+              />
             ) : (
               <p className="px-2 py-1.5 text-sm text-on-secondary">
-                {isLoading
-                  ? t("receive.scanSearching")
-                  : missed
-                    ? t("receive.noProductFound", { code: missed })
-                    : t("receive.scanTypeMore")}
+                {t("receive.noProductFound", { code: typed })}
               </p>
             )}
           </div>

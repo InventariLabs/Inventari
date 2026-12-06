@@ -50,7 +50,11 @@ from app.services.items import (
 from app.services.items import (
     move_item as move_item_service,
 )
-from app.services.items._open_package import set_use_by_async, use_partially_async
+from app.services.items._open_package import (
+    is_open,
+    set_use_by_async,
+    use_partially_async,
+)
 from app.services.items._query_special import get_item_or_404_async
 
 router = APIRouter()
@@ -85,11 +89,17 @@ async def _refuse_a_part_the_unit_cannot_hold(
     """Refuse an amount to take off that the unit's smallest step cannot count.
 
     All the record holds can always be taken: an opened package holds a
-    fraction of a piece, and finishing it takes exactly that.
+    fraction of a piece, and finishing it takes exactly that. A part of that
+    remainder goes through too, because the record itself is the opened
+    package — a sealed number somebody typed keeps the whole-number rule.
     """
     if item.uom_id is not None and quantity != item.quantity:
         await core_api.uoms.validate_quantity_precision_async(
-            db, item.uom_id, quantity, item.organization_id
+            db,
+            item.uom_id,
+            quantity,
+            item.organization_id,
+            allow_open_remainder=is_open(item),
         )
 
 
@@ -145,6 +155,7 @@ async def _update_item_quantity(
             item.uom_id,
             quantity_update.quantity_as_named or quantity_update.quantity,
             item.organization_id,
+            allow_open_remainder=is_open(item),
         )
     try:
         return await update_quantity(

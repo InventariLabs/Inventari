@@ -9,7 +9,7 @@ import { RecipeUnitCost } from "@/modules/maker/components/RecipeUnitCost";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useCanManage } from "@/hooks/useCanWrite";
-import { formatMoney } from "@/utils/formatters";
+import { formatUnitPrice } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatDate } from "@/utils/helpers";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
@@ -165,7 +165,7 @@ export function RecipeTable({ recipes, sort, onProduce }: RecipeTableProps) {
                   >
                     {result === null
                       ? "—"
-                      : formatMoney(result, currency, i18n.language)}
+                      : formatUnitPrice(result, currency, i18n.language)}
                   </td>
                   <td className="px-3 py-2.5 text-on-muted whitespace-nowrap">
                     {recipe.last_produced_at

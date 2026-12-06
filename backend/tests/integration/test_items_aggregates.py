@@ -61,6 +61,8 @@ class TestItemsAggregates:
             # until the first receipt is posted — the rule the overview uses.
             'value_source': 'purchase_price',
             'unpriced_count': 0,
+            'excluded_currency_count': 0,
+            'excluded_currencies': [],
             'excludes_module_items': False,
             'excludes_unlisted_layers': False,
         }
@@ -203,6 +205,42 @@ class TestItemsAggregates:
         assert listing['total'] == aggregates['count']
         # The page really is shorter than the set — otherwise the test proves nothing.
         assert len(listing['items']) == 2
+
+
+class TestAFormerCurrencyIsNotNoCostHistory:
+    def test_the_footer_names_the_money_instead_of_calling_it_absent(
+        self,
+        client,
+        auth_headers,
+        test_storage_location,
+        test_household,
+        db_session,
+    ):
+        """Changing the currency leaves the layer priced in the old one.
+
+        The layer still carries a cost; it is just not in the organization's
+        current money. Counting it as a position without cost history told
+        the reader the opposite of what the ledger holds.
+        """
+        _create_item(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Flour',
+            quantity=2,
+            purchase_price=1.00,
+        )
+        test_household.currency = 'PLN'
+        db_session.commit()
+
+        data = _aggregates(client, auth_headers)
+
+        assert data['value_source'] == 'valuation_layers'
+        assert data['total_value'] == pytest.approx(0.0)
+        # The history is in USD, not missing.
+        assert data['unpriced_count'] == 0
+        assert data['excluded_currency_count'] == 1
+        assert data['excluded_currencies'] == ['USD']
 
 
 class TestTheWeightIsExact:

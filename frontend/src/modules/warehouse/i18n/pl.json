@@ -411,6 +411,7 @@
     "lineQuantityPositive": "Ilość musi być większa niż 0",
     "loadDocumentsFailed": "Nie udało się wczytać dokumentów",
     "loadDocumentFailed": "Nie udało się wczytać tego dokumentu",
+    "staleDocument": "Nie udało się odświeżyć dokumentu. Pokazane dane mogą być nieaktualne.",
     "loadApprovalsFailed": "Nie udało się wczytać kolejki akceptacji",
     "loadPeriodsFailed": "Nie udało się wczytać okresów",
     "loadPutawayRulesFailed": "Nie udało się wczytać reguł rozmieszczania",
@@ -1559,6 +1560,7 @@
       "skippedBackorder": "Dostawa uzupełniająca",
       "skippedNotComing": "Nie dojdzie",
       "skippedNote": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć, albo zdecyduj, czym stanie się przy zakończeniu dokumentu: Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości i tworzy dla niej szkic dostawy uzupełniającej; Nie dojdzie zapisuje ją pod kodem Inne i zamyka różnicę.",
+      "skippedNoteOrder": "Pominięta pozycja nie jest przyjęta. Cofnij pominięcie, aby ją przyjąć. Dostawa uzupełniająca zapisuje ją jako brakującą pod kodem Brak ilości, Nie dojdzie pod kodem Inne; żadna z tych odpowiedzi nie tworzy szkicu dostawy uzupełniającej, a ilość pozostaje oczekiwana w zamówieniu.",
       "skippedDecide": "Najpierw odpowiedz na każdą pominiętą pozycję: Cofnij pominięcie, Dostawa uzupełniająca albo Nie dojdzie."
     },
     "error": {
@@ -2301,7 +2303,6 @@
     "scanPlaceholder": "Zeskanuj kod albo wpisz nazwę produktu",
     "scanLabel": "Zeskanuj albo wyszukaj produkt",
     "scanSearching": "Szukam…",
-    "scanTypeMore": "Pisz dalej albo naciśnij Enter, żeby dodać pierwszy wynik.",
     "noProductFound": "Nie znaleziono produktu „{{code}}”.",
     "pasteRows": "Wklej wiersze",
     "importUnmatched_one": "1 wklejony wiersz nie ma produktu w katalogu i nie został dodany:",

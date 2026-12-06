@@ -40,6 +40,7 @@ function row(overrides: Partial<PickingItem>): PickingItem {
     ingredient_id: "ing-1",
     name: "Flour",
     quantity_to_pick: 500,
+    quantity_picked: 0,
     uom_symbol: "g",
     recommended_item_id: "item-1",
     location: "Pantry",

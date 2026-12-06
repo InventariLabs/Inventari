@@ -493,6 +493,58 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An order's lines add up to the footer it prints: net, VAT and gross are the
+  sums of the rounded line amounts, and the order form, the saved order, the
+  list, the order page and the PDF show the same figures. The tax is charged
+  on the line's rounded net — the rule a receipt made from the order already
+  uses — and every amount is computed from the full unit price, so 6000 ml at
+  0.01998 zł books 119,88 zł rather than the 120,00 zł a two-place rate gives.
+- A price per unit below a grosz keeps the places it was stored with instead
+  of being rounded to the currency's two: a product kept in grams whose batch
+  costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
+  states the same rate its lines were costed at. Run pages, the recipe
+  catalogue and cost tab, batch records, the runs list and the production
+  preview show one figure for one price. The pricing calculator's suggested
+  sale price and a finished run's result per unit keep those places too, and
+  the production preview's total is the batch's own cost rather than a
+  rounded rate times the quantity, so a product kept in grams is never
+  priced or measured by whole grosze.
+- Taking the last ingredient of a recipe from stock finishes the pick
+  visibly: the sheet says the ingredients were collected, and the session
+  carries into cooking step by step, which no longer offers to take the same
+  ingredients a second time. A pick started from a meal plan marks that meal
+  and asks for a rating, as finishing it by hand already did.
+- A recipe that takes 400 g of flour from a 1 kg bag draws 0,4 of the bag, not
+  a whole one. A line written in grams or millilitres is read through what the
+  product says one pack weighs or holds, so the preview, the cost, the week's
+  plan, the finish dialog and the stock all take the share the recipe asks
+  for. A line written in pieces, such as a sachet of yeast, still takes whole
+  pieces. Before, every ingredient kept in pieces or packs was rounded up, so
+  a bake drew and cost a whole bag and a shelf holding enough read as short.
+- A blind stock take shows the unit beside each count box, so a number typed
+  without the expected quantities beside it still says whether it is
+  kilograms, litres or pieces. The expected quantity stays hidden.
+- Answering a skipped line on a phone's receiving summary no longer completes
+  the document and books the stock in the same tap: the person stays on the
+  summary, which opens again if the receipt is left without its button, and
+  the stock is booked by the button that says it completes the document. On a
+  receipt from a purchase order, the summary now explains that
+  neither answer creates a backorder draft and the order still expects the
+  quantity, which is what completion does.
+- Editing an asset and choosing another place now moves it: the save keeps
+  the place the form shows, and the asset's history records the change with
+  both places named. Before, the save said the asset was updated while it
+  stayed where it was.
+- A cooking issue is worth what the recipe took off the shelf. 200 g of a
+  one-kilogram bag at 6.49 is 1.30, not 1,298.00, and a recipe costing 7.85 no
+  longer writes an internal issue of 1,603.82. The issue also charges no VAT:
+  internal consumption is not a sale.
+- A package opened by cooking or by *Use partially* can be counted, issued and
+  moved in the quantity it holds: a count of the shelf records the 0.8 pcs left
+  in the bag with no difference, and an internal issue or a transfer carries
+  that remainder instead of refusing it as a fraction of a piece. A whole piece
+  and a fraction together, or a fraction typed into a new record, is still
+  refused.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
@@ -517,6 +569,25 @@ says what the release does rather than what changed since them.
   its own, so the whole name can be read before the recipe is saved; the match
   chip and the row's actions wrap under it, and the amount and unit stay
   editable beside it.
+- Receiving goods no longer dead-ends on a product the catalogue does not
+  hold: a search that finds nothing offers the typed name as a new product,
+  asks for its unit and puts it on the line, so a first delivery of new goods
+  can be finished. The field also stopped telling the reader to press Enter
+  for a first result when the search had found none.
+- An ingredient the shelf could not fully cover no longer reads as collected:
+  the picking row says how much came off the shelf against the whole
+  requirement and how much is still needed. Tapping it takes the rest from
+  another record, and a resumed session keeps that reading; finishing with
+  part of an ingredient left names the line and the amount still needed
+  before the cooking is saved.
+- Stock value reads keep the currency their cost history was written in.
+  After the organization's currency changes in Settings, *Stock on a date*
+  names that former currency and states no złoty total instead of showing
+  "0,00" and saying the products have no cost history; the value movement no
+  longer prints former-currency issues under the new currency or balances
+  them with a false "other changes" line, and the products list footer names
+  the money its left-out positions are priced in. The amounts themselves are
+  not converted — the Settings warning still stands.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the
@@ -981,6 +1052,11 @@ says what the release does rather than what changed since them.
   kilogram, not 0.02. A price, or a share of the delivery's costs, that comes
   to more than a record can keep once restated is refused with the figure and
   the limit named, not with a server error.
+- A document or order line keeps a price to six decimal places, the same
+  width a product's purchase price and its cost layers keep: 200 g of
+  allspice at 0.125 a gram is a line worth 25.00, and a 500 ml bottle at
+  0.01998 a millilitre is no longer rounded by hand to 0.02. A price with
+  more than six places is still refused.
 - Ordering what a recipe or a production plan is missing works with a price of
   more than two decimals: the order line takes it rounded to two, and a price
   that rounds to nothing leaves the line unpriced for the buyer to fill in.
@@ -1430,6 +1506,16 @@ says what the release does rather than what changed since them.
   editing one through the API answers 422 naming the field, and a recipe that
   already holds such a figure leaves the ingredient out of its nutrition and
   cost totals instead of subtracting from them.
+- A warehouse document stays on screen when a refresh of it fails, with
+  anything typed in a form over it, and says the copy may be out of date. A
+  dropped connection while a correction was being saved replaced the whole
+  page with an error and lost the correction's quantities and reason.
+- A delivery line added by scanning a product's code books the batch the
+  picker took: the line names that batch and the stock leaves it, so a recall
+  finds the customer and the batch left on the shelf holds the right count.
+  Lines built from a stock record rather than a product, as the scanner and
+  the move screen build them, dropped the batch a picker took when the
+  picking closed and left completion to choose one by the product's strategy.
 
 ## v0.13.0 - 2026-11-23
 

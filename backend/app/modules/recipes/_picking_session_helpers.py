@@ -68,11 +68,15 @@ async def _ingredient_to_checklist_item(
     db: AsyncSession,
     org_id: UUID,
     uoms_by_id: dict[UUID, UomDTO] | None = None,
+    *,
+    quantity_picked: float = 0,
 ) -> PickingItemSchema:
     """Convert a recipe ingredient to a picking checklist item with best-pick suggestion.
 
     Callers that build a whole checklist pass *uoms_by_id* so the unit table
-    is read once for the sheet rather than once per row.
+    is read once for the sheet rather than once per row. A resumed sheet
+    passes *quantity_picked* so the row says how much the session already
+    took against the whole requirement.
     """
     from .services import _find_available_items
 
@@ -125,6 +129,7 @@ async def _ingredient_to_checklist_item(
         ingredient_id=ingredient.id,
         name=ingredient.name,
         quantity_to_pick=scaled_qty,
+        quantity_picked=quantity_picked,
         uom_symbol=uom_symbol,
         recommended_item_id=recommended_item_id,
         location=storage_location,

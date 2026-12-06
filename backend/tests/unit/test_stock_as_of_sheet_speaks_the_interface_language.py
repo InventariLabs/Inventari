@@ -6,10 +6,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
-from app.core.contracts import StockAsOfReportDTO
+from app.core.contracts import StockAsOfReportDTO, StockAsOfRowDTO
 from app.services import stock_report_pdf_service as svc
 
 
@@ -30,6 +31,7 @@ async def _sheet_html(
     lang: str,
     country: str | None = None,
     search: str | None = None,
+    report: StockAsOfReportDTO | None = None,
 ) -> str:
     async def no_issuer(organization: Any, lang: str = 'en') -> Any:
         return SimpleNamespace(name='Acme', logo_data_uri=None)
@@ -38,9 +40,76 @@ async def _sheet_html(
     monkeypatch.setattr(svc, 'page_size_of', lambda organization: 'A4')
     monkeypatch.setattr(svc._svc, 'render_to_pdf', lambda html: html.encode())
     pdf = await svc.generate_stock_as_of_pdf(
-        _report(), SimpleNamespace(country=country), lang, search=search
+        report or _report(), SimpleNamespace(country=country), lang, search=search
     )
     return pdf.decode()
+
+
+@pytest.mark.anyio
+async def test_a_sheet_of_former_currency_history_names_that_currency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The paper is filed months later, so "no cost history" must not stand
+    over a ledger that holds amounts in another currency."""
+    report = _report().model_copy(
+        update={
+            'currency': 'PLN',
+            'value_source': None,
+            'total_value': None,
+            'excluded_currency_rows': 1,
+            'excluded_currency_products': 1,
+            'excluded_currencies': ['USD'],
+        }
+    )
+
+    html = await _sheet_html(monkeypatch, 'en', report=report)
+
+    assert 'Cost history kept in another currency: USD (PLN)' in html
+    assert 'no cost history, so no value is stated' not in html
+
+
+@pytest.mark.anyio
+async def test_a_former_currency_product_is_not_counted_as_unpriced_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The sheet names foreign-currency cost history once, in its own line.
+
+    Five products priced in dollars and one with no cost history at all all
+    hold no value in złoty. The screen counts one product as unpriced, not
+    six, and the filed sheet must say the same.
+    """
+
+    def row(name: str, value: Decimal | None) -> StockAsOfRowDTO:
+        return StockAsOfRowDTO(
+            product_template_id=uuid4(),
+            product_name=name,
+            quantity=Decimal('1'),
+            value=value,
+        )
+
+    report = _report().model_copy(
+        update={
+            'currency': 'PLN',
+            'value_source': 'valuation_layers',
+            'total_value': Decimal('30.00'),
+            'items': [
+                row('Mąka', Decimal('30.00')),
+                *(row(f'Dolar {number}', None) for number in range(5)),
+                row('Cukier', None),
+            ],
+            'total': 7,
+            'unpriced': 1,
+            'excluded_currency_rows': 5,
+            'excluded_currency_products': 5,
+            'excluded_currencies': ['USD'],
+        }
+    )
+
+    html = await _sheet_html(monkeypatch, 'pl', report=report)
+
+    assert 'Produkty bez historii kosztów, poza sumą: 1' in html
+    assert 'Produkty bez historii kosztów, poza sumą: 6' not in html
+    assert 'Wiersze pominięte z powodu obcej waluty: 5' in html
 
 
 @pytest.mark.anyio

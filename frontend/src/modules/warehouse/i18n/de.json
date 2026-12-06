@@ -365,6 +365,7 @@
     "lineQuantityPositive": "Die Menge muss größer als 0 sein",
     "loadDocumentsFailed": "Belege konnten nicht geladen werden",
     "loadDocumentFailed": "Dieses Beleg konnte nicht geladen werden",
+    "staleDocument": "Dieses Dokument konnte nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
     "loadApprovalsFailed": "Die Genehmigungswarteschlange konnte nicht geladen werden",
     "loadPeriodsFailed": "Zeiträume konnten nicht geladen werden",
     "loadPutawayRulesFailed": "Einlagerungsregeln konnten nicht geladen werden",
@@ -1439,6 +1440,7 @@
       "skippedBackorder": "Nachlieferung",
       "skippedNotComing": "Kommt nicht",
       "skippedNote": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen, oder legen Sie fest, was beim Abschluss des Belegs daraus wird: Nachlieferung bucht sie als fehlend unter Fehlmenge und legt einen Nachlieferungsentwurf an; Kommt nicht bucht sie unter Sonstige und schließt die Differenz.",
+      "skippedNoteOrder": "Eine übersprungene Position ist nicht angenommen. Machen Sie das Überspringen rückgängig, um sie anzunehmen. Nachlieferung bucht sie als fehlend unter Fehlmenge, Kommt nicht unter Sonstige; keine von beiden legt einen Nachlieferungsentwurf an, und die Bestellung erwartet die Menge weiterhin.",
       "skippedDecide": "Beantworten Sie zuerst jede übersprungene Position: Überspringen rückgängig, Nachlieferung oder Kommt nicht."
     },
     "error": {
@@ -2137,7 +2139,6 @@
     "scanPlaceholder": "Code scannen oder Produktnamen eingeben",
     "scanLabel": "Produkt scannen oder suchen",
     "scanSearching": "Suche…",
-    "scanTypeMore": "Weiter tippen oder Enter drücken, um den ersten Treffer hinzuzufügen.",
     "noProductFound": "Kein Produkt für „{{code}}“ gefunden.",
     "pasteRows": "Zeilen einfügen",
     "importUnmatched_one": "1 eingefügte Zeile ist nicht im Katalog und wurde nicht übernommen:",
