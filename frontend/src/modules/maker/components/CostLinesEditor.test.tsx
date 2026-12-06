@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AxiosError, type AxiosResponse } from "axios";
+import { signInWith, signOut } from "@/test/auth";
 import { CostLinesEditor } from "./CostLinesEditor";
 import type { RecipeCostLine } from "@/modules/maker/types/maker";
 
@@ -49,6 +50,14 @@ function renderEditor(
 }
 
 describe("CostLinesEditor", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
   it("lists existing cost lines with kind badge and formatted amount", () => {
     renderEditor();
     expect(screen.getByText("Oven time")).toBeInTheDocument();
@@ -71,6 +80,64 @@ describe("CostLinesEditor", () => {
     const amount = screen.getByText("PLN 12.50");
     expect(amount.parentElement?.className).toContain("ml-auto");
     expect(amount.parentElement?.parentElement).toBe(label.parentElement);
+  });
+
+  it("puts the description on its own line, so a phone can type it", () => {
+    // At 390 px the description shared one row with the kind, the amount and
+    // two buttons and was left 26 px wide; its refusal then sat over it.
+    renderEditor();
+    fireEvent.click(screen.getByTestId("maker-cost-line-add"));
+
+    const draft = screen.getByTestId("maker-cost-line-draft");
+    expect(draft.className).toContain("flex-wrap");
+
+    const description = screen.getByTestId("maker-cost-line-label");
+    const wrapper = description.parentElement?.parentElement as HTMLElement;
+    expect(wrapper.className).toContain("basis-full");
+    expect(wrapper.className).toContain("order-first");
+    expect(wrapper.className).toContain("min-w-0");
+  });
+
+  it("keeps a refusal inside the amount's own row, clear of the description", async () => {
+    addMutate.mockRejectedValueOnce(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          data: {
+            detail: [
+              {
+                loc: ["body", "amount"],
+                msg: "Must be greater than or equal to 0",
+                type: "greater_than_equal",
+              },
+            ],
+          },
+        } as AxiosResponse,
+      ),
+    );
+    renderEditor();
+    fireEvent.click(screen.getByTestId("maker-cost-line-add"));
+    fireEvent.change(screen.getByTestId("maker-cost-line-label"), {
+      target: { value: "Oven electricity" },
+    });
+    fireEvent.change(screen.getByTestId("maker-cost-line-amount"), {
+      target: { value: "-5" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Save"));
+    });
+
+    const amount = screen.getByTestId("maker-cost-line-amount");
+    const description = screen.getByTestId("maker-cost-line-label");
+    const refusal = screen.getByText("Must be greater than or equal to 0");
+    expect(amount.parentElement?.parentElement).toContainElement(refusal);
+    expect(description.parentElement?.parentElement).not.toContainElement(
+      refusal,
+    );
   });
 
   it("adds a new cost line via the create form", async () => {
@@ -227,6 +294,29 @@ describe("CostLinesEditor", () => {
 
     expect(screen.getByText("No fixed costs set")).toBeInTheDocument();
     expect(screen.queryByText(/PLN 0[.,]00/)).toBeNull();
+  });
+});
+
+describe("CostLinesEditor — a read-only account", () => {
+  it("offers no add, edit or delete without maker:manage", () => {
+    // maker:write is the floor's right and covers the reference price next
+    // door; the cost lines are the formula's own price, which the endpoints
+    // guard with maker:manage alone.
+    signInWith(["maker:read", "maker:write"]);
+    renderEditor();
+
+    expect(screen.queryByTestId("maker-cost-line-add")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Edit")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Delete")).not.toBeInTheDocument();
+  });
+
+  it("still shows the lines, their amounts and the total", () => {
+    signInWith(["maker:read"]);
+    renderEditor();
+
+    expect(screen.getByText("Oven time")).toBeInTheDocument();
+    expect(screen.getAllByText("PLN 12.50")).toHaveLength(1);
+    expect(screen.getByText("PLN 16.50")).toBeInTheDocument();
   });
 });
 

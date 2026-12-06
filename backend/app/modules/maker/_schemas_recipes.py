@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE
 from app.schemas.pagination import PaginatedResponse
 
 from ._schemas_bom import BoMLineRead
@@ -155,7 +156,9 @@ class IngredientPriceUpdate(BaseModel):
     reading a stale number somebody meant to remove.
     """
 
-    unit_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
+    unit_price: Decimal | None = Field(
+        None, ge=0, max_digits=PRICE_MAX_DIGITS, decimal_places=PRICE_SCALE
+    )
 
 
 class IngredientPriceRead(BaseModel):

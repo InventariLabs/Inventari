@@ -166,6 +166,36 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
   });
 });
 
+describe("ImportReviewModal — an ingredient name on a phone", () => {
+  it("keeps the name a readable width, with the chip and actions wrapping under it", () => {
+    // Measured at 390x844: the name input got 81px beside the match chip,
+    // the link and the delete button, so only a few letters of every
+    // ingredient showed. jsdom has no layout, so the CSS contract that
+    // produces the width is pinned: the row wraps and the name keeps a
+    // 14rem floor, which fills the line once the rest wraps under it.
+    render(
+      <ImportReviewModal
+        preview={preview()}
+        onSave={vi.fn()}
+        onBack={vi.fn()}
+        isSaving={false}
+      />,
+    );
+
+    const name = screen.getAllByRole("textbox", {
+      name: "Ingredient name",
+    })[0];
+    expect(name.closest(".flex-wrap")).not.toBeNull();
+    expect(name.closest(".min-w-\\[14rem\\]")).not.toBeNull();
+
+    // The wider name does not take the amount or the unit away.
+    const quantity = screen.getAllByLabelText("Quantity")[0];
+    fireEvent.change(quantity, { target: { value: "3" } });
+    expect(quantity).toHaveValue(3);
+    expect(screen.getAllByRole("button", { name: /^unit/i })).toHaveLength(2);
+  });
+});
+
 describe("ImportReviewModal — description and allergens in the review", () => {
   function open(imported: RecipeImportPreview) {
     const onSave = vi.fn<(data: RecipeCreateInput) => void>();

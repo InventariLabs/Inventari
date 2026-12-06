@@ -39,7 +39,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         // neutral text token: `primary-700` on `primary-100` measured 1.7:1 in
         // dark mode, because both steps flip to the ramp's dark end there.
         className="h-11 w-11 md:h-8 md:w-8 p-0 bg-primary-100 text-on font-semibold text-sm hover:bg-primary-200"
-        aria-label={user?.full_name ?? user?.email ?? "User"}
+        aria-label={user?.full_name ?? user?.email ?? t("user")}
         aria-expanded={open}
         aria-haspopup="menu"
       >
@@ -53,7 +53,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         >
           <div className="px-4 py-2.5 border-b border-border">
             <p className="text-sm font-semibold text-on truncate">
-              {user?.full_name ?? "User"}
+              {user?.full_name ?? t("user")}
             </p>
             <p className="text-xs text-on-muted truncate">{user?.email}</p>
           </div>

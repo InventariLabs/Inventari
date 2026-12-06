@@ -180,7 +180,9 @@
       "description": "This consumes the listed ingredients and produces the output. While nothing it made has been used, Undo run takes it back.",
       "actualQtyLabel": "How much came out",
       "madeOnLabel": "Day it was made",
-      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below."
+      "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below.",
+      "heldBatch": "The output will join this batch and stay unavailable until it is released.",
+      "heldConfirm": "Put the output into this batch anyway"
     },
     "cancelConfirm": {
       "title": "Cancel production run?",
@@ -211,6 +213,8 @@
       "unshelvedValue": "Output sold or used before this run closed left at {{amount}} more than the run came to cost.",
       "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
+      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The run is closed, so its cost stays unknown.",
+      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The run is closed, so their cost stays unknown.",
       "estimatedAtCompletion": "Estimated at completion",
       "estimatedOver": "Actual cost: {{amount}} above the estimate",
       "estimatedUnder": "Actual cost: {{amount}} below the estimate",
@@ -431,6 +435,8 @@
     "moved": "Line moved",
     "moveError": "Move failed",
     "dropHint": "Drag to move",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "onHand": "{{qty}} on hand",
     "makeFresh": "Always make fresh",
     "makeFreshHint": "A run makes this ingredient from its own BOM every time instead of taking what is in stock first.",
@@ -456,6 +462,7 @@
     "saved": "Default margin saved",
     "saveFailed": "Failed to save the default margin",
     "openButton": "Sale price",
+    "recipeFallback": "The batch cannot be estimated from the ingredients entered, so this price is for the BOM, not this batch.",
     "errors": {
       "qty": "Quantity must be > 0.",
       "compute": "Could not calculate the price"
@@ -671,6 +678,10 @@
     "finishDay": "Day it finished",
     "finishSuccess": "Run finished",
     "finishFailed": "Could not finish the run",
+    "finishHeldBatch": "What is left will join this batch and stay unavailable until it is released.",
+    "finishHeldConfirm": "Put what is left into this batch anyway",
+    "portionHeldBatch": "This portion will join the batch and stay unavailable until it is released.",
+    "portionHeldConfirm": "Put this portion into the batch anyway",
     "portions": "Output so far",
     "noPortions": "No output has been added yet.",
     "portionQty": "Portion",
@@ -917,6 +928,8 @@
   },
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",
+    "estimateWarning": "That is {{extra}} more than the {{estimate}} estimated from the ingredients. If that is really what came out, the cost per unit will read lower than a real batch.",
+    "inputWarning": "That is {{extra}} more than the {{input}} of ingredients listed as what went into this run. Check the quantity and its unit; the BOM may not list everything that goes in, such as water.",
     "confirm": "Yes, this run made that much"
   },
   "fromIngredients": {

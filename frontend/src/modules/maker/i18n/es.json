@@ -180,7 +180,9 @@
       "description": "Consume los ingredientes indicados y fabrica el producto. Mientras no se haya usado nada de lo fabricado, «Deshacer producción» la revierte.",
       "actualQtyLabel": "Cuánto salió",
       "madeOnLabel": "Día de fabricación",
-      "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo."
+      "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo.",
+      "heldBatch": "El producto se unirá a este lote y no estará disponible hasta que se libere.",
+      "heldConfirm": "Poner el producto igualmente en este lote"
     },
     "cancelConfirm": {
       "title": "¿Cancelar la orden?",
@@ -211,6 +213,8 @@
       "unshelvedValue": "La producción vendida o usada antes de cerrar esta orden salió del almacén con {{amount}} más de lo que la orden terminó costando.",
       "totalCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
       "totalCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
+      "closedRunCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
       "estimatedAtCompletion": "Estimado al cerrar",
       "estimatedOver": "Coste real: {{amount}} por encima de la estimación",
       "estimatedUnder": "Coste real: {{amount}} por debajo de la estimación",
@@ -431,6 +435,8 @@
     "moved": "Línea movida",
     "moveError": "Movimiento fallido",
     "dropHint": "Arrastrar para mover",
+    "expand": "Expandir",
+    "collapse": "Contraer",
     "onHand": "{{qty}} en stock",
     "makeFresh": "Fabricar siempre fresco",
     "makeFreshHint": "Una orden fabrica este ingrediente cada vez con su fórmula, en lugar de tomar primero lo que hay en el almacén.",
@@ -456,6 +462,7 @@
     "saved": "Margen predeterminado guardado",
     "saveFailed": "No se pudo guardar el margen predeterminado",
     "openButton": "Precio de venta",
+    "recipeFallback": "No se puede estimar esta producción a partir de los ingredientes introducidos, así que este precio corresponde a la fórmula, no a esta producción.",
     "errors": {
       "qty": "La cantidad debe ser > 0.",
       "compute": "No se pudo calcular el precio"
@@ -671,6 +678,10 @@
     "finishDay": "Día de fin",
     "finishSuccess": "Orden terminada",
     "finishFailed": "No se pudo terminar la orden",
+    "finishHeldBatch": "Lo que queda se unirá a este lote y no estará disponible hasta que se libere.",
+    "finishHeldConfirm": "Poner igualmente el resto en este lote",
+    "portionHeldBatch": "Esta porción se unirá al lote y no estará disponible hasta que se libere.",
+    "portionHeldConfirm": "Poner esta porción igualmente en el lote",
     "portions": "Producción hasta ahora",
     "noPortions": "Todavía no se ha puesto nada en el almacén.",
     "portionQty": "Porción",
@@ -922,6 +933,8 @@
   },
   "overproduction": {
     "warning": "Son {{extra}} más de los {{planned}} previstos. Si no cambias abajo los ingredientes, el coste por unidad saldrá mucho más bajo que el de un lote real.",
+    "estimateWarning": "Son {{extra}} más de los {{estimate}} estimados a partir de los ingredientes. Si de verdad salió tanto, el coste por unidad saldrá más bajo que el de un lote real.",
+    "inputWarning": "Son {{extra}} más de los {{input}} de ingredientes anotados para esta producción. Comprueba la cantidad y la unidad; la fórmula puede no incluir todo lo que entra, como el agua.",
     "confirm": "Sí, la producción dio esa cantidad"
   },
   "fromIngredients": {

@@ -27,7 +27,7 @@ import type {
 } from "@/modules/maker/types/maker";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
-import { CostGapNote } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
@@ -90,29 +90,30 @@ function CardSize({ order }: { order: ProductionOrder }) {
  * read the dash honestly. A run in progress has taken its ingredients but has
  * no total yet, so it reads what it has taken so far, as its page does.
  */
-function CardCost({
-  order,
-  currency,
-  language,
-}: {
-  order: ProductionOrder;
-  currency: string | undefined;
-  language: string;
-}) {
+function CardCost({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   const inProgress = order.status === "IN_PROGRESS";
   const amount = inProgress ? order.material_cost : order.total_cost;
+  // A total that leaves out an ingredient drawn with no cost says so; a run
+  // with no total (cancelled, a draft) has no figure to explain.
+  const unpriced = amount == null ? 0 : (order.uncosted_ingredients ?? 0);
+  const gapId = `production-card-gap-${order.id}`;
   return (
     <div className="text-on-muted text-xs mt-1">
       {inProgress ? t("detail.card.takenSoFar") : t("productionList.card.cost")}
-      : {amount == null ? "—" : formatMoney(amount, currency, language)}
-      {/* A total that leaves out an ingredient drawn with no cost says so; a
-          run with no total (cancelled, a draft) has no figure to explain. */}
-      <CostGapNote
+      :{" "}
+      <CostFigure
+        value={amount ?? null}
         priced={Number(amount) > 0 ? 1 : 0}
-        unpriced={
-          inProgress || amount == null ? 0 : (order.uncosted_ingredients ?? 0)
-        }
+        unpriced={unpriced}
+        announce={false}
+        describedBy={gapId}
+      />
+      <CostGapNote
+        id={gapId}
+        priced={Number(amount) > 0 ? 1 : 0}
+        unpriced={unpriced}
+        names={order.uncosted_ingredient_names}
       />
     </div>
   );
@@ -386,13 +387,15 @@ export default function ProductionListPage() {
                 onClick={() => navigate(`/maker/production/${order.id}`)}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="font-semibold text-sm truncate">
+                  <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-semibold text-sm">
                     {/* The number is what tells two runs on the same product
                         apart; the product name alone never did. A legacy run
-                        without a number falls back to the short UUID. */}
+                        without a number falls back to the short UUID. The
+                        name gives way first: the number wraps under it whole
+                        instead of being cut mid-figure on a phone. */}
                     <Link
                       to={`/maker/production/${order.id}`}
-                      className="inline-block max-w-full truncate py-1 align-bottom hover:text-accent focus-visible:text-accent"
+                      className="min-w-0 max-w-full truncate py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (
                         <span className="font-mono text-xs text-on-muted">
@@ -402,7 +405,7 @@ export default function ProductionListPage() {
                     </Link>
                     {order.number && (
                       <span
-                        className="ml-2 font-mono text-xs text-on-muted font-normal"
+                        className="shrink-0 whitespace-nowrap font-mono text-xs text-on-muted font-normal"
                         data-testid="maker-order-number"
                       >
                         {order.number}
@@ -415,11 +418,7 @@ export default function ProductionListPage() {
                   <div className="font-semibold">
                     <CardSize order={order} />
                   </div>
-                  <CardCost
-                    order={order}
-                    currency={currency}
-                    language={i18n.language}
-                  />
+                  <CardCost order={order} />
                   <ProductionShortageSignal count={order.shortage_count} />
                   <ProductionCoverageBadge coverage={order.coverage} />
                   <CardResult

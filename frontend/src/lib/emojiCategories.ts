@@ -1,9 +1,9 @@
 // Emoji category data extracted from EmojiPicker for separation of data and UI.
-type EmojiCategory = { label: string; emojis: string[] };
+type EmojiCategory = { labelKey: string; emojis: string[] };
 
 export const EMOJI_CATEGORIES: EmojiCategory[] = [
   {
-    label: "Smileys",
+    labelKey: "modal.emojiCategory.smileys",
     emojis: [
       "😀",
       "😃",
@@ -114,7 +114,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Gestures",
+    labelKey: "modal.emojiCategory.gestures",
     emojis: [
       "👋",
       "🤚",
@@ -157,7 +157,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "People",
+    labelKey: "modal.emojiCategory.people",
     emojis: [
       "👶",
       "🧒",
@@ -212,7 +212,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Nature",
+    labelKey: "modal.emojiCategory.nature",
     emojis: [
       "🐶",
       "🐱",
@@ -336,7 +336,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Food",
+    labelKey: "modal.emojiCategory.food",
     emojis: [
       "🍇",
       "🍈",
@@ -433,7 +433,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Drinks",
+    labelKey: "modal.emojiCategory.drinks",
     emojis: [
       "☕",
       "🫖",
@@ -455,7 +455,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Activities",
+    labelKey: "modal.emojiCategory.activities",
     emojis: [
       "⚽",
       "🏀",
@@ -514,7 +514,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Travel",
+    labelKey: "modal.emojiCategory.travel",
     emojis: [
       "🚗",
       "🚕",
@@ -640,7 +640,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Objects",
+    labelKey: "modal.emojiCategory.objects",
     emojis: [
       "⌚",
       "📱",
@@ -854,7 +854,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Symbols",
+    labelKey: "modal.emojiCategory.symbols",
     emojis: [
       "❤️",
       "🧡",
@@ -1147,7 +1147,7 @@ export const EMOJI_CATEGORIES: EmojiCategory[] = [
     ],
   },
   {
-    label: "Flags",
+    labelKey: "modal.emojiCategory.flags",
     emojis: [
       "🏁",
       "🚩",

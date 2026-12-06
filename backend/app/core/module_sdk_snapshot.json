@@ -2004,6 +2004,14 @@
       "kind": "value",
       "type": "Decimal"
     },
+    "PRICE_MAX_DIGITS": {
+      "kind": "value",
+      "type": "int"
+    },
+    "PRICE_SCALE": {
+      "kind": "value",
+      "type": "int"
+    },
     "PaginatedResponse": {
       "bases": [
         "BaseModel",

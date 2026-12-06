@@ -827,6 +827,16 @@ const dist = join(root, "dist");
  * 425, launcher 436.9 of 440, start 705.9 of 710, receive 504.1 of 505, issue
  * 657.6 of 660, history 676.7 of 680, products 688.1 of 690 and initial 197.5
  * of 245. Every budget holds as the development line leaves it, so none moves.
+ *
+ * Re-measured 2026-12-05 on the branch where a closed run says its unpriced
+ * cost stays unknown: the tree with the branch's maker language files set back
+ * to the development line measures the receive screen at 504.6 KiB gz against
+ * its 505, and the new sentences in six languages take it to 505.0. It is copy,
+ * not an import: the Polish catalogue in the language chunk every first paint
+ * loads grows from 168.6 to 169.0. That phone budget moves a step of five, to
+ * 510; the other screens stand under theirs (app first paint 417.9 of 420,
+ * login 422.8 of 425, launcher 437.8 of 440, start 706.8 of 710, issue 658.5
+ * of 660, history 677.6 of 680, products 689.0 of 690, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

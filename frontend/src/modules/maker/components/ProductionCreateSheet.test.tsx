@@ -1,13 +1,42 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { keepsUntil } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
+import type { EstimateRead } from "@/modules/maker/types/maker";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useFormGuardStore } from "@/store/formGuardStore";
+
+const pricingProps = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}));
+const estimates = vi.hoisted(() => ({
+  batch: undefined as unknown,
+  live: undefined as unknown,
+}));
+vi.mock("@/modules/maker/hooks/useEstimate", () => ({
+  useRunEstimate: (request: { method?: string } | null) => ({
+    data: request
+      ? request.method
+        ? estimates.live
+        : estimates.batch
+      : undefined,
+    isPlaceholderData: false,
+    isFetching: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useRecipeYields: () => ({ data: undefined }),
+}));
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -107,7 +136,12 @@ vi.mock("@/modules/maker/api/bom", async (importOriginal) => {
 });
 
 // Heavy child sheets are irrelevant for the shortage flows.
-vi.mock("./PricingCalculator", () => ({ PricingCalculator: () => null }));
+vi.mock("./PricingCalculator", () => ({
+  PricingCalculator: (props: Record<string, unknown>) => {
+    pricingProps.current = props;
+    return null;
+  },
+}));
 vi.mock("./ProductionPreviewSheet", () => ({
   ProductionPreviewSheet: () => null,
 }));
@@ -433,6 +467,135 @@ describe("ProductionCreateSheet — target location picker", () => {
   });
 });
 
+describe("ProductionCreateSheet — pricing a run sized by its ingredients", () => {
+  it("gives the calculator what went into the run, not only its output", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    fireEvent.change(
+      await screen.findByTestId("maker-ingredient-qty-tpl-pork"),
+      { target: { value: "1.7" } },
+    );
+    pickStorage("Warehouse");
+
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("maker-create-pricing-button"));
+    expect(pricingProps.current).toMatchObject({
+      recipeId: "recipe-1",
+      outputLocationId: "loc-1",
+      fromIngredients: {
+        method: "WEIGHT",
+        ingredients: [
+          { template_id: "tpl-pork", qty: "1.7", uom_id: "uom-kg" },
+        ],
+      },
+    });
+  });
+
+  it("tells the calculator when a missing quantity leaves only the recipe to price", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    const quantity = await screen.findByTestId("maker-ingredient-qty-tpl-pork");
+    fireEvent.change(quantity, { target: { value: "1.7" } });
+    pickStorage("Warehouse");
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+
+    fireEvent.change(quantity, { target: { value: "" } });
+
+    await waitFor(() => {
+      expect(pricingProps.current?.fromIngredients).toBeNull();
+      expect(pricingProps.current?.pricesRecipe).toBe(true);
+    });
+  });
+});
+
 describe("ProductionCreateSheet — one action in the footer", () => {
   it("leaves cancel and the create CTA in the footer, tools in the body", () => {
     renderSheet();
@@ -540,6 +703,39 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
     expect(screen.getByTestId("maker-create-preview-button")).toBeDisabled();
   });
 });
+
+/** 2.36 kg of pork belly estimates 1.89 kg of bread; it can give no more. */
+const BELLY_ESTIMATE: EstimateRead = {
+  recipe_id: "recipe-1",
+  method: "WEIGHT",
+  batch_yield_qty: "1.89",
+  output_uom_symbol: "kg",
+  ingredients: [
+    {
+      template_id: "tpl-belly",
+      name: "Pork belly",
+      batch_qty: "2.36",
+      uom_id: "uom-kg",
+      uom_symbol: "kg",
+      unit_options: [],
+      grams_per_unit: "1000",
+      qty_step: "0.001",
+    },
+  ],
+  planned_qty: "1.89",
+  batches: "1",
+  weight_in_g: "2360",
+  batch_weight_g: "2360",
+  put_in_qty: "2.36",
+  limiting_template_id: null,
+  limiting_name: null,
+  skipped: [],
+  problem: null,
+  unweighed: [],
+  mismatched: [],
+  fractional: [],
+  class_split: [],
+};
 
 const PLUM_PREVIEW = {
   output_template_id: "tpl-bread",
@@ -775,6 +971,51 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     }
   });
 
+  it("heads the total, not a per-kilogram cost, while an ingredient has no price", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      total_cost: "0.25",
+      unit_cost: "0.1300",
+      reference_price: null,
+      result_per_unit: null,
+      entries: [
+        {
+          child_template_id: "tpl-bacon",
+          child_template_name: "Pork jowl",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: "0.25",
+          cost: "0.25",
+          percentage_of_total: "100",
+          cost_source: "last_purchase",
+        },
+        {
+          child_template_id: "tpl-meat",
+          child_template_name: "Beef",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: null,
+          cost: null,
+          percentage_of_total: null,
+          cost_source: "none",
+        },
+      ],
+      missing_cost_lines: ["tpl-meat"],
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    const needs = screen.getByTestId("maker-create-needs");
+    // A per-kilogram figure from salt alone is read as the meat's cost and a
+    // margin is set against it; the preview states the partial total and
+    // names the meat to price instead.
+    expect(within(needs).queryByText(/per kg/i)).not.toBeInTheDocument();
+    expect(within(needs).queryByText(/Costs you/i)).not.toBeInTheDocument();
+    expect(within(needs).getByText(/Total cost:/)).toHaveTextContent(/0\.25/);
+    expect(within(needs).getByText("No price yet: Beef")).toBeInTheDocument();
+  });
+
   it("plans the run for a day and offers the shortfall to the shopping list", () => {
     mocks.mutate.mockImplementation((_payload, callbacks) =>
       callbacks.onSuccess({ id: "order-10" }),
@@ -842,6 +1083,40 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     pickStorage("Warehouse");
 
     expect(screen.getByText("Everything is in stock.")).toBeInTheDocument();
+  });
+
+  it("asks before recording a run from ingredients far above what they can give", async () => {
+    estimates.batch = BELLY_ESTIMATE;
+    estimates.live = BELLY_ESTIMATE;
+    mocks.madeMutate.mockImplementation((_payload, callbacks) =>
+      callbacks.onSuccess({ id: "order-9" }),
+    );
+    try {
+      renderSheet();
+      fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+      await screen.findByLabelText("Pork belly");
+      typeQuantity("800");
+      pickStorage("Warehouse");
+
+      const notice = await screen.findByTestId("maker-overproduction-notice");
+      expect(notice.textContent).toContain("estimated from the ingredients");
+      expect(notice.textContent).toContain("went into this run");
+      const save = screen.getByRole("button", {
+        name: "Save as made",
+      }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+
+      fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+      await waitFor(() => expect(save.disabled).toBe(false));
+      fireEvent.click(save);
+
+      expect(mocks.madeMutate).toHaveBeenCalledTimes(1);
+      expect(mocks.madeMutate.mock.calls[0][0].actual_qty).toBe("800");
+    } finally {
+      estimates.batch = undefined;
+      estimates.live = undefined;
+      vi.restoreAllMocks();
+    }
   });
 });
 

@@ -66,12 +66,14 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
+      {/* Name row. The name keeps a floor and the chip and actions wrap
+          under it on a phone — in one line they leave it 81px at 390. */}
+      <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
         <span className="w-5 h-5 rounded-full bg-surface-raised flex items-center justify-center text-xs font-medium text-on-secondary shrink-0">
           {idx + 1}
         </span>
         <Input
-          wrapperClassName="flex-1"
+          wrapperClassName="flex-1 min-w-[14rem]"
           type="text"
           aria-label={t("recipes:form.ingredient_name")}
           value={ing.name}

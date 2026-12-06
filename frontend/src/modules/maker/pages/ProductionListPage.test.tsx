@@ -241,6 +241,26 @@ describe("ProductionListPage view toggle", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("No run matches")).toBeInTheDocument();
   });
+
+  it("states an unknown cost as unknown in the row too", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...order,
+          status: "COMPLETED",
+          total_cost: "0.00",
+          uncosted_ingredients: 1,
+          uncosted_ingredient_names: ["Damson plums"],
+        },
+      ],
+    };
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
+  });
 });
 
 describe("ProductionListPage run card result", () => {
@@ -303,6 +323,19 @@ describe("ProductionListPage run numbers", () => {
     expect(screen.getByTestId("maker-order-number")).toHaveTextContent(
       "PR/2026/0007",
     );
+  });
+
+  it("keeps the whole run number on a phone card instead of truncating it", () => {
+    // The card's heading truncated everything inside it, so at 390 px two
+    // drafts of one recipe read "PR/2…" and could not be told apart.
+    renderPage();
+
+    const number = screen.getByTestId("maker-order-number");
+    const heading = number.parentElement as HTMLElement;
+    expect(heading.className).toContain("flex-wrap");
+    expect(heading.className).not.toContain("truncate");
+    expect(number.className).toContain("shrink-0");
+    expect(number.className).toContain("whitespace-nowrap");
   });
 
   it("finds a run by its number", () => {
@@ -386,6 +419,21 @@ describe("ProductionListPage run card day and cost note", () => {
     });
 
     expect(screen.getByText(/has no rate/)).toBeInTheDocument();
+  });
+
+  it("states an unknown total as unknown and names what lacked a price", () => {
+    showing({
+      ...order,
+      status: "COMPLETED",
+      total_cost: "0.00",
+      uncosted_ingredients: 1,
+      uncosted_ingredient_names: ["Damson plums"],
+    });
+
+    const cost = screen.getByText(/^Cost:/);
+    expect(cost).toHaveTextContent("—");
+    expect(cost).not.toHaveTextContent("0.00");
+    expect(cost).toHaveTextContent("No price yet: Damson plums");
   });
 });
 

@@ -14,7 +14,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
@@ -43,6 +43,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // guards the formula itself. Two rights, two questions, and the page's
   // answer was never passed down here.
   const canWrite = useCanWrite("maker");
+  // The composition offers its price editor to `maker:manage`, so the way
+  // there is only shown to an account that will find it.
+  const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   // The estimate is asked for THIS formula at a full batch, so the tab
@@ -164,7 +167,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 )
                 .map((entry) => entry.child_template_name ?? "")
                 .filter(Boolean)}
-              onAddPrices={onAddPrices}
+              onAddPrices={canManage ? onAddPrices : undefined}
             />
           )}
         </Card>

@@ -1163,6 +1163,7 @@
   "additionalInfo": "Informações adicionais",
   "noCategory": "Sem categoria",
   "unknown": "Desconhecido",
+  "user": "Usuário",
   "focusLock": {
     "title": "Só um módulo está sendo exibido",
     "body": "Este espaço de trabalho mostra um módulo, então o menu de aplicativos e a página Módulos ficam de lado. Abra Módulos da organização para mostrar todos novamente.",

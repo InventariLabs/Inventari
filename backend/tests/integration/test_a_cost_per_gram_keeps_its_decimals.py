@@ -1,6 +1,6 @@
 """The layer-average rate is rounded to the precision the column actually has.
 
-``unit_cost`` is ``Numeric(12, 4)`` and the docstring on the receipt path
+``unit_cost`` is ``Numeric(14, 6)`` and the docstring on the receipt path
 promises that a cost per gram keeps its decimals. The rate was rounded to two
 anyway, so a spice at 0.0234 per gram came back as 0.02 — fifteen per cent of
 it gone — and anything under half a grosz per unit came back as zero, which is
@@ -124,7 +124,7 @@ async def test_a_layer_says_the_same_before_and_after_it_is_stored(
 
     The rule the code applies is the one the outflow side already keeps: the
     total is taken from the exact cost, so the layers still add up to what was
-    paid, and the per-unit figure is rounded to the four decimals its column
+    paid, and the per-unit figure is rounded to the six decimals its column
     holds.
     """
     db = real_async_db_session
@@ -140,7 +140,7 @@ async def test_a_layer_says_the_same_before_and_after_it_is_stored(
     )
     assert layer is not None
     # Before it has been anywhere near the database.
-    assert layer.unit_cost == Decimal('33.3333')
+    assert layer.unit_cost == Decimal('33.333333')
     assert layer.total_value == Decimal('100.00')
 
     await db.flush()

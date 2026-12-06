@@ -33,6 +33,7 @@ from sqlalchemy.types import TypeDecorator
 from app.core.file_reference import served_url, stored_reference
 from app.core.open_package import OPENED_KEY, USE_BY_KEY, effective_expiry
 from app.database import Base
+from app.schemas.validators import PRICE_MAX_DIGITS, PRICE_SCALE
 
 if TYPE_CHECKING:
     from app.models.category import Category
@@ -272,8 +273,8 @@ class Item(Base):
         # same way it does for quantity — the same poisoned row, the same
         # page-killing read. Heals to NULL on read: the natural
         # "unknown" for an optional price.
-        FiniteNumeric(12, 4, nonfinite_read_default=None)
-    )  # the rate per one stock unit, to a hundredth of a grosz or cent
+        FiniteNumeric(PRICE_MAX_DIGITS, PRICE_SCALE, nonfinite_read_default=None)
+    )  # the rate per one stock unit, to a ten-thousandth of a grosz or cent
     currency: Mapped[str | None] = mapped_column(String(3))
     # `purchase_price` above *is* the
     # per-unit rate: it opens a valuation layer at that unit cost, AVCO comes

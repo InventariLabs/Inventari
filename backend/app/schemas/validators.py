@@ -46,12 +46,15 @@ QUANTITY_MAX = Decimal(
     f'{"9" * (QUANTITY_MAX_DIGITS - QUANTITY_SCALE)}.{"9" * QUANTITY_SCALE}'
 )
 
-#: ``items.purchase_price`` is numeric(PRICE_MAX_DIGITS, PRICE_SCALE): the
-#: ceiling is the largest value the column can hold. Four places, because the
-#: price is the rate of one stock unit, and a spice bought by the gram costs
-#: a fraction of a grosz or cent: a 20 g bag for 2.50 is 0.125 a gram.
-PRICE_MAX_DIGITS = 12
-PRICE_SCALE = 4
+#: ``items.purchase_price`` is numeric(PRICE_MAX_DIGITS, PRICE_SCALE), and so
+#: are the cost layers' ``unit_cost`` and the price a maker types for an
+#: ingredient: the ceiling is the largest value the column can hold. Six
+#: places, because the price is the rate of one stock unit, and for goods kept
+#: in grams or millilitres that is a thousandth of the price people know: 6.99
+#: a kilogram is 0.00699 a gram. Six places hold a price per kilogram to a
+#: thousandth of a grosz or cent; four would hold it to ten groszy.
+PRICE_MAX_DIGITS = 14
+PRICE_SCALE = 6
 PRICE_MAX = Decimal(f'{"9" * (PRICE_MAX_DIGITS - PRICE_SCALE)}.{"9" * PRICE_SCALE}')
 
 #: A record's unit price as a request names it: from zero, since nothing costs
