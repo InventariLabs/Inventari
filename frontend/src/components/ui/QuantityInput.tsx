@@ -53,8 +53,9 @@ export interface QuantityInputProps extends Omit<
  * Number input that enforces UoM quantity precision rules.
  *
  * - Sets `step` and `min` attributes based on `uom.rounding`.
- * - Shows an inline validation error for fractional values when the UoM
- *   requires whole numbers (rounding >= 1).
+ * - Shows an inline validation error for a fraction of a whole-piece unit
+ *   from one piece up (rounding >= 1); the part below one is what an
+ *   opened package holds and is accepted.
  * - Falls back to `step="any"` when the unit is absent or not yet loaded.
  *
  * The value it is *given* is checked too, not only the one somebody types:

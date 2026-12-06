@@ -8,7 +8,11 @@ export interface UomPrecision {
   stepString: string;
   /** Numeric step value */
   step: number;
-  /** Minimum allowed value */
+  /**
+   * The floor a sealed record allows. The fraction below one that an opened
+   * package holds is not below it: `quantityStepMessage` reads that
+   * remainder as stock of its own.
+   */
   min: number;
   /** True when the UoM requires integer quantities (rounding >= 1) */
   isInteger: boolean;
@@ -134,13 +138,21 @@ export function quantityStepMessage(
   const value = typeof raw === "number" ? raw : parseFloat(raw);
   if (!Number.isFinite(value)) return "";
 
-  if (value < precision.min) {
+  // A whole-piece unit still takes the fraction below one that is left in
+  // an opened package: 0.8 pcs is stock, not half of a sealed piece. Only
+  // the server holds the record and can tell the two apart, so this field
+  // accepts the remainder and leaves the refusal of a sealed one to the
+  // posting, where the record is known. A whole piece and a fraction
+  // together, such as 1.5, is two records and is still refused here.
+  const openedRemainder = precision.isInteger && value > 0 && value < 1;
+
+  if (value < precision.min && !openedRemainder) {
     return t("units.validation.belowMin", {
       min: formatQuantityLocale(precision.min),
     });
   }
   if (precision.isInteger) {
-    return value === Math.trunc(value)
+    return openedRemainder || value === Math.trunc(value)
       ? ""
       : t("units.validation.integerRequired");
   }

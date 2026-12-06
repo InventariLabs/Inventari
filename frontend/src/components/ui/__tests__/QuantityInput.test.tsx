@@ -96,6 +96,34 @@ describe("QuantityInput (min/step per UoM)", () => {
     expect(getInput()).not.toHaveAttribute("aria-invalid", "true");
   });
 
+  it("accepts a fraction below one of a whole-piece unit as an opened remainder", () => {
+    // 0.8 pcs is what is left of a packet somebody opened and part-used:
+    // it is stock, not a fraction of a sealed piece, and the documents take
+    // it. The field says nothing it would have to take back on posting.
+    mockPrecision.current = {
+      stepString: "1",
+      step: 1,
+      min: 1,
+      isInteger: true,
+      decimalPlaces: 0,
+    };
+
+    render(
+      <QuantityInput
+        uomId="uom-1"
+        value={0}
+        onQuantityChange={() => {}}
+        label="Qty"
+      />,
+    );
+
+    fireEvent.change(getInput(), { target: { value: "0.8" } });
+
+    expect(getInput()).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/whole numbers only/i)).not.toBeInTheDocument();
+  });
+
   it("shows a min error when value is below precision.min", () => {
     mockPrecision.current = {
       stepString: "1",
@@ -238,7 +266,7 @@ describe("QuantityInput (min/step per UoM)", () => {
     }
 
     render(<WithClearButton />);
-    fireEvent.change(getInput(), { target: { value: "0.5" } });
+    fireEvent.change(getInput(), { target: { value: "1.5" } });
     expect(screen.getByText(/whole numbers only/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));

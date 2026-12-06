@@ -475,6 +475,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A quantity field no longer calls what an opened package holds too small: 0.8
+  pcs of a product counted in whole pieces shows no *Must be at least 1* under
+  the Add, Issue and Move lines or their phone field, because the document
+  takes that remainder. A whole piece and a fraction together, such as 1.5,
+  still says the unit counts in whole pieces.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged
