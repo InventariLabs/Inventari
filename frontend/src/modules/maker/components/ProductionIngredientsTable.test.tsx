@@ -466,6 +466,8 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
 
 describe("ProductionIngredientsTable — a line cost landing on half a grosz", () => {
   it("rounds the line and its estimate up, as the run's own total does", () => {
+    // Estimate and cost are the same here, so the table says the cost once;
+    // an estimate rounded down would differ by a grosz and show up as $1.21.
     const gramLine: ProductionOrderLine = {
       id: "line-salt",
       production_order_id: "order-1",
@@ -488,10 +490,8 @@ describe("ProductionIngredientsTable — a line cost landing on half a grosz", (
     // that header.
     const row = screen.getByTestId("maker-ingredient-row");
     expect(within(row).getByText("$1.22")).toBeInTheDocument();
-    expect(screen.getByTestId("maker-line-estimate")).toHaveTextContent(
-      "Est. $1.22",
-    );
-    expect(screen.queryByText("$1.21")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+    expect(screen.queryByText(/1\.21/)).not.toBeInTheDocument();
   });
 });
 
