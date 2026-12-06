@@ -443,6 +443,40 @@ class TestAfterTheOrganizationChangesCurrency:
         assert body['excluded_currency_issues'] == 2
         assert body['excluded_currencies'] == ['USD']
 
+    async def test_a_quiet_period_names_the_former_currency_of_the_shelf(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """No movement is not no history.
+
+        The window between the receipts holds ten flour, every layer in
+        dollars. Nothing comes in or leaves, so no movement is left out —
+        the stock itself is what the statement cannot convert.
+        """
+        books = await _stocked(real_async_db_session)
+        books.org.currency = 'PLN'
+        await real_async_db_session.commit()
+
+        body = (
+            await _period(
+                real_async_client,
+                books,
+                date_from=_days_ago(_INSIDE + 4).date(),
+                date_to=_days_ago(_INSIDE + 1).date(),
+            )
+        ).json()
+
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['excluded_currency_receipts'] == 0
+        assert body['excluded_currency_issues'] == 0
+        # The stock on the shelf is priced in the former currency, and the
+        # statement says which one instead of calling the history absent.
+        assert body['excluded_currency_products'] == 1
+        assert body['excluded_currencies'] == ['USD']
+
     async def test_a_book_kept_only_in_the_former_currency_states_no_figures(
         self,
         real_async_client: AsyncClient,

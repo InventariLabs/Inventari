@@ -94165,6 +94165,11 @@
             "title": "Excluded Currency Issues",
             "default": 0
           },
+          "excluded_currency_products": {
+            "type": "integer",
+            "title": "Excluded Currency Products",
+            "default": 0
+          },
           "excluded_currencies": {
             "items": {
               "type": "string"

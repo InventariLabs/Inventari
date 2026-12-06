@@ -110,7 +110,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
       <ItemsTotalsFooter aggregates={aggregates({ unpriced_count: 3 })} />,
     );
     expect(
-      screen.getByText(/3 positions have no cost history/i),
+      screen.getByText(/3 positions have no cost on hand/i),
     ).toBeInTheDocument();
     standing.unmount();
 
@@ -124,6 +124,19 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
       />,
     );
     // No value stands, so "left out of the value" names nothing.
+    expect(screen.queryByText(/no cost on hand/i)).toBeNull();
+  });
+
+  it("does not call a used-up position one without cost history", () => {
+    // A position whose receipts were all used up has a history; it holds no
+    // cost on the shelf today, and the sentence must not deny the ledger's.
+    renderWithProviders(
+      <ItemsTotalsFooter aggregates={aggregates({ unpriced_count: 2 })} />,
+    );
+
+    expect(
+      screen.getByText(/2 positions have no cost on hand/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/no cost history/i)).toBeNull();
   });
 });

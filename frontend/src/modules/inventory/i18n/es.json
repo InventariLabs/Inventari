@@ -278,6 +278,8 @@
     "excludedCurrency_other": "{{count}} movimientos excluidos: valorados en {{currencies}}, no en la moneda de la organización ({{currency}}).",
     "formerCurrency_one": "{{count}} movimiento de este periodo está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
     "formerCurrency_other": "{{count}} movimientos de este periodo están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrencyProducts_one": "{{count}} producto en existencias está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrencyProducts_other": "{{count}} productos en existencias están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
     "columns": {
       "line": "Línea",
       "value": "Valor"

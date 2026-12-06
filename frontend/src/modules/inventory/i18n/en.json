@@ -278,6 +278,8 @@
     "excludedCurrency_other": "{{count}} movements left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "formerCurrency_one": "{{count}} movement in this period is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
     "formerCurrency_other": "{{count}} movements in this period are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrencyProducts_one": "{{count}} product on hand is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrencyProducts_other": "{{count}} products on hand are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
     "columns": {
       "line": "Line",
       "value": "Value"

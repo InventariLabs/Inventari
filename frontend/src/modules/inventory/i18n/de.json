@@ -278,6 +278,8 @@
     "excludedCurrency_other": "{{count}} Bewegungen ausgelassen: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "formerCurrency_one": "{{count}} Bewegung in diesem Zeitraum ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
     "formerCurrency_other": "{{count}} Bewegungen in diesem Zeitraum sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
+    "formerCurrencyProducts_one": "{{count}} Produkt im Bestand ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
+    "formerCurrencyProducts_other": "{{count}} Produkte im Bestand sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
     "columns": {
       "line": "Position",
       "value": "Wert"

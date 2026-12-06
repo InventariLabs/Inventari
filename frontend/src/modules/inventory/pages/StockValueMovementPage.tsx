@@ -197,6 +197,10 @@ function Statement({ statement, money }: StatementProps) {
   const excludedMovements =
     (statement.excluded_currency_receipts ?? 0) +
     (statement.excluded_currency_issues ?? 0);
+  // Stock can be priced only in the former currency while nothing moves at
+  // all: the stock on hand, not a movement, is then what the statement
+  // cannot state.
+  const excludedProducts = statement.excluded_currency_products ?? 0;
 
   // An organization that keeps no cost history has quantities and no
   // figure: say that, instead of a column of dashes dressed as a statement.
@@ -214,7 +218,13 @@ function Statement({ statement, money }: StatementProps) {
                   currencies: excludedCurrenciesText,
                   currency: statement.currency ?? "",
                 })
-              : t("inventory:valueMovement.noValueSource")}
+              : excludedProducts > 0
+                ? t("inventory:valueMovement.formerCurrencyProducts", {
+                    count: excludedProducts,
+                    currencies: excludedCurrenciesText,
+                    currency: statement.currency ?? "",
+                  })
+                : t("inventory:valueMovement.noValueSource")}
           </p>
         </div>
       </Card>

@@ -30073,6 +30073,11 @@ export interface components {
              */
             excluded_currency_issues: number;
             /**
+             * Excluded Currency Products
+             * @default 0
+             */
+            excluded_currency_products: number;
+            /**
              * Excluded Currencies
              * @default []
              */
