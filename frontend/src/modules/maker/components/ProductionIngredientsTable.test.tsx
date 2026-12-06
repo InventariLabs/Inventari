@@ -434,17 +434,16 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
     // The standard is 2.3004 kg and the draw 2.3000: the ledger keeps three
     // places, so the same amount written twice is no difference to charge.
     const estimated: ProductionOrderLine = {
+      ...line,
       id: "line-est",
       production_order_id: "order-1",
       child_template_id: "tpl-pork",
       child_template_name: "Pork",
       consumed_qty: "2.3000",
-      unit: "kg",
       unit_cost_snapshot: "30",
-      cost_source: "fifo",
       estimated_qty: "2.3004",
       estimated_unit_cost_snapshot: "30",
-    } as unknown as ProductionOrderLine;
+    };
 
     render(<ProductionIngredientsTable lines={[estimated]} />);
 
