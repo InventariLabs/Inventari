@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.validators import PRICE_MAX
+from app.schemas.validators import PRICE_MAX, PRICE_MAX_DIGITS, PRICE_SCALE
 
 
 class ShoppingListDTO(BaseModel):
@@ -72,7 +72,11 @@ class ReceiptLineFromPODTO(BaseModel):
     product_template_id: UUID | None = None
     name: str | None = None
     quantity: Decimal = Field(gt=0)
-    unit_price: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+    #: A price already stored may lie outside what a request may name; the
+    #: line it becomes bounds it, and a negative one is carried as it is.
+    unit_price: Decimal | None = Field(
+        default=None, max_digits=PRICE_MAX_DIGITS, decimal_places=PRICE_SCALE
+    )
     uom_id: UUID | None = None
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
     notes: str | None = None
@@ -240,7 +244,7 @@ class PurchaseOrderLineInput(BaseModel):
     name: str | None = Field(default=None, max_length=255)
     quantity_ordered: Decimal = Field(gt=0)
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
     uom_id: UUID | None = None
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)

@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from app.core.contracts import UomInfoDTO
-from app.core.module_sdk import PRICE_MAX, PaginatedResponse
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, PaginatedResponse
 
 from ._schemas_import import (  # noqa: F401
     DocumentImportAnalyzeResponse,
@@ -125,7 +125,7 @@ class DocumentLineCreate(BaseModel):
     expiry_date: date | None = None
     notes: str | None = None
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
     source_po_line_id: UUID | None = None
