@@ -51,6 +51,7 @@ def _template(
     symbol: str,
     *,
     one_weighs: tuple[str, str] | None = None,
+    one_holds: tuple[str, str] | None = None,
 ) -> ProductTemplate:
     template = ProductTemplate(
         organization_id=org.id,
@@ -59,6 +60,8 @@ def _template(
         uom_id=_uom(db, symbol).id,
         weight_value=Decimal(one_weighs[0]) if one_weighs else None,
         weight_uom_id=_uom(db, one_weighs[1]).id if one_weighs else None,
+        volume_value=Decimal(one_holds[0]) if one_holds else None,
+        volume_uom_id=_uom(db, one_holds[1]).id if one_holds else None,
     )
     db.add(template)
     db.commit()
@@ -357,6 +360,39 @@ def test_grams_of_a_weighed_pack_take_their_share_from_check_to_draw(
     assert Decimal(lines['Wheat flour']['consumed_qty']) == Decimal('0.6')
     assert _on_shelf(db_session, rye) == Decimal('1.6')
     assert _on_shelf(db_session, wheat) == Decimal('2.4')
+
+
+def test_millilitres_of_a_bottled_pack_take_their_share(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+) -> None:
+    """400 ml of a one-litre pack is 0,4 of the pack in cost and on the shelf."""
+    pancakes = _template(db_session, mk_org, 'Pancakes', 'pcs')
+    syrup = _template(db_session, mk_org, 'Syrup', 'pack', one_holds=('1', 'l'))
+    recipe = _recipe(db_session, mk_org, pancakes, '1', [(syrup, '400', 'ml')])
+    post_on_shelf(
+        client, mk_auth_headers, syrup, mk_output_loc.id, '2', purchase_price='10'
+    )
+
+    preview = _order(
+        client, mk_auth_headers, pancakes, recipe, mk_output_loc, '1', '/preview'
+    )
+    created = _order(client, mk_auth_headers, pancakes, recipe, mk_output_loc, '1')
+    assert created.status_code == 201, created.text
+    closed = client.post(
+        f'{ORDERS}/{created.json()["id"]}/complete', headers=mk_auth_headers, json={}
+    )
+
+    assert preview.status_code == 200, preview.text
+    entry = preview.json()['entries'][0]
+    assert Decimal(entry['consumed_qty']) == Decimal('0.4')
+    assert Decimal(entry['cost']) == Decimal('4.00')
+
+    assert closed.status_code == 200, closed.text
+    assert _on_shelf(db_session, syrup) == Decimal('1.6')
 
 
 def test_eight_hundred_grams_cover_the_week_and_the_run_finishes(
