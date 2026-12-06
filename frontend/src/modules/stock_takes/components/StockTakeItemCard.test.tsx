@@ -15,6 +15,19 @@ function findWithClass(
   );
 }
 
+function row(overrides: Partial<StockTakeItem>): StockTakeItem {
+  return {
+    id: "sti-1",
+    stock_take_id: "st-1",
+    item_name: "An item",
+    recount_requested: false,
+    is_discrepancy: 0,
+    created_at: "2026-08-13T10:00:00Z",
+    updated_at: "2026-08-13T10:30:00Z",
+    ...overrides,
+  };
+}
+
 /**
  * structural guard for CI (vitest runs on every build, the e2e
  * suite measures the real 390 px geometry). The fix moves the counting
@@ -93,13 +106,11 @@ describe("StockTakeItemCard — two records of one product", () => {
         name: "Bananas",
         effective_expiry_date: expiry,
       })}
-      stockTakeItem={
-        {
-          item_name: "Bananas",
-          shelf_location: "Fridge C",
-          lot_name: lot,
-        } as unknown as StockTakeItem
-      }
+      stockTakeItem={row({
+        item_name: "Bananas",
+        shelf_location: "Fridge C",
+        lot_name: lot,
+      })}
       counted=""
       savedCount={null}
       discrepancy={null}
@@ -147,18 +158,17 @@ describe("StockTakeItemCard — two records of one product", () => {
 });
 
 describe("StockTakeItemCard — blind count shows the unit", () => {
-  const card = (blindMode: boolean) => (
+  const card = (blindMode: boolean, overrides: Partial<StockTakeItem> = {}) => (
     <StockTakeItemCard
       itemId="coffee"
       item={buildItem({ id: "coffee", name: "Ethiopia Sidamo" })}
-      stockTakeItem={
-        {
-          item_name: "Ethiopia Sidamo",
-          uom_symbol: "pcs",
-          system_quantity: "5.000",
-          counted_quantity: null,
-        } as unknown as StockTakeItem
-      }
+      stockTakeItem={row({
+        item_name: "Ethiopia Sidamo",
+        uom_symbol: "pcs",
+        system_quantity: "5.000",
+        counted_quantity: null,
+        ...overrides,
+      })}
       counted=""
       savedCount={null}
       discrepancy={null}
@@ -201,6 +211,15 @@ describe("StockTakeItemCard — blind count shows the unit", () => {
     expect(screen.getByText(/5 pcs\./)).toBeInTheDocument();
     expect(screen.queryByText("pcs.")).toBeNull();
   });
+
+  it("describes the box by no unit when the row carries none", () => {
+    render(card(true, { uom_symbol: null }));
+    const field = screen.getByRole("textbox", {
+      name: "Counted quantity of Ethiopia Sidamo",
+    });
+    expect(field).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByText("pcs.")).toBeNull();
+  });
 });
 
 describe("StockTakeItemCard — identical records of one product", () => {
@@ -215,12 +234,10 @@ describe("StockTakeItemCard — identical records of one product", () => {
     <StockTakeItemCard
       itemId={`cable-${position}`}
       item={buildItem({ id: `cable-${position}`, name: "USB-C Cable 1m" })}
-      stockTakeItem={
-        {
-          item_name: "USB-C Cable 1m",
-          shelf_location: "Dock",
-        } as unknown as StockTakeItem
-      }
+      stockTakeItem={row({
+        item_name: "USB-C Cable 1m",
+        shelf_location: "Dock",
+      })}
       counted=""
       savedCount={null}
       discrepancy={props.discrepancy ?? null}

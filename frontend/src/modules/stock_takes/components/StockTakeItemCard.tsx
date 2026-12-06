@@ -95,6 +95,17 @@ function BlindCountUnit({
   );
 }
 
+/** The box is described by the unit beside it, and only when there is one:
+ * a row with no unit leaves the description unset instead of pointing at an
+ * element that is not there. */
+function blindUnitDescription(
+  blindMode: boolean,
+  unit: string,
+  unitId: string,
+): string | null {
+  return blindMode && unit ? unitId : null;
+}
+
 interface Props {
   itemId: string;
   item: Item | undefined;
@@ -238,7 +249,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
               {...malformedCountProps(
                 counted,
                 malformedId,
-                blindMode ? unitId : null,
+                blindUnitDescription(blindMode, unit, unitId),
               )}
             />
             <BlindCountUnit id={unitId} unit={unit} shown={blindMode} />
