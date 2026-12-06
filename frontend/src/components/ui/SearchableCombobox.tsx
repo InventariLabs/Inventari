@@ -481,6 +481,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       id={triggerId}
       onClick={() => setOpen(true)}
       disabled={disabled}
+      // The trigger shortens a name that does not fit; the title carries the
+      // whole of it, as the list rows do.
+      title={selectedOption?.name}
       aria-label={ariaLabel}
       aria-invalid={error ? true : undefined}
       aria-required={required || undefined}
@@ -594,7 +597,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   );
 
   const field = (control: React.ReactNode) => (
-    <div className={cn("w-full space-y-1.5", wrapperClassName)}>
+    <div className={cn("w-full min-w-0 space-y-1.5", wrapperClassName)}>
       {label && (
         <label
           htmlFor={triggerId}

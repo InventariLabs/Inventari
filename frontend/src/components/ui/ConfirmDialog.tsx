@@ -42,7 +42,11 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 w-full max-w-md -translate-x-1/2 -translate-y-1/2 bg-surface-card rounded-2xl shadow-xl p-6 space-y-4 animate-in zoom-in-95 duration-200",
+        // The panel keeps a margin on a phone and stays centred: a fixed
+        // width alone let a long word push it past the right edge. The
+        // entrance animates the fade only — a scale keyframe owns
+        // `transform` and would drop the translate that centres it.
+        "fixed left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 bg-surface-card rounded-2xl shadow-xl p-6 space-y-4 animate-in fade-in duration-150",
         className,
       )}
       style={{ zIndex: zTierVar[zIndex] }}
@@ -66,7 +70,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn("text-base font-semibold text-on", className)}
+    className={cn("row-name text-base font-semibold text-on", className)}
     {...props}
   />
 ));
@@ -78,7 +82,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-on-secondary", className)}
+    className={cn("row-name text-sm text-on-secondary", className)}
     {...props}
   />
 ));

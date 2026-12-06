@@ -1,0 +1,322 @@
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { test, expect } from "./fixtures/auth";
+import { ApiHelper } from "./helpers/api";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+
+/**
+ * Records whose name is longer than the line that carries it.
+ *
+ * JSDOM has no layout, so a class-name test cannot say whether a row beside
+ * its controls still fits a 360 px phone. Here every screen is opened with a
+ * name of eighty unbroken characters and measured: the text is laid out
+ * inside its box, the page does not scroll sideways, and the control that
+ * acts on the record stays inside the viewport.
+ */
+
+const TAG = Date.now().toString(36);
+const LONG_NAME = `E2E-${TAG}-${"N".repeat(75 - TAG.length)}`;
+const LONG_EMAIL = `${"long.address.".repeat(4)}${TAG}@example.com`;
+
+function expectInside(
+  box: { x: number; y: number; width: number; height: number },
+  width: number,
+) {
+  expect(box.x).toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+}
+
+async function laidOut(locator: Locator) {
+  return locator.evaluate((el) => ({
+    scroll: el.scrollWidth,
+    client: el.clientWidth,
+  }));
+}
+
+async function expectNoSidewaysScroll(page: Page) {
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("long names stay inside their row", () => {
+  let ctx: APIRequestContext;
+  let api: ApiHelper;
+  let token: string;
+  let categoryId = "";
+  let assetId = "";
+  let assignmentId = "";
+  let recipeId = "";
+  let countLocationId = "";
+  let widgetsWereEnabled = false;
+  let widgetId = "";
+
+  test.beforeAll(async ({ playwright, baseURL }) => {
+    ctx = await playwright.request.newContext({ baseURL });
+    api = new ApiHelper(ctx);
+    token = (await api.login(ADMIN_EMAIL, ADMIN_PASSWORD)).access_token;
+    await api.enableAllModules(token);
+
+    categoryId = (
+      await api.createCategoryIdempotent(token, {
+        name: `E2E-Long-Names-${TAG}`,
+        context_tag: "equipment",
+      })
+    ).id;
+
+    const storage = await api.createStorage(token, {
+      name: LONG_NAME,
+      location_type: "SHELF",
+    });
+    countLocationId = storage.id;
+    // The equipment picker offers a place that already holds an equipment
+    // record, so this shelf has to hold one before the combobox test opens.
+    const asset = await api.createEquipmentItem(token, {
+      name: LONG_NAME,
+      quantity: 1,
+      location_id: storage.id,
+      category_id: categoryId,
+      serial_number: `SN-${LONG_NAME}`,
+      metadata: { equipment: { equipment_status: "AVAILABLE" } },
+    });
+    assetId = asset.id;
+    assignmentId = (
+      await api.checkoutAsset(token, {
+        item_id: asset.id,
+        assigned_to_name: "E2E Holder",
+        assigned_to_email: ADMIN_EMAIL,
+      })
+    ).id;
+
+    const recipe = await api.createRecipe(token, {
+      name: `E2E-Long-Names-Recipe-${TAG}`,
+      servings: 2,
+      ingredients: [{ name: LONG_NAME, quantity: 123 }],
+    });
+    recipeId = recipe.id;
+
+    widgetsWereEnabled = (await api.getMyModules(token)).includes(
+      "example_widgets",
+    );
+    if (!widgetsWereEnabled) {
+      await api.toggleModule(token, "example_widgets", true);
+    }
+    widgetId = (
+      await api.postJson(token, "/api/v1/example-widgets", {
+        name: LONG_NAME,
+        color: "blue",
+        quantity: 1,
+      })
+    ).id;
+  });
+
+  test.afterAll(async () => {
+    if (assignmentId)
+      await api.checkinAsset(token, assignmentId).catch(() => {});
+    if (assetId) await api.deleteItem(token, assetId).catch(() => {});
+    if (recipeId) await api.deleteRecipe(token, recipeId).catch(() => {});
+    if (countLocationId)
+      await api.deleteStorage(token, countLocationId).catch(() => {});
+    if (categoryId) await api.deleteCategory(token, categoryId).catch(() => {});
+    if (widgetId)
+      await api
+        .deletePath(token, `/api/v1/example-widgets/${widgetId}`)
+        .catch(() => {});
+    if (api && !widgetsWereEnabled) {
+      await api.toggleModule(token, "example_widgets", false).catch(() => {});
+    }
+    await ctx?.dispose();
+  });
+
+  for (const width of [390, 360]) {
+    test(`${width}px: an access request keeps its address and its decisions`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.route("**/auth/registration-requests**", (route) =>
+        route.fulfill({
+          json: {
+            items: [
+              {
+                id: "long-name-request",
+                email: LONG_EMAIL,
+                full_name: LONG_NAME,
+                preferred_language: "en",
+                created_at: new Date().toISOString(),
+                accepted_at: null,
+                rejected_at: null,
+              },
+            ],
+            total: 1,
+            limit: 20,
+            offset: 0,
+            has_more: false,
+            total_capped: false,
+          },
+        }),
+      );
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/settings");
+
+      const email = page.getByText(LONG_EMAIL, { exact: true });
+      await email.scrollIntoViewIfNeeded();
+      await expect(email).toBeVisible({ timeout: 15000 });
+
+      const address = await laidOut(email);
+      expect(address.scroll).toBeLessThanOrEqual(address.client);
+
+      const row = email.locator("xpath=ancestor::li[1]");
+      const rowBox = (await row.boundingBox())!;
+      expectInside(rowBox, width);
+
+      for (const name of [/Approve/i, /Reject/i]) {
+        const button = row.getByRole("button", { name });
+        await expect(button).toBeVisible();
+        expectInside((await button.boundingBox())!, width);
+      }
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: my equipment keeps the name readable and the serial whole`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/equipment/my");
+
+      const name = page.getByRole("heading", { name: LONG_NAME });
+      await expect(name).toBeVisible({ timeout: 15000 });
+      const nameBox = await name.boundingBox();
+      expect(nameBox!.height).toBeGreaterThan(20);
+
+      const serial = page.getByText(`SN: SN-${LONG_NAME}`, { exact: true });
+      await expect(serial).toBeVisible();
+      const serialClip = await laidOut(serial);
+      expect(serialClip.scroll).toBeLessThanOrEqual(serialClip.client);
+
+      const row = name.locator(
+        "xpath=ancestor::div[contains(@class,'group')][1]",
+      );
+      expectInside((await row.boundingBox())!, width);
+      const ret = page.getByRole("button", {
+        name: new RegExp(`Return.*${LONG_NAME}`),
+      });
+      expectInside((await ret.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: a selected location leaves room for the add button`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/equipment/add");
+
+      const picker = page.getByRole("combobox", { name: /Location/i }).first();
+      await expect(picker).toBeVisible({ timeout: 15000 });
+      await picker.click();
+      const search = page.getByRole("textbox", { name: /search/i }).last();
+      await search.fill(LONG_NAME.slice(0, 40));
+      await page
+        .getByRole("button", { name: new RegExp(LONG_NAME) })
+        .last()
+        .click();
+
+      await expect(picker).toHaveAttribute("title", LONG_NAME);
+      const add = page.getByRole("button", { name: /Add Location/i }).first();
+      expectInside((await picker.boundingBox())!, width);
+      expectInside((await add.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: a recipe row shows its whole amount beside the name`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/recipes/${recipeId}`);
+
+      const row = page.getByTestId("ingredient-name").first();
+      await expect(row).toBeVisible({ timeout: 15000 });
+      const amount = row.getByText("123 g", { exact: true });
+      await expect(amount).toBeVisible();
+      const rowClip = await laidOut(row);
+      expect(rowClip.scroll).toBeLessThanOrEqual(rowClip.client);
+      expectInside((await amount.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: the count button fits while the place stays readable`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(
+        `/inventory/stock-takes/count?location=${countLocationId}`,
+      );
+
+      const place = page.getByTestId("chosen-place");
+      await place.scrollIntoViewIfNeeded();
+      await expect(place).toBeVisible({ timeout: 15000 });
+      expect(await place.textContent()).toContain(LONG_NAME);
+      const placeClip = await laidOut(place);
+      expect(placeClip.scroll).toBeLessThanOrEqual(placeClip.client);
+
+      const start = page.getByRole("button", { name: "Start counting" });
+      await expect(start).toBeEnabled();
+      expectInside((await start.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: an unbroken widget name stays in its card and dialog`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/widgets");
+
+      const title = page.getByRole("heading", { name: LONG_NAME });
+      await expect(title).toBeVisible({ timeout: 15000 });
+      const titleClip = await laidOut(title);
+      expect(titleClip.scroll).toBeLessThanOrEqual(titleClip.client);
+
+      const card = title.locator(
+        "xpath=ancestor::div[contains(@class,'rounded-xl')][1]",
+      );
+      expectInside((await card.boundingBox())!, width);
+      const remove = card.getByRole("button", { name: /delete/i });
+      expectInside((await remove.boundingBox())!, width);
+
+      await remove.click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      // The entrance animation owns `transform` while it runs: wait until
+      // the panel has taken its centred place before measuring it.
+      await expect
+        .poll(async () => (await dialog.boundingBox())!.x)
+        .toBeLessThan(20);
+      const dialogClip = await laidOut(dialog);
+      expect(dialogClip.scroll).toBeLessThanOrEqual(dialogClip.client);
+      expectInside((await dialog.boundingBox())!, width);
+      expectInside(
+        (await dialog
+          .getByRole("button", { name: /delete/i })
+          .last()
+          .boundingBox())!,
+        width,
+      );
+      await expectNoSidewaysScroll(page);
+    });
+  }
+});

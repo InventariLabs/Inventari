@@ -269,7 +269,7 @@
     "noMatchTitle": "Ninguna ubicación coincide",
     "noMatchDescription": "Prueba otra parte del nombre o escanea la etiqueta de la ubicación.",
     "blind": "Recuento a ciegas: ocultar lo que espera el sistema",
-    "start": "Contar {{location}}",
+    "start": "Contar",
     "chooseFirst": "Elige una ubicación para contar",
     "name": "Recuento: {{location}} — {{date}}",
     "neverCounted": "Nunca contada",

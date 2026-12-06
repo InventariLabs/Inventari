@@ -269,7 +269,7 @@
     "noMatchTitle": "No location matches",
     "noMatchDescription": "Try another part of the name, or scan the location label.",
     "blind": "Blind count: hide what the system expects",
-    "start": "Count {{location}}",
+    "start": "Start counting",
     "chooseFirst": "Choose a location to count",
     "name": "Count: {{location}} — {{date}}",
     "neverCounted": "Never counted",
