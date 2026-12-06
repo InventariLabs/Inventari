@@ -164,6 +164,7 @@
     "extendBlocked": "Outra reserva ou bloqueio ocupa uma unidade no tempo adicional. Escolha uma devolução anterior.",
     "extendSave": "Guardar a nova devolução",
     "returnTitle": "Devolução",
+    "guardName": "O formulário de devolução",
     "blockConflict": "Este bloqueio ocupa uma unidade reservada por {{name}} ({{from}} – {{to}})",
     "moveBooking": "Mover {{name}} para outra unidade do mesmo modelo",
     "moveTo": "Mover para",

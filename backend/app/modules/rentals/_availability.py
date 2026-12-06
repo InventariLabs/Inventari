@@ -1882,10 +1882,10 @@ async def organization_today(
 def late_days(ends_at: datetime, now: datetime, zone: tzinfo = UTC) -> int:
     """How many calendar days behind the promised return the loan is.
 
-    The day after the due date is the first day late, so a loan due
-    yesterday reads "1 day late" whether it is one hour or twenty behind.
-    The days are the organization's (``zone``): its midnight, not UTC's,
-    is where a day late begins.
+    A loan past its hour on the due date already reads "1 day late", and
+    so does one due yesterday, whether it is one hour or twenty behind:
+    from then on each midnight crossed adds a day. The midnight is the
+    organization's (``zone``), not UTC's.
     """
     if now <= ends_at:
         return 0

@@ -178,6 +178,7 @@
     "extendBlocked": "Inna rezerwacja albo blokada zajmuje sztukę w dodatkowym czasie. Wybierz wcześniejszy zwrot.",
     "extendSave": "Zapisz nowy zwrot",
     "returnTitle": "Zwrot",
+    "guardName": "Formularz zwrotu",
     "blockConflict": "Ta blokada zabiera sprzęt rezerwacji {{name}} ({{from}} – {{to}})",
     "moveBooking": "Przepnij rezerwację {{name}} na inną sztukę tego modelu",
     "moveTo": "Przepnij na",

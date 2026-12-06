@@ -29,6 +29,7 @@ import {
   isNotFoundError,
   formatDateTime,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -379,6 +380,33 @@ function conflictVars(conflict: ServiceConflict, timezone: string | undefined) {
   };
 }
 
+const BLANK_RETURN: UnitReturn = {
+  condition: "GOOD",
+  note: "",
+  serviceReason: "",
+  serviceDate: "",
+  serviceTime: "16:00",
+};
+
+function allSelected(units: UnitSchema[]): Record<string, boolean> {
+  return Object.fromEntries(units.map((unit) => [unit.id, true]));
+}
+
+function blankReturns(units: UnitSchema[]): Record<string, UnitReturn> {
+  return Object.fromEntries(units.map((unit) => [unit.id, BLANK_RETURN]));
+}
+
+/** Nothing typed or chosen for this unit beyond the form's own defaults. */
+function isBlankReturn(entry: UnitReturn | undefined): boolean {
+  if (!entry) return true;
+  return (
+    entry.condition === BLANK_RETURN.condition &&
+    !entry.note.trim() &&
+    !entry.serviceReason.trim() &&
+    !entry.serviceDate
+  );
+}
+
 function conflictsOf(error: unknown): ServiceConflict[] {
   return (extractApiErrorRows(error, "conflicts") ?? []) as ServiceConflict[];
 }
@@ -406,24 +434,8 @@ function ReturnForm({
     () => allUnits.filter((unit) => unit.is_out === false),
     [allUnits],
   );
-  const [selected, setSelected] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const unit of units) initial[unit.id] = true;
-    return initial;
-  });
-  const [state, setState] = useState<Record<string, UnitReturn>>(() => {
-    const initial: Record<string, UnitReturn> = {};
-    for (const unit of units) {
-      initial[unit.id] = {
-        condition: "GOOD",
-        note: "",
-        serviceReason: "",
-        serviceDate: "",
-        serviceTime: "16:00",
-      };
-    }
-    return initial;
-  });
+  const [selected, setSelected] = useState(() => allSelected(units));
+  const [state, setState] = useState(() => blankReturns(units));
   const [conflicts, setConflicts] = useState<ServiceConflict[]>([]);
   const [moveTo, setMoveTo] = useState<Record<string, string>>({});
   const [moveChecked, setMoveChecked] = useState<Record<string, boolean>>({});
@@ -433,7 +445,15 @@ function ReturnForm({
   const submit = useMutation({
     mutationFn: (payload: ReturnRequest) =>
       rentalsApi.returnUnits(booking.id, payload),
-    onSuccess: () => onDone(),
+    onSuccess: () => {
+      // A partial return leaves the form on the page for the units still
+      // out; what was typed for the returned ones is saved, not pending.
+      setSelected(allSelected(units));
+      setState(blankReturns(units));
+      setConflicts([]);
+      setLeaveLater(false);
+      onDone();
+    },
     onError: (failure: unknown) => {
       const found = conflictsOf(failure);
       if (found.length) {
@@ -499,6 +519,13 @@ function ReturnForm({
     };
     return payload;
   }
+
+  const holdsWork = units.some(
+    (unit) =>
+      !selected[unit.id] ||
+      !isBlankReturn(state[unit.id] as UnitReturn | undefined),
+  );
+  useFormGuard(holdsWork, t("detail.guardName"));
 
   const comingBack = units.filter((unit) => selected[unit.id]);
   const ready =
@@ -634,11 +661,7 @@ function ReturnForm({
         <Button
           type="button"
           variant="ghost"
-          onClick={() =>
-            setSelected(
-              Object.fromEntries(units.map((unit) => [unit.id, true])),
-            )
-          }
+          onClick={() => setSelected(allSelected(units))}
         >
           {t("detail.selectAll")}
         </Button>

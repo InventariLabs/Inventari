@@ -164,6 +164,7 @@
     "extendBlocked": "Eine andere Buchung oder Sperre hält ein Gerät in der zusätzlichen Zeit. Wählen Sie eine frühere Rückgabe.",
     "extendSave": "Neue Rückgabe speichern",
     "returnTitle": "Rückgabe",
+    "guardName": "Das Rückgabeformular",
     "blockConflict": "Diese Sperre nimmt ein Gerät der Buchung {{name}} ({{from}} – {{to}})",
     "moveBooking": "{{name}} auf ein anderes Gerät desselben Modells umbuchen",
     "moveTo": "Umbuchen auf",

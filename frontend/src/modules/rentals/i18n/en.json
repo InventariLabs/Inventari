@@ -164,6 +164,7 @@
     "extendBlocked": "Another booking or block holds a unit in the extra time. Choose an earlier return.",
     "extendSave": "Save the new return",
     "returnTitle": "Return",
+    "guardName": "The return form",
     "blockConflict": "This block takes an asset booked by {{name}} ({{from}} – {{to}})",
     "moveBooking": "Move {{name}} to another unit of the same model",
     "moveTo": "Move to",

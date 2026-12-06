@@ -164,6 +164,7 @@
     "extendBlocked": "Une autre réservation ou un blocage retient un bien pendant le temps supplémentaire. Choisissez un retour plus tôt.",
     "extendSave": "Enregistrer le nouveau retour",
     "returnTitle": "Retour",
+    "guardName": "Le formulaire de retour",
     "blockConflict": "Ce blocage prend un bien réservé par {{name}} ({{from}} – {{to}})",
     "moveBooking": "Déplacer {{name}} sur un autre bien du même modèle",
     "moveTo": "Déplacer vers",
