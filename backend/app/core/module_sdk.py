@@ -154,7 +154,13 @@ from app.schemas.pagination import (
     KeysetPaginatedResponse,
     PaginatedResponse,
 )
-from app.schemas.validators import PRICE_MAX, ScannedCode, UnitPrice
+from app.schemas.validators import (
+    PRICE_MAX,
+    PRICE_MAX_DIGITS,
+    PRICE_SCALE,
+    ScannedCode,
+    UnitPrice,
+)
 from app.services.identity_service import get_current_user
 
 # Deliberately absent, so a module author does not read this file as "everything
@@ -179,6 +185,8 @@ from app.services.identity_service import get_current_user
 __all__ = [
     'ATTACHMENT_CONTENT_TYPES',
     'PRICE_MAX',
+    'PRICE_MAX_DIGITS',
+    'PRICE_SCALE',
     'AppException',
     'BaseContribution',
     'BaseModule',

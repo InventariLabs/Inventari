@@ -2153,9 +2153,9 @@ holds **Edit** and the actions the modules add, and its tabs start with
 one tab for each module that keeps the partner's records: **Purchases** with the
 purchase orders placed with it, **Documents** with its warehouse documents.
 A module's tab carries the number the partners list shows (documents without
-drafts, purchase orders of every status) and lists the latest ten, newest first,
-with a button to the full list filtered to the partner. The quick look links to
-each tab by the same name and number, and a tab's address
+drafts or cancellations, purchase orders of every status) and lists the latest
+ten, newest first, with a button to the full list filtered to the partner. The
+quick look links to each tab by the same name and number, and a tab's address
 (`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
 while its module is on, and only to a role that may read that module's
 records.

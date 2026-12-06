@@ -103,7 +103,7 @@
       "wasteReduction": "Potentiel de réduction du gaspillage",
       "noData": "Historique d'achat insuffisant",
       "monthlyAvg": "Moyenne mensuelle",
-      "wasteReductionHint": "Économies possibles en réduisant les pertes",
+      "wasteReductionHint": "Économies annuelles si vous réduisez de moitié le gaspillage chaque mois, d'après les 30 derniers jours",
       "confidence": "Fiabilité de la prévision",
       "quarter": "Trimestre",
       "trends": {

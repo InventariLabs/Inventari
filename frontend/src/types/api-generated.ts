@@ -13567,6 +13567,8 @@ export interface components {
             shortfall_qty?: string | null;
             /** Unit Cost */
             unit_cost?: string | null;
+            /** Estimated Unit Cost Snapshot */
+            estimated_unit_cost_snapshot?: string | null;
             /** Cost */
             cost?: string | null;
             /** Batches */
@@ -17405,6 +17407,8 @@ export interface components {
          *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
          *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
          *     ingredients put in as 0, which the limiting method leaves out of count.
+         *     ``put_in_qty`` is what the stated ingredients weigh in the output's own
+         *     unit — the most the run can give.
          */
         EstimateRead: {
             /**
@@ -17431,6 +17435,8 @@ export interface components {
             weight_in_g?: string | null;
             /** Batch Weight G */
             batch_weight_g?: string | null;
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Limiting Template Id */
             limiting_template_id?: string | null;
             /** Limiting Name */
@@ -18478,6 +18484,8 @@ export interface components {
             batches: string;
             /** Ingredients */
             ingredients?: components["schemas"]["RunIngredientRead"][];
+            /** Put In Qty */
+            put_in_qty?: string | null;
             /** Recipe Yield Qty */
             recipe_yield_qty: string;
             /** Batch Yield Qty */
@@ -24046,6 +24054,11 @@ export interface components {
         /**
          * PricingRequest
          * @description Compute sale price from cost + target margin for one template.
+         *
+         *     A run sized by its ingredients names them in ``from_ingredients``; the
+         *     price then rests on those quantities, not on the formula scaled to
+         *     ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
+         *     ``output_location_id`` is where it would draw its sub-assemblies.
          */
         PricingRequest: {
             /**
@@ -24057,6 +24070,11 @@ export interface components {
             produced_qty: number | string;
             /** Target Margin Pct */
             target_margin_pct: number | string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
+            /** Output Location Id */
+            output_location_id?: string | null;
         };
         /**
          * PricingResponse
@@ -25045,6 +25063,8 @@ export interface components {
             best_before?: string | null;
             /** Output Batches */
             output_batches?: components["schemas"]["RunBatchRead"][];
+            /** Held Batches */
+            held_batches?: components["schemas"]["RunBatchRead"][];
             /** Shelf Life Days */
             shelf_life_days?: number | null;
             /** Created By */
@@ -25098,6 +25118,8 @@ export interface components {
              * @default 0
              */
             uncosted_ingredients: number;
+            /** Uncosted Ingredient Names */
+            uncosted_ingredient_names?: string[];
             /** Started On */
             started_on?: string | null;
             /** Planned For */
@@ -28320,6 +28342,8 @@ export interface components {
          *
          *     On a line that stands for a class, ``group_name`` names the class and
          *     ``fills`` the line's own product when another product filled it.
+         *     ``put_in_qty`` is what this line's quantity weighs in the run's output
+         *     unit — the most that line can give. Null when it cannot be weighed.
          */
         RunIngredientRead: {
             /**
@@ -28339,6 +28363,8 @@ export interface components {
             fills?: string | null;
             /** Group Name */
             group_name?: string | null;
+            /** Put In Qty */
+            put_in_qty?: string | null;
         };
         /** SavingsOpportunity */
         SavingsOpportunity: {

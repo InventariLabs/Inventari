@@ -37,15 +37,17 @@ from app.models.stock_valuation_layer import (
     StockValuationLayer,
     layer_dated_at,
 )
+from app.schemas.validators import PRICE_SCALE
 
 logger = get_logger(__name__)
 
-#: Decimals a cost keeps. ``StockValuationLayer.unit_cost`` is
-#: ``Numeric(12, 4)``, and a rate rounded to two threw away what the column
-#: was widened to hold: a spice at 0.0234 per gram came back as 0.02, and
-#: anything under half a grosz per unit came back as zero — the one answer
-#: :class:`CostBasis` exists to keep apart from "nobody said a price".
-COST_PLACES = 4
+#: Decimals a cost keeps: the places ``StockValuationLayer.unit_cost`` holds.
+#: A cost per gram is a thousandth of the price per kilogram, so a rate
+#: rounded any coarser moves the kilogram's price: at two places a spice at
+#: 0.0234 per gram reads 0.02, anything under half a grosz per unit reads zero
+#: — the one answer :class:`CostBasis` exists to keep apart from "nobody said
+#: a price" — and at four, 6.99 a kilogram is valued at 7.00.
+COST_PLACES = PRICE_SCALE
 
 
 def _refuse_a_cost_past_its_column(
@@ -56,7 +58,7 @@ def _refuse_a_cost_past_its_column(
 ) -> None:
     """Refuse a cost or a value the layer's columns cannot hold, by name.
 
-    ``unit_cost`` is ``numeric(12, 4)`` and ``total_value`` ``numeric(14, 2)``.
+    ``unit_cost`` is ``numeric(14, 6)`` and ``total_value`` ``numeric(14, 2)``.
     A receipt of a thousand million units at a price inside the line's own
     range multiplies out past what the row keeps, and a cost known only after
     the goods arrived can outgrow the per-unit column over a tiny remainder;
@@ -431,7 +433,7 @@ class ValuationService:
         # of an allocation — the freight spread over a delivery — carries as
         # many digits as the division produced, and the two columns hold
         # different widths. Left raw, Postgres rounded each on its own:
-        # ``unit_cost`` to four decimals and ``total_value`` to two, off the
+        # ``unit_cost`` to six decimals and ``total_value`` to two, off the
         # unrounded figure. The row then disagreed with its own arithmetic,
         # and a reconciliation reading both found a difference nothing in the
         # code had made.

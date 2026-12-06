@@ -14,12 +14,15 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { readableQty } from "@/modules/maker/lib/readableQty";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import type {
+  CostBreakdownResponse,
+  MakerRecipe,
+} from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
   /** Opens where an ingredient's price is set: the composition tab. */
@@ -37,12 +40,26 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
+/** The batch estimate divided once by the yield, or null while nothing is priced. */
+function unitCostOf(
+  breakdown: CostBreakdownResponse | undefined,
+  priced: number,
+  batchYieldQty: string,
+): number | null {
+  if (!breakdown || priced <= 0) return null;
+  if (breakdown.unit_cost != null) return Number(breakdown.unit_cost);
+  return Number(breakdown.total_cost) / Number(batchYieldQty);
+}
+
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // The reference price is a field on the recipe, so saving it is
   // `maker:write` — not the `maker:manage` the page above asks about, which
   // guards the formula itself. Two rights, two questions, and the page's
   // answer was never passed down here.
   const canWrite = useCanWrite("maker");
+  // The composition offers its price editor to `maker:manage`, so the way
+  // there is only shown to an account that will find it.
+  const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   // The estimate is asked for THIS formula at a full batch, so the tab
@@ -74,12 +91,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // the fixed lines and the labour: one division, batch → unit. The server
   // divides the unrounded total; dividing its grosze-rounded total here
   // again is how this tab and the recipe card came to disagree.
-  const unitCost =
-    breakdown && priced > 0
-      ? breakdown.unit_cost != null
-        ? Number(breakdown.unit_cost)
-        : Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
-      : null;
+  const unitCost = unitCostOf(breakdown, priced, recipe.batch_yield_qty);
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
     : null;
@@ -168,7 +180,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 )
                 .map((entry) => entry.child_template_name ?? "")
                 .filter(Boolean)}
-              onAddPrices={onAddPrices}
+              onAddPrices={canManage ? onAddPrices : undefined}
             />
           )}
         </Card>

@@ -21,6 +21,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.schemas.validators import PRICE_MAX, PRICE_MAX_DIGITS, PRICE_SCALE
 
 if TYPE_CHECKING:
     from app.models.organization import Organization
@@ -37,8 +38,9 @@ if TYPE_CHECKING:
 #: expression immutable and the index below possible.
 LAYER_DATED_AT_SQL = "coalesce(document_date, (created_at AT TIME ZONE 'UTC')::date)"
 
-#: The widest ``unit_cost`` the column holds — ``numeric(12, 4)``.
-UNIT_COST_MAX = Decimal('99999999.9999')
+#: The widest ``unit_cost`` the column holds — the record price's own shape,
+#: since a record's price is the cost its layer opens at.
+UNIT_COST_MAX = PRICE_MAX
 
 #: The widest ``total_value`` the column holds — ``numeric(14, 2)``.
 TOTAL_VALUE_MAX = Decimal('999999999999.99')
@@ -168,7 +170,9 @@ class StockValuationLayer(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     remaining_qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
 
-    unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    unit_cost: Mapped[Decimal] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=False
+    )
     total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
 
     #: The receipt's business date, stated by the document — its scheduled
@@ -251,7 +255,7 @@ class StockValuationLayer(Base):
 
     #: What ``unit_cost`` and ``cost_basis`` were just before that revaluation.
     unit_cost_before: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 4), nullable=True
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=True
     )
     cost_basis_before: Mapped[str | None] = mapped_column(String(10), nullable=True)
 

@@ -27,7 +27,14 @@ from app.core.money import quantise
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
 
-from . import cost_rollup
+from . import (
+    bom_service,
+    cost_breakdown,
+    cost_rollup,
+    ingredient_run,
+    production_service,
+)
+from ._schemas_ingredient_run import IngredientRunInput
 
 logger = get_logger(__name__)
 
@@ -119,8 +126,17 @@ async def compute_pricing(
     template_id: UUID,
     produced_qty: Decimal,
     target_margin_pct: Decimal,
+    *,
+    recipe_id: UUID | None = None,
+    from_ingredients: IngredientRunInput | None = None,
+    output_location_id: UUID | None = None,
 ) -> PricingOutcome:
     """Compute unit cost and sale price for a planned production.
+
+    *from_ingredients* is a run sized by what goes into it: the price rests
+    on those quantities, the way the form's preview does, not on the formula
+    scaled to *produced_qty*. *recipe_id* names the formula the run takes;
+    without it the product's default answers.
 
     Will raise ``LookupError`` if the template cannot be found in the org, or
     ``ValueError`` if the margin is invalid (>= 100%). Unit cost computation
@@ -134,17 +150,35 @@ async def compute_pricing(
     if template is None:
         raise NotFoundException('template', get_current_lang())
 
-    rollup = await cost_rollup.compute_cost_rollup(
-        db, organization_id, template_id, produced_qty
-    )
+    if from_ingredients is not None:
+        return await _price_the_stated_run(
+            db,
+            organization_id,
+            template_id,
+            produced_qty,
+            target_margin_pct,
+            recipe_id=recipe_id,
+            from_ingredients=from_ingredients,
+            output_location_id=output_location_id,
+        )
 
     # The price is computed on the default formula; a product without one
     # and a formula with no lines both answer zero ingredients, and the
     # reader is sent to create the first and to fill the second — so the
     # outcome says which one it is (same vocabulary as the breakdown).
-    from . import bom_service
+    recipe = (
+        await production_service.recipe_of(db, organization_id, template_id, recipe_id)
+        if recipe_id is not None
+        else await bom_service.find_default_recipe(db, organization_id, template_id)
+    )
 
-    recipe = await bom_service.find_default_recipe(db, organization_id, template_id)
+    rollup = await cost_rollup.compute_cost_rollup(
+        db,
+        organization_id,
+        template_id,
+        produced_qty,
+        recipe_id=recipe.id if recipe is not None else None,
+    )
 
     # What the quantity costs to make is its ingredients, the formula's
     # fixed lines and its labour — the cost the recipe page and the run
@@ -180,6 +214,55 @@ async def compute_pricing(
         unrated_ingredient_count=rollup.unrated_count,
         recipe_state=recipe_state,
         recipe_id=recipe.id if recipe is not None else None,
+    )
+
+
+async def _price_the_stated_run(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_id: UUID,
+    produced_qty: Decimal,
+    target_margin_pct: Decimal,
+    *,
+    recipe_id: UUID | None,
+    from_ingredients: IngredientRunInput,
+    output_location_id: UUID | None,
+) -> PricingOutcome:
+    """Price the quantities put into a run, as the form's preview costs them.
+
+    The run's output is the estimate those quantities give; its formula is
+    the stated lines. The overheads follow the batches put in, exactly as
+    ``preview_production`` reads them, so the two figures agree.
+    """
+    recipe = await production_service.recipe_of(
+        db, organization_id, template_id, recipe_id
+    )
+    plan = await ingredient_run.plan_stated(
+        db, organization_id, recipe, from_ingredients
+    )
+    breakdown = await cost_breakdown.compute_breakdown(
+        db,
+        organization_id,
+        template_id,
+        plan.planned_qty,
+        recipe_id=recipe.id,
+        output_location_id=output_location_id,
+        formula=plan.formula,
+        overheads_qty=plan.batches * recipe.batch_yield_qty,
+        whole=True,
+    )
+    unit_cost = quantise(breakdown.total_cost / produced_qty)
+    return PricingOutcome(
+        total_cost=breakdown.total_cost,
+        ingredients_cost=breakdown.ingredients_cost,
+        fixed_cost=breakdown.fixed_cost,
+        labour_cost=breakdown.labour_cost,
+        unit_cost=unit_cost,
+        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        ingredient_count=len(breakdown.entries),
+        unrated_ingredient_count=len(breakdown.missing_cost_lines),
+        recipe_state=breakdown.recipe_state,
+        recipe_id=breakdown.recipe_id,
     )
 
 

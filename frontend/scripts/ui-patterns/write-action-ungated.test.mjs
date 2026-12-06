@@ -302,6 +302,110 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual([]);
   });
 
+  describe("a page's own helper under pages/", () => {
+    const helper = (text, path = "modules/things/pages/tabs/ThingTab.tsx") => ({
+      path,
+      text,
+    });
+    const WRITER = {
+      path: "modules/things/components/ThingEditor.tsx",
+      text: `import { useSaveThing } from "@/modules/things/hooks/useThings";
+        export function ThingEditor() {
+          const save = useSaveThing();
+          return <Button onClick={() => save.mutate({})}>Save</Button>;
+        }`,
+    };
+    const HOOK = {
+      path: "modules/things/hooks/useThings.ts",
+      text: `export function useSaveThing() {
+          return useAppMutation(save);
+        }`,
+    };
+
+    it("reports a writer mounted below a question about another right", () => {
+      // The cost tab's shape: the helper asks maker:write for the reference
+      // price and mounts the fixed-cost editor, which asks nothing and whose
+      // endpoints want maker:manage.
+      const { findings } = writeActionUngated.run([
+        helper(`import { useCanWrite } from "@/hooks/useCanWrite";
+          import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            const canWrite = useCanWrite("things");
+            return <ThingEditor />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual(["modules/things/pages/tabs/ThingTab.tsx"]);
+    });
+
+    it("leaves the mount alone when the helper hands the answer down", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { useCanWrite } from "@/hooks/useCanWrite";
+          import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            const canWrite = useCanWrite("things");
+            return <ThingEditor canWrite={canWrite} />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("leaves a writer that asks for itself", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            return <ThingEditor />;
+          }`),
+        {
+          path: "modules/things/components/ThingEditor.tsx",
+          text: `import { useCanManage } from "@/hooks/useCanWrite";
+            import { useSaveThing } from "@/modules/things/hooks/useThings";
+            export function ThingEditor() {
+              const canManage = useCanManage("things");
+              const save = useSaveThing();
+              return canManage ? (
+                <Button onClick={() => save.mutate({})}>Save</Button>
+              ) : null;
+            }`,
+        },
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("leaves a writer whose open state the helper owns", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            return <ThingEditor open={open} onClose={close} />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("reports the helper itself when it writes and asks nothing", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { useSaveThing } from "@/modules/things/hooks/useThings";
+          export function ThingTab() {
+            const save = useSaveThing();
+            return <Button onClick={() => save.mutate({})}>Save</Button>;
+          }`),
+        HOOK,
+      ]);
+
+      expect(findings).toEqual(["modules/things/pages/tabs/ThingTab.tsx"]);
+    });
+  });
+
   describe("a component that threads the gate and guards nothing", () => {
     const component = (text, path = "modules/things/components/Row.tsx") => ({
       path,

@@ -12,9 +12,14 @@ describe("ratePer — the price of one unit from what was paid for an amount", (
     expect(ratePer("2.50", "20")).toBe("0.125");
   });
 
-  it("keeps four places, so curing salt at 4 a kilogram is 0.004 a gram", () => {
+  it("keeps six places, so curing salt at 4 a kilogram is 0.004 a gram", () => {
     expect(ratePer("4", "1000")).toBe("0.004");
-    expect(ratePer("10", "3")).toBe("3.3333");
+    expect(ratePer("10", "3")).toBe("3.333333");
+  });
+
+  it("keeps the grosz of a kilogram's price in the price of a gram", () => {
+    expect(ratePer("6.99", "1000")).toBe("0.00699");
+    expect(ratePer("7.99", "1000")).toBe("0.00799");
   });
 
   it("reads a whole price without padding zeros", () => {
@@ -109,6 +114,11 @@ describe("ratePerUnit — what was paid for an amount, per another unit", () => 
   it("restates a stored rate per a bigger unit", () => {
     // 0.004 a gram, read as the price of one kilogram.
     expect(ratePerUnit("0.004", "1", g, kg)).toBe("4");
+  });
+
+  it("carries a kilogram's grosz to the gram and back", () => {
+    expect(ratePerUnit("6.99", "1", kg, g)).toBe("0.00699");
+    expect(ratePerUnit("0.00699", "1", g, kg)).toBe("6.99");
   });
 
   it("has no rate across categories, nor without both numbers", () => {

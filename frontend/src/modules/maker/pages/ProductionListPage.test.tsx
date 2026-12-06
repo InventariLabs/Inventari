@@ -241,6 +241,26 @@ describe("ProductionListPage view toggle", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("No run matches")).toBeInTheDocument();
   });
+
+  it("states an unknown cost as unknown in the row too", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...order,
+          status: "COMPLETED",
+          total_cost: "0.00",
+          uncosted_ingredients: 1,
+          uncosted_ingredient_names: ["Damson plums"],
+        },
+      ],
+    };
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
+  });
 });
 
 describe("ProductionListPage run card result", () => {
@@ -418,6 +438,21 @@ describe("ProductionListPage run card day and cost note", () => {
     });
 
     expect(screen.getByText(/has no rate/)).toBeInTheDocument();
+  });
+
+  it("states an unknown total as unknown and names what lacked a price", () => {
+    showing({
+      ...order,
+      status: "COMPLETED",
+      total_cost: "0.00",
+      uncosted_ingredients: 1,
+      uncosted_ingredient_names: ["Damson plums"],
+    });
+
+    const cost = screen.getByText(/^Cost:/);
+    expect(cost).toHaveTextContent("—");
+    expect(cost).not.toHaveTextContent("0.00");
+    expect(cost).toHaveTextContent("No price yet: Damson plums");
   });
 });
 

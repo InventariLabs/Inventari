@@ -77,7 +77,7 @@ function renderTab(onAddPrices?: () => void) {
 
 describe("CostResultTab when nobody has priced the ingredients", () => {
   beforeEach(() => {
-    signInWith(["maker:read", "maker:write"]);
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
     breakdown = {
       output_template_id: "tpl-1",
       planned_qty: "1",
@@ -131,7 +131,7 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
 
 describe("CostResultTab when some ingredients are priced", () => {
   beforeEach(() => {
-    signInWith(["maker:read", "maker:write"]);
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
     breakdown = {
       output_template_id: "tpl-1",
       planned_qty: "1",
@@ -182,6 +182,26 @@ describe("CostResultTab when some ingredients are priced", () => {
     );
     fireEvent.click(screen.getByTestId("maker-cost-add-prices"));
     expect(onAddPrices).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a read-only account", ["maker:read"]],
+    [
+      "an account that runs production but may not change the formula",
+      ["maker:read", "maker:write"],
+    ],
+  ])("does not offer a price to fill in to %s", (_case, permissions) => {
+    signInWith(permissions);
+    renderTab(vi.fn());
+
+    // The names are still information the reader may have; only the way to
+    // change them is hidden, because the composition has no editor for it.
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "No price yet: Oats",
+    );
+    expect(
+      screen.queryByTestId("maker-cost-add-prices"),
+    ).not.toBeInTheDocument();
   });
 
   it("writes a small amount in grams, as the recipe does", () => {

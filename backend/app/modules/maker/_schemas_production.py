@@ -268,6 +268,10 @@ class ProductionOrderRead(BaseModel):
     #: filled in portions has one per name its portions were filed under.
     #: On the single-order read only.
     output_batches: list[RunBatchRead] = Field(default_factory=list)
+    #: The product's batches on hold, for a closing that names one of them:
+    #: names are reused, so the batch a run will file into may be one an
+    #: earlier run opened. On the single-order read of a run not yet closed.
+    held_batches: list[RunBatchRead] = Field(default_factory=list)
     #: The output product's shelf life in days: what a best-before is
     #: counted from when the run closes. On the single-order read only.
     shelf_life_days: int | None = None
@@ -322,6 +326,10 @@ class ProductionOrderRead(BaseModel):
     #: How many of the ingredients the run drew carried no cost, so its total
     #: leaves them out. Read on the list, where ``lines`` is not sent.
     uncosted_ingredients: int = 0
+    #: The names behind that count, for a card that has no ``lines`` to read.
+    #: Empty when every ingredient carried a cost, or when the rows they name
+    #: were deleted.
+    uncosted_ingredient_names: list[str] = Field(default_factory=list)
     #: The day a run that is finished later was started, and what its
     #: ingredients cost — its work in progress until it closes. Null on a run
     #: completed in one step.

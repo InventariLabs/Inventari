@@ -10,6 +10,7 @@ import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import type { ProductOption } from "@/modules/maker/api/products";
+import type { IngredientRunInput } from "@/modules/maker/types/maker";
 import { extractApiError } from "@/lib/errors";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
@@ -29,6 +30,20 @@ interface PricingCalculatorProps {
    * the notice can open the catalog's create sheet pointed at it.
    */
   product?: ProductOption | null;
+  /** The formula the run takes, when the form opened from one. */
+  recipeId?: string | null;
+  /**
+   * What went into a run sized by its ingredients. The price then rests on
+   * those quantities, not on the formula scaled to ``producedQty``.
+   */
+  fromIngredients?: IngredientRunInput | null;
+  /**
+   * The form sizes the run by its ingredients, but they cannot be estimated
+   * yet: the calculation falls back to the formula, and says so.
+   */
+  pricesRecipe?: boolean;
+  /** Where the run would draw its sub-assemblies, for the same cost. */
+  outputLocationId?: string | null;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -47,6 +62,10 @@ export function PricingCalculator({
   templateId,
   producedQty,
   product,
+  recipeId,
+  fromIngredients,
+  pricesRecipe,
+  outputLocationId,
 }: PricingCalculatorProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
@@ -92,6 +111,9 @@ export function PricingCalculator({
       template_id: templateId,
       produced_qty: String(qty),
       target_margin_pct: String(margin),
+      ...(recipeId ? { recipe_id: recipeId } : {}),
+      ...(outputLocationId ? { output_location_id: outputLocationId } : {}),
+      ...(fromIngredients ? { from_ingredients: fromIngredients } : {}),
     });
   }
 
@@ -131,6 +153,18 @@ export function PricingCalculator({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        {/* The form says what went in, but it cannot be estimated: price the
+            formula only in plain words, never as if it were the batch. */}
+        {pricesRecipe && (
+          <Card
+            className="p-3 bg-amber-50 border-amber-100 text-on-warning text-sm"
+            role="status"
+            data-testid="maker-pricing-recipe-fallback"
+          >
+            {t("pricing.recipeFallback")}
+          </Card>
+        )}
+
         {storedMargin && !marginLoading && (
           <div className="text-xs text-on-muted">
             {t("pricing.currentDefault")}{" "}

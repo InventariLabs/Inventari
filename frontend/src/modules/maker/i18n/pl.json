@@ -182,7 +182,9 @@
       "description": "Zużyje wymienione składniki i wytworzy produkt. Dopóki nikt nie ruszył tego, co wytworzył, „Cofnij przebieg” go wycofa.",
       "actualQtyLabel": "Ile wyszło",
       "madeOnLabel": "Dzień wykonania",
-      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej."
+      "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej.",
+      "heldBatch": "Wyrób dołączy do tej partii i pozostanie niedostępny do czasu jej zwolnienia.",
+      "heldConfirm": "Mimo to włóż wyrób do tej partii"
     },
     "cancelConfirm": {
       "title": "Anulować zlecenie?",
@@ -215,6 +217,10 @@
       "totalCostGap_few": "{{count}} składniki zeszły z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
       "totalCostGap_many": "{{count}} składników zeszło z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
       "totalCostGap_other": "{{count}} składnika zeszło z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
+      "closedRunCostGap_one": "{{count}} składnik zszedł z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Przebieg jest zamknięty, więc jego koszt pozostanie nieznany.",
+      "closedRunCostGap_few": "{{count}} składniki zeszły z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Przebieg jest zamknięty, więc ich koszt pozostanie nieznany.",
+      "closedRunCostGap_many": "{{count}} składników zeszło z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Przebieg jest zamknięty, więc ich koszt pozostanie nieznany.",
+      "closedRunCostGap_other": "{{count}} składnika zeszło z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Przebieg jest zamknięty, więc jego koszt pozostanie nieznany.",
       "estimatedAtCompletion": "Szacunek przy zamknięciu",
       "estimatedOver": "Koszt rzeczywisty: {{amount}} powyżej szacunku",
       "estimatedUnder": "Koszt rzeczywisty: {{amount}} poniżej szacunku",
@@ -464,6 +470,7 @@
     "saved": "Domyślna marża zapisana",
     "saveFailed": "Nie udało się zapisać domyślnej marży",
     "openButton": "Cena sprzedaży",
+    "recipeFallback": "Nie można oszacować tej partii z wpisanych składników, więc wycena dotyczy receptury, a nie tej partii.",
     "errors": {
       "qty": "Ilość musi być > 0.",
       "compute": "Nie udało się policzyć ceny"
@@ -703,6 +710,10 @@
     "finishDay": "Dzień zakończenia",
     "finishSuccess": "Zlecenie zakończone",
     "finishFailed": "Nie udało się zakończyć zlecenia",
+    "finishHeldBatch": "To, co zostało, dołączy do tej partii i pozostanie niedostępne do czasu jej zwolnienia.",
+    "finishHeldConfirm": "Mimo to włóż to, co zostało, do tej partii",
+    "portionHeldBatch": "Ta porcja dołączy do tej partii i pozostanie niedostępna do czasu jej zwolnienia.",
+    "portionHeldConfirm": "Mimo to włóż tę porcję do tej partii",
     "portions": "Dotychczasowy wyrób",
     "noPortions": "Nic nie trafiło jeszcze na półkę.",
     "portionQty": "Porcja",
@@ -969,6 +980,8 @@
   },
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
+    "estimateWarning": "To {{extra}} więcej niż szacunek {{estimate}} ze składników. Jeśli naprawdę wyszło tyle, koszt jednostkowy wyjdzie niższy niż w prawdziwej partii.",
+    "inputWarning": "To {{extra}} więcej niż {{input}} składników wpisanych jako wchodzące do tego zlecenia. Sprawdź ilość i jednostkę; receptura może nie wymieniać wszystkiego, co wchodzi, na przykład wody.",
     "confirm": "Tak, zlecenie dało tyle"
   },
   "fromIngredients": {

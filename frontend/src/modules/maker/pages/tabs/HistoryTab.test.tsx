@@ -165,6 +165,61 @@ describe("HistoryTab", () => {
     expect(screen.queryByText(/planned: 5/)).not.toBeInTheDocument();
   });
 
+  it("states a run's cost unknown when an ingredient had no price, and names it", () => {
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "5",
+        actual_qty: "5",
+        output_uom_symbol: "kg",
+        unit_cost_snapshot: "0",
+        result_per_unit: null,
+        total_cost: "0",
+        uncosted_ingredients: 1,
+        uncosted_ingredient_names: ["Damson plums"],
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    // Both layouts say the figures are unknown, and name the ingredient.
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("No price yet: Damson plums")).toHaveLength(2);
+  });
+
+  it("withholds the unit cost a partial batch total would divide", () => {
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "5",
+        actual_qty: "5",
+        output_uom_symbol: "kg",
+        unit_cost_snapshot: "2",
+        result_per_unit: null,
+        total_cost: "10",
+        uncosted_ingredients: 1,
+        uncosted_ingredient_names: ["Damson plums"],
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    // The batch total keeps its priced part, marked as partial; the rate
+    // per unit it would divide refuses, and the note says why.
+    expect(screen.getAllByText("PLN 10.00").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
   it("dates a run by the day the Runs list gives it, in the table and the cards", () => {
     // Recorded on 5 Jan as made on 2 Jan:
     // the day the run was made, not the day it was recorded.

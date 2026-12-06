@@ -485,11 +485,64 @@ says what the release does rather than what changed since them.
   the production preview's total is the batch's own cost rather than a
   rounded rate times the quantity, so a product kept in grams is never
   priced or measured by whole grosze.
+- Stock age and rotation on Statistics count only records that still hold
+  stock, so a record used up to nothing no longer adds a phantom category
+  row, a slow mover, or an entry to the average and median age. The ageing
+  report and the products list now agree on how many records an organization
+  has.
+- A cook started from a recipe's page marks the plan's earliest meal of that
+  day, breakfast before lunch before dinner, and never one added after the
+  cook began. A meal added to the plan since a cook keeps its **Cook Now**
+  button instead of taking the check mark from the meal that was cooked.
+- The expiry forecast on Statistics counts only records that still hold
+  stock, so a product eaten or thrown away no longer reads as expiring today,
+  tomorrow or this week. It agrees with the products list and the overview,
+  which already said nothing was expiring.
+- A partner's turnover is the net of the business with them, not the sum of
+  every document ever written: a cancelled document no longer counts in the
+  document count or the turnover, and a return to a supplier or from a
+  customer lowers the figure instead of raising it. A correction follows the
+  direction of the document it corrects — an undo included — so correcting
+  part of a receipt takes it away and correcting a return puts it back, and a
+  return of a return adds its goods back to the turnover.
+- The sale price calculator opened from a production run sized by its
+  ingredients prices what went into it, not the recipe scaled to the run's
+  output: a run entered as 1.7 kg of pork rests on those kilograms and the
+  spices beside them, so its total and suggested price match the form's. It
+  also prices the formula the run was opened from when the form names one, and
+  says so plainly when the quantities on the form cannot price the batch yet.
+- Closing a production run sized by its ingredients asks before booking an
+  output the ingredients cannot have given. Finishing it, completing it, or
+  recording it as already made now names the extra beyond the estimate and
+  beyond what went in, and keeps the button disabled until that very figure is
+  confirmed; a run left to close at its portions' sum is judged by that sum.
+  Before, only runs planned by their output asked, and a slip such as 18.5 kg
+  from 2.36 kg went on the shelf without a word. A closing that states less
+  of an ingredient than the run took lowers the bound to what really went in,
+  so 1.5 kg out of 1 kg of pork is asked about too. For API clients, a run's
+  `from_ingredients` and the estimate both carry `put_in_qty`: what went in,
+  in the output's own unit, or null when either side cannot be weighed; each
+  ingredient of a run carries its own `put_in_qty` as well.
+- A read-only account no longer sees Add, Edit or Delete on a recipe's fixed
+  costs. Those controls change the formula's price, which the server lets only
+  an account that may manage the maker module write, so a viewer was offered
+  the whole edit and refused at the end; the lines, their amounts and the total
+  stay readable.
+- The waste-reduction card on Statistics → Analytics says what its figure
+  stands for: a year's savings if every month's waste were halved, measured
+  on the last 30 days. It showed 555,00 zł beside 92,50 zł of recorded waste
+  without naming the year or the halving, so a forecast read as savings six
+  times larger than everything ever thrown away.
 - A 390 px phone shows what production offers instead of hiding it: the
   recipe composition's yield and loss editors keep their save and cancel
   controls on screen, a fixed cost line's description gets a line of its own
   and a refusal stays under the amount, a run card writes its whole number,
   and a German shortage notice wraps the missing amount instead of cutting it.
+- A production run made from an ingredient with no price no longer reads as
+  free: its estimate at closing, its card in the run list and its batch
+  record say the cost is unknown and name the ingredients to price. The
+  preview of a run being saved states the partial total instead of a cost per
+  kilogram built from the priced ingredients alone.
 - The unit conversion table of recipes names its ingredients in German,
   French, Spanish and Portuguese too. A reader of one of those languages saw
   the English system conversions beside translated units, because only
@@ -553,9 +606,22 @@ says what the release does rather than what changed since them.
 - The dialogs that close a production run list a small amount of an
   ingredient in grams or millilitres, as the run's own list does: 23.4 g of
   salt, not 0.0234 kg. What is typed still leaves stock as the same quantity.
+- Finishing or completing a run no longer puts output into a quarantined
+  batch unannounced. The batch field names the batch's state and reason —
+  also a batch the run was only planned with, or one typed by name from an
+  earlier run — and the dialog waits until the person ticks that the output
+  belongs there or names another batch. A run whose portions already hold
+  all its output makes no such claim, and adding a portion to a held batch
+  asks the same way.
 - A closed production run whose ingredients came out of stock with no
   recorded cost no longer reads as cheaper than its estimate: the estimate is
   shown without a difference while the total leaves ingredients out.
+- A production run that names ingredients with no recorded cost no longer
+  offers to fill their prices in on the recipe, where the run's cost would
+  not change: its lines already hold what the stock cost, whether the run is
+  under way or closed. A closed run says that the cost stays unknown instead,
+  and the recipe's cost tab offers its way to the prices only to an account
+  that may set them.
 - Quantities on a recipe's composition are edited as you write numbers: a
   line, its yield loss and the batch yield open without padding zeros
   ("13", not "13.0000") and with your decimal mark, and a comma typed in a
@@ -581,15 +647,23 @@ says what the release does rather than what changed since them.
   ingredients lack a cost, and a month with only such runs shows no figure
   rather than zero. `GET /maker/production/monthly-result` answers
   `unpriced_orders` and `unpriced_ingredients` beside each month.
-- A price below a grosz or cent is kept. A product's purchase price, an
-  ingredient's own price on a recipe and a price moved in from Grocy keep four
-  decimal places, so a 20 g bag of allspice for 2.50 is 0.125 a gram rather
+- A price below a grosz or cent is kept. A product's purchase price, its cost
+  history, the price typed for an ingredient of a BOM and a price moved in
+  from Grocy keep six decimal places, so a price per kilogram survives on a
+  product kept in grams: 7.99 a kilogram is 0.00799 a gram and reads back as
+  7.99 a kilogram, not 8.00, and 1000 g bought for 7.99 is valued at 7.99,
+  whether it is added as stock, received on a document in kilograms or
+  typed per kilogram. A 20 g bag of allspice for 2.50 is 0.125 a gram rather
   than 0.13, and curing salt at 4 a kilogram is 0.004 a gram rather than
   nothing; the product's page, its edit form and a recipe's cost read them as
-  kept. The API answers a product's `purchase_price` and a recipe
-  ingredient's `price` with four places (`"0.1250"`), the same number as
-  before for every price already stored. A Grocy price below a
-  hundredth of a cent per unit is still left behind and counted.
+  kept. An ingredient's own price on a recipe keeps four places, in the unit
+  it was typed in. The API answers a product's `purchase_price` and a BOM
+  line's `typed_unit_price` and `used_unit_price` with six places
+  (`"0.125000"`) and a recipe ingredient's `price` with four (`"0.1250"`),
+  the same number as before for every price already stored. A Grocy price
+  below a millionth per unit is still left behind and counted. For module
+  authors, the module SDK exports `PRICE_MAX_DIGITS` and `PRICE_SCALE`, the
+  shape of a per-unit price column, and `PRICE_MAX` is 99999999.999999.
 - An ingredient's own price on a recipe, and the price typed for an
   ingredient of a BOM, are entered for an amount in a unit of your choice:
   4 for 1 kg, or 2.50 for a 20 g bag. A recipe keeps the price with its unit
