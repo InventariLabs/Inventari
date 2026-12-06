@@ -534,7 +534,7 @@ def add_extended_booking(
     """
     keep_stored(world, booking)
     if ends_at > world.now:
-        # An overdue loan given a later due date is no longer late: it holds
+        # An overdue loan given a later due date is on time again: it holds
         # its units up to that date, not until somebody records them back.
         for item_id, slots in world.slots_by_item.items():
             world.slots_by_item[item_id] = [
