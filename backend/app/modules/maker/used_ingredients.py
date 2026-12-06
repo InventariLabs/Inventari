@@ -18,7 +18,7 @@ so the form's own figure sent back unchanged is no difference.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -57,6 +57,27 @@ def stated(used: Iterable[UsedIngredient]) -> dict[UUID, Decimal]:
 def rule_of(recipe: MakerRecipe | None) -> str:
     """The recipe's rule; a run without a recipe warns, as a new recipe does."""
     return recipe.consumption_rule if recipe is not None else 'WARN'
+
+
+async def applied(
+    db: AsyncSession,
+    organization_id: UUID,
+    flat: Flat,
+    used: Mapping[UUID, Decimal],
+) -> Flat:
+    """*flat* with each ingredient at what it really used.
+
+    The preview costs the run through the same adjustment the close applies,
+    so the figure shown before saving is the figure the run records.
+    """
+    if not used:
+        return flat
+    taken: dict[UUID, Decimal] = {}
+    for child_id, qty, _unit in flat:
+        taken[child_id] = taken.get(child_id, Decimal('0')) + qty
+    found = await differences(db, organization_id, taken, dict(used))
+    adjusted, _standards = apply(flat, [qty for _, qty, _ in flat], found)
+    return adjusted
 
 
 async def differences(
