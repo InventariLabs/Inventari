@@ -478,9 +478,12 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     render(<DocumentsLocationsPage />);
 
     await userEvent.click(await screen.findByText("Shelf A"));
-    expect(
-      await screen.findByRole("heading", { name: "Location settings" }),
-    ).toBeInTheDocument();
+    const panelTitle = await screen.findByRole("heading", {
+      name: /Shelf A/,
+    });
+    // The panel names the place it edits, and the name uses the shared rule
+    // that keeps a long one inside the header beside the close button.
+    expect(panelTitle).toHaveClass("row-name");
 
     await userEvent.click(screen.getByRole("button", { name: "Add limit" }));
 
@@ -902,7 +905,7 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(storageUpdates).toEqual([{ sequence: 25 }]);
     await waitFor(() => expect(treeReads).toBeGreaterThan(1));
     expect(
-      screen.getByRole("heading", { name: "Location settings" }),
+      screen.getByRole("heading", { name: /Shelf A/ }),
     ).toBeInTheDocument();
 
     // Correcting the refused quantity finishes the same Save without
@@ -925,7 +928,7 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(storageUpdates).toEqual([{ sequence: 25 }]);
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: "Location settings" }),
+        screen.queryByRole("heading", { name: /Shelf A/ }),
       ).not.toBeInTheDocument(),
     );
   });

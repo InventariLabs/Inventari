@@ -53,6 +53,8 @@ test.describe("long names stay inside their row", () => {
   let assignmentId = "";
   let recipeId = "";
   let countLocationId = "";
+  let productItemId = "";
+  let shoppingListId = "";
   let widgetsWereEnabled = false;
   let widgetId = "";
 
@@ -74,6 +76,23 @@ test.describe("long names stay inside their row", () => {
       location_type: "SHELF",
     });
     countLocationId = storage.id;
+    productItemId = (
+      await api.createItem(token, {
+        name: LONG_NAME,
+        quantity: 7,
+        location_id: storage.id,
+      })
+    ).id;
+    shoppingListId = (
+      await api.createShoppingList(token, {
+        name: `E2E-Long-Names-List-${TAG}`,
+      })
+    ).id;
+    await api.addShoppingListItem(token, shoppingListId, {
+      name: LONG_NAME,
+      quantity: 2,
+      unit: "pcs",
+    });
     // The equipment picker offers a place that already holds an equipment
     // record, so this shelf has to hold one before the combobox test opens.
     const asset = await api.createEquipmentItem(token, {
@@ -120,6 +139,10 @@ test.describe("long names stay inside their row", () => {
       await api.checkinAsset(token, assignmentId).catch(() => {});
     if (assetId) await api.deleteItem(token, assetId).catch(() => {});
     if (recipeId) await api.deleteRecipe(token, recipeId).catch(() => {});
+    if (shoppingListId)
+      await api.deleteShoppingList(token, shoppingListId).catch(() => {});
+    if (productItemId)
+      await api.deleteItem(token, productItemId).catch(() => {});
     if (countLocationId)
       await api.deleteStorage(token, countLocationId).catch(() => {});
     if (categoryId) await api.deleteCategory(token, categoryId).catch(() => {});
@@ -209,6 +232,78 @@ test.describe("long names stay inside their row", () => {
         name: new RegExp(`Return.*${LONG_NAME}`),
       });
       expectInside((await ret.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: a location's product card keeps its name and its action`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/inventory/locations/${countLocationId}`);
+      await page.getByRole("tab", { name: "Products" }).click();
+
+      const panel = page.getByRole("tabpanel", { name: "Products" });
+      const name = panel.getByRole("heading", { name: LONG_NAME }).first();
+      await expect(name).toBeVisible({ timeout: 15000 });
+      const nameClip = await laidOut(name);
+      expect(nameClip.scroll).toBeLessThanOrEqual(nameClip.client);
+
+      const card = name.locator(
+        "xpath=ancestor::div[contains(@class,'rounded-2xl')][1]",
+      );
+      expectInside((await card.boundingBox())!, width);
+      const remove = card.getByRole("button", { name: /remove/i }).first();
+      await expect(remove).toBeVisible();
+      expectInside((await remove.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: a shopping list line keeps its name beside the tick`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/shopping-lists/${shoppingListId}`);
+
+      const name = page.getByText(LONG_NAME, { exact: true });
+      await expect(name).toBeVisible({ timeout: 15000 });
+      const nameClip = await laidOut(name);
+      expect(nameClip.scroll).toBeLessThanOrEqual(nameClip.client);
+
+      const tick = page.locator('[data-testid="purchase-checkbox"]').first();
+      await expect(tick).toBeVisible();
+      expectInside((await tick.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: the shelf settings header names the place it edits`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/inventory/locations/${countLocationId}`);
+      await page.getByRole("tab", { name: "Settings" }).click();
+
+      const setup = page.getByRole("button", { name: "Set up location" });
+      await expect(setup).toBeVisible({ timeout: 15000 });
+      await setup.click();
+
+      const dialog = page.getByRole("dialog", { name: new RegExp(LONG_NAME) });
+      await expect(dialog).toBeVisible({ timeout: 15000 });
+      const heading = dialog.getByRole("heading", {
+        name: new RegExp(LONG_NAME),
+      });
+      const headingClip = await laidOut(heading);
+      expect(headingClip.scroll).toBeLessThanOrEqual(headingClip.client);
+      expectInside((await dialog.boundingBox())!, width);
+      expectInside(
+        (await dialog.getByRole("button", { name: /close/i }).boundingBox())!,
+        width,
+      );
       await expectNoSidewaysScroll(page);
     });
 

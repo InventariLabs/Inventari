@@ -1202,7 +1202,6 @@
         "done_other": "Ordem de percurso numerada para {{count}} locais"
       },
       "panel": {
-        "title": "Configurações do local",
         "formLabel": "Configurações do local para {{name}}",
         "walkOrderError": "Informe um número inteiro igual ou maior que zero.",
         "mixing": "O que pode ficar neste local",

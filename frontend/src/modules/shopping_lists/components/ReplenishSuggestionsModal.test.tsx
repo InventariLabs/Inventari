@@ -77,6 +77,13 @@ describe("ReplenishSuggestionsModal", () => {
             priority: 1,
             source: "low_stock",
           },
+          {
+            item_id: "i-long",
+            name: "N".repeat(80),
+            quantity: 1,
+            priority: 0,
+            source: "low_stock",
+          },
         ],
       },
       isLoading: false,
@@ -85,6 +92,8 @@ describe("ReplenishSuggestionsModal", () => {
     render(<ReplenishSuggestionsModal isOpen={true} onClose={onClose} />);
 
     expect(screen.getByText("Flour 2 kg")).toBeInTheDocument();
+    // The row's name wraps beside its tick and stepper instead of clipping.
+    expect(screen.getByText("N".repeat(80))).toHaveClass("row-name");
     // The subtitle asks the reader to choose; the screen must not have
     // chosen already. Nothing selected means the confirm stays disabled —
     // a hasty click adds nothing.

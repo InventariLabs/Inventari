@@ -1202,7 +1202,6 @@
         "done_other": "Orden de recorrido numerado para {{count}} ubicaciones"
       },
       "panel": {
-        "title": "Ajustes de la ubicación",
         "formLabel": "Ajustes de la ubicación {{name}}",
         "walkOrderError": "Introduce un número entero mayor o igual que cero.",
         "mixing": "Qué puede estar en esta ubicación",
