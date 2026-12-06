@@ -91,6 +91,12 @@ vi.mock("@/modules/equipment/api/equipment", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+// handleSubmit only reads preventDefault; a real form event cannot be built
+// without the DOM, so the stub says exactly the shape it needs.
+function submitEvent(): React.FormEvent {
+  return { preventDefault: () => {} } as React.FormEvent;
+}
+
 function makeWrapper() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -423,9 +429,7 @@ describe("useEquipmentForm — an edited asset changes its place", () => {
     });
 
     await act(async () => {
-      await result.current.handleSubmit({
-        preventDefault: vi.fn(),
-      } as unknown as React.FormEvent);
+      await result.current.handleSubmit(submitEvent());
     });
 
     expect(itemsApi.update).toHaveBeenCalledWith(
