@@ -475,6 +475,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A goods receipt made from a purchase order prints what the order asked for
+  in its ordered column, not what this one delivery brought. A five-kilogram
+  order received as three and then two now says five on both papers, so a
+  short delivery no longer reads as the whole order; a receipt that names no
+  order keeps printing its expected quantities, and the totals row follows
+  what the rows show.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

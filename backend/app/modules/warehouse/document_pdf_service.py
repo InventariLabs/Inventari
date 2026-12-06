@@ -227,9 +227,18 @@ def _quantity_totals_by_unit(
         symbol = line.uom.symbol if line.uom else None
         group = groups.setdefault(
             symbol,
-            {'symbol': symbol, 'expected': Decimal('0'), 'done': Decimal('0')},
+            {
+                'symbol': symbol,
+                'expected': Decimal('0'),
+                'ordered': Decimal('0'),
+                'done': Decimal('0'),
+            },
         )
         group['expected'] += line.expected_quantity or Decimal('0')
+        # Only a line that names an order line was ordered; the rest adds
+        # nothing to the ordered column's total.
+        ordered = getattr(line, 'ordered_quantity', None)
+        group['ordered'] += ordered if ordered is not None else Decimal('0')
         group['done'] += line.done_quantity or Decimal('0')
     return list(groups.values())
 
@@ -312,6 +321,8 @@ def build_pdf_context(
     # so a document in two units gets two totals instead of one sum of
     # pieces and kilograms.
     totals_by_unit = _quantity_totals_by_unit(document.lines)
+    # The ordered column's total adds up the lines that name an order.
+    total_ordered = sum((group['ordered'] for group in totals_by_unit), Decimal('0'))
 
     # 3. Build partner/location context.
     # Use snapshot for confirmed/completed documents (historical accuracy),
@@ -429,6 +440,7 @@ def build_pdf_context(
         'show_value_columns': show_value_columns,
         'show_tax_column': show_tax_column,
         'total_expected': total_expected,
+        'total_ordered': total_ordered,
         'total_done': total_done,
         'totals_by_unit': totals_by_unit,
         # Goods at a reduced rate and goods at the standard one on one

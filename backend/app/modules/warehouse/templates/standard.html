@@ -263,7 +263,7 @@
           {% if line.expected_quantity >= 0 %}+{% endif %}{{ qty_val }}
         </td>
         {% else %}
-        <td class="right">{{ line.expected_quantity | format_qty }}</td>
+        <td class="right">{% if line.ordered_quantity is defined and line.ordered_quantity is not none %}{{ line.ordered_quantity | format_qty }}{% else %}{{ line.expected_quantity | format_qty }}{% endif %}</td>
         <td class="right">{{ line.done_quantity | format_qty }}</td>
         {% endif %}
         <td>{{ line.uom.symbol | unit_label if line.uom else '—' }}</td>

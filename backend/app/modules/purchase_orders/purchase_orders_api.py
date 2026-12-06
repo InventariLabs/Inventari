@@ -494,6 +494,46 @@ class PurchaseOrdersAPI:
             )
         return ordered
 
+    async def get_ordered_quantities_in_line_uom_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """``{po_line_id: quantity ordered}`` as the order line states it.
+
+        What a receipt prints as *ordered* beside what this delivery brought.
+        The quantity stays in the order line's own unit — a receipt line copies
+        that unit when it names the line, so the two print under one symbol
+        without a conversion. Read-only and unlocked: a printout must not hold
+        an order line against a confirmation, and it spends nothing against a
+        ceiling (that is :meth:`get_ordered_quantities_async`, which converts
+        to the stock unit and locks). Ids that are unknown, or belong to
+        somebody else, are absent.
+        """
+        from sqlalchemy import select
+
+        from app.modules.purchase_orders.models import (
+            PurchaseOrder,
+            PurchaseOrderLine,
+        )
+
+        if not po_line_ids:
+            return {}
+        rows = await db.execute(
+            select(PurchaseOrderLine.id, PurchaseOrderLine.quantity_ordered)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrderLine.id.in_(po_line_ids),
+                PurchaseOrder.organization_id == org_id,
+            )
+        )
+        return {
+            line_id: Decimal(str(quantity or 0)) for line_id, quantity in rows.all()
+        }
+
     async def outstanding_ordered_quantities_async(
         self,
         db: AsyncSession,
