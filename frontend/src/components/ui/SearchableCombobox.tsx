@@ -301,11 +301,11 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                     </div>
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className="block font-medium text-sm truncate">
+                    <span className="row-name block font-medium text-sm">
                       {option.name}
                     </span>
                     {option.path && (
-                      <span className="block text-xs text-on-muted truncate">
+                      <span className="row-name block text-xs text-on-muted">
                         {option.path}
                       </span>
                     )}
@@ -502,7 +502,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         // Filled is not a state: having a value never recolors the border or
         // the weight — only error and focus do — so the trigger reads the
         // same as the Input beside it (§2.10).
-        "w-full h-11 md:h-10 px-3 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
+        //
+        // A minimum height, not a height: the name of the chosen record
+        // wraps so a phone can read which place the field holds, and the
+        // trigger grows by a line instead of clipping it.
+        "w-full min-h-11 md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
         // The other half of that sentence: `outline-none` alone left the
         // trigger with no focus indicator at all, and once `filled` stopped
         // tinting the border there was nothing left to see. Same ring as
@@ -526,10 +530,10 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
               />
             </div>
           )}
-          <span className="min-w-0">
-            <span className="block truncate">{selectedOption.name}</span>
+          <span className="flex-1 min-w-0">
+            <span className="row-name block">{selectedOption.name}</span>
             {selectedOption.path && (
-              <span className="block truncate text-xs text-on-muted">
+              <span className="row-name block text-xs text-on-muted">
                 {selectedOption.path}
               </span>
             )}

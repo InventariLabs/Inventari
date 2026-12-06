@@ -16,6 +16,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 const TAG = Date.now().toString(36);
 const LONG_NAME = `E2E-${TAG}-${"N".repeat(75 - TAG.length)}`;
 const LONG_EMAIL = `${"long.address.".repeat(4)}${TAG}@example.com`;
+// A place the equipment-scoped checkout picker offers: it has to carry the
+// module's own context tag, unlike the general shelf the product card uses.
+const CHECKOUT_PLACE = `E2E-${TAG}-Checkout-${"N".repeat(50)}`;
 
 function expectInside(
   box: { x: number; y: number; width: number; height: number },
@@ -50,9 +53,11 @@ test.describe("long names stay inside their row", () => {
   let token: string;
   let categoryId = "";
   let assetId = "";
+  let checkoutAssetId = "";
   let assignmentId = "";
   let recipeId = "";
   let countLocationId = "";
+  let checkoutLocationId = "";
   let productItemId = "";
   let shoppingListId = "";
   let widgetsWereEnabled = false;
@@ -76,6 +81,13 @@ test.describe("long names stay inside their row", () => {
       location_type: "SHELF",
     });
     countLocationId = storage.id;
+    checkoutLocationId = (
+      await api.createStorage(token, {
+        name: CHECKOUT_PLACE,
+        location_type: "SHELF",
+        context_tag: "equipment",
+      })
+    ).id;
     productItemId = (
       await api.createItem(token, {
         name: LONG_NAME,
@@ -111,6 +123,17 @@ test.describe("long names stay inside their row", () => {
         assigned_to_email: ADMIN_EMAIL,
       })
     ).id;
+    // A second asset stays free for the checkout dialog's own place picker;
+    // the checked-out one above is what My equipment shows.
+    checkoutAssetId = (
+      await api.createEquipmentItem(token, {
+        name: `E2E-Available-${TAG}`,
+        quantity: 1,
+        location_id: checkoutLocationId,
+        category_id: categoryId,
+        metadata: { equipment: { equipment_status: "AVAILABLE" } },
+      })
+    ).id;
 
     const recipe = await api.createRecipe(token, {
       name: `E2E-Long-Names-Recipe-${TAG}`,
@@ -138,6 +161,8 @@ test.describe("long names stay inside their row", () => {
     if (assignmentId)
       await api.checkinAsset(token, assignmentId).catch(() => {});
     if (assetId) await api.deleteItem(token, assetId).catch(() => {});
+    if (checkoutAssetId)
+      await api.deleteItem(token, checkoutAssetId).catch(() => {});
     if (recipeId) await api.deleteRecipe(token, recipeId).catch(() => {});
     if (shoppingListId)
       await api.deleteShoppingList(token, shoppingListId).catch(() => {});
@@ -145,6 +170,8 @@ test.describe("long names stay inside their row", () => {
       await api.deleteItem(token, productItemId).catch(() => {});
     if (countLocationId)
       await api.deleteStorage(token, countLocationId).catch(() => {});
+    if (checkoutLocationId)
+      await api.deleteStorage(token, checkoutLocationId).catch(() => {});
     if (categoryId) await api.deleteCategory(token, categoryId).catch(() => {});
     if (widgetId)
       await api
@@ -307,7 +334,7 @@ test.describe("long names stay inside their row", () => {
       await expectNoSidewaysScroll(page);
     });
 
-    test(`${width}px: a selected location leaves room for the add button`, async ({
+    test(`${width}px: a selected place and its picker rows show the whole name`, async ({
       page,
       authenticatedPage,
     }) => {
@@ -320,13 +347,86 @@ test.describe("long names stay inside their row", () => {
       await picker.click();
       const search = page.getByRole("textbox", { name: /search/i }).last();
       await search.fill(LONG_NAME.slice(0, 40));
-      await page
+
+      // The row that offers the place: a phone has no hover, so the row's
+      // title is not how its name is read. It has to fit inside the row.
+      const option = page
         .getByRole("button", { name: new RegExp(LONG_NAME) })
-        .last()
-        .click();
+        .last();
+      await expect(option).toBeVisible();
+      const optionName = option.getByText(LONG_NAME, { exact: true });
+      const optionClip = await laidOut(optionName);
+      expect(optionClip.scroll).toBeLessThanOrEqual(optionClip.client);
+      expectInside((await option.boundingBox())!, width);
+      await option.click();
+
+      // The chosen place names the record the form will act on: the whole
+      // name, not the first twenty characters with the rest in a title.
+      const chosen = picker.getByText(LONG_NAME, { exact: true });
+      await expect(chosen).toBeVisible();
+      const chosenClip = await laidOut(chosen);
+      expect(chosenClip.scroll).toBeLessThanOrEqual(chosenClip.client);
 
       await expect(picker).toHaveAttribute("title", LONG_NAME);
       const add = page.getByRole("button", { name: /Add Location/i }).first();
+      expectInside((await picker.boundingBox())!, width);
+      expectInside((await add.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: an edited asset shows its whole location`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/equipment/${assetId}/edit`);
+
+      const picker = page.getByRole("combobox", { name: /Location/i }).first();
+      await expect(picker).toBeVisible({ timeout: 15000 });
+      const chosen = picker.getByText(LONG_NAME, { exact: true });
+      await expect(chosen).toBeVisible({ timeout: 15000 });
+      const chosenClip = await laidOut(chosen);
+      expect(chosenClip.scroll).toBeLessThanOrEqual(chosenClip.client);
+
+      const add = page.getByRole("button", { name: /Add Location/i }).first();
+      expectInside((await picker.boundingBox())!, width);
+      expectInside((await add.boundingBox())!, width);
+      await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: a checkout place shows the whole name beside Add`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/equipment/${checkoutAssetId}`);
+
+      const checkout = page.getByRole("button", { name: /^Check Out$/ });
+      await expect(checkout).toBeVisible({ timeout: 15000 });
+      await checkout.click();
+
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: /To Location/i }).click();
+      const picker = dialog
+        .getByRole("combobox", { name: /Location/i })
+        .first();
+      await expect(picker).toBeVisible();
+      await picker.click();
+      const search = page.getByRole("textbox", { name: /search/i }).last();
+      await search.fill(CHECKOUT_PLACE.slice(0, 40));
+      await page
+        .getByRole("button", { name: new RegExp(CHECKOUT_PLACE) })
+        .last()
+        .click();
+
+      const chosen = picker.getByText(CHECKOUT_PLACE, { exact: true });
+      await expect(chosen).toBeVisible();
+      const chosenClip = await laidOut(chosen);
+      expect(chosenClip.scroll).toBeLessThanOrEqual(chosenClip.client);
+
+      const add = dialog.getByRole("button", { name: /^Add$/ });
       expectInside((await picker.boundingBox())!, width);
       expectInside((await add.boundingBox())!, width);
       await expectNoSidewaysScroll(page);
@@ -371,6 +471,45 @@ test.describe("long names stay inside their row", () => {
       await expect(start).toBeEnabled();
       expectInside((await start.boundingBox())!, width);
       await expectNoSidewaysScroll(page);
+    });
+
+    test(`${width}px: recent moves keep their time and Journal link on the card`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      // A fresh unbroken product name makes the newest ledger row the one
+      // whose text can widen the card.
+      const moveName = `MOVE-${TAG}-${width}-${"N".repeat(60)}`;
+      const probe = await api.createItem(token, {
+        name: moveName,
+        quantity: 3,
+        location_id: countLocationId,
+      });
+      try {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/inventory");
+
+        const title = page.getByRole("heading", { name: "Recent moves" });
+        await expect(title).toBeVisible({ timeout: 15000 });
+        const card = title.locator(
+          "xpath=ancestor::div[contains(@class,'rounded-xl')][1]",
+        );
+        expectInside((await card.boundingBox())!, width);
+
+        const moved = page.getByText(moveName, { exact: true }).first();
+        await expect(moved).toBeVisible({ timeout: 15000 });
+        const row = moved.locator("xpath=ancestor::li[1]");
+        expectInside((await row.boundingBox())!, width);
+        expectInside((await row.locator("time").boundingBox())!, width);
+
+        const journal = card.getByRole("link", { name: "Journal" });
+        await expect(journal).toBeVisible();
+        expectInside((await journal.boundingBox())!, width);
+        await expectNoSidewaysScroll(page);
+      } finally {
+        await api.deleteItem(token, probe.id).catch(() => {});
+      }
     });
 
     test(`${width}px: an unbroken widget name stays in its card and dialog`, async ({
