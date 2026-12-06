@@ -188,7 +188,7 @@ export function LineItemsEditor({
   formatLineValue,
   testIds,
   lineErrors,
-  allowOpenRemainder = false,
+  allowOpenRemainder,
   onAddLine,
   onRemoveLine,
   onUpdateLine,

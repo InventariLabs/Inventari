@@ -276,7 +276,7 @@ export const LineItemRow = memo(function LineItemRow({
   rowTestId,
   optionalPanelTestId,
   error,
-  allowOpenRemainder = false,
+  allowOpenRemainder,
   extra,
 }: LineItemRowProps) {
   const [expiryFieldOpen, setExpiryFieldOpen] = useState(
