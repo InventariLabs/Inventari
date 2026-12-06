@@ -139,20 +139,17 @@ export default function ProductionDetailPage() {
   } = completeRun;
 
   useEffect(() => {
-    const planned = order && {
-      qty: formatQuantityLocalized(
-        t,
-        order.planned_qty,
-        order.output_uom_symbol,
-      ),
-    };
+    const qty =
+      order &&
+      formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
+    const planned = order && { qty };
     const name = order?.output_template_name ?? t("detail.title");
     let summary = order?.from_ingredients
       ? t("fromIngredients.estimateSummary", planned)
       : t("detail.plannedSummary", planned);
     if (order?.status === "IN_PROGRESS" && order.started_on) {
       summary = t("progress.summary", {
-        qty: planned?.qty,
+        qty,
         day: formatDate(order.started_on),
       });
     }
