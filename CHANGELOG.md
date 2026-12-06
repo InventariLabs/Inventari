@@ -507,6 +507,10 @@ says what the release does rather than what changed since them.
   receipt from a purchase order, the summary now explains that
   neither answer creates a backorder draft and the order still expects the
   quantity, which is what completion does.
+- Editing an asset and choosing another place now moves it: the save keeps
+  the place the form shows, and the asset's history records the change with
+  both places named. Before, the save said the asset was updated while it
+  stayed where it was.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing

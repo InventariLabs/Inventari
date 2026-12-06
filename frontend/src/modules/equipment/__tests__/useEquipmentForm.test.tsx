@@ -91,6 +91,12 @@ vi.mock("@/modules/equipment/api/equipment", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+// handleSubmit only reads preventDefault; a real form event cannot be built
+// without the DOM, so the stub says exactly the shape it needs.
+function submitEvent(): React.FormEvent {
+  return { preventDefault: () => {} } as React.FormEvent;
+}
+
 function makeWrapper() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -397,6 +403,39 @@ describe("useEquipmentForm — the serial number has one home", () => {
     };
     expect(payload.serial_number).toBe("SN-STORED");
     expect(payload.metadata?.equipment).not.toHaveProperty("serial_number");
+  });
+});
+
+describe("useEquipmentForm — an edited asset changes its place", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("sends the chosen location so the saved asset moves", async () => {
+    vi.mocked(itemsApi.getById).mockResolvedValue(
+      mockItem({ location_id: "loc-1" }),
+    );
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm("edit-1", {}), {
+      wrapper: Wrapper,
+    });
+
+    // The pre-fill carries the place the asset stands on; the reader picks
+    // another one, and the save owes that choice to the record.
+    await waitFor(() => expect(result.current.form.location_id).toBe("loc-1"));
+
+    act(() => {
+      result.current.set("location_id", "loc-2");
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent());
+    });
+
+    expect(itemsApi.update).toHaveBeenCalledWith(
+      "edit-1",
+      expect.objectContaining({ location_id: "loc-2" }),
+    );
   });
 });
 
