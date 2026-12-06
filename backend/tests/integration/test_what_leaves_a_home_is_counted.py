@@ -421,3 +421,41 @@ def test_the_whole_of_an_opened_package_can_leave(
         json={'quantity': 0.5, 'reason': 'USED'},
     )
     assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+
+
+@pytest.mark.parametrize('door', ['consume', 'discard'])
+def test_part_of_an_opened_package_can_leave(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    test_storage_location,
+    db_session: Session,
+    door: str,
+) -> None:
+    """The opened record is the remainder, so a part of it is stock too.
+
+    Taking 0.5 of the 0.8 pcs left in the bag leaves 0.3 on the shelf; the
+    sealed record beside it still refuses the same part.
+    """
+    item_id = _add(
+        client,
+        auth_headers,
+        test_storage_location.id,
+        'Yoghurt',
+        '1',
+        uom_id=_uom(db_session, 'pcs').id,
+    )
+    opened = client.post(
+        f'/api/v1/items/{item_id}/use-partially',
+        headers=auth_headers,
+        json={'left': '0.8'},
+    )
+    assert opened.status_code == status.HTTP_200_OK, opened.text
+
+    response = client.patch(
+        f'/api/v1/items/{item_id}/{door}',
+        headers=auth_headers,
+        json={'quantity': 0.5, 'reason': 'USED'},
+    )
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert Decimal(response.json()['quantity']) == Decimal('0.3')

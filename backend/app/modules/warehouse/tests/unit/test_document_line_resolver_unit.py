@@ -175,6 +175,7 @@ class TestBuildDocumentLine:
         item = MagicMock()
         item.name = 'Review approval item'
         item.uom_id = uuid4()
+        item.quantity = Decimal('5')
         line_data = _make_line_data(item_id=uuid4(), name=None, uom_id=uuid4())
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
@@ -191,6 +192,7 @@ class TestBuildDocumentLine:
         item = MagicMock()
         item.name = 'Item record name'
         item.uom_id = uuid4()
+        item.quantity = Decimal('5')
         line_data = _make_line_data(item_id=uuid4(), name='Typed name', uom_id=uuid4())
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)

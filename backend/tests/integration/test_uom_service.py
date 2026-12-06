@@ -91,6 +91,41 @@ class TestValidateQuantityPrecision:
             real_async_db_session, pcs.id, Decimal('5')
         )
 
+    async def test_a_part_of_a_piece_is_an_opened_package(
+        self, real_async_db_session: AsyncSession
+    ):
+        """What is left of an opened package is a fraction below one.
+
+        A 1 kg bag of sugar with 200 g cooked out of it holds 0.8 pcs, and
+        that remainder is stock: the count, the issue and the transfer all
+        have to be able to name it. Only a caller holding that record says
+        so — a new record has no opened package behind it.
+        """
+        pcs = await get_uom_by_symbol_async(real_async_db_session, 'pcs')
+        assert pcs is not None
+        await validate_quantity_precision_async(
+            real_async_db_session,
+            pcs.id,
+            Decimal('0.8'),
+            allow_open_remainder=True,
+        )
+
+    async def test_a_part_of_a_piece_without_an_opened_record_is_refused(
+        self, real_async_db_session: AsyncSession
+    ):
+        """A sealed number keeps the whole-number rule.
+
+        The same 0.8 typed into a new record is still half a piece that
+        nobody opened, so the default answer is the refusal it was.
+        """
+        pcs = await get_uom_by_symbol_async(real_async_db_session, 'pcs')
+        assert pcs is not None
+        with pytest.raises(ServiceRejectionError) as refusal:
+            await validate_quantity_precision_async(
+                real_async_db_session, pcs.id, Decimal('0.8')
+            )
+        assert refusal.value.key == 'uom_quantity_requires_whole_number'
+
     async def test_integer_uom_decimal_raises(
         self, real_async_db_session: AsyncSession
     ):

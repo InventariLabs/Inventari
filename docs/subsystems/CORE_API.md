@@ -428,7 +428,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `round_up` | `(qty: Decimal, uom: UomDTO \| None) -> Decimal` | READ | *qty* on the next step of *uom* at or above it — the rounding a requirement takes, so that needing part of a step never reads as zero. |
 | `to_canonical_measure_async` | `(db: AsyncSession, qty: Decimal, uom: UomDTO \| None) -> tuple[Decimal, str] \| None` | READ | Express *qty* in the reference unit of *uom*'s category. |
 | `to_stock_uom_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None, quantity: Decimal, uom_id: UUID \| None) -> Decimal` | READ | Express *quantity*, stated in *uom_id*, in the product's stock unit. |
-| `validate_quantity_precision_async` | `(db: AsyncSession, uom_id: UUID, quantity: Decimal, organization_id: UUID) -> None` | READ | Async: raise ValueError if quantity violates the precision rules of the given UoM. |
+| `validate_quantity_precision_async` | `(db: AsyncSession, uom_id: UUID, quantity: Decimal, organization_id: UUID, *, allow_open_remainder: bool=False) -> None` | READ | Async: raise ValueError if quantity violates the precision rules of the given UoM. |
 
 ---
 
