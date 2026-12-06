@@ -168,7 +168,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     {/* A rate per unit built from part of a batch total reads
                       as the product's cost, so an unpriced draw withholds
                       it; the note under the total names what is missing. */}
-                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                    {uncosted > 0 ? "—" : money(order.unit_cost)}
                   </td>
                   <td
                     className={`py-2.5 pr-3 text-right tabular-nums ${
@@ -250,7 +250,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                     {t("detail.history.unitCostColumn")}
                   </span>
                   <span className="text-sm text-on tabular-nums">
-                    {uncosted > 0 ? "—" : money(order.unit_cost_snapshot)}
+                    {uncosted > 0 ? "—" : money(order.unit_cost)}
                   </span>
                 </span>
                 {order.result_per_unit !== null && (
