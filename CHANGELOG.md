@@ -1447,6 +1447,12 @@ says what the release does rather than what changed since them.
   anything typed in a form over it, and says the copy may be out of date. A
   dropped connection while a correction was being saved replaced the whole
   page with an error and lost the correction's quantities and reason.
+- A delivery line added by scanning a product's code books the batch the
+  picker took: the line names that batch and the stock leaves it, so a recall
+  finds the customer and the batch left on the shelf holds the right count.
+  Lines built from a stock record rather than a product, as the scanner and
+  the move screen build them, dropped the batch a picker took when the
+  picking closed and left completion to choose one by the product's strategy.
 
 ## v0.13.0 - 2026-11-23
 

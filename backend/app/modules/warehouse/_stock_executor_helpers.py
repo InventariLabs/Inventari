@@ -11,6 +11,7 @@ from app.core.contracts import ItemDTO
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.public_api import core_api
 
+from ._wms_line_utils import _line_template_id
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
 
@@ -608,14 +609,17 @@ async def _resolve_lot(
     create_if_missing: bool = True,
 ) -> UUID | None:
     lot_name = line.serial_number or line.batch_number
-    if not lot_name or not line.product_template_id:
+    # a line built by a scan names only its record, whose product is the one
+    # the batch belongs to.
+    template_id = _line_template_id(line)
+    if not lot_name or template_id is None:
         return None
     if not create_if_missing:
         # For outbound docs, look up existing lot but do not create phantom lots
         existing = await core_api.stock.list_lots_async(
             db,
             organization_id=doc.organization_id,
-            product_template_id=line.product_template_id,
+            product_template_id=template_id,
         )
         for lot in existing:
             if lot.name == lot_name:
@@ -624,7 +628,7 @@ async def _resolve_lot(
     return await core_api.stock.get_or_create_lot_async(
         db,
         organization_id=doc.organization_id,
-        product_template_id=line.product_template_id,
+        product_template_id=template_id,
         name=lot_name,
         is_serial=bool(line.serial_number),
         expiry_date=line.expiry_date,

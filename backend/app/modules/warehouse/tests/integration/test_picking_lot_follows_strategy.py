@@ -82,7 +82,12 @@ def floor(
     """
 
     def build(
-        strategy: str | None, quantity: int = 5, lines: int = 1, documents: int = 1
+        strategy: str | None,
+        quantity: int = 5,
+        lines: int = 1,
+        documents: int = 1,
+        *,
+        with_product: bool = True,
     ) -> _Floor:
         template_id = doc_item.template_id or doc_template.id
         doc_template.removal_strategy = strategy
@@ -100,7 +105,7 @@ def floor(
         )
         db_session.add_all([first, second])
         db_session.flush()
-        for lot in (first, second):
+        records = [
             _sow(
                 db_session,
                 async_engine_fixture,
@@ -110,6 +115,11 @@ def floor(
                 '20',
                 lot_id=lot.id,
             )
+            for lot in (first, second)
+        ]
+        # a line built by a scan names the record standing on the source
+        # shelf, not the product; the record carries the product itself.
+        line_item_id = doc_item.id if with_product else records[0].id
         doc_ids: list[str] = []
         for _ in range(documents):
             created = create_document(
@@ -122,8 +132,12 @@ def floor(
                     'target_location_id': str(doc_target_location.id),
                     'lines': [
                         {
-                            'item_id': str(doc_item.id),
-                            'product_template_id': str(template_id),
+                            'item_id': str(line_item_id),
+                            **(
+                                {'product_template_id': str(template_id)}
+                                if with_product
+                                else {}
+                            ),
                             'expected_quantity': quantity,
                         }
                         for _ in range(lines)
@@ -704,3 +718,52 @@ class TestALinePickedFromSeveralBatchesIsBookedFromEach:
 
         assert done.status_code == status.HTTP_400_BAD_REQUEST, done.text
         assert 'LOT-FIRST' in done.text
+
+
+@pytest.mark.integration
+class TestALineThatNamesOnlyTheStockRecord:
+    """A line built by a scan carries the record; its picked batch still books.
+
+    The product is resolved through the record, so the pick sheet names and
+    checks a batch. Closing must write that batch on the line too, because
+    the completion draws by what the line names.
+    """
+
+    def test_the_picked_batch_is_written_on_the_line_and_drawn_from_stock(
+        self, floor: Callable[..., _Floor], db_session: Session
+    ) -> None:
+        built = floor('FEFO', with_product=False)
+        assert built.start_line['lot_name'] == 'LOT-SECOND'
+        built.scan(lot_name='LOT-FIRST')
+
+        done = built.client.post(
+            f'/api/v1/warehouse/documents/{built.doc_id}/picking/{built.session_id}/complete',
+            headers=built.headers,
+        )
+        assert done.status_code == status.HTTP_200_OK, done.text
+        complete_document(built.client, built.headers, built.doc_id, AS_SCANNED)
+
+        db_session.expire_all()
+        line = db_session.scalars(
+            select(DocumentLine).where(
+                DocumentLine.document_id == uuid.UUID(built.doc_id)
+            )
+        ).one()
+        assert line.batch_number == 'LOT-FIRST'
+        from app.models.stock_move import StockMove
+
+        moves = db_session.scalars(
+            select(StockMove).where(StockMove.reference_id == uuid.UUID(built.doc_id))
+        ).all()
+        assert [(move.lot_id, int(move.quantity)) for move in moves] == [
+            (built.first.id, 5)
+        ]
+        records = db_session.execute(
+            select(Item.lot_id, Item.quantity).where(
+                Item.lot_id.in_([built.first.id, built.second.id])
+            )
+        ).all()
+        assert {lot_id: int(quantity) for lot_id, quantity in records} == {
+            built.first.id: 15,
+            built.second.id: 20,
+        }
