@@ -1028,6 +1028,30 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a reference price below a grosz in the margin sentence", () => {
+    // The sale price is a per-unit rate like the cost it is measured
+    // against: 0.001 zł a gram is a price, not 0.00.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.001",
+      result_per_unit: "0.0003",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.001 zł, which leaves 0.0003 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("calls the reference price the shop's when the result is savings", () => {
     // The reference price is the shop price for a savings organization; the
     // sentence said "You sell at 18.00 zł" to someone who sells nothing.
