@@ -1412,6 +1412,12 @@ says what the release does rather than what changed since them.
   editing one through the API answers 422 naming the field, and a recipe that
   already holds such a figure leaves the ingredient out of its nutrition and
   cost totals instead of subtracting from them.
+- A delivery line added by scanning a product's code books the batch the
+  picker took: the line names that batch and the stock leaves it, so a recall
+  finds the customer and the batch left on the shelf holds the right count.
+  Lines built from a stock record rather than a product, as the scanner and
+  the move screen build them, dropped the batch a picker took when the
+  picking closed and left completion to choose one by the product's strategy.
 
 ## v0.13.0 - 2026-11-23
 

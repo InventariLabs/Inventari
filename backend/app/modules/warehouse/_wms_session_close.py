@@ -25,7 +25,11 @@ from app.core.public_api import core_api
 
 from ._stock_executor_helpers import line_source_shelf
 from ._wms_direction import PICKING
-from ._wms_line_utils import document_lines_by_id_async, session_document_ids_async
+from ._wms_line_utils import (
+    _line_template_id,
+    document_lines_by_id_async,
+    session_document_ids_async,
+)
 from .document_line_split import insert_sibling_lines_async
 from .document_value_service import compute_line_values
 from .models import (
@@ -305,7 +309,9 @@ async def pin_picked_lots_async(db: AsyncSession, lines: Sequence[WmsPickLine]) 
         # the line's own document: a session over several dispatches holds
         # lines of each.
         doc = await db.get(Document, doc_line.document_id) if doc_line else None
-        template_id = doc_line.product_template_id if doc_line else None
+        # a line built by a scan names only its record, whose product is the
+        # one the plan resolved and the picker took.
+        template_id = _line_template_id(doc_line) if doc_line else None
         if (
             doc is None
             or doc_line is None
