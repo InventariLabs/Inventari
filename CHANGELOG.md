@@ -475,6 +475,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A recipe that takes 400 g of flour from a 1 kg bag draws 0,4 of the bag, not
+  a whole one. A line written in grams or millilitres is read through what the
+  product says one pack weighs or holds, so the preview, the cost, the week's
+  plan, the finish dialog and the stock all take the share the recipe asks
+  for. A line written in pieces, such as a sachet of yeast, still takes whole
+  pieces. Before, every ingredient kept in pieces or packs was rounded up, so
+  a bake drew and cost a whole bag and a shelf holding enough read as short.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
