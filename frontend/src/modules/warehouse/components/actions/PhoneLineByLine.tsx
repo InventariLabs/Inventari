@@ -142,6 +142,9 @@ function CandidateCard({
           labelClassName="sr-only"
           value={line.quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
+          // The line names the warehouse record, which may be an opened
+          // package whose remainder is stock.
+          allowOpenRemainder
           className="text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />

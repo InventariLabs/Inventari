@@ -122,6 +122,8 @@ export function DocumentQuickAddPanel({
           aria-required="true"
           value={value.quantity ?? ""}
           onQuantityChange={(quantity) => onChange({ quantity })}
+          // The line may name an opened package; its remainder is stock.
+          allowOpenRemainder
           className="text-center"
         />
         <UomSelect

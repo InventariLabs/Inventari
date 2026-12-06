@@ -15,6 +15,26 @@ vi.mock("@/hooks/useTorchAvailable", () => ({
   useTorchAvailable: () => torch.available,
 }));
 
+// A document line may name the record of an opened package, whose fraction
+// below one is stock the document takes.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
+
 vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
   useProductSearch: () => ({
     results: searchResults.current,
@@ -141,6 +161,17 @@ describe("DocumentLinesEditor", () => {
       screen.getByTestId("document-line-card-layout-0"),
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue("Widget")).toBeInTheDocument();
+  });
+
+  it("accepts a fraction below one on a line that may name an opened package", () => {
+    renderEditor({
+      lines: [{ ...emptyLine, uom_id: "uom-pcs", quantity: 0.8 }],
+    });
+
+    const field = screen.getByRole("spinbutton", { name: /quantity/i });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
   });
 
   it("renders multiple line rows", () => {

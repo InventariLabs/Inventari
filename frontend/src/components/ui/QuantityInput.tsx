@@ -33,6 +33,13 @@ export interface QuantityInputProps extends Omit<
    * decides the step and the decimals.
    */
   min?: number;
+  /**
+   * The field names a record that may be an opened package, so it takes the
+   * fraction below one that is left in it. Mirrors the server's
+   * `allow_open_remainder`: a sealed record keeps the whole-number rule, and
+   * a whole piece plus a fraction is still refused. Defaults to false.
+   */
+  allowOpenRemainder?: boolean;
   value: number | string;
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   /**
@@ -53,9 +60,9 @@ export interface QuantityInputProps extends Omit<
  * Number input that enforces UoM quantity precision rules.
  *
  * - Sets `step` and `min` attributes based on `uom.rounding`.
- * - Shows an inline validation error for a fraction of a whole-piece unit
- *   from one piece up (rounding >= 1); the part below one is what an
- *   opened package holds and is accepted.
+ * - Shows an inline validation error for fractional values when the UoM
+ *   requires whole numbers (rounding >= 1), except the part below one for a
+ *   caller that opts into `allowOpenRemainder`.
  * - Falls back to `step="any"` when the unit is absent or not yet loaded.
  *
  * The value it is *given* is checked too, not only the one somebody types:
@@ -66,6 +73,7 @@ export function QuantityInput({
   uomId,
   uomSymbol,
   min,
+  allowOpenRemainder = false,
   value,
   onChange,
   onQuantityChange,
@@ -94,8 +102,8 @@ export function QuantityInput({
   const displayed = ownsTyping ? (draft ?? value) : value;
 
   const valueError = useMemo(
-    () => quantityStepMessage(displayed, precision, t),
-    [displayed, precision, t],
+    () => quantityStepMessage(displayed, precision, t, allowOpenRemainder),
+    [displayed, precision, t, allowOpenRemainder],
   );
 
   // A parent may clamp what was typed — a line you can still receive two of
@@ -107,9 +115,11 @@ export function QuantityInput({
   useEffect(() => {
     if (ownsTyping) return;
     setTypedError((current) =>
-      current && !quantityStepMessage(value, precision, t) ? "" : current,
+      current && !quantityStepMessage(value, precision, t, allowOpenRemainder)
+        ? ""
+        : current,
     );
-  }, [ownsTyping, value, precision, t]);
+  }, [ownsTyping, value, precision, t, allowOpenRemainder]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     // A field showing 0 takes the next digit after the zero: "09". A
@@ -129,7 +139,7 @@ export function QuantityInput({
       onQuantityChange?.(parseDraftedQuantity(text));
       return;
     }
-    setTypedError(quantityStepMessage(text, precision, t));
+    setTypedError(quantityStepMessage(text, precision, t, allowOpenRemainder));
     onChange?.(event);
   };
 

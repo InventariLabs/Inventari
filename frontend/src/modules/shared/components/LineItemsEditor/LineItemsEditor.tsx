@@ -89,6 +89,12 @@ interface LineItemsEditorProps {
   formatLineValue?: (line: LineItem) => string;
   testIds?: LineItemsEditorTestIds;
   lineErrors?: Record<string, LineItemErrors>;
+  /**
+   * The lines name records that may be opened packages, so their quantity
+   * fields take the fraction below one that is left in one. Defaults to
+   * false: a purchase order or a shopping list has only sealed pieces.
+   */
+  allowOpenRemainder?: boolean;
   onAddLine: () => void;
   onRemoveLine: (key: string) => void;
   onUpdateLine: (key: string, updates: Partial<LineItem>) => void;
@@ -182,6 +188,7 @@ export function LineItemsEditor({
   formatLineValue,
   testIds,
   lineErrors,
+  allowOpenRemainder = false,
   onAddLine,
   onRemoveLine,
   onUpdateLine,
@@ -418,6 +425,7 @@ export function LineItemsEditor({
                 rowTestId={testIds?.rowLayout?.(index)}
                 optionalPanelTestId={testIds?.optionalPanel?.(index)}
                 error={lineErrors?.[line.key]}
+                allowOpenRemainder={allowOpenRemainder}
                 extra={renderLineExtra?.(line)}
               />
             ))}

@@ -6,6 +6,26 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { POLinesSection, type POLineInput } from "./POLinesSection";
 
+// A purchase order's lines name catalogue products, not opened records, so
+// the quantity field keeps the whole-number rule of a sealed piece.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
+
 vi.mock("@/modules/warehouse/moduleApi", () => ({
   useProductSearch: () => ({
     results: [
@@ -88,6 +108,17 @@ function pickUpdate(onUpdateData: ReturnType<typeof vi.fn>) {
   );
   return call?.[1];
 }
+
+describe("POLinesSection quantity field", () => {
+  it("refuses a fraction of a sealed piece, as the order line always did", () => {
+    renderSection({ ...emptyLine, quantity_ordered: 0.8 });
+
+    const field = screen.getByRole("spinbutton", { name: "form.lineQuantity" });
+
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/at least 1/i)).toBeInTheDocument();
+  });
+});
 
 describe("POLinesSection product pick", () => {
   it("starts the line's price from what the product last cost", async () => {

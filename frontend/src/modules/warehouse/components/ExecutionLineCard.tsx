@@ -304,6 +304,10 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
         onQuantityChange={(quantity) => {
           if (quantity !== null) onUpdateDoneQuantity(line.id, quantity);
         }}
+        // A dispatch or a move names the record the document was built
+        // from, which may be an opened package holding a fraction of a
+        // piece. A receipt brings new stock, so its lines stay whole.
+        allowOpenRemainder={!isReceipt}
       />
 
       <LineQuantityControls

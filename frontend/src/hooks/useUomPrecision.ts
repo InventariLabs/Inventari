@@ -10,8 +10,8 @@ export interface UomPrecision {
   step: number;
   /**
    * The floor a sealed record allows. The fraction below one that an opened
-   * package holds is not below it: `quantityStepMessage` reads that
-   * remainder as stock of its own.
+   * package holds is not below it for a caller that says so:
+   * `quantityStepMessage` reads that remainder as stock of its own.
    */
   min: number;
   /** True when the UoM requires integer quantities (rounding >= 1) */
@@ -129,22 +129,27 @@ export function useUomPrecisionBySymbol(
   }, [symbol, uoms]);
 }
 
-/** Why this value does not fit the unit, or "" when it does. */
+/**
+ * Why this value does not fit the unit, or "" when it does.
+ *
+ * *allowOpenRemainder* is the caller's word that the field names a record
+ * which may be an opened package. Only then is the fraction below one
+ * accepted — 0.8 pcs is what is left in the bag, not half of a sealed
+ * piece. A field over a sealed record keeps the whole-number rule, and a
+ * whole piece plus a fraction (1.5) is two records either way. Mirrors
+ * `allow_open_remainder` on the server, which holds the record itself.
+ */
 export function quantityStepMessage(
   raw: number | string,
   precision: UomPrecision,
   t: (key: string, options?: Record<string, unknown>) => string,
+  allowOpenRemainder = false,
 ): string {
   const value = typeof raw === "number" ? raw : parseFloat(raw);
   if (!Number.isFinite(value)) return "";
 
-  // A whole-piece unit still takes the fraction below one that is left in
-  // an opened package: 0.8 pcs is stock, not half of a sealed piece. Only
-  // the server holds the record and can tell the two apart, so this field
-  // accepts the remainder and leaves the refusal of a sealed one to the
-  // posting, where the record is known. A whole piece and a fraction
-  // together, such as 1.5, is two records and is still refused here.
-  const openedRemainder = precision.isInteger && value > 0 && value < 1;
+  const openedRemainder =
+    allowOpenRemainder && precision.isInteger && value > 0 && value < 1;
 
   if (value < precision.min && !openedRemainder) {
     return t("units.validation.belowMin", {
