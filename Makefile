@@ -252,6 +252,10 @@ lint-frontend: ## Check frontend code style with eslint
 	@echo "$(BLUE)[INFO]$(NC) Checking frontend code style with eslint..."
 	docker compose exec frontend npm run lint
 
+# The line check-raw-palette judges a change against: the one it is merged
+# onto. The gates name it in DIFF_BASE_REF or FLOTA_BASE; by hand, origin/dev.
+RAW_PALETTE_BASE ?= $(or $(DIFF_BASE_REF),$(FLOTA_BASE),origin/dev)
+
 check-frontend: ## Run frontend eslint + prettier, typecheck + production build, and the baseline gates
 	@echo "$(BLUE)[INFO]$(NC) Checking frontend code style with eslint (the pre-commit hook's copy)..."
 	docker compose exec frontend npm run lint
@@ -316,8 +320,11 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	docker compose exec frontend npm run check:empty-state
 	@echo "$(BLUE)[INFO]$(NC) Checking every colour class resolves in the theme..."
 	docker compose exec frontend npm run check:theme-colors
-	@echo "$(BLUE)[INFO]$(NC) Checking module screens take their colours from the theme (baseline)..."
-	docker compose exec frontend npm run check:raw-palette
+	@echo "$(BLUE)[INFO]$(NC) Checking no module screen gains a raw palette colour against $(RAW_PALETTE_BASE)..."
+	@# The container has no git: the host writes the touched files as they
+	@# were at the base, and the check counts them against the files now.
+	@node frontend/scripts/raw-palette-base.mjs --base "$(RAW_PALETTE_BASE)" --out frontend/.raw-palette-base.json
+	docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json
 	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
 	docker compose exec frontend npm run check:primary-tabs
 	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."

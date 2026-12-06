@@ -132,6 +132,8 @@ backend/community_modules.json
 .version
 backend/.version
 frontend/.version
+# The base check-raw-palette compares with, written by make check-frontend.
+frontend/.raw-palette-base.json
 
 # OS
 .DS_Store

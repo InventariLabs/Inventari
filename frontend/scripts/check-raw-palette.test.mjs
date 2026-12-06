@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { grown, isScanned, rawClassesIn } from "./check-raw-palette.mjs";
+import { PRINT, isScanned, rawClassesIn, rose } from "./check-raw-palette.mjs";
 
 const raw = (source) => rawClassesIn(source).map((found) => found.text);
 
@@ -85,14 +85,124 @@ describe("check-raw-palette — a colour that ignores the theme", () => {
   });
 });
 
-describe("check-raw-palette — the ratchet", () => {
-  it("fails a file that grew or is new, and lets one shrink", () => {
+describe("check-raw-palette — against the line the change is merged onto", () => {
+  const was = '<div className="bg-white text-zinc-900">x</div>';
+
+  it("passes a file whose raw classes fell", () => {
     expect(
-      grown({ "a.tsx": 3, "b.tsx": 1, "c.tsx": 2 }, { "a.tsx": 2, "c.tsx": 5 }),
+      rose(
+        { "src/modules/a/A.tsx": '<div className="bg-white text-on">x</div>' },
+        [
+          {
+            path: "src/modules/a/A.tsx",
+            from: "src/modules/a/A.tsx",
+            before: was,
+          },
+        ],
+      ),
+    ).toEqual([]);
+  });
+
+  it("passes an untouched file whatever its count", () => {
+    expect(
+      rose(
+        {
+          "src/modules/a/A.tsx": was,
+          "src/modules/b/B.tsx":
+            '<p className="bg-white bg-zinc-50 text-zinc-500 border-zinc-200">x</p>',
+        },
+        [
+          {
+            path: "src/modules/a/A.tsx",
+            from: "src/modules/a/A.tsx",
+            before: was,
+          },
+        ],
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails a file whose count rose and names the new class and its line", () => {
+    expect(
+      rose(
+        {
+          "src/modules/a/A.tsx":
+            was + '\n<p className="text-zinc-900 text-amber-600">y</p>',
+        },
+        [
+          {
+            path: "src/modules/a/A.tsx",
+            from: "src/modules/a/A.tsx",
+            before: was,
+          },
+        ],
+      ),
     ).toEqual([
-      { file: "a.tsx", count: 3, allowed: 2 },
-      { file: "b.tsx", count: 1, allowed: 0 },
+      {
+        file: "src/modules/a/A.tsx",
+        count: 4,
+        allowed: 2,
+        added: [
+          { line: 1, text: "text-zinc-900" },
+          { line: 2, text: "text-zinc-900" },
+          { line: 2, text: "text-amber-600" },
+        ],
+      },
     ]);
+  });
+
+  it("fails a new file with one raw class, and a rename git did not see", () => {
+    expect(
+      rose({ "src/modules/a/New.tsx": '<p className="bg-white">x</p>' }, [
+        { path: "src/modules/a/New.tsx", from: null, before: null },
+      ]),
+    ).toEqual([
+      {
+        file: "src/modules/a/New.tsx",
+        count: 1,
+        allowed: 0,
+        added: [{ line: 1, text: "bg-white" }],
+      },
+    ]);
+  });
+
+  it("compares a rename git saw with the file it was", () => {
+    expect(
+      rose({ "src/modules/a/Moved.tsx": was }, [
+        {
+          path: "src/modules/a/Moved.tsx",
+          from: "src/modules/a/A.tsx",
+          before: was,
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("leaves print previews and tests alone", () => {
+    const print = Object.keys(PRINT)[0];
+    expect(
+      rose(
+        {
+          [print]: was,
+          "src/modules/a/__tests__/A.test.tsx": was,
+        },
+        [
+          { path: print, from: null, before: null },
+          {
+            path: "src/modules/a/__tests__/A.test.tsx",
+            from: null,
+            before: null,
+          },
+        ],
+      ),
+    ).toEqual([]);
+  });
+
+  it("gives every print preview its reason", () => {
+    for (const [file, reason] of Object.entries(PRINT)) {
+      expect(file).toMatch(/^src\/modules\/.+\.tsx$/);
+      expect(reason.length).toBeGreaterThan(10);
+    }
   });
 
   it("scans module sources, not their tests", () => {
