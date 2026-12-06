@@ -27,31 +27,63 @@ down_revision: str | None = '029_typed_price_six_places'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_COLUMNS = (
-    ('maker_production_orders', 'unit_cost_snapshot', True),
-    ('maker_production_order_lines', 'unit_cost_snapshot', True),
-    ('maker_production_order_lines', 'estimated_unit_cost_snapshot', True),
-    ('maker_production_portions', 'unit_cost', True),
-)
-
-
 def upgrade() -> None:
-    for table, column, nullable in _COLUMNS:
-        op.alter_column(
-            table,
-            column,
-            type_=sa.Numeric(14, 6),
-            existing_type=sa.Numeric(12, 4),
-            existing_nullable=nullable,
-        )
+    op.alter_column(
+        'maker_production_orders',
+        'unit_cost_snapshot',
+        type_=sa.Numeric(14, 6),
+        existing_type=sa.Numeric(12, 4),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_order_lines',
+        'unit_cost_snapshot',
+        type_=sa.Numeric(14, 6),
+        existing_type=sa.Numeric(12, 4),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_order_lines',
+        'estimated_unit_cost_snapshot',
+        type_=sa.Numeric(14, 6),
+        existing_type=sa.Numeric(12, 4),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_portions',
+        'unit_cost',
+        type_=sa.Numeric(14, 6),
+        existing_type=sa.Numeric(12, 4),
+        existing_nullable=True,
+    )
 
 
 def downgrade() -> None:
-    for table, column, nullable in _COLUMNS:
-        op.alter_column(
-            table,
-            column,
-            type_=sa.Numeric(12, 4),
-            existing_type=sa.Numeric(14, 6),
-            existing_nullable=nullable,
-        )
+    op.alter_column(
+        'maker_production_orders',
+        'unit_cost_snapshot',
+        type_=sa.Numeric(12, 4),
+        existing_type=sa.Numeric(14, 6),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_order_lines',
+        'unit_cost_snapshot',
+        type_=sa.Numeric(12, 4),
+        existing_type=sa.Numeric(14, 6),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_order_lines',
+        'estimated_unit_cost_snapshot',
+        type_=sa.Numeric(12, 4),
+        existing_type=sa.Numeric(14, 6),
+        existing_nullable=True,
+    )
+    op.alter_column(
+        'maker_production_portions',
+        'unit_cost',
+        type_=sa.Numeric(12, 4),
+        existing_type=sa.Numeric(14, 6),
+        existing_nullable=True,
+    )
