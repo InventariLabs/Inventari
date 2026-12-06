@@ -148,6 +148,17 @@
       "confirmLabel": "Accept the differences",
       "message_one": "One counted quantity differs from the system stock by more than this stock take allows: {{rows}}. Accept it and post the counted number?",
       "message_other": "{{count}} counted quantities differ from the system stock by more than this stock take allows: {{rows}}. Accept them and post the counted numbers?"
+    },
+    "outside": {
+      "title": "Records outside the count",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "batch {{batch}}",
+      "noBatch": "no batch",
+      "add": "Add to the count",
+      "message_one": "One record stands in the counted locations but is not on this stock take's list: {{rows}}. Add it to the count and count it before finishing?",
+      "message_other": "{{count}} records stand in the counted locations but are not on this stock take's list: {{rows}}. Add them to the count and count them before finishing?",
+      "added_one": "One record was added to the count. Count it, then finish the stock take.",
+      "added_other": "{{count}} records were added to the count. Count them, then finish the stock take."
     }
   },
   "deleteAriaLabel": "Delete stock take",

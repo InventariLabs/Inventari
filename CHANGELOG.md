@@ -481,6 +481,16 @@ says what the release does rather than what changed since them.
   on the line's rounded net — the rule a receipt made from the order already
   uses — and every amount is computed from the full unit price, so 6000 ml at
   0.01998 zł books 119,88 zł rather than the 120,00 zł a two-place rate gives.
+- A stock take that closes while a batch record has appeared on one of its
+  shelves names every record standing outside its list, with its batch and
+  quantity, and refuses to post until they are added to the count. Counting
+  the whole batch into the row that was already on the list no longer books
+  that number on top of the new record, so the batch ends holding what the
+  counter counted. A record added from the *outside the count* bar joins the
+  list with its unit, batch and expected quantity and an empty count box,
+  instead of a prefilled 1 with nothing to identify it. For API clients,
+  `POST /stock-takes/{id}/items` accepts a record without
+  `counted_quantity`; the row then waits for its number.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

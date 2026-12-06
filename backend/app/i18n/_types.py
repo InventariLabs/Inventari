@@ -329,6 +329,8 @@ class ErrorMessages(TypedDict):
     stock_take_awaiting_recount_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
+    stock_take_records_outside_list: str
+    stock_take_records_outside_list_one: NotRequired[str]
     storage_archived: str
     document_not_found: str
     work_item_not_found: str

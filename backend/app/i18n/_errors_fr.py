@@ -403,6 +403,8 @@ ERRORS_FR: ErrorMessages = {
     'stock_take_tolerance_not_allowed': "Accepter un écart au-delà de la tolérance demande le droit d'approbation des inventaires.",
     'stock_take_awaiting_recount': "Pour {count} article(s), un recomptage a été demandé. Recomptez-les, puis terminez l'inventaire.",
     'stock_take_stock_moved': "{count} ligne(s) ont été comptées sur une quantité que le stock n'a plus. Elles ont été renvoyées pour être recomptées.",
+    'stock_take_records_outside_list': "{count} enregistrements se trouvent dans les emplacements comptés sans figurer sur la liste de l'inventaire. Ajoutez-les à l'inventaire avant de le clôturer.",
+    'stock_take_records_outside_list_one': "Un enregistrement se trouve dans un emplacement compté sans figurer sur la liste de l'inventaire. Ajoutez-le à l'inventaire avant de le clôturer.",
     'document_not_found': 'Document introuvable',
     'work_item_not_found': 'Tâche introuvable',
     'work_item_taken': 'Quelqu’un d’autre vient de prendre cette tâche.',

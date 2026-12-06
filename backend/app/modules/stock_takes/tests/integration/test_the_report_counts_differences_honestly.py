@@ -94,6 +94,9 @@ class TestTheCountAgreesWithTheDialog:
             name='Honest report',
             status=StockTakeStatus.IN_PROGRESS,
             tolerance_percent=10,
+            # Only the two rows below are counted; the rest of the shelf's
+            # records wait, as a partial count allows.
+            require_full_count=False,
         )
         db_session.add(stock_take)
         db_session.flush()
@@ -109,22 +112,21 @@ class TestTheCountAgreesWithTheDialog:
         rows = [
             StockTakeItem(
                 stock_take_id=stock_take.id,
-                item_id=exact_item.id,
-                item_name=exact_item.name,
-                system_quantity=exact_system,
-            ),
-            StockTakeItem(
-                stock_take_id=stock_take.id,
-                item_id=weighed_item.id,
-                item_name=weighed_item.name,
-                system_quantity=weighed_system,
-            ),
+                item_id=item.id,
+                item_name=item.name,
+                system_quantity=Decimal(str(item.quantity)),
+            )
+            for item in test_items_batch
         ]
         db_session.add_all(rows)
         db_session.commit()
 
-        # Count one row exactly and one just inside the tolerance.
-        for row, counted in zip(rows, [exact_system, weighed_counted], strict=True):
+        # Count one row exactly and one just inside the tolerance; the rest
+        # wait, as a partial count allows.
+        counts = [exact_system, weighed_counted, None, None, None]
+        for row, counted in zip(rows, counts, strict=True):
+            if counted is None:
+                continue
             response = client.patch(
                 f'/api/v1/stock-takes/{stock_take.id}/items/{row.id}/count',
                 headers=auth_headers,
