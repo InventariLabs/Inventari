@@ -465,6 +465,50 @@ class TestAfterTheOrganizationChangesCurrency:
         assert body['excluded_currency_issues'] == 2
         assert body['excluded_currencies'] == ['USD']
 
+    async def test_a_used_up_zloty_product_leaves_the_statement_without_figures(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """A zero is not the value the period opened and closed with.
+
+        The dollars still on the shelf have no złoty value; the product that
+        had one was received and used up before the period. The statement
+        printed 0.00 at both ends, as if the warehouse had been empty.
+        """
+        books = await _stocked(real_async_db_session)
+        db = real_async_db_session
+        books.org.currency = 'PLN'
+        await db.flush()
+
+        salt = ProductTemplate(name='Salt', organization_id=books.org.id)
+        db.add(salt)
+        await db.flush()
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        record = await put_on_shelf(
+            db, books.user, salt, books.location.id, 5, purchase_price='3.00'
+        )
+        await _dated(db, mark, _days_ago(15))
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        await core_api.items.update_quantity_async(
+            db, books.org.id, record.id, Decimal('0'), user_id=books.user.id
+        )
+        await _dated(db, mark, _days_ago(15))
+        await db.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # No złoty value is stateable at either end, so the statement states
+        # none — in particular not 0.00 for a shelf holding dollars.
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['other_changes'] is None
+        # The dollar issues inside the period are still named, with the
+        # money they are in.
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
+
 
 class TestTheStatementRefusesWhatItCannotSay:
     async def test_a_period_that_opens_before_the_ledger_names_its_boundary(

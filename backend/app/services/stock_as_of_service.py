@@ -581,9 +581,6 @@ async def report_async(
             )
             .cte('report_rows')
         )
-        any_priced: ColumnElement[Any] = select(
-            func.bool_or(values.c.priced)
-        ).scalar_subquery()
         foreign_products_count: ColumnElement[Any] = func.count(
             rows.c.product_template_id
         ).filter(and_(rows.c.value.is_(None), rows.c.foreign_history))
@@ -594,14 +591,12 @@ async def report_async(
             cast(null(), Numeric).label('value'),
             literal(False).label('foreign_history'),
         ).cte('report_rows')
-        any_priced = literal(False)
         foreign_products_count = literal(0)
 
     figures = select(
         func.count().label('total'),
         func.count(rows.c.value).label('stated'),
         func.sum(rows.c.value).label('total_value'),
-        any_priced.label('any_priced'),
         foreign_products_count.label('foreign_products'),
     ).subquery('figures')
     ordered = (
@@ -680,11 +675,13 @@ async def report_async(
     # footer does. But an organization that never named a price, in any
     # currency, has a ledger full of quantities and not one cost in it: a
     # total there is not 0.00, it is no valuation at all. The same is true
-    # where every cost is in a currency this total cannot add — the history
-    # is there, it is just not in this money.
+    # where nothing on the shelf states a value in this money but products
+    # on it keep their history in another: a receipt that was used up is not
+    # a valuation of what is left, and 0.00 would read as "worth nothing" —
+    # say no total and let the counts name the money it is kept in.
     total_value: Decimal | None = (
         quantise(head.total_value or Decimal('0'))
-        if priced and head.any_priced
+        if priced and (head.stated or not foreign_products)
         else None
     )
     return StockAsOfPage(

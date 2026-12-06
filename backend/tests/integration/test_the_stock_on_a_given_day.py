@@ -742,6 +742,78 @@ class TestAfterTheOrganizationChangesCurrency:
         # any history is not hidden among the ones whose history is abroad.
         assert 'Rows left out for a foreign currency' in text
 
+    async def test_a_used_up_zloty_product_does_not_state_a_zero_total(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """A receipt that was used up is not a valuation of what is left.
+
+        The only product priced in the new currency was received and used up
+        before the day asked about; the dollars still on the shelf have no
+        złoty value. The report counted the used-up receipt as a valuation
+        and printed 0.00 for a shelf that was not worth nothing.
+        """
+        warehouse = priced_warehouse
+        db = real_async_db_session
+        warehouse.org.currency = 'PLN'
+        await db.commit()
+
+        oats = ProductTemplate(name='Oats', organization_id=warehouse.org.id)
+        db.add(oats)
+        await db.flush()
+        record = await _arrives(
+            db, warehouse, oats, 5, on=_NOW - timedelta(days=20), price='4.00'
+        )
+        await _goes_down_to(db, warehouse, record, 0, on=_NOW - timedelta(days=15))
+        await db.commit()
+
+        response = await _report(real_async_client, warehouse, as_of=_NOW.isoformat())
+
+        body = response.json()
+        assert body['currency'] == 'PLN'
+        # Nothing on the shelf has a złoty value, so there is no total; the
+        # dollars are left out for their currency, not called unpriced.
+        assert body['value_source'] is None
+        assert body['total_value'] is None
+        assert body['unpriced'] == 0
+        assert body['excluded_currency_products'] == 1
+        assert body['excluded_currencies'] == ['USD']
+
+    async def test_the_printed_sheet_states_no_zero_total_once_the_zloty_stock_is_gone(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        warehouse = priced_warehouse
+        db = real_async_db_session
+        warehouse.org.currency = 'PLN'
+        await db.commit()
+
+        oats = ProductTemplate(name='Oats', organization_id=warehouse.org.id)
+        db.add(oats)
+        await db.flush()
+        record = await _arrives(
+            db, warehouse, oats, 5, on=_NOW - timedelta(days=20), price='4.00'
+        )
+        await _goes_down_to(db, warehouse, record, 0, on=_NOW - timedelta(days=15))
+        await db.commit()
+
+        response = await real_async_client.get(
+            '/api/v1/stock-as-of/export/pdf',
+            params={'as_of': _NOW.isoformat()},
+            headers=auth_headers_for(warehouse.user),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        text = _pdf_text(response.content)
+        # No "Razem 0.00 PLN" over a shelf the report cannot value; the
+        # sheet names the money the history is kept in instead.
+        assert '0.00 PLN' not in text
+        assert 'Cost history kept in another currency: USD (PLN)' in text
+
 
 class TestPricedAndUnpricedStockOfOneProduct:
     """Goods of one product, some bought at a known price and some not.
