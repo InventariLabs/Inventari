@@ -19,7 +19,8 @@ import type {
   PickingItem,
 } from "@/modules/recipes/types/core";
 import { formatDate } from "@/utils/helpers";
-import { isPickingItemPartial, needsProductLink } from "../utils";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { fmtQty, isPickingItemPartial, needsProductLink } from "../utils";
 import PickingItemRow from "./PickingItemRow";
 import { DisambiguationOverlay } from "./PickingDisambiguation";
 import type { PickingRefusal } from "../hooks/usePickingSession";
@@ -107,6 +108,46 @@ function SheetHeaderRow({
   );
 }
 
+/** The lines a partly picked list leaves short: the ingredient and what the
+ *  shelf did not cover, named in the question before the cooking is saved. */
+function ShortfallList({ items, t }: { items: PickingItem[]; t: TFunction }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="list-disc list-inside text-sm text-on-secondary space-y-1">
+      {items.map((item) => (
+        <li key={item.ingredient_id}>
+          {item.name} —{" "}
+          {t("picking.partial_remaining", {
+            quantity: fmtQty(
+              Math.max(0, item.quantity_to_pick - (item.quantity_picked ?? 0)),
+            ),
+            uom: unitLabel(t, item.uom_symbol),
+          })}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The question the finish button asks: whether every line is in, and when
+ *  not, that the rest stays behind. */
+function completeMessage(
+  t: TFunction,
+  pickedAny: boolean,
+  allPicked: boolean,
+  partialCount: number,
+  pickedCount: number,
+  trackableCount: number,
+): string {
+  if (!pickedAny) return t("picking.completeZeroConfirmMessage");
+  if (allPicked) return t("picking.completeAllConfirmMessage");
+  if (partialCount > 0) return t("picking.completePartialConfirmMessage");
+  return t("picking.completeConfirmMessage", {
+    picked: pickedCount,
+    total: trackableCount,
+  });
+}
+
 export default function PickingActivePhase({
   phase,
   session,
@@ -143,7 +184,8 @@ export default function PickingActivePhase({
     (i) => i.status === "picked" && !isPickingItemPartial(i),
   ).length;
   const pickedAny = items.some((i) => i.status === "picked");
-  const partialCount = trackableItems.filter(isPickingItemPartial).length;
+  const partialItems = trackableItems.filter(isPickingItemPartial);
+  const partialCount = partialItems.length;
   // One notice for the whole list: the fact is collective, and the way out of
   // it costs the session, so it is stated once instead of in every row.
   const unlinkedCount = trackableItems.filter(needsProductLink).length;
@@ -169,16 +211,14 @@ export default function PickingActivePhase({
     trackableItems.every(
       (i) => i.status === "picked" && !isPickingItemPartial(i),
     );
-  const completeConfirmMessage = !pickedAny
-    ? t("picking.completeZeroConfirmMessage")
-    : allPicked
-      ? t("picking.completeAllConfirmMessage")
-      : partialCount > 0
-        ? t("picking.completePartialConfirmMessage")
-        : t("picking.completeConfirmMessage", {
-            picked: pickedCount,
-            total: trackableItems.length,
-          });
+  const completeConfirmMessage = completeMessage(
+    t,
+    pickedAny,
+    allPicked,
+    partialCount,
+    pickedCount,
+    trackableItems.length,
+  );
 
   const handleBarcodeSubmit = () => {
     const val = barcodeValue.trim();
@@ -444,7 +484,9 @@ export default function PickingActivePhase({
         confirmLabel={t("picking.complete")}
         cancelLabel={t("common:form.cancel")}
         variant={!pickedAny || partialCount > 0 ? "warning" : "default"}
-      />
+      >
+        <ShortfallList items={partialItems} t={t} />
+      </ConfirmDialog>
     </>
   );
 }

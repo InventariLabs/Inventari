@@ -35,6 +35,17 @@ const itemStatusVariant: Record<
   unknown: "secondary",
 };
 
+/** The label each row state reads. The table keeps the wire's id out of the
+ *  key, and check-i18n-keys reads every value here as a used key. */
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  picked: "picking.status.picked",
+  partial: "picking.status.partial",
+  pending: "picking.status.pending",
+  skipped: "picking.status.skipped",
+  missing: "picking.status.missing",
+  unknown: "picking.status.unknown",
+};
+
 interface Props {
   item: PickingItem;
   /** The last scan of this ingredient the server refused to act on, if any. */
@@ -180,7 +191,7 @@ function RowActions({
         variant={itemStatusVariant[status] ?? "secondary"}
         className="text-xs"
       >
-        {t(`picking.status.${status}`)}
+        {t(STATUS_LABEL_KEYS[status] ?? "picking.status.unknown")}
       </Badge>
       {needsLink && recipeId && (
         // Icon-only on a phone; the popover it opens does the naming.

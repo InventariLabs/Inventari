@@ -138,6 +138,8 @@ describe("PickingView — complete session confirmation", () => {
     const user = userEvent.setup();
     mockSession.state.items = [
       makeItem("i1", "picked", {
+        name: "Flour",
+        uom_symbol: "g",
         quantity_to_pick: 375,
         quantity_picked: 250,
       }),
@@ -153,6 +155,9 @@ describe("PickingView — complete session confirmation", () => {
     expect(
       screen.getByText(/Some ingredients are only partly picked/i),
     ).toBeInTheDocument();
+    // The question names the line and the amount the shelf did not cover,
+    // before the cooking is saved.
+    expect(screen.getByText(/Flour — 125 g still needed/i)).toBeInTheDocument();
     expect(screen.queryByText(/Nothing picked yet/i)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Everything on the list is picked/i),
