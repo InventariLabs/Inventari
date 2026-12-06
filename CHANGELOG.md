@@ -496,6 +496,11 @@ says what the release does rather than what changed since them.
   beside it now name what the save will take and charge, not what the recipe
   asked for. Typing 0.4 of a bag of rye under a recipe that takes one leaves
   and costs 0.4, and a shortfall is judged against that amount.
+- On a phone, the language and sign-out controls of the first-day setup screen
+  keep to the top of the page instead of floating over the wizard: they no
+  longer cover the mode cards or the module list at any scroll position, and a
+  tap on a module row ticks or unticks it rather than signing the reader out
+  and taking the chosen mode and modules with it.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
