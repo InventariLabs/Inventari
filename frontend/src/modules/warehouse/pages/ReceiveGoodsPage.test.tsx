@@ -1290,8 +1290,7 @@ describe("ReceiveGoodsPage", () => {
     });
     await user.type(scan, "Kabel sieciowy kat. 6 szary 3 m");
 
-    // An empty answer says so; it no longer promises a first result that
-    // pressing Enter would add.
+    // An empty answer says so, and promises no first result for Enter to add.
     expect(await screen.findByText(/No product matches/)).toBeInTheDocument();
     expect(
       screen.queryByText(/Keep typing, or press Enter/),
