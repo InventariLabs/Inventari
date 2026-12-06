@@ -86,7 +86,7 @@
     "products": {
       "chunks": ["ItemsPage"],
       "budget": {
-        "jsKiB": 690,
+        "jsKiB": 695,
         "loadMs": 7500
       },
       "measured": {

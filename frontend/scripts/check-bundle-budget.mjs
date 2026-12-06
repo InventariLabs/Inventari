@@ -837,6 +837,17 @@ const dist = join(root, "dist");
  * 510; the other screens stand under theirs (app first paint 417.9 of 420,
  * login 422.8 of 425, launcher 437.8 of 440, start 706.8 of 710, issue 658.5
  * of 660, history 677.6 of 680, products 689.0 of 690, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-06 on the branch that keeps a tapped onboarding row
+ * under the thumb: the development line alone measures the products screen at
+ * 689.9 KiB gz against its 690, and the branch's class on the root — set while
+ * the shell is mounted, so the first-day setup no longer inherits the fixed
+ * bar's scroll padding — takes it to 690.0, over by a byte. It is a 0.06 KiB
+ * effect in the App chunk every screen pays, not an import that walked in.
+ * That phone budget moves a step of five, to 695; the other screens stand
+ * under theirs (app first paint 418.8 of 420, login 423.8 of 425, launcher
+ * 438.7 of 440, start 707.9 of 710, receive 506.4 of 510, issue 659.5 of 660,
+ * history 678.7 of 680, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

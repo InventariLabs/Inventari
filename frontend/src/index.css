@@ -389,12 +389,15 @@
 
 /* The bar is fixed and the module tabs stick under it, so a field the browser
    scrolls into view (a focus with the keyboard open, in a low window) would
-   land beneath them. The tabs show from `md:`, as in ModuleShell. */
-html {
+   land beneath them. The tabs show from `md:`, as in ModuleShell. The shell
+   marks the root while it is mounted: screens outside it (the first-day
+   setup, the sign-in form) have no fixed bar to clear, and a row tapped near
+   the top must not be dragged under a band that is not there. */
+html.app-shell {
   scroll-padding-top: calc(3.5rem + var(--app-notice-height, 0px));
 }
 @media (min-width: 768px) {
-  html {
+  html.app-shell {
     scroll-padding-top: calc(6.25rem + var(--app-notice-height, 0px));
   }
 }
