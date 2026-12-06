@@ -365,7 +365,9 @@ function lossSentence(
   return expected == null
     ? t("progress.lossSentence", values)
     : t("progress.lossSentenceExpected", {
-        ...values,
+        in: values.in,
+        out: values.out,
+ percent: values.percent,
         expected: percent(expected),
       });
 }

@@ -152,7 +152,7 @@ export default function ProductionDetailPage() {
       : t("detail.plannedSummary", planned);
     if (order?.status === "IN_PROGRESS" && order.started_on) {
       summary = t("progress.summary", {
-        ...planned,
+        qty: planned?.qty,
         day: formatDate(order.started_on),
       });
     }
