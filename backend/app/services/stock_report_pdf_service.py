@@ -183,10 +183,11 @@ async def generate_stock_as_of_pdf(
         # cost history nobody kept absent.
         'excluded_currencies': ', '.join(report.excluded_currencies),
         # A printed report is filed and read months later, so the caveat
-        # matters more here than on the screen, not less.
-        'unpriced_rows': sum(1 for row in report.items if row.value is None)
-        if report.value_source is not None
-        else 0,
+        # matters more here than on the screen, not less. The service counts
+        # the rows whose history is absent apart from the ones whose history
+        # is in another currency; counting every valueless row here named
+        # those products twice and contradicted the screen.
+        'unpriced_rows': report.unpriced if report.value_source is not None else 0,
     }
     html = _svc.render_filesystem_template('stock_as_of.html', context)
     # The paper the organization prints on — stated after the body, so

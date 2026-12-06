@@ -695,6 +695,53 @@ class TestAfterTheOrganizationChangesCurrency:
         assert body['excluded_currency_rows'] >= 1
         assert body['excluded_currencies'] == ['USD']
 
+    async def test_the_printed_sheet_counts_only_the_genuinely_unpriced_products(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """The sheet's "no cost history" line says what the screen says.
+
+        The former-currency product and the never-priced product both hold no
+        value in złoty, but only the second one has no history at all. The
+        sheet named both, so a reader of the filed copy saw two where the
+        screen showed one.
+        """
+        warehouse = priced_warehouse
+        db = real_async_db_session
+        warehouse.org.currency = 'PLN'
+        await db.commit()
+
+        # One product priced after the switch gives the sheet a złoty total,
+        # beside the dollars the ledger still holds.
+        oats = ProductTemplate(name='Oats', organization_id=warehouse.org.id)
+        db.add(oats)
+        await db.flush()
+        await _arrives(
+            db, warehouse, oats, 5, on=_NOW - timedelta(days=20), price='4.00'
+        )
+
+        sugar = ProductTemplate(name='Sugar', organization_id=warehouse.org.id)
+        db.add(sugar)
+        await db.flush()
+        await _arrives(db, warehouse, sugar, 3, on=_NOW - timedelta(days=10))
+        await db.commit()
+
+        response = await real_async_client.get(
+            '/api/v1/stock-as-of/export/pdf',
+            params={'as_of': _NOW.isoformat()},
+            headers=auth_headers_for(warehouse.user),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        text = _pdf_text(response.content)
+        assert 'Products with no cost history, left out of the total: 1' in text
+        assert 'Products with no cost history, left out of the total: 2' not in text
+        # The dollar receipt keeps its own line, so the one product without
+        # any history is not hidden among the ones whose history is abroad.
+        assert 'Rows left out for a foreign currency' in text
+
 
 class TestPricedAndUnpricedStockOfOneProduct:
     """Goods of one product, some bought at a known price and some not.
