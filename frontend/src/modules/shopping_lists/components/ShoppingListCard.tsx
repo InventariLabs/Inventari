@@ -47,7 +47,7 @@ export function ShoppingListCard({
     <Card
       data-testid="shopping-list-card"
       hoverable
-      className="group relative flex flex-col p-6 overflow-hidden border border-transparent hover:border-accent-100/50 focus-within:border-accent-200"
+      className="group relative flex flex-col p-6 overflow-hidden border border-border hover:border-accent-200 focus-within:border-accent-300"
     >
       <div className="flex-1 flex flex-col">
         <div className="flex-1">
@@ -172,11 +172,12 @@ export function ShoppingListCard({
             tabIndex={-1}
             aria-hidden="true"
             className={cn(
-              buttonVariants({ variant: "secondary", size: "contentSm" }),
+              buttonVariants({ variant: "outline", size: "contentSm" }),
               // Sentence case, medium weight: uppercase marks a column
               // header or a status, and a card whose loudest element is the
-              // word "Open" has buried its own name.
-              "relative z-10 h-10 px-5 text-xs font-medium bg-surface-card shadow-sm hover:bg-accent-600 hover:text-white transition-all duration-300",
+              // word "Open" has buried its own name. On a touch screen there
+              // is no hover to draw the button's edge, so it carries one.
+              "relative z-10 h-10 px-5 text-xs font-medium text-on shadow-sm hover:bg-accent-600 hover:text-white transition-all duration-300",
             )}
           >
             {t("actions.open")}

@@ -163,7 +163,16 @@ describe("ShoppingListsPage", () => {
 
   it("should register create new list button in header", async () => {
     vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
+      data: [
+        {
+          id: "list-1",
+          organization_id: "hh-1",
+          name: "Biedronka Shopping",
+          created_by: "user-1",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      ],
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof useShoppingLists>);
@@ -187,6 +196,32 @@ describe("ShoppingListsPage", () => {
         expect.objectContaining({ actions: expect.anything() }),
       );
     });
+  });
+
+  it("shows one create control and no search on an empty page", async () => {
+    vi.mocked(useShoppingLists).mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useShoppingLists>);
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <ShoppingListsPage />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    // The header action is registered through the page header context, which
+    // the test does not draw; the empty state's own button is the only one
+    // on screen, and there is nothing to search.
+    expect(
+      await screen.findByRole("button", { name: /New list/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/search lists/i)).toBeNull();
   });
 
   it("should show the reason the server gave on fetch failure", async () => {
@@ -309,10 +344,10 @@ describe("ShoppingListsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("asks for one new list everywhere — the empty state uses the header's word", async () => {
-    // Both controls open the same modal, so they carry the same accessible
-    // name (§14.4): the empty state must not say "Create" where the header
-    // said "New list".
+  it("uses the header's word in the empty state and registers no second button", async () => {
+    // Both controls used to open the same modal under the same name, which
+    // read as two ways to start the same list. The page now carries one:
+    // the empty state's button, worded as the header's was.
     vi.mocked(useShoppingLists).mockReturnValue({
       data: [],
       isLoading: false,
@@ -335,12 +370,8 @@ describe("ShoppingListsPage", () => {
 
     await screen.findByRole("button", { name: "New list" });
 
-    // The header's button is registered, not rendered — render it beside the
-    // empty state's own button so both names are compared in one tree.
     const calls = mockSetHeader.mock.calls;
     expect(calls.length).toBeGreaterThan(0);
-    render(calls[calls.length - 1][0].actions);
-
-    expect(screen.getAllByRole("button", { name: "New list" })).toHaveLength(2);
+    expect(calls[calls.length - 1][0].actions).toBeUndefined();
   });
 });

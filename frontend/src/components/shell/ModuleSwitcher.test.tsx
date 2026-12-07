@@ -91,6 +91,21 @@ describe("ModuleSwitcher", () => {
     expect(trigger).not.toHaveAttribute("aria-label");
   });
 
+  /**
+   * jsdom has no line boxes, so the guard is on the classes that decide the
+   * layout: a module name with a space in it wrapped onto two lines inside
+   * the 390 px header. The name now stays on one line and shortens only when
+   * the room the header actions leave is narrower than the word itself.
+   */
+  it("keeps the active module name on one line in the trigger", () => {
+    renderSwitcher();
+    const label = screen.getByText("Equipment", {
+      selector: "button > span:not(.sr-only)",
+    });
+    expect(label).toHaveClass("truncate");
+    expect(label).toHaveClass("min-w-0");
+  });
+
   it("lists visible modules sorted by display name", async () => {
     const user = userEvent.setup();
     renderSwitcher();

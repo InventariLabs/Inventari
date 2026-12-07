@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { MealPlan } from "@/modules/recipes/types/mealplans";
 import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { formatNumberLocale } from "@/utils/formatters";
@@ -18,6 +19,9 @@ interface Props {
  */
 export function DailyNutritionCard({ days }: Props) {
   const { t } = useTranslation("recipes");
+  // The weekday prefix costs the width the calories column needs on a
+  // 390 px phone; the date alone still tells the days apart.
+  const narrow = useMediaQuery("(max-width: 639px)");
   if (days.length === 0) return null;
   const anyGeneric = days.some((d) => d.generic_values);
   return (
@@ -31,7 +35,7 @@ export function DailyNutritionCard({ days }: Props) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-on-muted border-b border-border">
-              <th className="text-left font-medium px-3 sm:px-5 py-2">
+              <th className="text-left font-medium px-2 sm:px-5 py-2">
                 {t("meal_planner.date")}
               </th>
               <th className="text-right font-medium px-2 sm:px-3 py-2 whitespace-nowrap">
@@ -54,8 +58,8 @@ export function DailyNutritionCard({ days }: Props) {
               className="border-b border-border/50 last:border-0"
             >
               <tr>
-                <td className="px-3 sm:px-5 py-2 text-on-secondary whitespace-nowrap">
-                  {format(parseISO(day.date), "EEE d MMM", {
+                <td className="px-2 sm:px-5 py-2 text-on-secondary whitespace-nowrap">
+                  {format(parseISO(day.date), narrow ? "d MMM" : "EEE d MMM", {
                     locale: dateFnsLocale(),
                   })}
                 </td>

@@ -189,7 +189,7 @@
     "scopeOn": "Zatrzymuje: {{scope}}",
     "scopeOff": "Wyłączony — niczego nie zatrzymuje. Po włączeniu: {{scope}}",
     "activateTitle": "Włączyć „{{name}}”?",
-    "activateMessage": "Od teraz na akceptację będą czekać: {{scope}}.",
+    "activateMessage": "Od teraz akceptacja obejmuje: {{scope}}.",
     "activateMessageNothing": "Po włączeniu ten przepływ zatrzyma: {{scope}}.",
     "activateMessageUnknown": "Od teraz będzie zatrzymywać to, co jego moduł wyśle do akceptacji.",
     "activateSettingsLink": "Zmień, co wymaga akceptacji",

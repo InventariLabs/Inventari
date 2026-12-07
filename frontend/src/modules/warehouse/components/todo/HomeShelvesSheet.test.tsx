@@ -45,6 +45,19 @@ describe("HomeShelvesSheet", () => {
     ).toBeInTheDocument();
   });
 
+  it("draws the answers at the same height as the close button beside them", () => {
+    render(<HomeShelvesSheet offers={[flour]} onDone={vi.fn()} />);
+
+    // `sm` is 32 px above `md:` while the sheet's Close button keeps the
+    // 40 px default; a row of two sizes read as a mistake on a wide screen.
+    for (const name of ["Yes, make it the home: Flour", "No: Flour"]) {
+      expect(screen.getByRole("button", { name })).not.toHaveClass("md:h-8");
+    }
+    expect(screen.getByRole("button", { name: "No: Flour" })).toHaveClass(
+      "md:h-10",
+    );
+  });
+
   it("names each product's shelf by its path, read once for the sheet", async () => {
     const requests = serveLocations(SAME_NAMED_SHELVES);
     const onShelf = { location_name: "Shelf A" };

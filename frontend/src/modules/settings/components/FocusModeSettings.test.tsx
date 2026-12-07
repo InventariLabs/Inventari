@@ -277,6 +277,11 @@ describe("FocusModeSettings", () => {
     expect(note).toHaveTextContent(
       /preview of this change could not be loaded/,
     );
+    // The reason appears in the row whose tick raised it, not after the
+    // whole list where a phone reader has to scroll to find it.
+    expect(note.closest("li")).toContainElement(
+      screen.getByRole("checkbox", { name: "Show only Equipment Tracking" }),
+    );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 

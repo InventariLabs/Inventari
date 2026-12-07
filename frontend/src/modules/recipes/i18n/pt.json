@@ -677,6 +677,8 @@
     "drag_to_move": "Arraste para mover",
     "copy_to_week": "Copiar para outra semana",
     "copy_to_title": "Copiar planejamento para outra semana",
+    "copy_source": "Do planejamento «{{name}}».",
+    "copy_overlap": "Este intervalo se sobrepõe ao planejamento de origem, então esses dias ficarão planejados nos dois.",
     "date": "Data",
     "copy_start_date": "Data de início",
     "copy_end_date": "Data de término",

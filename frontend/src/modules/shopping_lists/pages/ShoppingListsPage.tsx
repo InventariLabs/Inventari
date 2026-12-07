@@ -46,19 +46,23 @@ export default function ShoppingListsPage() {
   const updateMutation = useUpdateShoppingList();
 
   useEffect(() => {
+    // An empty page already carries one "New list" in the middle of its
+    // empty state; a second one in the header made two controls with the
+    // same name open the same dialog.
     setHeader({
-      actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            onClick={() => setShowCreateModal(true)}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("newList")}
-          </Button>
-        </div>
-      ) : undefined,
+      actions:
+        canWrite && lists.length > 0 ? (
+          <div className="ml-auto">
+            <Button
+              onClick={() => setShowCreateModal(true)}
+              leftIcon={<Plus size={16} />}
+            >
+              {t("newList")}
+            </Button>
+          </div>
+        ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, lists.length]);
 
   const handleCreateSuccess = () => {
     setShowCreateModal(false);
@@ -120,14 +124,16 @@ export default function ShoppingListsPage() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <ReadOnlyNotice module="shopping_lists" />
-      <ListControlBar
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("searchPlaceholder"),
-        }}
-        resultCount={search ? filteredLists.length : undefined}
-      />
+      {lists.length > 0 && (
+        <ListControlBar
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: t("searchPlaceholder"),
+          }}
+          resultCount={search ? filteredLists.length : undefined}
+        />
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {!Array.isArray(lists) || lists.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">

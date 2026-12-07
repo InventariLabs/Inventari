@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { useAutoResetFlag } from "@/hooks/useAutoResetFlag";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,28 @@ interface InviteLinkDialogProps {
   email: string;
   link: string;
   onClose: () => void;
+}
+
+/**
+ * The link with a line-break opportunity after each URL separator.
+ *
+ * A phone has to show the whole invitation link, and the browser's own
+ * break-anywhere cut the code in half, where a reader copying it by hand
+ * could stop at the wrong character. Marking only the separators lets the
+ * path and the query string wrap while the code stays one piece.
+ */
+function BreakableLink({ link }: { link: string }) {
+  const parts = link.split(/([?&=/#])/);
+  return (
+    <>
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {part}
+          {/^[?&=/#]$/.test(part) && <wbr />}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 /**
@@ -69,8 +91,8 @@ export default function InviteLinkDialog({
 
         <div className="space-y-2">
           <div className="w-full rounded-xl bg-surface-inset border border-border px-4 py-3 min-h-[56px] flex items-center">
-            <code className="text-sm font-mono text-on break-all select-all leading-relaxed">
-              {link}
+            <code className="text-sm font-mono text-on break-words select-all leading-relaxed">
+              <BreakableLink link={link} />
             </code>
           </div>
           <Button

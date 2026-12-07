@@ -679,6 +679,8 @@
     "drag_to_move": "Zum Verschieben ziehen",
     "copy_to_week": "Auf andere Woche kopieren",
     "copy_to_title": "Plan auf andere Woche kopieren",
+    "copy_source": "Aus dem Plan „{{name}}“.",
+    "copy_overlap": "Dieser Zeitraum überschneidet sich mit dem Ausgangsplan; diese Tage erscheinen dann in beiden Plänen.",
     "date": "Datum",
     "copy_start_date": "Startdatum",
     "copy_end_date": "Enddatum",

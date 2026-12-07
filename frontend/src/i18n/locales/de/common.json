@@ -61,7 +61,7 @@
   },
   "copy": {
     "failed": "Kopieren fehlgeschlagen — markieren Sie den Wert und kopieren Sie ihn von Hand.",
-    "selectManually": "Dieser Browser hat das Kopieren nicht angenommen. Markieren Sie den Wert oben und kopieren Sie ihn von Hand (Strg+C).",
+    "selectManually": "Dieser Browser hat das Kopieren nicht angenommen. Markieren Sie den Wert oben und kopieren Sie ihn von Hand.",
     "manualTitle": "Von Hand kopieren",
     "manualDone": "Fertig"
   },
@@ -322,8 +322,8 @@
       "profile": "Mein Profil"
     },
     "myModules": {
-      "subtitle": "Wählen Sie, welche Module dieser Arbeitsbereich zeigt.",
-      "setTitle": "Module, die Sie sehen",
+      "subtitle": "Wählen Sie, welche Module diese Organisation sieht.",
+      "setTitle": "Module, die die Organisation sieht",
       "setHint": "Jede Auswahl unten schaltet eine andere Gruppe von Modulen frei.",
       "focusTitle": "Nur ein Modul zeigen",
       "focusHint": "Die anderen Module verschwinden aus der Navigation und kommen zurück, sobald Sie das ausschalten.",

@@ -76,16 +76,26 @@ export function ModuleSwitcher({
   const ActiveIcon = activeModule.launcher!.icon;
 
   return (
-    <div className="relative" data-module-switcher>
+    <div className="relative min-w-0" data-module-switcher>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-1.5 rounded-lg px-1.5 py-3 md:py-1 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-3 md:py-1 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
-        <ActiveIcon size={16} className="shrink-0 text-on-muted" />
-        <span>{tDyn(activeModule.launcher!.displayName)}</span>
+        {/* The icon yields its room to the name on a phone; above `md`
+            there is space for both. */}
+        <ActiveIcon
+          size={16}
+          className="hidden shrink-0 text-on-muted sm:block"
+        />
+        {/* One line whatever the language: a module name with a space in it
+            wrapped inside the header at phone width. It takes the room the
+            actions leave and shortens only when the name is wider than that. */}
+        <span className="min-w-0 truncate">
+          {tDyn(activeModule.launcher!.displayName)}
+        </span>
         {/* The module it shows starts the name, and what the button does
             follows it, read but not shown. An `aria-label` of the purpose
             alone left out the one word on screen, so a voice user had nothing

@@ -679,6 +679,8 @@
     "drag_to_move": "Drag to move",
     "copy_to_week": "Copy to another week",
     "copy_to_title": "Copy plan to another week",
+    "copy_source": "From the plan “{{name}}”.",
+    "copy_overlap": "This range overlaps the source plan, so those days will be planned on both.",
     "date": "Date",
     "copy_start_date": "Start date",
     "copy_end_date": "End date",
