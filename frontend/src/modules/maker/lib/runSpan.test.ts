@@ -15,14 +15,14 @@ const DAY = 24 * 60;
 describe("runSpan", () => {
   it("runs from the start through the waits of the steps still ahead", () => {
     const bacon = started([
-      { text: "Rub", minutes: 20, wait_minutes: null, done_on: "2025-03-04" },
+      { text: "Rub", minutes: "20", wait_minutes: null, done_on: "2025-03-04" },
       {
         text: "Cure",
-        minutes: 10,
+        minutes: "10",
         wait_minutes: String(10 * DAY),
         done_on: null,
       },
-      { text: "Smoke", minutes: 45, wait_minutes: "360", done_on: null },
+      { text: "Smoke", minutes: "45", wait_minutes: "360", done_on: null },
     ]);
 
     expect(runSpan(bacon, "2025-03-05")).toEqual({

@@ -541,6 +541,12 @@ says what the release does rather than what changed since them.
   reading 2 pcs after a 2-pc write-off and a 1-pc write-off whose correction
   put the piece back now shows 2 × its unit cost instead of the value of all
   three pieces.
+- A planned run whose recipe times a step in part of a minute, such as 163.65
+  minutes, starts instead of being refused as invalid data: the run's answer
+  typed each step's minutes as a whole number. **Breaking** for API clients:
+  `steps[].minutes` on a run is now a decimal string, as the formula's
+  `process_steps` and the step's `wait_minutes` already are; read it as a
+  decimal rather than a number.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone
