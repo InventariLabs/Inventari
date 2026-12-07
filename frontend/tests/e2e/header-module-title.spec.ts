@@ -38,7 +38,15 @@ test.describe("the header's module name stays in its own box", () => {
       const header = page.locator("header").first();
       const switcher = header.locator("[data-module-switcher] button");
       await expect(switcher).toBeVisible({ timeout: 15000 });
+      // The route override changes the language after the shell has painted;
+      // measuring before the name and the web font settle reads the first
+      // frame's width, not the one the reader sees.
+      await expect(switcher.locator("span").first()).toHaveText(
+        language === "pl" ? "Śledzenie sprzętu" : "Geräteverfolgung",
+      );
+      await page.evaluate(() => document.fonts.ready);
       const search = header.locator("button[aria-keyshortcuts]:visible");
+      await expect(search).toBeVisible();
 
       const switchBox = (await switcher.boundingBox())!;
       const searchBox = (await search.boundingBox())!;
