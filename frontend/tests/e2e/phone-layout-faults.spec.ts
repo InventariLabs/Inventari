@@ -12,6 +12,27 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  */
 const WIDTH = 390;
 
+/**
+ * The batch's expiry, written relative to the clock. A fixed day would pass
+ * into the past and the row would read "expired" instead of the date this
+ * test checks, so the calendar is read here and nowhere else.
+ */
+const EXPIRY = (() => {
+  const at = new Date();
+  at.setDate(at.getDate() + 120);
+  return at;
+})();
+const EXPIRY_ISO = [
+  EXPIRY.getFullYear(),
+  `${EXPIRY.getMonth() + 1}`.padStart(2, "0"),
+  `${EXPIRY.getDate()}`.padStart(2, "0"),
+].join("-");
+const EXPIRY_LABEL = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+}).format(EXPIRY);
+
 /** A control's box lies inside the phone's width. */
 function expectInsideViewport(
   box: { x: number; width: number } | null,
@@ -202,7 +223,7 @@ test.describe("Phone layout — six visible faults", () => {
           product_template_id: template.id,
           expected_quantity: 5,
           batch_number: lotBatch,
-          expiry_date: "2027-08-31",
+          expiry_date: EXPIRY_ISO,
         },
       ],
     });
@@ -393,7 +414,7 @@ test.describe("Phone layout — six visible faults", () => {
       const code = card.getByRole("link", { name: lotBatch });
       await expect(code).toHaveCSS("white-space", "nowrap");
       await expect(card.getByText(productName)).toBeVisible();
-      await expect(card.getByText("Aug 31, 2027")).toBeVisible();
+      await expect(card.getByText(EXPIRY_LABEL)).toBeVisible();
       await expect(card.getByText("5 pcs")).toBeVisible();
       expectInsideViewport(
         await card

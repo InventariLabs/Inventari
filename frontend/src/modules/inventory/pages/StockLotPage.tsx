@@ -161,12 +161,13 @@ export default function StockLotPage() {
   return (
     <div className="space-y-6">
       <Card className="p-6 space-y-5">
-        {/* The product is the page's subtitle, and the phone layout drops
-            that subtitle: a reader who arrived from a scan or a link then
-            cannot tell what they are about to put on hold. It is named here
-            as well, linking to the product's own stock. */}
+        {/* The product is the page's subtitle only, and that subtitle is
+            hidden below `sm`: a reader who arrived from a scan or a link on a
+            phone then cannot tell what they are about to put on hold. It is
+            named here where the subtitle is absent, linking to the product's
+            own stock. */}
         {lot.product_name && (
-          <h2 className="text-base font-semibold text-on break-words">
+          <h2 className="text-base font-semibold text-on break-words sm:hidden">
             <Link
               to={`/inventory/stock?template=${lot.product_template_id}`}
               className="hover:underline"
