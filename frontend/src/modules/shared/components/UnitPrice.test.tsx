@@ -167,6 +167,16 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
       expect(onChange).toHaveBeenLastCalledWith("0.07891");
     });
   });
+
+  // The unit is drawn over the field, 12px from its right edge, and the dense
+  // padding of a 110px table column leaves that room clear: the figure ends
+  // before the unit starts.
+  it("keeps the room the unit needs inside a narrow column", () => {
+    renderInput({ className: "h-10 px-2 text-right" });
+
+    expect(priceField()).toHaveClass("pr-12");
+    expect(priceField()).toHaveClass("px-2");
+  });
 });
 
 describe("UnitPriceText — a stored rate read per the unit people quote", () => {
