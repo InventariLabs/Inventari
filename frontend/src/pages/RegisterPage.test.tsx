@@ -218,9 +218,11 @@ describe("RegisterPage", () => {
       isAxiosError: true,
       response: { status: 500, data: { detail: "Internal Server Error" } },
     };
-    const registerMock = vi.fn().mockRejectedValue(serverFailure);
+    const registerMock = vi
+      .fn<AuthState["register"]>()
+      .mockRejectedValue(serverFailure);
     useAuthStore.setState({
-      register: registerMock as unknown as AuthState["register"],
+      register: registerMock,
     });
 
     const { toast } = await import("sonner");
