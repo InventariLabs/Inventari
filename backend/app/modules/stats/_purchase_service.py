@@ -223,7 +223,11 @@ async def get_purchase_patterns_async(
         ]
         avg_frequency = rounded(statistics.mean(intervals), 1) if intervals else 0.0
 
-        avg_price = data['total_price'] / len(data['purchases'])
+        avg_price = (
+            data['total_price'] / data['total_quantity']
+            if data['total_quantity'] > 0
+            else 0.0
+        )
         avg_quantity = data['total_quantity'] / len(data['purchases'])
 
         top_recurring.append(

@@ -212,6 +212,19 @@ def _pdf_text(pdf: bytes) -> str:
     return '\n'.join(page.extract_text() or '' for page in reader.pages)
 
 
+@pytest.fixture
+def eight_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A started production run holding 8.00 that no shelf row carries."""
+    from app.api import stock_as_of as stock_as_of_api
+
+    async def holds_eight(
+        _db: AsyncSession, _organization_id: UUID, _as_of: datetime | None
+    ) -> Decimal:
+        return Decimal('8.00')
+
+    monkeypatch.setattr(stock_as_of_api, 'work_in_progress_value_async', holds_eight)
+
+
 class TestTheCountRunsBackwards:
     async def test_today_is_what_is_on_the_shelf(
         self, real_async_client: AsyncClient, warehouse: _Warehouse
@@ -1120,6 +1133,50 @@ class TestTheReportLeavesTheScreen:
         assert list(frame.columns) == ['Product', 'Quantity', 'Unit', 'Value']
         assert frame.iloc[0]['Quantity'] == 20
 
+    async def test_the_printed_sheet_shows_what_a_run_still_holds(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        eight_in_production: None,
+    ) -> None:
+        response = await real_async_client.get(
+            '/api/v1/stock-as-of/export/pdf',
+            params={'as_of': _NOW.isoformat()},
+            headers=auth_headers_for(priced_warehouse.user),
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        # The rows are worth 42.00 and the run holds 8.00, so the sheet's
+        # 50.00 carries a line of its own and adds up on paper too.
+        text = _pdf_text(response.content)
+        assert 'Production in progress' in text
+        assert '8.00' in text and '50.00' in text
+
+    async def test_the_spreadsheet_ends_with_the_total_it_shows(
+        self,
+        real_async_client: AsyncClient,
+        priced_warehouse: _Warehouse,
+        eight_in_production: None,
+    ) -> None:
+        import io
+
+        import pandas as pd
+
+        response = await real_async_client.get(
+            '/api/v1/stock-as-of/export/xlsx',
+            params={'as_of': _NOW.isoformat()},
+            headers=auth_headers_for(priced_warehouse.user),
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        frame = pd.read_excel(io.BytesIO(response.content), engine='openpyxl')
+        assert frame.iloc[-2]['Product'] == 'Production in progress'
+        assert frame.iloc[-2]['Value'] == 8.0
+        assert frame.iloc[-1]['Product'] == 'Total'
+        assert frame.iloc[-1]['Value'] == 50.0
+        # Everything above the total, the run's part included, adds to it.
+        assert frame['Value'].iloc[:-1].sum() == 50.0
+
     async def test_a_refused_date_is_refused_on_every_way_out(
         self, real_async_client: AsyncClient, warehouse: _Warehouse
     ) -> None:
@@ -1420,7 +1477,8 @@ class TestALargeWarehouseIsReadAPageAtATime:
 
         assert response.status_code == status.HTTP_200_OK
         frame = pd.read_excel(io.BytesIO(response.content), engine='openpyxl')
-        assert list(frame['Product']) == ['Barley', 'Rye flour', 'Sugar']
+        # Every row, whichever page the screen asked for, then the total.
+        assert list(frame['Product']) == ['Barley', 'Rye flour', 'Sugar', 'Total']
 
 
 class TestModuleDataStaysOutAsInTheLists:

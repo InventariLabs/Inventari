@@ -301,6 +301,7 @@ class RecurringProduct(BaseModel):
     category_code: str | None = None
     purchase_frequency_days: float
     total_purchases_last_6_months: int
+    #: What one unit cost: the purchases' spend over the units they brought.
     avg_price: float
     avg_quantity: float
     total_spent: float
