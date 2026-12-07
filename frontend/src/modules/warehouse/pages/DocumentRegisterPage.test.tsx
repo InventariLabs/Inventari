@@ -358,7 +358,7 @@ describe("DocumentRegisterPage — totals columns", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText(/adds every document type in the window/i),
+        screen.queryByText(/add every document type in the window/i),
       ).toBeNull(),
     );
   });
