@@ -242,7 +242,7 @@ export function RecipeBulkBar({
             </p>
             {/* `p-1` gives the picked row's focus ring room inside the
                 scroll box; at the edge it was clipped in half. */}
-            <div className="space-y-1 max-h-64 overflow-y-auto p-1">
+            <div className="space-y-1 max-h-64 overflow-y-auto p-1.5">
               {collections.map((collection) => (
                 <Button
                   key={collection.id}

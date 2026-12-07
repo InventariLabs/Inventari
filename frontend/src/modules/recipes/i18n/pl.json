@@ -241,8 +241,8 @@
       "use_scanned": "Zostaw zeskanowany"
     },
     "servings_selector": "Liczba porcji",
-    "clean_servings_hint": "Spróbuj {{counts}} porcji dla pełnych ilości",
-    "clean_servings_hint_names": "Dotyczy: {{names}}",
+    "clean_servings_hint": "Spróbuj {{counts}} porcji dla pełnych ilości.",
+    "clean_servings_hint_names": "Dotyczy: {{names}}.",
     "complete_confirm": "Oznaczyć pozostałe jako pominięte i zakończyć?",
     "session_complete": "Składniki zebrane!",
     "just_completed": "Ukończono",

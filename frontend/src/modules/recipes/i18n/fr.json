@@ -222,8 +222,8 @@
       "use_scanned": "Garder l'article scanné"
     },
     "servings_selector": "Portions à cuisiner",
-    "clean_servings_hint": "Essayez {{counts}} portions pour des quantités entières",
-    "clean_servings_hint_names": "Concerne : {{names}}",
+    "clean_servings_hint": "Essayez {{counts}} portions pour des quantités entières.",
+    "clean_servings_hint_names": "Concerne : {{names}}.",
     "complete_confirm": "Marquer tout le reste comme ignoré et terminer ?",
     "session_complete": "Ingrédients rassemblés !",
     "just_completed": "Terminé",

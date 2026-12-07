@@ -222,8 +222,8 @@
       "use_scanned": "Keep scanned item"
     },
     "servings_selector": "Servings to cook",
-    "clean_servings_hint": "Try {{counts}} servings for whole quantities",
-    "clean_servings_hint_names": "Applies to: {{names}}",
+    "clean_servings_hint": "Try {{counts}} servings for whole quantities.",
+    "clean_servings_hint_names": "Applies to: {{names}}.",
     "complete_confirm": "Mark all remaining as skipped and complete?",
     "session_complete": "Ingredients collected!",
     "just_completed": "Completed",

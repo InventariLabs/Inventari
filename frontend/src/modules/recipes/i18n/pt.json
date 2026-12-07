@@ -222,8 +222,8 @@
       "use_scanned": "Manter o item escaneado"
     },
     "servings_selector": "Porções a preparar",
-    "clean_servings_hint": "Experimente {{counts}} porções para quantidades inteiras",
-    "clean_servings_hint_names": "Refere-se a: {{names}}",
+    "clean_servings_hint": "Experimente {{counts}} porções para quantidades inteiras.",
+    "clean_servings_hint_names": "Refere-se a: {{names}}.",
     "complete_confirm": "Marcar todos os restantes como ignorados e concluir?",
     "session_complete": "Ingredientes separados!",
     "just_completed": "Concluído",

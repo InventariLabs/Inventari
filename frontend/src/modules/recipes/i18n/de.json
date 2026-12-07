@@ -222,8 +222,8 @@
       "use_scanned": "Gescannten Artikel behalten"
     },
     "servings_selector": "Zu kochende Portionen",
-    "clean_servings_hint": "Versuchen Sie {{counts}} Portionen für ganze Mengen",
-    "clean_servings_hint_names": "Betrifft: {{names}}",
+    "clean_servings_hint": "Versuchen Sie {{counts}} Portionen für ganze Mengen.",
+    "clean_servings_hint_names": "Betrifft: {{names}}.",
     "complete_confirm": "Alle verbleibenden als übersprungen markieren und abschließen?",
     "session_complete": "Zutaten gesammelt!",
     "just_completed": "Abgeschlossen",
