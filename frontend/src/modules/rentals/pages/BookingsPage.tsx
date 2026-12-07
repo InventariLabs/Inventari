@@ -137,7 +137,7 @@ export default function BookingsPage() {
                     <BookingStateBadge
                       status={booking.status}
                       isLate={booking.is_late}
-                      lateDays={booking.late_days}
+                      lateMinutes={booking.late_minutes}
                     />
                   </Link>
                 ))}

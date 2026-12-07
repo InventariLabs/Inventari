@@ -17,7 +17,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Container, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
@@ -1879,15 +1879,13 @@ async def organization_today(
     return day_start, day_start + timedelta(days=1)
 
 
-def late_days(ends_at: datetime, now: datetime, zone: tzinfo = UTC) -> int:
-    """How many calendar days behind the promised return the loan is.
+def late_minutes(ends_at: datetime, now: datetime) -> int:
+    """How many whole minutes past the promised return the loan is.
 
-    A loan past its hour on the due date already reads "1 day late", and
-    so does one due yesterday, whether it is one hour or twenty behind:
-    from then on each midnight crossed adds a day. The midnight is the
-    organization's (``zone``), not UTC's.
+    A loan reads at least one minute late from the first second past its
+    window, so a short delay is never shown as nothing. The screens and the
+    reminder mail turn the count into minutes, hours or days by its size.
     """
     if now <= ends_at:
         return 0
-    days = (now.astimezone(zone).date() - ends_at.astimezone(zone).date()).days
-    return max(1, days)
+    return max(1, int((now - ends_at).total_seconds() // 60))

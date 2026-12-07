@@ -37,7 +37,7 @@ const reserved = {
   id: BOOKING_ID,
   status: "RESERVED",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "external",
   borrower_partner_id: null,
   borrower_user_id: null,

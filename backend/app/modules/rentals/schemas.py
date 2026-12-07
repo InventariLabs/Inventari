@@ -208,7 +208,9 @@ class BookingSchema(BaseModel):
     status: BookingStatus
     # Derived, never stored: the window is past and the booking is out.
     is_late: bool
-    late_days: int
+    # Whole minutes past the promised return; the reader shows minutes,
+    # hours or days by the size.
+    late_minutes: int
     borrower_kind: BorrowerKind
     borrower_partner_id: UUID | None = None
     borrower_user_id: UUID | None = None
@@ -237,7 +239,7 @@ class BookingListRow(BaseModel):
     id: UUID
     status: BookingStatus
     is_late: bool
-    late_days: int
+    late_minutes: int
     borrower_name: str
     borrower_kind: BorrowerKind
     borrower_partner_id: UUID | None = None
@@ -422,7 +424,7 @@ class TodayItem(BaseModel):
     what: str
     at: datetime
     until: datetime | None = None
-    late_days: int = 0
+    late_minutes: int = 0
 
 
 class TodayResponse(BaseModel):

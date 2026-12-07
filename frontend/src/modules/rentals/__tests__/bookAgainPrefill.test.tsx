@@ -49,7 +49,7 @@ const booking = {
   id: BOOKING_ID,
   status: "RETURNED",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "partner",
   borrower_partner_id: PARTNER_ID,
   borrower_user_id: null,

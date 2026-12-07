@@ -290,17 +290,17 @@ def test_the_reminder_reads_only_the_units_it_names(
 
 
 @pytest.mark.parametrize(
-    ('language', 'late_for_one', 'late_for_three'),
+    ('language', 'minutes', 'hours', 'days'),
     [
-        ('en', '<b>1 day</b>', '<b>3 days</b>'),
-        ('pl', '<b>1 dzień</b>', '<b>3 dni</b>'),
-        ('de', '<b>1 Tag</b>', '<b>3 Tage</b>'),
-        ('fr', '<b>1 jour</b>', '<b>3 jours</b>'),
-        ('es', '<b>1 día</b>', '<b>3 días</b>'),
-        ('pt', '<b>1 dia</b>', '<b>3 dias</b>'),
+        ('en', '9 minutes', '5 hours', '3 days'),
+        ('pl', '9 minut', '5 godz.', '3 dni'),
+        ('de', '9 Minuten', '5 Stunden', '3 Tage'),
+        ('fr', '9 minutes', '5 heures', '3 jours'),
+        ('es', '9 minutos', '5 horas', '3 días'),
+        ('pt', '9 minutos', '5 horas', '3 dias'),
     ],
 )
-def test_the_late_reminder_counts_in_days(
+def test_the_late_reminder_reads_minutes_hours_or_days(
     client: TestClient,
     rental_auth: dict[str, str],
     rental_user,
@@ -311,8 +311,9 @@ def test_the_late_reminder_counts_in_days(
     db_session: Session,
     async_engine_fixture,
     language: str,
-    late_for_one: str,
-    late_for_three: str,
+    minutes: str,
+    hours: str,
+    days: str,
 ) -> None:
     rental_user.preferred_language = language
     db_session.commit()
@@ -325,18 +326,98 @@ def test_the_late_reminder_counts_in_days(
         starts_at=now + timedelta(hours=1),
         ends_at=now + timedelta(hours=12),
     )
-    make_overdue(db_session, booking['id'], now - timedelta(days=1))
-    db_session.expire_all()
-    assert _run(async_engine_fixture, rental_org.id, now) == (0, 1)
-    assert late_for_one in mail.sent[-1]['html']
 
-    stored = db_session.get(RentalBooking, booking['id'])
-    assert stored is not None
-    stored.late_reminder_sent_on = None
-    stored.ends_at = now - timedelta(days=3)
+    for lateness, expected in (
+        (timedelta(minutes=9), minutes),
+        (timedelta(hours=5), hours),
+        (timedelta(days=3), days),
+    ):
+        make_overdue(db_session, booking['id'], now - lateness)
+        db_session.expire_all()
+        stored = db_session.get(RentalBooking, booking['id'])
+        assert stored is not None
+        stored.late_reminder_sent_on = None
+        db_session.commit()
+        assert _run(async_engine_fixture, rental_org.id, now) == (0, 1)
+        assert f'<b>{expected}</b>' in mail.sent[-1]['html'], mail.sent[-1]['html']
+
+
+def test_the_late_reminder_says_overdue_and_whom_to_answer(
+    client: TestClient,
+    rental_auth: dict[str, str],
+    rental_user,
+    projectors,
+    borrower,
+    rental_org,
+    mail: MailSpy,
+    db_session: Session,
+    async_engine_fixture,
+) -> None:
+    """Polish says spóźnione, names the organization and how to reach it."""
+    rental_user.preferred_language = 'pl'
     db_session.commit()
+    now = datetime.now(UTC)
+    booking = _picked_up(
+        client,
+        rental_auth,
+        projectors[0].id,
+        partner_id=borrower.id,
+        starts_at=now + timedelta(hours=1),
+        ends_at=now + timedelta(hours=12),
+    )
+    make_overdue(db_session, booking['id'], now - timedelta(minutes=9))
+    db_session.expire_all()
+
     assert _run(async_engine_fixture, rental_org.id, now) == (0, 1)
-    assert late_for_three in mail.sent[-1]['html']
+    sent = mail.sent[-1]
+    assert sent['subject'] == 'Twoje wypożyczenie jest spóźnione'
+    assert '<b>9 minut</b>' in sent['html']
+    assert 'Spóźnione wypożyczenie' in sent['html']
+    assert rental_org.name in sent['html']
+    assert 'Odpowiedz na tę wiadomość' in sent['html']
+    assert 'przeterminowane' not in sent['html'].lower()
+
+
+def test_the_reminder_speaks_the_borrowers_language_first(
+    client: TestClient,
+    rental_auth: dict[str, str],
+    rental_user,
+    h,
+    projectors,
+    rental_org,
+    mail: MailSpy,
+    db_session: Session,
+    async_engine_fixture,
+) -> None:
+    """A member who borrows is answered in their language, not the booker's."""
+    borrower_user = h.create_user(rental_org, email='borrower@example.com')
+    borrower_user.preferred_language = 'de'
+    rental_user.preferred_language = 'pl'
+    db_session.commit()
+    now = datetime.now(UTC)
+
+    payload = booking_payload(
+        item_id=projectors[0].id,
+        starts_at=now + timedelta(hours=1),
+        ends_at=now + timedelta(hours=12),
+    )
+    payload.pop('borrower_name')
+    payload['borrower_user_id'] = str(borrower_user.id)
+    response = client.post(f'{RENTALS}/bookings', headers=rental_auth, json=payload)
+    assert response.status_code == 201, response.text
+    booking = response.json()
+    picked = client.post(
+        f'{RENTALS}/bookings/{booking["id"]}/pickup',
+        headers=rental_auth,
+        json={'item_ids': [str(projectors[0].id)]},
+    )
+    assert picked.status_code == 200, picked.text
+    make_overdue(db_session, booking['id'], now - timedelta(minutes=9))
+    db_session.expire_all()
+
+    assert _run(async_engine_fixture, rental_org.id, now) == (0, 1)
+    assert mail.sent[-1]['subject'] == 'Ihre Ausleihe ist überfällig'
+    assert '<b>9 Minuten</b>' in mail.sent[-1]['html']
 
 
 def test_an_extended_loan_is_reminded_before_its_new_end(

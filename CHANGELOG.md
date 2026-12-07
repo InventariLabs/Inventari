@@ -536,6 +536,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A rental that is minutes late says so: *Late*, the booking and the
+  reminder e-mail read "9 minutes" or "1 day 2 hours" instead of counting any
+  part of a day as a whole one. The Polish mail says "spóźnione" rather than
+  "przeterminowane" and names the organization and how to answer it. A loan
+  due today that is already late is listed once, under *Late*, and no longer
+  also under *To take back today*, so the counters count it once.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,

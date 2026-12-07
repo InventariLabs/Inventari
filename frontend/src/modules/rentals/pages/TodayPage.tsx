@@ -90,7 +90,7 @@ export default function TodayPage() {
                         item={item}
                         late
                         timeOf="due"
-                        lateDays={item.late_days}
+                        lateMinutes={item.late_minutes}
                         action={
                           <div className="flex flex-wrap gap-2">
                             <Link
@@ -320,14 +320,14 @@ function Section({
 function BookingRow({
   item,
   late,
-  lateDays,
+  lateMinutes,
   badge,
   timeOf = "start",
   action,
 }: {
   item: TodayItem;
   late?: boolean;
-  lateDays?: number;
+  lateMinutes?: number;
   badge?: "RESERVED" | "PICKED_UP";
   /** Which moment the row leads with: pickup, return, or a missed due date. */
   timeOf?: "start" | "return" | "due";
@@ -362,12 +362,16 @@ function BookingRow({
         </span>
       </Link>
       {badge ? (
-        <BookingStateBadge status={badge} isLate={late} lateDays={lateDays} />
+        <BookingStateBadge
+          status={badge}
+          isLate={late}
+          lateMinutes={lateMinutes}
+        />
       ) : (
         <BookingStateBadge
           status="PICKED_UP"
           isLate={late}
-          lateDays={lateDays}
+          lateMinutes={lateMinutes}
         />
       )}
       {action}

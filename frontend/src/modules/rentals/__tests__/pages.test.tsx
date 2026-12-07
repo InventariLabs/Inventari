@@ -47,7 +47,7 @@ const booking = {
   id: BOOKING_ID,
   status: "RESERVED",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "partner",
   borrower_partner_id: PARTNER_ID,
   borrower_user_id: null,
@@ -120,7 +120,7 @@ const today = {
       what: "Aparat A7 #1",
       at: daysFromNow(-1, 9),
       until: daysFromNow(-1, 17),
-      late_days: 1,
+      late_minutes: 9,
     },
   ],
   pickups: [
@@ -130,7 +130,7 @@ const today = {
       what: "Projektor 4K ×2",
       at: daysFromNow(0, 15),
       until: daysFromNow(3, 16),
-      late_days: 0,
+      late_minutes: 0,
     },
   ],
   returns: [],
@@ -215,7 +215,7 @@ function mockBase() {
             id: BOOKING_ID,
             status: "RESERVED",
             is_late: false,
-            late_days: 0,
+            late_minutes: 0,
             borrower_name: "Szkoła Podstawowa nr 3",
             borrower_kind: "partner",
             starts_at: daysFromNow(5),
@@ -307,6 +307,7 @@ describe("rentals screens", () => {
     expect(screen.getByText(/Jan Wiśniewski/)).toBeInTheDocument();
     expect(screen.getByText(/Aparat A7 #1/)).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
+    expect(screen.getByText("9 minutes late")).toBeInTheDocument();
     expect(screen.getByText(/wymiana szczotek/)).toBeInTheDocument();
     // Two units of one model in service are told apart by their serial.
     expect(screen.getByText(/WIER-2/)).toBeInTheDocument();

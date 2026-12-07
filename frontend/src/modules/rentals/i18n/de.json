@@ -18,8 +18,13 @@
     "returned": "Zurückgenommen",
     "cancelled": "Storniert",
     "late": "Überfällig",
-    "lateDays_one": "{{count}} Tag überfällig",
-    "lateDays_other": "{{count}} Tage überfällig"
+    "lateMinutes_one": "{{count}} Minute",
+    "lateMinutes_other": "{{count}} Minuten",
+    "lateHours_one": "{{count}} Stunde",
+    "lateHours_other": "{{count}} Stunden",
+    "lateDays_one": "{{count}} Tag",
+    "lateDays_other": "{{count}} Tage",
+    "lateFor": "{{duration}} überfällig"
   },
   "today": {
     "newBooking": "Neue Buchung",

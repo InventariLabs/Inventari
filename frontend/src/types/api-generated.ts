@@ -14254,8 +14254,8 @@ export interface components {
             status: "RESERVED" | "PICKED_UP" | "RETURNED" | "CANCELLED";
             /** Is Late */
             is_late: boolean;
-            /** Late Days */
-            late_days: number;
+            /** Late Minutes */
+            late_minutes: number;
             /** Borrower Name */
             borrower_name: string;
             /**
@@ -14294,8 +14294,8 @@ export interface components {
             status: "RESERVED" | "PICKED_UP" | "RETURNED" | "CANCELLED";
             /** Is Late */
             is_late: boolean;
-            /** Late Days */
-            late_days: number;
+            /** Late Minutes */
+            late_minutes: number;
             /**
              * Borrower Kind
              * @enum {string}
@@ -31044,10 +31044,10 @@ export interface components {
             /** Until */
             until?: string | null;
             /**
-             * Late Days
+             * Late Minutes
              * @default 0
              */
-            late_days: number;
+            late_minutes: number;
         };
         /** TodayResponse */
         TodayResponse: {

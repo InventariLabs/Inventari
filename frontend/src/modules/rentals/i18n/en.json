@@ -18,8 +18,13 @@
     "returned": "Returned",
     "cancelled": "Cancelled",
     "late": "Late",
-    "lateDays_one": "{{count}} day late",
-    "lateDays_other": "{{count}} days late"
+    "lateMinutes_one": "{{count}} minute",
+    "lateMinutes_other": "{{count}} minutes",
+    "lateHours_one": "{{count}} hour",
+    "lateHours_other": "{{count}} hours",
+    "lateDays_one": "{{count}} day",
+    "lateDays_other": "{{count}} days",
+    "lateFor": "{{duration}} late"
   },
   "today": {
     "newBooking": "New booking",
