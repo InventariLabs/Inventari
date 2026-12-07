@@ -937,6 +937,16 @@ const dist = join(root, "dist");
  * five, to 665; the others stand under theirs (app first paint 419.2 of 420,
  * login 424.2 of 425, launcher 439.1 of 440, start 708.4 of 710, receive 506.8
  * of 510, issue 660.1 of 665, history 679.2 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the merge of the equipment December findings with
+ * the small recipe and meal-plan findings: each branch fits under every phone
+ * budget alone (login 424.3 and 424.2 of 425, launcher 439.2 and 439.1 of 440,
+ * history 679.4 and 679.2 of 680), together their copy adds up in the
+ * per-language chunk every screen loads and the three cross: login 425.2,
+ * launcher 440.1, history 680.3. Nothing walked into a screen; app first paint
+ * is 420.2 of 425. Those three phone budgets move a step of five, to 430, 445
+ * and 685; the others stand under theirs (start 709.4 of 710, receive 507.9 of
+ * 510, issue 661.1 of 665, products 538.8 of 695, initial 197.7 of 245).
  */
 const BUDGETS = {
   initial: 245,

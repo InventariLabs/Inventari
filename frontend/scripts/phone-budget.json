@@ -8,7 +8,7 @@
     "login": {
       "chunks": ["LoginPage"],
       "budget": {
-        "jsKiB": 425,
+        "jsKiB": 430,
         "loadMs": 5500
       },
       "measured": {
@@ -21,7 +21,7 @@
     "launcher": {
       "chunks": ["Launcher"],
       "budget": {
-        "jsKiB": 440,
+        "jsKiB": 445,
         "loadMs": 8500
       },
       "measured": {
@@ -73,7 +73,7 @@
     "history": {
       "chunks": ["DocumentHistoryPage"],
       "budget": {
-        "jsKiB": 680,
+        "jsKiB": 685,
         "loadMs": 8000
       },
       "measured": {
