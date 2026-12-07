@@ -774,6 +774,55 @@ describe("rentals screens", () => {
     expect(posted!.units[0].condition).toBe("GOOD");
   });
 
+  it("the history tells a partial return and an extension with time and person", async () => {
+    const unit = pickedBooking.lines[0].units[0];
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          partial_returns: [
+            {
+              at: daysFromNow(-1, 12),
+              user_name: "Marta Kowalska",
+              units: [
+                {
+                  item_name: unit.item_name,
+                  condition: "DAMAGED",
+                  note: "Zgięty stelaż",
+                },
+              ],
+            },
+          ],
+          extensions: [
+            {
+              at: daysFromNow(-2, 11),
+              user_name: "Marta Kowalska",
+              previous_ends_at: daysFromNow(7, 16),
+              ends_at: daysFromNow(9, 16),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(await screen.findByText("Partly returned")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${unit.item_name} · Damaged but working · Zgięty stelaż`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Extended to /)).toBeInTheDocument();
+    expect(screen.getByText(/^Previously due /)).toBeInTheDocument();
+    expect(screen.getAllByText(/Marta Kowalska/).length).toBeGreaterThanOrEqual(
+      2,
+    );
+  });
+
   it("a failed cancel keeps the question open, busy while it runs, with the reason", async () => {
     let answer: () => void = () => {};
     server.use(

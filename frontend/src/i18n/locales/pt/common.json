@@ -542,6 +542,7 @@
         "qty_per_batch": "Qtd. por lote",
         "quantity": "Quantidade",
         "reason": "Motivo",
+        "rental_equipment": "Equipamento",
         "reference_price": "Preço de referência",
         "released_reservation": "Reserva liberada",
         "reminders_sent": "Lembretes enviados",
@@ -861,7 +862,17 @@
         "FIRST_ACCOUNT": "Primeira conta da instalação",
         "consumption_rule_ALLOW": "Permitidas",
         "consumption_rule_WARN": "Permitidas após um aviso",
-        "consumption_rule_BLOCK": "Recusadas"
+        "consumption_rule_BLOCK": "Recusadas",
+        "status_RESERVED": "Reservado",
+        "status_PICKED_UP": "Entregue",
+        "status_RETURNED": "Devolvido",
+        "status_CANCELLED": "Cancelado"
+      },
+      "rentalActions": {
+        "PICKUP": "Entrega",
+        "RETURN": "Devolução",
+        "EXTEND": "Prorrogação",
+        "CANCEL": "Cancelamento"
       },
       "reactivatedAfterBreaker": "Reativado depois que o disjuntor o cortou",
       "removedCollections": "Subcoleções removidas: {{names}}",

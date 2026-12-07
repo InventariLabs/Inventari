@@ -546,6 +546,7 @@
         "qty_per_batch": "Ilość na partię",
         "quantity": "Ilość",
         "reason": "Powód",
+        "rental_equipment": "Sprzęt",
         "reference_price": "Cena odniesienia",
         "released_reservation": "Rezerwacja zwolniona",
         "reminders_sent": "Wysłane przypomnienia",
@@ -863,7 +864,17 @@
         "estimate_method_WEIGHT": "Wagowo",
         "consumption_rule_ALLOW": "Dozwolone",
         "consumption_rule_WARN": "Dozwolone po ostrzeżeniu",
-        "consumption_rule_BLOCK": "Zablokowane"
+        "consumption_rule_BLOCK": "Zablokowane",
+        "status_RESERVED": "Zarezerwowane",
+        "status_PICKED_UP": "Wydane",
+        "status_RETURNED": "Zwrócone",
+        "status_CANCELLED": "Anulowane"
+      },
+      "rentalActions": {
+        "PICKUP": "Wydanie",
+        "RETURN": "Zwrot",
+        "EXTEND": "Przedłużenie",
+        "CANCEL": "Anulowanie"
       },
       "reactivatedAfterBreaker": "Wznowione po odcięciu przez bezpiecznik",
       "removedCollections": "Usunięte podkolekcje: {{names}}",

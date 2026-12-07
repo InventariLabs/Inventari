@@ -544,6 +544,7 @@
         "qty_per_batch": "Qty per batch",
         "quantity": "Quantity",
         "reason": "Reason",
+        "rental_equipment": "Equipment",
         "reference_price": "Reference price",
         "released_reservation": "Reservation released",
         "reminders_sent": "Reminders sent",
@@ -861,7 +862,17 @@
         "estimate_method_WEIGHT": "By weight",
         "consumption_rule_ALLOW": "Allowed",
         "consumption_rule_WARN": "Allowed after a warning",
-        "consumption_rule_BLOCK": "Refused"
+        "consumption_rule_BLOCK": "Refused",
+        "status_RESERVED": "Reserved",
+        "status_PICKED_UP": "Handed out",
+        "status_RETURNED": "Returned",
+        "status_CANCELLED": "Cancelled"
+      },
+      "rentalActions": {
+        "PICKUP": "Handed out",
+        "RETURN": "Return",
+        "EXTEND": "Extension",
+        "CANCEL": "Cancellation"
       },
       "reactivatedAfterBreaker": "Reactivated after the circuit breaker cut it off",
       "removedCollections": "Sub-collections removed: {{names}}",

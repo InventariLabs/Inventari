@@ -261,8 +261,6 @@ class EquipmentAPI:
         user_id: UUID,
     ) -> bool:
         """Move the return a hand-out expects, keeping the journal honest."""
-        from datetime import UTC
-
         from app.core.contracts import AuditAction, AuditTargetType
 
         from ._unit_identity import audit_identity
@@ -304,7 +302,6 @@ class EquipmentAPI:
                 },
                 'after': {
                     'expected_return_at': expected_return_at.isoformat(),
-                    'moved_at': datetime.now(UTC).isoformat(),
                 },
             },
         )

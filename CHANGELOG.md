@@ -536,6 +536,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A rental booking's history tells every return and extension it went
+  through, not only the first hand-out and a full return: each partial return
+  names the units and the condition they came back in, and each extension
+  shows the end it moved from and to, with the time and the person. The audit
+  log reads the same acts in words — the booking is named by its borrower and
+  equipment, statuses and the returned units are spelled out, an extension
+  says *Extension* rather than *Update*, and moving a hand-out's expected
+  return no longer adds a bare *Moved at* line to its entry.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,
