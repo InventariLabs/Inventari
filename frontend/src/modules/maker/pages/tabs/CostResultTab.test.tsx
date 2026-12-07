@@ -312,6 +312,29 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
   });
 
+  it("shows the estimate's unrounded unit cost, not its grosze-rounded total", () => {
+    // 56.1614 over 0.8043 kg is 69.8263; dividing the shown 56.16 gives 69.82.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "56.16",
+      unit_cost: "69.8263",
+      ingredients_cost: "56.16",
+      entries: [
+        { ...entry, unit_cost: "23.6614", cost: "23.66", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, batch_yield_qty: "0.8043" }} />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/69[.,]8263/);
+    expect(tile?.textContent).not.toMatch(/69[.,]82\b/);
+  });
+
   it("still states the savings, because the cost is a figure", () => {
     renderTab();
 

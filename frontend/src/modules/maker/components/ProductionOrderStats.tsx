@@ -16,6 +16,7 @@ import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { weight } from "@/modules/maker/lib/weight";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
@@ -141,6 +142,26 @@ function estimatedUnpricedLinesOf(order: ProductionOrder) {
 }
 
 /**
+ * The gap between what the run cost and what the formula predicted, from the
+ * lines' own six-place rates and the same effects the ingredient rows show.
+ * The stored totals are each rounded to grosz, so their difference can be a
+ * grosz off; the fixed costs and labour both sides share cancel. Null when a
+ * line carries no rate on either side — a run from before the estimate was
+ * kept falls back to the stored totals.
+ */
+function unroundedCostGap(order: ProductionOrder): number | null {
+  const lines = order.lines ?? [];
+  if (lines.length === 0) return null;
+  let gap = 0;
+  for (const line of lines) {
+    const effects = effectsOf(line);
+    if (effects.priceEffect === null || effects.qtyEffect === null) return null;
+    gap += effects.priceEffect + effects.qtyEffect;
+  }
+  return gap;
+}
+
+/**
  * What the formula predicted when the run closed, beside the actual cost.
  *
  * Its own component so the stats row above stays a row of tiles: the
@@ -166,7 +187,8 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
     unpricedLinesOf(order).length > 0 ||
     unpriced > 0
       ? null
-      : Number(order.total_cost) - Number(order.estimated_total_cost);
+      : (unroundedCostGap(order) ??
+        Number(order.total_cost) - Number(order.estimated_total_cost));
   // Said in words, which way: a bare amount does not tell a cost above its
   // estimate from one below it.
   const differenceSentence = (amount: number): string => {

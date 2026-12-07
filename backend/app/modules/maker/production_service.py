@@ -41,7 +41,7 @@ from app.core.cost_estimates import UnitCostEstimate
 from app.core.db_utils import paginate_async
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.logging import get_logger
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
 from app.core.money import quantise
 from app.core.public_api import core_api
 from app.i18n import Language
@@ -125,6 +125,37 @@ async def list_lines(
         )
     )
     return list(result.scalars().all())
+
+
+def line_material_cost(
+    consumed_qty: Decimal, unit_cost: Decimal | None
+) -> Decimal | None:
+    """One ingredient line's money, charged in whole grosze.
+
+    The line's quantity is the four places the column keeps and its rate the
+    six the layers keep; the product is rounded once, where the reader adds
+    it. ``None`` is a draw nobody priced, not a zero.
+    """
+    if unit_cost is None:
+        return None
+    return quantise(quantise(consumed_qty, 4) * unit_cost)
+
+
+def material_cost_of_lines(lines: list[ProductionOrderLine]) -> Decimal:
+    """What a run's ingredient lines add up to, each line charged in grosze.
+
+    The record lists those lines under their total, so the total is their
+    sum: a batch whose parts read 40.23 cannot state 40.22 above them, and a
+    line at 0.00699 a gram stays 6.99 rather than a rounded 7.00.
+    """
+    return sum(
+        (
+            line_material_cost(line.consumed_qty, line.unit_cost_snapshot)
+            or Decimal('0')
+            for line in lines
+        ),
+        Decimal('0'),
+    )
 
 
 async def list_orders(
@@ -941,7 +972,7 @@ async def _refuse_a_unit_cost_a_record_cannot_keep_async(
     the cost is measured as it will be stored there: a figure a hair under the
     record's six-place ceiling can still round past the snapshot's.
     """
-    if quantise(unit_cost, 4) <= PRICE_MAX:
+    if quantise(unit_cost, PRICE_SCALE) <= PRICE_MAX:
         return
     template = await core_api.product_templates.get_async(
         db, organization_id, order.output_template_id
@@ -973,7 +1004,7 @@ def _snapshot_financial_result(
     """
     if recipe is None:
         return
-    order.unit_cost_snapshot = quantise(unit_cost, 4)
+    order.unit_cost_snapshot = quantise(unit_cost, PRICE_SCALE)
     order.reference_price_snapshot = recipe.reference_price
     if recipe.reference_price is not None and not uncosted:
         result = recipe.reference_price - unit_cost
@@ -1180,7 +1211,7 @@ async def _consume_ingredients(
     # ingredient whose cost does not divide evenly by its quantity would
     # otherwise make the lines and the order total disagree by the remainder.
     outcome.unit_costs = {
-        child_id: quantise(cost_sums[child_id] / qty_sums[child_id], 4)
+        child_id: quantise(cost_sums[child_id] / qty_sums[child_id], PRICE_SCALE)
         for child_id in cost_sums
         if qty_sums.get(child_id)
     }
@@ -1374,12 +1405,13 @@ def _write_order_lines(
     flat: list[tuple[UUID, Decimal, str]],
     consumption: Consumption,
     estimates: list[tuple[Decimal | None, Decimal]] | None = None,
-) -> None:
+) -> list[ProductionOrderLine]:
     """One line per ingredient, at what that ingredient actually cost.
 
     The snapshot is the real cost of the layers the run consumed, the same figure
     the order total is built from, so the lines add up to the order they belong to.
     """
+    lines: list[ProductionOrderLine] = []
     for index, (child_template_id, child_qty, unit) in enumerate(flat):
         rate = consumption.unit_costs.get(child_template_id)
         records = consumption.records.get(child_template_id, [])
@@ -1391,20 +1423,21 @@ def _write_order_lines(
         estimated_rate, estimated_qty = (
             estimates[index] if estimates is not None else (None, None)
         )
-        db.add(
-            ProductionOrderLine(
-                production_order_id=order.id,
-                child_template_id=child_template_id,
-                consumed_qty=child_qty,
-                unit=unit,
-                source_storage_location_id=dominant_loc,
-                unit_cost_snapshot=rate,
-                cost_source='fifo' if rate is not None else 'none',
-                shortfall_qty=consumption.shortfalls.get(index),
-                estimated_qty=estimated_qty,
-                estimated_unit_cost_snapshot=estimated_rate,
-            )
+        line = ProductionOrderLine(
+            production_order_id=order.id,
+            child_template_id=child_template_id,
+            consumed_qty=child_qty,
+            unit=unit,
+            source_storage_location_id=dominant_loc,
+            unit_cost_snapshot=rate,
+            cost_source='fifo' if rate is not None else 'none',
+            shortfall_qty=consumption.shortfalls.get(index),
+            estimated_qty=estimated_qty,
+            estimated_unit_cost_snapshot=estimated_rate,
         )
+        db.add(line)
+        lines.append(line)
+    return lines
 
 
 @dataclass
@@ -1414,6 +1447,7 @@ class _Taken:
     flat: list[tuple[UUID, Decimal, str]]
     consumption: Consumption
     estimated_material_cost: Decimal
+    lines: list[ProductionOrderLine]
 
 
 async def _take_for_run(
@@ -1521,7 +1555,7 @@ async def _take_for_run(
         record_shortfall=record_shortfall,
         chosen=chosen,
     )
-    _write_order_lines(db, order, flat, consumption, line_estimates)
+    lines = _write_order_lines(db, order, flat, consumption, line_estimates)
     await ingredient_run.restate(
         db,
         organization_id,
@@ -1529,7 +1563,7 @@ async def _take_for_run(
         await _recipe_for_order(db, organization_id, order),
         {each.template_id: (each.taken, each.used) for each in found},
     )
-    return _Taken(flat, consumption, estimated_material_cost)
+    return _Taken(flat, consumption, estimated_material_cost, lines)
 
 
 async def _run_day(db: AsyncSession, organization_id: UUID, day: date | None) -> date:
@@ -1610,7 +1644,7 @@ async def complete_production(
         ingredient_lots=ingredient_lots,
         used=used,
     )
-    total_material_cost = taken.consumption.cost
+    total_material_cost = material_cost_of_lines(taken.lines)
     total_fixed_cost, total_labour_cost, recipe = await _batch_overheads_and_recipe(
         db, organization_id, order
     )
@@ -1619,8 +1653,12 @@ async def complete_production(
     order.estimated_total_cost = quantise(
         taken.estimated_material_cost + total_fixed_cost + total_labour_cost, 2
     )
+    # The unit cost divides what the layers really gave up, not the
+    # grosze-rounded total above it: the listed lines and the rate must not
+    # disagree about the same run.
+    exact_cost = taken.consumption.cost + total_fixed_cost + total_labour_cost
     unit_cost = (
-        total_cost / actual_qty if actual_qty > 0 and total_cost > 0 else Decimal('0')
+        exact_cost / actual_qty if actual_qty > 0 and exact_cost > 0 else Decimal('0')
     )
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
@@ -1756,7 +1794,7 @@ async def start_production(
     order.status = 'IN_PROGRESS'
     order.started_on = day
     order.started_at = datetime.now(tz=UTC)
-    order.material_cost = quantise(taken.consumption.cost, 2)
+    order.material_cost = material_cost_of_lines(taken.lines)
     order.steps = [
         {
             'text': step.get('text'),
@@ -1782,7 +1820,7 @@ async def start_production(
             'new_status': 'IN_PROGRESS',
             'output': output.name if output else None,
             'started_on': day.isoformat(),
-            'material_cost': quantise(taken.consumption.cost, 2),
+            'material_cost': material_cost_of_lines(taken.lines),
         },
     )
     await db.flush()
@@ -1864,7 +1902,7 @@ async def record_portion(
             Decimal('0'),
         )
         rate = min(rate, max(Decimal('0'), material_cost - booked) / qty)
-    unit_cost = quantise(rate, 4)
+    unit_cost = quantise(rate, PRICE_SCALE)
     item_id, layer_id = await _receive_output(
         db,
         organization_id,
@@ -2085,7 +2123,11 @@ async def _one_line_at_what_was_used(
     if change.priced and all(
         line.unit_cost_snapshot is not None for line in lines if line.consumed_qty > 0
     ):
-        rate = quantise(value / used, 4) if used > 0 else first.unit_cost_snapshot
+        rate = (
+            quantise(value / used, PRICE_SCALE)
+            if used > 0
+            else first.unit_cost_snapshot
+        )
     standards = [line.estimated_qty for line in lines if line.estimated_qty is not None]
     db.add(
         ProductionOrderLine(
@@ -2156,7 +2198,7 @@ async def finish_production(
         await _take_what_was_used(db, organization_id, order, user, used)
 
     lines = await list_lines(db, organization_id, order.id)
-    material_cost = order.material_cost or Decimal('0')
+    material_cost = material_cost_of_lines(lines)
     fixed_cost, labour_cost, recipe = await _batch_overheads_and_recipe(
         db, organization_id, order
     )
@@ -2175,7 +2217,22 @@ async def finish_production(
     order.estimated_total_cost = quantise(
         estimated_material + fixed_cost + labour_cost, 2
     )
-    unit_cost = total_cost / total_actual if total_cost > 0 else Decimal('0')
+    unit_cost = (
+        (
+            sum(
+                (
+                    (line.unit_cost_snapshot or Decimal('0')) * line.consumed_qty
+                    for line in lines
+                ),
+                Decimal('0'),
+            )
+            + fixed_cost
+            + labour_cost
+        )
+        / total_actual
+        if total_actual > 0
+        else Decimal('0')
+    )
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
     )
@@ -2233,7 +2290,7 @@ async def finish_production(
                 made_on=day,
                 lot_name=lot_name or order.output_lot_name,
                 item_id=item_id,
-                unit_cost=quantise(closing_unit_cost, 4),
+                unit_cost=quantise(closing_unit_cost, PRICE_SCALE),
                 layer_id=layer_id,
                 created_by=user.id,
             )
@@ -2417,7 +2474,7 @@ async def preview_production(
     if data.actual_qty is not None:
         costed_qty = preview.planned_qty = data.actual_qty
         if breakdown.total_cost > 0:
-            preview.unit_cost = quantise(breakdown.total_cost / costed_qty, 4)
+            preview.unit_cost = quantise(breakdown.total_cost / costed_qty, PRICE_SCALE)
     if breakdown.total_cost > 0 and recipe.reference_price is not None:
         preview.result_per_unit = quantise(
             recipe.reference_price - breakdown.total_cost / costed_qty, 4

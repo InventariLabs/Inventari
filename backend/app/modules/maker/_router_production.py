@@ -297,9 +297,13 @@ def _to_read(
         produced_item_id=order.produced_item_id,
         produced_item_name=produced_item_name,
         unit_cost=(
-            order.total_cost / order.actual_qty
-            if order.total_cost is not None and order.actual_qty
-            else None
+            order.unit_cost_snapshot
+            if order.unit_cost_snapshot is not None
+            else (
+                order.total_cost / order.actual_qty
+                if order.total_cost is not None and order.actual_qty
+                else None
+            )
         ),
         shortage_count=shortage_count,
         shortage_items=shortage_items,

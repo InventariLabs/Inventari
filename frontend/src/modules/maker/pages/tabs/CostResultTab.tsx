@@ -40,7 +40,11 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
-/** The batch estimate divided once by the yield, or null while nothing is priced. */
+/**
+ * The batch's cost per unit. The server divides the unrounded total; dividing
+ * its grosze-rounded total here again is how this tab and the recipe card came
+ * to disagree. Null while nothing is priced.
+ */
 function unitCostOf(
   breakdown: CostBreakdownResponse | undefined,
   priced: number,

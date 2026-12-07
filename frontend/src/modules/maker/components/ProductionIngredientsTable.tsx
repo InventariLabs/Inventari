@@ -7,6 +7,7 @@ import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import { roundHalfUp } from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 import type {
   CostBreakdownEntry,
   PlannedDraw,
@@ -111,42 +112,6 @@ function fromLine(line: ProductionOrderLine): Row {
     estimatedQty: line.estimated_qty,
     estimatedUnitCost: line.estimated_unit_cost_snapshot,
     ...effectsOf(line),
-  };
-}
-
-/**
- * Split the difference between the estimate and the actual into the part
- * that came from a price and the part that came from a quantity.
- *
- * The identity is exact: estimated (rate × standard qty) + price effect +
- * quantity effect = actual (rate × consumed qty). A run that produced less
- * than it planned consumed its full planned ingredients, so the standard
- * quantity for what came out is lower and the extra material reads as a
- * quantity difference; one that produced more reads as a saving there.
- */
-function effectsOf(line: ProductionOrderLine): {
-  priceEffect: number | null;
-  qtyEffect: number | null;
-} {
-  const estimatedRate = line.estimated_unit_cost_snapshot;
-  // With nothing taken there is no price to differ: the whole difference is
-  // the quantity.
-  const actualRate =
-    Number(line.consumed_qty) === 0 ? estimatedRate : line.unit_cost_snapshot;
-  if (actualRate === null || estimatedRate === null) {
-    return { priceEffect: null, qtyEffect: null };
-  }
-  const consumed = Number(line.consumed_qty);
-  const standardQty =
-    line.estimated_qty === null || line.estimated_qty === undefined
-      ? null
-      : Number(line.estimated_qty);
-  return {
-    priceEffect: (Number(actualRate) - Number(estimatedRate)) * consumed,
-    qtyEffect:
-      standardQty === null
-        ? null
-        : (consumed - standardQty) * Number(estimatedRate),
   };
 }
 

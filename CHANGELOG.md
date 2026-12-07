@@ -614,6 +614,21 @@ says what the release does rather than what changed since them.
   that remainder instead of refusing it as a fraction of a piece. A whole piece
   and a fraction together, or a fraction typed into a new record, is still
   refused.
+- One production run shows one total and one unit cost on its page, its
+  batch record and its recipe history. The record's ingredient lines add up to
+  the total above them, and the unit cost is the rate the run closed at rather
+  than a second division of an already rounded total. A run's own rates now
+  keep six places, so a product kept in grams no longer reads 0.02 where the
+  run says 0.01, and undoing a run or correcting what it used puts the
+  ingredient back at what it really cost, not at a rounded rate. The sale
+  price calculator divides the batch's cost before its grosze are rounded, so
+  79.488 zł for 3 kg at 30% suggests 37.85 zł, not 37.86 zł. The preview of
+  part of a batch divides its unrounded fixed costs and labour too, so 1.85 kg
+  of a 1.35 kg batch reads the same 77.29 zł a kilogram as its recipe. A
+  quantity difference below the ledger's precision is no longer shown as
+  money, and the gap between a run's actual and estimated cost is read from
+  the lines' unrounded costs, so a run 1.47 zł below its estimate no longer
+  reads 1.48.
 - Stock age and rotation on Statistics count only records that still hold
   stock, so a record used up to nothing no longer adds a phantom category
   row, a slow mover, or an entry to the average and median age. The ageing
