@@ -150,6 +150,13 @@ const today = {
       created_at: daysFromNow(-2, 0),
     },
   ],
+  in_repair: [
+    {
+      item_id: "88888888-8888-4888-8888-888888888888",
+      item_name: "Namiot 4-osobowy Żółwik Ultralight #1",
+      item_serial_number: "NM-2026-001",
+    },
+  ],
 };
 
 const calendar = {
@@ -310,6 +317,13 @@ describe("rentals screens", () => {
     expect(screen.getByText(/wymiana szczotek/)).toBeInTheDocument();
     // Two units of one model in service are told apart by their serial.
     expect(screen.getByText(/WIER-2/)).toBeInTheDocument();
+    // A repair the register opened has no block and no end, and is still in
+    // service: the calendar and the register list it, so Today does too.
+    expect(
+      screen.getByText(/Namiot 4-osobowy Żółwik Ultralight #1/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/NM-2026-001/)).toBeInTheDocument();
+    expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
       "href",
       "/rentals/calendar",
@@ -563,11 +577,16 @@ describe("rentals screens", () => {
     const user = renderPage(<NewBookingPage />);
     await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
     await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    const refusal = await screen.findByText(/In repair, no return date/);
+    const row = refusal.closest("li");
+    expect(row).toHaveTextContent(
+      "Projektor 4K #1 · PRJ-1: In repair, no return date",
+    );
     expect(
-      await screen.findByText(
-        "Projektor 4K #1 · PRJ-1: In maintenance, no return date set",
-      ),
-    ).toBeInTheDocument();
+      within(row as HTMLElement).getByRole("link", {
+        name: "Open the repair of Projektor 4K #1",
+      }),
+    ).toHaveAttribute("href", `/equipment/${ITEM_ID}?tab=maintenance`);
   });
 
   it("the calendar draws a repair with no end as maintenance", async () => {
@@ -600,7 +619,7 @@ describe("rentals screens", () => {
     );
     renderPage(<CalendarPage />);
     expect(
-      await screen.findByText("In maintenance, no return date set"),
+      await screen.findByText("In repair, no return date"),
     ).toBeInTheDocument();
     expect(screen.getByText("Maintenance (no date)")).toBeInTheDocument();
   });
@@ -654,7 +673,7 @@ describe("rentals screens", () => {
     );
     expect(
       await screen.findByText(
-        "Projektor 4K #1 · PRJ-1 is taken: In maintenance, no return date set. Pick another unit.",
+        "Projektor 4K #1 · PRJ-1 is taken: In repair, no return date. Pick another unit.",
       ),
     ).toBeInTheDocument();
   });
@@ -772,6 +791,36 @@ describe("rentals screens", () => {
     );
     await waitFor(() => expect(posted).not.toBeNull());
     expect(posted!.units[0].condition).toBe("GOOD");
+  });
+
+  it("says what each return condition does to the unit before it is confirmed", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(pickedBooking),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    await screen.findByText("Return");
+    // Each choice carries its effect: the middle one leaves circulation
+    // although the unit still works, and only the last names a date.
+    expect(
+      screen.getByRole("button", { name: "Working — back in circulation" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Needs service — until the date given",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm the return" }),
+    ).toBeInTheDocument();
   });
 
   it("a failed cancel keeps the question open, busy while it runs, with the reason", async () => {

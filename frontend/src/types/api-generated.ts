@@ -18069,6 +18069,24 @@ export interface components {
         ImportPreviewRow: {
             [key: string]: string | number | null;
         };
+        /**
+         * InRepairItem
+         * @description A unit the register holds in repair, with no date it is back.
+         *
+         *     A repair is not a service block: it lives in the equipment register and
+         *     ends when the register closes it, so it carries no end and no block id.
+         */
+        InRepairItem: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Item Name */
+            item_name: string;
+            /** Item Serial Number */
+            item_serial_number?: string | null;
+        };
         /** IngredientAvailability */
         IngredientAvailability: {
             /**
@@ -31077,6 +31095,8 @@ export interface components {
             expired?: components["schemas"]["TodayItem"][];
             /** In Service */
             in_service: components["schemas"]["BlockSchema"][];
+            /** In Repair */
+            in_repair?: components["schemas"]["InRepairItem"][];
         };
         /**
          * Token

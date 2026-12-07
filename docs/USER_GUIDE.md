@@ -1028,14 +1028,16 @@ out; a Viewer reads.
   booking's return. A hand-out before the booking starts holds the unit from
   that moment, and is refused if somebody else has it before then. A booking
   whose time is over has to be extended before it is handed out.
-- **Take back** records each unit's condition: **Working**, **Damaged but
-  working** or **Needs service**. *Needs service* asks what happened and until
-  when, and blocks the unit for that time; if a later booking would lose its
-  unit, the screen offers another free unit of the model, or to end the block
-  before that booking. As with any damaged return (9.3), a unit taken back as
-  damaged or needing service goes into maintenance in the equipment register
-  and cannot be handed out again until its status is changed there. Every unit
-  of a booking is handed out and taken back together.
+- **Take back** records each unit's condition: **Working** puts the unit back
+  into circulation; **Damaged** takes it into repair with no return date, and
+  **Needs service** into repair until the date you give. *Needs service* asks
+  what happened and until when, and blocks the unit for that time; if a later
+  booking would lose its unit, the screen offers another free unit of the
+  model, or to end the block before that booking. A unit taken back as damaged
+  or needing service goes into maintenance in the equipment register and
+  cannot be handed out again until its status is changed there; a damaged unit
+  with no date is listed as in service on Today until the register closes the
+  repair. Every unit of a booking is handed out and taken back together.
 - **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
   and returned time beside service blocks and buffer hours. A booking for a
   model that has no unit picked yet stands in the *any unit* row.

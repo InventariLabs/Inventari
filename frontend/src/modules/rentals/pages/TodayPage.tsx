@@ -226,7 +226,8 @@ export default function TodayPage() {
 
               <aside className="min-w-0 flex-1 basis-72">
                 <Section title={t("today.inServiceTitle")}>
-                  {data.in_service.length === 0 ? (
+                  {data.in_service.length === 0 &&
+                  (data.in_repair ?? []).length === 0 ? (
                     <EmptyState
                       variant="compact"
                       className="rounded-none border-0 shadow-none"
@@ -235,26 +236,44 @@ export default function TodayPage() {
                       description={t("today.noServiceHint")}
                     />
                   ) : (
-                    data.in_service.map((block) => (
-                      <div
-                        key={block.id}
-                        className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
-                      >
-                        <span className="text-sm font-semibold">
-                          {block.item_name}
-                          {block.item_serial_number
-                            ? ` · ${block.item_serial_number}`
-                            : ""}
-                        </span>
-                        <span className="text-sm text-on-muted">
-                          {t("today.until", {
-                            date: formatDateInZone(block.ends_at, timezone),
-                          })}
-                          {" · "}
-                          {block.reason}
-                        </span>
-                      </div>
-                    ))
+                    <>
+                      {data.in_service.map((block) => (
+                        <div
+                          key={block.id}
+                          className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
+                        >
+                          <span className="text-sm font-semibold">
+                            {block.item_name}
+                            {block.item_serial_number
+                              ? ` · ${block.item_serial_number}`
+                              : ""}
+                          </span>
+                          <span className="text-sm text-on-muted">
+                            {t("today.until", {
+                              date: formatDateInZone(block.ends_at, timezone),
+                            })}
+                            {" · "}
+                            {block.reason}
+                          </span>
+                        </div>
+                      ))}
+                      {(data.in_repair ?? []).map((repair) => (
+                        <div
+                          key={repair.item_id}
+                          className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
+                        >
+                          <span className="text-sm font-semibold">
+                            {repair.item_name}
+                            {repair.item_serial_number
+                              ? ` · ${repair.item_serial_number}`
+                              : ""}
+                          </span>
+                          <span className="text-sm text-on-muted">
+                            {t("today.repairNoDate")}
+                          </span>
+                        </div>
+                      ))}
+                    </>
                   )}
                   <p className="px-4 pb-4 pt-2 text-xs text-on-muted">
                     {t("today.serviceNote")}

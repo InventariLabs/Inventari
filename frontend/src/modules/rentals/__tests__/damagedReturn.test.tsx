@@ -172,7 +172,7 @@ describe("a damaged return that reaches a later booking", () => {
     const user = renderDetail();
     await screen.findByText("Return");
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),
@@ -212,7 +212,7 @@ describe("a damaged return that reaches a later booking", () => {
     const user = renderDetail();
     await screen.findByText("Return");
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),

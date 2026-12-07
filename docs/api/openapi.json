@@ -61666,6 +61666,37 @@
         "title": "ImportPreviewRow",
         "description": "A single row from the import preview.\n\nColumns are dynamic (driven by the source file's headers), so the row is\nrepresented as a flat dict mapping column name \u2192 primitive value. The model\nserialises back to the underlying dict, preserving the wire format the\nfrontend already expects."
       },
+      "InRepairItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "item_serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Serial Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "item_name"
+        ],
+        "title": "InRepairItem",
+        "description": "A unit the register holds in repair, with no date it is back.\n\nA repair is not a service block: it lives in the equipment register and\nends when the register closes it, so it carries no end and no block id."
+      },
       "IngredientAvailability": {
         "properties": {
           "ingredient_id": {
@@ -97014,6 +97045,13 @@
             },
             "type": "array",
             "title": "In Service"
+          },
+          "in_repair": {
+            "items": {
+              "$ref": "#/components/schemas/InRepairItem"
+            },
+            "type": "array",
+            "title": "In Repair"
           }
         },
         "type": "object",
