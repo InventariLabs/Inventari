@@ -7,8 +7,10 @@ import {
   Card,
   EmptyState,
   QueryResult,
+  ReadOnlyNotice,
   buttonVariants,
   formatDateInZone,
+  useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -22,6 +24,7 @@ export default function TodayPage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
+  const canWrite = useCanWrite("rentals");
   const today = useToday();
 
   useEffect(() => {
@@ -38,21 +41,24 @@ export default function TodayPage() {
           >
             {t("today.guide")}
           </Link>
-          <Link
-            to="/rentals/bookings/new"
-            className={buttonVariants({ variant: "primary" })}
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t("today.newBooking")}
-          </Link>
+          {canWrite ? (
+            <Link
+              to="/rentals/bookings/new"
+              className={buttonVariants({ variant: "primary" })}
+            >
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t("today.newBooking")}
+            </Link>
+          ) : null}
         </div>
       ),
     });
-  }, [setHeader, t, today.data, timezone]);
+  }, [setHeader, t, today.data, timezone, canWrite]);
 
   return (
     <div className="flex flex-col gap-5">
       <RentalsTabs />
+      <ReadOnlyNotice module="rentals" />
       <QueryResult query={today}>
         {(data) => (
           <div className="flex flex-col gap-5">
@@ -92,32 +98,34 @@ export default function TodayPage() {
                         timeOf="due"
                         lateDays={item.late_days}
                         action={
-                          <div className="flex flex-wrap gap-2">
-                            <Link
-                              to={`/rentals/bookings/${item.booking_id}`}
-                              aria-label={t("today.extendNamed", {
-                                name: item.what,
-                              })}
-                              className={buttonVariants({
-                                variant: "outline",
-                                size: "sm",
-                              })}
-                            >
-                              {t("today.extend")}
-                            </Link>
-                            <Link
-                              to={`/rentals/bookings/${item.booking_id}`}
-                              aria-label={t("today.takeBackNamed", {
-                                name: item.what,
-                              })}
-                              className={buttonVariants({
-                                variant: "primary",
-                                size: "sm",
-                              })}
-                            >
-                              {t("today.takeBack")}
-                            </Link>
-                          </div>
+                          canWrite ? (
+                            <div className="flex flex-wrap gap-2">
+                              <Link
+                                to={`/rentals/bookings/${item.booking_id}`}
+                                aria-label={t("today.extendNamed", {
+                                  name: item.what,
+                                })}
+                                className={buttonVariants({
+                                  variant: "outline",
+                                  size: "sm",
+                                })}
+                              >
+                                {t("today.extend")}
+                              </Link>
+                              <Link
+                                to={`/rentals/bookings/${item.booking_id}`}
+                                aria-label={t("today.takeBackNamed", {
+                                  name: item.what,
+                                })}
+                                className={buttonVariants({
+                                  variant: "primary",
+                                  size: "sm",
+                                })}
+                              >
+                                {t("today.takeBack")}
+                              </Link>
+                            </div>
+                          ) : undefined
                         }
                       />
                     ))
@@ -136,18 +144,20 @@ export default function TodayPage() {
                         badge="RESERVED"
                         timeOf="return"
                         action={
-                          <Link
-                            to={`/rentals/bookings/${item.booking_id}`}
-                            aria-label={t("today.extendNamed", {
-                              name: item.what,
-                            })}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            {t("today.extend")}
-                          </Link>
+                          canWrite ? (
+                            <Link
+                              to={`/rentals/bookings/${item.booking_id}`}
+                              aria-label={t("today.extendNamed", {
+                                name: item.what,
+                              })}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              {t("today.extend")}
+                            </Link>
+                          ) : undefined
                         }
                       />
                     ))}
@@ -170,18 +180,20 @@ export default function TodayPage() {
                         item={item}
                         badge="RESERVED"
                         action={
-                          <Link
-                            to={`/rentals/bookings/${item.booking_id}/pickup`}
-                            aria-label={t("today.handOutNamed", {
-                              name: item.what,
-                            })}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            {t("today.handOut")}
-                          </Link>
+                          canWrite ? (
+                            <Link
+                              to={`/rentals/bookings/${item.booking_id}/pickup`}
+                              aria-label={t("today.handOutNamed", {
+                                name: item.what,
+                              })}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              {t("today.handOut")}
+                            </Link>
+                          ) : undefined
                         }
                       />
                     ))
@@ -205,18 +217,20 @@ export default function TodayPage() {
                         timeOf="return"
                         badge="PICKED_UP"
                         action={
-                          <Link
-                            to={`/rentals/bookings/${item.booking_id}`}
-                            aria-label={t("today.takeBackNamed", {
-                              name: item.what,
-                            })}
-                            className={buttonVariants({
-                              variant: "outline",
-                              size: "sm",
-                            })}
-                          >
-                            {t("today.takeBack")}
-                          </Link>
+                          canWrite ? (
+                            <Link
+                              to={`/rentals/bookings/${item.booking_id}`}
+                              aria-label={t("today.takeBackNamed", {
+                                name: item.what,
+                              })}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              {t("today.takeBack")}
+                            </Link>
+                          ) : undefined
                         }
                       />
                     ))
@@ -331,7 +345,8 @@ function BookingRow({
   badge?: "RESERVED" | "PICKED_UP";
   /** Which moment the row leads with: pickup, return, or a missed due date. */
   timeOf?: "start" | "return" | "due";
-  action: React.ReactNode;
+  /** The write the row offers; a reader who may not write gets none. */
+  action?: React.ReactNode;
 }) {
   const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();

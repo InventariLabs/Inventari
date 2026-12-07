@@ -82,6 +82,7 @@ from app.core.define_module import ModuleScheduledTask, define_module
 from app.core.deps import (
     get_async_db,
     get_current_user_context,
+    read_only_post,
     require_org,
     require_permission,
     require_read_write,
@@ -167,11 +168,10 @@ from app.services.identity_service import get_current_user
 # Deliberately absent, so a module author does not read this file as "everything
 # Core has": the sync ``get_db`` (the async session and the ``UserContextDTO``
 # are the supported pair, and ``get_current_user`` is exported for a module
-# that authenticates its own ASGI transport rather than a FastAPI route),
-# ``read_only_post`` (a Core route-shape declaration), the ORM models,
-# ``app.config`` and the core helpers that carry Core's own policy (money,
-# barcodes, file storage). A module asks ``core_api`` for data and reads
-# settings through the module settings API.
+# that authenticates its own ASGI transport rather than a FastAPI route), the
+# ORM models, ``app.config`` and the core helpers that carry Core's own policy
+# (money, barcodes, file storage). A module asks ``core_api`` for data and
+# reads settings through the module settings API.
 #
 # Two declarative bases, two owners. ``ModuleModelBase`` (from the contracts)
 # is a base of the module's own: its metadata holds only the module's tables,
@@ -274,6 +274,7 @@ __all__ = [
     'register_api_key_scope',
     'register_held_back_locations',
     'register_lot_trace_source',
+    'read_only_post',
     'read_sheet',
     'refused_rows_file',
     'register_move_contributor',

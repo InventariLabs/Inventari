@@ -10,6 +10,7 @@ import {
   SheetBody,
   SheetFooter,
   SheetHeader,
+  isForbiddenError,
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
@@ -47,17 +48,23 @@ function todayPlus(days: number): string {
 function footerMessage(
   t: (key: string, options?: Record<string, unknown>) => string,
   state: {
+    canWrite: boolean;
     borrowerReady: boolean;
     windowReady: boolean;
     failingLine?: { label: string };
     checkFailed: boolean;
+    forbidden: boolean;
     checking: boolean;
   },
 ): string {
+  if (!state.canWrite) return t("errors.noWrite");
   if (!state.borrowerReady) return t("form.needBorrower");
   if (!state.windowReady) return t("form.needWindow");
   if (state.failingLine)
     return t("form.fixLine", { line: state.failingLine.label });
+  // A permission refusal is final, not a hiccup: never offer "try again" for
+  // a request the same account will be refused again.
+  if (state.forbidden) return t("errors.noWrite");
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
   return "";
@@ -290,6 +297,7 @@ export default function NewBookingPage() {
     partners.isError ||
     members.isError;
   const checkFailed = check.isError;
+  const checkForbidden = isForbiddenError(check.error);
   const checks = check.data?.lines ?? [];
   const failingLine = checks.find((line) => !line.ok);
   const canSave =
@@ -418,10 +426,12 @@ export default function NewBookingPage() {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="mr-auto text-xs text-on-muted">
             {footerMessage(t, {
+              canWrite,
               borrowerReady,
               windowReady,
               failingLine,
               checkFailed,
+              forbidden: checkForbidden,
               checking: check.isPending,
             })}
           </span>

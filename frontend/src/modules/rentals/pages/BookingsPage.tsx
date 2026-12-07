@@ -9,8 +9,10 @@ import {
   NativeSelect,
   Pagination,
   QueryResult,
+  ReadOnlyNotice,
   buttonVariants,
   formatDateInZone,
+  useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -25,6 +27,7 @@ export default function BookingsPage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
+  const canWrite = useCanWrite("rentals");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
@@ -43,7 +46,7 @@ export default function BookingsPage() {
   useEffect(() => {
     setHeader({
       title: t("title"),
-      actions: (
+      actions: canWrite ? (
         <Link
           to="/rentals/bookings/new"
           className={buttonVariants({ variant: "primary" })}
@@ -51,13 +54,14 @@ export default function BookingsPage() {
           <Plus className="mr-1.5 h-4 w-4" />
           {t("today.newBooking")}
         </Link>
-      ),
+      ) : undefined,
     });
-  }, [setHeader, t]);
+  }, [setHeader, t, canWrite]);
 
   return (
     <div className="flex flex-col gap-5">
       <RentalsTabs />
+      <ReadOnlyNotice module="rentals" />
       {partnerId || itemId ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm">
           <span>

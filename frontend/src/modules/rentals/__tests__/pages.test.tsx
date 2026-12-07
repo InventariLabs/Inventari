@@ -327,6 +327,105 @@ describe("rentals screens", () => {
     expect(screen.getAllByText("Reserved").length).toBeGreaterThan(0);
   });
 
+  it("a writer still gets New booking and the row actions on Today", async () => {
+    renderPage(<TodayPage />, "/rentals", undefined, { headerActions: true });
+    expect(
+      await screen.findByRole("link", { name: "New booking" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Hand out Projektor 4K ×2" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Take back Aparat A7 #1" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a viewer sees the read-only notice and no write action on Today", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(<TodayPage />, "/rentals", undefined, { headerActions: true });
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "How it works" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "New booking" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Hand out/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Take back/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Extend/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer sees the read-only notice and no New booking on the bookings list", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(<BookingsPage />, "/rentals/bookings", undefined, {
+      headerActions: true,
+    });
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    await screen.findByText("Szkoła Podstawowa nr 3");
+    expect(
+      screen.queryByRole("link", { name: "New booking" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer is told the account cannot book, not that the check failed", async () => {
+    signInWith(["rentals:read"]);
+    const user = renderPage(<NewBookingPage />);
+    const partner = await screen.findByLabelText("Partner");
+    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
+    await user.selectOptions(partner, PARTNER_ID);
+
+    expect(
+      await screen.findByText(
+        "Your account can view rentals but cannot change them.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The availability check failed. Try again."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
+  });
+
+  it("a permission refusal from the check is not offered as a retry", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "FORBIDDEN",
+              message: "You do not have permission to perform this action",
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    const partner = await screen.findByLabelText("Partner");
+    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
+    await user.selectOptions(partner, PARTNER_ID);
+
+    expect(
+      await screen.findByText(
+        "Your account can view rentals but cannot change them.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The availability check failed. Try again."),
+    ).not.toBeInTheDocument();
+  });
+
   it("the calendar groups by model and has an any-unit row", async () => {
     renderPage(<CalendarPage />);
     await screen.findAllByText("Projektor 4K");

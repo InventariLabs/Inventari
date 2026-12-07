@@ -68,6 +68,9 @@ export { extractApiError } from "@/lib/errors";
 // A refusal's machine-readable parts: its `code`, and a list of rows it names
 // (the conflicts a booking ran into), or null when the server sent neither.
 export { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
+// Whether a failure means "you may not" rather than "it broke": a screen can
+// say so instead of offering a retry the server will refuse again.
+export { isForbiddenError } from "@/lib/errors";
 // The error a callback throws to put its own sentence on the screen that asked.
 export { ReadableError } from "@/lib/errors";
 // What a file picker for an attachment offers: the types the server's

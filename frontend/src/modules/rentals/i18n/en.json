@@ -310,7 +310,8 @@
   "errors": {
     "generic": "Something went wrong. Try again.",
     "loadChoices": "Some choices could not be loaded. Try again.",
-    "checkFailed": "The availability check failed. Try again."
+    "checkFailed": "The availability check failed. Try again.",
+    "noWrite": "Your account can view rentals but cannot change them."
   },
   "permissions": {
     "read": "View rentals",
