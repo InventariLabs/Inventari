@@ -14,7 +14,11 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
-import { readableQty } from "@/modules/maker/lib/readableQty";
+import {
+  finerUnitOf,
+  fromFinerQty,
+  readableQty,
+} from "@/modules/maker/lib/readableQty";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -30,6 +34,11 @@ interface RecipeShortageNoticeProps {
   canAddStock: boolean;
   /** Is purchasing on for this organization, and may this account write it? */
   canOrder: boolean;
+  /**
+   * Has the recipe made a batch yet? Before its first one, an empty pantry is
+   * where every recipe starts, not an alarm: the notice is one quiet line.
+   */
+  used: boolean;
   onOrdered?: () => void;
 }
 
@@ -53,6 +62,7 @@ export function RecipeShortageNotice({
   availability,
   canAddStock,
   canOrder,
+  used,
   onOrdered,
 }: RecipeShortageNoticeProps) {
   const { t } = useTranslation("maker");
@@ -121,6 +131,41 @@ export function RecipeShortageNotice({
     } catch (err) {
       toast.error(extractApiError(err, t("shortage.orderFailed")));
     }
+  }
+
+  const stockSheet = stockOpen && (
+    <AddIngredientStockSheet
+      onClose={() => setStockOpen(false)}
+      items={missing}
+    />
+  );
+
+  if (!used && mismatched.length === 0) {
+    const total = availability?.ingredients.length ?? 0;
+    return (
+      <>
+        <div
+          className="flex flex-wrap items-center gap-3 text-sm text-on-secondary"
+          data-testid="maker-recipe-have"
+        >
+          <span>
+            {t("shortage.have", { have: total - short.length, count: total })}
+          </span>
+          {canAddStock && (
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<PackagePlus size={14} />}
+              onClick={() => setStockOpen(true)}
+              data-testid="maker-recipe-add-stock"
+            >
+              {t("shortage.addStock")}
+            </Button>
+          )}
+        </div>
+        {stockSheet}
+      </>
+    );
   }
 
   return (
@@ -215,12 +260,7 @@ export function RecipeShortageNotice({
         </div>
       </Card>
 
-      {stockOpen && (
-        <AddIngredientStockSheet
-          onClose={() => setStockOpen(false)}
-          items={missing}
-        />
-      )}
+      {stockSheet}
     </>
   );
 }
@@ -237,6 +277,24 @@ interface StockRow {
 }
 
 const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
+
+/**
+ * How one ingredient is entered: in the unit the shelf counts, or in the
+ * recipe's own where that is its finer one — salt written in grams and kept
+ * in kilograms is typed in grams. Never by the size of what is missing: 2.4
+ * typed for meat must not turn into grams because little of it is short.
+ */
+function entryOf(item: AvailabilityItem) {
+  const stockUnit = item.to_buy_uom_symbol ?? item.uom_symbol ?? null;
+  const finer = finerUnitOf(stockUnit);
+  const inFiner = finer !== null && item.uom_symbol === finer;
+  return {
+    typedUnit: inFiner ? finer : stockUnit,
+    stockUnit: stockUnit,
+    stocked: (typed: string) =>
+      inFiner && stockUnit ? fromFinerQty(typed, stockUnit) : typed,
+  };
+}
 
 /**
  * Enter the stock that is on the shelf for the ingredients a batch lacks.
@@ -299,12 +357,13 @@ function AddIngredientStockSheet({
     try {
       for (const item of toSave) {
         const row = rows[item.child_template_id];
+        const quantity = entryOf(item).stocked(row.quantity);
         await addStock.mutateAsync({
           name: item.child_template_name ?? t("shortage.stockFallbackName"),
           template_id: item.child_template_id,
           location_id: locationId,
-          quantity: row.quantity,
-          purchase_price: ratePer(row.paid, row.quantity),
+          quantity,
+          purchase_price: ratePer(row.paid, quantity),
         });
         saved += 1;
         setSavedIds((prev) => [...prev, item.child_template_id]);
@@ -421,10 +480,11 @@ function StockEntryRow({
   onChange,
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
-  // The quantity is entered in the stock unit, the one the shortfall is
-  // counted in to buy.
-  const unit = item.to_buy_uom_symbol ?? item.uom_symbol;
-  const rate = ratePer(row.paid, row.quantity);
+  const entry = entryOf(item);
+  // 18 g of salt, not 0.018 kg. The price is said for the unit the shelf
+  // counts in.
+  const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
+  const rate = ratePer(row.paid, entry.stocked(row.quantity));
   return (
     <div
       className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
@@ -436,11 +496,7 @@ function StockEntryRow({
         </span>
         <span className="text-xs text-on-muted shrink-0">
           {t("shortage.missing", {
-            quantity: formatQuantityLocalized(
-              t,
-              item.to_buy ?? item.shortage,
-              unit,
-            ),
+            quantity: formatQuantityLocalized(t, short.qty, short.symbol),
           })}
         </span>
       </div>
@@ -451,7 +507,7 @@ function StockEntryRow({
           min="0"
           step="any"
           label={t("shortage.quantity")}
-          suffix={unitLabel(t, unit)}
+          suffix={unitLabel(t, entry.typedUnit)}
           value={row.quantity}
           onChange={(e) => onChange({ ...row, quantity: e.target.value })}
           data-testid="maker-add-stock-quantity"
@@ -475,7 +531,7 @@ function StockEntryRow({
         >
           {t("shortage.rate", {
             price: formatUnitPrice(rate, currency, language),
-            unit: unitLabel(t, unit),
+            unit: unitLabel(t, entry.stockUnit),
           })}
         </p>
       )}

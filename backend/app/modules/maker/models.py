@@ -91,7 +91,7 @@ class MakerRecipe(Base):
         JSONB, nullable=True
     )
     reference_price: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 2),
+        Numeric(12, 4),
         nullable=True,
     )
     is_default: Mapped[bool] = mapped_column(
@@ -113,9 +113,16 @@ class MakerRecipe(Base):
     #: weight put in: what smoking, drying or baking takes away. While it is
     #: stated, ``batch_yield_qty`` follows from it — the batch's weight less
     #: this share, in the output's unit (``processing_loss``). NULL: the
-    #: recipe states its yield instead.
+    #: recipe states its yield instead, or makes what goes in.
     expected_loss_pct: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2), nullable=True
+    )
+    #: Whether somebody gave ``batch_yield_qty``: typed it, or took it from a
+    #: kitchen recipe's servings or the runs' average. A recipe saved without
+    #: one makes what its batch weighs, and follows its ingredients until a
+    #: yield is given or a loss stated (``processing_loss``).
+    yield_stated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default='true'
     )
     # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
     # (module boundary).  This is a soft, audit-only reference.
@@ -335,9 +342,15 @@ class ProductionOrder(Base):
     estimated_total_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     # financial result snapshot at completion — self-contained per
     # order (survives recipe edits/deletes). Legacy orders (recipe_id=None)
-    # keep NULL values; the FE renders "—".
-    unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    reference_price_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # keep NULL values; the FE renders "—". Six places, like the cost layers
+    # it divides: a gram's fraction of a grosz is a real rate.
+    unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
+    #: The recipe's sale price at completion. Four places, like the unit cost
+    #: it is subtracted from: a product kept in grams earns a fraction of a
+    #: grosz a gram, so two places stored 0.001 as 0.00.
+    reference_price_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     # reference_price − unit_cost (per unit of output) — NULL when the recipe
     # had no reference price at completion. Four places, like the cost it is
     # measured against: a gram of output can earn a fraction of a grosz.
@@ -486,8 +499,11 @@ class ProductionPortion(Base):
         nullable=True,
     )
     #: What the portion was booked at per unit, so the closing portion can
-    #: carry the rest of the run's cost.
-    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    #: carry the rest of the run's cost. Six places, like the layer it opens:
+    #: a portion's share of a kilogram priced in grams keeps its grosz.
+    unit_cost: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
     #: The cost layer the portion opened: where the rest of the run's cost is
     #: placed when the run closes with its whole output already on the shelf.
     layer_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -534,13 +550,17 @@ class ProductionOrderLine(Base):
     #: The name the API and the contract DTOs give this column: a client
     #: meets a location, the table keeps its storage_location spelling.
     source_location_id: Mapped[uuid.UUID | None] = synonym('source_storage_location_id')
-    unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
     cost_source: Mapped[str | None] = mapped_column(String(16))
     #: The formula's standard quantity for this ingredient on the output
     #: that came out, and the estimated rate it was priced at when the run
     #: closed. The guess the actual beside it is measured against.
     estimated_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    estimated_unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    estimated_unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
     # The part of ``consumed_qty`` the records did not hold, in the same unit,
     # on a run recorded after the fact: the goods were used, so the records
     # were wrong, and the ingredient is due a count. NULL on a run that drew

@@ -514,6 +514,12 @@ describe("guessMapping", () => {
     expect(mapping.expiry_date).toBe("Data ważności");
   });
 
+  it("reads the expiry date under the name the screens give it", () => {
+    expect(guessMapping(["Nazwa", "Ilość", "Ważne do"]).expiry_date).toBe(
+      "Ważne do",
+    );
+  });
+
   it("leaves a header it does not know unmapped", () => {
     const mapping = guessMapping(["name", "quantity", "magic column"]);
     expect(Object.values(mapping)).not.toContain("magic column");

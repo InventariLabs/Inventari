@@ -89,8 +89,9 @@ def compute_sale_price(
     # A cost below a grosz is a rate, and so is the price built on it: a
     # product kept in grams can cost 0.0018 a gram, whose 30% price 0.0026
     # the currency's two places read as 0.00. A cost already charged in
-    # whole grosze keeps the two places a price is charged in.
-    places = 2 if unit_cost == quantise(unit_cost) else 4
+    # whole grosze keeps the two places a price is charged in, so a batch
+    # costing 26.4962 a unit answers 37.85, not 37.8517.
+    places = 4 if Decimal('0') < unit_cost < Decimal('0.01') else 2
     return quantise(gross, places)
 
 
@@ -192,10 +193,14 @@ async def compute_pricing(
 
     if produced_qty <= 0:
         unit_cost = Decimal('0')
+        exact_unit_cost = Decimal('0')
     else:
-        # Four places, as a stored rate has: a product kept in grams can
-        # cost 0.0007 a gram, which two places read as free to make.
-        unit_cost = quantise(total_cost / produced_qty, 4)
+        # The price divides the cost before its grosze are rounded away:
+        # 26.4962 a unit at 30% is 37.85, while 26.50 is 37.86. The shown
+        # cost keeps four places, as a stored rate has: a product kept in
+        # grams can cost 0.0007 a gram, which two places read as free.
+        exact_unit_cost = total_cost / produced_qty
+        unit_cost = quantise(exact_unit_cost, 4)
 
     recipe_state = (
         'no_recipe'
@@ -204,12 +209,15 @@ async def compute_pricing(
     )
 
     return PricingOutcome(
-        total_cost=total_cost,
-        ingredients_cost=rollup.total,
-        fixed_cost=fixed_cost,
-        labour_cost=labour_cost,
+        # The parts and the total stay amounts of money; the unit cost and
+        # the suggested price above are derived from their unrounded values,
+        # the same figures the run's preview shows.
+        total_cost=quantise(total_cost),
+        ingredients_cost=quantise(rollup.total),
+        fixed_cost=quantise(fixed_cost),
+        labour_cost=quantise(labour_cost),
         unit_cost=unit_cost,
-        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=rollup.ingredient_count,
         unrated_ingredient_count=rollup.unrated_count,
         recipe_state=recipe_state,
@@ -251,14 +259,23 @@ async def _price_the_stated_run(
         overheads_qty=plan.batches * recipe.batch_yield_qty,
         whole=True,
     )
-    unit_cost = quantise(breakdown.total_cost / produced_qty)
+    # The breakdown divides its unrounded total over the run's own quantity;
+    # dividing its grosze-rounded total here again is how the calculator and
+    # the preview came to quote different unit costs. Rescale that rate when
+    # the form prices a different output.
+    exact_unit_cost = (
+        breakdown.unit_cost * breakdown.planned_qty / produced_qty
+        if breakdown.unit_cost is not None
+        else Decimal('0')
+    )
+    unit_cost = quantise(exact_unit_cost)
     return PricingOutcome(
         total_cost=breakdown.total_cost,
         ingredients_cost=breakdown.ingredients_cost,
         fixed_cost=breakdown.fixed_cost,
         labour_cost=breakdown.labour_cost,
         unit_cost=unit_cost,
-        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=len(breakdown.entries),
         unrated_ingredient_count=len(breakdown.missing_cost_lines),
         recipe_state=breakdown.recipe_state,

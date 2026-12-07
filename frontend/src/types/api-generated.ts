@@ -9011,7 +9011,9 @@ export interface paths {
          * @description Add a surplus item to a stock take.
          *
          *     Used when an item is found during counting that was not in the original list.
-         *     The item must exist in the organization.
+         *     The item must exist in the organization. Without a counted quantity the
+         *     row joins the list and waits for the counter: the record's unit, batch
+         *     and quantity say what is there, and the number is still to be typed.
          */
         post: operations["add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post"];
         delete?: never;
@@ -24996,6 +24998,8 @@ export interface components {
             child_template_name?: string | null;
             /** Source Location Name */
             source_location_name?: string | null;
+            /** Grams Per Unit */
+            grams_per_unit?: string | null;
         };
         /**
          * ProductionOrderListResponse
@@ -25156,6 +25160,10 @@ export interface components {
             from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
             /** Consumption Rule */
             consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Output Grams Per Unit */
+            output_grams_per_unit?: string | null;
         };
         /**
          * ProductionOrderStart
@@ -25260,6 +25268,8 @@ export interface components {
             confirm_shortage?: boolean;
             /** Actual Qty */
             actual_qty?: number | string | null;
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
         };
         /**
          * ProductionPreviewResponse
@@ -30071,6 +30081,11 @@ export interface components {
              */
             excluded_currency_issues: number;
             /**
+             * Excluded Currency Products
+             * @default 0
+             */
+            excluded_currency_products: number;
+            /**
              * Excluded Currencies
              * @default []
              */
@@ -32933,7 +32948,7 @@ export interface components {
             /** Name */
             name: string;
             /** Batch Yield Qty */
-            batch_yield_qty?: number | string;
+            batch_yield_qty?: number | string | null;
             /** Batch Yield Uom Id */
             batch_yield_uom_id?: string | null;
             /** Process Steps */
@@ -32951,6 +32966,8 @@ export interface components {
             consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
             /** Expected Loss Pct */
             expected_loss_pct?: number | string | null;
+            /** Lines */
+            lines?: components["schemas"]["BoMLineCreateForRecipe"][];
         };
         /**
          * RecipeUpdate

@@ -84,13 +84,20 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     vi.useRealTimers();
   });
 
-  it("is kept in the unit picked on the line, not the previous line's", async () => {
+  it("is created in kilograms unless another unit is picked where it is added", async () => {
     render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
 
-    fireEvent.click(screen.getByText("unit kg"));
     await typeIngredient("Malt");
+    // The unit is asked beside the button that creates the product, and it
+    // starts on kilograms: nothing elsewhere on the form holds the button.
+    expect(
+      screen.getByTestId("maker-composition-child-search-uom"),
+    ).toHaveValue("kg");
     fireEvent.click(
       await screen.findByTestId("maker-composition-child-search-create"),
+    );
+    await waitFor(() =>
+      expect(makerProductsApi.create).toHaveBeenLastCalledWith("Malt", "kg"),
     );
     await waitFor(() =>
       expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled(),
@@ -98,12 +105,10 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     fireEvent.click(screen.getByTestId("maker-composition-add-line"));
     await screen.findByTestId("maker-composition-child-search-input");
 
-    fireEvent.click(screen.getByText("unit pcs"));
     await typeIngredient("Jute string");
-    // One unit picker, the one beside the quantity.
-    expect(
-      screen.queryByTestId("maker-composition-child-search-uom"),
-    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("maker-composition-child-search-uom"), {
+      target: { value: "pcs" },
+    });
     fireEvent.click(
       await screen.findByTestId("maker-composition-child-search-create"),
     );
@@ -114,24 +119,12 @@ describe("RecipeIngredientForm — a product created from the line", () => {
         "pcs",
       ),
     );
+    // The line then counts the new product in the unit it was created in.
     await waitFor(() =>
       expect(screen.getByTestId("form-unit")).toHaveAttribute(
         "data-value",
         "pcs",
       ),
     );
-  });
-
-  it("waits for a unit and says where to pick it", async () => {
-    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
-
-    await typeIngredient("Jute string");
-
-    expect(
-      await screen.findByTestId("maker-composition-child-search-create"),
-    ).toBeDisabled();
-    expect(
-      screen.getByTestId("maker-composition-child-search-uom-required"),
-    ).toHaveTextContent("Pick the unit next to the quantity first.");
   });
 });

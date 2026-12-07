@@ -28,6 +28,8 @@ import { CompleteRunDialog } from "@/modules/maker/components/CompleteRunDialog"
 import { OutputBatchCard } from "@/modules/maker/components/OutputBatchCard";
 import { RunAttachmentsSection } from "@/modules/maker/components/RunAttachmentsSection";
 import { formatDecimalQty } from "@/utils/formatters";
+import { formatDate } from "@/utils/helpers";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   useCancelProduction,
   useOrderStockMoves,
@@ -36,7 +38,47 @@ import {
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { usePlannedConsumption } from "@/modules/maker/hooks/usePlannedConsumption";
+import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+
+/**
+ * What a run under way keeps behind its steps and ingredients: putting a part
+ * that is ready on the shelf, and the records. The part opens by itself once
+ * one has been put aside.
+ */
+function UnderWay({
+  order,
+  canWrite,
+}: {
+  order: ProductionOrder;
+  canWrite: boolean;
+}) {
+  const { t } = useTranslation("maker");
+  const canMoveStock = useCanWrite("items");
+  return (
+    <>
+      <Disclosure
+        title={
+          canWrite && canMoveStock
+            ? t("progress.partFold")
+            : t("progress.portions")
+        }
+        defaultOpen={(order.portions ?? []).length > 0}
+        data-testid="maker-run-part"
+      >
+        <RunPortions order={order} canWrite={canWrite} />
+      </Disclosure>
+      <Disclosure
+        title={t("progress.recordsFold")}
+        data-testid="maker-run-records"
+      >
+        <RunNotesCard order={order} canWrite={canWrite} />
+        <OrderStockMoves orderId={order.id} />
+        <RunAttachmentsSection orderId={order.id} />
+      </Disclosure>
+    </>
+  );
+}
 
 /**
  * The run's stock movements. Reads its own list, so a failed read is said
@@ -92,24 +134,31 @@ export default function ProductionDetailPage() {
     shortages: completeShortages,
     setShortages: setCompleteShortages,
     shortAtCreate,
+    refusedAt,
     showShortage,
   } = completeRun;
 
   useEffect(() => {
-    const planned = order && {
-      qty: formatQuantityLocalized(
-        t,
-        order.planned_qty,
-        order.output_uom_symbol,
-      ),
-    };
-    const summary = order?.from_ingredients
+    const qty =
+      order &&
+      formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
+    const planned = order && { qty };
+    const name = order?.output_template_name ?? t("detail.title");
+    let summary = order?.from_ingredients
       ? t("fromIngredients.estimateSummary", planned)
       : t("detail.plannedSummary", planned);
+    if (order?.status === "IN_PROGRESS" && order.started_on) {
+      summary = t("progress.summary", {
+        qty,
+        day: formatDate(order.started_on),
+      });
+    }
     setHeader({
       // Name the run by what is being produced, not by a quantity: three screens
       // of the module would otherwise all be titled by their amount.
-      title: order?.output_template_name ?? t("detail.title"),
+      title: order?.number
+        ? t("detail.titleNumbered", { name, number: order.number })
+        : name,
       subtitle: order ? summary : t("detail.subtitle"),
       backTo: "/maker/production",
     });
@@ -144,6 +193,7 @@ export default function ProductionDetailPage() {
   }
 
   const isDraft = order.status === "DRAFT";
+  const underWay = order.status === "IN_PROGRESS";
   const completedLines = order.lines ?? [];
 
   // The dialog waits: a refusal stays inside it with the reason as typed.
@@ -164,17 +214,18 @@ export default function ProductionDetailPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
       <div className="flex flex-wrap items-start justify-between gap-4">
-        {/* The shell header already names the run by its output product, so
-            repeating it here cost two of the first four lines on a phone.
-            What is left is the identifier, shortened — the full value stays
-            in the tooltip for anyone tracing a record. */}
-        <div
-          className="flex items-center gap-2 text-on-muted text-xs font-mono"
-          title={order.number ?? order.id}
-        >
-          <Hammer size={14} />
-          {order.number ?? order.id.slice(0, 8)}
-        </div>
+        {/* The page title names the product and the batch number. A run
+            without a number is told apart by its id, shortened — the full
+            value stays in the tooltip for anyone tracing a record. */}
+        {order.number ? null : (
+          <div
+            className="flex items-center gap-2 text-on-muted text-xs font-mono"
+            title={order.id}
+          >
+            <Hammer size={14} />
+            {order.id.slice(0, 8)}
+          </div>
+        )}
         <ProductionRunActions
           order={order}
           canManage={canManage}
@@ -206,16 +257,11 @@ export default function ProductionDetailPage() {
         <>
           <ProductionOrderStats order={order} />
           <OutputBatchCard order={order} />
-          <RunNotesCard order={order} canWrite={canWrite} />
+          {!underWay && <RunNotesCard order={order} canWrite={canWrite} />}
         </>
       )}
 
-      {order.status === "IN_PROGRESS" && (
-        <>
-          <RunSteps order={order} canWrite={canWrite} />
-          <RunPortions order={order} canWrite={canWrite} />
-        </>
-      )}
+      {underWay && <RunSteps order={order} canWrite={canWrite} />}
 
       <RunCoverageCard order={order} />
 
@@ -271,9 +317,14 @@ export default function ProductionDetailPage() {
         </Card>
       )}
 
-      <OrderStockMoves orderId={orderId} />
-
-      <RunAttachmentsSection orderId={order.id} />
+      {underWay ? (
+        <UnderWay order={order} canWrite={canWrite} />
+      ) : (
+        <>
+          <OrderStockMoves orderId={orderId} />
+          <RunAttachmentsSection orderId={order.id} />
+        </>
+      )}
 
       <CompleteRunDialog
         order={order}
@@ -286,7 +337,11 @@ export default function ProductionDetailPage() {
         variant="danger"
         shortages={completeShortages ?? []}
         canConfirm={false}
-        title={t("availability.completeShortage")}
+        title={
+          refusedAt === "start"
+            ? t("availability.startShortage")
+            : t("availability.completeShortage")
+        }
         // Two different facts share one refusal: the run was born over stock
         // (the order recorded it), or the stock moved since. Saying the same
         // sentence for both sent readers looking for a theft of wax that
@@ -303,7 +358,7 @@ export default function ProductionDetailPage() {
       <ConfirmDialog
         open={showCancelConfirm}
         title={t("detail.cancelConfirm.title", {
-          defaultValue: "Cancel production run?",
+          defaultValue: "Cancel batch?",
         })}
         message={
           order.status === "IN_PROGRESS"
@@ -314,10 +369,10 @@ export default function ProductionDetailPage() {
               })
         }
         confirmLabel={t("detail.cancelConfirm.confirm", {
-          defaultValue: "Yes, cancel run",
+          defaultValue: "Yes, cancel batch",
         })}
         cancelLabel={t("detail.cancelConfirm.keep", {
-          defaultValue: "Keep run",
+          defaultValue: "Keep batch",
         })}
         errorFallback={t("detail.cancelFailed", {
           defaultValue: "Failed to cancel production",

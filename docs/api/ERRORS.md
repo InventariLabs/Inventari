@@ -260,18 +260,18 @@ apart.
 | `BARCODE_NAMES_ONE_RECORD` | One barcode cannot name {count} records: {barcode} |
 | `BARCODE_OR_ITEM_ID_REQUIRED` | barcode or item_id required |
 | `BARCODE_OR_SKU_REQUIRED` | Either barcode or sku query parameter is required |
-| `BOM_CYCLE_DETECTED` | BOM cycle detected at {template_id} |
-| `BOM_DEPTH_EXCEEDED` | This BOM is nested more than {max_depth} levels deep — too deep to resolve. |
-| `BOM_LINE_ALREADY_EXISTS` | This BOM already lists that ingredient — a BOM line between the two products already exists. |
-| `BOM_LINE_CYCLE` | This line would close a cycle: the product would become an ingredient of its own BOM. |
-| `BOM_LINE_NOT_FOUND` | BOM line not found |
-| `BOM_LINE_PARENT_MISMATCH` | The line's parent product does not match the product this BOM produces |
-| `BOM_LINE_SELF_REFERENCE` | A BOM line cannot reference the product itself — it would make the product an ingredient of its own BOM. |
+| `BOM_CYCLE_DETECTED` | Recipe cycle detected at {template_id} |
+| `BOM_DEPTH_EXCEEDED` | This recipe is nested more than {max_depth} levels deep — too deep to resolve. |
+| `BOM_LINE_ALREADY_EXISTS` | This recipe already lists that ingredient — a recipe line between the two products already exists. |
+| `BOM_LINE_CYCLE` | This line would close a cycle: the product would become an ingredient of its own recipe. |
+| `BOM_LINE_NOT_FOUND` | Recipe line not found |
+| `BOM_LINE_PARENT_MISMATCH` | The line's parent product does not match the product this recipe produces |
+| `BOM_LINE_SELF_REFERENCE` | A recipe line cannot reference the product itself — it would make the product an ingredient of its own recipe. |
 | `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind, or record what one {stock_unit} weighs or holds on the product. |
 | `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line. |
 | `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind on its line, or record what one {stock_unit} weighs or holds on the product. |
 | `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line. |
-| `BRIDGE_YIELD_DIFFERS` | A BOM made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that BOM first. |
+| `BRIDGE_YIELD_DIFFERS` | A recipe made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that recipe first. |
 | `BRIDGE_YIELD_REQUIRED` | This product is kept in {unit}, so the number of servings cannot stand for the batch yield; enter how much one batch makes in {unit}. |
 | `CAMPAIGN_CLOSED` | This attestation campaign has been closed — your confirmation can no longer be recorded. If you still hold the equipment, please contact your organisation. |
 | `CAMPAIGN_DEADLINE_PAST` | Campaign deadline must be today or later |
@@ -597,49 +597,49 @@ apart.
 | `PRINT_JOB_ONE_TARGET` | Send exactly one kind of label: pool labels by id, pool labels by code, or storage locations. |
 | `PRINT_JOB_TOO_MANY_COPIES` | Up to {limit} copies of a label at once. |
 | `PRODUCTION_ACTUAL_QTY_MUST_BE_POSITIVE` | The produced quantity must be greater than zero. |
-| `PRODUCTION_ACTUAL_WITHOUT_INGREDIENTS` | The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make. |
-| `PRODUCTION_BATCH_CHOICE_MISMATCH` | The batches chosen for {ingredient} give {chosen}, but the run takes {needed}. |
-| `PRODUCTION_BATCH_NOT_AN_INGREDIENT` | {ingredient} is not an ingredient of this run. |
+| `PRODUCTION_ACTUAL_WITHOUT_INGREDIENTS` | The quantity that came out goes with a batch started from its ingredients; otherwise it is the quantity to make. |
+| `PRODUCTION_BATCH_CHOICE_MISMATCH` | The batches chosen for {ingredient} give {chosen}, but {needed} is needed. |
+| `PRODUCTION_BATCH_NOT_AN_INGREDIENT` | {ingredient} is not an ingredient of this batch. |
 | `PRODUCTION_BATCH_OF_ANOTHER_PRODUCT` | Batch {batch} is not a batch of {ingredient}. |
 | `PRODUCTION_BATCH_SHORT` | Batch {batch} of {ingredient} has {available} free, not the {chosen} chosen — it may be on hold, reserved or used up. |
-| `PRODUCTION_BEST_BEFORE_BEFORE_MADE` | The best-before date {best_before} is before the day the run was made ({made}). |
-| `PRODUCTION_CANCEL_HAS_PORTIONS` | This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead. |
-| `PRODUCTION_CANCEL_NOT_DRAFT` | This production order already has status {status} — only a draft or a run in progress can be cancelled. |
-| `PRODUCTION_COMPLETE_NOT_DRAFT` | This production order already has status {status} — only a draft can be completed. |
+| `PRODUCTION_BEST_BEFORE_BEFORE_MADE` | The use-by date {best_before} is before the day the batch was made ({made}). |
+| `PRODUCTION_CANCEL_HAS_PORTIONS` | This batch has already put output on the shelf as ready parts, so it cannot be cancelled — finish it instead. |
+| `PRODUCTION_CANCEL_NOT_DRAFT` | This batch already has status {status} — only a draft or a batch in progress can be cancelled. |
+| `PRODUCTION_COMPLETE_NOT_DRAFT` | This batch already has status {status} — only a draft can be completed. |
 | `PRODUCTION_ESTIMATE_FRACTION` | The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces. |
 | `PRODUCTION_ESTIMATE_INGREDIENT_MISSING` | Say how much of {ingredient} went in; enter 0 if none did. |
 | `PRODUCTION_ESTIMATE_INGREDIENT_TWICE` | An ingredient is listed more than once. |
 | `PRODUCTION_ESTIMATE_NOTHING` | Nothing was put in, so there is no output to estimate. |
-| `PRODUCTION_ESTIMATE_NOT_A_GROUP` | {ingredient} is not a class of the BOM, so no other product can stand in for it. |
-| `PRODUCTION_ESTIMATE_NOT_IN_RECIPE` | {ingredient} is not an ingredient of this BOM. |
+| `PRODUCTION_ESTIMATE_NOT_A_GROUP` | {ingredient} is not a class of the recipe, so no other product can stand in for it. |
+| `PRODUCTION_ESTIMATE_NOT_IN_RECIPE` | {ingredient} is not an ingredient of this recipe. |
 | `PRODUCTION_ESTIMATE_NO_WEIGHT` | The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient. |
-| `PRODUCTION_ESTIMATE_TOO_LARGE` | These quantities give more output than a production run can hold. |
-| `PRODUCTION_ESTIMATE_UNIT` | The unit entered for {ingredient} cannot be converted to the unit of the BOM. |
-| `PRODUCTION_FINISH_BELOW_PORTIONS` | This run has already put {made} on the shelf in portions, so it cannot finish with less than that. |
-| `PRODUCTION_GOOD_BATCH_NOT_CLOSED` | Only a finished run can be marked as a good batch: until it closes, nobody knows how it turned out. |
+| `PRODUCTION_ESTIMATE_TOO_LARGE` | These quantities give more output than a batch can hold. |
+| `PRODUCTION_ESTIMATE_UNIT` | The unit entered for {ingredient} cannot be converted to the unit of the recipe. |
+| `PRODUCTION_FINISH_BELOW_PORTIONS` | This batch has already put {made} on the shelf as ready parts, so it cannot finish with less than that. |
+| `PRODUCTION_GOOD_BATCH_NOT_CLOSED` | Only a finished batch can be marked as an especially good batch: until it closes, nobody knows how it turned out. |
 | `PRODUCTION_NEEDS_PERIOD_REVERSED` | The period ends before it starts |
-| `PRODUCTION_NEEDS_SCOPE` | The needs of planned runs are read for one run, or for both ends of a period |
-| `PRODUCTION_NO_RECIPE` | No BOM for this product — create a BOM first |
-| `PRODUCTION_OUTPUT_BATCH_MISSING` | This run put its output in no batch, so there is no batch to hold or release. |
-| `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a production run makes: goods held back are not kept there. Choose the location they will be kept in. |
-| `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a production run makes: goods only wait there. Choose the location they will be kept in. |
-| `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this order cannot produce more than planned. |
-| `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in. |
-| `PRODUCTION_PORTION_ABOVE_PLAN` | A portion cannot take the run above its plan ({planned}) — what comes out beyond it is put on the shelf when the run finishes. |
-| `PRODUCTION_RECIPE_NOT_FOUND` | BOM {recipe_id} not found in this organization |
-| `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This BOM does not belong to this product |
-| `PRODUCTION_RECORD_NOT_COMPLETED` | A batch record exists only for a completed run. |
-| `PRODUCTION_REVERSE_NOT_COMPLETED` | This production run is {status}, so there is nothing to take back — only a completed run can be undone. |
-| `PRODUCTION_REVERSE_OUTPUT_USED` | This run cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead. |
-| `PRODUCTION_RUN_NOT_IN_PROGRESS` | This production run has status {status} — only a run in progress can be filled in portions, ticked off or finished. |
-| `PRODUCTION_RUN_ONE_SIZE` | Size the run one way: give the quantity to make, or the ingredients put in. |
-| `PRODUCTION_START_NOT_DRAFT` | This production order already has status {status} — only a draft can be started. |
-| `PRODUCTION_STEP_NOT_FOUND` | This run has no such step. |
-| `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The run costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the run cost before finishing. |
-| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
-| `PRODUCTION_USED_DIFFERS` | What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities. |
-| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this run takes. |
-| `PRODUCTION_USED_REFUSED` | This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
+| `PRODUCTION_NEEDS_SCOPE` | The needs of planned batches are read for one batch, or for both ends of a period |
+| `PRODUCTION_NO_RECIPE` | No recipe for this product — create a recipe first |
+| `PRODUCTION_OUTPUT_BATCH_MISSING` | This batch was saved without a batch number, so there is nothing to hold or release. |
+| `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a batch makes: goods held back are not kept there. Choose the location they will be kept in. |
+| `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a batch makes: goods only wait there. Choose the location they will be kept in. |
+| `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this batch cannot produce more than planned. |
+| `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this batch is estimated from its ingredients. Plan a new batch to change what goes in. |
+| `PRODUCTION_PORTION_ABOVE_PLAN` | A ready part cannot take the batch above its plan ({planned}) — what comes out beyond it is put on the shelf when the batch finishes. |
+| `PRODUCTION_RECIPE_NOT_FOUND` | Recipe {recipe_id} not found in this organization |
+| `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This recipe does not belong to this product |
+| `PRODUCTION_RECORD_NOT_COMPLETED` | A batch record exists only for a finished batch. |
+| `PRODUCTION_REVERSE_NOT_COMPLETED` | This batch is {status}, so there is nothing to take back — only a finished batch can be undone. |
+| `PRODUCTION_REVERSE_OUTPUT_USED` | This batch cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead. |
+| `PRODUCTION_RUN_NOT_IN_PROGRESS` | This batch has status {status} — only a batch in progress can take ready parts, have its steps ticked off or be finished. |
+| `PRODUCTION_RUN_ONE_SIZE` | Size the batch one way: give the quantity to make, or the ingredients put in. |
+| `PRODUCTION_START_NOT_DRAFT` | This batch already has status {status} — only a draft can be started. |
+| `PRODUCTION_STEP_NOT_FOUND` | This batch has no such step. |
+| `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The batch costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the batch cost before finishing. |
+| `PRODUCTION_UPDATE_NOT_DRAFT` | This batch already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
+| `PRODUCTION_USED_DIFFERS` | What was used differs from what the batch takes: {lines}. Confirm to close the batch with these quantities. |
+| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this batch takes. |
+| `PRODUCTION_USED_REFUSED` | This recipe takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
 | `PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT` | The ingredient list does not fit a label {width} × {height} mm at the smallest letter the law allows on a package. Choose a larger label size |
 | `PRODUCT_LABEL_NO_CODE` | Nothing to print: none of the chosen products has a code. Generate one on the product form |
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |
@@ -674,14 +674,15 @@ apart.
 | `RECIPE_INGREDIENT_PRICE_ABOVE_CEILING` | The price of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_QUANTITY_ABOVE_CEILING` | The quantity of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_UNIT_MISSING` | Ingredient '{ingredient}' has an amount but no unit |
-| `RECIPE_LOSS_OUTPUT_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the BOM’s yield instead. |
-| `RECIPE_LOSS_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the BOM’s yield instead. |
+| `RECIPE_LOSS_OUTPUT_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the recipe’s yield instead. |
+| `RECIPE_LOSS_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the recipe’s yield instead. |
 | `RECIPE_NOT_FOUND` | Recipe not found |
 | `RECIPE_SCRAPE_EMPTY` | Jina Reader returned empty content for {url} |
 | `RECIPE_SCRAPE_ENCODING_UNSUPPORTED` | Jina Reader returned compressed content that cannot be read safely. Try another import method. |
 | `RECIPE_SCRAPE_FAILED` | Failed to scrape recipe from URL |
 | `RECIPE_SCRAPE_FETCH_FAILED` | Jina Reader fetch failed for {url}: {error} |
 | `RECIPE_SCRAPE_NO_INGREDIENTS` | The AI found no ingredients — the page may not be a recipe |
+| `RECIPE_YIELD_UNKNOWN` | Nothing says what {ingredient} weighs, so how much a batch makes cannot be counted. Type how much one batch makes. |
 | `REGISTER_DATE_FROM_AFTER_DATE_TO` | The start date must not be after the end date |
 | `RELOCATION_BLOCKED_BY_RESERVATIONS` | Cannot move item: source stock has outstanding reservations. Release or fulfill them first. |
 | `RELOCATION_DESTINATION_FOREIGN` | Cannot move item: the destination is not this organization. |

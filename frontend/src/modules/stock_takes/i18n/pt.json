@@ -148,6 +148,17 @@
       "confirmLabel": "Aceitar as diferenças",
       "message_one": "Uma quantidade contada difere do estoque do sistema além do que esta contagem de estoque permite: {{rows}}. Aceitar e lançar o número contado?",
       "message_other": "{{count}} quantidades contadas diferem do estoque do sistema além do que esta contagem de estoque permite: {{rows}}. Aceitar e lançar os números contados?"
+    },
+    "outside": {
+      "title": "Registos fora do inventário",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "lote {{batch}}",
+      "noBatch": "sem lote",
+      "add": "Adicionar ao inventário",
+      "message_one": "Há um registo num local contado que não consta da lista deste inventário: {{rows}}. Adicioná-lo ao inventário e contá-lo antes de concluir?",
+      "message_other": "Há {{count}} registos em locais contados que não constam da lista deste inventário: {{rows}}. Adicioná-los ao inventário e contá-los antes de concluir?",
+      "added_one": "Um registo foi adicionado ao inventário. Conte-o e depois conclua o inventário.",
+      "added_other": "{{count}} registos foram adicionados ao inventário. Conte-os e depois conclua o inventário."
     }
   },
   "deleteAriaLabel": "Excluir contagem de estoque",
@@ -269,7 +280,7 @@
     "noMatchTitle": "Nenhum local encontrado",
     "noMatchDescription": "Tente outra parte do nome ou escaneie a etiqueta do local.",
     "blind": "Contagem cega: ocultar o que o sistema espera",
-    "start": "Contar {{location}}",
+    "start": "Contar",
     "chooseFirst": "Escolha um local para contar",
     "name": "Contagem: {{location}} — {{date}}",
     "neverCounted": "Nunca contado",

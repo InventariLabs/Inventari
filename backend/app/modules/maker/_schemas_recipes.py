@@ -9,7 +9,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE
+from app.core.module_sdk import (
+    PRICE_MAX_DIGITS,
+    PRICE_SCALE,
+    ServiceRejectionError,
+)
 from app.schemas.pagination import PaginatedResponse
 
 from ._schemas_bom import BoMLineRead
@@ -56,15 +60,19 @@ class RecipeCreate(BaseModel):
 
     output_template_id: UUID
     name: str = Field(min_length=1, max_length=200)
-    batch_yield_qty: Decimal = Field(
-        Decimal('1'), gt=0, max_digits=12, decimal_places=4
-    )
+    #: What one batch makes. Left out, a recipe whose batch and output weigh
+    #: makes what goes in, less the loss it states, and follows its
+    #: ingredients as they change; one that cannot be weighed makes 1 unit.
+    batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
     #: Accepts a bare sentence as well as a step object, so a caller written
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    #: The sale price of one output unit. A product kept in grams is sold by
+    #: the gram, so the price is a rate like its unit cost: 0.001 a gram is
+    #: a price, and four places hold the same precision the cost subtracts at.
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool = False
     source_recipe_id: UUID | None = None
     consumption_rule: ConsumptionRule = 'WARN'
@@ -73,6 +81,20 @@ class RecipeCreate(BaseModel):
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
+    #: The ingredients, written with the recipe in one transaction: a line the
+    #: service refuses leaves no recipe behind, so saving again after the fix
+    #: does not meet the first attempt's name.
+    lines: list[BoMLineCreateForRecipe] = Field(default_factory=list, max_length=200)
+
+    @field_validator('lines')
+    @classmethod
+    def _one_line_per_ingredient(
+        cls, lines: list[BoMLineCreateForRecipe]
+    ) -> list[BoMLineCreateForRecipe]:
+        ingredients = [line.child_template_id for line in lines]
+        if len(set(ingredients)) != len(ingredients):
+            raise ServiceRejectionError('production_estimate_ingredient_twice')
+        return lines
 
 
 class RecipeUpdate(BaseModel):
@@ -85,12 +107,13 @@ class RecipeUpdate(BaseModel):
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool | None = None
     consumption_rule: ConsumptionRule | None = None
     #: The processing loss a batch is expected to have, in percent of what
-    #: goes in; the yield then follows from it. ``null`` takes it back and
-    #: leaves the yield as it stands. Left out, nothing changes.
+    #: goes in; the yield then follows from it. ``null`` takes it back: a
+    #: yield somebody gave stays as it stands, one nobody gave becomes what
+    #: goes in. Left out, nothing changes.
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )

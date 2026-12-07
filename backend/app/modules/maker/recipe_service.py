@@ -24,7 +24,7 @@ from app.core.exceptions import (
     EntityNotFoundError,
     ServiceRejectionError,
 )
-from app.core.module_sdk import UomResolverAsync
+from app.core.module_sdk import PRICE_SCALE, UomResolverAsync
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label
@@ -67,7 +67,7 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
     return {
         'name': recipe.name,
         'batch_yield_qty': quantise_or_none(recipe.batch_yield_qty, 4),
-        'reference_price': quantise_or_none(recipe.reference_price, 2),
+        'reference_price': quantise_or_none(recipe.reference_price, 4),
         'is_default': recipe.is_default,
         'process_steps': recipe.process_steps,
         'consumption_rule': recipe.consumption_rule,
@@ -239,7 +239,13 @@ async def create_recipe(
     data: RecipeCreate,
     user: UserContextDTO | None = None,
 ) -> MakerRecipe:
-    """Create a new recipe. The first recipe for a template is auto-default."""
+    """Create a new recipe with its ingredients. The first is auto-default.
+
+    Each ingredient goes through :func:`add_bom_line`, so a line is refused on
+    the same grounds as one added later, and the refusal rolls back the whole
+    recipe with it. A stated loss is checked as a loss stated later is; with
+    neither a loss nor a yield, the yield is what the batch weighs.
+    """
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -256,13 +262,13 @@ async def create_recipe(
         organization_id=organization_id,
         output_template_id=data.output_template_id,
         name=data.name,
-        batch_yield_qty=data.batch_yield_qty,
+        batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
+        yield_stated=data.batch_yield_qty is not None,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
         consumption_rule=data.consumption_rule,
-        expected_loss_pct=data.expected_loss_pct,
         source_recipe_id=data.source_recipe_id,
         # Any creation stamped with a culinary source is a frozen
         # snapshot — record when it was taken (the source itself is a
@@ -288,6 +294,16 @@ async def create_recipe(
             'is_default': is_default,
         },
     )
+    for line in data.lines:
+        await add_bom_line(db, organization_id, recipe.id, line, user)
+    await db.refresh(recipe, ['lines'])
+    if data.expected_loss_pct is not None:
+        await processing_loss.state_expected_loss(
+            db, organization_id, recipe, data.expected_loss_pct
+        )
+    elif data.batch_yield_qty is None:
+        await processing_loss.yield_what_goes_in(db, organization_id, recipe)
+    await db.flush()
     return recipe
 
 
@@ -522,6 +538,7 @@ async def update_recipe(
         recipe.name = data.name
     if data.batch_yield_qty is not None:
         recipe.batch_yield_qty = data.batch_yield_qty
+        recipe.yield_stated = True
     if data.batch_yield_uom_id is not None:
         recipe.batch_yield_uom_id = data.batch_yield_uom_id
     if data.process_steps is not None:
@@ -534,8 +551,13 @@ async def update_recipe(
         await processing_loss.state_expected_loss(
             db, organization_id, recipe, data.expected_loss_pct
         )
-    elif data.batch_yield_qty is not None or data.batch_yield_uom_id is not None:
+    elif recipe.yield_stated and (
+        data.batch_yield_qty is not None or data.batch_yield_uom_id is not None
+    ):
         await processing_loss.follow_stated_yield(db, organization_id, recipe)
+    elif data.batch_yield_uom_id is not None:
+        # Nobody gave the yield: it is counted again in the unit now named.
+        await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
         # The same lock the creating paths hold: this path breaks the
         # invariant (one default per template) the index polices, so two
@@ -1193,6 +1215,7 @@ async def get_last_unit_costs(
             ProductionOrder.id,
             ProductionOrder.recipe_id,
             ProductionOrder.total_cost,
+            ProductionOrder.unit_cost_snapshot,
             ProductionOrder.planned_qty,
             ProductionOrder.actual_qty,
             ProductionOrder.overproduced,
@@ -1218,14 +1241,18 @@ async def get_last_unit_costs(
 
     costs: dict[UUID, LastProduction] = {}
     for rid, row in latest.items():
-        # unit_cost = total_cost / actual_qty (fallback to planned).
+        # The run's own closing rate: six places, divided once at the close
+        # from the cost the layers gave up. A legacy row without one divides
+        # its stored total, still once.
         effective_qty = row.actual_qty or row.planned_qty
-        if effective_qty and effective_qty > 0 and row.total_cost is not None:
+        unit_cost = row.unit_cost_snapshot
+        if unit_cost is None and row.total_cost is not None:
+            if effective_qty and effective_qty > 0:
+                unit_cost = quantise(row.total_cost / effective_qty, PRICE_SCALE)
+        if unit_cost is not None:
             # Quantize so the API never emits scientific-notation Decimals
             # (e.g. Decimal('0E+1') for a zero-cost division).
-            unit_cost = quantise(row.total_cost / effective_qty, 4)
-        else:
-            unit_cost = None
+            unit_cost = quantise(unit_cost, PRICE_SCALE)
         costs[rid] = LastProduction(
             unit_cost=unit_cost,
             completed_at=row.completed_at,

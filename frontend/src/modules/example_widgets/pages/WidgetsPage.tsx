@@ -224,11 +224,11 @@ function WidgetCard({
   const known = isWidgetColor(widget.color);
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardContent className="pt-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="font-semibold">{widget.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <div className="row-name">
+            <h3 className="row-name font-semibold">{widget.name}</h3>
             <p className="text-sm text-on-muted">
               {t("fields.color")}:{" "}
               {known ? tDyn(`colors.${widget.color}`) : widget.color}

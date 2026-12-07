@@ -568,7 +568,12 @@ class StockValueMovementDTO(BaseModel):
     #: Issues in the period left out for the same reason. An outflow posted
     #: before a currency change is not an issue of the new currency either.
     excluded_currency_issues: int = 0
-    #: The currencies those movements are priced in, named for the reader.
+    #: Products on the last day whose priced history is kept only in another
+    #: currency. A period in which nothing moved still has a shelf, and its
+    #: amounts are left out for their currency, not because no history exists.
+    excluded_currency_products: int = 0
+    #: The currencies those movements and products are priced in, named for
+    #: the reader.
     excluded_currencies: list[str] = []
     #: The stock-on-a-date figure for the evening before ``date_from``.
     opening_value: Decimal | None = None

@@ -53,7 +53,7 @@ describe("RunPortions", () => {
     fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
       target: { value: "2.5" },
     });
-    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
 
     unmount();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
@@ -131,7 +131,7 @@ describe("RunPortions", () => {
     });
 
     expect(screen.getByTestId("maker-portion-held-batch")).toHaveTextContent(
-      "Słoiki 400 g — Quarantined: one lid did not seal",
+      "Słoiki 400 g — On hold: one lid did not seal",
     );
     const add = screen.getByTestId(
       "maker-portion-add-button",

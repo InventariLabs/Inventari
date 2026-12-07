@@ -78,6 +78,36 @@ describe("RecipePickerModal — an empty picker is not a dead end", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/recipes?new=1");
   });
 
+  it("keeps a long recipe name inside its row", () => {
+    const long = "N".repeat(80);
+    mocks.useMealPlanSuggestions.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+    mocks.useRecipes.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "r-long",
+            name: long,
+            image_url: null,
+            ingredients_total: 1,
+            ingredients_available: 1,
+          },
+        ],
+        total: 1,
+      },
+      isError: false,
+      refetch: vi.fn(),
+    });
+    renderModal();
+
+    const name = screen.getByText(long);
+    expect(name).toHaveClass("row-name");
+    expect(name.closest("button")).toHaveClass("min-w-0", "max-w-full");
+  });
+
   it("keeps the exit visible when a search finds nothing", () => {
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [],

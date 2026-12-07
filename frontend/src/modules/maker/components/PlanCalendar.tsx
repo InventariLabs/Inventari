@@ -12,7 +12,8 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { formatDate } from "@/utils/formatters";
+import { formatDate, todayIso } from "@/utils/formatters";
+import { runSpan } from "@/modules/maker/lib/runSpan";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { useUpdateProductionOrder } from "@/modules/maker/hooks/useProduction";
 import type { PlanPeriod } from "@/modules/maker/lib/planPeriod";
@@ -21,20 +22,35 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 interface PlanCalendarProps {
   period: PlanPeriod;
   orders: ProductionOrder[];
+  /** Batches started and not finished, drawn on every day they take. */
+  running?: ProductionOrder[];
   canWrite: boolean;
 }
 
 /**
- * The planned runs of a week or a month, by day.
+ * The planned batches of a week or a month, by day, and the batches already
+ * started on each day they still take — a cure of ten days is on the plan
+ * for ten days, not only on the day it began.
  *
  * A grid of days from `md` up; on a phone it is a list by day, the days with
  * nothing planned left out — a month of empty rows says nothing. A run is
  * moved to another day from here, which also moves it in the queue the plan
  * counts the shelf in.
  */
-export function PlanCalendar({ period, orders, canWrite }: PlanCalendarProps) {
-  const { t } = useTranslation("maker");
+export function PlanCalendar({
+  period,
+  orders,
+  running = [],
+  canWrite,
+}: PlanCalendarProps) {
+  const { t, i18n } = useTranslation("maker");
   const [moving, setMoving] = useState<ProductionOrder | null>(null);
+  const today = todayIso();
+  const spans = running.map((order) => ({
+    order,
+    span: runSpan(order, today),
+  }));
+  const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
   const byDay = new Map<string, ProductionOrder[]>();
   for (const order of orders) {
     if (!order.production_date) continue;
@@ -55,18 +71,42 @@ export function PlanCalendar({ period, orders, canWrite }: PlanCalendarProps) {
         ))}
         {period.days.map((day) => {
           const runs = byDay.get(day) ?? [];
+          const started = spans.filter(
+            ({ span }) => span.start <= day && day <= span.end,
+          );
           return (
             <li
               key={day}
               className={`rounded-lg border border-border bg-surface p-2 min-h-16 ${
-                runs.length === 0 ? "hidden md:block" : ""
+                runs.length + started.length === 0 ? "hidden md:block" : ""
               }`}
               data-testid={`maker-plan-day-${day}`}
             >
               <div className="text-xs font-medium text-on-secondary mb-1">
-                {formatDate(day)}
+                {weekday.format(new Date(`${day}T12:00:00`))} {formatDate(day)}
               </div>
               <ul className="space-y-2">
+                {started.map(({ order, span }) => (
+                  <li
+                    key={order.id}
+                    className="rounded border-l-4 border-accent bg-surface-card px-2 py-1 text-sm"
+                    data-testid="maker-plan-running"
+                  >
+                    <Link
+                      to={`/maker/production/${order.id}`}
+                      className="font-medium text-on hover:text-accent"
+                    >
+                      {order.output_template_name ?? order.number}
+                    </Link>
+                    <div className="text-xs text-on-secondary">
+                      {span.waitsUntil
+                        ? t("planning.running", {
+                            date: formatDate(span.waitsUntil),
+                          })
+                        : t("planning.runningNow")}
+                    </div>
+                  </li>
+                ))}
                 {runs.map((order) => (
                   <li key={order.id} className="text-sm">
                     <Link

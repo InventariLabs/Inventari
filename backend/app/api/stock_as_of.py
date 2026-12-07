@@ -413,10 +413,17 @@ async def _build_value_movement(
         org_currency=closing.currency or '',
         zone=await core_api.organizations.timezone_async(db, org_id),
     )
+    excluded_currencies = set(moved.excluded_currencies)
+    if closing.excluded_currency_products:
+        # A quiet period has no movement to name, but the stock it holds is
+        # still priced somewhere: the shelf is the reason there is no figure
+        # in this money, and its currencies belong in the answer too.
+        excluded_currencies.update(closing.excluded_currencies)
     excluded = {
         'excluded_currency_receipts': moved.excluded_receipts,
         'excluded_currency_issues': moved.excluded_issues,
-        'excluded_currencies': moved.excluded_currencies,
+        'excluded_currency_products': closing.excluded_currency_products,
+        'excluded_currencies': sorted(excluded_currencies),
     }
     if opening.total_value is None or closing.total_value is None:
         # No cost history in this money: the two ends are quantities only,

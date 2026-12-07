@@ -218,6 +218,12 @@
 <!-- Lines table -->
 <div class="lines-section">
   <h2>{{ labels.line_items }}</h2>
+  {# The ordered column states what the order line asked for. On a document
+     that carries order lines, a line that names none has nothing ordered to
+     print and says so with a dash; a document with no order at all keeps
+     printing the expected quantities it planned with. #}
+  {% set ordered_lines = document.lines | selectattr('ordered_quantity', 'defined') | selectattr('ordered_quantity', 'ne', none) | list %}
+  {% set has_ordered_lines = ordered_lines | length > 0 %}
   <table>
     <thead>
       <tr>
@@ -263,7 +269,7 @@
           {% if line.expected_quantity >= 0 %}+{% endif %}{{ qty_val }}
         </td>
         {% else %}
-        <td class="right">{{ line.expected_quantity | format_qty }}</td>
+        <td class="right">{% if line.ordered_quantity is defined and line.ordered_quantity is not none %}{{ line.ordered_quantity | format_qty }}{% elif has_ordered_lines %}—{% else %}{{ line.expected_quantity | format_qty }}{% endif %}</td>
         <td class="right">{{ line.done_quantity | format_qty }}</td>
         {% endif %}
         <td>{{ line.uom.symbol | unit_label if line.uom else '—' }}</td>

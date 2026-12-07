@@ -202,10 +202,10 @@ describe("IngredientPriceEditor", () => {
 
     expect(
       await screen.findByTestId("maker-ingredient-used-price"),
-    ).toHaveTextContent("Costed from its own BOM");
+    ).toHaveTextContent("Costed from its own recipe");
     expect(
       screen.getByTestId("maker-ingredient-typed-price-unused"),
-    ).toHaveTextContent(/costed from its own BOM/);
+    ).toHaveTextContent(/costed from its own recipe/);
   });
 
   it("offers Set price where nothing prices the line", () => {

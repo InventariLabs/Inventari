@@ -135,7 +135,7 @@ describe("ProductSearchInput", () => {
     expect(reads.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("offers creating the typed product when the search comes back empty", async () => {
+  it("offers creating the typed product, in kilograms unless another unit is picked", async () => {
     productSearch.mockResolvedValue([]);
     createProduct.mockResolvedValue(stub("kiełbasa zwyczajna"));
     const onSelect = vi.fn();
@@ -149,19 +149,22 @@ describe("ProductSearchInput", () => {
     const createButton = await screen.findByTestId(
       "maker-product-search-create",
     );
-    // A product with no unit leaves every later quantity without a measure,
-    // so the button waits for one.
-    expect(createButton).toBeDisabled();
+    // The unit is asked beside the button, with kilograms already chosen:
+    // nothing elsewhere on the form holds the button back.
+    expect(screen.getByTestId("maker-product-search-uom")).toHaveValue(
+      "uom-kg",
+    );
+    expect(createButton).toBeEnabled();
 
     fireEvent.change(screen.getByTestId("maker-product-search-uom"), {
-      target: { value: "uom-kg" },
+      target: { value: "uom-pcs" },
     });
     fireEvent.click(createButton);
 
     await waitFor(() =>
       expect(createProduct).toHaveBeenCalledWith(
         "kiełbasa zwyczajna",
-        "uom-kg",
+        "uom-pcs",
       ),
     );
     await waitFor(() =>
@@ -289,7 +292,14 @@ describe("ProductSearchInput", () => {
   it("says why the create button waits when no default unit exists", async () => {
     productSearch.mockResolvedValue([]);
     const onSelect = vi.fn();
-    render(<ProductSearchInput onSelect={onSelect} />);
+    render(
+      <ProductQuickCreateSearch
+        onSelect={onSelect}
+        search={(query) => productSearch(query)}
+        createProduct={createProduct}
+        testId="maker-product-search"
+      />,
+    );
 
     type("kiełbasa zwyczajna");
     await act(async () => {
@@ -319,47 +329,6 @@ describe("ProductSearchInput", () => {
     expect(createButton).toBeEnabled();
   });
 
-  it("takes the unit from the caller's form and asks for none itself", async () => {
-    productSearch.mockResolvedValue([]);
-    createProduct.mockResolvedValue(stub("powidła"));
-    const client = new QueryClient();
-    const withUnit = (uomId: string | null) => (
-      <QueryClientProvider client={client}>
-        <ProductSearchInput
-          onSelect={vi.fn()}
-          formUnit={{ uomId, missingHint: "Pick it beside the quantity." }}
-        />
-      </QueryClientProvider>
-    );
-    const { rerender } = renderBare(withUnit(null));
-
-    type("powidła");
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
-    });
-
-    const createButton = await screen.findByTestId(
-      "maker-product-search-create",
-    );
-    // No second unit picker inside the dropdown: the sentence points at the
-    // one on the form, and the button waits for it.
-    expect(
-      screen.queryByTestId("maker-product-search-uom"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId("maker-product-search-uom-required"),
-    ).toHaveTextContent("Pick it beside the quantity.");
-    expect(createButton).toBeDisabled();
-
-    // The form's unit is picked: the same panel now creates in it.
-    rerender(withUnit("uom-kg"));
-    expect(createButton).toBeEnabled();
-    fireEvent.click(createButton);
-    await waitFor(() =>
-      expect(createProduct).toHaveBeenCalledWith("powidła", "uom-kg"),
-    );
-  });
-
   it("ignores a default unit the catalogue does not know", async () => {
     productSearch.mockResolvedValue([]);
     render(seededSearch("uom-gone"));
@@ -375,6 +344,53 @@ describe("ProductSearchInput", () => {
     expect(
       screen.getByTestId("maker-product-search-uom-required"),
     ).toBeInTheDocument();
+  });
+
+  it("lists the products that have a formula first when asked to", async () => {
+    const without = {
+      ...stub("Pork belly"),
+      product_template_id: "tpl-plain",
+    };
+    const withFormula = {
+      ...stub("Smoked bacon"),
+      product_template_id: "tpl-with-formula",
+    };
+    productSearch.mockResolvedValue([without, withFormula]);
+    render(<ProductSearchInput onSelect={vi.fn()} formulaBadge />);
+
+    type("bacon");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    const results = await screen.findAllByTestId("maker-product-search-result");
+    expect(results.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Smoked bacon"),
+      expect.stringContaining("Pork belly"),
+    ]);
+  });
+
+  it("finds a product with a formula among more matches than it shows", async () => {
+    // Thirty cuts of pork match "pork"; the one with a formula is the 25th
+    // the search ranks. It is what the reader is looking for, so it is not
+    // left out of the ten the list shows.
+    const matches = Array.from({ length: 30 }, (_, index) => ({
+      ...stub(`Pork cut ${index + 1}`),
+      product_template_id: index === 24 ? "tpl-with-formula" : `tpl-${index}`,
+    }));
+    productSearch.mockImplementation((_query, limit = 10) =>
+      Promise.resolve(matches.slice(0, limit)),
+    );
+    render(<ProductSearchInput onSelect={vi.fn()} formulaBadge />);
+
+    type("pork");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    const results = await screen.findAllByTestId("maker-product-search-result");
+    expect(results).toHaveLength(10);
+    expect(results[0].textContent).toContain("Pork cut 25");
   });
 
   it("marks the results that already have a formula when asked to", async () => {
@@ -398,7 +414,7 @@ describe("ProductSearchInput", () => {
     await screen.findAllByTestId("maker-product-search-result");
     const marked = screen.getAllByTestId("maker-product-search-has-formula");
     expect(marked).toHaveLength(1);
-    expect(marked[0]).toHaveAttribute("aria-label", "Has a BOM");
+    expect(marked[0]).toHaveAttribute("aria-label", "Has a recipe");
     expect(marked[0].closest("button")).toHaveTextContent("Soup base");
   });
 

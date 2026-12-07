@@ -117,7 +117,7 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
 
     expect(
       screen.getAllByText(
-        "No rate for any of the 2 ingredients — there is nothing to add up.",
+        "None of the 2 ingredients has a price — there is nothing to add up.",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -312,6 +312,29 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
   });
 
+  it("shows the estimate's unrounded unit cost, not its grosze-rounded total", () => {
+    // 56.1614 over 0.8043 kg is 69.8263; dividing the shown 56.16 gives 69.82.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "56.16",
+      unit_cost: "69.8263",
+      ingredients_cost: "56.16",
+      entries: [
+        { ...entry, unit_cost: "23.6614", cost: "23.66", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, batch_yield_qty: "0.8043" }} />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/69[.,]8263/);
+    expect(tile?.textContent).not.toMatch(/69[.,]82\b/);
+  });
+
   it("still states the savings, because the cost is a figure", () => {
     renderTab();
 
@@ -342,6 +365,43 @@ describe("CostResultTab when some ingredients are priced", () => {
     const line = screen.getByText(/Savings vs shop price:/);
     expect(line.textContent).toMatch(/0[.,]0093/);
     expect(line.textContent).not.toMatch(/0[.,]01\b/);
+  });
+
+  it("shows a reference price below a grosz at the rate it was typed", () => {
+    // A product kept in grams is sold by the gram, so 0.001 zł a gram is a
+    // price. The currency's two places read it as 0.00 — as if it were free
+    // — while the result beside it is measured against 0.001.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.4725",
+      ingredients_cost: "0.4725",
+      unit_cost: "0.0007",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "0.0007",
+          cost: "0.4725",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            reference_price: "0.001",
+            batch_yield_qty: "675",
+            output_template_name: "Seasoning 675 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("0.001 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0003/);
   });
 
   it("names ingredient amounts in the reader's unit language", async () => {

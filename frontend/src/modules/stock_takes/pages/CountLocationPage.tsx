@@ -240,6 +240,15 @@ export default function CountLocationPage() {
           window, and a click on the row's middle landed on the card. */}
       {canWrite && (
         <Card className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 shadow-lg md:bottom-2">
+          {chosen && (
+            <p
+              className="row-name flex basis-full items-start gap-1.5 text-sm text-on-secondary"
+              data-testid="chosen-place"
+            >
+              <MapPin size={16} className="mt-0.5 shrink-0" />
+              <span className="row-name">{chosen.path}</span>
+            </p>
+          )}
           <label className="flex cursor-pointer items-center gap-2">
             <Checkbox
               checked={blind}
@@ -256,9 +265,7 @@ export default function CountLocationPage() {
             disabled={!chosen || create.isPending}
             onClick={start}
           >
-            {chosen
-              ? t("count.start", { location: chosen.path })
-              : t("count.chooseFirst")}
+            {chosen ? t("count.start") : t("count.chooseFirst")}
           </Button>
           {error && (
             <p role="alert" className="basis-full text-sm text-on-danger">

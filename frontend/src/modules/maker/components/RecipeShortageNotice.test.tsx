@@ -75,6 +75,7 @@ function renderNotice(
         availability={availability}
         canAddStock
         canOrder
+        used
         {...props}
       />
     </MemoryRouter>,
@@ -110,6 +111,19 @@ describe("RecipeShortageNotice", () => {
     const notice = screen.getByTestId("maker-recipe-shortage-notice");
     expect(notice.textContent).toContain("Lye");
     expect(notice.textContent).toContain("1.5 kg");
+  });
+
+  it("is one quiet line with a way to add stock before the first batch", () => {
+    renderNotice({ used: false });
+
+    expect(
+      screen.queryByTestId("maker-recipe-shortage-notice"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("maker-recipe-have")).toHaveTextContent(
+      "You have 0 of 1 ingredient",
+    );
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Add what you have");
   });
 
   it("names a small missing amount in grams, as the line writes it", () => {
@@ -221,6 +235,72 @@ describe("RecipeShortageNotice", () => {
         quantity: "20",
         purchase_price: "0.125",
       }),
+    );
+  });
+
+  it("takes a small amount in grams and records it in the kilograms the shelf counts", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          {
+            ...allspice.ingredients[0],
+            to_buy: "0.018",
+            to_buy_uom_symbol: "kg",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    const row = screen.getByTestId("maker-add-stock-row");
+    expect(row).toHaveTextContent("missing 18 g");
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "1000" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "4.00" },
+    });
+    // The price is said for the unit the shelf counts in.
+    expect(screen.getByTestId("maker-add-stock-rate").textContent).toMatch(
+      /4\.00.*kg/,
+    );
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "1", purchase_price: "4" }),
+      ),
+    );
+  });
+
+  it("asks in kilograms for what the recipe writes in kilograms, however little is missing", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice({
+      availability: {
+        ...availability,
+        ingredients: [
+          {
+            ...availability.ingredients[0],
+            shortage: "0.565",
+            to_buy: "0.565",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    // 2.4 typed for a 2.4 kg purchase is 2.4 kg, never 2.4 g.
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "2.4" },
+    });
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "2.4" }),
+      ),
     );
   });
 
@@ -385,7 +465,7 @@ describe("RecipeShortageNotice — a unit that does not match, and an order plac
     renderNotice({ availability: mismatch });
 
     expect(
-      screen.getByText("A unit on this BOM does not match the stock"),
+      screen.getByText("A unit on this recipe does not match the stock"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Not in the records/)).toBeNull();
     expect(screen.queryByTestId("maker-recipe-add-stock")).toBeNull();

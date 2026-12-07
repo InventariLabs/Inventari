@@ -329,6 +329,8 @@ class ErrorMessages(TypedDict):
     stock_take_awaiting_recount_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
+    stock_take_records_outside_list: str
+    stock_take_records_outside_list_one: NotRequired[str]
     storage_archived: str
     document_not_found: str
     work_item_not_found: str
@@ -453,6 +455,7 @@ class ErrorMessages(TypedDict):
     production_good_batch_not_closed: str
     recipe_loss_unweighed: str
     recipe_loss_output_unweighed: str
+    recipe_yield_unknown: str
     production_estimate_not_a_group: str
     production_estimate_nothing: str
     production_estimate_too_large: str

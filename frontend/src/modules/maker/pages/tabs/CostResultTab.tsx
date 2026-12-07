@@ -40,7 +40,11 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
-/** The batch estimate divided once by the yield, or null while nothing is priced. */
+/**
+ * The batch's cost per unit. The server divides the unrounded total; dividing
+ * its grosze-rounded total here again is how this tab and the recipe card came
+ * to disagree. Null while nothing is priced.
+ */
 function unitCostOf(
   breakdown: CostBreakdownResponse | undefined,
   priced: number,
@@ -207,7 +211,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 <Input
                   wrapperClassName="w-24"
                   type="number"
-                  step="0.01"
+                  step="any"
                   min="0"
                   value={refPriceDraft}
                   onChange={(e) => setRefPriceDraft(e.target.value)}
@@ -237,7 +241,10 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           </div>
           <p className="text-xl font-semibold text-on mt-1">
             {refPriceDraft === null
-              ? formatMoney(recipe.reference_price, currency, i18n.language)
+              ? // A sale price is a rate for what one unit of output sells
+                // for, so a product kept in grams keeps the places below a
+                // grosz: 0.001 a gram is a price, not 0.00.
+                formatUnitPrice(recipe.reference_price, currency, i18n.language)
               : "—"}
           </p>
           {result !== null && (

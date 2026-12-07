@@ -66,13 +66,13 @@ export function CompleteRunDialog({
     <ConfirmDialog
       open={run.showConfirm}
       title={t("detail.completeConfirm.title", {
-        defaultValue: "Complete production run?",
+        defaultValue: "Finish this batch?",
       })}
       message={t("detail.completeConfirm.description", {
         defaultValue:
-          "This consumes the listed ingredients and produces the output. This action cannot be undone.",
+          "This uses the listed ingredients and adds what was made to stock. While nothing it made has been used, Undo finish takes it back.",
       })}
-      confirmLabel={t("detail.complete", { defaultValue: "Complete run" })}
+      confirmLabel={t("detail.complete", { defaultValue: "Finish batch" })}
       cancelLabel={t("create.cancel", { defaultValue: "Cancel" })}
       confirmDisabled={
         !(Number(run.actualQty) > 0) ||

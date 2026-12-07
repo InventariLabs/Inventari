@@ -253,7 +253,7 @@ describe("a run from ingredients in the production form", () => {
       () => expect(estimateBox().textContent).toContain("Estimated output: 8"),
       { timeout: 3000 },
     );
-    expect(estimateBox().textContent).toContain("Tomatoes limits it");
+    expect(estimateBox().textContent).toContain("Tomatoes runs out first");
   });
 
   it("follows the typing and plans what went in, not a quantity", async () => {
@@ -386,13 +386,78 @@ describe("a run from ingredients in the production form", () => {
   });
 });
 
+describe("a new batch of something measured by weight", () => {
+  function weighedOutput() {
+    vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
+      const answer = estimateOf({ ...request, method: "LIMITING" });
+      const [tomatoes, onions] = answer.ingredients ?? [];
+      return {
+        ...answer,
+        output_uom_symbol: "kg",
+        ingredients: [
+          { ...tomatoes, grams_per_unit: "1000" },
+          { ...onions, grams_per_unit: "100" },
+        ],
+      };
+    });
+  }
+
+  it("starts from what is on the scale", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+
+    expect(tomatoes).toHaveValue(5);
+    expect(screen.getByRole("radio", { name: "What goes in" })).toBeChecked();
+  });
+
+  it("stays sized by what comes out once the person asks for that", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+    await screen.findByLabelText("Tomatoes", {}, { timeout: 3000 });
+
+    fireEvent.click(screen.getByRole("radio", { name: "The output" }));
+
+    expect(screen.getByTestId("maker-create-qty-input")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("starts from what comes out for something counted in pieces", async () => {
+    withProviders(<Sheet mode="planned" />);
+
+    await waitFor(() => expect(productionApi.estimate).toHaveBeenCalled());
+
+    expect(screen.getByRole("radio", { name: "The output" })).toBeChecked();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("keeps the batch number and the note folded until wanted", () => {
+    withProviders(<Sheet mode="planned" />);
+
+    const more = screen.getByTestId("maker-create-more");
+    expect(more).not.toHaveAttribute("open");
+    expect(more).toHaveTextContent("Batch number and notes");
+    expect(more).toContainElement(
+      screen.getByTestId("maker-create-output-lot-input"),
+    );
+    expect(more).toContainElement(
+      screen.getByRole("textbox", { name: /note/i }),
+    );
+  });
+});
+
 describe("a closed run from ingredients", () => {
   it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
     withProviders(<ProductionOrderStats order={closed} />);
 
-    expect(screen.getByText("Yield of this run")).toBeInTheDocument();
+    expect(screen.getByText("Yield of this batch")).toBeInTheDocument();
     expect(screen.getByText(/6 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 8 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/Recipe: 8 pcs\.? per batch/)).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
@@ -413,7 +478,9 @@ describe("a closed run from ingredients", () => {
     withProviders(<ProductionOrderStats order={order} />);
 
     expect(screen.getByText(/9\.35 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 9\.33 pcs\.? per batch/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Recipe: 9\.33 pcs\.? per batch/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -447,7 +514,7 @@ describe("closing a run from ingredients", () => {
     expect(notice.textContent).toContain("estimated from the ingredients");
     const complete = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Complete run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(complete.disabled).toBe(true);
 
@@ -478,12 +545,12 @@ describe("closing a run from ingredients", () => {
     });
 
     const notice = screen.getByTestId("maker-overproduction-notice");
-    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("went into this batch");
     expect(notice.textContent).not.toContain("estimated from the ingredients");
     expect(
       (
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Complete run",
+          name: "Finish batch",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -492,7 +559,7 @@ describe("closing a run from ingredients", () => {
     expect(
       (
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Complete run",
+          name: "Finish batch",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
@@ -544,11 +611,11 @@ describe("closing a run from ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
 
     const notice = screen.getByTestId("maker-overproduction-notice");
-    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("went into this batch");
     expect(notice.textContent).toContain("1 kg");
     const complete = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Complete run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(complete.disabled).toBe(true);
 

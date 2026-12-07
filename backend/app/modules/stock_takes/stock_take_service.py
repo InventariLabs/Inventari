@@ -53,7 +53,13 @@ from ._stock_take_crud import (  # noqa: F401
     update_stock_take_fields,
     update_stock_take_status_service,
 )
-from .models import StockTake, StockTakeItem, StockTakeStatus
+from .models import (
+    CycleCountSchedule,
+    CycleCountScope,
+    StockTake,
+    StockTakeItem,
+    StockTakeStatus,
+)
 from .schemas import (
     StockTakeComplete,
     StockTakeItemWithDetails,
@@ -236,6 +242,115 @@ async def _refuse_if_the_stock_moved(
             count=len(moved),
         ),
         details={'moved_items': moved},
+    )
+
+
+async def _the_list_claims_every_record(
+    db: AsyncSession, stock_take: StockTake
+) -> tuple[bool, UUID | None]:
+    """Whether the count's list is meant to hold every record of its places.
+
+    A count opened by hand freezes the whole tree, so a record standing there
+    without a row appeared after the count opened and is not part of it. A
+    schedule may count one category, or a sample of the records: the rest of
+    the place is outside what it set out to count and is not named.
+
+    Returns whether every record is expected here, and the category the
+    count covers when it covers one.
+    """
+    if stock_take.schedule_id is None:
+        return True, None
+    schedule = await db.get(CycleCountSchedule, stock_take.schedule_id)
+    if schedule is None:
+        return True, None
+    if schedule.sample_size:
+        return False, None
+    if schedule.scope == CycleCountScope.CATEGORY:
+        category_id = (schedule.scope_filter or {}).get('category_id')
+        if category_id:
+            return True, UUID(str(category_id))
+    return True, None
+
+
+async def _records_outside_the_list(
+    db: AsyncSession,
+    organization_id: UUID,
+    stock_take: StockTake,
+    items: list[StockTakeItem],
+    standing: dict[UUID, ItemDTO],
+) -> list[dict[str, Any]]:
+    """The records standing in the counted places that the list does not hold.
+
+    The close writes each counted row as an absolute quantity and leaves
+    every other record alone. A record that appeared while the count was
+    open is therefore written beside whatever the counter counted, and a
+    batch that grew mid-count is booked twice. Each such record is named
+    with its batch and quantity before anything is written, so the counter
+    can add it to the count.
+    """
+    every_record, category_id = await _the_list_claims_every_record(db, stock_take)
+    if not every_record:
+        return []
+    listed = {row.item_id for row in items if row.item_id is not None}
+    outside = sorted(
+        (
+            record
+            for record in standing.values()
+            if record.id not in listed
+            and (category_id is None or record.category_id == category_id)
+        ),
+        key=lambda record: (
+            record.shelf_location or '',
+            record.name,
+            str(record.id),
+        ),
+    )
+    if not outside:
+        return []
+    batches: dict[UUID, str] = {}
+    for template_id in {
+        record.template_id for record in outside if record.template_id is not None
+    }:
+        for lot in await core_api.stock.list_lots_async(
+            db, organization_id, template_id
+        ):
+            batches[lot.id] = lot.name
+    return [
+        {
+            'item_id': str(record.id),
+            'item_name': record.name,
+            'batch': batches.get(record.lot_id) if record.lot_id else None,
+            'quantity': str(record.quantity or Decimal('0')),
+            'uom_symbol': record.uom_symbol,
+            'uom_rounding': str(record.uom.rounding) if record.uom else None,
+            'location': record.shelf_location or record.location_name,
+        }
+        for record in outside
+    ]
+
+
+async def _refuse_if_records_stand_outside_the_list(
+    db: AsyncSession,
+    organization_id: UUID,
+    stock_take: StockTake,
+    items: list[StockTakeItem],
+    standing: dict[UUID, ItemDTO],
+) -> None:
+    """Name every record of the counted places that has no row, and stop."""
+    outside = await _records_outside_the_list(
+        db, organization_id, stock_take, items, standing
+    )
+    if not outside:
+        return
+    raise ConflictException(
+        code='STOCK_TAKE_RECORDS_OUTSIDE_LIST',
+        message=get_plural_error_message(
+            'stock_take_records_outside_list',
+            len(outside),
+            get_current_lang(),
+            count=len(outside),
+        ),
+        details={'outside_items': outside},
     )
 
 
@@ -1055,6 +1170,9 @@ async def _lock_the_shelf_and_read_it_again(
     )
     standing = await _the_shelf_today(db, organization_id, stock_take)
     await _refuse_if_the_stock_moved(db, organization_id, stock_take, items, standing)
+    await _refuse_if_records_stand_outside_the_list(
+        db, organization_id, stock_take, items, standing
+    )
     postings = _shelf_postings(items, standing)
     await core_api.stock.lock_async(db, organization_id, keys=_posting_keys(postings))
     return standing, postings
@@ -1115,6 +1233,15 @@ async def finalize_stock_take(
     adjusted_items = 0
     over_cap_accepted = 0
     over_tolerance_accepted = 0
+
+    if not complete_data.apply_adjustments:
+        # A close that posts nothing still claims the shelves it covered: a
+        # record standing there without a row is named before the count is
+        # marked complete, so the report does not say it counted the place.
+        standing = await _the_shelf_today(db, organization_id, locked_stock_take)
+        await _refuse_if_records_stand_outside_the_list(
+            db, organization_id, locked_stock_take, items, standing
+        )
 
     if complete_data.apply_adjustments:
         (

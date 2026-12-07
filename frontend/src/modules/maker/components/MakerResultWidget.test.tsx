@@ -85,7 +85,7 @@ describe("MakerResultWidget", () => {
 
   it("shows the run count for the latest month", () => {
     renderWidget();
-    expect(screen.getByText(/3 runs/)).toBeTruthy();
+    expect(screen.getByText(/3 batches/)).toBeTruthy();
   });
 
   it("says nothing has been closed instead of printing six zeros", () => {
@@ -97,7 +97,7 @@ describe("MakerResultWidget", () => {
       renderWidget();
       expect(
         screen.getByText(
-          "Nothing to show yet: a run gets a result when it is completed while its BOM has a sale price and every ingredient has a cost.",
+          "Nothing to show yet: a batch gets a result when it is completed while its recipe has a sale price and every ingredient has a cost.",
         ),
       ).toBeTruthy();
       expect(screen.queryByText("$0.00")).toBeNull();
@@ -137,7 +137,9 @@ describe("MakerResultWidget", () => {
       renderWidget();
       const notes = screen.getAllByTestId("maker-result-overproduced");
       expect(notes).toHaveLength(2);
-      expect(notes[0].textContent).toContain("2 runs closed above their plan");
+      expect(notes[0].textContent).toContain(
+        "2 batches closed above their plan",
+      );
     } finally {
       monthly.rows = WITH_RESULTS;
     }
@@ -170,7 +172,7 @@ describe("MakerResultWidget when a price is missing", () => {
       renderWidget();
       expect(
         screen.getByText(
-          "3 runs are left out: no cost recorded for Distilled water, Salt.",
+          "3 batches are left out: no cost recorded for Distilled water, Salt.",
         ),
       ).toBeTruthy();
       expect(screen.queryByText(/Nothing to show yet/)).toBeNull();

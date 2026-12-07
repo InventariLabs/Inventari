@@ -187,8 +187,8 @@ def test_a_completed_run_carries_its_labour_beside_the_ingredients(
     assert body['estimated_total_cost'] == '48.20'
     line = body['lines'][0]
     assert line['estimated_qty'] == '1.6000'
-    assert line['estimated_unit_cost_snapshot'] == '2.0000'
-    assert line['unit_cost_snapshot'] == '2.0000'
+    assert line['estimated_unit_cost_snapshot'] == '2.000000'
+    assert line['unit_cost_snapshot'] == '2.000000'
 
 
 def test_a_step_saved_as_a_bare_sentence_still_reads(
@@ -309,4 +309,4 @@ def test_the_preview_prices_the_labour_before_anything_is_saved(
     body = preview.json()
     # 2 kg at 1.00, 120 minutes at 30.00 an hour, over the batch's 10 units.
     assert body['labour_cost'] == '60.00'
-    assert body['unit_cost'] == '6.2000'
+    assert body['unit_cost'] == '6.200000'

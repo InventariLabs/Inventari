@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockMoveDTO
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
-from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import (
@@ -145,10 +144,8 @@ async def build_batch_record(
     ingredients: list[BatchRecordIngredient] = []
     material = Decimal('0')
     for line in lines:
-        cost = (
-            quantise(line.consumed_qty * line.unit_cost_snapshot, 2)
-            if line.unit_cost_snapshot is not None
-            else None
+        cost = production_service.line_material_cost(
+            line.consumed_qty, line.unit_cost_snapshot
         )
         material += cost or Decimal('0')
         template = templates.get(line.child_template_id)
@@ -244,9 +241,13 @@ async def build_batch_record(
         total_cost=order.total_cost,
         estimated_total_cost=order.estimated_total_cost,
         unit_cost=(
-            quantise(order.total_cost / order.actual_qty, 4)
-            if order.total_cost is not None and order.actual_qty
-            else None
+            order.unit_cost_snapshot
+            if order.unit_cost_snapshot is not None
+            else (
+                order.total_cost / order.actual_qty
+                if order.total_cost is not None and order.actual_qty
+                else None
+            )
         ),
         created_by_name=people.get(order.created_by) if order.created_by else None,
         created_at=order.created_at,

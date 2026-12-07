@@ -65,7 +65,12 @@ from .exceptions import (
     ShortageError,
     ShortageWarningError,
 )
-from .models import ProductionOrder, ProductionOrderLine, ProductionPortion
+from .models import (
+    MakerRecipe,
+    ProductionOrder,
+    ProductionOrderLine,
+    ProductionPortion,
+)
 
 router = APIRouter(prefix='/production', tags=['maker'])
 
@@ -172,6 +177,8 @@ async def _read_with_uom(
         ),
         'consumption_rule': recipe.consumption_rule if recipe is not None else None,
     }
+    if order.status == 'IN_PROGRESS':
+        batch.update(await _closing_weights(db, org_id, order, read, recipe))
     # A closing names a batch that may be one an earlier run opened — names
     # are reused on purpose — and that batch may be on hold already. Read the
     # product's held batches before anything is filed into one.
@@ -202,6 +209,34 @@ async def _read_with_uom(
             [lot for lot in product_lots if lot.status in output_batch.HELD_STATUSES]
         )
     return read.model_copy(update=batch)
+
+
+async def _closing_weights(
+    db: AsyncSession,
+    org_id: UUID,
+    order: ProductionOrder,
+    read: ProductionOrderRead,
+    recipe: MakerRecipe | None,
+) -> dict[str, object]:
+    """What a run in progress is weighed by when it closes, for its closing form."""
+    weights = await processing_loss.run_unit_weights(
+        db,
+        org_id,
+        [(line.child_template_id, line.unit) for line in read.lines],
+        order.output_template_id,
+    )
+    return {
+        'lines': [
+            line.model_copy(update={'grams_per_unit': per_unit})
+            for line, per_unit in zip(read.lines, weights.per_line_g, strict=True)
+        ],
+        'output_grams_per_unit': weights.per_output_unit_g,
+        'expected_loss_pct': (
+            await processing_loss.expected_loss_of(db, org_id, recipe)
+            if recipe is not None
+            else None
+        ),
+    }
 
 
 async def _plan_coverage_of(
@@ -262,9 +297,13 @@ def _to_read(
         produced_item_id=order.produced_item_id,
         produced_item_name=produced_item_name,
         unit_cost=(
-            order.total_cost / order.actual_qty
-            if order.total_cost is not None and order.actual_qty
-            else None
+            order.unit_cost_snapshot
+            if order.unit_cost_snapshot is not None
+            else (
+                order.total_cost / order.actual_qty
+                if order.total_cost is not None and order.actual_qty
+                else None
+            )
         ),
         shortage_count=shortage_count,
         shortage_items=shortage_items,

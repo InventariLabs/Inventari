@@ -58,7 +58,7 @@ describe("IngredientBatchPicker", () => {
     fireEvent.keyDown(scan, { key: "Enter" });
 
     expect(
-      screen.getByText(/no ingredient of this run has a batch X-9/i),
+      screen.getByText(/no ingredient here has a batch X-9/i),
     ).toBeInTheDocument();
   });
 
@@ -73,7 +73,7 @@ describe("IngredientBatchPicker", () => {
     );
 
     expect(
-      screen.getByText("This batch has less free than the run needs."),
+      screen.getByText("This batch has less free than needed."),
     ).toBeInTheDocument();
   });
 

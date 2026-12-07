@@ -207,6 +207,7 @@ function CheckoutLocationPicker({
         onClick={onAdd}
         aria-label={t("locations.add", "Add")}
         title={t("locations.add", "Add")}
+        className="shrink-0"
       >
         <Plus size={14} />
       </Button>

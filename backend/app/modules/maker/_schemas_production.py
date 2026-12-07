@@ -130,6 +130,12 @@ class ProductionPreviewRequest(ProductionOrderCreate):
     #: answer's ``planned_qty`` and cost per unit are read against it instead
     #: of against the estimate.
     actual_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+    #: What each ingredient really used, where it differs from what the run
+    #: takes. The preview follows it, so the list and the cost shown before
+    #: saving name what closing the run will do.
+    used: list[UsedIngredient] = Field(default_factory=list, max_length=500)
+
+    _once = field_validator('used')(_each_used_once)
 
 
 class ProductionOrderLineRead(BaseModel):
@@ -156,6 +162,9 @@ class ProductionOrderLineRead(BaseModel):
     # Denormalised display names (None when the row they name was deleted).
     child_template_name: str | None = None
     source_location_name: str | None = None
+    #: What one unit of the line weighs, in grams, on a run in progress: the
+    #: closing form counts what went in from it. None when nothing weighs it.
+    grams_per_unit: Decimal | None = None
 
 
 class ProcessingLossRead(BaseModel):
@@ -294,7 +303,8 @@ class ProductionOrderRead(BaseModel):
     # Name of the item this run produced — the detail page linked to a bare
     # identifier before, which told the operator nothing.
     produced_item_name: str | None = None
-    # Derived: total_cost / actual_qty (same expression as the receipt).
+    # The run's close rate: ``unit_cost_snapshot`` (six places, from the cost
+    # the layers gave up) when the run closed; otherwise total / actual.
     unit_cost: Decimal | None = None
     # Drafts only: how many ingredients the planned consumption cannot cover,
     # counted the way completion counts them when it refuses a run — at the
@@ -356,6 +366,12 @@ class ProductionOrderRead(BaseModel):
     #: The recipe's rule for closing with another quantity of an ingredient
     #: than the run takes (``ALLOW``, ``WARN``, ``BLOCK``); None without one.
     consumption_rule: ConsumptionRule | None = None
+    #: On a run in progress: the loss its recipe expects, in percent (None
+    #: when it states none), and what one unit of the output weighs in grams
+    #: (None when nothing weighs it) — what the closing form reads the loss
+    #: it is about to record against.
+    expected_loss_pct: Decimal | None = None
+    output_grams_per_unit: Decimal | None = None
 
 
 class ProductionStockMoveRead(BaseModel):

@@ -87,6 +87,9 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   // creation, so the dialog says "never enough" when it is true and "ran
   // out since the draft was created" only when that is what happened.
   const [shortAtCreate, setShortAtCreate] = useState<boolean | null>(null);
+  // Which door was refused: starting takes the ingredients off the shelf as
+  // finishing does, and the same list then says it could not start.
+  const [refusedAt, setRefusedAt] = useState<"start" | "complete">("complete");
 
   /**
    * Resolves when the run is closed or when the refusal was handed to its own
@@ -116,6 +119,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
         setShowConfirm(false);
         setShortages(shortageInfo.shortages);
         setShortAtCreate(shortageInfo.shortAtCreate ?? null);
+        setRefusedAt("complete");
         return;
       }
       // A BOM with no ingredients is refused: the run would create the
@@ -145,6 +149,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   function showShortage(entries: ShortageEntry[], born: boolean) {
     setShortages(entries);
     setShortAtCreate(born);
+    setRefusedAt("start");
   }
 
   return {
@@ -164,6 +169,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     shortages,
     setShortages,
     shortAtCreate,
+    refusedAt,
     complete,
   };
 }

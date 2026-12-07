@@ -159,11 +159,12 @@ async def overheads_for_qty(
     Both scale with the batches the quantity amounts to, the way a run
     records them. Every figure that says what a quantity costs — the
     preview, the cost estimate, the price calculator — adds these two to
-    the ingredients, so they all agree with the recipe page.
+    the ingredients, so they all agree with the recipe page. Unrounded: a
+    caller that derives a unit cost divides the sum before rounding it, so
+    a part batch and its recipe show one figure.
     """
     if recipe.batch_yield_qty <= 0:
         return Decimal('0.00'), Decimal('0.00')
-    from app.core.money import quantise
 
     batches = qty / recipe.batch_yield_qty
     # A plain read of the rate: no settings row yet means no rate, and
@@ -174,6 +175,6 @@ async def overheads_for_qty(
         )
     )
     return (
-        quantise(fixed_cost_per_batch(recipe) * batches),
-        quantise(labour_cost_per_batch(recipe, hourly_rate) * batches),
+        fixed_cost_per_batch(recipe) * batches,
+        labour_cost_per_batch(recipe, hourly_rate) * batches,
     )

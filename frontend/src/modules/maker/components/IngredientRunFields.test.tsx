@@ -1,4 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  AxiosError,
+  AxiosHeaders,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import { fireEvent, render, screen } from "@/test/utils";
 import { IngredientRunFields } from "./IngredientRunFields";
 import type {
@@ -126,5 +131,72 @@ describe("a run counted from its meat classes", () => {
     expect(
       screen.queryByTestId("maker-ingredient-follow-t-1"),
     ).not.toBeInTheDocument();
+  });
+});
+
+function refusal(code: string, message: string): AxiosError {
+  return new AxiosError(
+    "Request failed with status code 400",
+    AxiosError.ERR_BAD_REQUEST,
+    undefined,
+    undefined,
+    {
+      data: { detail: { code, message } },
+      status: 400,
+      statusText: "Bad Request",
+      headers: new AxiosHeaders(),
+      config: {} as InternalAxiosRequestConfig,
+    },
+  );
+}
+
+const rawBacon = {
+  product_template_id: "t-raw",
+  name: "Raw bacon",
+  sku: null,
+  barcode: null,
+  brand: null,
+  uom_id: "kg",
+  uom_symbol: "kg",
+  image_url: null,
+  is_stub: false,
+};
+
+describe("a run whose ingredients cannot be read", () => {
+  it("names a product without a recipe and the way out", () => {
+    render(
+      <IngredientRunFields
+        run={{
+          ...run,
+          rows: [],
+          error: refusal("PRODUCTION_NO_RECIPE", "No recipe."),
+        }}
+        product={rawBacon}
+      />,
+    );
+
+    expect(screen.getByText("“Raw bacon” has no recipe yet")).toBeVisible();
+    expect(screen.getByText("Add one, or pick another product.")).toBeVisible();
+    expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
+  });
+
+  it("says the server's own reason for any other refusal", () => {
+    render(
+      <IngredientRunFields
+        run={{
+          ...run,
+          rows: [],
+          error: refusal(
+            "PRODUCTION_RECIPE_PRODUCT_MISMATCH",
+            "This recipe makes another product.",
+          ),
+        }}
+        product={rawBacon}
+      />,
+    );
+
+    expect(
+      screen.getByText("This recipe makes another product."),
+    ).toBeVisible();
   });
 });

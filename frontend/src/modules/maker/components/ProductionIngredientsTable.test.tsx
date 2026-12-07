@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { productionOrderLine } from "@/test/factories/maker";
 import type { ReactElement } from "react";
 import {
   render as renderPlain,
@@ -207,7 +208,15 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     expect(screen.getByText("$45.00")).toBeInTheDocument();
     // 200 kg at $45 — the line amount, not a rate in its place.
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
-    expect(screen.getByText(t("costSource.avco"))).toBeInTheDocument();
+  });
+
+  // A word under every rate about how it was averaged says nothing a cook
+  // can act on: only a rate that is not the stock's own cost is explained.
+  it.each(["avco", "fifo"])("puts no word under a %s rate", (source) => {
+    const priced = { ...line, cost_source: source } as ProductionOrderLine;
+    render(<ProductionIngredientsTable lines={[priced]} isPlanned={false} />);
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(row.textContent).not.toMatch(/avco|fifo|costSource/i);
   });
 
   it("never prints the raw cost-source word for a line with no cost", () => {
@@ -430,9 +439,82 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
     );
   });
 
+  it("repeats no planned figure that is the cost itself", () => {
+    const asPlanned = productionOrderLine({
+      id: "line-same",
+      production_order_id: "order-1",
+      child_template_id: "tpl-wax",
+      child_template_name: "Soy wax",
+      consumed_qty: "10",
+      unit: "kg",
+      unit_cost_snapshot: "5",
+      cost_source: "fifo",
+      estimated_qty: "10",
+      estimated_unit_cost_snapshot: "5",
+    });
+
+    render(<ProductionIngredientsTable lines={[asPlanned]} />);
+
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+  });
+
+  it("does not call a sub-milligram difference a quantity variance", () => {
+    // The standard is 2.3004 kg and the draw 2.3000: the ledger keeps three
+    // places, so the same amount written twice is no difference to charge.
+    const estimated: ProductionOrderLine = {
+      ...line,
+      id: "line-est",
+      production_order_id: "order-1",
+      child_template_id: "tpl-pork",
+      child_template_name: "Pork",
+      consumed_qty: "2.3000",
+      unit_cost_snapshot: "30",
+      estimated_qty: "2.3004",
+      estimated_unit_cost_snapshot: "30",
+    };
+
+    render(<ProductionIngredientsTable lines={[estimated]} />);
+
+    expect(screen.getByTestId("maker-line-estimate")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("maker-line-qty-effect"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows no estimate on a run that closed before one was kept", () => {
     render(<ProductionIngredientsTable lines={[line]} />);
     expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionIngredientsTable — a line cost landing on half a grosz", () => {
+  it("rounds the line and its estimate up, as the run's own total does", () => {
+    // Estimate and cost are the same here, so the table says the cost once;
+    // an estimate rounded down would differ by a grosz and show up as $1.21.
+    const gramLine: ProductionOrderLine = {
+      id: "line-salt",
+      production_order_id: "order-1",
+      child_template_id: "tpl-salt",
+      child_template_name: "Salt",
+      consumed_qty: "67.5",
+      unit: "g",
+      source_location_id: null,
+      unit_cost_snapshot: "0.018",
+      cost_source: "fifo",
+      estimated_qty: "67.5",
+      estimated_unit_cost_snapshot: "0.018",
+    };
+
+    render(<ProductionIngredientsTable lines={[gramLine]} />);
+
+    // 67.5 g at 0.018 is exactly 1.215, which the server rounds to 1.22 —
+    // the figure the run's header, estimate tile and batch record show. In
+    // floats the product is 1.2149999…, and the table printed 1.21 beside
+    // that header.
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(within(row).getByText("$1.22")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+    expect(screen.queryByText(/1\.21/)).not.toBeInTheDocument();
   });
 });
 

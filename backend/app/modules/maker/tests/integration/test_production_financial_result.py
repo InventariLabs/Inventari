@@ -227,8 +227,8 @@ class TestResultSnapshot:
 
         # yield=2, planned=4 → 2 batches × 1.0 kg @ 2.00 = 4.00 total
         # → unit cost 1.00; ref 12.50 → 11.50/unit, 23.00/batch.
-        assert body['unit_cost_snapshot'] == '1.0000'
-        assert body['reference_price_snapshot'] == '12.50'
+        assert body['unit_cost_snapshot'] == '1.000000'
+        assert body['reference_price_snapshot'] == '12.5000'
         assert body['result_per_unit'] == '11.5000'
         assert body['result_per_batch'] == '23.00'
 
@@ -275,7 +275,7 @@ class TestResultSnapshot:
         )
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
-        assert body['unit_cost_snapshot'] == '2.6667'
+        assert body['unit_cost_snapshot'] == '2.666667'
         assert body['result_per_unit'] == '9.8333'
         assert body['result_per_batch'] == '9.83'
 
@@ -341,9 +341,73 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
 
-        assert body['unit_cost_snapshot'] == '0.0007'
+        assert body['unit_cost_snapshot'] == '0.000700'
         assert body['result_per_unit'] == '0.0093'
         assert body['result_per_batch'] == '6.28'
+
+    def test_a_reference_price_below_a_grosz_survives_into_the_batch(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A 675 g batch is sold by the gram, so its reference price is a rate
+        too: 0.001 a gram is kept as stored rather than rounded to 0.00, and
+        the result per unit is measured against the rate that was typed."""
+        gram = _uom(db_session, 'g')
+        salt = _template(db_session, mk_org, name='Salt', uom_id=gram.id)
+        blend = _template(db_session, mk_org, name='Blend', uom_id=gram.id)
+        recipe = _recipe(
+            db_session,
+            mk_org,
+            blend.id,
+            batch_yield_qty='675',
+            reference_price='0.001',
+        )
+        _bom_line(
+            db_session,
+            recipe_id=recipe.id,
+            parent_id=blend.id,
+            child_id=salt.id,
+            qty='67.5',
+            unit='g',
+        )
+        post_on_shelf(
+            client,
+            mk_auth_headers,
+            salt,
+            mk_input_loc.id,
+            '1000.000',
+            purchase_price='0.007',
+        )
+
+        create_resp = client.post(
+            '/api/v1/maker/production/orders',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(blend.id),
+                'planned_qty': '675.000',
+                'output_location_id': str(mk_output_loc.id),
+            },
+        )
+        assert create_resp.status_code == 201, create_resp.text
+        order_id = create_resp.json()['id']
+
+        complete_resp = client.post(
+            f'/api/v1/maker/production/orders/{order_id}/complete',
+            headers=mk_auth_headers,
+            json={},
+        )
+        assert complete_resp.status_code == 200, complete_resp.text
+        body = complete_resp.json()
+
+        assert body['unit_cost_snapshot'] == '0.000700'
+        assert body['reference_price_snapshot'] == '0.0010'
+        assert body['result_per_unit'] == '0.0003'
+        assert body['result_per_batch'] == '0.20'
 
     def test_a_run_with_an_uncosted_ingredient_states_no_result(
         self,
@@ -453,7 +517,7 @@ class TestResultSnapshot:
         )
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
-        assert body['unit_cost_snapshot'] == '2.0000'
+        assert body['unit_cost_snapshot'] == '2.000000'
         assert body['reference_price_snapshot'] is None
         assert body['result_per_unit'] is None
         assert body['result_per_batch'] is None
@@ -562,8 +626,8 @@ class TestOrderResultFields:
         )
         assert detail_resp.status_code == 200
         detail = detail_resp.json()
-        assert detail['unit_cost_snapshot'] == '2.0000'
-        assert detail['reference_price_snapshot'] == '12.50'
+        assert detail['unit_cost_snapshot'] == '2.000000'
+        assert detail['reference_price_snapshot'] == '12.5000'
         assert detail['result_per_unit'] == '10.5000'
 
 

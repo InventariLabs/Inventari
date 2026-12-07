@@ -132,16 +132,23 @@ export function ShelfSettingsSheet({
       onClose={() => void requestClose()}
       maxWidth="xl"
       zIndex={zIndex}
-      aria-label={t("putaway.locations.panel.title")}
+      aria-label={t("putaway.locations.panel.formLabel", {
+        name: location.name,
+      })}
     >
       <SheetHeader
-        title={t("putaway.locations.panel.title")}
+        title={
+          <span className="block">
+            <span className="row-name block">{location.name}</span>
+            {location.full_path && location.full_path !== location.name && (
+              <span className="row-name block text-sm font-normal text-on-muted">
+                {location.full_path}
+              </span>
+            )}
+          </span>
+        }
         onClose={() => void requestClose()}
-      >
-        <span className="hidden truncate text-sm text-on-muted sm:block">
-          {location.full_path ?? location.name}
-        </span>
-      </SheetHeader>
+      />
       {entriesError || settingError ? (
         <SheetBody>
           <QueryFailure

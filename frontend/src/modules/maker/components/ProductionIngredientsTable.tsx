@@ -4,8 +4,10 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { roundHalfUp } from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 import type {
   CostBreakdownEntry,
   PlannedDraw,
@@ -93,7 +95,14 @@ function fromLine(line: ProductionOrderLine): Row {
     lineCost:
       priced || nothingTaken
         ? String(
-            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            // A rate and a quantity are decimals on the wire, and their
+            // product can land on half a grosz: 67.5 g at 0.018 is 1.215,
+            // which the server rounds to 1.22. Multiplying the two floats
+            // gives 1.2149999…, which the currency's two places read as
+            // 1.21 beside the run's own 1.22.
+            roundHalfUp(
+              Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            ),
           )
         : null,
     costSource: nothingTaken && !priced ? null : line.cost_source,
@@ -103,42 +112,6 @@ function fromLine(line: ProductionOrderLine): Row {
     estimatedQty: line.estimated_qty,
     estimatedUnitCost: line.estimated_unit_cost_snapshot,
     ...effectsOf(line),
-  };
-}
-
-/**
- * Split the difference between the estimate and the actual into the part
- * that came from a price and the part that came from a quantity.
- *
- * The identity is exact: estimated (rate × standard qty) + price effect +
- * quantity effect = actual (rate × consumed qty). A run that produced less
- * than it planned consumed its full planned ingredients, so the standard
- * quantity for what came out is lower and the extra material reads as a
- * quantity difference; one that produced more reads as a saving there.
- */
-function effectsOf(line: ProductionOrderLine): {
-  priceEffect: number | null;
-  qtyEffect: number | null;
-} {
-  const estimatedRate = line.estimated_unit_cost_snapshot;
-  // With nothing taken there is no price to differ: the whole difference is
-  // the quantity.
-  const actualRate =
-    Number(line.consumed_qty) === 0 ? estimatedRate : line.unit_cost_snapshot;
-  if (actualRate === null || estimatedRate === null) {
-    return { priceEffect: null, qtyEffect: null };
-  }
-  const consumed = Number(line.consumed_qty);
-  const standardQty =
-    line.estimated_qty === null || line.estimated_qty === undefined
-      ? null
-      : Number(line.estimated_qty);
-  return {
-    priceEffect: (Number(actualRate) - Number(estimatedRate)) * consumed,
-    qtyEffect:
-      standardQty === null
-        ? null
-        : (consumed - standardQty) * Number(estimatedRate),
   };
 }
 
@@ -169,6 +142,60 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   };
 }
 
+/**
+ * The estimate kept when the run closed, where it says something the cost
+ * does not, and what the difference came from. A run that closed before the
+ * estimate was kept has nothing to compare, and an invented zero would read
+ * as a perfect guess.
+ */
+function EstimateNote({
+  row,
+  currency,
+}: {
+  row: Row;
+  currency: string | null | undefined;
+}) {
+  const { t, i18n } = useTranslation("maker");
+  if (row.estimatedUnitCost == null || row.estimatedQty == null) return null;
+  // A rate and a quantity are decimals on the wire, and their product can land
+  // on half a grosz: it is rounded as the server rounds it.
+  const estimated = roundHalfUp(
+    Number(row.estimatedUnitCost) * Number(row.estimatedQty),
+  );
+  const apart = (value: number | null | undefined): value is number =>
+    value != null && Math.abs(value) >= 0.005;
+  const differs =
+    row.lineCost === null || apart(estimated - Number(row.lineCost));
+  const { priceEffect, qtyEffect } = row;
+  if (!differs && !apart(priceEffect) && !apart(qtyEffect)) return null;
+  const signed = (value: number) =>
+    formatSigned(value, currency, i18n.language);
+  return (
+    <div
+      className="text-xs text-on-muted mt-0.5 space-y-0.5"
+      data-testid="maker-line-estimate"
+    >
+      {differs && (
+        <div>
+          {t("detail.line.estimated", {
+            amount: formatMoney(estimated, currency, i18n.language),
+          })}
+        </div>
+      )}
+      {apart(priceEffect) && (
+        <div data-testid="maker-line-price-effect">
+          {t("detail.line.priceEffect", { amount: signed(priceEffect) })}
+        </div>
+      )}
+      {apart(qtyEffect) && (
+        <div data-testid="maker-line-qty-effect">
+          {t("detail.line.qtyEffect", { amount: signed(qtyEffect) })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Ingredients a production order consumed — or, before it runs, will consume. */
 export function ProductionIngredientsTable({
   lines,
@@ -180,19 +207,14 @@ export function ProductionIngredientsTable({
   shortageCount,
 }: ProductionIngredientsTableProps) {
   const { t, i18n } = useTranslation("maker");
-  // A draft is costed off the average of the layers on the shelf; a closed
-  // run carries what the layers it drained actually cost. Two different
-  // things, two words — and neither is the raw identifier off the wire.
-  const costSourceLabel = (source: string) =>
-    source === "avco"
-      ? t("costSource.avco")
-      : source === "fifo"
-        ? t("costSource.fifo")
-        : source === "none"
-          ? t("costSource.none")
-          : source === "last_purchase"
-            ? t("costSource.last_purchase")
-            : source;
+  // Only a rate that is not the cost of the stock itself needs a word under
+  // it: how that cost was averaged is nothing a reader can act on.
+  const costSourceLabel = (source: string | null) => {
+    if (source === null || source === "avco" || source === "fifo") return null;
+    if (source === "none") return t("costSource.none");
+    if (source === "last_purchase") return t("costSource.last_purchase");
+    return source;
+  };
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned
@@ -383,8 +405,8 @@ export function ProductionIngredientsTable({
                             row,
                           )}
                     </div>
-                    {row.costSource && (
-                      <div className="text-xs text-on-muted uppercase tracking-widest mt-0.5">
+                    {costSourceLabel(row.costSource) && (
+                      <div className="text-xs text-on-muted mt-0.5">
                         {costSourceLabel(row.costSource)}
                       </div>
                     )}
@@ -398,57 +420,7 @@ export function ProductionIngredientsTable({
                         ? "—"
                         : formatMoney(row.lineCost, currency, i18n.language)}
                     </div>
-                    {/* The estimate kept when the run closed, and what the
-                        difference came from. Only rows that carry one show
-                        it: a run that closed before the estimate was kept
-                        has nothing to compare, and an invented zero would
-                        read as a perfect guess. */}
-                    {row.estimatedUnitCost !== null &&
-                      row.estimatedUnitCost !== undefined &&
-                      row.estimatedQty !== null &&
-                      row.estimatedQty !== undefined && (
-                        <div
-                          className="text-xs text-on-muted mt-0.5 space-y-0.5"
-                          data-testid="maker-line-estimate"
-                        >
-                          <div>
-                            {t("detail.line.estimated", {
-                              amount: formatMoney(
-                                Number(row.estimatedUnitCost) *
-                                  Number(row.estimatedQty),
-                                currency,
-                                i18n.language,
-                              ),
-                            })}
-                          </div>
-                          {row.priceEffect !== null &&
-                            row.priceEffect !== undefined &&
-                            Math.abs(row.priceEffect) >= 0.005 && (
-                              <div data-testid="maker-line-price-effect">
-                                {t("detail.line.priceEffect", {
-                                  amount: formatSigned(
-                                    row.priceEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                          {row.qtyEffect !== null &&
-                            row.qtyEffect !== undefined &&
-                            Math.abs(row.qtyEffect) >= 0.005 && (
-                              <div data-testid="maker-line-qty-effect">
-                                {t("detail.line.qtyEffect", {
-                                  amount: formatSigned(
-                                    row.qtyEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                        </div>
-                      )}
+                    <EstimateNote row={row} currency={currency} />
                   </div>
                 </div>
               );
