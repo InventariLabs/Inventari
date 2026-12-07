@@ -290,14 +290,14 @@ def test_the_reminder_reads_only_the_units_it_names(
 
 
 @pytest.mark.parametrize(
-    ('language', 'minutes', 'hours', 'days'),
+    ('language', 'subject', 'minutes', 'hours', 'days'),
     [
-        ('en', '9 minutes', '5 hours', '3 days'),
-        ('pl', '9 minut', '5 godz.', '3 dni'),
-        ('de', '9 Minuten', '5 Stunden', '3 Tage'),
-        ('fr', '9 minutes', '5 heures', '3 jours'),
-        ('es', '9 minutos', '5 horas', '3 días'),
-        ('pt', '9 minutos', '5 horas', '3 dias'),
+        ('en', 'Your rental is overdue', '9 minutes', '5 hours', '3 days'),
+        ('pl', 'Twoje wypożyczenie jest spóźnione', '9 minut', '5 godz.', '3 dni'),
+        ('de', 'Ihre Ausleihe ist überfällig', '9 Minuten', '5 Stunden', '3 Tage'),
+        ('fr', 'Votre location est en retard', '9 minutes', '5 heures', '3 jours'),
+        ('es', 'Su alquiler está atrasado', '9 minutos', '5 horas', '3 días'),
+        ('pt', 'O seu aluguer está atrasado', '9 minutos', '5 horas', '3 dias'),
     ],
 )
 def test_the_late_reminder_reads_minutes_hours_or_days(
@@ -311,6 +311,7 @@ def test_the_late_reminder_reads_minutes_hours_or_days(
     db_session: Session,
     async_engine_fixture,
     language: str,
+    subject: str,
     minutes: str,
     hours: str,
     days: str,
@@ -339,7 +340,10 @@ def test_the_late_reminder_reads_minutes_hours_or_days(
         stored.late_reminder_sent_on = None
         db_session.commit()
         assert _run(async_engine_fixture, rental_org.id, now) == (0, 1)
-        assert f'<b>{expected}</b>' in mail.sent[-1]['html'], mail.sent[-1]['html']
+        sent = mail.sent[-1]
+        assert sent['subject'] == subject
+        assert f'<b>{expected}</b>' in sent['html'], sent['html']
+        assert rental_org.name in sent['html']
 
 
 def test_the_late_reminder_says_overdue_and_whom_to_answer(
