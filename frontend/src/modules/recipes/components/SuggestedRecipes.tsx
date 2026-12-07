@@ -114,7 +114,7 @@ export function SuggestedRecipes({
             />
           ) : (
             <div className="w-12 h-12 rounded bg-surface-inset flex-shrink-0 flex items-center justify-center">
-              <ChefHat size={18} className="text-on-muted" />
+              <ChefHat size={16} className="text-on-muted" />
             </div>
           )}
           <div className="flex-1 min-w-0">
