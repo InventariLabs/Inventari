@@ -135,12 +135,12 @@
       "deactivated": "Un article a été désactivé",
       "deleted": "Un article a été supprimé",
       "discarded": "Un article a été jeté",
-      "disposed": "Un article a été sorti du stock",
+      "disposed": "Un article a été sorti du stock en partie ou en totalité ; sa quantité dans le payload est le stock restant",
       "moved": "Un article a changé d'emplacement",
       "status_changed": "Un article a changé de statut",
       "transferred": "Un article a été transféré vers un autre emplacement",
       "updated": "Un article a été modifié",
-      "used": "Un article a été entièrement utilisé"
+      "used": "Un article a été utilisé en partie ou en totalité ; sa quantité dans le payload est le stock restant"
     },
     "label": {
       "assigned": "Une étiquette a été attribuée à un article",

@@ -41,6 +41,21 @@ def test_the_neighbours_that_do_fire_stay() -> None:
     assert {'item.moved', 'item.used', 'item.disposed', 'item.updated'} <= offered
 
 
+def test_use_and_disposition_say_stock_was_taken_and_what_is_left() -> None:
+    """Both events fire on a partial reduction, so neither may read as "empty".
+
+    The payload carries the quantity taken; the item's own quantity is what
+    remains. An automation subscribed to "used up" acted after every spoonful.
+    """
+    from app.modules.webhooks.router import _EVENT_DESCRIPTIONS
+
+    for event_type in ('item.used', 'item.disposed'):
+        description = _EVENT_DESCRIPTIONS[event_type].lower()
+        assert 'part or all' in description
+        assert 'left' in description
+        assert 'used up' not in description
+
+
 def test_nothing_in_the_codebase_emits_them() -> None:
     """The list is a fact about the code, so a new emitter has to retire it.
 

@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LabelPoolPage from "./LabelPoolPage";
 import { useAuthStore } from "@/store/authStore";
@@ -16,6 +16,7 @@ import { http, HttpResponse } from "msw";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { toast } from "sonner";
+import { mockPhoneViewport } from "@/test/viewport";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -1005,5 +1006,74 @@ describe("LabelPoolPage", () => {
         "true",
       );
     });
+  });
+});
+
+/**
+ * On a phone the six-column table puts the row's actions past the screen
+ * edge, most visibly once a state word as long as "Archived" widens the row.
+ * The list becomes one row per label, with the same actions.
+ */
+describe("LabelPoolPage on a phone", () => {
+  const realMatchMedia = window.matchMedia;
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    queryClient = createQueryClient();
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/labels/pool", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "arch-1",
+              short_code: "ARCH-0001",
+              label_type: "GENERIC",
+              is_assigned: true,
+              is_item_deleted: true,
+              assigned_item_name: "Old drill",
+              assigned_item_context_tag: "equipment",
+              printed_at: "2026-04-02T00:00:00Z",
+              description: "Workshop shelf",
+              created_at: "2026-04-02T00:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+          has_more: false,
+        }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
+  it("shows an archived label's code, state and actions in one row", async () => {
+    render(
+      <PageHeaderContext.Provider
+        value={{ data: {}, setHeader: mockSetHeader }}
+      >
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <LabelPoolPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    const row = await screen.findByTestId("label-phone-row");
+    expect(within(row).getByText("ARCH-0001")).toBeInTheDocument();
+    expect(within(row).getByText("Archived")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "Free label ARCH-0001" }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", {
+        name: "Print preview of label ARCH-0001",
+      }),
+    ).toBeInTheDocument();
   });
 });

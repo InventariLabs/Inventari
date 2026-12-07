@@ -115,6 +115,17 @@ describe("StockLotPage", () => {
     expect(screen.getByText("Recalled")).toBeInTheDocument();
   });
 
+  it("names the product on the page, linked to its stock", () => {
+    renderPage();
+
+    // The product is only the shell's subtitle, and the phone layout drops
+    // subtitles: a batch opened from a scan or a link would name nothing.
+    expect(screen.getByRole("link", { name: "Rye flour" })).toHaveAttribute(
+      "href",
+      "/inventory/stock?template=p1",
+    );
+  });
+
   it("says why it is recalled, next to the fact that it is", () => {
     renderPage();
 

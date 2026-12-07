@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -182,6 +182,20 @@ export default function WebhookForm({
   } | null>(null);
   const urlRejection = saveError?.field === "url" ? saveError.message : null;
   const formRejection = saveError && !urlRejection ? saveError.message : null;
+  const urlInputRef = useRef<HTMLInputElement>(null);
+
+  // A refusal that names the URL is rendered under that field. The Save
+  // button sits in the footer, and on a phone the field is above the sheet's
+  // scroll area, so without this the refusal is written off screen and the
+  // tap looks like it did nothing. Bring the field and its message into view
+  // and put the cursor there, ready to fix.
+  useEffect(() => {
+    if (saveError?.field !== "url") return;
+    const input = urlInputRef.current;
+    if (!input) return;
+    input.scrollIntoView({ block: "center" });
+    input.focus({ preventScroll: true });
+  }, [saveError]);
 
   const {
     data: availableEvents = [],
@@ -267,6 +281,7 @@ export default function WebhookForm({
         {/* URL */}
         <div className="space-y-1.5">
           <Input
+            ref={urlInputRef}
             label={t("form.url")}
             value={url}
             onChange={(e) => setUrl(e.target.value)}

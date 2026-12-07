@@ -289,45 +289,55 @@ export default function ScanPage() {
   }, [scannedLabelData, addToShoppingListMutateAsync, resumeCamera, tScan]);
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-app-bar)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:h-[calc(100dvh-2rem)] bg-black overflow-hidden lg:rounded-2xl lg:m-4 lg:shadow-lg">
-      {/* No storages warning banner */}
-      {hasNoStorages && (
-        <div className="absolute top-0 left-0 right-0 z-50 p-3">
-          <StorageRequired variant="banner" purpose="stock" />
-        </div>
-      )}
+    <>
+      {/* The scanner fills the screen between the app bar and the phone's
+          module bar, so it belongs under that bar — the More sheet grows
+          upward over the page area. At the app bar's layer it painted over the
+          sheet and a tap on More looked like it did nothing. */}
+      <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:h-[calc(100dvh-2rem)] bg-black overflow-hidden lg:rounded-2xl lg:m-4 lg:shadow-lg">
+        {/* No storages warning banner */}
+        {hasNoStorages && (
+          <div className="absolute top-0 left-0 right-0 z-50 p-3">
+            <StorageRequired variant="banner" purpose="stock" />
+          </div>
+        )}
 
-      {/* Same slot, same reason: the reader has to learn before scanning that
-          this screen will not let them record anything. */}
-      {!canWrite && !hasNoStorages && (
-        <div className="absolute top-0 left-0 right-0 z-50 p-3">
-          <ReadOnlyNotice module="items" />
-        </div>
-      )}
+        {/* Same slot, same reason: the reader has to learn before scanning that
+            this screen will not let them record anything. */}
+        {!canWrite && !hasNoStorages && (
+          <div className="absolute top-0 left-0 right-0 z-50 p-3">
+            <ReadOnlyNotice module="items" />
+          </div>
+        )}
 
-      <ScanCameraView
-        isCameraActive={isCameraActive}
-        scannerError={scannerError}
-        isTorchOn={isTorchOn}
-        storageContext={storageContext}
-        onBack={() =>
-          // Opened by address, by a printed code's redirect or from a fresh
-          // tab, the scanner is the first entry of its history and popping it
-          // does nothing.
-          hasHistoryToPop(location)
-            ? navigate(-1)
-            : navigate("/", { replace: true })
-        }
-        onStartCamera={() => setIsCameraActive(true)}
-        onRestartCamera={restartCamera}
-        onToggleTorch={toggleTorch}
-        onClearStorageContext={() => setStorageContext(null)}
-        onManualCode={handleLabelScan}
-        lookupFailure={lookupFailure}
-        onDismissLookupFailure={() => setLookupFailure(null)}
-      />
+        <ScanCameraView
+          isCameraActive={isCameraActive}
+          scannerError={scannerError}
+          isTorchOn={isTorchOn}
+          storageContext={storageContext}
+          onBack={() =>
+            // Opened by address, by a printed code's redirect or from a fresh
+            // tab, the scanner is the first entry of its history and popping it
+            // does nothing.
+            hasHistoryToPop(location)
+              ? navigate(-1)
+              : navigate("/", { replace: true })
+          }
+          onStartCamera={() => setIsCameraActive(true)}
+          onRestartCamera={restartCamera}
+          onToggleTorch={toggleTorch}
+          onClearStorageContext={() => setStorageContext(null)}
+          onManualCode={handleLabelScan}
+          lookupFailure={lookupFailure}
+          onDismissLookupFailure={() => setLookupFailure(null)}
+        />
+      </div>
 
-      {/* Modals & Sheets */}
+      {/* Sheets and dialogs render outside the scanner's layer. That layer
+          sits under the phone's module bar so the More sheet grows over the
+          page; a dialog left inside it is under the bar too, and the footer
+          holding Cancel and Save takes the bar's tap instead. Out here their
+          own layer is above the bar again. */}
       {showQuickAdd && scannedLabelData && (
         <QuickAddModal
           labelCode={scannedLabelData.label_code}
@@ -409,6 +419,6 @@ export default function ScanPage() {
           }
         />
       )}
-    </div>
+    </>
   );
 }

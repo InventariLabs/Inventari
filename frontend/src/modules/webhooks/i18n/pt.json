@@ -135,12 +135,12 @@
       "deactivated": "Um item foi desativado",
       "deleted": "Um item foi removido",
       "discarded": "Um item foi descartado como desperdício",
-      "disposed": "Um item foi baixado",
+      "disposed": "Um item foi baixado em parte ou no total; sua quantidade no payload é o que resta",
       "moved": "Um produto foi movido para outro local",
       "status_changed": "Um item mudou de status",
       "transferred": "Um item foi transferido para outro local",
       "updated": "Um item foi modificado",
-      "used": "Um item foi totalmente usado"
+      "used": "Um item foi usado em parte ou no total; sua quantidade no payload é o que resta"
     },
     "label": {
       "assigned": "Uma etiqueta foi atribuída a um item",

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +14,64 @@ interface Props {
   module: TemplateUrlSegment;
   bodyHtml: string;
   className?: string;
+}
+
+/** A4 at 96 dpi: the width the print sheet is laid out for. */
+const SHEET_WIDTH_PX = 794;
+
+/**
+ * The rendered sheet, kept at its paper width and scaled down to the frame.
+ *
+ * The layout sizes its barcode and QR code in millimetres and pins them beside
+ * the issuer block. Given only a phone-wide viewport they cannot shrink — the
+ * codes then run over the name and past the right edge. Scaling the whole
+ * sheet keeps those positions as the paper has them and shows all of it.
+ */
+function ScaledSheet({
+  srcDoc,
+  title,
+  className,
+}: {
+  srcDoc: string;
+  title: string;
+  className: string;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const fit = () => {
+      const width = frame.clientWidth;
+      // jsdom reports no box; keep the sheet at scale 1 there rather than
+      // collapsing the frame to nothing.
+      if (width > 0) setScale(Math.min(1, width / SHEET_WIDTH_PX));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={frameRef} className={`overflow-hidden ${className}`}>
+      <iframe
+        srcDoc={srcDoc}
+        title={title}
+        sandbox=""
+        style={{
+          display: "block",
+          width: SHEET_WIDTH_PX,
+          height: `${100 / scale}%`,
+          margin: "0 auto",
+          border: 0,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+      />
+    </div>
+  );
 }
 
 /**
@@ -69,11 +128,10 @@ export function TemplatePreviewFrame({ module, bodyHtml, className }: Props) {
   }
 
   return (
-    <iframe
+    <ScaledSheet
       srcDoc={isLoading ? "" : (data ?? "")}
       className={className ?? "w-full h-[460px] border-0"}
       title={t("common:a11y.templatePreview")}
-      sandbox=""
     />
   );
 }

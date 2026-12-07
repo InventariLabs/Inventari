@@ -5,6 +5,7 @@ import { renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockLotsPage from "./StockLotsPage";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const listSpy = vi.fn();
 const mutateAsync = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -197,6 +198,29 @@ describe("StockLotsPage", () => {
       "href",
       "/inventory/lots/lot-1",
     );
+  });
+
+  it("shows a phone one card per batch, with every column and its actions", () => {
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport();
+    try {
+      renderPage();
+
+      const card = screen.getByTestId("lot-card");
+      expect(within(card).getByRole("link", { name: "L-BAD" })).toHaveClass(
+        "whitespace-nowrap",
+      );
+      expect(within(card).getByText("Rye flour")).toBeInTheDocument();
+      expect(within(card).getByText("Jan 31, 2027")).toBeInTheDocument();
+      expect(within(card).getByText("4 kg")).toBeInTheDocument();
+      expect(
+        within(card).getByRole("button", {
+          name: /Actions for batch L-BAD/,
+        }),
+      ).toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });
 

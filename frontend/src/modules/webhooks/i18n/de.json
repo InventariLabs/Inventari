@@ -134,12 +134,12 @@
       "deactivated": "Ein Artikel wurde deaktiviert",
       "deleted": "Ein Artikel wurde entfernt",
       "discarded": "Ein Artikel wurde als Abfall entsorgt",
-      "disposed": "Ein Artikel wurde ausgebucht",
+      "disposed": "Ein Artikel wurde teilweise oder ganz ausgebucht; seine Menge im Payload ist der verbleibende Bestand",
       "moved": "Ein Artikel wurde an einen anderen Lagerort gebracht",
       "status_changed": "Ein Artikel hat den Status gewechselt",
       "transferred": "Ein Artikel wurde an einen anderen Ort umgebucht",
       "updated": "Ein Artikel wurde geändert",
-      "used": "Ein Artikel wurde aufgebraucht"
+      "used": "Ein Artikel wurde teilweise oder ganz verbraucht; seine Menge im Payload ist der verbleibende Bestand"
     },
     "label": {
       "assigned": "Ein Etikett wurde einem Artikel zugeordnet",

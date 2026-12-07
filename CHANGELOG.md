@@ -333,6 +333,8 @@ says what the release does rather than what changed since them.
   can be marked as an especially good batch and made again like this: a run
   from its ingredients starts again at what it put in, a run sized by its
   output at the quantity it was made for.
+- The frontend module SDK exports `useMediaQuery`, so a module screen can lay
+  a list out for a phone and a desktop the way Core's lists do.
 
 ### Changed
 
@@ -580,6 +582,19 @@ says what the release does rather than what changed since them.
   issues and returns included, adds to the total. Invitations explain why
   "Send again" is unavailable and show the whole address and expiry date on a
   phone.
+- On a phone, the scan screen no longer paints over the navigation bar's
+  **More** sheet, the label pool, archived locations and batch list lay their
+  rows out as cards with every action on screen and batch numbers unbroken, a
+  built-in template's A4 preview is scaled to its frame instead of running the
+  barcode over the issuer and past the edge, and a batch's page names the
+  product it belongs to with a link to its stock.
+- A webhook form refused for its address now brings that field and the reason
+  into view and puts the cursor there, so Save visibly reacts on a phone too.
+  The `item.used` and `item.disposed` events now say that part or all of the
+  stock was taken and that the record's quantity in the payload is what is
+  left, instead of describing every partial use as "used up"; the error
+  screen's **Home** action loads the application rather than the public
+  page's own 404.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged

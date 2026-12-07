@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useCallback, useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -18,6 +18,7 @@ import { useAuthStore } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -305,5 +306,23 @@ describe("ArchivedStoragesPage", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith("/equipment/locations");
     expect(shellHeader.backTo).toBe("/equipment/locations");
+  });
+
+  it("shows a phone one card per location, with its whole name and Restore", async () => {
+    // At 360 px the table's three columns cannot hold both a long name and
+    // the button; the phone gets the same record as a card.
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport();
+    try {
+      renderPage();
+
+      const card = await screen.findByTestId("archived-storage-card");
+      expect(within(card).getByText("Fridge")).toBeInTheDocument();
+      expect(
+        within(card).getByRole("button", { name: "Restore Fridge" }),
+      ).toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });
