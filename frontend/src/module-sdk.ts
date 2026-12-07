@@ -80,7 +80,8 @@ export { downloadBlob } from "@/utils/helpers";
 // What the signed-in user may do, and the page header ModuleShell renders.
 export { useCanWrite } from "@/hooks/useCanWrite";
 // Whether the screen is a phone or a desktop, for a list that lays its rows
-// out differently at the two sizes.
+// out differently at the two sizes. The spaces module may not reach into
+// Core's hooks, so the barrel is the door.
 export { useMediaQuery } from "@/hooks/useMediaQuery";
 // A single permission key, for a right another module's manifest declares —
 // a screen offering an approval decision asks `approvals:approve` here.

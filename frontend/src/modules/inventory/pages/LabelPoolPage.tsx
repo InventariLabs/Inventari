@@ -37,7 +37,7 @@ import { BulkActionBar } from "@/modules/inventory/components/labels/BulkActionB
 import { PrintQueuePanel } from "@/modules/inventory/components/labels/PrintQueuePanel";
 import { useLabelStatusTabs } from "@/modules/inventory/hooks/useLabelStateName";
 import { LabelPageSelectAll } from "@/modules/inventory/components/labels/LabelPageSelectAll";
-import { useMediaQuery } from "@/module-sdk";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const PAGE_SIZE = 50;
 

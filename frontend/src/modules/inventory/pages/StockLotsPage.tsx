@@ -27,7 +27,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { useMediaQuery } from "@/module-sdk";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { formatDate, formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
