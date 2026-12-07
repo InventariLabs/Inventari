@@ -596,6 +596,7 @@
         "type": "Typ",
         "type_labels": "Etykiety typów dokumentów",
         "unit_price": "Cena jednostkowa",
+        "units": "Zwrócony sprzęt",
         "uom": "Jednostka",
         "uom_id": "Jednostka",
         "uom_symbol": "Jednostka",

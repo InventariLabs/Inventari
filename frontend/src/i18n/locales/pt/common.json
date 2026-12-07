@@ -679,6 +679,7 @@
         "preferred_partner_id": "Fornecedor preferido",
         "safety_stock": "Estoque de segurança",
         "unit_price": "Preço unitário",
+        "units": "Equipamento devolvido",
         "valid_from": "Válido a partir de",
         "valid_to": "Válido até",
         "reason_text": "Texto do motivo",

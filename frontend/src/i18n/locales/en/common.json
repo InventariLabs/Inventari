@@ -594,6 +594,7 @@
         "type": "Type",
         "type_labels": "Document type labels",
         "unit_price": "Unit price",
+        "units": "Returned equipment",
         "uom": "Unit",
         "uom_id": "Unit",
         "uom_symbol": "Unit",

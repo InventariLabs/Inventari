@@ -43,6 +43,21 @@ describe("auditFieldLabel", () => {
 
     expect(auditFieldLabel("shelf_location", named)).toBe("Shelf Location");
   });
+
+  it("titles the units a return brought back in every language", () => {
+    // A rental return records what came back under `units`; a catalogue that
+    // does not name the key leaves the journal line reading `units:`.
+    for (const catalog of [
+      enCommon,
+      plCommon,
+      deCommon,
+      frCommon,
+      esCommon,
+      ptCommon,
+    ]) {
+      expect(auditFieldLabel("units", catalogueT(catalog))).not.toBe("units");
+    }
+  });
 });
 
 describe("auditFieldTitles", () => {
