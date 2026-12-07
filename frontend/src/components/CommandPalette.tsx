@@ -382,11 +382,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             size={15}
                             className="text-on-muted shrink-0"
                           />
-                          {/* The name takes the row's free width. It used to
-                              share that width with a 220 px subtitle and the
-                              module label, which left "Włóczka me…" on a
-                              phone; below `sm` the subtitle moves under the
-                              name, which wraps instead of truncating. */}
+                          {/* The name takes the row's free width. A 220 px
+                              subtitle and the module label beside it left
+                              "Włóczka me…" on a phone; below `sm` the
+                              subtitle moves under the name, which wraps
+                              instead of truncating. */}
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="row-name">{result.title}</span>
                             {result.subtitle && (
