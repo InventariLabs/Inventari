@@ -338,7 +338,7 @@ describe("DocumentRegisterPage — totals columns", () => {
     expect(within(group).getByText("Gross")).toBeInTheDocument();
   });
 
-  it("says which direction the net total adds when every type is shown", async () => {
+  it("says the mixed total adds issues and returns when every type is shown", async () => {
     const user = (await import("@testing-library/user-event")).default.setup();
     render(
       <HeaderHarness>
@@ -346,17 +346,19 @@ describe("DocumentRegisterPage — totals columns", () => {
       </HeaderHarness>,
     );
 
+    // The backend sums each document's unsigned net, so an issue raises the
+    // total rather than lowering it; the note describes that sum.
     expect(
-      screen.getByText(/receipts add to the sum, issues and returns subtract/i),
+      screen.getByText(
+        "Net and gross add every document type in the window: receipts, issues and returns all count towards the total.",
+      ),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Receipt" }));
 
     await waitFor(() =>
       expect(
-        screen.queryByText(
-          /receipts add to the sum, issues and returns subtract/i,
-        ),
+        screen.queryByText(/adds every document type in the window/i),
       ).toBeNull(),
     );
   });

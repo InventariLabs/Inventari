@@ -530,8 +530,8 @@ says what the release does rather than what changed since them.
   carries an icon of its own rather than the custom mode's.
 - The document register's date fields and its type and grouping chips stand at
   one height with one label style; on a phone each group's net, tax and gross
-  carry their names, and when every type is shown a line says that receipts
-  add to the net while issues and returns subtract. Invitations explain why
+  carry their names, and when every type is shown a line says that every type,
+  issues and returns included, adds to the total. Invitations explain why
   "Send again" is unavailable and show the whole address and expiry date on a
   phone.
 - An order's lines add up to the footer it prints: net, VAT and gross are the

@@ -826,7 +826,7 @@
     "totalDocuments": "Documentos",
     "totalNet": "Líquido",
     "totalNetWithScrap": "Líquido, com as baixas",
-    "summaryMixedTypes": "O líquido e o bruto abrangem todos os tipos de documento: os recebimentos somam e as entregas e devoluções subtraem.",
+    "summaryMixedTypes": "O líquido e o bruto somam todos os tipos de documento do período: recebimentos, entregas e devoluções contam todos no total.",
     "totalTax": "Imposto",
     "totalGross": "Bruto",
     "groupSum": "Total do grupo",
