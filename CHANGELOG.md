@@ -490,7 +490,9 @@ says what the release does rather than what changed since them.
   the one it was booked in, and the same sum feeds the register's totals.
 - A write-off document posted through the warehouse paperwork appears in the
   waste statistics with its quantity and what it cost, and an Undo takes it
-  back out. Write-offs from the stock screens and from documents now count
+  back out. The value follows the same net: a cancelled write-off takes its
+  cost back out, so the waste total and the savings card agree with the
+  register. Write-offs from the stock screens and from documents now count
   the same way.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the

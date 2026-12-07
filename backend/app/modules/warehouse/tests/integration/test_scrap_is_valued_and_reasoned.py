@@ -83,11 +83,13 @@ def _receive(
     )
 
 
-def _scrap_body(item: Item, shelf: StorageLocation, **extra: Any) -> dict[str, Any]:
+def _scrap_body(
+    item: Item, shelf: StorageLocation, *, quantity: int = 2, **extra: Any
+) -> dict[str, Any]:
     return {
         'type': 'SCRAP',
         'source_location_id': str(shelf.id),
-        'lines': [{'item_id': str(item.id), 'expected_quantity': 2}],
+        'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         **extra,
     }
 
@@ -247,6 +249,68 @@ class TestScrapReachesTheWasteReport:
         assert undone.status_code == 200, undone.text
 
         assert doc_template.name not in waste()
+
+    def test_a_write_off_left_standing_keeps_only_its_own_value(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Any,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        """Two pieces stand, one is written off and taken back.
+
+        The waste page and the analytics card read the same ledger: the
+        cancelled piece leaves both the quantity and the value, while the
+        two pieces still written off are counted in full.
+        """
+        doc_org.enabled_modules = [*doc_org.enabled_modules, 'stats']
+        db_session.add(doc_org)
+        db_session.commit()
+
+        _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='DAMAGED'),
+        )
+        cancelled = _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(
+                received_item,
+                doc_target_location,
+                quantity=1,
+                reason_code='EXPIRED',
+            ),
+        )
+        undone = client.post(
+            f'{API}/documents/{cancelled}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == 200, undone.text
+
+        waste = client.get(
+            '/api/v1/stats/consumption',
+            headers=doc_auth_headers,
+            params={'days': 30},
+        )
+        assert waste.status_code == 200, waste.text
+        row = next(
+            p
+            for p in waste.json()['waste']['products']
+            if p['name'] == doc_template.name
+        )
+        assert sum(q['quantity'] for q in row['quantities']) == 2.0
+        assert row['value'] == 25.0
+
+        forecast = client.get(
+            '/api/v1/stats/expense-forecast',
+            headers=doc_auth_headers,
+            params={'period': 'month'},
+        )
+        assert forecast.status_code == 200, forecast.text
+        assert forecast.json()['waste_reduction_potential'] == 150.0
 
 
 @pytest.mark.integration
