@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { AlertTriangle, Lock, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
@@ -16,6 +17,11 @@ interface QueryErrorProps {
    * is offered, because a refusal repeats itself.
    */
   error: unknown;
+  /** A page-level state names what failed, not only "An error occurred". */
+  title?: string;
+  /** The way back a page-level state keeps beside the retry. */
+  backTo?: string;
+  backLabel?: string;
 }
 
 /**
@@ -25,7 +31,14 @@ interface QueryErrorProps {
  * screen reader that is not told has no way to notice the message arrived and
  * left again, and none of the error states in the inventory announced anything.
  */
-export function QueryError({ onRetry, message, error }: QueryErrorProps) {
+export function QueryError({
+  onRetry,
+  message,
+  error,
+  title,
+  backTo,
+  backLabel,
+}: QueryErrorProps) {
   const { t } = useTranslation("common");
 
   if (isForbiddenError(error)) {
@@ -35,10 +48,19 @@ export function QueryError({ onRetry, message, error }: QueryErrorProps) {
         className="flex flex-col items-center justify-center gap-3 p-8 text-center"
       >
         <Lock className="w-10 h-10 text-on-muted" aria-hidden="true" />
+        {title && <h2 className="text-base font-semibold text-on">{title}</h2>}
         <p className="text-sm font-medium text-on">{t("access.denied")}</p>
         <p className="text-sm text-on-secondary max-w-md">
           {t("access.deniedHint")}
         </p>
+        {backTo && backLabel && (
+          <Link
+            to={backTo}
+            className="text-sm font-medium text-on-primary underline underline-offset-2"
+          >
+            {backLabel}
+          </Link>
+        )}
       </div>
     );
   }
@@ -49,18 +71,29 @@ export function QueryError({ onRetry, message, error }: QueryErrorProps) {
       className="flex flex-col items-center justify-center gap-4 p-8 text-center"
     >
       <AlertTriangle className="w-10 h-10 text-red-400" />
+      {title && <h2 className="text-base font-semibold text-on">{title}</h2>}
       <p className="text-sm font-medium text-on-secondary">
         {message ??
           (isUnreachableError(error)
             ? t("errors.backendUnavailableTitle")
             : t("messages.error"))}
       </p>
-      {onRetry && (
-        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="w-4 h-4 mr-2" />
-          {t("actions.retry")}
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {onRetry && (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            {t("actions.retry")}
+          </Button>
+        )}
+        {backTo && backLabel && (
+          <Link
+            to={backTo}
+            className="text-sm font-medium text-on-primary underline underline-offset-2"
+          >
+            {backLabel}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

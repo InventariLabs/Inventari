@@ -182,6 +182,7 @@
     "confirmDeleteTitle": "Delete maintenance entry?",
     "confirmDeleteMessage": "This permanently removes \"{{title}}\".",
     "log_failed": "Failed to add the service entry",
+    "delete_failed": "Failed to delete the service entry",
     "type_required": "Choose what kind of work this was",
     "title_required": "Give the entry a title",
     "performed_at_required": "Say when the work was done"
@@ -310,6 +311,8 @@
   },
   "detail": {
     "not_found": "Asset not found",
+    "load_failed": "Could not load the asset",
+    "load_failed_desc": "The server did not answer the request for this asset.",
     "tabs": {
       "timeline": "Timeline",
       "info": "Info",
@@ -317,10 +320,14 @@
       "maintenance": "Maintenance"
     },
     "confirm_retire": "Retire this asset?",
+    "confirm_retire_named": "Retire {{name}}?",
     "confirm_retire_msg": "The asset will be marked as retired and remain in the register. Its status changes to Retired.",
     "confirm_restore_msg": "The asset will be returned to your active assets list.",
     "cannot_retire_deployed": "Cannot retire — return the asset first",
     "cannot_retire_deployed_holder": "Cannot retire — return the asset first",
+    "cannot_archive_deployed": "Cannot archive — return the asset first",
+    "cannot_remove_deployed": "Cannot retire or archive — return the asset first",
+    "cannot_remove_deployed_holder": "Cannot retire or archive — hand the asset back first",
     "cannot_retire_retired": "This asset is already retired",
     "confirm_unretire": "Change a retired asset’s status?",
     "confirm_unretire_msg": "The asset will no longer be retired; its status will be {{status}}.",
@@ -685,6 +692,7 @@
       "issueTypeOther": "Other",
       "detailsLabel": "Details",
       "detailsPlaceholder": "Please describe the issue in detail…",
+      "completeForm": "Choose the asset, the problem type and add the details to send the report.",
       "cancel": "Cancel",
       "statusConfirmed": "Confirmed",
       "statusConfirmedDesc_one": "Your confirmation for this asset is saved, and you can close this tab now.",
@@ -772,6 +780,8 @@
     },
     "notFound": "Attestation not found",
     "backToList": "Back to attestations",
+    "load_failed": "Could not load the attestation",
+    "load_failed_desc": "The server did not answer the request for this attestation.",
     "cancel": "Call off",
     "noEmailWarning": "This organization does not send email, so nobody will receive the request. After launching, copy each person’s link from the attestation page and hand it over.",
     "emptyDescription": "An attestation asks the holder of an asset to confirm on a shared page that they still hold it — with a deadline and a reminder on the way. Start with New attestation above: it creates a draft, and launching it sends the holder a link to confirm or report a problem — handed over in person where there is no e-mail.",
@@ -883,6 +893,8 @@
   },
   "my_assets": {
     "title": "My Assets",
+    "load_failed": "Could not load your equipment",
+    "load_failed_desc": "The server did not answer the request for the equipment assigned to you.",
     "subtitle": "Assets currently assigned to you",
     "empty": "No assets assigned to you",
     "empty_hint": "Assets checked out to you will appear here.",
@@ -914,7 +926,6 @@
   "valuation": {
     "title": "Valuation",
     "loading": "Loading…",
-    "purchase_price": "Purchase Price",
     "book_value": "Book Value",
     "depreciation": "Depreciation",
     "useful_life": "Useful Life",

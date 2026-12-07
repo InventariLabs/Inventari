@@ -305,7 +305,9 @@ export default function AttestationPublicPage() {
 
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8">
+      {/* The phone keeps a narrow sheet; from `sm` the card gets the width a
+          40-character serial needs to stay on one line (F-46). */}
+      <Card className="w-full max-w-md p-8 sm:max-w-lg">
         {/* Header */}
         <PageTitle
           organization={displayResponse.organization_name}
@@ -342,10 +344,17 @@ export default function AttestationPublicPage() {
                         {item.item_name || "—"}
                       </span>
                       {item.serial_number && (
-                        <span className="text-sm text-on-secondary">
+                        // The serial is one unit: it moves to the next line
+                        // whole rather than breaking after a slash, and only
+                        // splits when the card is narrower than it is. The
+                        // space stays outside the inline block: a leading one
+                        // inside it collapses at the start of the line.
+                        <>
                           {" "}
-                          ({item.serial_number})
-                        </span>
+                          <span className="inline-block max-w-full break-words text-sm text-on-secondary">
+                            ({item.serial_number})
+                          </span>
+                        </>
                       )}
                       <ItemState item={item} />
                     </li>
@@ -359,7 +368,9 @@ export default function AttestationPublicPage() {
                   {displayResponse.serial_number && (
                     <p className="text-sm text-on-secondary">
                       {t("attestation.public.serialNumber")}:{" "}
-                      {displayResponse.serial_number}
+                      <span className="inline-block max-w-full break-words">
+                        {displayResponse.serial_number}
+                      </span>
                     </p>
                   )}
                 </>

@@ -122,7 +122,9 @@ describe("AssetDetailHeaderActions — the hints speak the viewer's verb", () =>
   it("tells the holder to hand the asset back first", async () => {
     await openHeader(true);
     expect(
-      screen.getByText("Nie można wycofać — najpierw zwróć zasób"),
+      screen.getByText(
+        "Nie można wycofać ani zarchiwizować — najpierw zwróć zasób",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveTextContent(
       "Nie można ustawić konserwacji — najpierw zwróć zasób",
@@ -133,7 +135,9 @@ describe("AssetDetailHeaderActions — the hints speak the viewer's verb", () =>
   it("tells a manager to receive it first", async () => {
     await openHeader(false);
     expect(
-      screen.getByText("Nie można wycofać — najpierw przyjmij zasób"),
+      screen.getByText(
+        "Nie można wycofać ani zarchiwizować — najpierw przyjmij zasób",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveTextContent(
       "Nie można ustawić konserwacji — najpierw przyjmij zasób",

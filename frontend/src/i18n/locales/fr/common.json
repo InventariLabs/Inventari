@@ -361,7 +361,7 @@
     },
     "audit": {
       "title": "Journal d'audit",
-      "subtitle": "Enregistrement immuable des actions de cette organisation : {{actions}}.",
+      "subtitle": "Enregistrement immuable des actions de cette organisation.",
       "targetType": "Type de cible",
       "anyTarget": "Toutes",
       "userId": "Utilisateur",
@@ -1401,7 +1401,7 @@
     "statsImported": "Importés",
     "statsFailed": "Échecs",
     "firstErrors": "Premières erreurs",
-    "rowsCountedNote": "Les lignes sont comptées à partir de la première ligne de données ; l'en-tête n'est pas compté, le numéro est donc celui de la feuille moins un.",
+    "rowsCountedNote": "Les lignes sont numérotées à partir de la première ligne de données, sous l'en-tête.",
     "previewTitle": "Aperçu",
     "previewHint": "Les premières lignes de la source, lues avec le mappage ci-dessus.",
     "refusedShown_one": "{{shown}} sur {{count}} ligne refusée affichée.",

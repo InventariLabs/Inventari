@@ -361,7 +361,7 @@
     },
     "audit": {
       "title": "Registro de auditoria",
-      "subtitle": "Registro imutável das ações desta organização: {{actions}}.",
+      "subtitle": "Registro imutável das ações desta organização.",
       "targetType": "Tipo de alvo",
       "anyTarget": "Qualquer",
       "userId": "Usuário",
@@ -1399,7 +1399,7 @@
     "statsImported": "Importados",
     "statsFailed": "Com falha",
     "firstErrors": "Primeiros erros",
-    "rowsCountedNote": "As linhas são contadas a partir da primeira linha de dados; o cabeçalho não conta, então o número é o da planilha menos um.",
+    "rowsCountedNote": "As linhas são numeradas a partir da primeira linha de dados, abaixo do cabeçalho.",
     "previewTitle": "Prévia",
     "previewHint": "As primeiras linhas da origem, lidas com o mapeamento acima.",
     "refusedShown_one": "Mostrando {{shown}} de {{count}} linha recusada.",

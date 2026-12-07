@@ -193,6 +193,41 @@ describe("AssetDetailPage — archive, restore and purge", () => {
     );
   });
 
+  it("does not offer Archive on a held asset, and says why", async () => {
+    serveAsset({ status: "DEPLOYED" });
+    server.use(
+      http.get(`/api/v1/equipment/assignments/item/${ITEM_ID}`, () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "a-1",
+              item_id: ITEM_ID,
+              holder_name: "Ava Brennan",
+              holder_kind: "person",
+              assigned_to_name: "Ava Brennan",
+              assigned_to_email: "ava@example.com",
+              checkout_location_id: null,
+              checked_out_at: "2026-10-22T09:00:00Z",
+              expected_return_at: null,
+              checked_in_at: null,
+            },
+          ]),
+        ),
+      ),
+    );
+    renderDetail();
+
+    const archive = await screen.findByRole("button", {
+      name: "Cannot archive — return the asset first",
+    });
+    expect(archive).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: "Cannot retire — return the asset first",
+      }),
+    ).toBeDisabled();
+  });
+
   it("cancelling the archive sends nothing and stays on the asset", async () => {
     const archived = vi.fn();
     serveAsset();

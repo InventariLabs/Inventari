@@ -189,6 +189,7 @@
     "confirmDeleteTitle": "¿Eliminar entrada de mantenimiento?",
     "confirmDeleteMessage": "Esto elimina permanentemente «{{title}}».",
     "log_failed": "No se pudo añadir el registro de servicio",
+    "delete_failed": "No se pudo eliminar la entrada de mantenimiento",
     "type_required": "Elija el tipo de trabajo realizado",
     "title_required": "Ponga un título a la entrada",
     "performed_at_required": "Indique cuándo se realizó el trabajo"
@@ -317,6 +318,8 @@
   },
   "detail": {
     "not_found": "Activo no encontrado",
+    "load_failed": "No se pudo cargar el activo",
+    "load_failed_desc": "El servidor no respondió a la solicitud de este activo.",
     "tabs": {
       "timeline": "Línea de tiempo",
       "info": "Información",
@@ -324,9 +327,13 @@
       "maintenance": "Mantenimiento"
     },
     "confirm_retire": "¿Retirar este activo?",
+    "confirm_retire_named": "¿Retirar {{name}}?",
     "confirm_retire_msg": "El activo se marcará como retirado y permanecerá registrado. Su estado cambiará a «Retirado».",
     "cannot_retire_deployed": "No se puede retirar — devuelva el activo primero",
     "cannot_retire_deployed_holder": "No se puede retirar — devuelva el activo primero",
+    "cannot_archive_deployed": "No se puede archivar — devuelva el activo primero",
+    "cannot_remove_deployed": "No se puede retirar ni archivar — devuelva el activo primero",
+    "cannot_remove_deployed_holder": "No se puede retirar ni archivar — devuelva el activo primero",
     "cannot_retire_retired": "Este activo ya está retirado",
     "confirm_unretire": "¿Cambiar el estado del activo retirado?",
     "confirm_unretire_msg": "El activo dejará de estar retirado y su estado será {{status}}.",
@@ -692,6 +699,7 @@
       "issueTypeOther": "Otro",
       "detailsLabel": "Detalles",
       "detailsPlaceholder": "Describe el problema en detalle…",
+      "completeForm": "Elige el activo y el tipo de problema, y añade los detalles para enviar el aviso.",
       "cancel": "Cancelar",
       "statusConfirmed": "Confirmado",
       "statusConfirmedDesc_one": "Tu confirmación de este activo ha quedado guardada y ya puedes cerrar esta pestaña.",
@@ -779,6 +787,8 @@
     },
     "notFound": "Atestación no encontrada",
     "backToList": "Volver a las atestaciones",
+    "load_failed": "No se pudo cargar la atestación",
+    "load_failed_desc": "El servidor no respondió a la solicitud de esta atestación.",
     "cancel": "Anular",
     "noEmailWarning": "Esta organización no envía correos, así que nadie recibirá la solicitud. Tras lanzarla, copia el enlace de cada persona desde la página de la atestación y entrégaselo.",
     "emptyDescription": "Una certificación pide al titular de un activo que confirme en una página compartida que todavía lo tiene — con un plazo y un recordatorio antes de que venza. Empiece con «Nueva certificación» arriba: crea un borrador y, al lanzarla, el titular recibe un enlace para confirmar o informar de un problema; donde no hay correo electrónico, el enlace se entrega en mano.",
@@ -890,6 +900,8 @@
   },
   "my_assets": {
     "title": "Mi equipo",
+    "load_failed": "No se pudo cargar tu equipo",
+    "load_failed_desc": "El servidor no respondió a la solicitud del equipo que tienes asignado.",
     "subtitle": "Activos actualmente asignados a usted",
     "empty": "Sin activos asignados",
     "empty_hint": "Los activos prestados a usted aparecerán aquí.",
@@ -921,7 +933,6 @@
   "valuation": {
     "title": "Valoración",
     "loading": "Cargando…",
-    "purchase_price": "Precio de compra",
     "book_value": "Valor contable",
     "depreciation": "Depreciación",
     "useful_life": "Vida útil",

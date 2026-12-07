@@ -79,7 +79,7 @@ this up*.
 | Choice | What it switches on |
 |---|---|
 | **Food & Home** | Recipes, Shopping Lists, Stock Takes, Statistics, nutrition data and photo recognition. Starts with the locations *Fridge*, *Shelf A* and *Freezer*. |
-| **Equipment & Warehouse** | Equipment Tracking, Warehouse, Purchase Orders, Partners, Approvals, Stock Takes and Statistics. Starts with *Main Warehouse*, *Server Room*, *IT Storage* and *Quarantine*. |
+| **Equipment & Warehouse** | Equipment Tracking, Warehouse, Purchase Orders, Partners, Approvals, Stock Takes and Statistics. Starts with *Main Warehouse*, *Equipment Store* and *Quarantine*. |
 | **Custom** | Only what is always on (products, locations, categories, statistics and label printing) and Stock Takes. Starts with one location, *Main Storage*. |
 | **Just one module** | One module is the whole app and everything else steps back (focus mode — see [Focus mode](FOCUS_MODE.md)). A second step, **Which module?**, lists the modules that can stand on their own: Equipment Tracking, Production, Recipes, Shopping Lists and Warehouse. |
 

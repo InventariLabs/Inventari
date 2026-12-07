@@ -182,6 +182,7 @@
     "confirmDeleteTitle": "Wartungseintrag löschen?",
     "confirmDeleteMessage": "„{{title}}“ wird dauerhaft entfernt.",
     "log_failed": "Serviceeintrag konnte nicht hinzugefügt werden",
+    "delete_failed": "Der Wartungseintrag konnte nicht gelöscht werden",
     "type_required": "Wählen Sie die Art der Arbeit",
     "title_required": "Geben Sie dem Eintrag einen Titel",
     "performed_at_required": "Geben Sie an, wann die Arbeit erfolgt ist"
@@ -310,6 +311,8 @@
   },
   "detail": {
     "not_found": "Gerät nicht gefunden",
+    "load_failed": "Gerät konnte nicht geladen werden",
+    "load_failed_desc": "Der Server hat die Anfrage für dieses Gerät nicht beantwortet.",
     "tabs": {
       "timeline": "Verlauf",
       "info": "Info",
@@ -317,9 +320,13 @@
       "maintenance": "Wartung"
     },
     "confirm_retire": "Dieses Gerät ausmustern?",
+    "confirm_retire_named": "{{name}} ausmustern?",
     "confirm_retire_msg": "Das Gerät wird als ausgemustert markiert und bleibt im Register. Der Status wechselt zu „Ausgemustert”.",
     "cannot_retire_deployed": "Ausmusterung nicht möglich — geben Sie das Gerät zuerst zurück",
     "cannot_retire_deployed_holder": "Ausmusterung nicht möglich — geben Sie das Gerät zuerst zurück",
+    "cannot_archive_deployed": "Archivierung nicht möglich — geben Sie das Gerät zuerst zurück",
+    "cannot_remove_deployed": "Ausmustern oder archivieren nicht möglich — geben Sie das Gerät zuerst zurück",
+    "cannot_remove_deployed_holder": "Ausmustern oder archivieren nicht möglich — geben Sie das Gerät zuerst zurück",
     "cannot_retire_retired": "Dieses Gerät ist bereits ausgemustert",
     "confirm_unretire": "Status des ausgemusterten Geräts ändern?",
     "confirm_unretire_msg": "Das Gerät ist nicht mehr ausgemustert; sein Status wird {{status}}.",
@@ -685,6 +692,7 @@
       "issueTypeOther": "Sonstiges",
       "detailsLabel": "Details",
       "detailsPlaceholder": "Bitte beschreiben Sie das Problem ausführlich…",
+      "completeForm": "Wählen Sie das Gerät und den Problemtyp und ergänzen Sie die Details, um die Meldung zu senden.",
       "cancel": "Abbrechen",
       "statusConfirmed": "Bestätigt",
       "statusConfirmedDesc_one": "Ihre Bestätigung für dieses Gerät wurde gespeichert, und Sie können diesen Tab jetzt schließen.",
@@ -772,6 +780,8 @@
     },
     "notFound": "Attestierung nicht gefunden",
     "backToList": "Zurück zu den Attestierungen",
+    "load_failed": "Attestierung konnte nicht geladen werden",
+    "load_failed_desc": "Der Server hat die Anfrage für diese Attestierung nicht beantwortet.",
     "cancel": "Absagen",
     "noEmailWarning": "Diese Organisation versendet keine E-Mails, daher erhält niemand die Anfrage. Kopieren Sie nach dem Start den Link jeder Person von der Attestierungsseite und geben Sie ihn weiter.",
     "emptyDescription": "Eine Attestierung bittet den Inhaber eines Geräts, auf einer gemeinsamen Seite zu bestätigen, dass es sich noch in seinem Besitz befindet — mit Frist und Erinnerung vor deren Ablauf. Beginnen Sie oben mit „Neue Attestierung“: Sie erzeugt einen Entwurf, und ihr Start sendet dem Inhaber einen Link zum Bestätigen oder Melden eines Problems — wo es keine E-Mail gibt, wird der Link persönlich übergeben.",
@@ -883,6 +893,8 @@
   },
   "my_assets": {
     "title": "Meine Geräte",
+    "load_failed": "Ihre Geräte konnten nicht geladen werden",
+    "load_failed_desc": "Der Server hat die Anfrage für Ihre zugewiesenen Geräte nicht beantwortet.",
     "subtitle": "Ihnen aktuell zugewiesene Geräte",
     "empty": "Keine Geräte zugewiesen",
     "empty_hint": "Ihnen ausgeliehene Geräte erscheinen hier.",
@@ -914,7 +926,6 @@
   "valuation": {
     "title": "Bewertung",
     "loading": "Laden…",
-    "purchase_price": "Kaufpreis",
     "book_value": "Buchwert",
     "depreciation": "Abschreibung",
     "useful_life": "Nutzungsdauer",

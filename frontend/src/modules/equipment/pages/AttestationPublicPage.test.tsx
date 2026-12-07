@@ -118,6 +118,111 @@ describe("AttestationPublicPage — the answer it saves", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("marks the asset required and says why the report cannot be sent yet", async () => {
+    const second = {
+      ...pending.items[0],
+      id: "item-2",
+      assignment_id: "asg-2",
+      item_id: "it-2",
+      item_name: "Laptop B",
+      serial_number: "SN-B",
+    };
+    server.use(
+      http.get("/public/attestation/tok-ok", () =>
+        HttpResponse.json({ ...pending, items: [...pending.items, second] }),
+      ),
+    );
+    render(<AttestationPublicPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report Issue" }),
+    );
+
+    const asset = screen.getByRole("combobox", { name: /Select the asset/ });
+    expect(asset).toHaveAttribute("aria-required", "true");
+    expect(
+      screen.getByRole("button", { name: "Submit Report" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Choose the asset, the problem type and add the details to send the report.",
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.click(asset);
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Laptop B/ }),
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: /Issue Type/ }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /^Damaged/ }),
+    );
+    fireEvent.change(
+      screen.getByPlaceholderText("Please describe the issue in detail…"),
+      { target: { value: "The screen is cracked" } },
+    );
+
+    expect(screen.getByRole("button", { name: "Submit Report" })).toBeEnabled();
+    expect(
+      screen.queryByText(
+        "Choose the asset, the problem type and add the details to send the report.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a 40-character serial whole on a desktop and inside the phone card", async () => {
+    const serialNumber = "ABC/123-DEF/456-GHI/789-JKL/012-MNOPQRST";
+    server.use(
+      http.get("/public/attestation/tok-ok", () =>
+        HttpResponse.json({
+          ...pending,
+          items: [{ ...pending.items[0], serial_number: serialNumber }],
+        }),
+      ),
+    );
+    render(<AttestationPublicPage />);
+
+    // `inline-block` moves the serial to a line of its own as one unit instead
+    // of breaking it after a slash; `break-words` only splits it when the row
+    // is narrower than it is, so it never runs past a phone card.
+    const listed = await screen.findByText(`(${serialNumber})`);
+    expect(listed).toHaveClass("inline-block", "max-w-full", "break-words");
+    expect(listed).not.toHaveClass("whitespace-nowrap");
+    // The 350px asset box broke this serial after "012-"; from `sm` the card
+    // is wide enough to hold it whole, and the phone keeps its narrow sheet.
+    expect(listed.closest(".max-w-md")).toHaveClass("sm:max-w-lg");
+  });
+
+  it("keeps the space between the asset name and its serial", async () => {
+    render(<AttestationPublicPage />);
+
+    // A leading space inside the inline block collapses where the serial
+    // starts a line; the one before it survives whether the serial stays
+    // beside the name or moves down whole.
+    const listed = await screen.findByText("(SN-A)");
+    expect(listed.textContent).toBe("(SN-A)");
+    expect(listed.previousSibling?.textContent).toBe(" ");
+  });
+
+  it("keeps the one asset's 39-character serial whole on a desktop", async () => {
+    const serialNumber = "ABC/123-DEF/456-GHI/789-JKL/012-MNOPQRS";
+    server.use(
+      http.get("/public/attestation/tok-ok", () =>
+        HttpResponse.json({
+          ...pending,
+          items: [],
+          serial_number: serialNumber,
+        }),
+      ),
+    );
+    render(<AttestationPublicPage />);
+
+    const serial = await screen.findByText(serialNumber);
+    expect(serial).toHaveClass("inline-block", "max-w-full", "break-words");
+    expect(serial).not.toHaveClass("whitespace-nowrap");
+    expect(serial.closest(".max-w-md")).toHaveClass("sm:max-w-lg");
+  });
+
   it("keeps the other assets open after a report on one of several", async () => {
     const second = {
       ...pending.items[0],

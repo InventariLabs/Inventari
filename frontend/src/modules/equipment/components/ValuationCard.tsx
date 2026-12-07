@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { TrendingDown, DollarSign, Clock } from "lucide-react";
+import { TrendingDown, Coins, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { InfoRow } from "@/modules/equipment/components/AssetInfoRow";
 import { useAssetValuation } from "@/modules/equipment/hooks/useValuation";
@@ -43,17 +43,10 @@ export function ValuationCard({ itemId }: ValuationCardProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
+        {/* The purchase price is a fact on the Info card; repeating it here
+            made the same amount appear twice on one page. */}
         <InfoRow
-          icon={<DollarSign size={14} />}
-          label={t("valuation.purchase_price", "Purchase Price")}
-          value={
-            val.purchase_price != null
-              ? formatMoney(val.purchase_price, currency, lang)
-              : null
-          }
-        />
-        <InfoRow
-          icon={<DollarSign size={14} />}
+          icon={<Coins size={14} />}
           label={t("valuation.book_value", "Book Value")}
           value={formatMoney(val.book_value, currency, lang)}
         />

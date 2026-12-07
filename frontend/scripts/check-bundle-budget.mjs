@@ -914,6 +914,18 @@ const dist = join(root, "dist");
  * step, 420 to 425; the other screens stand under theirs (login 425.0 of 425,
  * launcher 439.9 of 440, start 709.2 of 710, receive 507.6 of 510, issue 660.9
  * of 665, history 680.0 of 680, products 538.6 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that closes the December equipment
+ * findings, merged with the opened-package remainder: the issue screen
+ * measures 660.3 KiB gz against its 660, 0.6 above the 659.7 the development
+ * line reports. What the branch adds there is the shared error state's
+ * heading, the way back and the reason the server gave, in six languages —
+ * copy in the language chunk every first paint loads, plus a few lines in the
+ * App chunk. No import walked in: app first paint moves from 419.2 to 419.3.
+ * That phone budget moves a step of five, to 665; the other screens stand
+ * under theirs (app first paint 419.3 of 420, login 424.3 of 425, launcher
+ * 439.2 of 440, start 708.6 of 710, receive 507.0 of 510, history 679.4 of
+ * 680, products 538.0 of 695, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

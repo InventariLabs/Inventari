@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, FileDown, Upload } from "lucide-react";
+import { Plus, FileDown, FileUp, MoreVertical } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useHasPermission } from "@/module-sdk";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
+import { AssetMobileActionsSheet } from "@/modules/equipment/components/AssetMobileActionsSheet";
 
 interface AssetListHeaderActionsProps {
   canWrite: boolean;
@@ -13,10 +15,10 @@ interface AssetListHeaderActionsProps {
 }
 
 /**
- * The asset list's header: Export, Import and "Add asset" in one row on every
- * width. Below `sm:` Export and Import shrink to their icons (each keeps its
- * name for assistive technology) beside "Add asset", so three labelled buttons
- * never stack above the search.
+ * The asset list's header: Import, Export and "Add asset", the order and the
+ * phone shape the product list already uses. Below `sm:` Import and Export
+ * fold into one "more" sheet so the header carries one menu and one action
+ * instead of two bare icons.
  *
  * Export stays for a reader: it downloads what this account is already
  * reading. Import and Add do not: a reader must not fill either one to the end
@@ -33,60 +35,56 @@ export function AssetListHeaderActions({
   const canExport = useHasPermission("items:read");
   const disabledReason = t("list.export_needs_read");
   const exporting = useExportPreparing("eq-export");
-  const tools = [
-    {
-      id: "export",
-      label: t("common:actions.export"),
-      icon: <FileDown size={16} className="text-amber-600" />,
-      onSelect: onExport,
-      disabled: !canExport,
-      busy: exporting,
-    },
-    ...(canWrite
-      ? [
-          {
-            id: "import",
-            label: t("import.button", "Import"),
-            icon: <Upload size={16} />,
-            onSelect: onImport,
-            disabled: false,
-            busy: false,
-          },
-        ]
-      : []),
-  ];
+  const [showMobileActions, setShowMobileActions] = useState(false);
 
   return (
     <div className="flex items-center justify-end gap-2 ml-auto min-w-0">
-      {tools.map(({ id, label, icon, onSelect, disabled, busy }) => (
-        // A disabled button takes no pointer events, so the reason rides on
-        // the wrapper.
-        <span
-          key={id}
-          title={disabled ? disabledReason : label}
-          className="shrink-0"
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setShowMobileActions(true)}
+        className="sm:hidden"
+        aria-label={t("common:actions.more", { defaultValue: "More" })}
+      >
+        <MoreVertical size={16} />
+      </Button>
+      {canWrite && (
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={<FileUp size={16} />}
+          onClick={onImport}
+          className="hidden sm:inline-flex"
         >
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={icon}
-            onClick={onSelect}
-            disabled={disabled}
-            isLoading={busy}
-            aria-label={label}
-            aria-describedby={
-              disabled ? "asset-export-disabled-reason" : undefined
-            }
-          >
-            <span className="hidden sm:inline">{label}</span>
-          </Button>
-          {disabled && (
-            <span id="asset-export-disabled-reason" className="sr-only">
-              {disabledReason}
-            </span>
-          )}
-        </span>
-      ))}
+          {t("import.button", "Import")}
+        </Button>
+      )}
+      {/* A disabled button takes no pointer events, so the reason rides on
+          the wrapper. */}
+      <span
+        title={canExport ? t("common:actions.export") : disabledReason}
+        className="hidden sm:inline-flex"
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={<FileDown size={16} />}
+          onClick={onExport}
+          disabled={!canExport}
+          isLoading={exporting}
+          aria-label={t("common:actions.export")}
+          aria-describedby={
+            canExport ? undefined : "asset-export-disabled-reason"
+          }
+        >
+          {t("common:actions.export")}
+        </Button>
+        {!canExport && (
+          <span id="asset-export-disabled-reason" className="sr-only">
+            {disabledReason}
+          </span>
+        )}
+      </span>
       {canWrite && (
         <Link
           to="/equipment/add"
@@ -99,6 +97,14 @@ export function AssetListHeaderActions({
           {t("dashboard.add_asset")}
         </Link>
       )}
+      <AssetMobileActionsSheet
+        open={showMobileActions}
+        canWrite={canWrite}
+        canExport={canExport}
+        onClose={() => setShowMobileActions(false)}
+        onImport={onImport}
+        onExport={onExport}
+      />
     </div>
   );
 }

@@ -26,6 +26,9 @@ export function ImportResultSummary({
   const refused = wroteNothing && result.failed > 0;
   const partial = !wroteNothing && result.failed > 0;
   const serials = result.skipped_serials;
+  // One row can carry several faults since the import names all of them, and
+  // the note under the list counts rows, not reasons.
+  const refusedRowsShown = new Set(result.errors.map((err) => err.row)).size;
 
   return (
     <>
@@ -74,7 +77,7 @@ export function ImportResultSummary({
 
       {(result.created_locations.length > 0 ||
         result.created_categories.length > 0) && (
-        <Card className="p-4 space-y-3 max-h-40 overflow-y-auto">
+        <Card className="p-4 space-y-3 sm:max-h-40 sm:overflow-y-auto">
           <ImportFoundedList
             heading={t("items:import.foundedLocations", {
               count: result.created_locations.length,
@@ -101,7 +104,9 @@ export function ImportResultSummary({
           <p className="text-xs text-on-muted mb-2">
             {t("common:import.rowsCountedNote")}
           </p>
-          <div className="space-y-1 max-h-40 overflow-y-auto">
+          {/* No second scroller on a phone: the dialog already scrolls, and a
+              list capped inside it trapped the thumb between two areas. */}
+          <div className="space-y-1 sm:max-h-40 sm:overflow-y-auto">
             {result.errors.map((err, i) => (
               <div key={i} className="text-xs text-red-600">
                 {t("import.error_row", { row: err.row, error: err.error })}
@@ -111,7 +116,7 @@ export function ImportResultSummary({
           <div className="mt-3">
             <RefusedRows
               failed={result.failed}
-              shown={result.errors.length}
+              shown={refusedRowsShown}
               file={result.refused_file}
             />
           </div>

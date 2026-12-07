@@ -163,12 +163,13 @@ class TestOnboardingProfileApplication:
         self,
         real_async_db_session: AsyncSession,
     ):
-        """Onboarding must seed the module's declared
-        default storage locations through the framework ``system_on_enable``
-        hook — the same machinery that seeds equipment categories on both
-        enable paths. Before the fix, the class-level ``on_enable`` seed was
-        skipped by onboarding, so a fresh org had no locations and the first
-        asset save failed with "Location is required"."""
+        """Onboarding must seed the module's declared default storage location
+        through the framework ``system_on_enable`` hook — the same machinery
+        that seeds equipment categories on both enable paths. Before the fix,
+        the class-level ``on_enable`` seed was skipped by onboarding, so a
+        fresh org had no locations and the first asset save failed with
+        "Location is required". The seed is one neutral warehouse, not a
+        trade's rooms: a sewing workshop gets no server room."""
         from sqlalchemy import select
 
         from app.core.contracts import UserContextDTO
@@ -205,14 +206,15 @@ class TestOnboardingProfileApplication:
                 await real_async_db_session.execute(
                     select(StorageLocation).where(
                         StorageLocation.organization_id == org.id,
-                        StorageLocation.context_tag == 'equipment',
                     )
                 )
             )
             .scalars()
             .all()
         )
-        assert {r.name for r in rows} == {'Server Room', 'IT Storage'}
+        names = {r.name for r in rows}
+        assert {'Main Warehouse', 'Equipment Store'} <= names
+        assert not {'Server Room', 'IT Storage', 'Serwerownia', 'Magazyn IT'} & names
 
     async def test_food_home_seeds_its_declared_locations_on_onboarding(
         self,

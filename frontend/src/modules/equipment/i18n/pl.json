@@ -200,6 +200,7 @@
     "confirmDeleteTitle": "Usunąć wpis serwisowy?",
     "confirmDeleteMessage": "To trwale usunie „{{title}}”.",
     "log_failed": "Nie udało się dodać wpisu serwisowego",
+    "delete_failed": "Nie udało się usunąć wpisu serwisowego",
     "type_required": "Wybierz rodzaj wykonanej pracy",
     "title_required": "Nadaj wpisowi tytuł",
     "performed_at_required": "Podaj datę wykonania"
@@ -358,6 +359,8 @@
   },
   "detail": {
     "not_found": "Zasób nie znaleziony",
+    "load_failed": "Nie udało się wczytać zasobu",
+    "load_failed_desc": "Serwer nie odpowiedział na żądanie tego zasobu.",
     "tabs": {
       "timeline": "Historia",
       "info": "Informacje",
@@ -365,10 +368,14 @@
       "maintenance": "Serwis"
     },
     "confirm_retire": "Wycofać ten zasób?",
+    "confirm_retire_named": "Wycofać zasób {{name}}?",
     "confirm_retire_msg": "Zasób zostanie oznaczony jako wycofany i pozostanie w rejestrze. Jego status zmieni się na „Wycofany”.",
     "confirm_restore_msg": "Zasób zostanie przywrócony do listy aktywnych.",
     "cannot_retire_deployed": "Nie można wycofać — najpierw przyjmij zasób",
     "cannot_retire_deployed_holder": "Nie można wycofać — najpierw zwróć zasób",
+    "cannot_archive_deployed": "Nie można zarchiwizować — najpierw przyjmij zasób",
+    "cannot_remove_deployed": "Nie można wycofać ani zarchiwizować — najpierw przyjmij zasób",
+    "cannot_remove_deployed_holder": "Nie można wycofać ani zarchiwizować — najpierw zwróć zasób",
     "cannot_retire_retired": "Ten zasób jest już wycofany",
     "confirm_unretire": "Przywrócić zasób?",
     "confirm_unretire_msg": "Nowy status: {{status}}.",
@@ -753,6 +760,7 @@
       "issueTypeOther": "Inne",
       "detailsLabel": "Szczegóły",
       "detailsPlaceholder": "Opisz szczegółowo problem…",
+      "completeForm": "Wybierz zasób, typ problemu i dodaj szczegóły, aby wysłać zgłoszenie.",
       "cancel": "Anuluj",
       "statusConfirmed": "Potwierdzono",
       "statusConfirmedDesc_one": "Potwierdzenie tego zasobu zostało zapisane i możesz już zamknąć tę kartę.",
@@ -848,6 +856,8 @@
     },
     "notFound": "Nie znaleziono atestacji",
     "backToList": "Wróć do atestacji",
+    "load_failed": "Nie udało się wczytać atestacji",
+    "load_failed_desc": "Serwer nie odpowiedział na żądanie tej atestacji.",
     "cancel": "Odwołaj",
     "noEmailWarning": "Ta organizacja nie wysyła poczty, więc nikt nie dostanie prośby. Po uruchomieniu skopiuj link każdej osoby ze strony atestacji i przekaż go jej.",
     "emptyDescription": "Atestacja prosi posiadacza zasobu o potwierdzenie na wspólnej stronie, że wciąż go ma — z terminem i przypomnieniem w tle. Zacznij od „Nowa atestacja” powyżej: tworzy szkic, a jej uruchomienie wysyła posiadaczowi link do potwierdzenia lub zgłoszenia problemu — tam, gdzie nie ma poczty, link przekazuje się osobiście.",
@@ -983,6 +993,8 @@
   },
   "my_assets": {
     "title": "Mój sprzęt",
+    "load_failed": "Nie udało się wczytać Twojego sprzętu",
+    "load_failed_desc": "Serwer nie odpowiedział na żądanie Twojego sprzętu.",
     "subtitle": "Zasoby obecnie wydane Tobie",
     "empty": "Brak wydanych zasobów",
     "empty_hint": "Zasoby wydane na Ciebie pojawią się tutaj.",
@@ -1014,7 +1026,6 @@
   "valuation": {
     "title": "Wycena",
     "loading": "Ładowanie…",
-    "purchase_price": "Cena zakupu",
     "book_value": "Wartość księgowa",
     "depreciation": "Amortyzacja",
     "useful_life": "Okres używania",

@@ -182,6 +182,7 @@
     "confirmDeleteTitle": "Excluir registro de manutenção?",
     "confirmDeleteMessage": "Isto remove \"{{title}}\" permanentemente.",
     "log_failed": "Falha ao adicionar o registro de manutenção",
+    "delete_failed": "Falha ao excluir o registro de manutenção",
     "type_required": "Escolha que tipo de serviço foi",
     "title_required": "Dê um título ao registro",
     "performed_at_required": "Informe quando o serviço foi feito"
@@ -310,6 +311,8 @@
   },
   "detail": {
     "not_found": "Equipamento não encontrado",
+    "load_failed": "Não foi possível carregar o equipamento",
+    "load_failed_desc": "O servidor não respondeu ao pedido deste equipamento.",
     "tabs": {
       "timeline": "Linha do tempo",
       "info": "Informações",
@@ -317,10 +320,14 @@
       "maintenance": "Manutenção"
     },
     "confirm_retire": "Dar baixa neste equipamento?",
+    "confirm_retire_named": "Dar baixa em {{name}}?",
     "confirm_retire_msg": "O equipamento será marcado como baixado e continuará no cadastro. O status dele muda para Baixado.",
     "confirm_restore_msg": "O equipamento voltará à sua lista de equipamentos ativos.",
     "cannot_retire_deployed": "Não é possível dar baixa — devolva o equipamento primeiro",
     "cannot_retire_deployed_holder": "Não é possível dar baixa — devolva o equipamento primeiro",
+    "cannot_archive_deployed": "Não é possível arquivar — devolva o equipamento primeiro",
+    "cannot_remove_deployed": "Não é possível dar baixa nem arquivar — devolva o equipamento primeiro",
+    "cannot_remove_deployed_holder": "Não é possível dar baixa nem arquivar — devolva o equipamento primeiro",
     "cannot_retire_retired": "Este equipamento já foi baixado",
     "confirm_unretire": "Alterar o estado do equipamento baixado?",
     "confirm_unretire_msg": "O equipamento deixará de estar baixado e seu estado será {{status}}.",
@@ -685,6 +692,7 @@
       "issueTypeOther": "Outro",
       "detailsLabel": "Detalhes",
       "detailsPlaceholder": "Descreva o problema em detalhes…",
+      "completeForm": "Escolha o equipamento e o tipo de problema, e acrescente os detalhes para enviar o relato.",
       "cancel": "Cancelar",
       "statusConfirmed": "Confirmado",
       "statusConfirmedDesc_one": "Sua confirmação deste equipamento foi salva e você já pode fechar esta aba.",
@@ -772,6 +780,8 @@
     },
     "notFound": "Atestação não encontrada",
     "backToList": "Voltar às atestações",
+    "load_failed": "Não foi possível carregar a atestação",
+    "load_failed_desc": "O servidor não respondeu ao pedido desta atestação.",
     "cancel": "Cancelar",
     "noEmailWarning": "Esta organização não envia e-mails, então ninguém receberá a solicitação. Depois de iniciar, copie o link de cada pessoa na página da atestação e entregue-o.",
     "emptyDescription": "Uma atestação pede a quem está com um equipamento que confirme, em uma página compartilhada, que ainda está com ele — com prazo e um lembrete a caminho. Comece por Nova atestação, acima: ela cria um rascunho e, ao iniciá-la, o responsável recebe um link para confirmar ou informar um problema — entregue pessoalmente quando não há e-mail.",
@@ -883,6 +893,8 @@
   },
   "my_assets": {
     "title": "Meus equipamentos",
+    "load_failed": "Não foi possível carregar os seus equipamentos",
+    "load_failed_desc": "O servidor não respondeu ao pedido dos equipamentos atribuídos a você.",
     "subtitle": "Equipamentos atualmente atribuídos a você",
     "empty": "Nenhum equipamento atribuído a você",
     "empty_hint": "Os equipamentos entregues a você aparecerão aqui.",
@@ -914,7 +926,6 @@
   "valuation": {
     "title": "Avaliação",
     "loading": "Carregando…",
-    "purchase_price": "Preço de compra",
     "book_value": "Valor contábil",
     "depreciation": "Depreciação",
     "useful_life": "Vida útil",

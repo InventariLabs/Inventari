@@ -75,6 +75,32 @@ describe("the import result headline", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves the dialog body as the only scroller on a phone", () => {
+    render(
+      <ImportResultSummary
+        result={result({
+          failed: 12,
+          errors: [
+            { row: 2, error: "Invalid status: Banana" },
+            { row: 3, error: "Invalid purchase price: abc" },
+          ],
+          created_locations: ["Shelf 9"],
+        })}
+      />,
+    );
+
+    // A list capped and scrolled inside the dialog body traps the thumb
+    // between two areas at 390 px; the dialog body already scrolls.
+    const errorList = screen.getByText(/^Row 2:/).parentElement;
+    expect(errorList).toHaveClass("sm:max-h-40", "sm:overflow-y-auto");
+    expect(errorList).not.toHaveClass("max-h-40", "overflow-y-auto");
+
+    const foundedCard =
+      screen.getByText("1 location created").parentElement?.parentElement;
+    expect(foundedCard).toHaveClass("sm:max-h-40", "sm:overflow-y-auto");
+    expect(foundedCard).not.toHaveClass("max-h-40", "overflow-y-auto");
+  });
+
   it("counts every refusal and hands the refused rows over", () => {
     render(
       <ImportResultSummary
@@ -91,6 +117,28 @@ describe("the import result headline", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download refused rows" }),
+    ).toBeInTheDocument();
+  });
+
+  it("counts a row once when it names several faults", () => {
+    // One row can now carry several faults, and the note says how many
+    // *rows* were listed: counting reasons would claim more rows than the
+    // import refused and hide the rows the 20-entry cap left out.
+    render(
+      <ImportResultSummary
+        result={result({
+          failed: 12,
+          errors: [
+            { row: 7, error: "Column purchase_price abc is not a price" },
+            { row: 7, error: "Invalid status: BOGUS_STATUS" },
+            { row: 7, error: "No location is named" },
+          ],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText("Showing 1 of 12 refused rows."),
     ).toBeInTheDocument();
   });
 });

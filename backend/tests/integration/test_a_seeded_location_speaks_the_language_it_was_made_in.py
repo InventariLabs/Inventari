@@ -94,11 +94,10 @@ class TestTheSeedIsWrittenInTheReadersLanguage:
             set_current_lang('en')
 
         rows = await _names(real_async_db_session, seed_org.id)
-        assert rows['SERVER_ROOM'].name == 'Serwerownia'
-        assert rows['IT_STORAGE'].name == 'Magazyn IT'
+        assert rows['MAIN_WAREHOUSE'].name == 'Magazyn główny'
         # The handle records what was written, not the English it came from --
         # otherwise every later pass reads the row as still untouched.
-        assert rows['SERVER_ROOM'].settings['seed']['name'] == 'Serwerownia'
+        assert rows['MAIN_WAREHOUSE'].settings['seed']['name'] == 'Magazyn główny'
 
     async def test_a_language_without_a_translation_keeps_the_declaration(
         self,
@@ -106,14 +105,17 @@ class TestTheSeedIsWrittenInTheReadersLanguage:
         seed_org: Organization,
         seed_user: User,
     ) -> None:
-        set_current_lang('en')
-        await EquipmentModule()._seed_default_storage_locations(
-            seed_org.id, real_async_db_session, seed_user
-        )
-        await real_async_db_session.flush()
+        set_current_lang('it')
+        try:
+            await EquipmentModule()._seed_default_storage_locations(
+                seed_org.id, real_async_db_session, seed_user
+            )
+            await real_async_db_session.flush()
+        finally:
+            set_current_lang('en')
 
         rows = await _names(real_async_db_session, seed_org.id)
-        assert rows['SERVER_ROOM'].name == 'Server Room'
+        assert rows['MAIN_WAREHOUSE'].name == 'Main Warehouse'
 
 
 class TestARowStillCarryingTheInstallDayEnglish:
@@ -132,12 +134,12 @@ class TestARowStillCarryingTheInstallDayEnglish:
     ) -> StorageLocation:
         row = StorageLocation(
             name=name,
-            behavior_mode='NONE',
-            context_tag='equipment',
+            behavior_mode='STOCK',
+            context_tag=None,
             usage='internal',
             organization_id=organization_id,
             created_by=user.id,
-            settings={'seed': {'code': 'SERVER_ROOM', 'name': 'Server Room'}},
+            settings={'seed': {'code': 'MAIN_WAREHOUSE', 'name': 'Main Warehouse'}},
         )
         db.add(row)
         await db.commit()
@@ -151,7 +153,7 @@ class TestARowStillCarryingTheInstallDayEnglish:
         seed_user: User,
     ) -> None:
         await self._seed_english_row(
-            real_async_db_session, seed_org.id, seed_user, 'Server Room'
+            real_async_db_session, seed_org.id, seed_user, 'Main Warehouse'
         )
 
         set_current_lang('pl')
@@ -164,17 +166,10 @@ class TestARowStillCarryingTheInstallDayEnglish:
             set_current_lang('en')
 
         rows = await _names(real_async_db_session, seed_org.id)
-        assert rows['SERVER_ROOM'].name == 'Serwerownia'
-        assert rows['SERVER_ROOM'].settings['seed']['name'] == 'Serwerownia'
-        # The guard against duplicating the tagged seed still holds: exactly
-        # one equipment-tagged row exists, and the only other row is the
-        # untagged door the document picker needs (see
-        # test_a_fresh_package_takes_delivery.py).
-        assert sum(1 for row in rows.values() if row.context_tag == 'equipment') == 1
-        assert sum(1 for row in rows.values() if row.context_tag is None) == 1
-        # The two sums above are per tag, so a third row under yet another tag
-        # would pass both; the total is what closes that. It counts rows, not
-        # the dict above, which folds rows sharing a handle into one.
+        assert rows['MAIN_WAREHOUSE'].name == 'Magazyn główny'
+        assert rows['MAIN_WAREHOUSE'].settings['seed']['name'] == 'Magazyn główny'
+        # The seed did not add a second warehouse beside the row that was
+        # already there; the equipment store is the only other place.
         assert await _row_count(real_async_db_session, seed_org.id) == 2
 
     async def test_a_renamed_row_keeps_the_name_its_owner_gave_it(
@@ -197,4 +192,4 @@ class TestARowStillCarryingTheInstallDayEnglish:
             set_current_lang('en')
 
         rows = await _names(real_async_db_session, seed_org.id)
-        assert rows['SERVER_ROOM'].name == 'Basement rack'
+        assert rows['MAIN_WAREHOUSE'].name == 'Basement rack'

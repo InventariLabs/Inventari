@@ -567,6 +567,24 @@ says what the release does rather than what changed since them.
   organization, and the Polish sentence that switches an approval workflow on
   agrees with the scope it names instead of pairing a plural verb with a
   singular document.
+- Equipment screens answer the small defects of the December review. The asset
+  list's header follows the product list — Import, Export, Add, and one menu on
+  a phone; the audit journal names the workspace's core entry instead of a home
+  kitchen and stops listing every action type in its subtitle, and its German
+  export button keeps its label on one line. Equipment import numbers rows from
+  the first data row without arithmetic, reports every unreadable cell of a row
+  in one pass, and no longer nests two scroll areas on a phone. A fresh
+  Equipment & Warehouse organization opens with a neutral warehouse and
+  equipment store rather than a server room and an IT store; the public
+  attestation marks the asset it requires, says why a report cannot be sent
+  yet, and keeps serial numbers whole. On the asset page, category fields read
+  in the interface language, money no longer sits beside a dollar sign, the
+  notes card has a heading and the purchase price is printed once. A held asset
+  offers neither retirement nor archiving before its return and says why, the
+  retire question names the asset, a maintenance entry keeps each label with
+  its value and its status chip does not wrap, a refused delete keeps its
+  question open with the reason, and a load failure names what failed and keeps
+  a way back.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone

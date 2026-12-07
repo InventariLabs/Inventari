@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
-import { isNotFoundError } from "@/lib/errors";
+import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { TypedSlot, useCanPurge, useRecordVisit } from "@/module-sdk";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
 import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
@@ -207,7 +207,16 @@ export default function AssetDetailPage() {
   }
 
   if (isError && !isNotFoundError(error)) {
-    return <QueryError error={error} onRetry={() => void refetch()} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("detail.load_failed")}
+        message={extractApiError(error, t("detail.load_failed_desc"))}
+        onRetry={() => void refetch()}
+        backTo="/equipment/assets"
+        backLabel={t("list.back")}
+      />
+    );
   }
 
   // The register's records are the categories its module claims, plus
@@ -322,7 +331,11 @@ export default function AssetDetailPage() {
 
       <ConfirmDialog
         open={showRetireConfirm}
-        title={t("detail.confirm_retire")}
+        title={
+          item?.name
+            ? t("detail.confirm_retire_named", { name: item.name })
+            : t("detail.confirm_retire")
+        }
         message={t("detail.confirm_retire_msg")}
         confirmLabel={t("actions.retire")}
         cancelLabel={t("common:actions.cancel", "Cancel")}

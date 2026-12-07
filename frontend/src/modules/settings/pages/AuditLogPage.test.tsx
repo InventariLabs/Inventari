@@ -13,10 +13,8 @@ import { withLanguage } from "@/test/mocks/i18n";
 /**
  * Two defects this page carried that a type-checker cannot see.
  *
- * The subtitle spelled the action enum out — `CREATE / UPDATE / SOFT_DELETE /
- * PURGE` — inside a sentence every language otherwise translated, so the one
- * part naming what the log records was the one part nobody could read, and it
- * matched none of the labels on the badges directly below it.
+ * The subtitle says what the journal is; a list of every action type said the
+ * same thing as the badges below it, at length.
  *
  * The "Since" filter was a native `datetime-local`: it formatted itself from
  * the browser's locale (`dd.mm.rrrr, --:--`) beside a table formatted from the
@@ -257,12 +255,13 @@ describe("AuditLogPage", () => {
     );
   });
 
-  it("names the recorded actions with the labels the badges use", async () => {
+  it("says what the journal is instead of listing every action type", async () => {
     const header = renderPage();
 
-    expect(header.current.subtitle).toContain(
-      "Create · Update · Quantity change · Move · Use · Dispose · Restore · Soft delete · Purge · Hard delete · Revoked · Accepted · Removed · Workspace mode default",
+    expect(header.current.subtitle).toBe(
+      "Immutable record of this organization's actions.",
     );
+    expect(header.current.subtitle).not.toMatch(/Create · Update/);
     expect(
       await screen.findByText("No audit entries yet."),
     ).toBeInTheDocument();
@@ -272,7 +271,9 @@ describe("AuditLogPage", () => {
     await withLanguage("pl", async () => {
       const header = renderPage();
 
-      expect(header.current.subtitle).toContain("Archiwizacja");
+      expect(header.current.subtitle).toBe(
+        "Niezmienialny zapis akcji w tej organizacji.",
+      );
       expect(header.current.subtitle).not.toMatch(/CREATE|SOFT_DELETE|PURGE/);
       expect(
         await screen.findByText("Brak wpisów audytu."),
@@ -587,7 +588,7 @@ describe("AuditLogPage", () => {
       /\b(announcements|categories|core|items|locations)\b/,
     );
     expect(text).toMatch(
-      /Announcements, Categories, Home & Kitchen, Inventory, Locations/,
+      /Announcements, Categories, Basics, Inventory, Locations/,
     );
     expect(text).toMatch(/Workspace mode:\s*—\s*→\s*Equipment/);
   });

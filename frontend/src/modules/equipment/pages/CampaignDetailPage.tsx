@@ -584,7 +584,16 @@ export default function CampaignDetailPage() {
 
   if (isLoading) return <LoadingSpinner />;
   if (isError && !isNotFoundError(error)) {
-    return <QueryError error={error} onRetry={() => void refetch()} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("attestation.load_failed")}
+        message={extractApiError(error, t("attestation.load_failed_desc"))}
+        onRetry={() => void refetch()}
+        backTo="/equipment/campaigns"
+        backLabel={t("attestation.backToList")}
+      />
+    );
   }
   if (!campaign) {
     return (

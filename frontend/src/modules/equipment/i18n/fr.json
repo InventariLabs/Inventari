@@ -189,6 +189,7 @@
     "confirmDeleteTitle": "Supprimer l'entrée de maintenance ?",
     "confirmDeleteMessage": "Cela supprime définitivement « {{title}} ».",
     "log_failed": "Échec de l'ajout de l'entrée de service",
+    "delete_failed": "Échec de la suppression de l'entrée de maintenance",
     "type_required": "Choisissez le type d'intervention",
     "title_required": "Donnez un titre à l'entrée",
     "performed_at_required": "Indiquez la date de l'intervention"
@@ -317,6 +318,8 @@
   },
   "detail": {
     "not_found": "Actif introuvable",
+    "load_failed": "Impossible de charger l'actif",
+    "load_failed_desc": "Le serveur n'a pas répondu à la demande pour cet actif.",
     "tabs": {
       "timeline": "Chronologie",
       "info": "Infos",
@@ -324,9 +327,13 @@
       "maintenance": "Maintenance"
     },
     "confirm_retire": "Retirer cet actif ?",
+    "confirm_retire_named": "Retirer {{name}} ?",
     "confirm_retire_msg": "L’actif sera marqué comme retiré et restera dans le registre. Son statut passera à « Retiré ».",
     "cannot_retire_deployed": "Impossible de retirer — retournez d'abord l'actif",
     "cannot_retire_deployed_holder": "Impossible de retirer — retournez d'abord l'actif",
+    "cannot_archive_deployed": "Impossible d'archiver — retournez d'abord l'actif",
+    "cannot_remove_deployed": "Impossible de retirer ou d'archiver — retournez d'abord l'actif",
+    "cannot_remove_deployed_holder": "Impossible de retirer ou d'archiver — retournez d'abord l'actif",
     "cannot_retire_retired": "Cet actif est déjà retiré",
     "confirm_unretire": "Modifier le statut de cet actif retiré ?",
     "confirm_unretire_msg": "Cet actif ne sera plus retiré ; son statut sera {{status}}.",
@@ -692,6 +699,7 @@
       "issueTypeOther": "Autre",
       "detailsLabel": "Détails",
       "detailsPlaceholder": "Veuillez décrire le problème en détail…",
+      "completeForm": "Choisissez l'actif et le type de problème, puis ajoutez les détails pour envoyer le signalement.",
       "cancel": "Annuler",
       "statusConfirmed": "Confirmé",
       "statusConfirmedDesc_one": "Votre confirmation pour cet actif est prise en compte, vous pouvez maintenant fermer cet onglet.",
@@ -779,6 +787,8 @@
     },
     "notFound": "Attestation introuvable",
     "backToList": "Retour aux attestations",
+    "load_failed": "Impossible de charger l'attestation",
+    "load_failed_desc": "Le serveur n'a pas répondu à la demande pour cette attestation.",
     "cancel": "Annuler",
     "noEmailWarning": "Cette organisation n’envoie pas d’e-mails, personne ne recevra donc la demande. Après le lancement, copiez le lien de chaque personne depuis la page de l’attestation et remettez-le-lui.",
     "emptyDescription": "Une attestation demande au détenteur d'un actif de confirmer sur une page partagée qu'il le détient toujours — avec une échéance et un rappel à la clé. Commencez par « Nouvelle attestation » ci-dessus : elle crée un brouillon et, au lancement, le détenteur reçoit un lien pour confirmer ou signaler un problème ; là où le courriel manque, le lien se remet en main propre.",
@@ -890,6 +900,8 @@
   },
   "my_assets": {
     "title": "Mon matériel",
+    "load_failed": "Impossible de charger vos équipements",
+    "load_failed_desc": "Le serveur n'a pas répondu à la demande des équipements qui vous sont attribués.",
     "subtitle": "Actifs actuellement attribués",
     "empty": "Aucun actif attribué",
     "empty_hint": "Les actifs que vous avez empruntés apparaîtront ici.",
@@ -921,7 +933,6 @@
   "valuation": {
     "title": "Évaluation",
     "loading": "Chargement…",
-    "purchase_price": "Prix d'achat",
     "book_value": "Valeur nette",
     "depreciation": "Amortissement",
     "useful_life": "Durée de vie",

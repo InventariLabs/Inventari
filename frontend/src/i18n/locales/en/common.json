@@ -361,7 +361,7 @@
     },
     "audit": {
       "title": "Audit Log",
-      "subtitle": "Immutable record of this organization's actions: {{actions}}.",
+      "subtitle": "Immutable record of this organization's actions.",
       "targetType": "Target type",
       "anyTarget": "Any",
       "userId": "User",
@@ -1399,7 +1399,7 @@
     "statsImported": "Imported",
     "statsFailed": "Failed",
     "firstErrors": "First few errors",
-    "rowsCountedNote": "Rows are counted from the first line of data; the header row is not counted, so a row number is the spreadsheet row minus one.",
+    "rowsCountedNote": "Rows are numbered from the first row of data, below the header.",
     "previewTitle": "Preview",
     "previewHint": "The first rows of the source, read with the mapping above.",
     "refusedShown_one": "Showing {{shown}} of {{count}} refused row.",
