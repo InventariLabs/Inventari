@@ -2,12 +2,20 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+  type QueryState,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import ShoppingListsPage from "./ShoppingListsPage";
 import { useAuthStore } from "@/store/authStore";
 import i18n from "@/i18n/config";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useShoppingLists } from "../hooks/useShoppingLists";
+import type { ShoppingList } from "../types/shopping";
 
 vi.mock("../hooks/useShoppingLists", () => ({
   useShoppingLists: vi.fn(),
@@ -30,6 +38,37 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * A hook answer as React Query really gives one: read off a real cache entry
+ * rather than written by hand, so the flags the page reads cannot claim a
+ * state the query never has.
+ */
+function answer<TData>(
+  state: Partial<QueryState<TData>>,
+): UseQueryResult<TData> {
+  const client = new QueryClient();
+  const queryKey = ["shopping-lists", "test"];
+  const query = client.getQueryCache().build<TData, Error>(client, {
+    queryKey,
+  });
+  query.setState(state);
+  return new QueryObserver<TData>(client, { queryKey }).getCurrentResult();
+}
+
+/** A list as the endpoint answers with it, with every field the contract requires. */
+function shoppingList(overrides: Partial<ShoppingList> = {}): ShoppingList {
+  return {
+    id: "list-1",
+    organization_id: "hh-1",
+    name: "Biedronka Shopping",
+    created_by: "user-1",
+    status: "active",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
 
 describe("ShoppingListsPage", () => {
   beforeEach(async () => {
@@ -56,11 +95,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should render loading spinner initially", () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "pending", fetchStatus: "fetching" }),
+    );
 
     const { container } = render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -76,11 +113,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should render empty state when no lists exist", async () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [] }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -103,11 +138,9 @@ describe("ShoppingListsPage", () => {
         permissions: ["shopping_lists:read"],
       },
     });
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [] }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -129,22 +162,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should render shopping lists when data exists", async () => {
-    const mockLists = [
-      {
-        id: "list-1",
-        organization_id: "hh-1",
-        name: "Biedronka Shopping",
-        created_by: "user-1",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-    ];
-
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: mockLists,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [shoppingList()] }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -162,20 +182,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should register create new list button in header", async () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [
-        {
-          id: "list-1",
-          organization_id: "hh-1",
-          name: "Biedronka Shopping",
-          created_by: "user-1",
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [shoppingList()] }),
+    );
 
     const mockSetHeader = vi.fn();
 
@@ -199,11 +208,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("shows one create control and no search on an empty page", async () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [] }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -225,15 +232,12 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should show the reason the server gave on fetch failure", async () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      error: {
-        isAxiosError: true,
-        response: { data: { detail: "Your session ended" } },
-      },
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    const refusal = Object.assign(new AxiosError("Request failed"), {
+      response: { data: { detail: "Your session ended" } },
+    });
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "error", error: refusal }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -253,12 +257,12 @@ describe("ShoppingListsPage", () => {
   it("should not show the HTTP library's own sentence when there is no reason", async () => {
     // axios names a failure "Request failed with status code 500"; that is a
     // library string, not a message anybody wrote for a reader.
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      error: new Error("Request failed with status code 500"),
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({
+        status: "error",
+        error: new Error("Request failed with status code 500"),
+      }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -279,22 +283,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should navigate to list detail when clicking on list", async () => {
-    const mockLists = [
-      {
-        id: "list-1",
-        organization_id: "hh-1",
-        name: "Biedronka Shopping",
-        created_by: "user-1",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-    ];
-
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: mockLists,
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [shoppingList()] }),
+    );
 
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
@@ -318,11 +309,9 @@ describe("ShoppingListsPage", () => {
   });
 
   it("should open create list modal when clicking create button", async () => {
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [] }),
+    );
 
     const user = userEvent.setup();
 
@@ -345,14 +334,11 @@ describe("ShoppingListsPage", () => {
   });
 
   it("uses the header's word in the empty state and registers no second button", async () => {
-    // Both controls used to open the same modal under the same name, which
-    // read as two ways to start the same list. The page now carries one:
-    // the empty state's button, worded as the header's was.
-    vi.mocked(useShoppingLists).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-    } as unknown as ReturnType<typeof useShoppingLists>);
+    // The empty page carries one control: the empty state's button, worded as
+    // the header's is, so a reader cannot read two ways to start a list.
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [] }),
+    );
 
     const mockSetHeader = vi.fn();
 
