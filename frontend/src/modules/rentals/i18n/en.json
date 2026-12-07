@@ -206,6 +206,7 @@
   },
   "pickup": {
     "title": "Hand out",
+    "guardName": "The hand-out form",
     "toHandOut_one": "To hand out · {{picked}} of {{total}}",
     "toHandOut_other": "To hand out · {{picked}} of {{total}}",
     "specificUnit": "specific unit · waiting for a scan",

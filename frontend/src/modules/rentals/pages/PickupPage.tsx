@@ -18,6 +18,7 @@ import {
   formatDateInZone,
   isNotFoundError,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -229,6 +230,9 @@ export default function PickupPage() {
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
   const ready = totalSlots > 0 && pickedCount === totalSlots;
+  // A chosen or scanned unit is work the shell's back arrow would drop; once
+  // the hand-out is confirmed the page moves on by itself.
+  useFormGuard(pickedCount > 0 && !pickup.isSuccess, t("pickup.guardName"));
   const assetsById = useMemo(
     () => new Map((assets.data ?? []).map((asset) => [asset.id, asset])),
     [assets.data],
