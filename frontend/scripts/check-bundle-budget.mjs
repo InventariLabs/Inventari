@@ -902,10 +902,22 @@ const dist = join(root, "dist");
  * first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of 440, start
  * 708.5 of 710, receive 507.0 of 510, history 679.3 of 680, products 537.9 of
  * 695, initial 197.6 of 245).
+ *
+ * Re-measured 2026-12-07 on the merge of the statistics-and-registers totals
+ * with the development line: the line alone measures app first paint 420.0 KiB
+ * gz, a hair under its 420, and the branch alone had measured under it too;
+ * together they print the same 420.0 but cross it. Nothing walked into the startup path:
+ * the branch adds two sentences in six languages (the stock-on-a-day page's
+ * and the statistics health card's "includes production in progress" lines) to
+ * the language chunk every first paint loads, 170.8 KiB gz of the Polish file,
+ * and the App chunk stays at 51.5 over initial. App first paint moves one
+ * step, 420 to 425; the other screens stand under theirs (login 425.0 of 425,
+ * launcher 439.9 of 440, start 709.2 of 710, receive 507.6 of 510, issue 660.9
+ * of 665, history 680.0 of 680, products 538.6 of 695, initial 197.7 of 245).
  */
 const BUDGETS = {
   initial: 245,
-  appFirstPaint: 420,
+  appFirstPaint: 425,
 };
 
 /**
