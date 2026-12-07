@@ -585,6 +585,18 @@ says what the release does rather than what changed since them.
   its value and its status chip does not wrap, a refused delete keeps its
   question open with the reason, and a load failure names what failed and keeps
   a way back.
+- Recipes and meal plans read better at a glance and on a phone: a duplicated
+  recipe takes the word for a copy in the reader's language, a card says how
+  many tags it cannot show, long recipe, plan and collection names wrap instead
+  of being cut, and the bulk selection bar stays one row above the phone
+  navigation. A reader without write access no longer gets the create form from
+  a link, and the read-only shopping panel says where items are added instead of
+  telling the reader to add them there.
+- A recipe's unit picker names *Kilogram* and *Opakowanie* in full and explains
+  its narrowed list only while it is open, instead of repeating the sentence
+  under every ingredient; form labels sit flush with their fields. Renaming a
+  tag submits with Enter, as renaming a collection already does, and a meal
+  plan's copy action stands beside its settings in the header.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone

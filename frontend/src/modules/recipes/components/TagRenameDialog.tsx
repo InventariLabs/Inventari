@@ -48,6 +48,12 @@ export function TagRenameDialog({
         autoFocus
         value={next}
         onChange={(e) => setNext(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!name || trimmed === "" || trimmed === name) return;
+          void onConfirm(name, trimmed);
+        }}
       />
       {merges && (
         <p role="status" className="text-sm text-on-secondary">

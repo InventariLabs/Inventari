@@ -180,7 +180,9 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         org_id: UUID = Depends(require_org),
     ) -> Any:
         lang = get_current_lang()
-        duplicated = await duplicate_recipe(db, recipe_id, org_id, current_user.id)
+        duplicated = await duplicate_recipe(
+            db, recipe_id, org_id, current_user.id, lang
+        )
         if not duplicated:
             raise NotFoundException('recipe', lang)
         return duplicated

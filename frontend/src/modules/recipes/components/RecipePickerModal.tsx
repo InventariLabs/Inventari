@@ -168,36 +168,39 @@ export function RecipePickerModal({
                     onRetry={() => refetchRecipes()}
                   />
                 ) : allRecipes.length === 0 ? (
-                  <EmptyState
-                    variant="compact"
-                    icon={ChefHat}
-                    title={
-                      search ? t("empty.no_results") : t("empty.no_recipes")
-                    }
-                    description={
-                      search
-                        ? t("empty.no_results_desc")
-                        : t("empty.no_recipes_desc")
-                    }
-                    primaryAction={
-                      <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={onClose}>
-                          {t("common:actions.cancel")}
+                  <div>
+                    <EmptyState
+                      variant="compact"
+                      icon={ChefHat}
+                      title={
+                        search ? t("empty.no_results") : t("empty.no_recipes")
+                      }
+                      description={
+                        search
+                          ? t("empty.no_results_desc")
+                          : t("empty.no_recipes_desc")
+                      }
+                    />
+                    {/* Below the message, never in its row: at 390 the two
+                        buttons squeezed the empty state into a column of two
+                        words each. */}
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      <Button variant="ghost" size="sm" onClick={onClose}>
+                        {t("common:actions.cancel")}
+                      </Button>
+                      {!search && canWrite && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            onClose();
+                            navigate("/recipes?new=1");
+                          }}
+                        >
+                          {t("actions.new_recipe")}
                         </Button>
-                        {!search && canWrite && (
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              onClose();
-                              navigate("/recipes?new=1");
-                            }}
-                          >
-                            {t("actions.new_recipe")}
-                          </Button>
-                        )}
-                      </div>
-                    }
-                  />
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {allRecipes.map((recipe) => (
@@ -217,7 +220,9 @@ export function RecipePickerModal({
                             className="w-10 h-10 rounded object-cover flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded bg-surface-inset flex-shrink-0" />
+                          <div className="w-10 h-10 rounded bg-surface-inset flex-shrink-0 flex items-center justify-center">
+                            <ChefHat size={16} className="text-on-muted" />
+                          </div>
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="row-name text-sm font-medium">

@@ -61,6 +61,21 @@ describe("RecipeBulkBar — select all", () => {
   });
 });
 
+describe("RecipeBulkBar — one row above the phone navigation", () => {
+  it("keeps its actions on one line and clears the module nav", () => {
+    render(<RecipeBulkBar {...baseProps} />);
+
+    const toolbar = screen.getByRole("toolbar");
+    expect(toolbar).toHaveClass("flex-nowrap");
+    expect(toolbar).not.toHaveClass("flex-wrap");
+
+    // The bar sits above the module navigation; its rows must not cover it.
+    const bar = toolbar.parentElement!;
+    expect(bar.className).toContain("--mobile-nav-height");
+    expect(bar.className).toContain("md:bottom-0");
+  });
+});
+
 describe("RecipeBulkBar — add to collection", () => {
   it("adds the selected recipes to the picked collection", async () => {
     render(<RecipeBulkBar {...baseProps} />);
@@ -70,6 +85,15 @@ describe("RecipeBulkBar — add to collection", () => {
     expect(baseProps.onAddToCollection).toHaveBeenCalledWith("c1");
     // The menu's close transition settles one tick after the click.
     await act(async () => {});
+  });
+
+  it("gives the collection rows room for their focus ring", () => {
+    render(<RecipeBulkBar {...baseProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add to collection" }));
+
+    const row = screen.getByText("Dinners").closest("button")!;
+    const list = row.parentElement!;
+    expect(list).toHaveClass("p-1.5");
   });
 
   it("hides the collection action when there are no collections", () => {

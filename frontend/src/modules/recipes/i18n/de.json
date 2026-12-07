@@ -222,7 +222,8 @@
       "use_scanned": "Gescannten Artikel behalten"
     },
     "servings_selector": "Zu kochende Portionen",
-    "clean_servings_hint": "Versuchen Sie {{counts}} Portionen für ganze Mengen",
+    "clean_servings_hint": "Versuchen Sie {{counts}} Portionen für ganze Mengen.",
+    "clean_servings_hint_names": "Betrifft: {{names}}.",
     "complete_confirm": "Alle verbleibenden als übersprungen markieren und abschließen?",
     "session_complete": "Zutaten gesammelt!",
     "just_completed": "Abgeschlossen",
@@ -248,6 +249,7 @@
   "actions": {
     "new_recipe": "Neues Rezept",
     "delete": "Löschen",
+    "delete_for": "Rezept {{name}} löschen",
     "delete_confirm": "Rezept „{{name}}“ löschen? Essenspläne, in denen ein gelöschtes Rezept eingeplant ist, verlieren diese Mahlzeiten. Dies kann nicht rückgängig gemacht werden.",
     "delete_confirm_unplanned": "Rezept „{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
     "delete_confirm_planned": "Rezept „{{name}}“ löschen? Es ist eingeplant in {{meals}}; diese Mahlzeiten werden geleert. Dies kann nicht rückgängig gemacht werden.",

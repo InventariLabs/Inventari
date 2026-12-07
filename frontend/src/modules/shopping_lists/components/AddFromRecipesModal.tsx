@@ -145,7 +145,9 @@ export default function AddFromRecipesModal({
         )}
         {recipesEnabled && !isLoading && !isError && recipes.length === 0 && (
           <p className="text-sm text-on-muted text-center py-8">
-            {t("addFromRecipes.noRecipes")}
+            {search.trim()
+              ? t("addFromRecipes.noMatch")
+              : t("addFromRecipes.noRecipes")}
           </p>
         )}
         {recipesEnabled &&
@@ -220,9 +222,11 @@ export default function AddFromRecipesModal({
             )}
             {submitting
               ? t("addFromRecipes.adding")
-              : t("addFromRecipes.addSelected", {
-                  count: selected.size,
-                })}
+              : selected.size === 0
+                ? t("addFromRecipes.add")
+                : t("addFromRecipes.addSelected", {
+                    count: selected.size,
+                  })}
           </Button>
         </SheetActions>
       </SheetFooter>

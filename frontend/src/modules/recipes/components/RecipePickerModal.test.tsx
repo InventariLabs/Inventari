@@ -74,6 +74,12 @@ describe("RecipePickerModal — an empty picker is not a dead end", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalled();
 
+    // The two doors sit under the message, not in its row: at 390 the empty
+    // state was squeezed to two words a line beside them.
+    expect(
+      screen.getByRole("button", { name: "Cancel" }).parentElement,
+    ).toHaveClass("mt-3");
+
     fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/recipes?new=1");
   });
@@ -153,6 +159,33 @@ describe("RecipePickerModal — an empty picker is not a dead end", () => {
       screen.queryByRole("button", { name: "New recipe" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+});
+
+describe("RecipePickerModal — a recipe without a photo", () => {
+  it("shows the module's icon instead of an empty square that reads as loading", () => {
+    mocks.useMealPlanSuggestions.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+    mocks.useRecipes.mockReturnValue({
+      data: {
+        items: [
+          { id: "r1", name: "Plain rice", image_url: null },
+          { id: "r2", name: "Soup", image_url: null },
+        ],
+        total: 2,
+      },
+      isError: false,
+      refetch: vi.fn(),
+    });
+    renderModal();
+
+    const row = screen.getAllByRole("button", { name: /Plain rice/ })[0];
+    // A bare `bg-surface-inset` square beside rows that do have a photo read
+    // as a thumbnail that had not arrived.
+    expect(row.querySelector(".lucide-chef-hat")).not.toBeNull();
   });
 });
 

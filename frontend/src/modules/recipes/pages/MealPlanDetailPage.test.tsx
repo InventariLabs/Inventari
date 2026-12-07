@@ -177,7 +177,7 @@ function ShellWrapper({ children }: { children: ReactNode }) {
       value={{ data: headerData, setHeader: setHeaderData }}
     >
       {headerData.title && <h1>{headerData.title}</h1>}
-      {headerData.actions}
+      <header data-testid="page-header">{headerData.actions}</header>
       {children}
     </PageHeaderContext.Provider>
   );
@@ -219,6 +219,30 @@ function slotConflictError(slot: string, count: number): Error {
     },
   });
 }
+
+describe("MealPlanDetailPage header", () => {
+  beforeEach(() => {
+    signInWith(["recipes:read", "recipes:write", "recipes:consume"]);
+  });
+
+  afterEach(() => signOut());
+
+  it("keeps the plan's copy and settings actions together in the header", async () => {
+    renderPage();
+
+    const header = screen.getByTestId("page-header");
+    await waitFor(() =>
+      expect(
+        within(header).getByRole("button", { name: "Copy to another week" }),
+      ).toBeInTheDocument(),
+    );
+    // Copy and settings share the header: the plan's own actions belong in
+    // one place.
+    expect(
+      within(header).getByRole("button", { name: "Plan settings" }),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("MealPlanDetailPage slot conflict dialog", () => {
   beforeEach(() => {

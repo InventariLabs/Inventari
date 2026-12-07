@@ -71,6 +71,9 @@ describe("RecipesAiSettings", () => {
       1,
     );
     expect(screen.getAllByRole("combobox").length).toBe(2);
+    // The card is the module's own settings: its name belongs in the heading,
+    // not repeated beside every purpose it owns.
+    expect(screen.queryAllByText("Recipes")).toHaveLength(0);
   });
 
   it("keeps rendering when the backend has not registered the reader yet", () => {

@@ -222,7 +222,8 @@
       "use_scanned": "Garder l'article scanné"
     },
     "servings_selector": "Portions à cuisiner",
-    "clean_servings_hint": "Essayez {{counts}} portions pour des quantités entières",
+    "clean_servings_hint": "Essayez {{counts}} portions pour des quantités entières.",
+    "clean_servings_hint_names": "Concerne : {{names}}.",
     "complete_confirm": "Marquer tout le reste comme ignoré et terminer ?",
     "session_complete": "Ingrédients rassemblés !",
     "just_completed": "Terminé",
@@ -248,6 +249,7 @@
   "actions": {
     "new_recipe": "Nouvelle recette",
     "delete": "Supprimer",
+    "delete_for": "Supprimer la recette {{name}}",
     "delete_confirm": "Supprimer la recette « {{name}} » ? Les plans de repas qui contiennent une recette supprimée perdent ces repas. Cette action est irréversible.",
     "delete_confirm_unplanned": "Supprimer la recette « {{name}} » ? Cette action est irréversible.",
     "delete_confirm_planned": "Supprimer la recette « {{name}} » ? Elle est prévue dans {{meals}} ; ces repas seront vidés. Cette action est irréversible.",

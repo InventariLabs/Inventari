@@ -107,7 +107,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
               // See Input.tsx — `block` keeps the label out of an inherited
               // line box, so the field starts at the same height as its
               // neighbours.
-              "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
               labelClassName,
             )}
           >

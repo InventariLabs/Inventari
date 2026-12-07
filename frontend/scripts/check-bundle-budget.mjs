@@ -926,6 +926,17 @@ const dist = join(root, "dist");
  * under theirs (app first paint 419.3 of 420, login 424.3 of 425, launcher
  * 439.2 of 440, start 708.6 of 710, receive 507.0 of 510, history 679.4 of
  * 680, products 538.0 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that fixes the small recipe and
+ * meal-plan findings: the copy the branch adds to the six language files — the
+ * copy suffix, the tag delete name, the picking hint that names its
+ * ingredient, the shopping panel's empty hint and the "No recipes yet" pair —
+ * travels in the per-language chunk every screen loads. The issue screen,
+ * which stood at 659.7 against its 660, now measures 660.1. It is copy, not an
+ * import that walked into the screen. The issue phone budget moves a step of
+ * five, to 665; the others stand under theirs (app first paint 419.2 of 420,
+ * login 424.2 of 425, launcher 439.1 of 440, start 708.4 of 710, receive 506.8
+ * of 510, issue 660.1 of 665, history 679.2 of 680, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

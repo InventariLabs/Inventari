@@ -92,6 +92,28 @@ async function offeredUnits(stockUnit: IngredientStockUnit) {
 }
 
 describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
+  it("says the narrowing rule inside the picker, not under the closed row", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecipeIngredientRow
+        ing={draft}
+        idx={0}
+        errors={{}}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+        onNameBlur={vi.fn()}
+        stockUnit={{ uomId: "u-pack", measureUomIds: [] }}
+      />,
+    );
+
+    // Nothing is being chosen yet, so the same sentence must not sit under
+    // every ingredient row at once.
+    expect(screen.queryByTestId("uom-convertible-hint")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /choose/i }));
+    expect(await screen.findByTestId("uom-convertible-hint")).toBeVisible();
+  });
+
   it("offers g and kg beside the pack once the card states a weight per pack", async () => {
     // The cook set 1 kg per pack on the product card; the picker still
     // offered only "pack", so 100 g of rice could not be written.

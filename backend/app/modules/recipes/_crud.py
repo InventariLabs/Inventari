@@ -16,7 +16,12 @@ from app.core.contracts.events import RecipeCreatedPayload
 from app.core.db_utils import escape_ilike, paginate_async
 from app.core.exceptions import ConflictException, ServiceRejectionError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang, get_error_message
+from app.i18n import Language
+from app.i18n.service import (
+    get_current_lang,
+    get_error_message,
+    get_module_error_message,
+)
 
 from ._allergens import ALLERGEN_KEYS
 from ._picking_lifecycle import terminate_session
@@ -323,13 +328,17 @@ async def delete_recipe(db: AsyncSession, recipe: Recipe, user_id: UUID) -> None
 
 
 async def duplicate_recipe(
-    db: AsyncSession, recipe_id: UUID, organization_id: UUID, user_id: UUID
+    db: AsyncSession,
+    recipe_id: UUID,
+    organization_id: UUID,
+    user_id: UUID,
+    lang: Language | None = None,
 ) -> Recipe | None:
     """Deep-copy a recipe as a starting point for variants.
 
-    Copies name (suffixed " (copy)"), description, instructions, servings,
-    prep time, tags and all ingredients. The copy starts fresh: no image_url,
-    no source_url and is_favorite=False.
+    Copies name (suffixed with the reader's word for a copy), description,
+    instructions, servings, prep time, tags and all ingredients. The copy
+    starts fresh: no image_url, no source_url and is_favorite=False.
     """
     result = await db.execute(
         select(Recipe)
@@ -345,7 +354,7 @@ async def duplicate_recipe(
     copy = Recipe(
         organization_id=organization_id,
         created_by=user_id,
-        name=f'{source.name} (copy)',
+        name=f'{source.name} {get_module_error_message("recipes", "recipe.copy_suffix", lang)}',
         description=source.description,
         instructions=source.instructions,
         servings=source.servings,

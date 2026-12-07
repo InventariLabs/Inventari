@@ -8,6 +8,7 @@ import { DateInput } from "@/components/ui/DateInput";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
 import FieldBuilder from "@/components/ui/FieldBuilder";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 /**
  * A dialog held two 40px/8px-radius selects with a 44px/12px-radius date field
@@ -261,5 +262,15 @@ describe("labelled controls own the label-to-field gap", () => {
     );
     // With fields, the count is information the title does not carry.
     expect(screen.getByRole("button").querySelectorAll("p")).toHaveLength(1);
+  });
+});
+
+describe("a form label sits flush with the field it names", () => {
+  it("carries no left indent", () => {
+    // `ml-1` pushed every label 4 px right of the box under it, so the two
+    // columns never lined up.
+    const classes = FIELD_LABEL_CLASS.split(/\s+/);
+    expect(classes).toContain("block");
+    expect(classes).not.toContain("ml-1");
   });
 });
