@@ -582,12 +582,23 @@ class TestWhatItWasWorth:
 
         warehouse = priced_warehouse
         today = await _report(real_async_client, warehouse, as_of=_NOW.isoformat())
-        dashboard_value, _source, _excluded, _scope = await stock_value_async(
+        (
+            dashboard_value,
+            _source,
+            _excluded,
+            _scope,
+            in_production,
+        ) = await stock_value_async(
             real_async_db_session,
             warehouse.org.id,
             [warehouse.aisle_one.id, warehouse.aisle_two.id],
         )
 
+        # No run is under way, so no part of the value belongs to one: the
+        # line the screen shows for it is absent, and the value's own part is
+        # zero.
+        assert today.json()['work_in_progress_value'] is None
+        assert in_production == pytest.approx(0.0)
         assert float(today.json()['total_value']) == pytest.approx(dashboard_value)
 
     async def test_a_month_ago_it_was_worth_the_whole_delivery(
@@ -849,8 +860,16 @@ class TestPricedAndUnpricedStockOfOneProduct:
         await db.commit()
 
         response = await _report(real_async_client, warehouse, as_of=_NOW.isoformat())
-        dashboard_value, _source, _excluded, _scope = await stock_value_async(
-            db, warehouse.org.id, [warehouse.aisle_one.id, warehouse.aisle_two.id]
+        (
+            dashboard_value,
+            _source,
+            _excluded,
+            _scope,
+            _in_production,
+        ) = await stock_value_async(
+            db,
+            warehouse.org.id,
+            [warehouse.aisle_one.id, warehouse.aisle_two.id],
         )
 
         body = response.json()
