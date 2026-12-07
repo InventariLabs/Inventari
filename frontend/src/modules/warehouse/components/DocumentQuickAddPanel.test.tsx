@@ -44,6 +44,19 @@ describe("DocumentQuickAddPanel — quantity field", () => {
     expect(props.onChange).toHaveBeenCalledWith({ quantity: 2.5 });
   });
 
+  it("accepts a fraction below one as the remainder of an opened package", () => {
+    const props = makeProps();
+    props.value = {
+      ...createEmptyQuickAddLineDraft(),
+      uom_id: "uom-pcs",
+      quantity: 0.8,
+    };
+    render(<DocumentQuickAddPanel {...props} />);
+
+    expect(quantityField()).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
   it("does not rewrite the field to one on the dot step's empty report", () => {
     const props = makeProps();
     render(<DocumentQuickAddPanel {...props} />);

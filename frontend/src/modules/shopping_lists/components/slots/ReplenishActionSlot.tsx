@@ -1,10 +1,14 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
-import { useShoppingSuggestionsPreview } from "../../hooks/useShoppingLists";
+import {
+  useActiveShoppingList,
+  useShoppingSuggestionsPreview,
+} from "../../hooks/useShoppingLists";
 import { REPLENISH_SUGGESTION_SOURCES } from "../../constants/replenishSources";
 
 type Props = { data: SlotDataMap["dashboard_replenish_action"] };
@@ -22,13 +26,15 @@ type Props = { data: SlotDataMap["dashboard_replenish_action"] };
  * one the door would open a modal whose every answer is refused. The
  * engine's own answer decides the rest — not a condition on its way in.
  *
- * With the door shut the card says why a product with stock in use outside
- * the shelves is neither flagged nor proposed, so a missing button is a
- * stated rule and not a silence.
+ * With the door shut the card says the reason that applies to this reader:
+ * the account may not write a list, or the active list already holds every
+ * proposal. A product withheld for stock in use elsewhere raises no
+ * proposal at all, so the card never blames that rule for a different state.
  */
 export default function ReplenishActionSlot({ data }: Props) {
   const { t } = useTranslation("common");
   const canWrite = useCanWrite("shopping_lists");
+  const activeList = useActiveShoppingList();
   const {
     data: preview,
     error,
@@ -41,10 +47,29 @@ export default function ReplenishActionSlot({ data }: Props) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }
   if (!preview) return null;
-  if (!canWrite || preview.suggestions.length === 0) {
+  // Each shut door says its own reason. The purchasing rule about stock in
+  // use elsewhere belongs to products that rule withheld, and the engine no
+  // longer answers that question here: an empty preview over a list that
+  // already holds the proposals is not a policy refusal.
+  if (!canWrite) {
     return (
       <p className="text-xs text-on-secondary">
-        {t("common:dashboard.replenishPolicy")}
+        {t("common:dashboard.replenishNeedsPermission")}
+      </p>
+    );
+  }
+  if (preview.suggestions.length === 0) {
+    if (preview.already_listed_count === 0) return null;
+    const list = activeList.data;
+    return (
+      <p className="text-xs text-on-secondary">
+        {t("common:dashboard.replenishAlreadyListed")}{" "}
+        <Link
+          to={list ? `/shopping-lists/${list.id}` : "/shopping-lists"}
+          className="text-on-primary hover:underline"
+        >
+          {list?.name ?? t("common:dashboard.shoppingList")}
+        </Link>
       </p>
     );
   }

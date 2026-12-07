@@ -86,7 +86,9 @@
       "locationDescription": "Un mouvement est enregistré quand des marchandises entrent, sortent ou transitent par cet emplacement.",
       "documentTitle": "Ce document n'a rien déplacé",
       "documentDescription": "Ses lignes n'ont pas été exécutées sur le stock, donc aucun mouvement ne porte son nom.",
-      "documentRecordOnlyDescription": "Le stock a déjà été modifié lors de l'étape que ce document enregistre. Le document ne fait que l'enregistrer, donc aucun mouvement ne porte son nom."
+      "documentRecordOnlyDescription": "Le stock a déjà été modifié lors de l'étape que ce document enregistre. Le document ne fait que l'enregistrer, donc aucun mouvement ne porte son nom.",
+      "productTitleEverywhere": "Ce produit n’a pas bougé",
+      "productDescriptionEverywhere": "Les réceptions, sorties et transferts de ce produit apparaîtront ici, où qu’ils aient eu lieu."
     },
     "tab": "Mouvements",
     "itemCaption": "Mouvements de ce produit dans {{location}}. Deux enregistrements du même produit au même emplacement partagent ces lignes.",
@@ -100,7 +102,8 @@
     "movements_one": "mouvement",
     "movements_other": "mouvements",
     "movedWith": "Déplacé avec {{name}}",
-    "topLevel": "Niveau supérieur"
+    "topLevel": "Niveau supérieur",
+    "itemCaptionEverywhere": "Mouvements de ce produit dans tous les emplacements. L’enregistrement se trouve dans un emplacement système, qui n’a pas de mouvements propres."
   },
   "lot": {
     "pageTitle": "Lot",

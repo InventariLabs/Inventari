@@ -1107,7 +1107,6 @@
   "dashboard": {
     "products": "Produkty",
     "replenishAll": "Przejrzyj, co dokupić",
-    "replenishPolicy": "Produkty, których część jest w użyciu gdzie indziej, nie liczą się jako braki i nie trafiają do zamówienia.",
     "replenishModalTitle": "Przegląd propozycji",
     "replenishModalDesc": "Zaznacz produkty, które chcesz dodać do listy zakupów.",
     "addSelected": "Dodaj wybrane ({{count}})",
@@ -1202,7 +1201,9 @@
       "showAll_few": "Pokaż wszystkie ({{count}})",
       "showAll_many": "Pokaż wszystkie ({{count}})",
       "showAll_other": "Pokaż wszystkie ({{count}})"
-    }
+    },
+    "replenishAlreadyListed": "Już na liście zakupów:",
+    "replenishNeedsPermission": "Brak uprawnień do dodawania produktów do listy zakupów."
   },
   "search": "Szukaj",
   "noResults": "Brak wyników",

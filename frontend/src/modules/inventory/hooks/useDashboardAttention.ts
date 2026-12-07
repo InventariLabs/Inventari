@@ -276,7 +276,7 @@ export function useDashboardAttention({
   const counts = useAttentionCounts(excludeModuleContexts);
   const count = attentionCount(counts.data);
 
-  const queries = [expired, expiring, low, lowProducts, counts];
+  const queries = [expired, expiring, low, lowProducts, counts, places];
   // Each one read by name: a list that failed leaves its rows out of the card,
   // and the card has to say it is incomplete rather than look quiet.
   const failed =
@@ -285,11 +285,15 @@ export function useDashboardAttention({
     low.isError ||
     lowProducts.isError ||
     counts.isError;
+  // The bars say "in order" for what is left of a count, so they may only be
+  // drawn once every read behind them has answered: a pending or failed read
+  // is not a place with nothing to report.
+  const compositionReady = queries.every((q) => !q.isLoading && !q.isError);
   return {
     groups,
     lowProducts: lowProducts.data ?? [],
     count,
-    composition,
+    composition: compositionReady ? composition : [],
     locations,
     isLoading: queries.some((q) => q.isLoading),
     isError: failed,

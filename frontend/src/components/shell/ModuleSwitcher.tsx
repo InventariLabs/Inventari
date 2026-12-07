@@ -76,13 +76,13 @@ export function ModuleSwitcher({
   const ActiveIcon = activeModule.launcher!.icon;
 
   return (
-    <div className="relative min-w-0" data-module-switcher>
+    <div className="relative min-w-0 max-w-full" data-module-switcher>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-3 md:py-1 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
         {/* The icon yields its room to the name on a phone; above `sm`
             there is space for both. */}
@@ -90,9 +90,12 @@ export function ModuleSwitcher({
           size={16}
           className="hidden shrink-0 text-on-muted sm:block"
         />
-        {/* One line whatever the language: a module name with a space in it
-            wrapped inside the header at phone width. It takes the room the
-            actions leave and shortens only when the name is wider than that. */}
+        {/* The trigger takes the room the right-hand actions leave, and the
+            name stays on one line inside it whatever the language: a name
+            with a space in it wrapped onto two lines at phone width, and an
+            unbroken word such as "Geräteverfolgung" ran under the search
+            button. It shortens with an ellipsis only when it is wider than
+            that room. */}
         <span className="min-w-0 truncate">
           {tDyn(activeModule.launcher!.displayName)}
         </span>

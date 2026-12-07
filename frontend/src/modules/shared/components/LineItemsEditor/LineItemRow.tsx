@@ -40,6 +40,8 @@ interface LineItemRowProps {
   rowTestId?: string;
   optionalPanelTestId?: string;
   error?: LineItemErrors;
+  /** The line may name an opened package, so its quantity takes the remainder. */
+  allowOpenRemainder?: boolean;
   /** What the host draws under the row, if anything (a module's own field). */
   extra?: ReactNode;
 }
@@ -274,6 +276,7 @@ export const LineItemRow = memo(function LineItemRow({
   rowTestId,
   optionalPanelTestId,
   error,
+  allowOpenRemainder,
   extra,
 }: LineItemRowProps) {
   const [expiryFieldOpen, setExpiryFieldOpen] = useState(
@@ -462,6 +465,7 @@ export const LineItemRow = memo(function LineItemRow({
             wrapperClassName="xl:space-y-0"
             labelClassName="xl:sr-only"
             error={error?.quantity}
+            allowOpenRemainder={allowOpenRemainder}
           />
           <div className="space-y-1.5 xl:space-y-0 xl:self-center">
             {/* A `<span>` and not a `<label>`, because the control beside it

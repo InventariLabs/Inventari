@@ -586,7 +586,7 @@
     "description": "Opis / notatki",
     "labelCode": "Kod etykiety",
     "addedOn": "Dodano",
-    "virtualStorageHint": "Zużyte do zera, ta pozycja trafiła tu systemem — nie liczy się już do stanów. „Przenieś” zwróci ją na półkę, a „Dodaj” odtworzy ilość.",
+    "virtualStorageHint": "{{location}}: system zapisał ten rekord tutaj, gdy zapas się skończył — nie liczy się on już do stanów. „Przenieś” zwróci go na półkę, a „Dodaj” odtworzy ilość.",
     "notFound": "Tego produktu już nie ma albo nie masz do niego dostępu.",
     "inArchive": "Ten produkt jest w archiwum.",
     "inArchiveDesc": "Usunięcie produktu jest odwracalne — przy przywracaniu wracają ilość, miejsce i cena. Tylko trwałe usunięcie jest naprawdę nieodwracalne.",
@@ -664,7 +664,6 @@
     "keepTemplate": "Zostaw {{unit}}"
   },
   "showUsedUp": "Pokaż zużyte",
-  "usedUpPlace": "Zużyte",
   "removalStrategy": {
     "label": "Co wydawać najpierw",
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",

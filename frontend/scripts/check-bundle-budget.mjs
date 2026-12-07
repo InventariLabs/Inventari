@@ -848,6 +848,36 @@ const dist = join(root, "dist");
  * under theirs (app first paint 418.8 of 420, login 423.8 of 425, launcher
  * 438.7 of 440, start 707.9 of 710, receive 506.4 of 510, issue 659.5 of 660,
  * history 678.7 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that lets an opened package's remainder
+ * (0.8 pcs) stand in a document's quantity field: the development line alone
+ * at ff204e6518 measures products at 690.0 KiB gz, its whole budget, and the
+ * branch takes it to 690.1. It is the branch's own code, not an import: the
+ * shared quantity field's opt-in and the lines that pass it, which add 0.1 to
+ * app first paint (418.7 to 418.8) and to every screen with it. The products
+ * phone budget moves a step of five, to 695; the others stand under theirs
+ * (app first paint 418.8 of 420, login 423.8 of 425, launcher 438.7 of 440,
+ * start 708.0 of 710, receive 506.4 of 510, issue 659.7 of 660, history 678.8
+ * of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that makes four product screens stop
+ * saying something false: the branch's copy in six languages — what emptied a
+ * record and how its movements are read, the stock card's two figures and the
+ * replenish reasons — takes the products screen from 689.0 to 690.1 KiB gz.
+ * It is copy, not an import. That phone budget moves a step of five, to 695;
+ * the other screens stand under theirs (app first paint 418.8 of 420, login
+ * 423.8 of 425, launcher 438.7 of 440, start 707.9 of 710, receive 506.4 of
+ * 510, issue 659.6 of 660, history 678.7 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 with that branch and the opened-remainder branch
+ * merged: each stands under the issue budget alone (659.6 and 659.7 of 660),
+ * and together they measure the issue screen at 660.1 KiB gz. Neither import
+ * walked in: the one adds its copy in six languages to the language chunk
+ * every first paint loads, the other its quantity field's opt-in to the App
+ * chunk. The issue phone budget moves a step of five, to 665; the others
+ * stand under theirs (app first paint 419.2 of 420, login 424.2 of 425,
+ * launcher 439.1 of 440, start 708.4 of 710, receive 506.8 of 510, history
+ * 679.2 of 680, products 537.7 of 695, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

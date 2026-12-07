@@ -1085,7 +1085,6 @@
   "dashboard": {
     "products": "Products",
     "replenishAll": "Review what to reorder",
-    "replenishPolicy": "Products that still have stock in use elsewhere are not counted as low or reordered.",
     "replenishModalTitle": "Review Suggestions",
     "replenishModalDesc": "Select products you want to add to your shopping list.",
     "addSelected": "Add selected ({{count}})",
@@ -1156,7 +1155,9 @@
       "summaryInAll": "In all: {{summary}}",
       "showAll_one": "Show all {{count}}",
       "showAll_other": "Show all {{count}}"
-    }
+    },
+    "replenishAlreadyListed": "Already on your shopping list:",
+    "replenishNeedsPermission": "You need permission to add products to a shopping list."
   },
   "search": "Search",
   "noResults": "No results",

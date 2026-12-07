@@ -5,6 +5,26 @@ import { ExecutionLineCard } from "./ExecutionLineCard";
 import { documentLine } from "@/test/factories/documents";
 import i18n from "@/i18n/config";
 
+// The line's own record may be an opened package, so its field takes the
+// fraction below one.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
+
 const t = ((key: string) => key) as unknown as TFunction;
 
 const line = documentLine({
@@ -54,6 +74,46 @@ function doneField() {
 }
 
 describe("ExecutionLineCard — done quantity field", () => {
+  it("accepts the remainder of an opened package it names", () => {
+    render(
+      <ExecutionLineCard
+        {...makeProps()}
+        line={{
+          ...line,
+          uom_id: "uom-pcs",
+          quantity: "0.8",
+          expected_quantity: "0.8",
+        }}
+        currentDoneQuantity={0.8}
+        values={{ "line-1": "0.8" }}
+      />,
+    );
+
+    expect(doneField()).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
+  it("refuses a fraction of a sealed piece on a receipt line", () => {
+    // Receiving brings new stock, not the remainder of an opened package.
+    render(
+      <ExecutionLineCard
+        {...makeProps()}
+        isReceipt
+        line={{
+          ...line,
+          uom_id: "uom-pcs",
+          quantity: "1",
+          expected_quantity: "1",
+        }}
+        currentDoneQuantity={0.8}
+        values={{ "line-1": "0.8" }}
+      />,
+    );
+
+    expect(doneField()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/whole numbers only/i)).toBeInTheDocument();
+  });
+
   // While "12.5" is typed, the number field reports the dot step
   // as "". The card keeps that empty report rather than reading it as 0: a round
   // trip through the numeric store would rewrite the field to "0" and eat the dot.

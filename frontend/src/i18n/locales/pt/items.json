@@ -541,7 +541,7 @@
     "description": "Descrição / observações",
     "labelCode": "Código da etiqueta",
     "addedOn": "Adicionado em",
-    "virtualStorageHint": "Depois de consumido até zero, o sistema moveu este registro para cá — ele não conta mais no estoque. \"Mover\" o traz de volta a uma prateleira e, depois, \"Adicionar\" restaura a quantidade.",
+    "virtualStorageHint": "{{location}}: o sistema moveu este registro para cá quando o estoque acabou — ele não conta mais no estoque. \"Mover\" o traz de volta a uma prateleira e, depois, \"Adicionar\" restaura a quantidade.",
     "notFound": "Este produto não existe mais, ou você não tem acesso a ele.",
     "inArchive": "Este produto está no arquivo.",
     "inArchiveDesc": "Excluir um produto é reversível — quantidade, local e preço voltam quando ele é restaurado. A exclusão permanente é a única irreversível.",
@@ -613,7 +613,6 @@
     "keepTemplate": "Manter {{unit}}"
   },
   "showUsedUp": "Mostrar esgotados",
-  "usedUpPlace": "Esgotado",
   "removalStrategy": {
     "label": "Qual estoque sai primeiro",
     "fifoHelp": "PEPS (FIFO): o que entrou primeiro sai primeiro.",

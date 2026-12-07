@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -42,11 +42,11 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname}</div>;
 }
 
-function renderSwitcher(initialPath = "/equipment") {
+function renderSwitcher(initialPath = "/equipment", activeModule = equipment) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <ModuleSwitcher
-        activeModule={equipment}
+        activeModule={activeModule}
         enabledModules={[
           "equipment",
           "warehouse",
@@ -95,15 +95,41 @@ describe("ModuleSwitcher", () => {
    * jsdom has no line boxes, so the guard is on the classes that decide the
    * layout: a module name with a space in it wrapped onto two lines inside
    * the 390 px header. The name now stays on one line and shortens only when
-   * the room the header actions leave is narrower than the word itself.
+   * the room the header actions leave is narrower than the name itself.
    */
-  it("keeps the active module name on one line in the trigger", () => {
-    renderSwitcher();
-    const label = screen.getByText("Equipment", {
-      selector: "button > span:not(.sr-only)",
+  it("keeps a module name with a space on one line in the trigger", () => {
+    const polishEquipment = makeModule("equipment", "Śledzenie sprzętu", {
+      basePath: "/equipment",
     });
-    expect(label).toHaveClass("truncate");
-    expect(label).toHaveClass("min-w-0");
+    renderSwitcher("/equipment", polishEquipment);
+
+    const trigger = screen.getByRole("button", { name: /switch module/i });
+    const name = within(trigger).getByText("Śledzenie sprzętu");
+
+    expect(trigger.parentElement).toHaveClass("min-w-0");
+    expect(trigger).toHaveClass("min-w-0");
+    expect(name).toHaveClass("truncate");
+    expect(name).not.toHaveClass("line-clamp-2");
+  });
+
+  /**
+   * A word with no space in it — the German equipment title is sixteen
+   * letters — has nowhere to wrap at a space, and used to run under the
+   * search button. The trigger shrinks into the room the actions leave and
+   * cuts the name short instead of covering them.
+   */
+  it("keeps a long unbroken module name inside the trigger", () => {
+    const germanEquipment = makeModule("equipment", "Geräteverfolgung", {
+      basePath: "/equipment",
+    });
+    renderSwitcher("/equipment", germanEquipment);
+
+    const trigger = screen.getByRole("button", { name: /switch module/i });
+    const name = within(trigger).getByText("Geräteverfolgung");
+
+    expect(trigger.parentElement).toHaveClass("min-w-0");
+    expect(trigger).toHaveClass("min-w-0");
+    expect(name).toHaveClass("truncate");
   });
 
   it("lists visible modules sorted by display name", async () => {

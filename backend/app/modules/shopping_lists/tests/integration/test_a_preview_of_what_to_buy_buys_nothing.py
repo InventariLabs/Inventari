@@ -40,7 +40,7 @@ from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
-from app.modules.shopping_lists.models import ShoppingList
+from app.modules.shopping_lists.models import ShoppingList, ShoppingListItem
 from app.services.auth_service import get_password_hash
 from tests.integration._shelf import anchor_pending_records
 
@@ -176,6 +176,39 @@ class TestThePreviewLeavesNoTrace:
         )
 
         assert response.status_code != 422, response.text
+
+    async def test_a_proposal_the_list_holds_is_counted_not_repeated(
+        self,
+        real_async_client: Any,
+        real_async_db_session: AsyncSession,
+        buy_user: User,
+        a_product_that_is_short: ProductTemplate,
+    ) -> None:
+        # An empty preview over a list that already holds every proposal is
+        # not "nothing is short": the count is what lets the card say so
+        # instead of naming a rule that withheld nothing.
+        active = ShoppingList(
+            organization_id=buy_user.organization_id,
+            name='Shopping list 5 December',
+            created_by=buy_user.id,
+        )
+        real_async_db_session.add(active)
+        await real_async_db_session.flush()
+        real_async_db_session.add(
+            ShoppingListItem(
+                shopping_list_id=active.id,
+                name=a_product_that_is_short.name,
+            )
+        )
+        await real_async_db_session.commit()
+
+        response = await real_async_client.get(
+            '/api/v1/shopping-lists/suggestions', headers=auth_headers_for(buy_user)
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()['suggestions'] == []
+        assert response.json()['already_listed_count'] == 1
 
 
 @pytest.mark.integration
