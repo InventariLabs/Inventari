@@ -1,4 +1,4 @@
-"""A write-off an Undo reversed is no longer part of what was thrown away.
+"""A write-off an Undo reversed is not part of what was thrown away.
 
 A record with a two-piece write-off and a one-piece write-off whose
 correction put the piece back holds two pieces' worth of waste. The value
@@ -69,6 +69,7 @@ async def test_the_value_of_an_undone_write_off_is_taken_back_out(
     real_async_db_session: AsyncSession,
     async_test_user: User,
     async_test_storage_location: StorageLocation,
+    frozen_clock,
 ) -> None:
     db = real_async_db_session
     organization_id = async_test_user.organization_id
@@ -113,9 +114,11 @@ async def test_the_value_of_an_undone_write_off_is_taken_back_out(
             item_id=item.id,
         )
 
-    # Taken between the write-offs and the correction: the window below holds
-    # the receipt that gave the piece back but not the outflow it reverses.
-    after_the_write_offs = datetime.now(UTC)
+    # The write-offs are stamped here; the correction that gives the piece
+    # back is stamped a minute later, so a window between the two holds the
+    # receipt but not the outflow it reverses.
+    write_off_moment = datetime.now(UTC)
+    frozen_clock.shift(timedelta(minutes=1))
 
     # The Undo writes a correction that gives the piece back, at what the
     # write-off took off the books.
@@ -129,7 +132,7 @@ async def test_the_value_of_an_undone_write_off_is_taken_back_out(
         internal=True,
     )
 
-    date_from = datetime.now(UTC) - timedelta(minutes=5)
+    date_from = write_off_moment - timedelta(minutes=5)
     costs = await outflow_cost_by_item_async(
         db, organization_id, date_from, DISPOSAL_ACTIONS
     )
@@ -141,6 +144,9 @@ async def test_the_value_of_an_undone_write_off_is_taken_back_out(
     # A window holding the correction but not the write-off it reverses has
     # no negative waste to report.
     put_back = await outflow_cost_by_item_async(
-        db, organization_id, after_the_write_offs, DISPOSAL_ACTIONS
+        db,
+        organization_id,
+        write_off_moment + timedelta(seconds=30),
+        DISPOSAL_ACTIONS,
     )
     assert put_back == {}
