@@ -605,6 +605,28 @@ describe("ProductionIngredientsTable — a small amount reads as a cook says it"
     expect(screen.queryByText("$0.01")).toBeNull();
   });
 
+  it("keeps a four-place gram rate from reading as a whole grosz", () => {
+    // 600 g of cure at 0.0152 a gram costs 9.12; two places would show 0.02,
+    // which reads as 12.00 beside the line's own amount.
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Cure",
+            consumed_qty: "600",
+            unit: "g",
+            unit_cost_snapshot: "0.0152",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("$0.0152")).toBeInTheDocument();
+    expect(screen.getByText("$9.12")).toBeInTheDocument();
+    expect(screen.queryByText("$0.02")).toBeNull();
+  });
+
   it("keeps a planned gram-priced row's rate below a grosz too", () => {
     // The draft's table takes the rate from the breakdown, so the browser
     // shows the same four places the server kept.

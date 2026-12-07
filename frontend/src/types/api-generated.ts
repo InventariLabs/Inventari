@@ -25350,7 +25350,7 @@ export interface components {
             /** Text */
             text?: string | null;
             /** Minutes */
-            minutes?: number | null;
+            minutes?: string | null;
             /** Wait Minutes */
             wait_minutes?: string | null;
             /** Done On */

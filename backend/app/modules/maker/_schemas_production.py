@@ -190,7 +190,7 @@ class ProductionStepRead(BaseModel):
     time in minutes, and the day it was done."""
 
     text: str | None = None
-    minutes: int | None = None
+    minutes: Decimal | None = None
     wait_minutes: Decimal | None = None
     done_on: date | None = None
 

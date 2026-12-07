@@ -227,6 +227,24 @@ def test_starting_a_run_takes_its_ingredients_and_holds_their_cost(
     assert body['actual_qty'] is None
 
 
+@pytest.mark.usefixtures('frozen_clock')
+def test_a_run_starts_with_a_step_timed_in_fractional_minutes(
+    winery: _Winery,
+) -> None:
+    """A step may take part of a minute, as the formula accepts it."""
+    recipe = winery.db.scalars(select(MakerRecipe)).one()
+    recipe.process_steps = [{'text': 'Cure', 'minutes': '163.65'}]
+    winery.db.commit()
+    order_id = winery.draft()
+
+    started = winery.post(order_id, 'start')
+
+    assert started.status_code == 200, started.text
+    assert [Decimal(str(step['minutes'])) for step in started.json()['steps']] == [
+        Decimal('163.65')
+    ]
+
+
 def test_a_started_run_does_not_make_the_warehouse_worth_less(
     client: TestClient, winery: _Winery
 ) -> None:

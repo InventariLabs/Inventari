@@ -23,7 +23,7 @@ describe("a started run's steps", () => {
             },
             {
               text: "Smoke",
-              minutes: 60,
+              minutes: "60",
               wait_minutes: null,
               done_on: null,
             },
