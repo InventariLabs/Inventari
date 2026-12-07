@@ -75,6 +75,32 @@ describe("the import result headline", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves the dialog body as the only scroller on a phone", () => {
+    render(
+      <ImportResultSummary
+        result={result({
+          failed: 12,
+          errors: [
+            { row: 2, error: "Invalid status: Banana" },
+            { row: 3, error: "Invalid purchase price: abc" },
+          ],
+          created_locations: ["Shelf 9"],
+        })}
+      />,
+    );
+
+    // A list capped and scrolled inside the dialog body traps the thumb
+    // between two areas at 390 px; the dialog body already scrolls.
+    const errorList = screen.getByText(/^Row 2:/).parentElement;
+    expect(errorList).toHaveClass("sm:max-h-40", "sm:overflow-y-auto");
+    expect(errorList).not.toHaveClass("max-h-40", "overflow-y-auto");
+
+    const foundedCard =
+      screen.getByText("1 location created").parentElement?.parentElement;
+    expect(foundedCard).toHaveClass("sm:max-h-40", "sm:overflow-y-auto");
+    expect(foundedCard).not.toHaveClass("max-h-40", "overflow-y-auto");
+  });
+
   it("counts every refusal and hands the refused rows over", () => {
     render(
       <ImportResultSummary

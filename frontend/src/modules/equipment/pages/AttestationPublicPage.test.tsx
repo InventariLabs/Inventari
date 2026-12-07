@@ -170,6 +170,30 @@ describe("AttestationPublicPage — the answer it saves", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a serial whole when it fits and inside the card when it cannot", async () => {
+    render(<AttestationPublicPage />);
+
+    // `inline-block` wraps the serial to the next line as one unit instead of
+    // breaking it after a slash; `break-words` only splits it when the card
+    // itself is narrower than the serial, so it never runs past the card.
+    const listed = await screen.findByText("(SN-A)");
+    expect(listed).toHaveClass("inline-block", "max-w-full", "break-words");
+    expect(listed).not.toHaveClass("whitespace-nowrap");
+  });
+
+  it("keeps the one asset's serial inside the card too", async () => {
+    server.use(
+      http.get("/public/attestation/tok-ok", () =>
+        HttpResponse.json({ ...pending, items: [] }),
+      ),
+    );
+    render(<AttestationPublicPage />);
+
+    const serial = await screen.findByText("SN-A");
+    expect(serial).toHaveClass("inline-block", "max-w-full", "break-words");
+    expect(serial).not.toHaveClass("whitespace-nowrap");
+  });
+
   it("keeps the other assets open after a report on one of several", async () => {
     const second = {
       ...pending.items[0],

@@ -74,7 +74,7 @@ export function ImportResultSummary({
 
       {(result.created_locations.length > 0 ||
         result.created_categories.length > 0) && (
-        <Card className="p-4 space-y-3 max-h-40 overflow-y-auto">
+        <Card className="p-4 space-y-3 sm:max-h-40 sm:overflow-y-auto">
           <ImportFoundedList
             heading={t("items:import.foundedLocations", {
               count: result.created_locations.length,
@@ -101,7 +101,9 @@ export function ImportResultSummary({
           <p className="text-xs text-on-muted mb-2">
             {t("common:import.rowsCountedNote")}
           </p>
-          <div className="space-y-1 max-h-40 overflow-y-auto">
+          {/* No second scroller on a phone: the dialog already scrolls, and a
+              list capped inside it trapped the thumb between two areas. */}
+          <div className="space-y-1 sm:max-h-40 sm:overflow-y-auto">
             {result.errors.map((err, i) => (
               <div key={i} className="text-xs text-red-600">
                 {t("import.error_row", { row: err.row, error: err.error })}

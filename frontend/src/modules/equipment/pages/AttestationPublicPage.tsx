@@ -342,7 +342,10 @@ export default function AttestationPublicPage() {
                         {item.item_name || "—"}
                       </span>
                       {item.serial_number && (
-                        <span className="whitespace-nowrap text-sm text-on-secondary">
+                        // The serial is one unit: it moves to the next line
+                        // whole rather than breaking after a slash, and only
+                        // splits when the card is narrower than it is.
+                        <span className="inline-block max-w-full break-words text-sm text-on-secondary">
                           {" "}
                           ({item.serial_number})
                         </span>
@@ -359,7 +362,7 @@ export default function AttestationPublicPage() {
                   {displayResponse.serial_number && (
                     <p className="text-sm text-on-secondary">
                       {t("attestation.public.serialNumber")}:{" "}
-                      <span className="whitespace-nowrap">
+                      <span className="inline-block max-w-full break-words">
                         {displayResponse.serial_number}
                       </span>
                     </p>
