@@ -541,7 +541,9 @@ says what the release does rather than what changed since them.
   keep to the top of the page instead of floating over the wizard: they no
   longer cover the mode cards or the module list at any scroll position, and a
   tap on a module row ticks or unticks it rather than signing the reader out
-  and taking the chosen mode and modules with it.
+  and taking the chosen mode and modules with it. A row tapped near the top of
+  that screen also stays under the thumb: the browser no longer scrolls the
+  page to bring the ticked box past a header the setup screen does not have.
 - A goods receipt made from a purchase order prints what the order asked for
   in its ordered column, not what this one delivery brought. A five-kilogram
   order received as three and then two now says five on both papers, so a

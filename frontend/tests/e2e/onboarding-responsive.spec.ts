@@ -320,9 +320,14 @@ for (const width of [360, 390]) {
 
       const checkbox = row.getByRole("checkbox");
       const wasOn = await checkbox.isChecked();
+      // A tap on the row's words focuses the box, and the browser then scrolls
+      // a control it finds inside the root's top scroll padding. There is no
+      // bar over this screen, so the row must stay where the thumb left it.
+      const scrollBeforeTap = await page.evaluate(() => window.scrollY);
       await page.mouse.click(placed.x + placed.width - 16, 40);
 
       await expect(checkbox).toBeChecked({ checked: !wasOn });
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeTap);
       expect(signedOut).toBe(false);
       await expect(page).toHaveURL(/\/onboarding/);
     });
