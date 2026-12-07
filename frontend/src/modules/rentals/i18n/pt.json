@@ -18,8 +18,13 @@
     "returned": "Devolvido",
     "cancelled": "Cancelado",
     "late": "Atrasado",
-    "lateDays_one": "{{count}} dia de atraso",
-    "lateDays_other": "{{count}} dias de atraso"
+    "lateMinutes_one": "{{count}} minuto",
+    "lateMinutes_other": "{{count}} minutos",
+    "lateHours_one": "{{count}} hora",
+    "lateHours_other": "{{count}} horas",
+    "lateDays_one": "{{count}} dia",
+    "lateDays_other": "{{count}} dias",
+    "lateFor": "{{duration}} de atraso"
   },
   "today": {
     "newBooking": "Nova reserva",

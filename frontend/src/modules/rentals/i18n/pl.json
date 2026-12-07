@@ -18,10 +18,19 @@
     "returned": "Zwrócone",
     "cancelled": "Anulowane",
     "late": "Spóźnione",
-    "lateDays_one": "{{count}} dzień po terminie",
-    "lateDays_few": "{{count}} dni po terminie",
-    "lateDays_many": "{{count}} dni po terminie",
-    "lateDays_other": "{{count}} dnia po terminie"
+    "lateMinutes_one": "{{count}} minuta",
+    "lateMinutes_few": "{{count}} minuty",
+    "lateMinutes_many": "{{count}} minut",
+    "lateMinutes_other": "{{count}} minuty",
+    "lateHours_one": "{{count}} godz.",
+    "lateHours_few": "{{count}} godz.",
+    "lateHours_many": "{{count}} godz.",
+    "lateHours_other": "{{count}} godz.",
+    "lateDays_one": "{{count}} dzień",
+    "lateDays_few": "{{count}} dni",
+    "lateDays_many": "{{count}} dni",
+    "lateDays_other": "{{count}} dni",
+    "lateFor": "{{duration}} po terminie"
   },
   "today": {
     "newBooking": "Nowa rezerwacja",

@@ -35,7 +35,7 @@ function booking(overrides: Partial<BookingRow> = {}): BookingRow {
     id: "b1",
     status: "RESERVED",
     is_late: false,
-    late_days: 0,
+    late_minutes: 0,
     borrower_name: "Anna Nowak",
     borrower_kind: "partner",
     borrower_partner_id: "p1",

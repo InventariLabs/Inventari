@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import markupsafe
+from babel import Locale
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,7 +22,7 @@ from app.core.module_sdk import format_datetime_for, get_logger
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
-from ._availability import late_days
+from ._availability import late_minutes
 from .models import RentalBooking
 
 logger = get_logger(__name__)
@@ -45,8 +46,13 @@ LABELS: dict[str, dict[str, str]] = {
         'late_heading': 'Overdue rental',
         'late_body': (
             'The rental of <b>{what}</b> was due on <b>{due}</b> and is '
-            '<b>{days}</b> late. Please return it as soon as possible.'
+            '<b>{late}</b> late. Please return it as soon as possible. '
+            'Questions? Reply to this message to reach <b>{organization}</b>.'
         ),
+        'minute_one': 'minute',
+        'minute_other': 'minutes',
+        'hour_one': 'hour',
+        'hour_other': 'hours',
         'day_one': 'day',
         'day_other': 'days',
         'footer': 'This is an automated message from Inventari.',
@@ -59,13 +65,25 @@ LABELS: dict[str, dict[str, str]] = {
             'Wypożyczenie <b>{what}</b> kończy się <b>{until}</b>. '
             'Zwróć sprzęt na czas, aby następny biorca zastał go gotowym.'
         ),
-        'late_subject': 'Twoje wypożyczenie jest przeterminowane',
-        'late_heading': 'Przeterminowane wypożyczenie',
+        'late_subject': 'Twoje wypożyczenie jest spóźnione',
+        'late_heading': 'Spóźnione wypożyczenie',
         'late_body': (
             'Wypożyczenie <b>{what}</b> miało zostać zwrócone <b>{due}</b> '
-            'i jest spóźnione o <b>{days}</b>. Zwróć je jak najszybciej.'
+            'i jest spóźnione o <b>{late}</b>. Zwróć je jak najszybciej. '
+            'Masz pytania? Odpowiedz na tę wiadomość, aby skontaktować się '
+            'z <b>{organization}</b>.'
         ),
+        'minute_one': 'minuta',
+        'minute_few': 'minuty',
+        'minute_many': 'minut',
+        'minute_other': 'minuty',
+        'hour_one': 'godz.',
+        'hour_few': 'godz.',
+        'hour_many': 'godz.',
+        'hour_other': 'godz.',
         'day_one': 'dzień',
+        'day_few': 'dni',
+        'day_many': 'dni',
         'day_other': 'dni',
         'footer': 'To jest automatyczna wiadomość z systemu Inventari.',
     },
@@ -82,9 +100,14 @@ LABELS: dict[str, dict[str, str]] = {
         'late_heading': 'Überfällige Ausleihe',
         'late_body': (
             'Die Ausleihe von <b>{what}</b> war am <b>{due}</b> fällig und '
-            'ist <b>{days}</b> überfällig. Bitte geben Sie sie so bald wie '
-            'möglich zurück.'
+            'ist <b>{late}</b> überfällig. Bitte geben Sie sie so bald wie '
+            'möglich zurück. Fragen? Antworten Sie auf diese Nachricht, um '
+            '<b>{organization}</b> zu erreichen.'
         ),
+        'minute_one': 'Minute',
+        'minute_other': 'Minuten',
+        'hour_one': 'Stunde',
+        'hour_other': 'Stunden',
         'day_one': 'Tag',
         'day_other': 'Tage',
         'footer': 'Dies ist eine automatische Nachricht von Inventari.',
@@ -102,8 +125,14 @@ LABELS: dict[str, dict[str, str]] = {
         'late_heading': 'Location en retard',
         'late_body': (
             'La location de <b>{what}</b> devait être rendue le <b>{due}</b> '
-            'et a <b>{days}</b> de retard. Veuillez la rapporter dès que possible.'
+            'et a <b>{late}</b> de retard. Veuillez la rapporter dès que possible. '
+            'Des questions ? Répondez à ce message pour joindre '
+            '<b>{organization}</b>.'
         ),
+        'minute_one': 'minute',
+        'minute_other': 'minutes',
+        'hour_one': 'heure',
+        'hour_other': 'heures',
         'day_one': 'jour',
         'day_other': 'jours',
         'footer': "Ceci est un message automatique d'Inventari.",
@@ -120,8 +149,14 @@ LABELS: dict[str, dict[str, str]] = {
         'late_heading': 'Alquiler atrasado',
         'late_body': (
             'El alquiler de <b>{what}</b> debía devolverse el <b>{due}</b> y '
-            'lleva <b>{days}</b> de retraso. Devuélvalo lo antes posible.'
+            'lleva <b>{late}</b> de retraso. Devuélvalo lo antes posible. '
+            '¿Tiene preguntas? Responda a este mensaje para contactar con '
+            '<b>{organization}</b>.'
         ),
+        'minute_one': 'minuto',
+        'minute_other': 'minutos',
+        'hour_one': 'hora',
+        'hour_other': 'horas',
         'day_one': 'día',
         'day_other': 'días',
         'footer': 'Este es un mensaje automático de Inventari.',
@@ -138,8 +173,14 @@ LABELS: dict[str, dict[str, str]] = {
         'late_heading': 'Aluguer atrasado',
         'late_body': (
             'O aluguer de <b>{what}</b> devia ser devolvido a <b>{due}</b> e '
-            'está <b>{days}</b> atrasado. Devolva-o o mais depressa possível.'
+            'está <b>{late}</b> atrasado. Devolva-o o mais depressa possível. '
+            'Tem dúvidas? Responda a esta mensagem para contactar '
+            '<b>{organization}</b>.'
         ),
+        'minute_one': 'minuto',
+        'minute_other': 'minutos',
+        'hour_one': 'hora',
+        'hour_other': 'horas',
         'day_one': 'dia',
         'day_other': 'dias',
         'footer': 'Esta é uma mensagem automática do Inventari.',
@@ -149,6 +190,36 @@ LABELS: dict[str, dict[str, str]] = {
 
 def _labels(lang: str) -> dict[str, str]:
     return LABELS.get(lang, LABELS[DEFAULT_LANG])
+
+
+def _counted(labels: dict[str, str], unit: str, count: int, lang: str) -> str:
+    """The count with the unit's word in the language's plural form."""
+    category = Locale.parse(lang).plural_form(count)
+    word = labels.get(f'{unit}_{category}') or labels[f'{unit}_other']
+    return f'{count} {word}'
+
+
+def late_text(ends_at: datetime, now: datetime, lang: str) -> str:
+    """How late a loan is, in minutes, hours or days by the size.
+
+    Under an hour reads minutes, under a day hours and minutes, and a day or
+    more days and hours — the same rule the screens apply client-side.
+    """
+    labels = _labels(lang)
+    total = late_minutes(ends_at, now)
+    days, rest = divmod(total, 24 * 60)
+    hours, minutes = divmod(rest, 60)
+    if days:
+        text = _counted(labels, 'day', days, lang)
+        if hours:
+            text += ' ' + _counted(labels, 'hour', hours, lang)
+        return text
+    if hours:
+        text = _counted(labels, 'hour', hours, lang)
+        if minutes:
+            text += ' ' + _counted(labels, 'minute', minutes, lang)
+        return text
+    return _counted(labels, 'minute', minutes, lang)
 
 
 def _what(booking: RentalBooking, assets: dict[UUID, EquipmentAssetDTO]) -> str:
@@ -196,12 +267,16 @@ def _html(
     )
 
 
-async def _language_of_creator(db: AsyncSession, booking: RentalBooking) -> str:
-    if booking.created_by is None:
+async def _language_of_borrower(db: AsyncSession, booking: RentalBooking) -> str:
+    """The borrower's own language, or the one who booked it for them.
+
+    An external borrower has no account to ask, and the member who took the
+    booking speaks for them; a member who borrows is asked directly.
+    """
+    user_id = booking.borrower_user_id or booking.created_by
+    if user_id is None:
         return DEFAULT_LANG
-    user = await core_api.users.get_async(
-        db, booking.organization_id, booking.created_by
-    )
+    user = await core_api.users.get_async(db, booking.organization_id, user_id)
     language = getattr(user, 'preferred_language', None) if user is not None else None
     return language if language in LABELS else DEFAULT_LANG
 
@@ -212,7 +287,7 @@ async def _send_end_reminder(
     assets: dict[UUID, EquipmentAssetDTO],
     now: datetime,
 ) -> bool:
-    lang = await _language_of_creator(db, booking)
+    lang = await _language_of_borrower(db, booking)
     labels = _labels(lang)
     until = format_datetime_for(
         lang, booking.ends_at.astimezone(await _timezone(db, booking.organization_id))
@@ -238,16 +313,19 @@ async def _send_late_reminder(
     assets: dict[UUID, EquipmentAssetDTO],
     now: datetime,
 ) -> bool:
-    lang = await _language_of_creator(db, booking)
+    lang = await _language_of_borrower(db, booking)
     labels = _labels(lang)
     tz = await _timezone(db, booking.organization_id)
     due = format_datetime_for(lang, booking.ends_at.astimezone(tz))
-    days = late_days(booking.ends_at, now, tz)
-    unit = labels['day_one' if days == 1 else 'day_other']
+    late = late_text(booking.ends_at, now, lang)
+    organization = markupsafe.escape(
+        await core_api.organizations.get_name_async(db, booking.organization_id) or '—'
+    )
     body = labels['late_body'].format(
         what=markupsafe.escape(_what(booking, assets)),
         due=markupsafe.escape(due),
-        days=f'{days} {unit}',
+        late=markupsafe.escape(late),
+        organization=organization,
     )
     sent = await core_api.email.send_async(
         booking.borrower_email or '',

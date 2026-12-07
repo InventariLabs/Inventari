@@ -163,7 +163,7 @@ function RentalRows({
               <BookingStateBadge
                 status={row.status}
                 isLate={row.is_late}
-                lateDays={row.late_days}
+                lateMinutes={row.late_minutes}
               />
             </span>
           </Link>

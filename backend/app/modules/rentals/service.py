@@ -10,7 +10,7 @@ the other's write (backend/AGENTS.md, and the test beside this file).
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, not_, or_, select
@@ -47,7 +47,7 @@ from ._availability import (
     displaced_bookings,
     item_busy_conflicts,
     item_promise_conflicts,
-    late_days,
+    late_minutes,
     load_fleet,
     load_world,
     model_pool,
@@ -219,7 +219,6 @@ async def booking_schema(
         else (await load_fleet(db, booking.organization_id)).named
     )
     now = _now()
-    zone = await core_api.organizations.timezone_async(db, booking.organization_id)
     created_by_name = None
     if booking.created_by is not None:
         user = await core_api.users.get_async(
@@ -235,7 +234,7 @@ async def booking_schema(
         id=booking.id,
         status=booking.status,  # type: ignore[arg-type]
         is_late=is_late,
-        late_days=late_days(booking.ends_at, now, zone),
+        late_minutes=late_minutes(booking.ends_at, now),
         borrower_kind=_borrower_kind(booking),  # type: ignore[arg-type]
         borrower_partner_id=booking.borrower_partner_id,
         borrower_user_id=booking.borrower_user_id,
@@ -852,7 +851,6 @@ async def booking_rows(
 ) -> list[BookingListRow]:
     assets = (await load_fleet(db, org_id)).named
     now = _now()
-    zone = await core_api.organizations.timezone_async(db, org_id)
     rows: list[BookingListRow] = []
     for booking in bookings:
         is_late = booking.status == 'PICKED_UP' and booking.ends_at < now
@@ -861,7 +859,7 @@ async def booking_rows(
                 id=booking.id,
                 status=booking.status,  # type: ignore[arg-type]
                 is_late=is_late,
-                late_days=late_days(booking.ends_at, now, zone),
+                late_minutes=late_minutes(booking.ends_at, now),
                 borrower_name=booking.borrower_name,
                 borrower_kind=_borrower_kind(booking),  # type: ignore[arg-type]
                 borrower_partner_id=booking.borrower_partner_id,
@@ -1763,7 +1761,6 @@ async def calendar_view(
 def _today_item(
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
-    zone: tzinfo,
 ) -> TodayItem:
     now = _now()
     return TodayItem(
@@ -1772,13 +1769,12 @@ def _today_item(
         what=_booking_summary(booking, assets),
         at=booking.starts_at,
         until=booking.ends_at,
-        late_days=late_days(booking.ends_at, now, zone),
+        late_minutes=late_minutes(booking.ends_at, now),
     )
 
 
 async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
     day_start, day_end = await organization_today(db, org_id)
-    zone = day_start.tzinfo or UTC
     now = _now()
     bookings = list(
         (
@@ -1815,11 +1811,16 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         ],
         key=lambda b: b.starts_at,
     )
+    # A loan whose due moment has passed is late, and is listed only there:
+    # it is not still "to take back today", or the same row would show twice
+    # and the counters would count it twice.
     returns = sorted(
         [
             b
             for b in bookings
-            if b.status == 'PICKED_UP' and day_start <= b.ends_at < day_end
+            if b.status == 'PICKED_UP'
+            and day_start <= b.ends_at < day_end
+            and b.ends_at >= now
         ],
         key=lambda b: b.ends_at,
     )
@@ -1849,10 +1850,10 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         pickups_count=len(pickups),
         returns_count=len(returns),
         late_count=len(late),
-        late=[_today_item(booking, assets, zone) for booking in late],
-        pickups=[_today_item(booking, assets, zone) for booking in pickups],
-        returns=[_today_item(booking, assets, zone) for booking in returns],
+        late=[_today_item(booking, assets) for booking in late],
+        pickups=[_today_item(booking, assets) for booking in pickups],
+        returns=[_today_item(booking, assets) for booking in returns],
         expired_count=len(expired),
-        expired=[_today_item(booking, assets, zone) for booking in expired],
+        expired=[_today_item(booking, assets) for booking in expired],
         in_service=[block_schema(block, assets) for block in blocks],
     )
