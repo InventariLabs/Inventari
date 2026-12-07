@@ -156,6 +156,144 @@ class TestExecuteEndpoint:
         }
         assert {error['row'] for error in body['errors']} == {1}
 
+    def test_a_missing_place_is_reported_beside_a_bad_price(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_category: Category,
+    ) -> None:
+        """A row with no place, a bad price and a bad status names all three.
+
+        The cell faults were collected in one pass, but the place was read
+        after them: a row refused for its price never had its empty location
+        checked, so a repair trip fixed the price and met the place next.
+        """
+        sheet = b'name,price,status\nLaptop-3,abc,BOGUS_STATUS\n'
+        mapping = {
+            'name': 'name',
+            'purchase_price': 'price',
+            'equipment_status': 'status',
+        }
+        resp = client.post(
+            '/api/v1/equipment/import/execute',
+            headers=eq_auth_headers,
+            files={'file': ('assets.csv', sheet, 'text/csv')},
+            data={
+                'mapping_json': json.dumps(mapping),
+                'default_category_id': str(eq_category.id),
+            },
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        body = resp.json()
+        assert body['imported'] == 0
+        assert body['failed'] == 1
+        assert len(body['errors']) == 3
+        assert {error['code'] for error in body['errors']} == {
+            'IMPORT_LOCATION_UNRESOLVED',
+            'IMPORT_PRICE_INVALID',
+            'EQUIPMENT_STATUS_INVALID',
+        }
+        assert {error['row'] for error in body['errors']} == {1}
+
+    def test_an_unknown_place_rides_with_a_bad_price(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_category: Category,
+    ) -> None:
+        """A place the sheet names and the org has not got is named with the price.
+
+        Same defect as the empty place: the place is read after the cells, so
+        a row refused for its price never had its place looked up.
+        """
+        sheet = b'name,price,storage\nLaptop-3,abc,Shelf 9\n'
+        mapping = {
+            'name': 'name',
+            'purchase_price': 'price',
+            'location': 'storage',
+        }
+        resp = client.post(
+            '/api/v1/equipment/import/execute',
+            headers=eq_auth_headers,
+            files={'file': ('assets.csv', sheet, 'text/csv')},
+            data={
+                'mapping_json': json.dumps(mapping),
+                'default_category_id': str(eq_category.id),
+                'create_missing_locations': 'false',
+            },
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        body = resp.json()
+        assert body['imported'] == 0
+        assert body['failed'] == 1
+        assert {error['code'] for error in body['errors']} == {
+            'IMPORT_LOCATION_NOT_FOUND',
+            'IMPORT_PRICE_INVALID',
+        }
+
+    def test_an_archived_place_rides_with_a_bad_price(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A place the registers refuse is named beside the cell that failed too."""
+        eq_storage_location.settings = {'archived': True}
+        db_session.commit()
+        sheet = b'name,price,storage\nLaptop-3,abc,Server Room A\n'
+        mapping = {
+            'name': 'name',
+            'purchase_price': 'price',
+            'location': 'storage',
+        }
+        resp = client.post(
+            '/api/v1/equipment/import/execute',
+            headers=eq_auth_headers,
+            files={'file': ('assets.csv', sheet, 'text/csv')},
+            data={'mapping_json': json.dumps(mapping)},
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        body = resp.json()
+        assert body['imported'] == 0
+        assert body['failed'] == 1
+        errors = body['errors']
+        assert len(errors) == 2, errors
+        assert any('Server Room A' in error['error'] for error in errors)
+        assert {error['row'] for error in errors} == {1}
+
+    def test_an_unknown_category_rides_with_a_bad_price(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+    ) -> None:
+        """A category the org has not got is named beside the price that failed."""
+        sheet = b'name,price,category\nLaptop-3,abc,Nonexistent\n'
+        mapping = {
+            'name': 'name',
+            'purchase_price': 'price',
+            'category': 'category',
+        }
+        resp = client.post(
+            '/api/v1/equipment/import/execute',
+            headers=eq_auth_headers,
+            files={'file': ('assets.csv', sheet, 'text/csv')},
+            data={
+                'mapping_json': json.dumps(mapping),
+                'default_location_id': str(eq_storage_location.id),
+                'create_missing_categories': 'false',
+            },
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        body = resp.json()
+        assert body['imported'] == 0
+        assert body['failed'] == 1
+        assert {error['code'] for error in body['errors']} == {
+            'IMPORT_PRICE_INVALID',
+            'IMPORT_COLUMN_CATEGORY_NOT_FOUND',
+        }
+
     def test_execute_invalid_mapping_json_returns_400(
         self,
         client: TestClient,

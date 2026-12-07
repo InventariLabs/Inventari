@@ -439,7 +439,9 @@ async def execute_equipment_import(
         except _RowRefusalsError as row_refusals:
             founding.forget_since(mark)
             for refusal in row_refusals.refusals:
-                errors.append(refusal_row(refusal, row=row_num))
+                # Every fault of the row, in the words each one asks for: a
+                # cell's refusal or the register's own sentence.
+                errors.append(explained_row(refusal, mapping, row=row_num))
             failed += 1
             continue
         except (
@@ -537,25 +539,33 @@ def _parse_id(value: str, error_key: str) -> UUID:
 
 
 class _RowRefusalsError(Exception):
-    """Every cell of one row the importer could not read.
+    """Every fault of one row the importer could not read.
 
     A row can carry more than one bad cell, and stopping at the first one
     sent the reader back with one fault fixed only to meet the next. The
-    row still writes nothing; it is refused once per cell, so the result
-    screen and the refused-rows file name all of them together.
+    row still writes nothing; it is refused once per fault, so the result
+    screen and the refused-rows file name all of them together. A place
+    the resolver refuses arrives here beside the cells, not instead of
+    them.
     """
 
-    def __init__(self, refusals: list[ServiceRejectionError]) -> None:
+    def __init__(self, refusals: list[Exception]) -> None:
         self.refusals = refusals
         super().__init__('; '.join(str(refusal) for refusal in refusals))
 
 
 class _RowCells(NamedTuple):
-    """The readable cells of one import row, before anything is written."""
+    """The readable cells of one import row, before anything is written.
+
+    The refusals ride along instead of being raised on the spot, because
+    the row's place and category are read later: an update or a skip keeps
+    both, and only a row that becomes a new asset needs them.
+    """
 
     name: str
     equipment_meta: dict[str, Any]
     purchase_price: Decimal | None
+    refusals: list[Exception]
 
 
 def _read_row_cells(
@@ -566,7 +576,7 @@ def _read_row_cells(
     All of them are reported in one pass, so one repair trip covers every
     fault in the row.
     """
-    refusals: list[ServiceRejectionError] = []
+    refusals: list[Exception] = []
 
     def read_cell(read: Any) -> Any:
         try:
@@ -615,9 +625,67 @@ def _read_row_cells(
         lambda: _sheet_price(row, mapping.get('purchase_price'), sheet)
     )
 
-    if refusals:
-        raise _RowRefusalsError(refusals)
-    return _RowCells(name, equipment_meta, purchase_price)
+    return _RowCells(name, equipment_meta, purchase_price, refusals)
+
+
+async def _deferred_refusals(
+    db: AsyncSession,
+    org_id: UUID,
+    row: Any,
+    mapping: dict[str, Any],
+    default_location_id: str | None,
+    default_category_id: str | None,
+    founding: _Founding,
+) -> list[Exception]:
+    """The faults read after the cells: the row's place and its category.
+
+    The writing path reads both only after the cells have passed, so a row
+    refused for its price never had them checked and a repair trip fixed the
+    price to meet the place or the category next. Each outcome the writing
+    path can meet is named here the same way. A place or a category the
+    import is allowed to found is founded here as it would be there; the
+    row's savepoint rolls it back.
+    """
+    refusals: list[Exception] = []
+    text = row_text(row, mapping.get('location'))
+    try:
+        resolved = await resolve_storage_location_async(
+            db,
+            org_id,
+            row,
+            mapping,
+            default_location_id,
+            founding.location_cache,
+            founder=founding.location_founder,
+            founded=founding.locations,
+            context_tag='equipment',
+        )
+    except (ServiceRejectionError, AppException) as exc:
+        refusals.append(exc)
+    else:
+        if not resolved:
+            refusal = (
+                ServiceRejectionError('import_location_not_found', value=text)
+                if text
+                else ServiceRejectionError('import_location_unresolved')
+            )
+            refusals.append(refusal)
+
+    try:
+        await resolve_category_async(
+            db,
+            org_id,
+            row,
+            mapping,
+            default_category_id,
+            founding.category_cache,
+            founder=founding.category_founder,
+            founded=founding.categories,
+            context_tag='equipment',
+        )
+    except (ServiceRejectionError, AppException) as exc:
+        refusals.append(exc)
+    return refusals
 
 
 async def _process_row(
@@ -651,6 +719,10 @@ async def _process_row(
     if serial_number and duplicate_mode in ('create_only', 'update'):
         existing_item = await find_item_by_serial_async(db, org_id, serial_number)
         if existing_item is not None:
+            if cells.refusals:
+                # The row would keep the asset it matches, and an update
+                # keeps its place: the cell faults are the whole story.
+                raise _RowRefusalsError(cells.refusals)
             if duplicate_mode == 'create_only':
                 return 'skipped'
             await _apply_update_async(
@@ -664,6 +736,23 @@ async def _process_row(
                 user=user,
             )
             return 'updated'
+
+    if cells.refusals:
+        # The place and the category are resolved after the cells, so a row
+        # refused for a price never had them checked. Name them in the same
+        # refusal, or fixing the price meets the next fault on re-import.
+        cells.refusals.extend(
+            await _deferred_refusals(
+                db,
+                org_id,
+                row,
+                mapping,
+                default_location_id,
+                default_category_id,
+                founding,
+            )
+        )
+        raise _RowRefusalsError(cells.refusals)
 
     # Resolved last, for a row that does become a new asset: a skipped or
     # updated one keeps the place and category it has, and founds none.
