@@ -547,9 +547,10 @@ says what the release does rather than what changed since them.
 - A goods receipt made from a purchase order prints what the order asked for
   in its ordered column, not what this one delivery brought. A five-kilogram
   order received as three and then two now says five on both papers, so a
-  short delivery no longer reads as the whole order; a receipt that names no
-  order keeps printing its expected quantities, and the totals row follows
-  what the rows show.
+  short delivery no longer reads as the whole order; a line nobody ordered on
+  a mixed receipt prints a dash instead of the delivery's own count, and a
+  receipt that names no order keeps printing its expected quantities. The
+  totals row follows what the rows show.
 - A handover or return protocol prints the checkout time, the return time and
   the document's date on the organization's clock. A Warsaw organization reads
   19:54 for a handover stored at 18:54 UTC, and a return just after midnight
