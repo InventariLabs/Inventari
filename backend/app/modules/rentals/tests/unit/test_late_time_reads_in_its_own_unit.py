@@ -10,8 +10,9 @@ from app.modules.rentals._availability import late_minutes
 from app.modules.rentals._reminders import late_text
 
 #: The promised hour of the finding that opened this: 17:30, nine minutes
-#: before the reminder said a whole day had passed.
-DUE = datetime(2026, 12, 7, 17, 30, tzinfo=UTC)
+#: before the reminder said a whole day had passed. A past date, because the
+#: clock check reads any date after today as one it will overtake.
+DUE = datetime(2024, 12, 7, 17, 30, tzinfo=UTC)
 
 
 class TestLateMinutes:
