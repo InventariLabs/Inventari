@@ -57,6 +57,8 @@ class TestItemsAggregates:
             'total_weight': 0.0,
             'total_volume': 0.0,
             'total_value': 0.0,
+            # Nothing is under way, so no part of the total is production's.
+            'work_in_progress_value': 0.0,
             # An empty ledger prices nothing; the records are the source
             # until the first receipt is posted — the rule the overview uses.
             'value_source': 'purchase_price',
