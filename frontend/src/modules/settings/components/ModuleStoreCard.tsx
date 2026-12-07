@@ -380,13 +380,6 @@ export default function ModuleStoreCard({
                 : t("appStore.changesUiHintOff")}
             </p>
           )}
-          {/* A requirement does block it: said before the press, not only
-              in the refusal after it. */}
-          {!isEnabled && !isAlwaysOn && missingRequirementNames && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.requiresHint", { names: missingRequirementNames })}
-            </p>
-          )}
           {/* A soft companion never blocks enabling. Before the press it is a
               fact for the decision; once the module is on, the same gap is
               why part of it is missing, said in the tense that is true. */}
@@ -413,7 +406,16 @@ export default function ModuleStoreCard({
         </div>
       </div>
 
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+        {/* A requirement does block it. The sentence sits beside the button
+            that will not work without it — the content above can be a screen
+            away on a phone, and the toast after the press arrives only once
+            the reader has already tried. */}
+        {!isEnabled && !isAlwaysOn && missingRequirementNames && (
+          <p className="text-xs text-on-warning leading-snug sm:mr-auto">
+            {t("appStore.requiresHint", { names: missingRequirementNames })}
+          </p>
+        )}
         {isAlwaysOn ? (
           <p className="text-xs text-on-secondary leading-snug text-right">
             {t("appStore.alwaysOnHint")}

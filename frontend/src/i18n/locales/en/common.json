@@ -61,7 +61,7 @@
   },
   "copy": {
     "failed": "Couldn't copy — select the value and copy it by hand.",
-    "selectManually": "This browser would not copy it. Select the value above and copy it by hand (Ctrl+C).",
+    "selectManually": "This browser would not copy it. Select the value above and copy it by hand.",
     "manualTitle": "Copy by hand",
     "manualDone": "Done"
   },
@@ -325,8 +325,8 @@
       "profile": "My profile"
     },
     "myModules": {
-      "subtitle": "Choose which modules this workspace shows.",
-      "setTitle": "Modules you see",
+      "subtitle": "Choose which modules this organization shows.",
+      "setTitle": "Modules the organization sees",
       "setHint": "Each choice below switches on a different group of modules.",
       "focusTitle": "Show just one module",
       "focusHint": "The other modules leave the navigation and come back when you switch this off.",

@@ -92,13 +92,34 @@ describe("ModuleSwitcher", () => {
   });
 
   /**
-   * The header gives the trigger the room the actions on its right leave.
-   * A word with no space in it — the German equipment title is sixteen
-   * letters — has nowhere to wrap at a space. jsdom has no layout, so the
-   * guard is on the classes: the trigger shrinks, the name breaks inside
-   * the word, and two lines are its stop.
+   * jsdom has no line boxes, so the guard is on the classes that decide the
+   * layout: a module name with a space in it wrapped onto two lines inside
+   * the 390 px header. The name now stays on one line and shortens only when
+   * the room the header actions leave is narrower than the name itself.
    */
-  it("keeps a long module name inside the trigger instead of under the header's actions", () => {
+  it("keeps a module name with a space on one line in the trigger", () => {
+    const polishEquipment = makeModule("equipment", "Śledzenie sprzętu", {
+      basePath: "/equipment",
+    });
+    renderSwitcher("/equipment", polishEquipment);
+
+    const trigger = screen.getByRole("button", { name: /switch module/i });
+    const name = within(trigger).getByText("Śledzenie sprzętu");
+
+    expect(trigger.parentElement).toHaveClass("min-w-0");
+    expect(trigger).toHaveClass("min-w-0");
+    expect(name).toHaveClass("truncate");
+    expect(name).not.toHaveClass("line-clamp-2");
+  });
+
+  /**
+   * A word with no space in it — the German equipment title is sixteen
+   * letters — has nowhere to wrap at a space and would run under the search
+   * button if the trigger kept its content width. The trigger shrinks into
+   * the room the actions leave and cuts the name short instead of covering
+   * them.
+   */
+  it("keeps a long unbroken module name inside the trigger", () => {
     const germanEquipment = makeModule("equipment", "Geräteverfolgung", {
       basePath: "/equipment",
     });
@@ -109,9 +130,7 @@ describe("ModuleSwitcher", () => {
 
     expect(trigger.parentElement).toHaveClass("min-w-0");
     expect(trigger).toHaveClass("min-w-0");
-    expect(name).toHaveClass("break-words");
-    expect(name).toHaveClass("line-clamp-2");
-    expect(name).not.toHaveClass("truncate");
+    expect(name).toHaveClass("truncate");
   });
 
   it("lists visible modules sorted by display name", async () => {

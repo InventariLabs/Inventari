@@ -257,21 +257,32 @@ export function FocusModeSettings() {
                   <Checkbox
                     checked={mod.name === (pendingId ?? focusModule)}
                     disabled={isBusy}
+                    className="mt-0.5 self-start"
                     onChange={(event) =>
                       handleToggle(mod.name, event.target.checked)
                     }
+                    aria-label={t("settings.myModules.focusToggle", {
+                      name: labels.name,
+                    })}
                     label={
-                      <span className="text-sm font-medium text-on">
-                        {t("settings.myModules.focusToggle", {
-                          name: labels.name,
-                        })}
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-sm font-medium text-on">
+                          {t("settings.myModules.focusToggle", {
+                            name: labels.name,
+                          })}
+                        </span>
+                        {labels.description && (
+                          <span className="text-xs text-on-muted">
+                            {labels.description}
+                          </span>
+                        )}
                       </span>
                     }
                   />
-                  {labels.description && (
-                    <p className="mt-1 pl-6 text-xs text-on-muted">
-                      {labels.description}
-                    </p>
+                  {failedId === mod.name && (
+                    <PreviewFailed
+                      onRetry={() => handleToggle(mod.name, true)}
+                    />
                   )}
                 </li>
               );
@@ -288,21 +299,11 @@ export function FocusModeSettings() {
         />
       )}
 
-      {previewMutation.isError && failedId && (
-        <Card className="p-4" role="alert" data-testid="focus-preview-failed">
-          <p className="text-sm text-red-600 dark:text-red-400">
-            {t("settings.focus.previewFailed")}
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            className="mt-2"
-            onClick={() => handleToggle(failedId, true)}
-          >
-            {t("common:actions.retry")}
-          </Button>
-        </Card>
-      )}
+      {previewMutation.isError &&
+        failedId &&
+        !standaloneModules.some((mod) => mod.name === failedId) && (
+          <PreviewFailed onRetry={() => handleToggle(failedId, true)} />
+        )}
 
       <ConfirmDialog
         open={confirmOpen}
@@ -335,6 +336,36 @@ export function FocusModeSettings() {
         onConfirm={() => handleConfirmShowAll()}
         onCancel={() => setExitConfirmOpen(false)}
       />
+    </div>
+  );
+}
+
+/**
+ * The preview's refusal, drawn in the row whose box raised it: at phone
+ * width the old card sat below the whole module list, off screen from the
+ * tick that had just been taken back. The retry keeps the failed module as
+ * its target without making a saved state of it.
+ */
+function PreviewFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation("common");
+  return (
+    <div
+      role="alert"
+      data-testid="focus-preview-failed"
+      className="mt-2 rounded-lg bg-red-50 p-2 dark:bg-red-950/30"
+    >
+      <p className="text-xs text-red-600 dark:text-red-400">
+        {t("settings.focus.previewFailed")}
+      </p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="mt-2"
+        onClick={onRetry}
+      >
+        {t("actions.retry")}
+      </Button>
     </div>
   );
 }

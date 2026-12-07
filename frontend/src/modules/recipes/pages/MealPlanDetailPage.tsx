@@ -483,6 +483,9 @@ export default function MealPlanDetailPage() {
         <CopyPlanModal
           copyStart={copyStart}
           copyEnd={copyEnd}
+          planName={plan.name || t("meal_planner.unnamed_plan")}
+          sourceStart={plan.start_date}
+          sourceEnd={plan.end_date}
           isPending={copyPlan.isPending}
           onStartChange={setCopyStart}
           onEndChange={setCopyEnd}

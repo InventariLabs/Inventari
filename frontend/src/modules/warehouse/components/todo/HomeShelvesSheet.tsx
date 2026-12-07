@@ -84,7 +84,6 @@ export function HomeShelvesSheet({
               {offer.kind !== "refused" && (
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    size="sm"
                     disabled={pending}
                     aria-label={`${t("todo.homeShelf.yes")}: ${params.product}`}
                     onClick={() =>
@@ -105,7 +104,6 @@ export function HomeShelvesSheet({
                     {t("todo.homeShelf.yes")}
                   </Button>
                   <Button
-                    size="sm"
                     variant="outline"
                     disabled={pending}
                     aria-label={`${t("todo.homeShelf.no")}: ${params.product}`}
@@ -114,7 +112,6 @@ export function HomeShelvesSheet({
                     {t("todo.homeShelf.no")}
                   </Button>
                   <Button
-                    size="sm"
                     variant="ghost"
                     className="whitespace-normal"
                     disabled={pending}

@@ -686,9 +686,18 @@ describe("AppStore required modules", () => {
       render(<AppStore />, { wrapper: Wrapper });
 
       // "Magazyn": the card's own name for it, in the reader's language.
-      expect(
-        await screen.findByText(requiresWith(mt("modules.warehouse.name"))),
-      ).toBeInTheDocument();
+      const hint = await screen.findByText(
+        requiresWith(mt("modules.warehouse.name")),
+      );
+      expect(hint).toBeInTheDocument();
+      // Beside the button that cannot work without it, not only in a toast
+      // after the press and not only somewhere above in a tall card.
+      const card = hint.closest("div[class*='rounded']")!;
+      expect(hint.parentElement).toContainElement(
+        within(card as HTMLElement).getByRole("button", {
+          name: /^Aktywuj /,
+        }),
+      );
       expect(screen.queryByText(/warehouse/)).not.toBeInTheDocument();
     });
   });

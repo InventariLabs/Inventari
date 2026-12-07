@@ -382,15 +382,25 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             size={15}
                             className="text-on-muted shrink-0"
                           />
-                          <span className="flex-1 truncate">
-                            {result.title}
-                          </span>
+                          {/* The name takes the row's free width. A 220 px
+                              subtitle and the module label beside it left
+                              "Włóczka me…" on a phone; below `sm` the
+                              subtitle moves under the name, which wraps
+                              instead of truncating. */}
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="row-name">{result.title}</span>
+                            {result.subtitle && (
+                              <span className="text-[10px] text-on-muted sm:hidden">
+                                {result.subtitle}
+                              </span>
+                            )}
+                          </div>
                           {result.subtitle && (
-                            <span className="text-[10px] text-on-muted truncate max-w-[220px]">
+                            <span className="hidden text-[10px] text-on-muted truncate max-w-[220px] sm:inline">
                               {result.subtitle}
                             </span>
                           )}
-                          <span className="text-[10px] text-on-muted opacity-60">
+                          <span className="text-[10px] text-on-muted opacity-60 shrink-0">
                             {moduleName(result.module)}
                           </span>
                         </Command.Item>

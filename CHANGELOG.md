@@ -551,6 +551,22 @@ says what the release does rather than what changed since them.
   reopening the hand-out form with an empty counter. A booking that is handed
   out, returned, cancelled or past its window opens its page, not a form the
   server would refuse.
+- A phone keeps the screens it names in one piece: the module switcher's name
+  stays on one line inside the room the header's actions leave, cut short with
+  an ellipsis rather than wrapping or running under the search button, an
+  invitation link breaks at its separators instead of inside the code and no
+  longer mentions Ctrl+C where there is no keyboard, a command-palette result
+  keeps its name readable with the subtitle below it, the focus-mode preview
+  says in the ticked row why it failed, a module store card states a missing
+  requirement beside the button, the daily nutrition table keeps its calories
+  column, and shopping lists show one *New list* button, no empty search box,
+  a visible card edge and a clearer *Open*. The copy-plan dialog names the
+  source plan and warns when the range overlaps it, and its Polish toast
+  starts a sentence; the home-shelf answers match the close button's height.
+- The organization-modules screen says its choices apply to the whole
+  organization, and the Polish sentence that switches an approval workflow on
+  agrees with the scope it names instead of pairing a plural verb with a
+  singular document.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone
@@ -653,10 +669,6 @@ says what the release does rather than what changed since them.
   labels, the confirmation dialog keeps a long name inside it, a webhook
   delivery row keeps its time and expand control on the card, and the
   recent-moves card keeps its times beside an unbroken product name.
-- On a phone, a module whose name is one long word no longer runs under the
-  search button in the header: the German equipment title wraps inside its
-  switch, and a name longer than two lines stops there instead of covering the
-  controls beside it.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

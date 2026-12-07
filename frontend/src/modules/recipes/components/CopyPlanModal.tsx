@@ -13,6 +13,10 @@ import {
 interface CopyPlanModalProps {
   copyStart: string;
   copyEnd: string;
+  /** The plan the meals come from, named so the copy says what it repeats. */
+  planName: string;
+  sourceStart: string;
+  sourceEnd: string;
   isPending: boolean;
   onStartChange: (value: string) => void;
   onEndChange: (value: string) => void;
@@ -28,6 +32,9 @@ interface CopyPlanModalProps {
 export function CopyPlanModal({
   copyStart,
   copyEnd,
+  planName,
+  sourceStart,
+  sourceEnd,
   isPending,
   onStartChange,
   onEndChange,
@@ -35,6 +42,17 @@ export function CopyPlanModal({
   onClose,
   t,
 }: CopyPlanModalProps) {
+  // A range that touches the source plan's own days copies the same meals
+  // onto a second plan; that is allowed, but the reader is told before the
+  // press rather than discovering two plans with the same days afterwards.
+  const overlaps =
+    !!copyStart &&
+    !!copyEnd &&
+    !!sourceStart &&
+    !!sourceEnd &&
+    copyStart <= sourceEnd &&
+    copyEnd >= sourceStart;
+
   return (
     <Sheet
       open
@@ -44,9 +62,21 @@ export function CopyPlanModal({
       aria-label={t("recipes:meal_planner.copy_to_title")}
     >
       <SheetBody className="p-5">
-        <SheetTitle className="text-sm mb-4">
+        <SheetTitle className="text-sm mb-1">
           {t("recipes:meal_planner.copy_to_title")}
         </SheetTitle>
+        <p className="mb-4 text-xs text-on-muted">
+          {t("recipes:meal_planner.copy_source", { name: planName })}
+        </p>
+        {overlaps && (
+          <p
+            role="status"
+            data-testid="copy-plan-overlap"
+            className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-on-warning"
+          >
+            {t("recipes:meal_planner.copy_overlap")}
+          </p>
+        )}
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-xs text-on-secondary">

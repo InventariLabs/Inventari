@@ -1,7 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { withLanguage } from "@/test/mocks/i18n";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { DailyNutritionCard } from "./DailyNutritionCard";
+
+vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(useMediaQuery).mockReturnValue(false);
+});
 
 const day = (generic_values: boolean, date = "2026-11-02") => ({
   date,
@@ -60,5 +67,17 @@ describe("DailyNutritionCard — the reader's decimal mark and an estimate's pre
         expect(screen.getByText(text)).toBeInTheDocument();
       }
     });
+  });
+});
+
+describe("DailyNutritionCard — the date column on a phone", () => {
+  it("drops the weekday prefix so the calories column keeps its room", () => {
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    render(<DailyNutritionCard days={[day(false, "2026-11-02")]} />);
+
+    // A 390 px phone cannot fit the weekday and the calories column; the
+    // date alone still tells the days apart.
+    expect(screen.getByText("2 Nov")).toBeVisible();
+    expect(screen.queryByText(/Mon 2 Nov/)).not.toBeInTheDocument();
   });
 });

@@ -137,7 +137,12 @@ describe("CommandPalette — search relevance", () => {
     const input = await screen.findAllByLabelText(/Search or jump to/i);
     await user.type(input[0], "bread");
 
-    expect(await screen.findByText("Bread")).toBeInTheDocument();
+    const title = await screen.findByText("Bread");
+    expect(title).toBeInTheDocument();
+    // The row keeps the name whole; the subtitle moves below it on a phone
+    // instead of taking the width the name needs.
+    expect(title).toHaveClass("row-name");
+    expect(title).not.toHaveClass("truncate");
   });
 
   it("does not show navigation groups for an unrelated query", async () => {

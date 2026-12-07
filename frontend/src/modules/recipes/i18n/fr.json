@@ -679,6 +679,8 @@
     "drag_to_move": "Glisser pour déplacer",
     "copy_to_week": "Copier sur une autre semaine",
     "copy_to_title": "Copier le plan sur une autre semaine",
+    "copy_source": "Depuis le plan « {{name}} ».",
+    "copy_overlap": "Cette période chevauche le plan d'origine : ces jours figureront donc dans les deux plans.",
     "date": "Date",
     "copy_start_date": "Date de début",
     "copy_end_date": "Date de fin",

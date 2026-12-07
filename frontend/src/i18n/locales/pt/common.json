@@ -61,7 +61,7 @@
   },
   "copy": {
     "failed": "Não foi possível copiar — selecione o valor e copie manualmente.",
-    "selectManually": "Este navegador não permitiu copiar. Selecione o valor acima e copie manualmente (Ctrl+C).",
+    "selectManually": "Este navegador não permitiu copiar. Selecione o valor acima e copie manualmente.",
     "manualTitle": "Copiar manualmente",
     "manualDone": "Concluído"
   },
@@ -325,8 +325,8 @@
       "profile": "Meu perfil"
     },
     "myModules": {
-      "subtitle": "Escolha quais módulos este espaço de trabalho mostra.",
-      "setTitle": "Módulos que você vê",
+      "subtitle": "Escolha quais módulos esta organização vê.",
+      "setTitle": "Módulos que a organização vê",
       "setHint": "Cada opção abaixo ativa um grupo diferente de módulos.",
       "focusTitle": "Mostrar só um módulo",
       "focusHint": "Os outros módulos saem da navegação e voltam quando você desativa isto.",
