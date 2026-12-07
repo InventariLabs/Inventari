@@ -50,6 +50,13 @@
         {% endif %}
       </tr>
       {% endfor %}
+      {% if show_value and work_in_progress_value %}
+      <tr class="work-in-progress">
+        <td>{{ labels.work_in_progress }}</td>
+        <td class="num"></td>
+        <td class="num">{{ work_in_progress_value | format_decimal }}</td>
+      </tr>
+      {% endif %}
       {% if show_value and total_value is not none %}
       <tr class="total">
         <td>{{ labels.total }}</td>

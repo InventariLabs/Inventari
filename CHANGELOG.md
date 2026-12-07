@@ -536,6 +536,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The *Avg. price* on Statistics > Analytics is what one unit cost, not what
+  one purchase came to: a product bought in deliveries of ten at 4.00 and six
+  at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,
+  the printed sheet and the spreadsheet state what a production run still holds
+  as a line above the total, so their rows add up to the figure below them, and
+  the spreadsheet ends with that total row.
 - Statistics > Waste, and the *Waste reduction potential* card that reads the
   same total, no longer count a write-off that an Undo reversed. A product
   reading 2 pcs after a 2-pc write-off and a 1-pc write-off whose correction

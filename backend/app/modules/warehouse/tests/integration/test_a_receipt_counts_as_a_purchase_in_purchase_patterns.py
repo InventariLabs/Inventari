@@ -136,6 +136,8 @@ def test_a_second_delivery_is_valued_at_the_price_it_arrived_at(
 
     Ten units at 4.00 and six more at 5.00 were paid for on two receipts:
     70.00 in two purchases, not sixteen units at the first delivery's 4.00.
+    The average price is what a unit cost — 70.00 over sixteen units, 4.38 —
+    not the 35.00 of one purchase.
     """
     _receive(
         client,
@@ -163,4 +165,4 @@ def test_a_second_delivery_is_valued_at_the_price_it_arrived_at(
     row = rows[doc_template.name]
     assert row['total_purchases_last_6_months'] == 2
     assert row['total_spent'] == 70.0
-    assert row['avg_price'] == 35.0
+    assert row['avg_price'] == 4.38
