@@ -431,7 +431,7 @@ describe("ProductionOrderStats", () => {
         screen.queryByTestId("maker-run-add-prices"),
       ).not.toBeInTheDocument();
       expect(
-        screen.getByText(/The run is closed, so its cost stays unknown\./),
+        screen.getByText(/The batch is closed, so its cost stays unknown\./),
       ).toBeInTheDocument();
     });
 
@@ -456,7 +456,7 @@ describe("ProductionOrderStats", () => {
           screen.queryByTestId("maker-run-add-prices"),
         ).not.toBeInTheDocument();
         expect(
-          screen.getByText(/The run is closed, so its cost stays unknown\./),
+          screen.getByText(/The batch is closed, so its cost stays unknown\./),
         ).toBeInTheDocument();
       },
     );
@@ -564,6 +564,73 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     expect(
       screen.getByText("Actual cost: PLN 1.00 below the estimate"),
     ).toBeInTheDocument();
+  });
+
+  it("reads the gap from the lines' unrounded costs, not two rounded totals", () => {
+    // The run closed at 141.504 and was estimated at 142.976: the stored
+    // totals round to 141.50 and 142.98, whose difference is 1.48, while the
+    // run really came 1.47 below its estimate — the figure the ingredient
+    // line shows as its quantity effect.
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "3",
+          total_cost: "141.50",
+          estimated_total_cost: "142.98",
+          lines: [
+            productionOrderLine({
+              id: "line-pork",
+              child_template_id: "tpl-pork",
+              child_template_name: "Pork",
+              consumed_qty: "3",
+              unit_cost_snapshot: "47.168",
+              estimated_qty: "3",
+              estimated_unit_cost_snapshot: "47.658667",
+            }),
+          ],
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Actual cost: PLN 1.47 below the estimate"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Actual cost: PLN 1.48 below the estimate"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not round a few grams of quantity variance into another grosz", () => {
+    // Cinnamon was planned at 0.0500 kg and 0.0525 kg was drawn — 2.5 g.
+    // At 22.80 that is 5.7 grosz, so the run is 0.06 over its estimate; the
+    // difference rounded to 0.003 kg first made the tile say 0.07.
+    render(
+      <ProductionOrderStats
+        order={productionOrder({
+          status: "COMPLETED",
+          actual_qty: "1",
+          total_cost: "1.20",
+          estimated_total_cost: "1.14",
+          lines: [
+            productionOrderLine({
+              id: "line-cinnamon",
+              child_template_id: "tpl-cinnamon",
+              child_template_name: "Cinnamon",
+              consumed_qty: "0.0525",
+              unit_cost_snapshot: "22.80",
+              estimated_qty: "0.0500",
+              estimated_unit_cost_snapshot: "22.80",
+            }),
+          ],
+        })}
+      />,
+    );
+    expect(
+      screen.getByText("Actual cost: PLN 0.06 above the estimate"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Actual cost: PLN 0.07 above the estimate"),
+    ).not.toBeInTheDocument();
   });
 
   it("says so when the run cost what it was estimated at", () => {
@@ -765,7 +832,7 @@ describe("ProductionOrderStats — cost whose output left the shelf", () => {
       />,
     );
     expect(
-      screen.getByText(/PLN 0\.50 of this run's cost is not in stock/),
+      screen.getByText(/PLN 0\.50 of this batch's cost is not in stock/),
     ).toBeInTheDocument();
   });
 
@@ -782,7 +849,7 @@ describe("ProductionOrderStats — cost whose output left the shelf", () => {
       />,
     );
     expect(
-      screen.getByText(/left at PLN 2\.52 more than the run came to cost/),
+      screen.getByText(/left at PLN 2\.52 more than the batch came to cost/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/not in stock/)).not.toBeInTheDocument();
   });

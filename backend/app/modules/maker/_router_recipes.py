@@ -577,6 +577,7 @@ async def create_recipe_from_culinary(
     status_code=201,
     dependencies=[require_permission('maker:manage')],
 )
+@map_service_errors
 async def create_recipe(
     data: RecipeCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),

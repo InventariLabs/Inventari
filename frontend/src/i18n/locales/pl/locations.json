@@ -47,7 +47,7 @@
       "quantity": "Ilość",
       "freezeDate": "Data mrożenia",
       "storageDate": "Dodano",
-      "expiryDate": "Ważność",
+      "expiryDate": "Ważne do",
       "location": "Półka/Szuflada",
       "actions": "Akcje"
     },
@@ -258,7 +258,7 @@
     "brand": "Marka / Producent",
     "category_id": "Kategoria",
     "description": "Opis",
-    "expiry_date": "Data Ważności",
+    "expiry_date": "Ważne do",
     "freeze_date": "Data Zamrożenia",
     "label_code": "Własny Kod QR",
     "location": "Miejsce",

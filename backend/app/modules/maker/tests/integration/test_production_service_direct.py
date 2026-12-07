@@ -961,7 +961,7 @@ class TestCreateOrder:
             name='NoRecipe Loc',
         )
 
-        with pytest.raises(ValueError, match='create a BOM first'):
+        with pytest.raises(ValueError, match='create a recipe first'):
             await _draft_order(
                 real_async_db_session,
                 prod_org,
@@ -1207,7 +1207,7 @@ class TestCompleteProduction:
         assert completed.actual_qty == Decimal('3')
         assert completed.overproduced is False
         assert completed.scrap_qty == Decimal('1')
-        assert completed.unit_cost_snapshot == Decimal('6.6667')
+        assert completed.unit_cost_snapshot == Decimal('6.666667')
         assert completed.reference_price_snapshot == Decimal('10.00')
         assert completed.result_per_unit == Decimal('3.3333')
         assert completed.result_per_batch == Decimal('6.67')

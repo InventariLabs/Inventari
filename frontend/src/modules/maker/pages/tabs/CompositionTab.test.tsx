@@ -96,6 +96,13 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
   }),
 }));
 
+// Which products have a recipe of their own.
+const withRecipe = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock("@/modules/maker/hooks/useBom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/maker/hooks/useBom")>()),
+  useTemplateIdsWithBom: () => ({ data: withRecipe.ids }),
+}));
+
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: ({
     onSelect,
@@ -183,6 +190,7 @@ describe("CompositionTab yield editing", () => {
     vi.clearAllMocks();
     drafts.items = [];
     drafts.unknown = false;
+    withRecipe.ids = [];
     // The tab edits the formula, so the tests render the manager's account.
     signInWith(["maker:read", "maker:write", "maker:manage"]);
   });
@@ -193,7 +201,7 @@ describe("CompositionTab yield editing", () => {
 
   it("edits the batch yield quantity via PATCH", async () => {
     renderTab();
-    expect(screen.getByText("This BOM makes 5")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 5")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     const input = screen.getByTestId("maker-yield-input");
@@ -221,7 +229,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this BOM and change with it: 2",
+      "Open drafts that read this recipe and change with it: 2",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -244,7 +252,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this BOM change with it; how many is not known.",
+      "Any open drafts that read this recipe change with it; how many is not known.",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -258,15 +266,15 @@ describe("CompositionTab yield editing", () => {
   it("names the yield's unit when the BOM takes it from its product", () => {
     // A BOM made in its product's unit stores no unit of its own; the server
     // sends the product's symbol, and the header beside this tab already
-    // reads "This BOM makes 5 kg".
+    // reads "This recipe makes 5 kg".
     renderTab({ batch_yield_uom_id: null, batch_yield_uom_symbol: "kg" });
 
-    expect(screen.getByText("This BOM makes 5 kg")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 5 kg")).toBeInTheDocument();
   });
 
   it("shows the yield without the column's zero padding, and edits it that way", () => {
     renderTab({ batch_yield_qty: "12.0000" });
-    expect(screen.getByText("This BOM makes 12")).toBeInTheDocument();
+    expect(screen.getByText("This recipe makes 12")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     expect(screen.getByTestId("maker-yield-input")).toHaveValue("12");
@@ -308,18 +316,22 @@ describe("CompositionTab yield editing", () => {
     renderTab();
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
     expect(
-      screen.getByText(/How much one batch of this BOM makes/),
+      screen.getByText(/How much one batch of this recipe makes/),
     ).toBeInTheDocument();
   });
 
-  it("stacks the composition header on a phone, so the yield and loss stay on screen", () => {
-    // At 390 px the header's two columns did not fit: the yield and loss
-    // pencils were pushed past the card's edge. On a phone the reader's
-    // description sits above the editors instead of beside them.
+  it("keeps the yield and loss out of the ingredients' header, so a phone has room", () => {
+    // At 390 px a header with the editors beside its description pushed the
+    // yield and loss pencils past the card's edge. They sit in the folded
+    // settings below the ingredients instead, on a line of their own.
     renderTab();
-    const header = screen.getByTestId("maker-composition-header");
-    expect(header.className).toContain("flex-col");
-    expect(header.className).toContain("sm:flex-row");
+    // The heading, its description, then the card the ingredients are in.
+    const card = screen.getByText("Ingredients").parentElement
+      ?.parentElement as HTMLElement;
+    expect(card).not.toContainElement(screen.getByTestId("maker-yield-edit"));
+    expect(screen.getByTestId("maker-recipe-settings")).toContainElement(
+      screen.getByTestId("maker-yield-edit"),
+    );
   });
 
   it("wraps the open yield editor's controls instead of pushing Cancel off screen", () => {
@@ -330,7 +342,6 @@ describe("CompositionTab yield editing", () => {
     const row = save.parentElement as HTMLElement;
     expect(row.className).toContain("flex-wrap");
     expect(row.className).toContain("max-w-full");
-    expect(row.className).toContain("justify-end");
   });
 });
 
@@ -489,7 +500,7 @@ describe("CompositionTab ingredients", () => {
 
     expect(
       screen.getByTestId("maker-composition-unit-mismatch"),
-    ).toHaveTextContent(/set one before the next run/);
+    ).toHaveTextContent(/set one before the next batch/);
   });
 
   it("leaves a line whose unit reads as the stock unit unmarked", () => {
@@ -537,7 +548,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this BOM and change with it: 1",
+      "Open drafts that read this recipe and change with it: 1",
     );
   });
 
@@ -548,7 +559,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this BOM change with it; how many is not known.",
+      "Any open drafts that read this recipe change with it; how many is not known.",
     );
   });
 
@@ -796,7 +807,7 @@ describe("CompositionTab explains itself", () => {
 
     const intro = screen.getByTestId("maker-composition-intro");
     expect(intro).toHaveTextContent(/list of what goes into one batch/i);
-    expect(intro).toHaveTextContent(/Cost & result/i);
+    expect(intro).toHaveTextContent(/the Cost tab/i);
   });
 
   it("gets out of the way once the first ingredient is there", () => {
@@ -807,9 +818,25 @@ describe("CompositionTab explains itself", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the rare settings folded under one heading", () => {
+    renderTab({ lines: [line] });
+
+    const more = screen.getByTestId("maker-recipe-settings");
+    expect(more).not.toHaveAttribute("open");
+    expect(more).toHaveTextContent("More settings");
+    expect(more).toContainElement(screen.getByTestId("maker-yield-edit"));
+    expect(more).toContainElement(screen.getByTestId("maker-consumption-rule"));
+    // Nothing here has a recipe of its own, so there is nothing to nest.
+    expect(screen.queryByTestId("maker-composition-tree-toggle")).toBeNull();
+  });
+
   /** The sentence was already written — as a comment nobody on screen reads. */
   it("says when the nested view is worth opening", () => {
-    renderTab();
+    withRecipe.ids = ["tpl-oats"];
+    renderTab({ lines: [line] });
+    expect(screen.getByTestId("maker-recipe-settings")).toContainElement(
+      screen.getByTestId("maker-composition-tree-toggle"),
+    );
 
     expect(screen.getByTestId("maker-composition-tree-hint")).toHaveTextContent(
       /nested inside another/i,

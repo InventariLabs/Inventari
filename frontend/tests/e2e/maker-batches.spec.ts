@@ -143,7 +143,7 @@ test.describe("Maker — the batches of a run", () => {
     await page.getByTestId("maker-detail-complete-button").click();
 
     const dialog = page.getByRole("alertdialog", {
-      name: "Complete production run?",
+      name: "Finish this batch?",
     });
     const picker = dialog.getByTestId("maker-ingredient-batches");
     await expect(picker).toBeVisible({ timeout: 15000 });
@@ -156,7 +156,7 @@ test.describe("Maker — the batches of a run", () => {
     await scan.fill("NO-SUCH-BATCH");
     await scan.press("Enter");
     await expect(
-      dialog.getByText("No ingredient of this run has a batch NO-SUCH-BATCH"),
+      dialog.getByText("No ingredient here has a batch NO-SUCH-BATCH"),
     ).toBeVisible();
 
     // The batch's own code picks that batch for the ingredient it belongs to.
@@ -175,7 +175,7 @@ test.describe("Maker — the batches of a run", () => {
         request.method() === "POST" &&
         request.url().endsWith(`/orders/${orderId}/complete`),
     );
-    await dialog.getByRole("button", { name: "Complete run" }).click();
+    await dialog.getByRole("button", { name: "Finish batch" }).click();
     const body = (await completed).postDataJSON();
     expect(Number(body.actual_qty)).toBe(UNITS_MADE);
     expect(body.ingredient_lots).toEqual([
@@ -305,15 +305,15 @@ test.describe("Maker — the batches of a run", () => {
 
     await page.getByTestId("maker-hold-batch").click();
     const dialog = page.getByRole("alertdialog", {
-      name: "Quarantine this batch?",
+      name: "Put this batch on hold?",
     });
     // Nobody puts a batch on hold without saying why.
-    const confirm = dialog.getByRole("button", { name: "Quarantine" });
+    const confirm = dialog.getByRole("button", { name: "Hold", exact: true });
     await expect(confirm).toBeDisabled();
     await dialog.getByTestId("maker-hold-reason").fill("Lid seal looked loose");
     await confirm.click();
 
-    await expect(card.getByText("Quarantined", { exact: true })).toBeVisible({
+    await expect(card.getByText("On hold", { exact: true })).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByTestId("maker-hold-batch")).toHaveCount(0);
@@ -322,12 +322,9 @@ test.describe("Maker — the batches of a run", () => {
     ).toBe("quarantined");
 
     await page.getByTestId("maker-release-batch").click();
-    await expect(card.getByText("Quarantined", { exact: true })).toHaveCount(
-      0,
-      {
-        timeout: 15000,
-      },
-    );
+    await expect(card.getByText("On hold", { exact: true })).toHaveCount(0, {
+      timeout: 15000,
+    });
     await expect(page.getByTestId("maker-hold-batch")).toBeVisible();
     expect(
       (await lotsOf(jamId)).find((b) => b.id === jamBatch.id)?.status,

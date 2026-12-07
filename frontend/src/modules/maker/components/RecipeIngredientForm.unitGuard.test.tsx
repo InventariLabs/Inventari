@@ -81,7 +81,6 @@ const picked = { measures: [] as string[] };
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: ({
     onSelect,
-    formUnit,
     label,
   }: {
     onSelect: (p: {
@@ -91,7 +90,6 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
       uom_symbol: string | null;
       measure_uom_ids?: string[];
     }) => void;
-    formUnit?: { uomId: string | null };
     label?: string;
   }) => (
     <>
@@ -110,7 +108,6 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
       >
         {label ?? "pick a product"}
       </button>
-      <span data-testid="product-form-uom">{formUnit?.uomId ?? ""}</span>
     </>
   ),
 }));
@@ -164,7 +161,6 @@ describe("RecipeIngredientForm — the units the guard will take", () => {
     // a product is picked the guard may well refuse
     // it — so the picker starts empty and the Add button stays off until
     // both a product and a unit are on the line.
-    expect(screen.getByTestId("product-form-uom").textContent).toBe("");
     expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
 
     await user.click(screen.getByTestId("product-picker"));

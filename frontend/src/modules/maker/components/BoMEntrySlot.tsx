@@ -37,8 +37,8 @@ function toProductOption(item: Item, templateId: string): ProductOption {
  * default recipe card for this item's product template
  * (`/maker/recipes/{default_recipe_id}`).
  *
- * When the product has no formula yet it sends the operator to the catalog
- * with the create sheet already pointed at this product. The button never links
+ * When the product has no formula yet it sends the operator to the new
+ * recipe page with this product already chosen. The button never links
  * to `/maker/bom?parent=`, a screen that does not exist, because the most common
  * case, a product without a formula, is exactly when someone reaches for it.
  */
@@ -65,7 +65,7 @@ export function BoMEntrySlot({ data }: BoMEntrySlotProps) {
   // as a plain link it took whatever had been typed with it. The host decides
   // whether that is worth a question.
   const go = () =>
-    navigate(recipeId ? `/maker/recipes/${recipeId}` : "/maker", {
+    navigate(recipeId ? `/maker/recipes/${recipeId}` : "/maker/recipes/new", {
       state: recipeId ? undefined : state,
     });
 

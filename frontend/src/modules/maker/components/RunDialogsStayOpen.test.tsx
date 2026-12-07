@@ -60,7 +60,7 @@ describe("a run's dialogs on a refusal", () => {
     });
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     );
 
@@ -81,7 +81,7 @@ describe("a run's dialogs on a refusal", () => {
     });
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     );
 
@@ -102,7 +102,7 @@ describe("a run's dialogs on a refusal", () => {
     );
 
     fireEvent.click(screen.getByTestId("maker-detail-reverse-button"));
-    fireEvent.click(screen.getByRole("button", { name: "Yes, undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Some of what it made has already left its location.",

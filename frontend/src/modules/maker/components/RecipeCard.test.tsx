@@ -49,7 +49,7 @@ afterEach(() => {
 describe("RecipeCard — the unit-cost line names its number", () => {
   it("says after last run when the recipe has one", () => {
     renderCard(baseRecipe);
-    expect(screen.getByText("Unit cost after last run")).toBeInTheDocument();
+    expect(screen.getByText("Unit cost after last batch")).toBeInTheDocument();
     expect(screen.queryByText("Estimated unit cost")).not.toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe("RecipeCard — the unit-cost line names its number", () => {
     expect(screen.getByText("Estimated unit cost")).toBeInTheDocument();
     expect(screen.getByText("PLN 2.50")).toBeInTheDocument();
     expect(
-      screen.queryByText("Unit cost after last run"),
+      screen.queryByText("Unit cost after last batch"),
     ).not.toBeInTheDocument();
   });
 

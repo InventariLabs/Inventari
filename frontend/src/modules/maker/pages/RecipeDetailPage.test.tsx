@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import RecipeDetailPage from "./RecipeDetailPage";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
@@ -58,6 +60,19 @@ vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
 
 vi.mock("@/modules/maker/components/AvailabilityBadge", () => ({
   AvailabilityBadge: () => <div data-testid="maker-recipe-availability" />,
+}));
+
+vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
+  ProductionCreateSheet: ({
+    preselectedProduct,
+  }: {
+    preselectedProduct?: { output_template_id: string; recipe_id?: string };
+  }) => (
+    <div role="dialog">
+      new batch of {preselectedProduct?.output_template_id} by{" "}
+      {preselectedProduct?.recipe_id}
+    </div>
+  ),
 }));
 
 vi.mock("./tabs/CompositionTab", () => ({
@@ -141,7 +156,9 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
   it("names the product under the title only when it is a different name", () => {
     currentRecipe = { ...baseRecipe, name: "Jar", output_template_name: "Jar" };
     const { unmount } = renderPage();
-    expect(screen.getByTestId("header-subtitle")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent(
+      /^One batch makes 1 pcs\.$/,
+    );
     unmount();
 
     currentRecipe = {
@@ -153,14 +170,54 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     expect(screen.getByTestId("header-subtitle")).toHaveTextContent("Jar");
   });
 
-  it("leaves the recipe's name to the page title and keeps the card's own facts", () => {
+  it("leaves the recipe's name to the page title", () => {
     currentRecipe = { ...baseRecipe, is_default: true };
     renderPage();
     // The title is the shell's header; nothing in the page body repeats it.
     expect(screen.queryByText("Jar of jam")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(screen.getByText(/default/i)).toBeInTheDocument();
-    expect(screen.getByText(/1/)).toBeInTheDocument();
+    // "Main" is said in the catalog, beside a second recipe of the product.
+    expect(screen.queryByText(/main/i)).not.toBeInTheDocument();
+  });
+
+  it("says under the title what goes in, what comes out and the loss", () => {
+    currentRecipe = {
+      ...baseRecipe,
+      name: "Smoked bacon",
+      output_template_name: "Smoked bacon",
+      batch_yield_qty: "0.7635",
+      batch_yield_uom_symbol: "kg",
+      batch_weight_g: "1018",
+      expected_loss_pct: "25.00",
+    };
+    renderPage();
+
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent(
+      "1.02 kg of ingredients makes about 0.76 kg · processing loss 25%",
+    );
+  });
+
+  // The header drops its subtitle on a phone, so the page carries the line
+  // there itself.
+  it("says what comes out on the page too, for a phone", () => {
+    currentRecipe = baseRecipe;
+    renderPage();
+
+    const line = screen.getByTestId("maker-recipe-summary");
+    expect(line).toHaveTextContent("One batch makes 1 pcs");
+    expect(line).toHaveClass("sm:hidden");
+  });
+
+  it("starts a batch of this recipe from its own page", () => {
+    currentRecipe = baseRecipe;
+    renderPage();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("maker-recipe-make-batch"));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "new batch of tpl-jar by rec-1",
+    );
   });
 
   it("offers Set as default on a formula that is not the default", () => {
@@ -177,7 +234,6 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     expect(
       screen.queryByTestId("maker-recipe-set-default"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/default/i)).toBeInTheDocument();
   });
 
   it("sends is_default: true through the update mutation and confirms", () => {
@@ -233,5 +289,25 @@ describe("RecipeDetailPage — what a batch would lack", () => {
     // The endpoint's own default is no batches; without this the notice was
     // handed an empty need and a short BOM read as a covered one.
     expect(availabilityArgs.calls[0]?.[1]).toBe("1");
+  });
+});
+
+describe("RecipeDetailPage — whether a batch was ever made", () => {
+  it("says it could not ask, and offers to ask again", async () => {
+    currentRecipe = baseRecipe;
+    server.use(
+      http.get("*/api/v1/maker/production/orders", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+      http.get("*/api/v1/maker/recipes/:recipeId/yields", () =>
+        HttpResponse.json({ recipe_id: "rec-1", batch_yield_qty: "1" }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
   });
 });

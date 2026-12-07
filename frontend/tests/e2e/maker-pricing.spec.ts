@@ -63,7 +63,7 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .catch(() => {});
 
     await page
-      .getByRole("button", { name: /new production/i })
+      .getByRole("button", { name: /new batch/i })
       .first()
       .click();
 
@@ -112,7 +112,7 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .catch(() => {});
 
     await page
-      .getByRole("button", { name: /new production/i })
+      .getByRole("button", { name: /new batch/i })
       .first()
       .click();
     const dialog = page.locator('[role="dialog"]').first();
@@ -149,7 +149,7 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .catch(() => {});
 
     await page
-      .getByRole("button", { name: /new production/i })
+      .getByRole("button", { name: /new batch/i })
       .first()
       .click();
     const dialog = page.locator('[role="dialog"]').first();

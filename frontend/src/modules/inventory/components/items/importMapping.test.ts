@@ -357,4 +357,13 @@ describe("suggestMapping for another tool's export", () => {
       purchase_price: "HB.purchase_price",
     });
   });
+
+  it("still reads a sheet that names the expiry date the earlier way", () => {
+    const mapping = suggestMapping(
+      ["Nazwa produktu", "Ilość", "Data ważności"],
+      [],
+      { name: "Nazwa produktu", quantity: "Ilość", expiry_date: "Ważne do" },
+    );
+    expect(mapping.expiry_date).toBe("Data ważności");
+  });
 });

@@ -82,7 +82,7 @@ export function ProductionRunActions({
             leftIcon={<CheckCircle2 size={16} />}
             data-testid="maker-detail-complete-button"
           >
-            {t("detail.complete", { defaultValue: "Complete run" })}
+            {t("detail.complete", { defaultValue: "Finish batch" })}
           </Button>
         </>
       )}

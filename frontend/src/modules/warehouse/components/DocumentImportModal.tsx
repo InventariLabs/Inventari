@@ -172,6 +172,8 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "best before",
     "data waznosci",
     "data ważności",
+    "wazne do",
+    "ważne do",
     "haltbarkeit",
     "peremption",
     "péremption",

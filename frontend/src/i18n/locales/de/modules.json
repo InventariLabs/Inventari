@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Rezepte",
-      "description": "Rezepte mit Zutatenverfolgung erstellen und verwalten."
+      "description": "Sie kochen zu Hause und planen den Einkauf: Rezepte mit Zutaten aus Ihrem Vorrat."
     },
     "equipment": {
       "name": "Geräteverfolgung",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Produktion",
-      "description": "Formeln (BOM), Wochenplan, mehrtägige Läufe, Chargenetiketten, Rückverfolgung und Kosten."
+      "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Wochenplan, mehrtägige Chargen, Etiketten, Rückverfolgung."
     },
     "items": {
       "name": "Inventar"

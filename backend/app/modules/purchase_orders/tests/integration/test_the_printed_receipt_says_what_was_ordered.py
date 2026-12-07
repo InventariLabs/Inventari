@@ -164,8 +164,14 @@ class TestThePrintedReceiptSaysWhatWasOrdered:
             ), 'the ordered five kilograms did not print beside what arrived'
             assert 'Zamówiono' in html
 
+    @pytest.mark.parametrize(
+        ('layout', 'lang'),
+        [('pl_pz', 'pl'), ('standard', 'pl')],
+    )
     def test_a_receipt_with_no_order_keeps_its_expected_column(
         self,
+        layout: str,
+        lang: str,
         client: TestClient,
         async_engine_fixture: AsyncEngine,
         po_auth_headers: dict[str, str],
@@ -187,15 +193,27 @@ class TestThePrintedReceiptSaysWhatWasOrdered:
             order_line_id=None,
         )
 
-        html = _printed(async_engine_fixture, po_org.id, receipt['id'])
+        html = _printed(
+            async_engine_fixture,
+            po_org.id,
+            receipt['id'],
+            layout=layout,
+            lang=lang,
+        )
 
         assert 'Zamówiono' in html
         assert re.search(
-            r'<td class="right">3</td>\s*<td class="right"><strong>3', html
+            r'<td class="right">3</td>\s*<td class="right">(?:<strong>)?3', html
         )
 
+    @pytest.mark.parametrize(
+        ('layout', 'lang'),
+        [('pl_pz', 'pl'), ('standard', 'pl')],
+    )
     def test_an_unordered_line_prints_no_ordered_quantity(
         self,
+        layout: str,
+        lang: str,
         client: TestClient,
         async_engine_fixture: AsyncEngine,
         po_auth_headers: dict[str, str],
@@ -234,17 +252,24 @@ class TestThePrintedReceiptSaysWhatWasOrdered:
         )
         assert posted.status_code == status.HTTP_201_CREATED, posted.text
 
-        html = _printed(async_engine_fixture, po_org.id, posted.json()['id'])
+        html = _printed(
+            async_engine_fixture,
+            po_org.id,
+            posted.json()['id'],
+            layout=layout,
+            lang=lang,
+        )
 
         assert re.search(
-            r'<td class="right">5</td>\s*<td class="right"><strong>5', html
+            r'<td class="right">5</td>\s*<td class="right">(?:<strong>)?5', html
         )
         assert re.search(
-            r'<td class="right">—</td>\s*<td class="right"><strong>3', html
+            r'<td class="right">—</td>\s*<td class="right">(?:<strong>)?3', html
         )
-        footer = html.rsplit('<tfoot>', 1)[1].split('</tfoot>', 1)[0]
-        assert '<td class="right">5</td>' in footer
-        assert '<td class="right">8</td>' in footer
+        if layout == 'pl_pz':
+            footer = html.rsplit('<tfoot>', 1)[1].split('</tfoot>', 1)[0]
+            assert '<td class="right">5</td>' in footer
+            assert '<td class="right">8</td>' in footer
 
     def test_the_order_quantity_counts_once_in_the_totals_row(
         self,

@@ -1,7 +1,7 @@
 {
   "ai": {
     "purposeLabel": "Odczyt produktu ze zdjęcia",
-    "purposeDesc": "Wyciąga nazwę, markę, ilość i datę ważności ze zdjęcia etykiety, żeby dodać pozycję bez przepisywania."
+    "purposeDesc": "Wyciąga nazwę, markę, ilość i datę „ważne do” ze zdjęcia etykiety, żeby dodać pozycję bez przepisywania."
   },
   "permissions": {
     "extract": "Odczyt etykiet ze zdjęć",

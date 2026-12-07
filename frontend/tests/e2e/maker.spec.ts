@@ -104,12 +104,12 @@ test.describe("Maker — production list page", () => {
   }) => {
     const h1 = page.getByRole("heading", {
       level: 1,
-      name: /production runs/i,
+      name: /^batches$/i,
     });
     await expect(h1).toBeVisible({ timeout: 15000 });
 
     await expect(
-      page.getByRole("button", { name: /new production/i }).first(),
+      page.getByRole("button", { name: /new batch/i }).first(),
     ).toBeVisible();
   });
 
@@ -146,9 +146,7 @@ test.describe("Maker — production list page", () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     expect((await answered).status()).toBe(200);
-    await expect(page.getByText(/failed to load production orders/i)).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(/failed to load the batches/i)).toHaveCount(0);
   });
 
   test("filters the list by status", async ({ page, authenticatedPage }) => {
@@ -213,9 +211,7 @@ test.describe("Maker — create production order (UI sheet)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
-    const newBtn = page
-      .getByRole("button", { name: /new production/i })
-      .first();
+    const newBtn = page.getByRole("button", { name: /new batch/i }).first();
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
 
@@ -257,7 +253,8 @@ test.describe("Maker — create production order (UI sheet)", () => {
       .last()
       .click();
 
-    // 5. Type notes
+    // 5. Type notes, folded with the batch number.
+    await dialog.getByTestId("maker-create-more-toggle").click();
     const notes = dialog.locator("textarea").first();
     await notes.fill("e2e-created");
 
@@ -293,9 +290,7 @@ test.describe("Maker — create production order (UI sheet)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
-    const newBtn = page
-      .getByRole("button", { name: /new production/i })
-      .first();
+    const newBtn = page.getByRole("button", { name: /new batch/i }).first();
     await newBtn.click();
     const dialog = page.locator('[role="dialog"]').first();
     const search = dialog.getByTestId("maker-create-search-input");

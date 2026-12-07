@@ -303,6 +303,23 @@ class TestAServerInstall:
         assert not [call for call in _calls(machine) if _PASSWORD in call]
         assert (machine / 'admin-stdin').read_text().strip() == _PASSWORD
 
+    def test_the_first_organization_takes_the_installing_persons_language(
+        self, machine: Path, release: Path
+    ) -> None:
+        """A Polish machine's first screen does not read "My Organization"."""
+        _server(machine, release, LANG='pl_PL.UTF-8', LC_ALL='', LC_MESSAGES='')
+
+        admin = next(call for call in _calls(machine) if 'create-admin' in call)
+        assert admin.endswith(' create-admin pl admin@example.com')
+
+    def test_a_language_the_app_does_not_speak_is_english(
+        self, machine: Path, release: Path
+    ) -> None:
+        _server(machine, release, LANG='C.UTF-8', LC_ALL='', LC_MESSAGES='')
+
+        admin = next(call for call in _calls(machine) if 'create-admin' in call)
+        assert admin.endswith(' create-admin en admin@example.com')
+
     def test_the_env_holds_the_answers_and_names_the_published_images(
         self, machine: Path, release: Path
     ) -> None:
