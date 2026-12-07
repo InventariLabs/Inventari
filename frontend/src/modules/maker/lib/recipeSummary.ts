@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 import { weight } from "@/modules/maker/lib/weight";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
@@ -13,12 +14,11 @@ export function recipeSummary(
   t: TFunction<"maker">,
   recipe: MakerRecipe,
 ): string {
-  const exact = recipe.batch_yield_qty;
-  // Two places, as a scale reads; a yield too small for them keeps its own.
-  const rounded = formatDecimalQty(exact, 2);
+  // The figure a run plans at, on the three places its quantity keeps: the
+  // same one the cost tab, the new-batch sheet and a run show.
   const qty = formatQuantityLocalized(
     t,
-    Number(rounded) > 0 ? rounded : exact,
+    plannedYieldQty(recipe.batch_yield_qty),
     recipe.batch_yield_uom_symbol,
   );
   const loss = recipe.expected_loss_pct ?? recipe.implied_loss_pct;

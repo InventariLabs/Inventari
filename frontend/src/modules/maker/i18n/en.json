@@ -273,7 +273,7 @@
     "cost": {
       "fixedCosts": "Fixed costs / batch",
       "referencePrice": "Sale price",
-      "perYieldUnit": "per unit — a batch makes {{qty}}",
+      "perYieldUnit": "per {{unit}} — a batch makes {{qty}}",
       "noFixed": "No fixed costs set",
       "ingredients": "Ingredients",
       "emptyLines": "Nothing to price yet — add ingredients on the Ingredients tab.",
@@ -415,8 +415,10 @@
     "yieldConfirm": {
       "title": "Change what this recipe makes?"
     },
-    "openDraftsChange": "Open drafts that read this recipe and change with it: {{number}}.",
-    "openDraftsUnknown": "Any open drafts that read this recipe change with it; how many is not known.",
+    "openDraftsChange": "Open drafts: {{number}}. The recipe changes what they take when they close.",
+    "openDraftsUnknown": "Open drafts take the recipe when they close; how many there are is not known.",
+    "openDraftsKeepPlan": "Open drafts: {{number}}. Each keeps the amount it was planned at; the recipe's ingredients are read when it closes.",
+    "openDraftsKeepPlanUnknown": "Open drafts keep the amount they were planned at; the recipe's ingredients are read when they close. How many there are is not known.",
     "perKgOfMeat": "{{qty}} per kg of meat",
     "classLabel": "Class (optional)",
     "classPlaceholder": "e.g. Meat class I",

@@ -279,7 +279,7 @@
     "cost": {
       "fixedCosts": "Koszty stałe / partia",
       "referencePrice": "Cena sprzedaży",
-      "perYieldUnit": "za jednostkę — partia to {{qty}}",
+      "perYieldUnit": "za {{unit}} — partia to {{qty}}",
       "noFixed": "Brak ustawionych kosztów stałych",
       "ingredients": "Składniki",
       "emptyLines": "Nie ma czego wyceniać — dodaj składniki na zakładce Składniki.",
@@ -423,8 +423,10 @@
     "yieldConfirm": {
       "title": "Zmienić, ile powstaje z tej receptury?"
     },
-    "openDraftsChange": "Otwarte szkice czytające tę recepturę: {{number}}.",
-    "openDraftsUnknown": "Otwarte szkice czytające tę recepturę zmienią się razem z nią; ile ich jest, nie wiadomo.",
+    "openDraftsChange": "Otwarte szkice: {{number}}. Zmiana receptury wpłynie na to, co zużyją przy zakończeniu.",
+    "openDraftsUnknown": "Otwarte szkice odczytają recepturę przy zakończeniu; ile ich jest, nie wiadomo.",
+    "openDraftsKeepPlan": "Otwarte szkice: {{number}}. Każdy zachowa zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu.",
+    "openDraftsKeepPlanUnknown": "Otwarte szkice zachowają zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu. Ile ich jest, nie wiadomo.",
     "perKgOfMeat": "{{qty}} na kg mięsa",
     "classLabel": "Klasa (opcjonalnie)",
     "classPlaceholder": "np. Mięso klasy I",

@@ -8,8 +8,8 @@ import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
  * The question before an ingredient leaves a BOM. It names how many open
- * drafts read the BOM when they close, because removing the line changes
- * every one of them.
+ * drafts take the BOM when they close, because removing the line changes
+ * what every one of them takes.
  */
 export function RemoveIngredientDialog({
   recipe,
@@ -27,7 +27,7 @@ export function RemoveIngredientDialog({
   const question = t("composition.removeConfirm.description", {
     name: line?.child_template_name ?? line?.child_template_id ?? "",
   });
-  const drafts = openDraftsSentence(t, openDrafts);
+  const drafts = openDraftsSentence(t, openDrafts, "change");
   return (
     <ConfirmDialog
       open={line !== null}

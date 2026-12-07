@@ -291,8 +291,11 @@ async def list_recipes(
                 if rollup is not None
                 else Decimal('0')
             )
-            if recipe.batch_yield_qty and batch_total > 0:
-                estimated_unit_cost = (batch_total / recipe.batch_yield_qty).quantize(
+            planned = processing_loss.planned_batch_yield(recipe)
+            if planned and batch_total > 0:
+                # What one batch costs over the amount a run of it plans to
+                # make: the figure the cost tab and the new-batch sheet quote.
+                estimated_unit_cost = (batch_total / planned).quantize(
                     Decimal('0.0001')
                 )
                 estimated_uncosted = rollup.unrated_count if rollup else 0
@@ -484,8 +487,9 @@ async def get_recipe(
         batch_total = (
             material.total + cost_rollup.fixed_cost_per_batch(recipe) + labour_cost
         )
-        if recipe.batch_yield_qty > 0:
-            estimated_unit_cost = batch_total / recipe.batch_yield_qty
+        planned = processing_loss.planned_batch_yield(recipe)
+        if planned > 0:
+            estimated_unit_cost = batch_total / planned
 
     line_reads = [
         BoMLineRead.model_validate(line).model_copy(

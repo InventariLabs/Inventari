@@ -229,7 +229,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this recipe and change with it: 2",
+      "Open drafts: 2. Each keeps the amount it was planned at; the recipe's ingredients are read when it closes.",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -252,7 +252,7 @@ describe("CompositionTab yield editing", () => {
 
     expect(updateRecipeMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this recipe change with it; how many is not known.",
+      "Open drafts keep the amount they were planned at; the recipe's ingredients are read when they close. How many there are is not known.",
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -548,7 +548,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Open drafts that read this recipe and change with it: 1",
+      "Open drafts: 1. The recipe changes what they take when they close.",
     );
   });
 
@@ -559,7 +559,7 @@ describe("CompositionTab ingredients", () => {
     fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Any open drafts that read this recipe change with it; how many is not known.",
+      "Open drafts take the recipe when they close; how many there are is not known.",
     );
   });
 

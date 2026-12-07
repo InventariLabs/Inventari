@@ -193,7 +193,7 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
     renderPage();
 
     expect(screen.getByTestId("header-subtitle")).toHaveTextContent(
-      "1.02 kg of ingredients makes about 0.76 kg · processing loss 25%",
+      "1.02 kg of ingredients makes about 0.764 kg · processing loss 25%",
     );
   });
 

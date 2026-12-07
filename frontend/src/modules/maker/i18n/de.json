@@ -273,7 +273,7 @@
     "cost": {
       "fixedCosts": "Fixe Kosten / Charge",
       "referencePrice": "Verkaufspreis",
-      "perYieldUnit": "pro Einheit — eine Charge ergibt {{qty}}",
+      "perYieldUnit": "pro {{unit}} — eine Charge ergibt {{qty}}",
       "noFixed": "Keine fixen Kosten festgelegt",
       "ingredients": "Zutaten",
       "emptyLines": "Nichts zu bewerten — Zutaten im Reiter Zutaten hinzufügen.",
@@ -415,8 +415,10 @@
     "yieldConfirm": {
       "title": "Ändern, was diese Formel ergibt?"
     },
-    "openDraftsChange": "Offene Entwürfe, die diese Formel lesen und sich mit ihr ändern: {{number}}.",
-    "openDraftsUnknown": "Offene Entwürfe, die diese Formel lesen, ändern sich mit ihr; wie viele es sind, ist nicht bekannt.",
+    "openDraftsChange": "Offene Entwürfe: {{number}}. Die Formel bestimmt, was sie beim Abschluss verbrauchen.",
+    "openDraftsUnknown": "Offene Entwürfe verbrauchen beim Abschluss nach der Formel; wie viele es sind, ist nicht bekannt.",
+    "openDraftsKeepPlan": "Offene Entwürfe: {{number}}. Jeder behält die geplante Menge; die Formel wird beim Abschluss gelesen.",
+    "openDraftsKeepPlanUnknown": "Offene Entwürfe behalten die geplante Menge; die Formel wird beim Abschluss gelesen. Wie viele es sind, ist nicht bekannt.",
     "perKgOfMeat": "{{qty}} je kg Fleisch",
     "classLabel": "Klasse (optional)",
     "classPlaceholder": "z. B. Fleischklasse I",

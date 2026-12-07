@@ -14,6 +14,7 @@ import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { ExpectedLossEditor } from "@/modules/maker/components/ExpectedLossEditor";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 interface BatchYieldEditorProps {
@@ -27,16 +28,17 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
   // null = not editing; otherwise the draft yield value.
   const [yieldDraft, setYieldDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // The open drafts take their quantities from the BOM when they close, so a
-  // new yield changes each of them: the person is asked first, with the count.
+  // A new yield leaves an open draft's planned amount where it is, while the
+  // ingredients it takes are read from the BOM when it closes. The person is
+  // asked first, with the count, and told which of the two moves.
   const openDrafts = useOpenDraftsOfRecipe(recipe, yieldDraft !== null);
 
   // The server names the unit: the BOM's own, or its product's when the BOM
   // stores none — looking up batch_yield_uom_id alone left the second case,
-  // the common one, as a bare number.
+  // the common one, as a bare number. The figure is the one a run plans at.
   const yieldText = formatQuantityLocalized(
     t,
-    recipe.batch_yield_qty,
+    plannedYieldQty(recipe.batch_yield_qty),
     recipe.batch_yield_uom_symbol,
   );
 
@@ -137,7 +139,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
       <ConfirmDialog
         open={confirming}
         title={t("composition.yieldConfirm.title")}
-        message={openDraftsSentence(t, openDrafts) ?? ""}
+        message={openDraftsSentence(t, openDrafts, "keep-plan") ?? ""}
         confirmLabel={t("common:actions.save")}
         onConfirm={() => void saveYield()}
         onCancel={() => setConfirming(false)}

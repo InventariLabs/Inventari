@@ -540,6 +540,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A production draft keeps the amount it was planned at when its recipe's
+  yield or expected loss changes, and the confirmation now says so instead of
+  saying the draft changes with the recipe. The recipe header, cost tab,
+  new-batch sheet and run page quote one yield and one cost per kilogram, with
+  money at two decimals and the unit named.
 - The rentals calendar gives a row the height its label needs, so a long
   model name with its unit number and serial no longer runs into the row
   below at a narrow width or on a phone. On the hand-out screen the scan

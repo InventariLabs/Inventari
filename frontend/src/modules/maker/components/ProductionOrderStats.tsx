@@ -15,6 +15,7 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { weight } from "@/modules/maker/lib/weight";
 import { effectsOf } from "@/modules/maker/lib/lineEffects";
 
@@ -347,13 +348,10 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
   if (!run || run.batch_yield_qty == null || run.loss_percent == null) {
     return null;
   }
-  // Two places say a measured yield, as the recipe's card does.
+  // The quantity a batch is quoted at everywhere: three places, as a run's
+  // planned amount and the recipe's header keep.
   const perBatch = (qty: string) =>
-    formatQuantityLocalized(
-      t,
-      formatDecimalQty(qty, 2),
-      order.output_uom_symbol,
-    );
+    formatQuantityLocalized(t, plannedYieldQty(qty), order.output_uom_symbol);
   const above = Number(run.loss_percent) < 0;
   const percent = formatQuantityValue(
     String(Math.abs(Number(run.loss_percent))),

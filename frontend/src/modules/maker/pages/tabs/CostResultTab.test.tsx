@@ -312,8 +312,9 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
   });
 
-  it("shows the estimate's unrounded unit cost, not its grosze-rounded total", () => {
-    // 56.1614 over 0.8043 kg is 69.8263; dividing the shown 56.16 gives 69.82.
+  it("reads the unit cost at the yield a run plans, not the stored four places", () => {
+    // 56.1614 over the stored 0.8043 kg is 69.8263; a run plans 0.804 kg,
+    // and the cost is the batch over that quantity: 69.85.
     breakdown = {
       ...breakdown!,
       total_cost: "56.16",
@@ -331,8 +332,38 @@ describe("CostResultTab when some ingredients are priced", () => {
     );
 
     const tile = screen.getByText("Estimated unit cost").closest("div");
-    expect(tile?.textContent).toMatch(/69[.,]8263/);
-    expect(tile?.textContent).not.toMatch(/69[.,]82\b/);
+    expect(tile?.textContent).toMatch(/69[.,]85/);
+    expect(tile?.textContent).not.toMatch(/69[.,]8263/);
+  });
+
+  it("names the unit and the planned yield under one cost per unit", () => {
+    // The cost tab, the recipe header and the new-batch sheet quote the same
+    // batch: 39.65 over the 1.356 kg a run plans is 29.24 a kilogram.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "39.65",
+      unit_cost: "29.233945",
+      ingredients_cost: "39.65",
+      entries: [
+        { ...entry, unit_cost: "23.90", cost: "35.85", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            batch_yield_qty: "1.3563",
+            batch_yield_uom_symbol: "kg",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/29[.,]24/);
+    expect(tile?.textContent).toContain("per kg — a batch makes 1.356 kg");
   });
 
   it("still states the savings, because the cost is a figure", () => {
