@@ -514,7 +514,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     // A dialog rendered inside the scanner's layer is under the module bar
     // with it, so the bar takes the tap meant for the sheet's footer, where
     // Cancel and Save sit: the sheet looks alive and nothing happens.
-    scanAnswers({ action: "show_quick_add", label_code: "LBL-1" } as never);
+    scanAnswers({ action: "show_quick_add", status: "unassigned" });
     const user = userEvent.setup();
     const { container } = renderPage();
 
