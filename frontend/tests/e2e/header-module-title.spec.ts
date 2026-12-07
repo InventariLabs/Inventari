@@ -61,6 +61,14 @@ test.describe("the header's module name stays in its own box", () => {
           (el) => getComputedStyle(el).textOverflow === "ellipsis",
         ),
       ).toBe(true);
+      if (width === 390) {
+        // The Polish name with a space fits whole at this width; the
+        // ellipsis is only the stop for a name the actions leave no room
+        // for.
+        expect(
+          await name.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+      }
 
       expect(
         await page.evaluate(

@@ -114,9 +114,10 @@ describe("ModuleSwitcher", () => {
 
   /**
    * A word with no space in it — the German equipment title is sixteen
-   * letters — has nowhere to wrap at a space, and used to run under the
-   * search button. The trigger shrinks into the room the actions leave and
-   * cuts the name short instead of covering them.
+   * letters — has nowhere to wrap at a space and would run under the search
+   * button if the trigger kept its content width. The trigger shrinks into
+   * the room the actions leave and cuts the name short instead of covering
+   * them.
    */
   it("keeps a long unbroken module name inside the trigger", () => {
     const germanEquipment = makeModule("equipment", "Geräteverfolgung", {
