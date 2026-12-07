@@ -53,6 +53,7 @@ import type { TFunction } from "i18next";
 import type { ListControlBarSecondaryFilter } from "@/components/ui/ListControlBar";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useAuthStore } from "@/store/authStore";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { showListControls } from "@/hooks/useFilteredList";
 import { ListControlBar } from "@/components/ui/ListControlBar";
@@ -319,11 +320,16 @@ export default function RecipesPage() {
   // with "?new=1" — the form opens on arrival instead of asking them to find
   // the button they were just promised. A reader may not open it: the form
   // would take a whole recipe and answer only at Save with the refusal.
+  const userLoaded = useAuthStore((s) => s.user !== null);
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;
+    // Permissions arrive with the session. A page mounted before /auth/me
+    // cannot tell a reader from a writer, so it waits rather than spending
+    // the link on a guess.
+    if (!userLoaded) return;
     if (canWrite) setShowForm(true);
     writeParams((next) => next.delete("new"));
-  }, [searchParams, writeParams, canWrite]);
+  }, [searchParams, writeParams, canWrite, userLoaded]);
 
   const collectionsQuery = useRecipeCollections();
   const collections = collectionsQuery.data ?? [];

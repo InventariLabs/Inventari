@@ -358,8 +358,8 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   const panelContent = (
     <>
       {/* The narrowing rule lives in the panel, where the choices it explains
-          are. Under a closed picker it was repeated beneath every ingredient
-          row whether or not its units were being chosen. */}
+          are. Under a closed picker it would repeat beneath every ingredient
+          row whether or not its units are being chosen. */}
       {restricted !== null && convertibleHint && (
         <p className="text-xs text-on-muted" data-testid="uom-convertible-hint">
           {convertibleHint}

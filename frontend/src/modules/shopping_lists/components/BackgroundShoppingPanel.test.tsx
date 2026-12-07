@@ -61,10 +61,12 @@ describe("BackgroundShoppingPanel", () => {
 
     expect(await screen.findByText("List is empty")).toBeInTheDocument();
     expect(screen.getByText("Weekly groceries")).toBeInTheDocument();
-    // The panel itself has no add control: the hint says where adding happens
-    // instead of telling the reader to do it here.
+    // The panel itself has no add control: the hint names the ways and the
+    // screen where adding happens.
     expect(
-      screen.getByText(/on the shopping list screen/i),
+      screen.getByText(
+        "Shopping list items are added by hand or from a recipe on the Shopping Lists screen.",
+      ),
     ).toBeInTheDocument();
   });
 });

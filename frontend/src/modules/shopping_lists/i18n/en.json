@@ -38,7 +38,7 @@
     "empty": "List is empty",
     "emptySubtitle": "Add items manually.",
     "emptySubtitleRecipes": "Add items manually or from a recipe.",
-    "emptySubtitleReadOnly": "Add items by hand or from a recipe on the shopping list screen.",
+    "emptySubtitleReadOnly": "Shopping list items are added by hand or from a recipe on the Shopping Lists screen.",
     "backToLists": "Back to lists",
     "confirmClearPurchased": "Remove all purchased items?",
     "confirmDeleteItem": "Remove this item from list?",

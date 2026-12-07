@@ -38,7 +38,7 @@
     "empty": "La liste est vide",
     "emptySubtitle": "Ajoutez des articles manuellement.",
     "emptySubtitleRecipes": "Ajoutez des articles manuellement ou depuis une recette.",
-    "emptySubtitleReadOnly": "Ajoutez des articles à la main ou à partir d'une recette sur l'écran de la liste de courses.",
+    "emptySubtitleReadOnly": "Les articles s'ajoutent à la main ou à partir d'une recette sur l'écran Listes de courses.",
     "backToLists": "Retour aux listes",
     "confirmClearPurchased": "Supprimer tous les articles achetés ?",
     "confirmDeleteItem": "Supprimer cet article de la liste ?",

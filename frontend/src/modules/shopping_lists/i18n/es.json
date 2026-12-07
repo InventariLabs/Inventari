@@ -38,7 +38,7 @@
     "empty": "La lista está vacía",
     "emptySubtitle": "Añada artículos manualmente.",
     "emptySubtitleRecipes": "Añada artículos manualmente o desde una receta.",
-    "emptySubtitleReadOnly": "Añada artículos a mano o desde una receta en la pantalla de la lista de la compra.",
+    "emptySubtitleReadOnly": "Los artículos se añaden a mano o desde una receta en la pantalla Listas de compras.",
     "backToLists": "Volver a listas",
     "confirmClearPurchased": "¿Eliminar todos los artículos comprados?",
     "confirmDeleteItem": "¿Eliminar este artículo de la lista?",

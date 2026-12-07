@@ -247,6 +247,18 @@ describe("CollectionsSidebar", () => {
     expect(within(sidebar).getByText("4")).toBeInTheDocument();
   });
 
+  it("wraps a long collection name instead of cutting it", () => {
+    const long = leaf(
+      "c-long",
+      "Kolekcja na urodziny i imieniny całej rodziny",
+    );
+    renderSidebar({ collections: [long] });
+
+    const name = screen.getByText(long.name);
+    expect(name).toHaveClass("break-words");
+    expect(name).not.toHaveClass("truncate");
+  });
+
   it("selects by click and by Enter or Space, but not by other keys", () => {
     const { onSelect } = renderSidebar();
     const row = screen.getByText("Soups").closest('[role="button"]')!;

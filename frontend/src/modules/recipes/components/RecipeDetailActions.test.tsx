@@ -147,6 +147,18 @@ describe("RecipeDetailActions", () => {
     expect(cookButton.closest(".hidden.sm\\:flex")).not.toBeNull();
   });
 
+  it("frames the stock/meal-plan pair at the height of its neighbours", () => {
+    renderActions();
+    const frame = screen.getByTitle(
+      "Schedules this recipe in the meal calendar",
+    ).parentElement!;
+
+    // A border with vertical padding stood 46 px beside 40 px controls.
+    expect(frame).toHaveClass("ring-1");
+    expect(frame).not.toHaveClass("border");
+    expect(frame).not.toHaveClass("py-0.5");
+  });
+
   it("keeps the ⋯ overflow available on every screen size", () => {
     renderActions();
     expect(
@@ -161,6 +173,17 @@ describe("RecipeDetailActions", () => {
     expect(
       screen.getAllByText("Cook a batch for stock").length,
     ).toBeGreaterThan(0);
+  });
+
+  it("anchors the ⋯ menu to the trigger's left edge on a phone", () => {
+    renderActions();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+
+    // At 390 an end-aligned menu ran to the left screen edge, away from the
+    // button that opened it.
+    expect(
+      document.querySelector('[aria-label="More actions"][data-align="start"]'),
+    ).not.toBeNull();
   });
 
   it("keeps the cook-action label readable inside the ⋯ menu", () => {

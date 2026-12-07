@@ -40,7 +40,7 @@
     "empty": "Lista jest pusta",
     "emptySubtitle": "Dodaj pozycje ręcznie.",
     "emptySubtitleRecipes": "Dodaj pozycje ręcznie lub z przepisu.",
-    "emptySubtitleReadOnly": "Dodaj pozycje ręcznie lub z przepisu na ekranie listy zakupów.",
+    "emptySubtitleReadOnly": "Pozycje dodaje się ręcznie lub z przepisu na ekranie Listy zakupów.",
     "backToLists": "Wróć do list",
     "confirmClearPurchased": "Usunąć wszystkie kupione pozycje?",
     "confirmDeleteItem": "Usunąć tę pozycję z listy?",

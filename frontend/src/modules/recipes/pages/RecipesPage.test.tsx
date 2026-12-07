@@ -39,9 +39,16 @@ const routeMocks = vi.hoisted(() => ({
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
+  const React = await import("react");
   return {
     ...actual,
-    useSearchParams: () => [routeMocks.searchParams, vi.fn()],
+    useSearchParams: () => {
+      // Keep the mocked address in state so a write rerenders the page, as
+      // the router does. A no-op setter left `?new=1` on screen for a page
+      // that had already decided to drop it.
+      const [params, setParams] = React.useState(routeMocks.searchParams);
+      return [params, setParams];
+    },
   };
 });
 
@@ -348,6 +355,20 @@ describe("RecipesPage", () => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
     expect(screen.queryByText("New Recipe")).not.toBeInTheDocument();
+  });
+
+  it("opens the new recipe form for a writer once the session arrives", async () => {
+    signOut();
+    routeMocks.searchParams = new URLSearchParams("new=1");
+    render(<RecipesPage />, { wrapper: createWrapper() });
+
+    // The link arrives before /auth/me does. The page waits for the answer
+    // instead of reading the missing session as a refusal and dropping it.
+    signInWith(["recipes:read", "recipes:write"]);
+
+    await waitFor(() => {
+      expect(screen.getByText("New Recipe")).toBeInTheDocument();
+    });
   });
 
   it("keeps mobile collection chips outside the flex row", async () => {

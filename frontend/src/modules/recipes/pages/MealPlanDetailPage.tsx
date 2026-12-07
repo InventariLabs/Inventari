@@ -206,8 +206,8 @@ export default function MealPlanDetailPage() {
         ? planName || t("meal_planner.unnamed_plan")
         : t("meal_planner.page_title"),
       backTo: "/recipes/meal-planner",
-      // The plan's own actions sit together here; the copy used to float in
-      // the body above the calendar while settings alone stood in the header.
+      // The plan's own actions sit together here, beside the settings they
+      // pair with.
       actions: canWrite ? (
         <div className="flex items-center gap-2">
           <CopyPlanButton

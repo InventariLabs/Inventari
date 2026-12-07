@@ -74,7 +74,7 @@ export function NutritionToolbar({
               <label
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
-                  "gap-1 cursor-pointer",
+                  "inline-flex gap-1 cursor-pointer",
                 )}
               >
                 <Upload size={15} />

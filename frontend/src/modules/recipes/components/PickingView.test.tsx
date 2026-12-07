@@ -597,6 +597,9 @@ describe("PickingView — clean servings hint", () => {
     const hint = screen.getByText(/porcji dla pełnych|for whole quantities/i);
     // Should contain "2" or "4" (nearby even numbers)
     expect(hint.textContent).toMatch(/[24]/);
+    // And it says which ingredient is asking for another count: a number
+    // alone left the reader guessing what the whole quantities belonged to.
+    expect(hint.textContent).toContain("Test");
   });
 
   it("does NOT show hint when ingredients prop is not passed", () => {
