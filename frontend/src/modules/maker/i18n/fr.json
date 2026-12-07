@@ -273,7 +273,7 @@
     "cost": {
       "fixedCosts": "Coûts fixes / lot",
       "referencePrice": "Prix de vente",
-      "perYieldUnit": "par unité — un lot donne {{qty}}",
+      "perYieldUnit": "par {{unit}} — un lot donne {{qty}}",
       "noFixed": "Aucun coût fixe défini",
       "ingredients": "Ingrédients",
       "emptyLines": "Rien à chiffrer — ajoutez des ingrédients dans l’onglet Ingrédients.",
@@ -415,8 +415,10 @@
     "yieldConfirm": {
       "title": "Modifier ce que donne cette formule ?"
     },
-    "openDraftsChange": "Brouillons ouverts qui lisent cette formule et changent avec elle : {{number}}.",
-    "openDraftsUnknown": "Les brouillons ouverts qui lisent cette formule changent avec elle ; leur nombre n'est pas connu.",
+    "openDraftsChange": "Brouillons ouverts : {{number}}. La formule décide de ce qu'ils consomment à la clôture.",
+    "openDraftsUnknown": "Les brouillons ouverts consomment selon la formule à la clôture ; leur nombre n'est pas connu.",
+    "openDraftsKeepPlan": "Brouillons ouverts : {{number}}. Chacun garde la quantité prévue ; la formule est lue à la clôture.",
+    "openDraftsKeepPlanUnknown": "Les brouillons ouverts gardent la quantité prévue ; la formule est lue à la clôture. Leur nombre n'est pas connu.",
     "perKgOfMeat": "{{qty}} par kg de viande",
     "classLabel": "Classe (facultatif)",
     "classPlaceholder": "p. ex. Viande de classe I",

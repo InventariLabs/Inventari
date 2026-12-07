@@ -113,6 +113,19 @@ def _per_unit_g(
     return per_unit if per_unit else None
 
 
+def planned_batch_yield(recipe: MakerRecipe) -> Decimal:
+    """One batch's yield on the quantity column's step — what a run plans at.
+
+    A recipe keeps its yield to four places, while a run's ``planned_qty``
+    keeps three. The cost per unit is what one batch costs over the amount a
+    run of it plans to make, so the figure the screens quote and the divisor
+    behind that cost are this one. A yield too small for three places keeps
+    its own digits: zero would say the batch makes nothing.
+    """
+    planned = quantise(recipe.batch_yield_qty, 3)
+    return planned if planned > 0 else recipe.batch_yield_qty
+
+
 def _makes_what_goes_in(recipe: MakerRecipe) -> bool:
     """Whether *recipe* states neither its loss nor its yield."""
     return recipe.expected_loss_pct is None and recipe.yield_stated is False

@@ -273,7 +273,7 @@
     "cost": {
       "fixedCosts": "Custos fixos / lote",
       "referencePrice": "Preço de venda",
-      "perYieldUnit": "por unidade — um lote produz {{qty}}",
+      "perYieldUnit": "por {{unit}} — um lote produz {{qty}}",
       "noFixed": "Nenhum custo fixo definido",
       "ingredients": "Ingredientes",
       "emptyLines": "Nada para precificar ainda — adicione ingredientes na aba Ingredientes.",
@@ -403,8 +403,10 @@
     "yieldConfirm": {
       "title": "Alterar o que esta lista produz?"
     },
-    "openDraftsChange": "Rascunhos abertos que leem esta lista e mudam com ela: {{number}}.",
-    "openDraftsUnknown": "Qualquer rascunho aberto que leia esta lista muda com ela; quantos são não se sabe.",
+    "openDraftsChange": "Rascunhos abertos: {{number}}. A fórmula decide o que consomem ao fechar.",
+    "openDraftsUnknown": "Os rascunhos abertos consomem segundo a fórmula ao fechar; não se sabe quantos são.",
+    "openDraftsKeepPlan": "Rascunhos abertos: {{number}}. Cada um mantém a quantidade planejada; a fórmula é lida ao fechar.",
+    "openDraftsKeepPlanUnknown": "Os rascunhos abertos mantêm a quantidade planejada; a fórmula é lida ao fechar. Não se sabe quantos são.",
     "unitMismatch": "A unidade desta linha não pode ser lida como a unidade de estoque do ingrediente — defina uma antes do próximo lote.",
     "typedPrice": "Preço informado",
     "typedPriceUnused": "não usado — um custo de estoque ou um preço de fornecedor responde primeiro",

@@ -7,6 +7,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useDebounce } from "@/module-sdk";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { todayIso } from "@/utils/formatters";
 import {
   useCreateProductionOrder,
@@ -225,8 +226,13 @@ function outputWords(
     return { unit: label, batchHint: undefined };
   }
   // The hint's sentence ends the batch with its own full stop, and a unit
-  // written "szt." brings one of its own: one is enough.
-  const batch = formatQuantityLocalized(t, batchYield, unit).replace(/\.$/, "");
+  // written "szt." brings one of its own: one is enough. The figure is the
+  // yield a run plans at, so it matches the recipe header and the cost tab.
+  const batch = formatQuantityLocalized(
+    t,
+    plannedYieldQty(batchYield),
+    unit,
+  ).replace(/\.$/, "");
   return {
     unit: label,
     batchHint:

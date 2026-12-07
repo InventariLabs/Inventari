@@ -16,6 +16,7 @@ import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { weight } from "@/modules/maker/lib/weight";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type {
@@ -321,7 +322,11 @@ function Estimate({
     );
   }
   const batches = formatQuantityValue(formatDecimalQty(estimate.batches, 2));
-  const batchYield = formatQuantityLocalized(t, estimate.batch_yield_qty, unit);
+  const batchYield = formatQuantityLocalized(
+    t,
+    plannedYieldQty(estimate.batch_yield_qty),
+    unit,
+  );
   const skipped = estimate.skipped ?? [];
   return (
     <>

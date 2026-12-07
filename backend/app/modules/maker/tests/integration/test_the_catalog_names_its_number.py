@@ -159,6 +159,45 @@ class TestTheCatalogNamesItsNumber:
         assert Decimal(str(row['estimated_unit_cost'])) == Decimal('1.40')
         assert str(row['estimated_unit_cost']) == '1.4000'
 
+    def test_the_estimate_divides_by_the_yield_a_run_plans(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """15.50 a batch of 1.3563 is 11.4307 a unit, planned at 1.356.
+
+        The four-place yield is what the recipe stores; a run's quantity
+        column keeps three, and the card quotes the rate a run would close at.
+        """
+        ingredient = _template(db_session, mk_org, 'Flour for a rounded yield')
+        output = _template(db_session, mk_org, 'Output with a rounded yield')
+        _recipe_with_yield(
+            db_session,
+            mk_org,
+            output_id=output.id,
+            child_id=ingredient.id,
+            name='Rounded yield',
+            yield_qty='1.3563',
+            qty_per_batch='1.55',
+        )
+        post_on_shelf(
+            client,
+            mk_auth_headers,
+            ingredient,
+            mk_input_loc.id,
+            10,
+            purchase_price='10.00',
+        )
+
+        rows = _catalog(client, mk_auth_headers)
+        row = rows['Rounded yield']
+
+        assert Decimal(str(row['estimated_unit_cost'])) == Decimal('11.4307')
+
     def test_a_recipe_with_a_run_keeps_the_runs_number(
         self,
         client: TestClient,

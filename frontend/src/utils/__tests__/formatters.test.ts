@@ -33,6 +33,16 @@ describe("formatUnitPrice — the price of one unit, below a grosz or cent", () 
     expect(formatUnitPrice(4, "JPY", "en-US")).toBe("¥4");
   });
 
+  it("keeps money at the currency's places once it is a whole unit", () => {
+    // A kilogram costed at 29.233945 is 29.23 zł, not six digits of a
+    // fraction nobody pays; a rate below one still keeps what it needs.
+    expect(formatUnitPrice("29.233945", "PLN", "pl-PL")).toMatch(
+      /^29,23\s*zł$/,
+    );
+    expect(formatUnitPrice("8.9907", "PLN", "pl-PL")).toMatch(/^8,99\s*zł$/);
+    expect(formatUnitPrice("0.0075", "PLN", "pl-PL")).toMatch(/^0,0075\s*zł$/);
+  });
+
   it("marks a price whose currency is unknown, as formatMoney does", () => {
     expect(formatUnitPrice("0.125", undefined, "en-US")).toBe("0.125 ?");
   });

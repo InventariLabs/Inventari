@@ -10,7 +10,7 @@ import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
@@ -18,6 +18,7 @@ import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import type {
   CostBreakdownResponse,
@@ -43,16 +44,28 @@ function labourMinutesOf(recipe: MakerRecipe) {
 /**
  * The batch's cost per unit. The server divides the unrounded total; dividing
  * its grosze-rounded total here again is how this tab and the recipe card came
- * to disagree. Null while nothing is priced.
+ * to disagree. The divisor is the yield a run plans at, not the four-place
+ * figure the recipe stores: a new-batch sheet plans the same quantity, and the
+ * two screens quote one cost.
+ *
+ * Null while nothing is priced.
  */
 function unitCostOf(
   breakdown: CostBreakdownResponse | undefined,
   priced: number,
   batchYieldQty: string,
+  plannedYield: string,
 ): number | null {
   if (!breakdown || priced <= 0) return null;
-  if (breakdown.unit_cost != null) return Number(breakdown.unit_cost);
-  return Number(breakdown.total_cost) / Number(batchYieldQty);
+  const planned = Number(plannedYield);
+  if (!Number.isFinite(planned) || planned <= 0) return null;
+  const full = Number(batchYieldQty);
+  if (breakdown.unit_cost != null && Number.isFinite(full) && full > 0) {
+    // The server's rate is per the full batch's yield; move it to the yield
+    // the run will plan.
+    return (Number(breakdown.unit_cost) * full) / planned;
+  }
+  return Number(breakdown.total_cost) / planned;
 }
 
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
@@ -94,8 +107,15 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // breakdown is a full batch of this formula, its total already carrying
   // the fixed lines and the labour: one division, batch → unit. The server
   // divides the unrounded total; dividing its grosze-rounded total here
-  // again is how this tab and the recipe card came to disagree.
-  const unitCost = unitCostOf(breakdown, priced, recipe.batch_yield_qty);
+  // again is how this tab and the recipe card came to disagree. The divisor
+  // is what a run plans at, the same figure the new-batch sheet plans.
+  const plannedYield = plannedYieldQty(recipe.batch_yield_qty);
+  const unitCost = unitCostOf(
+    breakdown,
+    priced,
+    recipe.batch_yield_qty,
+    plannedYield,
+  );
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
     : null;
@@ -157,13 +177,16 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               describedBy="maker-cost-gap-note"
             />
           </p>
-          {/* The figure above is total ÷ batch yield, so it is per unit. The
-              caption is passed the {{qty}} that the translations use. */}
+          {/* The figure above is total ÷ the yield a run plans, so it is per
+              unit. The caption names that unit and the {{qty}} it is per. */}
           <p className="text-xs text-on-muted mt-0.5">
             {t("detail.cost.perYieldUnit", {
+              unit:
+                unitLabel(t, recipe.batch_yield_uom_symbol) ||
+                t("create.needs.unitFallback"),
               qty: formatQuantityLocalized(
                 t,
-                recipe.batch_yield_qty,
+                plannedYield,
                 recipe.batch_yield_uom_symbol,
               ),
             })}

@@ -14,7 +14,7 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 
 vi.mock("@/modules/maker/hooks/useOpenDraftsOfRecipe", () => ({
   useOpenDraftsOfRecipe: () => mocks.openDrafts,
-  openDraftsSentence: () => "Two open runs take the new amounts.",
+  openDraftsSentence: () => "Two open drafts keep their planned amount.",
 }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -133,7 +133,7 @@ describe("the expected processing loss of a recipe", () => {
     expect(row.className).toContain("max-w-full");
   });
 
-  it("asks first when open runs take what a batch makes", async () => {
+  it("asks first when open drafts are planned from this recipe", async () => {
     mocks.openDrafts = 2;
     render(<ExpectedLossEditor recipe={weighed()} />);
 
@@ -145,7 +145,7 @@ describe("the expected processing loss of a recipe", () => {
 
     expect(mocks.update).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Two open runs take the new amounts."),
+      screen.getByText("Two open drafts keep their planned amount."),
     ).toBeInTheDocument();
   });
 });

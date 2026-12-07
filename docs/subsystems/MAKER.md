@@ -72,7 +72,10 @@ effective_qty(line) = batches * qty_per_batch * (1 + yield_loss_pct / 100)
   created — editing a formula while an order is open changes what that order
   will take (the recipe journal records every such edit). The draft screen
   says the same: its planned-consumption section notes the quantities are
-  read from the formula when the run closes.
+  read from the formula when the run closes. A draft keeps the output it was
+  planned at when the recipe's yield or expected loss changes; only the
+  ingredients it takes follow the formula, and the confirmation of such an
+  edit says so.
 - Cycles are detected by `template_id` (ValueError, 400).
 
 ## A run from its ingredients
@@ -248,7 +251,7 @@ read, not how it is stored. See TECHNICAL_DECISIONS.md §19.
 | Endpoint | Description |
 |---|---|
 | `GET /recipes` | Card catalogue (search/sort/pagination; `output_template_id=` narrows to one product's recipes). `unit_cost` = the rate the most recent COMPLETED order of that recipe closed at (six places; total / actual for a legacy run without one), with `uncosted_ingredients`; a recipe never run carries `estimated_unit_cost` instead; also `stock_qty`, `last_produced_at`, `ingredient_count`, `result`. |
-| `GET /recipes/{id}` | Detail: lines (each carrying its product's `typed_unit_price`, and `typed_unit_price_in_use` — whether the estimate actually reached that fallback, since the layers and a supplier quote answer first) + fixed costs + `labour_cost` (the steps' time at the hourly rate) + `estimated_unit_cost` (materials from the shared Core estimate — layer-average rate, then a supplier offer, then the typed price — plus fixed costs and labour, per unit) + `source_recipe_id`/`source_snapshot_at`. |
+| `GET /recipes/{id}` | Detail: lines (each carrying its product's `typed_unit_price`, and `typed_unit_price_in_use` — whether the estimate actually reached that fallback, since the layers and a supplier quote answer first) + fixed costs + `labour_cost` (the steps' time at the hourly rate) + `estimated_unit_cost` (materials from the shared Core estimate — layer-average rate, then a supplier offer, then the typed price — plus fixed costs and labour, per unit at the yield a run plans — the batch's yield on the quantity column's three places — so the cost tab, the recipe card and a new-batch sheet quote one figure) + `source_recipe_id`/`source_snapshot_at`. |
 | `POST /recipes` | Create (a template's first recipe becomes the default automatically). `source_recipe_id` stamps `source_snapshot_at`. |
 | `POST /recipes/from-recipe` | **The recipes→maker bridge**: snapshots a culinary recipe into a maker recipe plus BoM lines built from ingredients that carry a `template_id` (free-text ingredients are skipped). Idempotent per (output_template_id, source_recipe_id). A culinary recipe that does not exist in the organization returns a plain 404. |
 | `PATCH/DELETE /recipes/{id}` | Update / delete (deleting the default promotes the oldest remaining recipe; a recipe that a production order references cannot be deleted, 409). |

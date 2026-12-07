@@ -31,10 +31,12 @@ export function useMoney(): (
 }
 
 /**
- * Format the price of one unit the way this organization writes money,
- * keeping the places a price below a grosz or cent has (0.125 a gram), up
- * to the four a stored price keeps. `useMoney` is for amounts of money;
- * this is for rates.
+ * Format the price of one unit the way this organization writes money.
+ *
+ * An amount of one currency unit or more prints the currency's own places
+ * (29.233945 a kilogram is 29.23), while a rate below one keeps the places
+ * it needs (0.125 a gram), up to the six a stored rate keeps. `useMoney` is
+ * for amounts of money; this is for rates.
  *
  * A price stored on a record carries the currency it was received in, and
  * that one wins over the organization's: after a switch from USD to PLN a

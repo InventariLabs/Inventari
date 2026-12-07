@@ -466,7 +466,7 @@ describe("a closed run from ingredients", () => {
     expect(screen.queryByText("Below the plan")).toBeNull();
   });
 
-  it("says a measured yield in two places, as the recipe's card does", () => {
+  it("says a measured yield on the quantity column's step, as the recipe does", () => {
     const order: ProductionOrder = {
       ...closed,
       from_ingredients: {
@@ -477,9 +477,9 @@ describe("a closed run from ingredients", () => {
     };
     withProviders(<ProductionOrderStats order={order} />);
 
-    expect(screen.getByText(/9\.35 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/9\.351 pcs\.? per batch/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Recipe: 9\.33 pcs\.? per batch/),
+      screen.getByText(/Recipe: 9\.333 pcs\.? per batch/),
     ).toBeInTheDocument();
   });
 });

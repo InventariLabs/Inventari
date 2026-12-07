@@ -273,7 +273,7 @@
     "cost": {
       "fixedCosts": "Costes fijos / lote",
       "referencePrice": "Precio de venta",
-      "perYieldUnit": "por unidad — un lote da {{qty}}",
+      "perYieldUnit": "por {{unit}} — un lote da {{qty}}",
       "noFixed": "Sin costes fijos configurados",
       "ingredients": "Ingredientes",
       "emptyLines": "Nada que valorar: añade ingredientes en la pestaña Ingredientes.",
@@ -415,8 +415,10 @@
     "yieldConfirm": {
       "title": "¿Cambiar lo que rinde esta fórmula?"
     },
-    "openDraftsChange": "Borradores abiertos que leen esta fórmula y cambian con ella: {{number}}.",
-    "openDraftsUnknown": "Los borradores abiertos que leen esta fórmula cambian con ella; no se sabe cuántos son.",
+    "openDraftsChange": "Borradores abiertos: {{number}}. La fórmula decide lo que consumen al cerrar.",
+    "openDraftsUnknown": "Los borradores abiertos consumen según la fórmula al cerrar; no se sabe cuántos son.",
+    "openDraftsKeepPlan": "Borradores abiertos: {{number}}. Cada uno conserva la cantidad prevista; la fórmula se lee al cerrar.",
+    "openDraftsKeepPlanUnknown": "Los borradores abiertos conservan la cantidad prevista; la fórmula se lee al cerrar. No se sabe cuántos son.",
     "perKgOfMeat": "{{qty}} por kg de carne",
     "classLabel": "Clase (opcional)",
     "classPlaceholder": "p. ej. Carne de clase I",
