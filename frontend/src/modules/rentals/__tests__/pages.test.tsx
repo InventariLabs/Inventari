@@ -775,6 +775,24 @@ describe("rentals screens", () => {
     expect(posted!.units[0].condition).toBe("GOOD");
   });
 
+  it("the booking page says how long a loan is late", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          is_late: true,
+          late_minutes: 9,
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    expect(await screen.findByText("9 minutes late")).toBeInTheDocument();
+  });
+
   it("a failed cancel keeps the question open, busy while it runs, with the reason", async () => {
     let answer: () => void = () => {};
     server.use(
