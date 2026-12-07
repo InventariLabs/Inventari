@@ -95,6 +95,33 @@ describe("useUomPrecision", () => {
 });
 
 describe("quantityStepMessage", () => {
+  const wholePiece = {
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  };
+  const sayKey = (key: string) => key;
+
+  it("refuses the fraction below one for a sealed record", () => {
+    expect(quantityStepMessage("0.8", wholePiece, sayKey)).toBe(
+      "units.validation.belowMin",
+    );
+  });
+
+  it("takes the opened remainder only when the caller holds the record", () => {
+    expect(quantityStepMessage("0.8", wholePiece, sayKey, true)).toBe("");
+    // A whole piece and a fraction is two records: still refused.
+    expect(quantityStepMessage("1.5", wholePiece, sayKey, true)).toBe(
+      "units.validation.integerRequired",
+    );
+    // Zero is not a remainder either.
+    expect(quantityStepMessage("0", wholePiece, sayKey, true)).toBe(
+      "units.validation.belowMin",
+    );
+  });
+
   it("writes the floor in the reader's decimal mark", async () => {
     const t = vi.fn((_key: string, options?: Record<string, unknown>) =>
       String(options?.min),

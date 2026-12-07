@@ -534,6 +534,13 @@ says what the release does rather than what changed since them.
   its value and its status chip does not wrap, a refused delete keeps its
   question open with the reason, and a load failure names what failed and keeps
   a way back.
+- A warehouse document's quantity field no longer calls what an opened
+  package holds too small: 0.8 pcs of a product counted in whole pieces shows
+  no *Must be at least 1* under the Add, Issue and Move lines or their phone
+  field, because the document takes that remainder. A purchase order, a
+  shopping list, a receiving or a picking line still refuses the fraction of
+  a sealed piece, and a whole piece and a fraction together, such as 1.5,
+  still says the unit counts in whole pieces.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged
@@ -582,6 +589,10 @@ says what the release does rather than what changed since them.
   labels, the confirmation dialog keeps a long name inside it, a webhook
   delivery row keeps its time and expand control on the card, and the
   recent-moves card keeps its times beside an unbroken product name.
+- On a phone, a module whose name is one long word no longer runs under the
+  search button in the header: the German equipment title wraps inside its
+  switch, and a name longer than two lines stops there instead of covering the
+  controls beside it.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

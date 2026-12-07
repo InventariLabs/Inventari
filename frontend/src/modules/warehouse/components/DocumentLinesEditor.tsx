@@ -465,6 +465,9 @@ export function DocumentLinesEditor({
         optionalPanel: (index) => `document-line-optional-panel-${index}`,
       }}
       lineErrors={lineErrors}
+      // A document line may name the record of an opened package, and the
+      // server's resolver reads that remainder from the record itself.
+      allowOpenRemainder
       onAddLine={onAddEmptyLine}
       onRemoveLine={handleRemoveLine}
       onUpdateLine={handleUpdateLine}

@@ -2,8 +2,34 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { PhoneLineByLine } from "./PhoneLineByLine";
+
+// The phone's line names the warehouse record, which may be an opened
+// package; its field takes the fraction below one.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
 
 const scan = vi.hoisted(() => vi.fn());
 const camera = vi.hoisted(() => ({ onCode: (_code: string) => {} }));
@@ -62,6 +88,26 @@ function renderEntry() {
 }
 
 describe("PhoneLineByLine", () => {
+  it("accepts the remainder of an opened package typed on the line", async () => {
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-1",
+      action: "show_quick_actions",
+      item: { id: "item-1", name: "Lean Quark", uom_id: "uom-pcs" },
+    });
+    renderEntry();
+
+    act(() => camera.onCode("5901234123457"));
+    const field = await screen.findByLabelText(/How many.*Lean Quark/, {
+      selector: "input",
+    });
+
+    fireEvent.change(field, { target: { value: "0.8" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
   it("proposes two pieces when one product is read twice during its lookup", async () => {
     const answers: (() => void)[] = [];
     scan.mockImplementation(
