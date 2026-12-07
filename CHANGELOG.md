@@ -534,6 +534,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Statistics > Waste, and the *Waste reduction potential* card that reads the
+  same total, no longer count a write-off that an Undo reversed. A product
+  reading 2 pcs after a 2-pc write-off and a 1-pc write-off whose correction
+  put the piece back now shows 2 × its unit cost instead of the value of all
+  three pieces.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone
