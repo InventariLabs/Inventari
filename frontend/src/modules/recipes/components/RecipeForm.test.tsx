@@ -728,6 +728,83 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
     allergens,
   });
 
+  it("does not treat the defaults it filled in as unsaved changes", async () => {
+    // The lookup lands after the sheet is open. The yardstick for "anything to
+    // lose" must take those values with it: a recipe nobody touched asked to
+    // discard changes on the first Escape.
+    const spy = vi
+      .spyOn(recipesApi, "lookupIngredientDefault")
+      .mockImplementation((name: string) =>
+        Promise.resolve(answer(name, 700, ["gluten"])),
+      );
+    const onCancel = vi.fn();
+
+    try {
+      renderForm(
+        {
+          initial: {
+            id: "r1",
+            name: "Bread",
+            servings: 2,
+            ingredients: [ingredient("ing-1", "Butter", 0)],
+          },
+          onSubmit: vi.fn(),
+          onCancel,
+        },
+        { strict: true },
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "More options" }));
+      expect(await screen.findByText("700 kcal/100g")).toBeInTheDocument();
+      expect(screen.getByText("1 allergen")).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(screen.queryByText("Discard changes?")).not.toBeInTheDocument();
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("still asks when the reader changes a default it filled in", async () => {
+    // The yardstick follows the defaults only: a value the reader writes over
+    // one of them is a change of their own and must still be asked about.
+    const spy = vi
+      .spyOn(recipesApi, "lookupIngredientDefault")
+      .mockImplementation((name: string) =>
+        Promise.resolve(answer(name, 700, ["gluten"])),
+      );
+    const onCancel = vi.fn();
+
+    try {
+      renderForm({
+        initial: {
+          id: "r1",
+          name: "Bread",
+          servings: 2,
+          ingredients: [ingredient("ing-1", "Butter", 0)],
+        },
+        onSubmit: vi.fn(),
+        onCancel,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "More options" }));
+      expect(await screen.findByText("700 kcal/100g")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit kcal" }));
+      fireEvent.change(screen.getByLabelText("kcal/100g"), {
+        target: { value: "900" },
+      });
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+      expect(onCancel).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("fills the answers under StrictMode and asks each ingredient once", async () => {
     // The app mounts inside StrictMode (main.tsx): setup, cleanup, setup in the
     // same commit. Latching a name before its answer arrived burned it — the
