@@ -9,7 +9,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { formatUnitPrice } from "@/utils/formatters";
+import {
+  decimalForInput,
+  formatUnitPrice,
+  typedDecimal,
+} from "@/utils/formatters";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
 
@@ -24,6 +28,9 @@ export interface UnitPriceInputProps extends InputProps {
   /** The unit the stored price is per. A product kept in grams is asked per
    *  kilogram; a line already in kilograms is asked as it is. */
   uomId?: string | null;
+  /** `text` reads and writes the figure with the reader's decimal mark, for
+   *  a sheet whose numbers take a comma; the number field is the default. */
+  type?: "number" | "text";
   /** The stored price after a typed figure is read in the shown unit. */
   onChange: (value: string) => void;
   onBlur?: FocusEventHandler<HTMLInputElement>;
@@ -42,6 +49,7 @@ export interface UnitPriceInputProps extends InputProps {
 export function UnitPriceInput({
   value,
   uomId,
+  type = "number",
   onChange,
   onBlur,
   onFocus,
@@ -54,18 +62,23 @@ export function UnitPriceInput({
   const showsAnother = Boolean(base && shown && base.id !== shown.id);
 
   const toShown = useCallback(
-    (stored: string) =>
-      showsAnother && base && shown
-        ? (ratePerUnit(stored, "1", base, shown) ?? stored)
-        : stored,
-    [base, shown, showsAnother],
+    (stored: string) => {
+      const converted =
+        showsAnother && base && shown
+          ? (ratePerUnit(stored, "1", base, shown) ?? stored)
+          : stored;
+      return type === "text" ? decimalForInput(converted, 6) : converted;
+    },
+    [base, shown, showsAnother, type],
   );
   const toStored = useCallback(
-    (typed: string) =>
-      typed.trim() !== "" && showsAnother && base && shown
-        ? (ratePerUnit(typed, "1", shown, base) ?? typed)
-        : typed,
-    [base, shown, showsAnother],
+    (typed: string) => {
+      const text = type === "text" ? typedDecimal(typed) : typed;
+      return text.trim() !== "" && showsAnother && base && shown
+        ? (ratePerUnit(text, "1", shown, base) ?? text)
+        : text;
+    },
+    [base, shown, showsAnother, type],
   );
 
   const [text, setText] = useState(() => toShown(value));
@@ -82,10 +95,10 @@ export function UnitPriceInput({
   return (
     <Input
       {...props}
-      type="number"
+      type={type}
       inputMode="decimal"
-      min={0}
-      step="any"
+      min={type === "number" ? 0 : undefined}
+      step={type === "number" ? "any" : undefined}
       suffix={
         showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : undefined
       }
@@ -100,7 +113,7 @@ export function UnitPriceInput({
       }}
       onBlur={(e) => {
         setFocused(false);
-        if (showsAnother) setText(toShown(toStored(text)));
+        setText(toShown(toStored(text)));
         onBlur?.(e);
       }}
     />

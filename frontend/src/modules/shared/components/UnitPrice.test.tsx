@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { withLanguage } from "@/test/mocks/i18n";
 import type { Uom, UomCategory } from "@/types";
 import { UnitPriceInput, UnitPriceText } from "./UnitPrice";
 
@@ -153,6 +154,18 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
 
     expect(onChange).toHaveBeenLastCalledWith("");
     expect(priceField()).toHaveValue(null);
+  });
+
+  it("takes a price typed with a decimal comma as a text field", async () => {
+    await withLanguage("pl", async () => {
+      const { onChange } = renderInput({ type: "text" });
+
+      expect(priceField()).toHaveValue("78,9");
+
+      fireEvent.change(priceField(), { target: { value: "78,91" } });
+
+      expect(onChange).toHaveBeenLastCalledWith("0.07891");
+    });
   });
 });
 

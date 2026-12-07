@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { Coins, Loader2 } from "lucide-react";
 import type { ProductTemplate } from "@/lib/api/productTemplates";
-import { useMoney } from "@/hooks/useMoney";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
-import { unitLabel } from "@/lib/i18nHelpers";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 
 interface ValuationSectionProps {
   template: ProductTemplate | null;
   isLoading: boolean;
+  uomId: string | undefined;
   uomSymbol: string | undefined;
   hasTemplate: boolean;
 }
@@ -23,11 +24,12 @@ interface ValuationSectionProps {
 export function ValuationSection({
   template,
   isLoading,
+  uomId,
   uomSymbol,
   hasTemplate,
 }: ValuationSectionProps) {
   const { t } = useTranslation("items");
-  const money = useMoney();
+  const currency = useOrganizationCurrency();
   const showInventoryValue = useShowInventoryValue();
 
   if (!hasTemplate || !showInventoryValue) return null;
@@ -61,12 +63,15 @@ export function ValuationSection({
               })}
             </p>
           </div>
-          <div className="text-right">
-            <p className="text-lg font-semibold text-on">
-              {money(template.current_valuation_rate)}
-            </p>
-            <p className="text-xs text-on-muted">{unitLabel(t, uomSymbol)}</p>
-          </div>
+          <p className="text-right text-lg font-semibold text-on">
+            <UnitPriceText
+              amount={template.current_valuation_rate}
+              currency={currency}
+              uomId={uomId}
+              uomSymbol={uomSymbol}
+              unitClassName="text-xs font-normal text-on-muted"
+            />
+          </p>
         </div>
       ) : (
         <p className="text-xs text-on-muted">
