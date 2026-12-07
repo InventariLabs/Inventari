@@ -293,37 +293,34 @@ class ValuationService:
         )
 
     @staticmethod
-    async def _reversed_outflow_cost(
+    async def _reversed_outflow(
         db: AsyncSession,
         template: ProductTemplate,
         organization_id: UUID,
         reverses_line_id: UUID,
-    ) -> tuple[Decimal | None, str | None] | None:
-        """What the outflow on *reverses_line_id* cost, per unit, in its currency.
+    ) -> StockValuationLayer | None:
+        """The outflow layer *reverses_line_id* posted, if it posted one.
 
         ``None`` when that line posted no outflow -- it is a receipt line, and
-        the caller's stated price stands. ``(None, None)`` when it did but the
-        books could not say what it cost: the goods are coming back, and a
-        cost nobody knows is still not the sales price.
+        the caller's stated price stands. The layer itself, rather than only
+        its cost, so the receipt that gives the goods back can also carry the
+        record and the reason they left: a report that nets a disposal against
+        its reversal reads both.
         """
-        outflow = await db.scalar(
-            select(StockValuationLayer)
-            .where(
-                StockValuationLayer.product_template_id == template.id,
-                StockValuationLayer.organization_id == organization_id,
-                StockValuationLayer.document_line_id == reverses_line_id,
-                StockValuationLayer.direction == 'OUT',
-            )
-            .order_by(StockValuationLayer.created_at.asc())
-            .limit(1)
+        return cast(
+            StockValuationLayer | None,
+            await db.scalar(
+                select(StockValuationLayer)
+                .where(
+                    StockValuationLayer.product_template_id == template.id,
+                    StockValuationLayer.organization_id == organization_id,
+                    StockValuationLayer.document_line_id == reverses_line_id,
+                    StockValuationLayer.direction == 'OUT',
+                )
+                .order_by(StockValuationLayer.created_at.asc())
+                .limit(1)
+            ),
         )
-        if outflow is None:
-            return None
-        if not outflow.carries_a_cost or outflow.quantity <= 0:
-            return None, None
-        # The exact per-unit figure, off the value the layers actually gave
-        # up; ``unit_cost`` on the row is that figure rounded.
-        return outflow.total_value / outflow.quantity, outflow.currency
 
     @staticmethod
     async def _record_receipt_async(
@@ -376,6 +373,12 @@ class ValuationService:
         being corrected upwards -- is not a reversal, and its stated price
         stands.
 
+        A receipt that reverses an outflow also takes that outflow's record
+        and reason. What came back is the same goods that left, and a report
+        that counts an outflow as a use or a disposal nets the receipt that
+        reverses it against that same record and reason instead of leaving
+        the original in the total alone.
+
         *internal* marks goods that come from the organization's own books --
         a production run's output, ingredients put back -- and a receipt that
         corrects a record rather than buying from outside (a quantity raised
@@ -386,17 +389,26 @@ class ValuationService:
         if quantity <= 0:
             return None
 
-        reversed_cost = (
-            await ValuationService._reversed_outflow_cost(
+        reversed_outflow = (
+            await ValuationService._reversed_outflow(
                 db, template, organization_id, reverses_line_id
             )
             if reverses_line_id is not None
             else None
         )
-        if reversed_cost is not None:
-            unit_cost, currency = reversed_cost
+        if reversed_outflow is not None:
+            if reversed_outflow.carries_a_cost and reversed_outflow.quantity > 0:
+                # The exact per-unit figure, off the value the layers actually
+                # gave up; ``unit_cost`` on the row is that figure rounded.
+                unit_cost = reversed_outflow.total_value / reversed_outflow.quantity
+                currency = reversed_outflow.currency
+            else:
+                # The goods are coming back, and a cost nobody knows is still
+                # not the sales price.
+                unit_cost = None
+                currency = None
 
-        if reversed_cost is not None and unit_cost is not None:
+        if reversed_outflow is not None and unit_cost is not None:
             # Valued at what the outflow it undoes took off the books: the
             # one formula, applied on the way back in as on the way out.
             cost_basis = CostBasis.FIFO
@@ -420,7 +432,7 @@ class ValuationService:
             else:
                 cost_basis = CostBasis.AVERAGE
 
-        if extra_unit_cost and reversed_cost is None:
+        if extra_unit_cost and reversed_outflow is None:
             unit_cost += extra_unit_cost
 
         # Resolved here rather than left NULL. A layer that does not say what
@@ -457,10 +469,17 @@ class ValuationService:
             unit_cost=unit_cost,
             total_value=total_value,
             direction='IN',
+            # The goods that come back are the goods that left: a receipt
+            # reversing an outflow names the record and the reason, so the
+            # outflow value can take this layer back off that record's total.
+            reason=(reversed_outflow.reason if reversed_outflow is not None else None),
+            item_id=(
+                reversed_outflow.item_id if reversed_outflow is not None else None
+            ),
             currency=currency,
             cost_basis=cost_basis,
             document_date=document_date,
-            internal=internal or reversed_cost is not None,
+            internal=internal or reversed_outflow is not None,
         )
         batch = current_batch(db)
         if batch is not None:

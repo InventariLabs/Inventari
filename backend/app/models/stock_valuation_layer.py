@@ -205,7 +205,9 @@ class StockValuationLayer(Base):
 
     #: Why the stock left, on an ``OUT`` layer. NULL on receipts and on
     #: outflows that are neither a use nor a disposal — a dispatch against a
-    #: document is stock going where it was sold to, not stock consumed.
+    #: document is stock going where it was sold to, not stock consumed. A
+    #: receipt that gives back goods an outflow took names the same reason,
+    #: so a report can net the two against the same record.
     #:
     #: The waste and consumption reports are entirely about telling a use
     #: from a disposal, and ``direction`` cannot say which. Odoo attributes
@@ -215,6 +217,8 @@ class StockValuationLayer(Base):
     reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
     #: The record the stock left, on an ``OUT`` layer written by an item path.
+    #: A receipt that reverses such an outflow carries the same record, so a
+    #: per-record report can take the returned value off that record's total.
     #:
     #: ``document_line_id`` has always named the source for document flows;
     #: this is its counterpart for the flows that start from a record on a
