@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { PricelistComparisonCard } from "./PricelistComparisonCard";
 import type { PartnerPricelist } from "../api/pricelist";
 
@@ -48,5 +49,29 @@ describe("PricelistComparisonCard", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(within(rows[0]).getByText("Local Supply Co")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Abroad Ltd")).toBeInTheDocument();
+  });
+
+  it("shows a gram offer's price per kilogram", async () => {
+    await withLanguage("pl", async () => {
+      render(
+        <PricelistComparisonCard
+          compareProduct={{ name: "Gadget" } as never}
+          entries={[
+            {
+              ...entry("a", "p-local", "0.0789", "PLN"),
+              uom_id: "1",
+              uom_symbol: "g",
+            } as never,
+          ]}
+          supplierNames={new Map([["p-local", "Local Supply Co"]])}
+          searchProducts={vi.fn()}
+          onSelect={vi.fn()}
+          onClear={vi.fn()}
+        />,
+      );
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+    });
   });
 });

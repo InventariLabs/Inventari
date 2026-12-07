@@ -7,6 +7,7 @@ import {
   isPackageCategory,
   useUoms,
 } from "@/modules/shared/hooks/useUoms";
+import { defaultPriceUnit } from "@/modules/shared/lib/priceRate";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { Input } from "@/components/ui/Input";
 import { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
@@ -96,9 +97,11 @@ export default function UnifiedFieldRenderer({
   // everything downstream treats it as one: a valuation layer is opened at
   // this unit cost, AVCO comes off those layers, and a production cost is
   // rate × quantity. Ten kilos of wax at 45 became 450 per candle.
-  const priceUnit = uomCategories
-    ?.flatMap((category) => category.uoms ?? [])
-    .find((uom) => uom.id === fdUomId);
+  const priceUnit =
+    defaultPriceUnit(uomCategories, fdUomId) ??
+    uomCategories
+      ?.flatMap((category) => category.uoms ?? [])
+      .find((uom) => uom.id === fdUomId);
   const unitCategoryName = getUomCategoryName(uomCategories, fdUomId);
   const fdQuantity = formData.quantity as string | undefined;
   const fdMetadata = formData.metadata as Record<string, unknown> | undefined;

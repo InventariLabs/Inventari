@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useMoney } from "@/hooks/useMoney";
 import { formatDate, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { AlertTriangle, Coins, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -42,7 +42,6 @@ export function PricelistEntriesTable({
   catalogEmpty,
 }: PricelistEntriesTableProps) {
   const { t } = useTranslation("purchase_orders");
-  const money = useMoney();
   // Rows already in the table can still contradict each other; the API only
   // stops a new one from joining them.
   const duplicates = useMemo(() => findDuplicates(entries), [entries]);
@@ -110,21 +109,17 @@ export function PricelistEntriesTable({
                   {entry.product_name || entry.product_template_id}
                 </td>
                 <td className="px-4 py-3">
-                  <span
+                  <UnitPriceText
+                    amount={entry.unit_price}
+                    currency={entry.currency}
+                    uomId={entry.uom_id}
+                    uomSymbol={entry.uom_symbol}
                     className={
                       duplicates.shadowed.has(entry.id)
                         ? "text-on-muted line-through"
                         : undefined
                     }
-                  >
-                    {money(entry.unit_price, entry.currency)}
-                  </span>
-                  {entry.uom_symbol && (
-                    <span className="text-xs text-on-muted">
-                      {" / "}
-                      {unitLabel(t, entry.uom_symbol)}
-                    </span>
-                  )}
+                  />
                   {/* Two prices for one offer are two answers to one
                       question. Which of them an order reads was invisible. */}
                   {duplicates.effective.has(entry.id) && (

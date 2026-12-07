@@ -1,0 +1,172 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FocusEventHandler,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { Input } from "@/components/ui/Input";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { formatUnitPrice } from "@/utils/formatters";
+import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
+import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
+
+type InputProps = Omit<
+  ComponentProps<typeof Input>,
+  "type" | "value" | "onChange" | "suffix" | "step" | "min"
+>;
+
+export interface UnitPriceInputProps extends InputProps {
+  /** The stored price per `uomId`. */
+  value: string;
+  /** The unit the stored price is per. A product kept in grams is asked per
+   *  kilogram; a line already in kilograms is asked as it is. */
+  uomId?: string | null;
+  /** The stored price after a typed figure is read in the shown unit. */
+  onChange: (value: string) => void;
+  onBlur?: FocusEventHandler<HTMLInputElement>;
+  onFocus?: FocusEventHandler<HTMLInputElement>;
+}
+
+/**
+ * A stored unit price, typed in the unit people quote it in.
+ *
+ * A product kept in grams or millilitres has its price stored per gram or
+ * millilitre; a buyer types the price of a kilogram or a litre. The field
+ * shows the `defaultPriceUnit` figure with that unit beside it and converts
+ * what was typed back into the stored unit, so the record and its totals keep
+ * their own precision. A unit with no thousandth neighbour is left as it is.
+ */
+export function UnitPriceInput({
+  value,
+  uomId,
+  onChange,
+  onBlur,
+  onFocus,
+  ...props
+}: UnitPriceInputProps) {
+  const { t } = useTranslation("common");
+  const { data: categories } = useUoms();
+  const base = findUom(categories, uomId);
+  const shown = defaultPriceUnit(categories, uomId) ?? base;
+  const showsAnother = Boolean(base && shown && base.id !== shown.id);
+
+  const toShown = useCallback(
+    (stored: string) =>
+      showsAnother && base && shown
+        ? (ratePerUnit(stored, "1", base, shown) ?? stored)
+        : stored,
+    [base, shown, showsAnother],
+  );
+  const toStored = useCallback(
+    (typed: string) =>
+      typed.trim() !== "" && showsAnother && base && shown
+        ? (ratePerUnit(typed, "1", shown, base) ?? typed)
+        : typed,
+    [base, shown, showsAnother],
+  );
+
+  const [text, setText] = useState(() => toShown(value));
+  const [focused, setFocused] = useState(false);
+  const last = useRef({ value, unit: shown?.id ?? null });
+
+  useEffect(() => {
+    const unitChanged = last.current.unit !== (shown?.id ?? null);
+    const valueChanged = last.current.value !== value;
+    last.current = { value, unit: shown?.id ?? null };
+    if (unitChanged || (valueChanged && !focused)) setText(toShown(value));
+  }, [value, shown?.id, focused, toShown]);
+
+  return (
+    <Input
+      {...props}
+      type="number"
+      inputMode="decimal"
+      min={0}
+      step="any"
+      suffix={
+        showsAnother && shown ? `/ ${unitLabel(t, shown.symbol)}` : undefined
+      }
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(toStored(e.target.value));
+      }}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        if (showsAnother) setText(toShown(toStored(text)));
+        onBlur?.(e);
+      }}
+    />
+  );
+}
+
+export interface UnitPriceTextProps {
+  /** The stored price per `uomId`. */
+  amount: number | string | null | undefined;
+  currency?: string | null;
+  /** The unit the stored price is per. */
+  uomId?: string | null;
+  /** Its symbol, when the unit catalogue does not name the unit. */
+  uomSymbol?: string | null;
+  /** Styling for the money figure. */
+  className?: string;
+  /** Styling for the `/ kg` part; the screen's own muted text by default. */
+  unitClassName?: string;
+  /** False leaves the unit off — for a column that already names it. */
+  showUnit?: boolean;
+}
+
+/**
+ * A stored unit price, shown in the unit people quote it in.
+ *
+ * The figure is restated per `defaultPriceUnit` when the stored unit is a
+ * thousandth of one (a gram price reads per kilogram, a millilitre price per
+ * litre) and keeps the places of the stored rate through `formatUnitPrice`.
+ * The stored value and the line amount behind it are untouched.
+ */
+export function UnitPriceText({
+  amount,
+  currency,
+  uomId,
+  uomSymbol,
+  className,
+  unitClassName,
+  showUnit = true,
+}: UnitPriceTextProps) {
+  const { t, i18n } = useTranslation("common");
+  const { data: categories } = useUoms();
+  const base = findUom(categories, uomId);
+  const shown = defaultPriceUnit(categories, uomId) ?? base;
+  const rate = ratePerUnit(String(amount ?? ""), "1", base, shown);
+  const showsAnother = Boolean(
+    base && shown && base.id !== shown.id && rate !== null,
+  );
+  const empty = amount == null || amount === "";
+  const figure = formatUnitPrice(
+    showsAnother ? rate : amount,
+    currency,
+    i18n.language,
+  );
+  const symbol = showsAnother
+    ? shown?.symbol
+    : (base?.symbol ?? uomSymbol ?? null);
+
+  return (
+    <>
+      <span className={className}>{figure}</span>
+      {showUnit && !empty && symbol && (
+        <span className={unitClassName ?? "text-xs text-on-muted"}>
+          {" / "}
+          {unitLabel(t, symbol)}
+        </span>
+      )}
+    </>
+  );
+}

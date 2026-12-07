@@ -48,7 +48,7 @@ import { join, relative, sep } from "node:path";
  */
 
 const FIELD =
-  /<(Input|Textarea|Select|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|RadioGroup|Switch|DynamicFieldRenderer|UnifiedFieldRenderer|MetadataFields|UnitQuantityInput|EditableList|ProductFormContent)\b/g;
+  /<(Input|Textarea|Select|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|RadioGroup|Switch|DynamicFieldRenderer|UnifiedFieldRenderer|MetadataFields|UnitQuantityInput|UnitPriceInput|EditableList|ProductFormContent)\b/g;
 // A call, not a mention: the evidence is read from code with comments
 // stripped, so a comment naming `setDirtyForm` proves nothing.
 const GUARD = /\b(setDirtyForm|useFormGuard|useNavLeaveGuard)\s*\(/;

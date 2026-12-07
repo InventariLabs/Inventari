@@ -192,6 +192,16 @@ describe("ItemDetailOverview — the price of one product", () => {
     expect(screen.getByText("$0.125")).toBeInTheDocument();
   });
 
+  it("shows a gram price as the price of a kilogram", async () => {
+    renderOverview({
+      item: item({ purchase_price: "0.0789", uom_id: "1" }),
+      storages: [shelf],
+    });
+
+    expect(await screen.findByText("$78.90")).toBeInTheDocument();
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+  });
+
   it("shows a stored price in the record's own currency", () => {
     // The organization's currency changed after this record was received in
     // another one: "12,50 zł" for 12.50 EUR is a different amount of money.

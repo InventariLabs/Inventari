@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@/test/utils";
 import { POLinesCard } from "./POLinesCard";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
 import { formatMoney } from "@/utils/formatters";
@@ -99,6 +99,32 @@ describe("POLinesCard — the quantity and the unit read as one row", () => {
       expect(screen.getAllByText("szt.").length).toBeGreaterThan(0);
       expect(screen.queryByText("4.000")).not.toBeInTheDocument();
       expect(screen.queryByText("pcs")).not.toBeInTheDocument();
+    });
+  });
+});
+
+/**
+ * A product kept in grams stores its price per gram, and 0,0789 zł/g is not
+ * a figure a buyer checks against a quote; 78,90 zł/kg is. The line keeps its
+ * stored rate and its gross, and reads in the unit the price is quoted in.
+ */
+describe("POLinesCard — a gram line's price reads per kilogram", () => {
+  it("shows the stored rate per kilogram and keeps the line's gross", async () => {
+    await withLanguage("pl", async () => {
+      renderCard([
+        line({
+          quantity_ordered: "4.000",
+          unit_price: "0.0789",
+          uom_id: "1",
+          uom_symbol: "g",
+          tax_rate: "0",
+        }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+      // The line still sums from the gram rate: 4 g × 0,0789 zł.
+      expect(screen.getAllByText(pln(0.32)).length).toBeGreaterThan(0);
     });
   });
 });

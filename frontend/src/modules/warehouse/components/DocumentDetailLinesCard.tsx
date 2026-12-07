@@ -18,6 +18,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDecimalQty, formatMoney } from "@/utils/formatters";
 
 interface DocumentDetailLinesCardProps {
@@ -269,11 +270,12 @@ export function DocumentDetailLinesCard({
                       {hasValueColumns && (
                         <>
                           <td className="px-4 py-3 text-right font-mono text-on hidden sm:table-cell">
-                            {formatMoney(
-                              line.unit_price,
-                              currency,
-                              i18n.language,
-                            )}
+                            <UnitPriceText
+                              amount={line.unit_price}
+                              currency={currency}
+                              uomId={line.uom_id}
+                              uomSymbol={line.uom?.symbol}
+                            />
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-medium text-on hidden sm:table-cell">
                             {formatMoney(

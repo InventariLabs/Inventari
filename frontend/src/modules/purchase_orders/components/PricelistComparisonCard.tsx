@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { useMoney } from "@/hooks/useMoney";
 import { formatDate } from "@/utils/formatters";
-import { unitLabel } from "@/lib/i18nHelpers";
 import { Card, CardContent } from "@/components/ui/Card";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { ProductCombobox } from "@/components/ui/ProductCombobox";
 import type { CatalogueSearchResult } from "@/modules/warehouse/moduleApi";
 import type { PartnerPricelist } from "../api/pricelist";
@@ -31,9 +30,6 @@ export function PricelistComparisonCard({
   onClear,
 }: PricelistComparisonCardProps) {
   const { t } = useTranslation("purchase_orders");
-  // A pricelist entry carries a supplier's own currency, which wins
-  // over the organization default.
-  const money = useMoney();
 
   return (
     <Card>
@@ -99,13 +95,13 @@ export function PricelistComparisonCard({
                           entry.partner_id}
                       </td>
                       <td className="px-4 py-2 font-medium">
-                        {money(entry.unit_price, entry.currency)}
-                        {entry.uom_symbol && (
-                          <span className="text-xs font-normal text-on-muted">
-                            {" / "}
-                            {unitLabel(t, entry.uom_symbol)}
-                          </span>
-                        )}
+                        <UnitPriceText
+                          amount={entry.unit_price}
+                          currency={entry.currency}
+                          uomId={entry.uom_id}
+                          uomSymbol={entry.uom_symbol}
+                          unitClassName="text-xs font-normal text-on-muted"
+                        />
                       </td>
                       <td className="px-4 py-2 text-on-secondary">
                         {formatDate(entry.valid_from)}

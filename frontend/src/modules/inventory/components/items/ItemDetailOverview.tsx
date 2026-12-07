@@ -24,7 +24,8 @@ import {
 } from "@/lib/i18nHelpers";
 import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
-import { useUnitPrice } from "@/hooks/useMoney";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useProductTemplateStock } from "@/modules/inventory/hooks/useProductTemplateStock";
 import {
   quantityText,
@@ -244,6 +245,23 @@ function ProductStockRow({
   );
 }
 
+/** The record's purchase price, read per the unit people quote it in. */
+function PurchasePriceField({ item }: { item: Item }) {
+  const { t } = useTranslation("items");
+  const orgCurrency = useOrganizationCurrency();
+  if (item.purchase_price == null) return null;
+  return (
+    <Field label={t("fields.purchase_price")}>
+      <UnitPriceText
+        amount={item.purchase_price}
+        currency={item.currency ?? orgCurrency}
+        uomId={item.uom_id}
+        uomSymbol={item.uom?.symbol}
+      />
+    </Field>
+  );
+}
+
 export default function ItemDetailOverview({
   item,
   storages,
@@ -256,7 +274,6 @@ export default function ItemDetailOverview({
     "locations",
     "inventory",
   ]);
-  const unitPrice = useUnitPrice();
   const partial = usePartialPackage()(item);
   const { data: productStock } = useProductTemplateStock(item.template_id);
   // Said only when the product has more than this record: a search result
@@ -310,11 +327,7 @@ export default function ItemDetailOverview({
         {/* The price of this one product, shown when it is set. The
             "Show inventory value" switch decides aggregated value — totals,
             valuation, stock-as-of — not this row. */}
-        <Field label={t("items:fields.purchase_price")}>
-          {item.purchase_price != null
-            ? unitPrice(item.purchase_price, item.currency)
-            : null}
-        </Field>
+        <PurchasePriceField item={item} />
         <Field label={t("items:detail.minQuantity")}>
           {item.min_quantity != null
             ? formatQuantityLocalized(t, item.min_quantity, item.uom?.symbol)
