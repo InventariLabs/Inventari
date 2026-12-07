@@ -594,6 +594,7 @@
         "type": "Tipo",
         "type_labels": "Etiquetas de tipo de documento",
         "unit_price": "Precio unitario",
+        "units": "Equipo devuelto",
         "uom": "Unidad",
         "uom_id": "Unidad",
         "uom_symbol": "Unidad",

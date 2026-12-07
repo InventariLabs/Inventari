@@ -594,6 +594,7 @@
         "type": "Typ",
         "type_labels": "Dokumenttyp-Bezeichnungen",
         "unit_price": "Stückpreis",
+        "units": "Zurückgegebene Geräte",
         "uom": "Einheit",
         "uom_id": "Einheit",
         "uom_symbol": "Einheit",

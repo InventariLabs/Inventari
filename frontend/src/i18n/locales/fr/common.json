@@ -594,6 +594,7 @@
         "type": "Type",
         "type_labels": "Libellés de type de document",
         "unit_price": "Prix unitaire",
+        "units": "Matériel rendu",
         "uom": "Unité",
         "uom_id": "Unité",
         "uom_symbol": "Unité",

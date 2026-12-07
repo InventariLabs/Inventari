@@ -575,6 +575,8 @@ says what the release does rather than what changed since them.
   finds such a unit refused now names the repair and links to its entry, and
   Today's *In service* lists every unit in repair, including one with no date,
   as the calendar and the equipment register already did.
+- A partial rental return's audit-log line is titled in the reader's language,
+  as *Returned equipment*, instead of printing the raw `units` field name.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,
