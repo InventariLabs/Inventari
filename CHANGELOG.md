@@ -477,8 +477,9 @@ says what the release does rather than what changed since them.
 
 - Purchase patterns count a second delivery added onto a stock record that
   already stood on the shelf: the spend and the number of purchases include
-  both receipts, not only the one that opened the record, and the average
-  quantity and the time between purchases follow them.
+  both receipts, and each delivery is valued at the price it was received
+  for, not at the price the first one left on the record. The average
+  quantity and the time between purchases follow both receipts too.
 - Stock on a date states what a production run under way holds as a line of
   its own, so the rows plus that line equal the total it prints. The
   statistics overview says how much of its stock value is that work, and the

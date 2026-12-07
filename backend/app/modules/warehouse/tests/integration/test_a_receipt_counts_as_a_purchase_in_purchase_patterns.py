@@ -123,3 +123,44 @@ def test_two_receipts_onto_one_record_are_two_purchases(
     assert row['total_purchases_last_6_months'] == 2
     assert row['total_spent'] == 100.0
     assert row['avg_quantity'] == 2.5
+
+
+def test_a_second_delivery_is_valued_at_the_price_it_arrived_at(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Any,
+    doc_target_location: Any,
+    doc_template: Any,
+) -> None:
+    """The record keeps the first delivery's price, so the top-up needs its own.
+
+    Ten units at 4.00 and six more at 5.00 were paid for on two receipts:
+    70.00 in two purchases, not sixteen units at the first delivery's 4.00.
+    """
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        '4.00',
+        quantity='10',
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        '5.00',
+        quantity='6',
+    )
+
+    response = client.get('/api/v1/stats/purchase-patterns', headers=doc_auth_headers)
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    rows = {r['name']: r for r in response.json()['top_recurring_products']}
+    row = rows[doc_template.name]
+    assert row['total_purchases_last_6_months'] == 2
+    assert row['total_spent'] == 70.0
+    assert row['avg_price'] == 35.0

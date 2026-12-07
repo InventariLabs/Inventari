@@ -19,9 +19,11 @@ from sqlalchemy import (
     Subquery,
     and_,
     case,
+    column,
     func,
     or_,
     select,
+    table,
     true,
 )
 from sqlalchemy import cast as sql_cast
@@ -232,16 +234,78 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     )
 
 
+#: The warehouse's document-line table, reached through the cost ledger's
+#: ``document_line_id``. Core cannot import the module's model, and this read
+#: needs only the three columns that tie a receipt's layer back to the
+#: delivery that posted it: the document, and the record the line landed on.
+_RECEIPT_LINES = table(
+    'document_lines',
+    column('id'),
+    column('document_id'),
+    column('item_id'),
+)
+
+
+def _receipt_value_by_line(organization_id: UUID, org_currency: str | None) -> Subquery:
+    """``(document_id, item_id, value, quantity)`` per delivered line.
+
+    A receipt posts one cost layer per document line, at what that line
+    cost. A top-up reads that layer's value rather than the record's price:
+    the record keeps the price its first delivery opened it at, so a second
+    delivery at another price would otherwise be valued at the first one's.
+
+    More than one line of the same product may land on the same record in
+    one document; their values and quantities are summed here, and the
+    caller apportions the total by the quantity each history row brought.
+    That keeps the delivered value exact however the document split its
+    lines, without pretending a line can be matched to a history row no
+    column names.
+
+    The layer's own currency is the supplier's, so a receipt in another
+    currency is left out as the reports leave it out of the total; an
+    unpriced layer carries no value and is read as such.
+    """
+    from app.models.stock_valuation_layer import StockValuationLayer
+
+    lines = _RECEIPT_LINES
+    return (
+        select(
+            lines.c.document_id,
+            lines.c.item_id,
+            func.sum(StockValuationLayer.total_value).label('value'),
+            func.sum(StockValuationLayer.quantity).label('quantity'),
+        )
+        .select_from(lines)
+        .join(
+            StockValuationLayer,
+            StockValuationLayer.document_line_id == lines.c.id,
+        )
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.direction == 'IN',
+            StockValuationLayer.internal.is_(False),
+            lines.c.item_id.isnot(None),
+            or_(
+                StockValuationLayer.currency == org_currency,
+                StockValuationLayer.currency.is_(None),
+            ),
+        )
+        .group_by(lines.c.document_id, lines.c.item_id)
+        .subquery()
+    )
+
+
 def purchases_onto_standing_records(
-    organization_id: UUID, date_from: datetime
+    organization_id: UUID, date_from: datetime, org_currency: str | None
 ) -> Subquery:
     """One row per purchase the window added to a record already standing.
 
-    The row is ``(item_id, quantity, purchased_at)`` — what the top-up
-    brought, in the unit the record is kept in now
-    (:func:`_converted_since`), and when it happened. A report that sums what
-    was spent reads the quantity; one that counts purchases or measures how
-    often a product is bought also needs the date of each delivery.
+    The row is ``(item_id, quantity, purchased_at, value)`` — what the
+    top-up brought, in the unit the record is kept in now
+    (:func:`_converted_since`), when it happened, and what it cost. A report
+    that sums what was spent reads the value; one that counts purchases or
+    measures how often a product is bought also needs the date of each
+    delivery.
 
     A receipt into a place that already holds the product tops its record up,
     a correction raises a receipt afterwards, and a rescan adds to the record
@@ -250,6 +314,12 @@ def purchases_onto_standing_records(
     it writes says ``purchase: true``
     (:func:`declared_as_a_purchase`), which is how a module declares goods it
     bought as opposed to goods it merely moved or made.
+
+    A delivery a document posted is valued at what its receipt layer cost:
+    the record keeps the price its first delivery opened it at, so a second
+    delivery at another price must not be read at that price. A raise with
+    no document line behind it — a rescan, or a module's declared purchase —
+    falls back to the record's price, which is what those doors value it at.
 
     Each part is windowed on its own date: the birth on ``Item.created_at``,
     a top-up on ``ItemHistory.created_at``. A record born before the window
@@ -285,12 +355,30 @@ def purchases_onto_standing_records(
     converted = added * _converted_since(
         organization_id, ItemHistory.item_id, ItemHistory.created_at
     )
+    receipt = _receipt_value_by_line(organization_id, org_currency)
+    # The record is aliased: the report that joins this subquery has the
+    # same table in its own FROM, and an unaliased price would be read from
+    # the outer row instead of the record this history row belongs to.
+    priced_item = aliased(Item)
+    value = func.coalesce(
+        receipt.c.value * added / func.nullif(receipt.c.quantity, 0),
+        converted * func.coalesce(priced_item.purchase_price, 0),
+    )
     return (
         select(
             ItemHistory.item_id,
             converted.label('quantity'),
             ItemHistory.created_at.label('purchased_at'),
+            value.label('value'),
         )
+        .outerjoin(
+            receipt,
+            and_(
+                receipt.c.document_id == ItemHistory.source_document_id,
+                receipt.c.item_id == ItemHistory.item_id,
+            ),
+        )
+        .outerjoin(priced_item, priced_item.id == ItemHistory.item_id)
         .where(
             ItemHistory.organization_id == organization_id,
             ItemHistory.created_at >= date_from,
@@ -302,18 +390,19 @@ def purchases_onto_standing_records(
 
 
 def bought_onto_standing_records(
-    organization_id: UUID, date_from: datetime
+    organization_id: UUID, date_from: datetime, org_currency: str | None
 ) -> Subquery:
-    """``(item_id, quantity)`` — what the window's purchases added to records.
+    """``(item_id, quantity, value)`` — what the window's purchases added.
 
     The per-record sum of :func:`purchases_onto_standing_records`, in the unit
-    the record is kept in now.
+    the record is kept in now and at what each delivery cost.
     """
-    added = purchases_onto_standing_records(organization_id, date_from)
+    added = purchases_onto_standing_records(organization_id, date_from, org_currency)
     return (
         select(
             added.c.item_id,
             func.sum(added.c.quantity).label('quantity'),
+            func.sum(added.c.value).label('value'),
         )
         .group_by(added.c.item_id)
         .subquery()

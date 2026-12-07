@@ -103,7 +103,7 @@ async def _get_top_cost_drivers_async(
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
-    added = bought_onto_standing_records(organization_id, date_from)
+    added = bought_onto_standing_records(organization_id, date_from, org_currency)
     bought = case(
         (bought_in_window, quantity_born_with(organization_id)), else_=0
     ) + func.coalesce(added.c.quantity, 0)

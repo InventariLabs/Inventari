@@ -138,10 +138,21 @@ async def get_purchase_patterns_async(
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
-    added = bought_onto_standing_records(organization_id, date_from)
+    added = bought_onto_standing_records(organization_id, date_from, org_currency)
     bought = case(
         (bought_in_window, quantity_born_with(organization_id)), else_=0
     ) + func.coalesce(added.c.quantity, 0)
+    # A birth is worth the record's price; a delivery added onto it is worth
+    # what that delivery cost, which the receipt layer holds — see
+    # ``purchases_onto_standing_records``.
+    born_value = case(
+        (
+            bought_in_window,
+            quantity_born_with(organization_id) * func.coalesce(Item.purchase_price, 0),
+        ),
+        else_=0,
+    )
+    total_price = born_value + func.coalesce(added.c.value, 0)
     product_rows = (
         await db.execute(
             select(
@@ -150,10 +161,7 @@ async def get_purchase_patterns_async(
                 func.coalesce(Category.name, 'Other').label('category'),
                 Category.code.label('category_code'),
                 func.sum(bought).label('total_quantity'),
-                # The price is per unit, so what was spent is price × quantity.
-                func.sum(func.coalesce(Item.purchase_price, 0) * bought).label(
-                    'total_price'
-                ),
+                func.sum(total_price).label('total_price'),
                 func.array_agg(Item.created_at)
                 .filter(bought_in_window)
                 .label('purchase_dates'),
@@ -179,7 +187,7 @@ async def get_purchase_patterns_async(
     # The deliveries that topped up records already standing: each is a
     # purchase of its own, with its own date, but the quantity above is
     # already summed per record.
-    top_ups = purchases_onto_standing_records(organization_id, date_from)
+    top_ups = purchases_onto_standing_records(organization_id, date_from, org_currency)
     top_up_rows = (
         await db.execute(
             select(Item.name, top_ups.c.purchased_at)
