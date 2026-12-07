@@ -547,6 +547,10 @@ says what the release does rather than what changed since them.
   `steps[].minutes` on a run is now a decimal string, as the formula's
   `process_steps` and the step's `wait_minutes` already are; read it as a
   decimal rather than a number.
+- After a hand-out is confirmed, Back returns to the booking instead of
+  reopening the hand-out form with an empty counter. A booking that is handed
+  out, returned, cancelled or past its window opens its page, not a form the
+  server would refuse.
 - A warehouse document's quantity field no longer calls what an opened
   package holds too small: 0.8 pcs of a product counted in whole pieces shows
   no *Must be at least 1* under the Add, Issue and Move lines or their phone

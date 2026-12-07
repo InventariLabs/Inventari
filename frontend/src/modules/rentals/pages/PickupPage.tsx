@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
 
@@ -363,6 +363,12 @@ export default function PickupPage() {
     );
   }
   const data = booking.data;
+  // A booking handed out, returned, cancelled or past its window has nothing
+  // to hand out; the booking's page says what happened instead of a form the
+  // server would refuse.
+  if (!data.can_pickup) {
+    return <Navigate to={`/rentals/bookings/${data.id}`} replace />;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
@@ -425,7 +431,10 @@ export default function PickupPage() {
               },
             },
             {
-              onSuccess: () => navigate(`/rentals/bookings/${data.id}`),
+              // The page is replaced, not stacked: Back from the booking
+              // goes where the reader came from, not to a finished hand-out.
+              onSuccess: () =>
+                navigate(`/rentals/bookings/${data.id}`, { replace: true }),
               onError: (failure: unknown) => {
                 const taken = takenUnit(failure);
                 if (taken) {
