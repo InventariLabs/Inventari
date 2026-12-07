@@ -92,7 +92,9 @@ describe("ItemDetailOverview — where the record is", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
     // And the way back is named on the record itself, not left to a URL.
-    expect(screen.getByText(/brings it back to a shelf/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/brings it back to a location/i),
+    ).toBeInTheDocument();
   });
 
   it("names a thrown-away record as a loss, not as something consumed", () => {
@@ -149,7 +151,7 @@ describe("ItemDetailOverview — where the record is", () => {
 
     expect(screen.getByText("Cold Storage")).toBeInTheDocument();
     expect(screen.queryByText("Customer")).not.toBeInTheDocument();
-    expect(screen.queryByText(/brings it back to a shelf/i)).toBeNull();
+    expect(screen.queryByText(/brings it back to a location/i)).toBeNull();
   });
 });
 
