@@ -38,7 +38,7 @@ const pickedBooking = {
   id: BOOKING_ID,
   status: "PICKED_UP",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "external",
   borrower_partner_id: null,
   borrower_user_id: null,
@@ -137,11 +137,13 @@ describe("the return form and the way out of the page", () => {
     expect(dirty()).toBeNull();
 
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     expect(dirty()).toBe("The return form");
 
-    await user.click(screen.getByRole("button", { name: "Working" }));
+    await user.click(
+      screen.getByRole("button", { name: "Working — back in circulation" }),
+    );
     expect(dirty()).toBeNull();
 
     await user.type(screen.getByLabelText("Note"), "scratched lens");
@@ -152,7 +154,7 @@ describe("the return form and the way out of the page", () => {
     const user = renderDetail();
     await screen.findByText("Return");
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     expect(dirty()).toBe("The return form");
 

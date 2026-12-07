@@ -9,18 +9,23 @@ vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => showInventoryValue.current,
 }));
 
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (value: unknown) => `$${value}`,
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "USD",
 }));
 
 const template = { current_valuation_rate: 12.5 } as ProductTemplate;
 
-function renderSection() {
+function renderSection(
+  rate = 12.5,
+  uomId: string | undefined = "2",
+  uomSymbol = "kg",
+) {
   return render(
     <ValuationSection
-      template={template}
+      template={{ ...template, current_valuation_rate: rate }}
       isLoading={false}
-      uomSymbol="kg"
+      uomId={uomId}
+      uomSymbol={uomSymbol}
       hasTemplate
     />,
   );
@@ -36,11 +41,19 @@ describe("ValuationSection — the value follows the profile's switch", () => {
     showInventoryValue.current = true;
   });
 
-  it("shows the average rate of the layers on hand where the value is on", () => {
+  it("shows the average rate of the layers on hand where the value is on", async () => {
     renderSection();
 
     expect(screen.getByText("Valuation")).toBeInTheDocument();
-    expect(screen.getByText("$12.5")).toBeInTheDocument();
+    expect(await screen.findByText("$12.50")).toBeInTheDocument();
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+  });
+
+  it("reads a gram product's rate per kilogram", async () => {
+    renderSection(0.0789, "1", "g");
+
+    expect(await screen.findByText("$78.90")).toBeInTheDocument();
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
   });
 
   it("renders nothing where the profile does not show stock value", () => {
@@ -55,6 +68,7 @@ describe("ValuationSection — the value follows the profile's switch", () => {
       <ValuationSection
         template={template}
         isLoading={false}
+        uomId="2"
         uomSymbol="kg"
         hasTemplate={false}
       />,

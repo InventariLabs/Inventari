@@ -77,4 +77,15 @@ describe("the pricelist's unit and quantity columns", () => {
 
     expect(screen.getByText("Any quantity")).toBeInTheDocument();
   });
+
+  it("shows a gram entry's price per kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderTable([
+        entry({ unit_price: "0.0789", uom_id: "1", uom_symbol: "g" }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+    });
+  });
 });

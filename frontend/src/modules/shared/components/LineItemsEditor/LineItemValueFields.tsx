@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/Input";
+import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import type {
   LineItem,
   LineItemErrors,
@@ -30,14 +31,12 @@ export function LineItemValueFieldsDesktop({
 }: LineItemValueFieldsProps) {
   return (
     <>
-      <Input
+      <UnitPriceInput
         id={unitPriceFieldId}
-        type="number"
-        min={0}
-        step="0.01"
+        uomId={line.uom_id}
         label={labels.unitPrice}
         value={line.unit_price ?? ""}
-        onChange={(e) => onUpdate({ unit_price: e.target.value })}
+        onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
         className="h-10 px-2 text-right"
         wrapperClassName="hidden xl:block xl:space-y-0"
@@ -80,14 +79,12 @@ export function LineItemValueFieldsMobile({
   // one of them would push its neighbours down to it.
   return (
     <div className="mt-3 grid grid-cols-2 items-end gap-3 has-[[role=alert]]:items-start sm:grid-cols-3 xl:hidden">
-      <Input
+      <UnitPriceInput
         id={`${unitPriceFieldId}-mobile`}
-        type="number"
-        min={0}
-        step="0.01"
+        uomId={line.uom_id}
         label={labels.unitPrice}
         value={line.unit_price ?? ""}
-        onChange={(e) => onUpdate({ unit_price: e.target.value })}
+        onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
         className="h-10 px-2"
       />

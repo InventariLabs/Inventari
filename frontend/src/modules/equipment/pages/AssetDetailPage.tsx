@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ type Tab = "timeline" | "info" | "assignments" | "maintenance";
 export default function AssetDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation("equipment");
   const queryClient = useQueryClient();
 
@@ -241,11 +242,15 @@ export default function AssetDetailPage() {
     { key: "assignments", label: t("detail.tabs.assignments", "Assignments") },
     { key: "maintenance", label: t("detail.tabs.maintenance", "Maintenance") },
   ];
+  // A screen that points at a repair can open the tab it lives on; anything
+  // else in the address lands on the first tab as before.
+  const asked = searchParams.get("tab");
+  const initialTab = TABS.find((tab) => tab.key === asked)?.key ?? "info";
 
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" />
-      <Tabs defaultValue="info">
+      <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
           {TABS.map((tab) => (
             <TabsTrigger key={tab.key} value={tab.key}>

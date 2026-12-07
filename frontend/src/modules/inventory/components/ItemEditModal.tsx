@@ -443,11 +443,8 @@ export default function ItemEditModal({
               <ValuationSection
                 template={template}
                 isLoading={isLoadingTemplate}
-                uomSymbol={
-                  formData.uom
-                    ? (formData.uom as { symbol: string }).symbol
-                    : undefined
-                }
+                uomId={formData.uom?.id ?? formData.uom_id}
+                uomSymbol={formData.uom?.symbol}
                 hasTemplate={!!item.template_id}
               />
 

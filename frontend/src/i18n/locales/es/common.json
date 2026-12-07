@@ -544,6 +544,7 @@
         "qty_per_batch": "Cantidad por lote",
         "quantity": "Cantidad",
         "reason": "Motivo",
+        "rental_equipment": "Equipo",
         "reference_price": "Precio de referencia",
         "released_reservation": "Reserva liberada",
         "reminders_sent": "Recordatorios enviados",
@@ -593,6 +594,7 @@
         "type": "Tipo",
         "type_labels": "Etiquetas de tipo de documento",
         "unit_price": "Precio unitario",
+        "units": "Equipo devuelto",
         "uom": "Unidad",
         "uom_id": "Unidad",
         "uom_symbol": "Unidad",
@@ -861,7 +863,17 @@
         "estimate_method_WEIGHT": "Por peso",
         "consumption_rule_ALLOW": "Permitidas",
         "consumption_rule_WARN": "Permitidas tras un aviso",
-        "consumption_rule_BLOCK": "Rechazadas"
+        "consumption_rule_BLOCK": "Rechazadas",
+        "status_RESERVED": "Reservado",
+        "status_PICKED_UP": "Entregado",
+        "status_RETURNED": "Devuelto",
+        "status_CANCELLED": "Cancelado"
+      },
+      "rentalActions": {
+        "PICKUP": "Entrega",
+        "RETURN": "Devolución",
+        "EXTEND": "Prórroga",
+        "CANCEL": "Cancelación"
       },
       "reactivatedAfterBreaker": "Reactivado tras el corte del fusible",
       "removedCollections": "Subcolecciones eliminadas: {{names}}",

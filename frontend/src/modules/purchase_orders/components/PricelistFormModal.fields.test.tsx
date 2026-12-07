@@ -165,4 +165,23 @@ describe("PricelistFormModal — each field writes its own key", () => {
     });
     expect(await screen.findByText(/zzz/)).toBeInTheDocument();
   });
+
+  it("asks a gram product for a kilogram price and stores the gram rate", async () => {
+    const gram = { ...PRODUCT, uom_id: "1", uom_symbol: "g" };
+    render(
+      <Harness initial={{ ...emptyForm(), product: gram, currency: "PLN" }} />,
+    );
+
+    const price = within(screen.getByRole("dialog")).getByRole("spinbutton", {
+      name: "Price",
+    });
+    // The entry is per kilogram once the unit catalogue answers.
+    await waitFor(() => expect(screen.getByText("/ kg")).toBeInTheDocument());
+
+    fireEvent.change(price, { target: { value: "78.91" } });
+
+    // The entry keeps its own four places: 78,91 zł/kg becomes 0,0789 zł/g,
+    // the nearest price the column can store.
+    expect(state()).toMatchObject({ unitPrice: "0.0789" });
+  });
 });

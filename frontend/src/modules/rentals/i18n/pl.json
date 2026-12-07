@@ -18,10 +18,19 @@
     "returned": "Zwrócone",
     "cancelled": "Anulowane",
     "late": "Spóźnione",
-    "lateDays_one": "{{count}} dzień po terminie",
-    "lateDays_few": "{{count}} dni po terminie",
-    "lateDays_many": "{{count}} dni po terminie",
-    "lateDays_other": "{{count}} dnia po terminie"
+    "lateMinutes_one": "{{count}} minuta",
+    "lateMinutes_few": "{{count}} minuty",
+    "lateMinutes_many": "{{count}} minut",
+    "lateMinutes_other": "{{count}} minuty",
+    "lateHours_one": "{{count}} godz.",
+    "lateHours_few": "{{count}} godz.",
+    "lateHours_many": "{{count}} godz.",
+    "lateHours_other": "{{count}} godz.",
+    "lateDays_one": "{{count}} dzień",
+    "lateDays_few": "{{count}} dni",
+    "lateDays_many": "{{count}} dni",
+    "lateDays_other": "{{count}} dni",
+    "lateFor": "{{duration}} po terminie"
   },
   "today": {
     "newBooking": "Nowa rezerwacja",
@@ -46,13 +55,14 @@
     "until": "do {{date}}",
     "untilShort": "do {{date}}",
     "wasDue": "termin minął {{date}}",
-    "serviceNote": "Sprzętu w serwisie nie da się zarezerwować na czas blokady.",
+    "serviceNote": "Sprzętu w serwisie nie da się zarezerwować, dopóki nie wróci.",
     "guide": "Jak to działa",
     "extendNamed": "Przedłuż wypożyczenie: {{name}}",
     "takeBackNamed": "Przyjmij zwrot: {{name}}",
     "handOutNamed": "Wydaj: {{name}}",
     "expiredTitle": "Rezerwacje po terminie",
-    "expiredHint": "Nie można ich już wydać. Przedłuż jedną na nowe okno, jeśli sprzęt jest wolny."
+    "expiredHint": "Nie można ich już wydać. Przedłuż jedną na nowe okno, jeśli sprzęt jest wolny.",
+    "repairNoDate": "W naprawie, bez daty powrotu"
   },
   "bookings": {
     "search": "Szukaj",
@@ -138,7 +148,7 @@
     "removeLine": "Usuń pozycję",
     "doesNotFit": "W tym czasie wolne są tylko {{available}} z {{requested}}",
     "blocked": "W serwisie do {{date}} · {{reason}}",
-    "inMaintenance": "W serwisie, bez daty powrotu",
+    "inMaintenance": "W naprawie, bez daty powrotu",
     "heldOpen": "{{name}}, od {{from}} do czasu zwrotu",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Zmniejsz do {{count}} sztuki",
@@ -166,7 +176,9 @@
     "chooseKit": "Wybierz zestaw",
     "kitHint": "Zestaw rezerwuje się jako jedną pozycję; jego dostępność wynika z elementów, a jedno skanowanie przy wydaniu zabiera cały zestaw.",
     "duplicateUnit": "Ten zasób jest już na innej pozycji. Usuń jedną z dwóch.",
-    "bookAgainHint": "Skopiowano z rezerwacji {{name}}. Wybierz nowe daty i sprawdź pozycje przed zapisaniem."
+    "bookAgainHint": "Skopiowano z rezerwacji {{name}}. Wybierz nowe daty i sprawdź pozycje przed zapisaniem.",
+    "openRepair": "Otwórz naprawę",
+    "openRepairNamed": "Otwórz naprawę: {{name}}"
   },
   "detail": {
     "title": "Rezerwacja",
@@ -188,9 +200,9 @@
     "returnAnyway": "Przyjmij zwrot mimo to: rezerwacji zostawionych na tej sztuce nie da się wydać, dopóki jej naprawa nie zostanie zamknięta",
     "confirmReturn": "Zatwierdź zwrot",
     "condition": {
-      "good": "Sprawny",
-      "damaged": "Uszkodzony, działa",
-      "needs_repair": "Do serwisu"
+      "good": "Sprawny — wraca do wypożyczeń",
+      "damaged": "Uszkodzony — do naprawy bez daty",
+      "needs_repair": "Do serwisu — do podanej daty"
     },
     "whatHappened": "Co się stało",
     "unavailableUntil": "Niedostępny do",
@@ -204,6 +216,9 @@
     "reserved": "Zarezerwowane",
     "handedOut": "Wydane",
     "returned": "Zwrócone",
+    "returnedPartly": "Zwrócone częściowo",
+    "extended": "Przedłużone do {{date}}",
+    "previousEnd": "Poprzednio do {{date}}",
     "notHandedOut": "Nic jeszcze nie wydano.",
     "notFound": "Nie znaleziono rezerwacji",
     "printPickList": "Drukuj listę do spakowania",
@@ -301,7 +316,7 @@
       },
       "takeBack": {
         "title": "Przyjmij zwrot",
-        "body": "Zapisz stan każdej sztuki. „Do serwisu” pyta, co się stało i do kiedy, i blokuje sztukę na ten czas; jeśli późniejsza rezerwacja straciłaby sztukę, ekran proponuje jej przepięcie albo zakończenie blokady przed nią."
+        "body": "Zapisz stan każdej sztuki. „Uszkodzony” i „Do serwisu” wyłączają sztukę z wypożyczeń do naprawy: pierwszy do zamknięcia naprawy w rejestrze, bez daty powrotu, drugi do podanej daty. Jeśli straci przez to późniejsza rezerwacja, ekran proponuje przeniesienie jej na inną sztukę albo skrócenie blokady."
       },
       "late": {
         "title": "Pilnuj spóźnień",

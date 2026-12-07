@@ -70,6 +70,20 @@ describe("Input", () => {
     expect(screen.getByRole("textbox")).toBeDisabled();
   });
 
+  // The suffix is drawn over the field 12px from its right edge, so the input
+  // keeps 3rem of right padding clear whatever the caller's own horizontal
+  // padding says; otherwise the unit sits on top of the figure.
+  it("keeps the suffix's room when the caller sets its own horizontal padding", () => {
+    render(
+      <Input label="Unit price" suffix="/ kg" className="px-2 text-right" />,
+    );
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveClass("pr-12");
+    // The caller's padding holds on the other side: only the edge the unit
+    // occupies is reserved.
+    expect(input).toHaveClass("px-2");
+  });
+
   it("renders left and right icons", () => {
     const LeftIcon = () => <span data-testid="left-icon" />;
     const RightIcon = () => <span data-testid="right-icon" />;

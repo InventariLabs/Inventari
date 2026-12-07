@@ -152,6 +152,19 @@ describe("AuditTarget — the record the row is about", () => {
     ).toBeInTheDocument();
   });
 
+  it("names an older booking row by its borrower, not by an id fragment", () => {
+    // Rows written before the target carried the borrower and the equipment
+    // together still know who took it out.
+    renderTarget({
+      ...quantityRow(null),
+      target_type: "rental_booking",
+      target_id: "25d82a2b-0000-4000-8000-000000000000",
+      snapshot: { borrower_name: "Szkoła Podstawowa nr 3" },
+    });
+
+    expect(screen.getByText("Szkoła Podstawowa nr 3")).toBeInTheDocument();
+  });
+
   it("falls back to the identifier for an approval entry with no number", () => {
     renderTarget({
       ...quantityRow(null),

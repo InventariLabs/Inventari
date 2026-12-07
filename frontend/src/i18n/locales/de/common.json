@@ -544,6 +544,7 @@
         "qty_per_batch": "Menge pro Charge",
         "quantity": "Menge",
         "reason": "Grund",
+        "rental_equipment": "Ausrüstung",
         "reference_price": "Referenzpreis",
         "released_reservation": "Reservierung freigegeben",
         "reminders_sent": "Gesendete Erinnerungen",
@@ -593,6 +594,7 @@
         "type": "Typ",
         "type_labels": "Dokumenttyp-Bezeichnungen",
         "unit_price": "Stückpreis",
+        "units": "Zurückgegebene Geräte",
         "uom": "Einheit",
         "uom_id": "Einheit",
         "uom_symbol": "Einheit",
@@ -861,7 +863,17 @@
         "estimate_method_WEIGHT": "Nach Gewicht",
         "consumption_rule_ALLOW": "Erlaubt",
         "consumption_rule_WARN": "Erlaubt nach einer Warnung",
-        "consumption_rule_BLOCK": "Abgelehnt"
+        "consumption_rule_BLOCK": "Abgelehnt",
+        "status_RESERVED": "Reserviert",
+        "status_PICKED_UP": "Ausgegeben",
+        "status_RETURNED": "Zurückgenommen",
+        "status_CANCELLED": "Storniert"
+      },
+      "rentalActions": {
+        "PICKUP": "Ausgabe",
+        "RETURN": "Rückgabe",
+        "EXTEND": "Verlängerung",
+        "CANCEL": "Stornierung"
       },
       "reactivatedAfterBreaker": "Nach der Abschaltung durch den Schutzschalter wieder aktiviert",
       "removedCollections": "Entfernte Unterkollektionen: {{names}}",

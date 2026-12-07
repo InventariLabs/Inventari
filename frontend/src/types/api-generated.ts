@@ -14227,6 +14227,26 @@ export interface components {
             lines: components["schemas"]["BookingLineIn"][];
         };
         /**
+         * BookingExtension
+         * @description One move of a booking's end, and the end it moved from.
+         */
+        BookingExtension: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** User Name */
+            user_name?: string | null;
+            /** Previous Ends At */
+            previous_ends_at?: string | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /**
          * BookingLineIn
          * @description One thing a booking asks for: an asset, a model and a count, or a kit.
          */
@@ -14254,8 +14274,8 @@ export interface components {
             status: "RESERVED" | "PICKED_UP" | "RETURNED" | "CANCELLED";
             /** Is Late */
             is_late: boolean;
-            /** Late Days */
-            late_days: number;
+            /** Late Minutes */
+            late_minutes: number;
             /** Borrower Name */
             borrower_name: string;
             /**
@@ -14280,6 +14300,33 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /**
+         * BookingReturn
+         * @description One return of some units; a partial one leaves the booking out.
+         */
+        BookingReturn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** User Name */
+            user_name?: string | null;
+            /** Units */
+            units?: components["schemas"]["BookingReturnUnit"][];
+        };
+        /**
+         * BookingReturnUnit
+         * @description One unit a return brought back, with the condition it came in.
+         */
+        BookingReturnUnit: {
+            /** Item Name */
+            item_name: string;
+            /** Condition */
+            condition?: ("GOOD" | "DAMAGED" | "NEEDS_REPAIR") | null;
+            /** Note */
+            note?: string | null;
+        };
         /** BookingSchema */
         BookingSchema: {
             /**
@@ -14294,8 +14341,8 @@ export interface components {
             status: "RESERVED" | "PICKED_UP" | "RETURNED" | "CANCELLED";
             /** Is Late */
             is_late: boolean;
-            /** Late Days */
-            late_days: number;
+            /** Late Minutes */
+            late_minutes: number;
             /**
              * Borrower Kind
              * @enum {string}
@@ -14352,6 +14399,10 @@ export interface components {
             handed_out_at?: string | null;
             /** Returned At */
             returned_at?: string | null;
+            /** Partial Returns */
+            partial_returns?: components["schemas"]["BookingReturn"][];
+            /** Extensions */
+            extensions?: components["schemas"]["BookingExtension"][];
         };
         /** BufferRuleIn */
         BufferRuleIn: {
@@ -18068,6 +18119,24 @@ export interface components {
          */
         ImportPreviewRow: {
             [key: string]: string | number | null;
+        };
+        /**
+         * InRepairItem
+         * @description A unit the register holds in repair, with no date it is back.
+         *
+         *     A repair is not a service block: it lives in the equipment register and
+         *     ends when the register closes it, so it carries no end and no block id.
+         */
+        InRepairItem: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Item Name */
+            item_name: string;
+            /** Item Serial Number */
+            item_serial_number?: string | null;
         };
         /** IngredientAvailability */
         IngredientAvailability: {
@@ -31044,10 +31113,10 @@ export interface components {
             /** Until */
             until?: string | null;
             /**
-             * Late Days
+             * Late Minutes
              * @default 0
              */
-            late_days: number;
+            late_minutes: number;
         };
         /** TodayResponse */
         TodayResponse: {
@@ -31077,6 +31146,8 @@ export interface components {
             expired?: components["schemas"]["TodayItem"][];
             /** In Service */
             in_service: components["schemas"]["BlockSchema"][];
+            /** In Repair */
+            in_repair?: components["schemas"]["InRepairItem"][];
         };
         /**
          * Token

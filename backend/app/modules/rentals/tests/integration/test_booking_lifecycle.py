@@ -469,11 +469,47 @@ class TestTodayView:
         today = response.json()
         assert today['late_count'] == 1
         assert today['late'][0]['booking_id'] == late['id']
-        assert today['late'][0]['late_days'] >= 1
+        assert today['late'][0]['late_minutes'] >= 24 * 60
         assert today['pickups_count'] == 1
         assert today['pickups'][0]['booking_id'] == pickup_today['id']
         assert today['returns_count'] == 1
         assert today['returns'][0]['booking_id'] == return_today['id']
+
+    def test_a_loan_due_today_is_late_only_once(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        rental_org,
+        projectors,
+        db_session: Session,
+    ) -> None:
+        """A loan nine minutes past its hour is not also still to come back.
+
+        It stood under both *Late* and *To take back today*, so one return
+        was listed twice and the two counters counted it twice.
+        """
+        now = datetime.now(UTC)
+        offset = 12 - now.hour
+        rental_org.timezone = 'UTC' if offset == 0 else f'Etc/GMT{-offset:+d}'
+        db_session.add(rental_org)
+        db_session.commit()
+
+        booking = _create(
+            client,
+            rental_auth,
+            item_id=projectors[0].id,
+            starts_at=now - timedelta(days=1),
+            ends_at=now + timedelta(hours=1),
+        ).json()
+        _pickup(client, rental_auth, booking['id'], [projectors[0].id])
+        make_overdue(db_session, booking['id'], now - timedelta(minutes=9))
+
+        today = client.get(f'{RENTALS}/today', headers=rental_auth).json()
+        assert [row['booking_id'] for row in today['late']] == [booking['id']]
+        assert today['returns'] == []
+        assert today['late_count'] == 1
+        assert today['returns_count'] == 0
+        assert today['late'][0]['late_minutes'] == 9
 
     def test_overdue_is_derived_from_the_window(
         self,
@@ -498,7 +534,10 @@ class TestTodayView:
             f'{RENTALS}/bookings/{booking["id"]}', headers=rental_auth
         ).json()
         assert later['is_late'] is True
-        assert later['late_days'] >= 1
+        assert later['late_minutes'] >= 60
+
+        rows = client.get(f'{RENTALS}/bookings', headers=rental_auth).json()
+        assert rows['items'][0]['late_minutes'] >= 60
 
 
 class TestCalendar:

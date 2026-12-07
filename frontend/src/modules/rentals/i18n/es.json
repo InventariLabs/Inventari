@@ -18,8 +18,13 @@
     "returned": "Devuelto",
     "cancelled": "Cancelado",
     "late": "Atrasado",
-    "lateDays_one": "{{count}} día de retraso",
-    "lateDays_other": "{{count}} días de retraso"
+    "lateMinutes_one": "{{count}} minuto",
+    "lateMinutes_other": "{{count}} minutos",
+    "lateHours_one": "{{count}} hora",
+    "lateHours_other": "{{count}} horas",
+    "lateDays_one": "{{count}} día",
+    "lateDays_other": "{{count}} días",
+    "lateFor": "{{duration}} de retraso"
   },
   "today": {
     "newBooking": "Nueva reserva",
@@ -44,13 +49,14 @@
     "until": "hasta {{date}}",
     "untilShort": "hasta {{date}}",
     "wasDue": "venció el {{date}}",
-    "serviceNote": "Un equipo en servicio no se puede reservar durante su bloqueo.",
+    "serviceNote": "Un equipo en servicio no se puede reservar hasta que vuelva.",
     "guide": "Cómo funciona",
     "extendNamed": "Ampliar el préstamo de {{name}}",
     "takeBackNamed": "Recibir {{name}}",
     "handOutNamed": "Entregar {{name}}",
     "expiredTitle": "Reservas cuyo periodo terminó",
-    "expiredHint": "Ya no se pueden entregar. Amplía una a un nuevo periodo si el equipo está libre."
+    "expiredHint": "Ya no se pueden entregar. Amplía una a un nuevo periodo si el equipo está libre.",
+    "repairNoDate": "En reparación, sin fecha de vuelta"
   },
   "bookings": {
     "search": "Buscar",
@@ -128,7 +134,7 @@
     "removeLine": "Quitar línea",
     "doesNotFit": "Solo {{available}} de {{requested}} están libres en este periodo",
     "blocked": "En servicio hasta {{date}} · {{reason}}",
-    "inMaintenance": "En mantenimiento, sin fecha de devolución",
+    "inMaintenance": "En reparación, sin fecha de vuelta",
     "heldOpen": "{{name}}, desde el {{from}} hasta su devolución",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reducir a {{count}} unidad",
@@ -152,7 +158,9 @@
     "chooseKit": "Elegir un kit",
     "kitHint": "Un kit se reserva como una línea; su disponibilidad viene de sus miembros y un escaneo en la entrega se lleva el conjunto completo.",
     "duplicateUnit": "Este activo ya está en otra línea. Elimina una de las dos.",
-    "bookAgainHint": "Copiado de la reserva de {{name}}. Elige nuevas fechas y revisa las líneas antes de guardar."
+    "bookAgainHint": "Copiado de la reserva de {{name}}. Elige nuevas fechas y revisa las líneas antes de guardar.",
+    "openRepair": "Abrir la reparación",
+    "openRepairNamed": "Abrir la reparación de {{name}}"
   },
   "detail": {
     "title": "Reserva",
@@ -174,9 +182,9 @@
     "returnAnyway": "Registrar la devolución de todos modos: las reservas que quedan en esta unidad no se podrán entregar hasta cerrar su reparación",
     "confirmReturn": "Confirmar la devolución",
     "condition": {
-      "good": "Funciona",
-      "damaged": "Dañado pero funciona",
-      "needs_repair": "Necesita servicio"
+      "good": "Funciona — vuelve a circulación",
+      "damaged": "Dañado — a reparación, sin fecha",
+      "needs_repair": "Necesita servicio — hasta la fecha indicada"
     },
     "whatHappened": "Qué pasó",
     "unavailableUntil": "No disponible hasta",
@@ -190,6 +198,9 @@
     "reserved": "Reservado",
     "handedOut": "Entregado",
     "returned": "Devuelto",
+    "returnedPartly": "Devuelto en parte",
+    "extended": "Prorrogado hasta {{date}}",
+    "previousEnd": "Antes hasta {{date}}",
     "notHandedOut": "Todavía no se ha entregado nada.",
     "notFound": "Reserva no encontrada",
     "printPickList": "Imprimir lista de preparación",
@@ -281,7 +292,7 @@
       },
       "takeBack": {
         "title": "Recibir",
-        "body": "Registra el estado de cada unidad. «Necesita servicio» pregunta qué pasó y hasta cuándo, y bloquea la unidad; si una reserva posterior perdiera su unidad, la pantalla ofrece moverla o terminar el bloqueo antes."
+        "body": "Registra el estado de cada unidad. «Dañado» y «Necesita servicio» sacan la unidad de circulación hacia la reparación: la primera hasta que el registro cierre la reparación, sin fecha de vuelta, la segunda hasta la fecha indicada. Si una reserva posterior pierde su unidad, la pantalla ofrece moverla o terminar un bloqueo antes."
       },
       "late": {
         "title": "Vigilar los retrasos",

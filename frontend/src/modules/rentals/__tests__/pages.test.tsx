@@ -47,7 +47,7 @@ const booking = {
   id: BOOKING_ID,
   status: "RESERVED",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "partner",
   borrower_partner_id: PARTNER_ID,
   borrower_user_id: null,
@@ -120,7 +120,7 @@ const today = {
       what: "Aparat A7 #1",
       at: daysFromNow(-1, 9),
       until: daysFromNow(-1, 17),
-      late_days: 1,
+      late_minutes: 9,
     },
   ],
   pickups: [
@@ -130,7 +130,7 @@ const today = {
       what: "Projektor 4K ×2",
       at: daysFromNow(0, 15),
       until: daysFromNow(3, 16),
-      late_days: 0,
+      late_minutes: 0,
     },
   ],
   returns: [],
@@ -148,6 +148,13 @@ const today = {
       booking_id: null,
       borrower_name: null,
       created_at: daysFromNow(-2, 0),
+    },
+  ],
+  in_repair: [
+    {
+      item_id: "88888888-8888-4888-8888-888888888888",
+      item_name: "Namiot 4-osobowy Żółwik Ultralight #1",
+      item_serial_number: "NM-2026-001",
     },
   ],
 };
@@ -215,7 +222,7 @@ function mockBase() {
             id: BOOKING_ID,
             status: "RESERVED",
             is_late: false,
-            late_days: 0,
+            late_minutes: 0,
             borrower_name: "Szkoła Podstawowa nr 3",
             borrower_kind: "partner",
             starts_at: daysFromNow(5),
@@ -307,9 +314,17 @@ describe("rentals screens", () => {
     expect(screen.getByText(/Jan Wiśniewski/)).toBeInTheDocument();
     expect(screen.getByText(/Aparat A7 #1/)).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
+    expect(screen.getByText("9 minutes late")).toBeInTheDocument();
     expect(screen.getByText(/wymiana szczotek/)).toBeInTheDocument();
     // Two units of one model in service are told apart by their serial.
     expect(screen.getByText(/WIER-2/)).toBeInTheDocument();
+    // A repair the register opened has no block and no end, and is still in
+    // service: the calendar and the register list it, so Today does too.
+    expect(
+      screen.getByText(/Namiot 4-osobowy Żółwik Ultralight #1/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/NM-2026-001/)).toBeInTheDocument();
+    expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
       "href",
       "/rentals/calendar",
@@ -376,6 +391,51 @@ describe("rentals screens", () => {
     await screen.findByText("Szkoła Podstawowa nr 3");
     expect(
       screen.queryByRole("link", { name: "New booking" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer is offered no Hand out on the booking detail page", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Hand out" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a writer still gets Hand out on the booking detail page", async () => {
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Hand out" }),
+    ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}/pickup`);
+  });
+
+  it("a viewer who opens the hand-out page gets the notice, not the form", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Confirm the hand-out/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -692,11 +752,16 @@ describe("rentals screens", () => {
     const user = renderPage(<NewBookingPage />);
     await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
     await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    const refusal = await screen.findByText(/In repair, no return date/);
+    const row = refusal.closest("li");
+    expect(row).toHaveTextContent(
+      "Projektor 4K #1 · PRJ-1: In repair, no return date",
+    );
     expect(
-      await screen.findByText(
-        "Projektor 4K #1 · PRJ-1: In maintenance, no return date set",
-      ),
-    ).toBeInTheDocument();
+      within(row as HTMLElement).getByRole("link", {
+        name: "Open the repair of Projektor 4K #1",
+      }),
+    ).toHaveAttribute("href", `/equipment/${ITEM_ID}?tab=maintenance`);
   });
 
   it("the calendar draws a repair with no end as maintenance", async () => {
@@ -729,7 +794,7 @@ describe("rentals screens", () => {
     );
     renderPage(<CalendarPage />);
     expect(
-      await screen.findByText("In maintenance, no return date set"),
+      await screen.findByText("In repair, no return date"),
     ).toBeInTheDocument();
     expect(screen.getByText("Maintenance (no date)")).toBeInTheDocument();
   });
@@ -783,7 +848,7 @@ describe("rentals screens", () => {
     );
     expect(
       await screen.findByText(
-        "Projektor 4K #1 · PRJ-1 is taken: In maintenance, no return date set. Pick another unit.",
+        "Projektor 4K #1 · PRJ-1 is taken: In repair, no return date. Pick another unit.",
       ),
     ).toBeInTheDocument();
   });
@@ -938,6 +1003,103 @@ describe("rentals screens", () => {
     );
     await waitFor(() => expect(posted).not.toBeNull());
     expect(posted!.units[0].condition).toBe("GOOD");
+  });
+
+  it("the history tells a partial return and an extension with time and person", async () => {
+    const unit = pickedBooking.lines[0].units[0];
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          partial_returns: [
+            {
+              at: daysFromNow(-1, 12),
+              user_name: "Marta Kowalska",
+              units: [
+                {
+                  item_name: unit.item_name,
+                  condition: "DAMAGED",
+                  note: "Zgięty stelaż",
+                },
+              ],
+            },
+          ],
+          extensions: [
+            {
+              at: daysFromNow(-2, 11),
+              user_name: "Marta Kowalska",
+              previous_ends_at: daysFromNow(7, 16),
+              ends_at: daysFromNow(9, 16),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(await screen.findByText("Partly returned")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${unit.item_name} · Damaged — into repair, no date · Zgięty stelaż`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Extended to /)).toBeInTheDocument();
+    expect(screen.getByText(/^Previously due /)).toBeInTheDocument();
+    expect(screen.getAllByText(/Marta Kowalska/).length).toBeGreaterThanOrEqual(
+      2,
+    );
+  });
+
+  it("the booking page says how long a loan is late", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          is_late: true,
+          late_minutes: 9,
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    expect(await screen.findByText("9 minutes late")).toBeInTheDocument();
+  });
+
+  it("says what each return condition does to the unit before it is confirmed", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(pickedBooking),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    await screen.findByText("Return");
+    // Each choice carries its effect: the middle one leaves circulation
+    // although the unit still works, and only the last names a date.
+    expect(
+      screen.getByRole("button", { name: "Working — back in circulation" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Needs service — until the date given",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm the return" }),
+    ).toBeInTheDocument();
   });
 
   it("a failed cancel keeps the question open, busy while it runs, with the reason", async () => {

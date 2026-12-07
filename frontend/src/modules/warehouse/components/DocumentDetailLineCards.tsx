@@ -15,6 +15,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDecimalQty, formatMoney } from "@/utils/formatters";
 
 interface DocumentDetailLineCardsProps {
@@ -223,7 +224,12 @@ function LineCardDetails({
     <>
       {showValue && line.unit_price != null && (
         <p className="text-xs text-on-secondary">
-          {formatMoney(line.unit_price, currency, i18n.language)}
+          <UnitPriceText
+            amount={line.unit_price}
+            currency={currency}
+            uomId={line.uom_id}
+            uomSymbol={line.uom?.symbol}
+          />
           {line.line_gross != null && (
             <>
               {" · "}

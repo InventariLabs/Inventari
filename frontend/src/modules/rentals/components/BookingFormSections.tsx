@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 
 import {
@@ -522,6 +523,20 @@ function LineConflict({
                     }: `
                   : ""}
                 {text}
+                {conflict.kind === "maintenance" && conflict.item_id ? (
+                  <>
+                    {" "}
+                    <Link
+                      to={`/equipment/${conflict.item_id}?tab=maintenance`}
+                      aria-label={t("form.openRepairNamed", {
+                        name: conflict.item_name ?? conflict.label,
+                      })}
+                      className="font-medium underline underline-offset-2"
+                    >
+                      {t("form.openRepair")}
+                    </Link>
+                  </>
+                ) : null}
               </li>
             );
           })}

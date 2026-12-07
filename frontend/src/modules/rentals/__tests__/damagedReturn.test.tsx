@@ -38,7 +38,7 @@ const pickedBooking = {
   id: BOOKING_ID,
   status: "PICKED_UP",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "external",
   borrower_partner_id: null,
   borrower_user_id: null,
@@ -172,7 +172,7 @@ describe("a damaged return that reaches a later booking", () => {
     const user = renderDetail();
     await screen.findByText("Return");
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),
@@ -212,7 +212,7 @@ describe("a damaged return that reaches a later booking", () => {
     const user = renderDetail();
     await screen.findByText("Return");
     await user.click(
-      screen.getByRole("button", { name: "Damaged but working" }),
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),

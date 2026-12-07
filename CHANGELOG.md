@@ -537,6 +537,11 @@ says what the release does rather than what changed since them.
   categories now count what was bought in its window, as the cost analysis
   does, so opening, using or moving the goods afterwards no longer lowers
   their category.
+- A product kept in grams or millilitres has its unit price read and asked
+  for per kilogram or litre where a receipt, a purchase order, a supplier
+  price list or the product's own page shows one: 0,0789 zł/g reads
+  78,90 zł/kg. Typing the higher figure stores the same rate per gram or
+  millilitre, and the line amounts and totals are unchanged.
 
 ### Fixed
 
@@ -544,11 +549,38 @@ says what the release does rather than what changed since them.
   table keep the missing amount on a phone: below 640 px each ingredient reads
   as a card with *Needed*, *Available* and *Short* labelled under it, so the
   amount that is short is no longer cut off at the right edge at 390 or 360 px.
+- An account that may read the rentals module but not change it is offered no
+  *Hand out* on a booking's page, and opening the hand-out screen by its
+  address shows the read-only notice instead of a scan field and unit choices
+  whose confirmation the server would refuse.
 - The rentals calendar gives a row the height its label needs, so a long
   model name with its unit number and serial no longer runs into the row
   below at a narrow width or on a phone. On the hand-out screen the scan
   field comes before the unit list, keeping it and the first unit above the
   sticky confirm bar, and its header names the date as the return time.
+- A rental booking's history tells every return and extension it went
+  through, not only the first hand-out and a full return: each partial return
+  names the units and the condition they came back in, and each extension
+  shows the end it moved from and to, with the time and the person. The audit
+  log reads the same acts in words — the booking is named by its borrower and
+  equipment, statuses and the returned units are spelled out, an extension
+  says *Extension* rather than *Update*, and moving a hand-out's expected
+  return no longer adds a bare *Moved at* line to its entry.
+- A rental that is minutes late says so: *Late*, the booking and the
+  reminder e-mail read "9 minutes" or "1 day 2 hours" instead of counting any
+  part of a day as a whole one. The Polish mail says "spóźnione" rather than
+  "przeterminowane" and names the organization and how to answer it. A loan
+  due today that is already late is listed once, under *Late*, and no longer
+  also under *To take back today*, so the counters count it once.
+- A rental return says what each condition does before it is confirmed:
+  *Working* puts the unit back in circulation, *Damaged* takes it out for a
+  repair with no return date, and *Needs service* keeps it out until the date
+  given; the hand-over sheet prints the same plain *Damaged*. A booking that
+  finds such a unit refused now names the repair and links to its entry, and
+  Today's *In service* lists every unit in repair, including one with no date,
+  as the calendar and the equipment register already did.
+- A partial rental return's audit-log line is titled in the reader's language,
+  as *Returned equipment*, instead of printing the raw `units` field name.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,

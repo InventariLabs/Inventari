@@ -50490,6 +50490,50 @@
         ],
         "title": "BookingCreate"
       },
+      "BookingExtension": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "previous_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Ends At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "ends_at"
+        ],
+        "title": "BookingExtension",
+        "description": "One move of a booking's end, and the end it moved from."
+      },
       "BookingLineIn": {
         "properties": {
           "item_id": {
@@ -50561,9 +50605,9 @@
             "type": "boolean",
             "title": "Is Late"
           },
-          "late_days": {
+          "late_minutes": {
             "type": "integer",
-            "title": "Late Days"
+            "title": "Late Minutes"
           },
           "borrower_name": {
             "type": "string",
@@ -50614,7 +50658,7 @@
           "id",
           "status",
           "is_late",
-          "late_days",
+          "late_minutes",
           "borrower_name",
           "borrower_kind",
           "starts_at",
@@ -50623,6 +50667,80 @@
           "summary"
         ],
         "title": "BookingListRow"
+      },
+      "BookingReturn": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/BookingReturnUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "BookingReturn",
+        "description": "One return of some units; a partial one leaves the booking out."
+      },
+      "BookingReturnUnit": {
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GOOD",
+                  "DAMAGED",
+                  "NEEDS_REPAIR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_name"
+        ],
+        "title": "BookingReturnUnit",
+        "description": "One unit a return brought back, with the condition it came in."
       },
       "BookingSchema": {
         "properties": {
@@ -50645,9 +50763,9 @@
             "type": "boolean",
             "title": "Is Late"
           },
-          "late_days": {
+          "late_minutes": {
             "type": "integer",
-            "title": "Late Days"
+            "title": "Late Minutes"
           },
           "borrower_kind": {
             "type": "string",
@@ -50790,6 +50908,20 @@
               }
             ],
             "title": "Returned At"
+          },
+          "partial_returns": {
+            "items": {
+              "$ref": "#/components/schemas/BookingReturn"
+            },
+            "type": "array",
+            "title": "Partial Returns"
+          },
+          "extensions": {
+            "items": {
+              "$ref": "#/components/schemas/BookingExtension"
+            },
+            "type": "array",
+            "title": "Extensions"
           }
         },
         "type": "object",
@@ -50797,7 +50929,7 @@
           "id",
           "status",
           "is_late",
-          "late_days",
+          "late_minutes",
           "borrower_kind",
           "borrower_name",
           "starts_at",
@@ -61665,6 +61797,37 @@
         "type": "object",
         "title": "ImportPreviewRow",
         "description": "A single row from the import preview.\n\nColumns are dynamic (driven by the source file's headers), so the row is\nrepresented as a flat dict mapping column name \u2192 primitive value. The model\nserialises back to the underlying dict, preserving the wire format the\nfrontend already expects."
+      },
+      "InRepairItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "item_serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Serial Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "item_name"
+        ],
+        "title": "InRepairItem",
+        "description": "A unit the register holds in repair, with no date it is back.\n\nA repair is not a service block: it lives in the equipment register and\nends when the register closes it, so it carries no end and no block id."
       },
       "IngredientAvailability": {
         "properties": {
@@ -96941,9 +97104,9 @@
             ],
             "title": "Until"
           },
-          "late_days": {
+          "late_minutes": {
             "type": "integer",
-            "title": "Late Days",
+            "title": "Late Minutes",
             "default": 0
           }
         },
@@ -97014,6 +97177,13 @@
             },
             "type": "array",
             "title": "In Service"
+          },
+          "in_repair": {
+            "items": {
+              "$ref": "#/components/schemas/InRepairItem"
+            },
+            "type": "array",
+            "title": "In Repair"
           }
         },
         "type": "object",

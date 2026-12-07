@@ -88,6 +88,18 @@ const TARGET_ACTION_LABELS: Record<
   ai_connection: { HARD_DELETE: (t) => t("settings.audit.removed") },
 };
 
+/**
+ * The act a rental booking journal row carries, in the words its own screen
+ * uses. The row's audit action is UPDATE; the snapshot's `action` is what
+ * says whether it was a hand-out, a return, an extension or a cancellation.
+ */
+const RENTAL_ACTION_LABELS: Record<string, string> = {
+  PICKUP: "settings.audit.rentalActions.PICKUP",
+  RETURN: "settings.audit.rentalActions.RETURN",
+  EXTEND: "settings.audit.rentalActions.EXTEND",
+  CANCEL: "settings.audit.rentalActions.CANCEL",
+};
+
 type ActionVariant = NonNullable<BadgeProps["variant"]>;
 
 const ACTION_VARIANT: Record<string, ActionVariant> = {
@@ -108,6 +120,12 @@ function actionLabel(
   t: (key: string) => string,
   row?: Pick<AuditLogEntry, "target_type" | "snapshot">,
 ): string {
+  if (row?.target_type === "rental_booking") {
+    const verb = row.snapshot?.action;
+    if (typeof verb === "string" && RENTAL_ACTION_LABELS[verb]) {
+      return t(RENTAL_ACTION_LABELS[verb]);
+    }
+  }
   const own = row && TARGET_ACTION_LABELS[row.target_type]?.[action];
   if (own) return own(t);
   // A profile writes its module settings when it is applied (onboarding, a

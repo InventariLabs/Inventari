@@ -544,6 +544,7 @@
         "qty_per_batch": "Quantité par lot",
         "quantity": "Quantité",
         "reason": "Motif",
+        "rental_equipment": "Matériel",
         "reference_price": "Prix de référence",
         "released_reservation": "Réservation libérée",
         "reminders_sent": "Rappels envoyés",
@@ -593,6 +594,7 @@
         "type": "Type",
         "type_labels": "Libellés de type de document",
         "unit_price": "Prix unitaire",
+        "units": "Matériel rendu",
         "uom": "Unité",
         "uom_id": "Unité",
         "uom_symbol": "Unité",
@@ -861,7 +863,17 @@
         "estimate_method_WEIGHT": "Au poids",
         "consumption_rule_ALLOW": "Autorisées",
         "consumption_rule_WARN": "Autorisées après un avertissement",
-        "consumption_rule_BLOCK": "Refusées"
+        "consumption_rule_BLOCK": "Refusées",
+        "status_RESERVED": "Réservé",
+        "status_PICKED_UP": "Remis",
+        "status_RETURNED": "Rendu",
+        "status_CANCELLED": "Annulé"
+      },
+      "rentalActions": {
+        "PICKUP": "Remise",
+        "RETURN": "Retour",
+        "EXTEND": "Prolongation",
+        "CANCEL": "Annulation"
       },
       "reactivatedAfterBreaker": "Réactivé après la coupure du disjoncteur",
       "removedCollections": "Sous-collections supprimées : {{names}}",
