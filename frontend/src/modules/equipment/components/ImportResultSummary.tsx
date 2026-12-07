@@ -26,6 +26,9 @@ export function ImportResultSummary({
   const refused = wroteNothing && result.failed > 0;
   const partial = !wroteNothing && result.failed > 0;
   const serials = result.skipped_serials;
+  // One row can carry several faults since the import names all of them, and
+  // the note under the list counts rows, not reasons.
+  const refusedRowsShown = new Set(result.errors.map((err) => err.row)).size;
 
   return (
     <>
@@ -113,7 +116,7 @@ export function ImportResultSummary({
           <div className="mt-3">
             <RefusedRows
               failed={result.failed}
-              shown={result.errors.length}
+              shown={refusedRowsShown}
               file={result.refused_file}
             />
           </div>

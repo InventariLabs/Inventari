@@ -119,4 +119,26 @@ describe("the import result headline", () => {
       screen.getByRole("button", { name: "Download refused rows" }),
     ).toBeInTheDocument();
   });
+
+  it("counts a row once when it names several faults", () => {
+    // One row can now carry several faults, and the note says how many
+    // *rows* were listed: counting reasons would claim more rows than the
+    // import refused and hide the rows the 20-entry cap left out.
+    render(
+      <ImportResultSummary
+        result={result({
+          failed: 12,
+          errors: [
+            { row: 7, error: "Column purchase_price abc is not a price" },
+            { row: 7, error: "Invalid status: BOGUS_STATUS" },
+            { row: 7, error: "No location is named" },
+          ],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText("Showing 1 of 12 refused rows."),
+    ).toBeInTheDocument();
+  });
 });
