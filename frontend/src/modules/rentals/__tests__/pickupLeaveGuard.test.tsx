@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 
@@ -88,7 +88,21 @@ function HeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderPickup() {
+function BookingDetailStub() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>booking detail</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        Go back
+      </button>
+    </>
+  );
+}
+
+function renderPickup(
+  entries: string[] = [`/rentals/bookings/${BOOKING_ID}/pickup`],
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -96,17 +110,19 @@ function renderPickup() {
     <QueryClientProvider client={queryClient}>
       <ModulesProvider>
         <MemoryRouter
-          initialEntries={[`/rentals/bookings/${BOOKING_ID}/pickup`]}
+          initialEntries={entries}
+          initialIndex={entries.length - 1}
         >
           <HeaderHost>
             <Routes>
+              <Route path="/rentals" element={<p>bookings list</p>} />
               <Route
                 path="/rentals/bookings/:id/pickup"
                 element={<PickupPage />}
               />
               <Route
                 path="/rentals/bookings/:id"
-                element={<p>booking detail</p>}
+                element={<BookingDetailStub />}
               />
             </Routes>
           </HeaderHost>
@@ -171,5 +187,54 @@ describe("the hand-out page and the way out of it", () => {
     );
     await screen.findByText("booking detail");
     await waitFor(() => expect(dirty()).toBeNull());
+  });
+
+  it("does not show the hand-out form for a booking already handed out", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...reserved,
+          status: "PICKED_UP",
+          can_pickup: false,
+          can_return: true,
+          can_cancel: false,
+          handed_out_at: daysFromNow(0, 10),
+        }),
+      ),
+    );
+    renderPickup();
+    await screen.findByText("booking detail");
+    expect(screen.queryByText("To hand out · 0 of 1")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
+  });
+
+  it("goes back past the hand-out page once it is confirmed", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/:id/pickup", () =>
+        HttpResponse.json({
+          ...reserved,
+          status: "PICKED_UP",
+          can_pickup: false,
+          can_return: true,
+          can_cancel: false,
+        }),
+      ),
+    );
+    const user = renderPickup([
+      "/rentals",
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+    ]);
+    await screen.findByText(/Projektor 4K · any unit/);
+    await user.selectOptions(
+      screen.getByLabelText(/Choose Projektor 4K · any unit/),
+      ITEM_ID,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirm the hand-out" }),
+    );
+    await screen.findByText("booking detail");
+    await user.click(screen.getByRole("button", { name: "Go back" }));
+    expect(await screen.findByText("bookings list")).toBeInTheDocument();
+    expect(screen.queryByText("To hand out · 0 of 1")).not.toBeInTheDocument();
   });
 });
