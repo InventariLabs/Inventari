@@ -352,9 +352,9 @@ function PreviewFailed({ onRetry }: { onRetry: () => void }) {
     <div
       role="alert"
       data-testid="focus-preview-failed"
-      className="mt-2 rounded-lg bg-red-50 p-2 dark:bg-red-950/30"
+      className="mt-2 rounded-lg bg-red-50 p-2"
     >
-      <p className="text-xs text-red-600 dark:text-red-400">
+      <p className="text-xs text-on-danger">
         {t("settings.focus.previewFailed")}
       </p>
       <Button

@@ -72,7 +72,7 @@ export function CopyPlanModal({
           <p
             role="status"
             data-testid="copy-plan-overlap"
-            className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-on-warning"
+            className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-xs text-on-warning"
           >
             {t("recipes:meal_planner.copy_overlap")}
           </p>
