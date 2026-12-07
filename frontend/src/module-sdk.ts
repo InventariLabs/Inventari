@@ -65,6 +65,9 @@ export { useQueuedSearchParams } from "@/hooks/useQueuedSearchParams";
 // The sentence to show for a failed request: the server's own message, in the
 // reader's language, or the fallback the caller passes when there is none.
 export { extractApiError } from "@/lib/errors";
+// A refusal's machine-readable parts: its `code`, and a list of rows it names
+// (the conflicts a booking ran into), or null when the server sent neither.
+export { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
 // The error a callback throws to put its own sentence on the screen that asked.
 export { ReadableError } from "@/lib/errors";
 // What a file picker for an attachment offers: the types the server's

@@ -28266,6 +28266,26 @@
             }
           },
           {
+            "name": "when",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "upcoming",
+                    "past"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "When"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -51487,6 +51507,7 @@
               "late",
               "returned",
               "block",
+              "maintenance",
               "buffer"
             ],
             "title": "Kind"
@@ -51607,6 +51628,7 @@
               "late",
               "returned",
               "block",
+              "maintenance",
               "buffer"
             ],
             "title": "Kind"
@@ -89561,6 +89583,11 @@
             },
             "type": "array",
             "title": "Moves"
+          },
+          "leave_later_bookings": {
+            "type": "boolean",
+            "title": "Leave Later Bookings",
+            "default": false
           }
         },
         "type": "object",

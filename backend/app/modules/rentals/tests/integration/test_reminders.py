@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
 from app.core.public_api import core_api
+from app.modules.equipment.equipment_api import equipment_api
 from app.modules.rentals._reminders import check_organization_reminders
 from app.modules.rentals.models import RentalBooking
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
@@ -251,6 +252,41 @@ def test_the_reminder_names_the_units_still_to_bring_back(
     html = mail.sent[0]['html']
     assert projectors[1].name in html
     assert projectors[0].name not in html
+
+
+def test_the_reminder_reads_only_the_units_it_names(
+    client: TestClient,
+    rental_auth: dict[str, str],
+    projectors,
+    borrower,
+    rental_org,
+    mail: MailSpy,
+    async_engine_fixture,
+    monkeypatch,
+) -> None:
+    """The pass asks the register for the units still out, not the whole fleet."""
+    asked: list[set | None] = []
+    listed = equipment_api.list_bookable_assets_async
+
+    async def spy(db, org_id, **kwargs):
+        asked.append(kwargs.get('item_ids'))
+        return await listed(db, org_id, **kwargs)
+
+    monkeypatch.setattr(equipment_api, 'list_bookable_assets_async', spy)
+    now = datetime.now(UTC)
+    _picked_up(
+        client,
+        rental_auth,
+        projectors[0].id,
+        partner_id=borrower.id,
+        starts_at=now + timedelta(hours=1),
+        ends_at=now + timedelta(hours=12),
+    )
+    asked.clear()
+
+    assert _run(async_engine_fixture, rental_org.id, now) == (1, 0)
+    assert asked == [{projectors[0].id}]
+    assert projectors[0].name in mail.sent[0]['html']
 
 
 @pytest.mark.parametrize(

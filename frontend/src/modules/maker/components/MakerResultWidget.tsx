@@ -67,7 +67,7 @@ export function MakerResultWidget() {
   const resultTone = (result: string) => {
     const value = Number(result);
     if (value === 0) return "text-on";
-    return value > 0 ? "text-accent-600" : "text-red-500";
+    return value > 0 ? "text-accent-600" : "text-on-danger";
   };
 
   // The name is the production module's own setting, kept on a screen of
@@ -108,7 +108,7 @@ export function MakerResultWidget() {
 
       {unpricedRuns > 0 && (
         <p
-          className="mb-3 text-xs text-amber-700 dark:text-amber-400"
+          className="mb-3 text-xs text-on-warning"
           data-testid="maker-result-unpriced"
         >
           {t("widget.unpriced", {
@@ -136,7 +136,7 @@ export function MakerResultWidget() {
           )}
           {latest.overproduced_orders > 0 && (
             <div
-              className="text-[10px] text-amber-700 mt-0.5"
+              className="text-[10px] text-on-warning mt-0.5"
               data-testid="maker-result-overproduced"
             >
               {t("widget.overproduced", { count: latest.overproduced_orders })}
@@ -161,7 +161,7 @@ export function MakerResultWidget() {
                 {figureOf(month)}
                 {month.overproduced_orders > 0 && (
                   <span
-                    className="ml-1 text-[10px] font-normal text-amber-700"
+                    className="ml-1 text-[10px] font-normal text-on-warning"
                     role="img"
                     aria-label={t("widget.overproduced", {
                       count: month.overproduced_orders,

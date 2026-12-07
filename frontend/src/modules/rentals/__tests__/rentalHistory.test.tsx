@@ -57,6 +57,23 @@ function result(items: BookingRow[]) {
   };
 }
 
+const STILL_TO_COME = ["RESERVED", "PICKED_UP"];
+
+/**
+ * Answer the card's two reads as the server would: the upcoming bookings
+ * (reserved or out) for `when: "upcoming"`, the rest for `when: "past"`,
+ * each in the order given.
+ */
+function answer(rows: BookingRow[]) {
+  useBookingsMock.mockImplementation(({ when }: { when?: string }) =>
+    result(
+      rows.filter(
+        (row) => STILL_TO_COME.includes(row.status) === (when === "upcoming"),
+      ),
+    ),
+  );
+}
+
 function renderWithRouter(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
@@ -80,12 +97,18 @@ describe("PartnerRentalHistory", () => {
       status: "RETURNED",
       summary: "Speaker set",
     });
-    useBookingsMock.mockReturnValue(result([booking(), returned]));
+    answer([booking(), returned]);
 
     renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
     expect(useBookingsMock).toHaveBeenCalledWith({
       partner_id: "p1",
+      when: "upcoming",
+      limit: 5,
+    });
+    expect(useBookingsMock).toHaveBeenCalledWith({
+      partner_id: "p1",
+      when: "past",
       limit: 5,
     });
     expect(screen.getByText("Projector 4K")).toBeInTheDocument();
@@ -99,7 +122,7 @@ describe("PartnerRentalHistory", () => {
 
   it("names the window on the organization's clock", () => {
     const row = booking();
-    useBookingsMock.mockReturnValue(result([row]));
+    answer([row]);
 
     renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
@@ -111,7 +134,7 @@ describe("PartnerRentalHistory", () => {
   });
 
   it("leaves the borrower out: the sheet is already about that partner", () => {
-    useBookingsMock.mockReturnValue(result([booking()]));
+    answer([booking()]);
 
     renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
@@ -119,7 +142,7 @@ describe("PartnerRentalHistory", () => {
   });
 
   it("opens the full list narrowed to the partner", () => {
-    useBookingsMock.mockReturnValue(result([booking()]));
+    answer([booking()]);
 
     renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
@@ -134,7 +157,7 @@ describe("PartnerRentalHistory", () => {
   });
 
   it("shows an empty state instead of a heading with nothing under it", () => {
-    useBookingsMock.mockReturnValue(result([]));
+    answer([]);
 
     renderWithRouter(<PartnerRentalHistory data={{ partner }} />);
 
@@ -149,28 +172,30 @@ describe("AssetRentalHistory", () => {
   });
 
   it("asks for the asset's bookings and names who borrowed it", () => {
-    useBookingsMock.mockReturnValue(
-      result([
-        booking({ id: "b1", borrower_name: "Anna Nowak" }),
-        booking({
-          id: "b2",
-          borrower_name: "Piotr Lis",
-          status: "RETURNED",
-        }),
-      ]),
-    );
+    answer([
+      booking({ id: "b1", borrower_name: "Anna Nowak" }),
+      booking({
+        id: "b2",
+        borrower_name: "Piotr Lis",
+        status: "RETURNED",
+      }),
+    ]);
 
     renderWithRouter(
       <AssetRentalHistory data={{ itemId: "i1", itemName: "HP EliteBook" }} />,
     );
 
-    expect(useBookingsMock).toHaveBeenCalledWith({ item_id: "i1", limit: 5 });
+    expect(useBookingsMock).toHaveBeenCalledWith({
+      item_id: "i1",
+      when: "upcoming",
+      limit: 5,
+    });
     expect(screen.getByText("Anna Nowak")).toBeInTheDocument();
     expect(screen.getByText("Piotr Lis")).toBeInTheDocument();
   });
 
   it("opens the full list narrowed to the asset", () => {
-    useBookingsMock.mockReturnValue(result([booking()]));
+    answer([booking()]);
 
     renderWithRouter(
       <AssetRentalHistory data={{ itemId: "i1", itemName: "HP EliteBook" }} />,
@@ -186,21 +211,45 @@ describe("AssetRentalHistory", () => {
     ).toBeDefined();
   });
 
-  it("shows a newer booking before an older one and caps the card at five", () => {
-    const rows = Array.from({ length: 6 }, (_, index) =>
-      booking({
-        id: `b${index + 1}`,
-        summary: `Booking ${index + 1}`,
-      }),
+  it("lists the next booking first and caps the card at five", () => {
+    // The upcoming read answers soonest first; six of them still leave the
+    // next pickup at the top, and no past booking pushes it off the card.
+    const upcoming = Array.from({ length: 6 }, (_, index) =>
+      booking({ id: `b${index + 1}`, summary: `Booking ${index + 1}` }),
     );
-    useBookingsMock.mockReturnValue(result(rows));
+    answer([
+      ...upcoming,
+      booking({ id: "old", status: "RETURNED", summary: "Long ago" }),
+    ]);
 
     renderWithRouter(
       <AssetRentalHistory data={{ itemId: "i1", itemName: "HP EliteBook" }} />,
     );
 
-    expect(bookingLinks()).toHaveLength(5);
-    expect(screen.queryByText("Booking 6")).not.toBeInTheDocument();
+    expect(bookingLinks().map((link) => link.getAttribute("href"))).toEqual([
+      "/rentals/bookings/b1",
+      "/rentals/bookings/b2",
+      "/rentals/bookings/b3",
+      "/rentals/bookings/b4",
+      "/rentals/bookings/b5",
+    ]);
+    expect(screen.queryByText("Long ago")).not.toBeInTheDocument();
+  });
+
+  it("fills the card with the latest past bookings after the upcoming ones", () => {
+    answer([
+      booking({ id: "next", summary: "Next pickup" }),
+      booking({ id: "last", status: "RETURNED", summary: "Last loan" }),
+    ]);
+
+    renderWithRouter(
+      <AssetRentalHistory data={{ itemId: "i1", itemName: "HP EliteBook" }} />,
+    );
+
+    expect(bookingLinks().map((link) => link.getAttribute("href"))).toEqual([
+      "/rentals/bookings/next",
+      "/rentals/bookings/last",
+    ]);
   });
 
   it("offers a retry when the read fails", async () => {
@@ -219,7 +268,8 @@ describe("AssetRentalHistory", () => {
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    // Both reads answer with this one mock, and the retry asks both again.
+    expect(refetch).toHaveBeenCalledTimes(2);
   });
 
   it("says it is loading while the answer is on its way", () => {

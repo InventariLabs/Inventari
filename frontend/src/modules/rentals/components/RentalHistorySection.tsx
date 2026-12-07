@@ -19,9 +19,6 @@ type BookingRow = BookingListPage["items"][number];
 /** How many bookings the card shows before the full list takes over. */
 const ROW_LIMIT = 5;
 
-/** A booking that is still to happen, or is out with its borrower. */
-const UPCOMING: ReadonlyArray<BookingRow["status"]> = ["RESERVED", "PICKED_UP"];
-
 interface RentalHistorySectionProps {
   /** Names the region for a screen reader — "Rental history — <subject>". */
   sectionLabel: string;
@@ -44,7 +41,9 @@ interface RentalHistorySectionProps {
  * Shared by the two slots so the two cards cannot drift: the only differences
  * are the heading, the empty sentence, whether the borrower is named and the
  * address of the full list. The list itself stays the authority on history —
- * this card shows the latest few and opens it.
+ * this card shows the next few bookings, soonest first, then the latest past
+ * ones, and opens it. The upcoming ones are read on their own, so the next
+ * pickup is on the card however many bookings come after it.
  */
 export function RentalHistorySection({
   sectionLabel,
@@ -57,10 +56,12 @@ export function RentalHistorySection({
 }: RentalHistorySectionProps) {
   const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();
-  const bookings = useBookings({ ...params, limit: ROW_LIMIT });
-  const rows = (bookings.data?.items ?? []).slice(0, ROW_LIMIT);
-  const upcoming = rows.filter((row) => UPCOMING.includes(row.status));
-  const past = rows.filter((row) => !UPCOMING.includes(row.status));
+  const next = useBookings({ ...params, when: "upcoming", limit: ROW_LIMIT });
+  const before = useBookings({ ...params, when: "past", limit: ROW_LIMIT });
+  const upcoming = (next.data?.items ?? []).slice(0, ROW_LIMIT);
+  const past = (before.data?.items ?? []).slice(0, ROW_LIMIT - upcoming.length);
+  const rows = [...upcoming, ...past];
+  const failed = next.isError ? next : before.isError ? before : null;
   const Heading = headingLevel;
   const GroupHeading = headingLevel === "h2" ? "h3" : "h4";
 
@@ -78,12 +79,15 @@ export function RentalHistorySection({
         )}
       </div>
 
-      {bookings.isError ? (
+      {failed ? (
         <QueryError
-          error={bookings.error}
-          onRetry={() => void bookings.refetch()}
+          error={failed.error}
+          onRetry={() => {
+            void next.refetch();
+            void before.refetch();
+          }}
         />
-      ) : bookings.isLoading ? (
+      ) : next.isLoading || before.isLoading ? (
         <LoadingSpinner />
       ) : rows.length === 0 ? (
         <EmptyState variant="compact" icon={CalendarClock} title={emptyTitle} />

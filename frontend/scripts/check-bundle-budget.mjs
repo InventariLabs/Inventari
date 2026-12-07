@@ -878,6 +878,18 @@ const dist = join(root, "dist");
  * stand under theirs (app first paint 419.2 of 420, login 424.2 of 425,
  * launcher 439.1 of 440, start 708.4 of 710, receive 506.8 of 510, history
  * 679.2 of 680, products 537.7 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that puts the rentals screens on the
+ * theme and the shared empty states: the development line alone at b88ba30a3c
+ * measures the issue screen at 660.0 KiB gz, its whole budget, and the branch
+ * takes it to 660.3. Nothing walked into the issue screen: module strings
+ * ship in the per-language file every first paint loads, and the empty
+ * states' hints and the repair wording add 0.28 KiB gz of the Polish file;
+ * every lucide icon sits in the vendor chunk first paint loads, and the five
+ * empty-state icons add 0.06. The issue phone budget moves a step of five, to
+ * 665; the others stand under theirs (app first paint 419.5 of 420, login
+ * 424.5 of 425, launcher 439.4 of 440, start 708.7 of 710, receive 507.1 of
+ * 510, history 679.5 of 680, products 538.0 of 695, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,

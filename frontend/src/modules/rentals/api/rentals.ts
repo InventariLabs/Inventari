@@ -36,6 +36,8 @@ export interface BookingListParams {
   search?: string;
   partner_id?: string;
   item_id?: string;
+  /** Reserved or out, soonest first; or the rest, newest first. */
+  when?: "upcoming" | "past";
   limit?: number;
   offset?: number;
 }

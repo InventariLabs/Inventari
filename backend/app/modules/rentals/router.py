@@ -56,6 +56,7 @@ from .schemas import (
     BookingCreate,
     BookingListRow,
     BookingSchema,
+    BookingsWhen,
     BufferRuleIn,
     BufferRuleSchema,
     BusyInterval,
@@ -120,6 +121,7 @@ async def list_bookings_endpoint(
     search: str | None = Query(None, max_length=200),
     partner_id: UUID | None = Query(None),
     item_id: UUID | None = Query(None),
+    when: BookingsWhen | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -133,6 +135,7 @@ async def list_bookings_endpoint(
         search=search,
         partner_id=partner_id,
         item_id=item_id,
+        when=when,
         limit=limit,
         offset=offset,
     )
@@ -150,15 +153,9 @@ async def create_booking_endpoint(
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
     try:
-        booking = await service.create_booking(db, org_id, data, current_user)
+        return await service.create_booking(db, org_id, data, current_user)
     except RentalConflictError as exc:
         raise _conflict(exc) from exc
-    assets = await equipment_api.list_bookable_assets_async(
-        db, org_id, include_retired=True
-    )
-    return await service.booking_schema(
-        db, booking, {asset.id: asset for asset in assets}
-    )
 
 
 @router.post('/bookings/check', response_model=BookingCheckResponse)
@@ -189,9 +186,7 @@ async def cancel_booking_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
-    await service.cancel_booking(db, org_id, booking_id, current_user.id)
-    booking = await service._require_booking(db, org_id, booking_id)
-    return await service.booking_schema(db, booking)
+    return await service.cancel_booking(db, org_id, booking_id, current_user.id)
 
 
 @router.post('/bookings/{booking_id}/pickup', response_model=BookingSchema)
@@ -203,11 +198,11 @@ async def pickup_booking_endpoint(
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
     try:
-        await service.pickup_booking(db, org_id, booking_id, data, current_user.id)
+        return await service.pickup_booking(
+            db, org_id, booking_id, data, current_user.id
+        )
     except RentalConflictError as exc:
         raise _conflict(exc) from exc
-    booking = await service._require_booking(db, org_id, booking_id)
-    return await service.booking_schema(db, booking)
 
 
 @router.post('/bookings/{booking_id}/return', response_model=BookingSchema)
@@ -219,11 +214,11 @@ async def return_booking_endpoint(
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
     try:
-        await service.return_booking(db, org_id, booking_id, data, current_user.id)
+        return await service.return_booking(
+            db, org_id, booking_id, data, current_user.id
+        )
     except RentalConflictError as exc:
         raise _conflict(exc) from exc
-    booking = await service._require_booking(db, org_id, booking_id)
-    return await service.booking_schema(db, booking)
 
 
 @router.post('/bookings/{booking_id}/extend', response_model=BookingSchema)
@@ -235,11 +230,11 @@ async def extend_booking_endpoint(
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
     try:
-        await service.extend_booking(db, org_id, booking_id, data, current_user.id)
+        return await service.extend_booking(
+            db, org_id, booking_id, data, current_user.id
+        )
     except RentalConflictError as exc:
         raise _conflict(exc) from exc
-    booking = await service._require_booking(db, org_id, booking_id)
-    return await service.booking_schema(db, booking)
 
 
 @router.get(

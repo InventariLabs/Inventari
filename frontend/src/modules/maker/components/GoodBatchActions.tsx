@@ -44,7 +44,7 @@ export function GoodBatchActions({ order }: { order: ProductionOrder }) {
         leftIcon={
           <Star
             size={16}
-            className={good ? "fill-amber-400 text-amber-500" : undefined}
+            className={good ? "fill-current text-on-warning" : undefined}
           />
         }
         onClick={() =>

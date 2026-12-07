@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -169,3 +170,49 @@ def test_without_the_right_to_add_partners_no_profile_is_created(
     assert created['borrower_kind'] == 'external'
     assert created['borrower_email'] == 'anna@example.com'
     assert db_session.query(Partner).count() == 0
+
+
+@pytest.mark.usefixtures('frozen_clock')
+def test_the_next_booking_leads_the_upcoming_list_however_many_follow(
+    client: TestClient, rental_auth: dict[str, str], projectors, borrower
+) -> None:
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    starts = [now + timedelta(days=days) for days in (20, 2, 30, 9, 40, 50, 60)]
+    for starts_at in starts:
+        created = client.post(
+            f'{RENTALS}/bookings',
+            headers=rental_auth,
+            json=booking_payload(
+                item_id=projectors[0].id,
+                partner_id=borrower.id,
+                starts_at=starts_at,
+                ends_at=starts_at + timedelta(days=1),
+            ),
+        )
+        assert created.status_code == 201, created.text
+    cancelled = client.post(
+        f'{RENTALS}/bookings',
+        headers=rental_auth,
+        json=booking_payload(
+            item_id=projectors[1].id,
+            partner_id=borrower.id,
+            starts_at=now + timedelta(days=1),
+            ends_at=now + timedelta(days=2),
+        ),
+    ).json()
+    client.post(f'{RENTALS}/bookings/{cancelled["id"]}/cancel', headers=rental_auth)
+
+    def read(when: str) -> list[str]:
+        page = client.get(
+            f'{RENTALS}/bookings',
+            headers=rental_auth,
+            params={'partner_id': str(borrower.id), 'when': when, 'limit': 5},
+        )
+        assert page.status_code == 200, page.text
+        return [row['starts_at'] for row in page.json()['items']]
+
+    upcoming = read('upcoming')
+    assert [datetime.fromisoformat(at) for at in upcoming] == sorted(starts)[:5]
+    assert read('past') == [
+        (now + timedelta(days=1)).isoformat().replace('+00:00', 'Z')
+    ]

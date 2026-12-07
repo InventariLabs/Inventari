@@ -33,7 +33,6 @@ export type LineDraft = {
   model: string;
   itemId: string;
   kitId: string;
-  /** The kit's name as the booking carried it, for a kit deleted since. */
   quantity: number;
 };
 
@@ -174,7 +173,7 @@ export function WindowSection({
           error={!windowReady ? t("form.windowOrder") : undefined}
         />
       </div>
-      <p className="text-xs text-zinc-500">{t("form.bufferHint")}</p>
+      <p className="text-xs text-on-muted">{t("form.bufferHint")}</p>
     </fieldset>
   );
 }
@@ -262,7 +261,7 @@ function LineEditor({
   return (
     <div
       className={`rounded-xl border ${
-        conflicts.length ? "border-red-300" : "border-zinc-200"
+        conflicts.length ? "border-red-200" : "border-border"
       }`}
     >
       <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
@@ -303,7 +302,7 @@ function LineEditor({
             onUpdate={onUpdate}
           />
           {line.kind === "model" && check?.ok && modelTotal ? (
-            <span className="mt-1 block text-xs text-zinc-500">
+            <span className="mt-1 block text-xs text-on-muted">
               {t("form.freeOf", {
                 available: check.available,
                 total: modelTotal,
@@ -430,11 +429,11 @@ function LinePicker({
           </option>
         ))}
       </NativeSelect>
-      <span className="mt-1 block text-xs text-zinc-500">
+      <span className="mt-1 block text-xs text-on-muted">
         {t("form.kitHint")}
       </span>
       {selectedKit ? (
-        <span className="mt-0.5 block text-xs text-zinc-500">
+        <span className="mt-0.5 block text-xs text-on-muted">
           {selectedKit.summary} ·{" "}
           {t("kits.memberCount", { count: selectedKit.member_count })}
         </span>
@@ -469,7 +468,7 @@ function LineConflict({
   );
   return (
     <div role="alert" className="flex flex-col gap-2.5 bg-red-50 px-3.5 py-3">
-      <span className="text-sm font-semibold text-red-800">
+      <span className="text-sm font-semibold text-on-danger">
         {duplicateUnit
           ? t("form.duplicateUnit")
           : t("form.doesNotFit", {
@@ -477,13 +476,16 @@ function LineConflict({
               requested: check?.requested ?? line.quantity,
             })}
       </span>
-      <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 text-xs text-red-800">
+      <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 text-xs text-on-danger">
         {conflicts
           .filter((conflict) => conflict.kind !== "duplicate_unit")
           .slice(0, 6)
           .map((conflict, conflictIndex) => {
             let text: string;
-            if (conflict.kind === "block") {
+            if (conflict.kind === "maintenance") {
+              // A repair nobody gave an end: there is no date to name.
+              text = t("form.inMaintenance");
+            } else if (conflict.kind === "block") {
               text = t("form.blocked", {
                 reason: conflict.reason ?? conflict.label,
                 date: conflict.ends_at

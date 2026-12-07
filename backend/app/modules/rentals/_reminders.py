@@ -21,6 +21,7 @@ from app.core.module_sdk import format_datetime_for, get_logger
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
+from ._availability import late_days
 from .models import RentalBooking
 
 logger = get_logger(__name__)
@@ -150,12 +151,6 @@ def _labels(lang: str) -> dict[str, str]:
     return LABELS.get(lang, LABELS[DEFAULT_LANG])
 
 
-def _late_days(ends_at: datetime, now: datetime) -> int:
-    if now <= ends_at:
-        return 0
-    return max(1, (now.date() - ends_at.date()).days)
-
-
 def _what(booking: RentalBooking, assets: dict[UUID, EquipmentAssetDTO]) -> str:
     """The units still out, by name and serial: what has to come back."""
     parts: list[str] = []
@@ -168,9 +163,20 @@ def _what(booking: RentalBooking, assets: dict[UUID, EquipmentAssetDTO]) -> str:
     return ', '.join(parts) or '—'
 
 
-async def _assets(db: AsyncSession, org_id: UUID) -> dict[UUID, EquipmentAssetDTO]:
+async def _assets(
+    db: AsyncSession, org_id: UUID, bookings: list[RentalBooking]
+) -> dict[UUID, EquipmentAssetDTO]:
+    """The units these bookings still have out, retired ones included."""
+    item_ids = {
+        unit.item_id
+        for booking in bookings
+        for unit in booking.units
+        if unit.returned_at is None
+    }
+    if not item_ids:
+        return {}
     assets = await equipment_api.list_bookable_assets_async(
-        db, org_id, include_retired=True
+        db, org_id, include_retired=True, item_ids=item_ids
     )
     return {asset.id: asset for asset in assets}
 
@@ -236,7 +242,7 @@ async def _send_late_reminder(
     labels = _labels(lang)
     tz = await _timezone(db, booking.organization_id)
     due = format_datetime_for(lang, booking.ends_at.astimezone(tz))
-    days = _late_days(booking.ends_at, now)
+    days = late_days(booking.ends_at, now, tz)
     unit = labels['day_one' if days == 1 else 'day_other']
     body = labels['late_body'].format(
         what=markupsafe.escape(_what(booking, assets)),
@@ -309,7 +315,7 @@ async def check_organization_reminders(
             ),
         ),
     )
-    assets = await _assets(db, org_id) if due_end or late else {}
+    assets = await _assets(db, org_id, due_end + late)
     end_sent = 0
     late_sent = 0
     for booking in due_end:

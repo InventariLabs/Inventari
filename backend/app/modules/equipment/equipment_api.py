@@ -14,6 +14,7 @@ the first call.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -129,11 +130,13 @@ class EquipmentAPI:
         search: str | None = None,
         category_id: UUID | None = None,
         include_retired: bool = False,
+        item_ids: Collection[UUID] | None = None,
     ) -> list[EquipmentAssetDTO]:
         """Every asset a booking may name, with the open hand-out attached.
 
         Retired assets are left out: a booking of a retired unit is a booking
-        of something nobody will hand out.
+        of something nobody will hand out. ``item_ids`` narrows the answer to
+        those assets, for a caller that only names a few.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return []
@@ -150,6 +153,7 @@ class EquipmentAPI:
                 search=search,
                 category_id=category_id,
                 hide_retired=not include_retired,
+                item_ids=item_ids,
                 limit=page,
                 offset=offset,
             )

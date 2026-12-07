@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
+
+from pydantic import BaseModel
 
 
 class RentalConflictError(ValueError):
@@ -25,3 +28,8 @@ class RentalConflictError(ValueError):
         self.details = details or {}
         self.kwargs = kwargs
         super().__init__(key)
+
+
+def payload(rows: Iterable[BaseModel]) -> list[dict[str, Any]]:
+    """The rows of a refusal's ``details``, as the client reads them."""
+    return [row.model_dump(mode='json') for row in rows]

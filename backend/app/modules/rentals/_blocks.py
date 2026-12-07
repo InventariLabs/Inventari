@@ -16,10 +16,10 @@ from app.core.module_sdk import (
     get_current_lang,
 )
 from app.core.public_api import core_api
-from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
+from app.modules.equipment.equipment_api import EquipmentAssetDTO
 
-from ._availability import displaced_bookings, load_world
-from .exceptions import RentalConflictError
+from ._availability import Fleet, displaced_bookings, load_fleet, load_world
+from .exceptions import RentalConflictError, payload
 from .models import RentalBlock, RentalBufferRule
 from .schemas import (
     BlockCreate,
@@ -27,6 +27,7 @@ from .schemas import (
     BlockUpdate,
     BufferRuleIn,
     BufferRuleSchema,
+    ServiceConflict,
 )
 
 
@@ -45,13 +46,6 @@ async def _lock_asset_and_model(
     await acquire_advisory_lock(db, f'rentals:item:{org_id}:{asset.id}')
     if asset.model:
         await acquire_advisory_lock(db, f'rentals:model:{org_id}:{asset.model}')
-
-
-async def _assets_map(db: AsyncSession, org_id: UUID) -> dict[UUID, EquipmentAssetDTO]:
-    assets = await equipment_api.list_bookable_assets_async(
-        db, org_id, include_retired=True
-    )
-    return {asset.id: asset for asset in assets}
 
 
 async def _buffer_rules(db: AsyncSession, org_id: UUID) -> list[RentalBufferRule]:
@@ -74,15 +68,18 @@ async def _blocking_bookings(
     item_id: UUID,
     starts_at: datetime,
     ends_at: datetime,
-) -> list[dict]:
+    fleet: Fleet,
+) -> list[ServiceConflict]:
     """The active bookings a block of this window would take the asset from."""
     # A block on one day can take the last unit a model line promised for the
     # whole week, so the world covers every booking the block's window touches.
-    world = await load_world(db, org_id, starts_at, ends_at, cover_bookings=True)
+    world = await load_world(
+        db, org_id, starts_at, ends_at, fleet=fleet, cover_bookings=True
+    )
     asset = world.assets_by_id.get(item_id)
     if asset is None:
         return []
-    conflicts: list[dict] = []
+    conflicts: list[ServiceConflict] = []
     for displaced in displaced_bookings(world, item_id, starts_at, ends_at):
         booking = displaced.booking
         if displaced.unit is not None:
@@ -91,25 +88,24 @@ async def _blocking_bookings(
             before, _after = world.buffer_for_model(asset.model or '')
         free_until = booking.held_from - timedelta(hours=before)
         conflicts.append(
-            {
-                'booking_id': str(booking.id),
-                'borrower_name': booking.borrower_name,
-                'starts_at': booking.starts_at.isoformat(),
-                'ends_at': booking.ends_at.isoformat(),
+            ServiceConflict(
+                booking_id=booking.id,
+                borrower_name=booking.borrower_name,
+                starts_at=booking.starts_at,
+                ends_at=booking.ends_at,
                 # The window is the promise; these are the times the unit is
                 # really held: from an early hand-out, and open past the due
                 # date when the loan is late.
-                'held_from': booking.held_from.isoformat(),
-                'held_until': (
+                held_from=booking.held_from,
+                held_until=(
                     None
-                    if booking.status == 'PICKED_UP'
-                    and booking.ends_at < datetime.now(UTC)
-                    else booking.ends_at.isoformat()
+                    if booking.status == 'PICKED_UP' and booking.ends_at < world.now
+                    else booking.ends_at
                 ),
-                'item_id': str(item_id),
-                'item_name': asset.name,
-                'suggested_until': free_until.isoformat(),
-            }
+                item_id=item_id,
+                item_name=asset.name,
+                suggested_until=free_until,
+            )
         )
     return conflicts
 
@@ -174,25 +170,25 @@ async def list_blocks(
         stmt = stmt.where(RentalBlock.starts_at <= now, RentalBlock.ends_at > now)
     stmt = stmt.order_by(RentalBlock.ends_at)
     blocks, total = await paginate_async(db, stmt, limit=limit, offset=offset)
-    assets = await _assets_map(db, org_id)
+    assets = (await load_fleet(db, org_id)).named
     return [block_schema(block, assets) for block in blocks], total
 
 
 async def create_block(
     db: AsyncSession, org_id: UUID, data: BlockCreate, user_id: UUID
 ) -> BlockSchema:
-    assets = await _assets_map(db, org_id)
-    if data.item_id not in assets:
+    fleet = await load_fleet(db, org_id)
+    if data.item_id not in fleet.named:
         raise ServiceRejectionError('rental_asset_not_bookable')
-    await _lock_asset_and_model(db, org_id, assets[data.item_id])
+    await _lock_asset_and_model(db, org_id, fleet.named[data.item_id])
     conflicts = await _blocking_bookings(
-        db, org_id, data.item_id, data.starts_at, data.ends_at
+        db, org_id, data.item_id, data.starts_at, data.ends_at, fleet
     )
     if conflicts:
         raise RentalConflictError(
             'rental_block_over_booking',
             code='RENTAL_BLOCK_OVER_BOOKING',
-            details={'conflicts': conflicts},
+            details={'conflicts': payload(conflicts)},
         )
     block = RentalBlock(
         organization_id=org_id,
@@ -206,7 +202,7 @@ async def create_block(
     db.add(block)
     await db.flush()
     await _journal_block(db, block, AuditAction.CREATE, user_id)
-    return block_schema(block, assets)
+    return block_schema(block, fleet.named)
 
 
 async def _require_block(db: AsyncSession, org_id: UUID, block_id: UUID) -> RentalBlock:
@@ -235,26 +231,27 @@ async def update_block(
     user_id: UUID,
 ) -> BlockSchema:
     block = await _require_block(db, org_id, block_id)
-    asset = (await _assets_map(db, org_id)).get(block.item_id)
+    fleet = await load_fleet(db, org_id)
+    asset = fleet.named.get(block.item_id)
     if asset is not None:
         await _lock_asset_and_model(db, org_id, asset)
     else:
         await acquire_advisory_lock(db, f'rentals:item:{org_id}:{block.item_id}')
     conflicts = await _blocking_bookings(
-        db, org_id, block.item_id, data.starts_at, data.ends_at
+        db, org_id, block.item_id, data.starts_at, data.ends_at, fleet
     )
     if conflicts:
         raise RentalConflictError(
             'rental_block_over_booking',
             code='RENTAL_BLOCK_OVER_BOOKING',
-            details={'conflicts': conflicts},
+            details={'conflicts': payload(conflicts)},
         )
     block.starts_at = data.starts_at
     block.ends_at = data.ends_at
     block.reason = data.reason.strip()
     await db.flush()
     await _journal_block(db, block, AuditAction.UPDATE, user_id)
-    return block_schema(block, await _assets_map(db, org_id))
+    return block_schema(block, fleet.named)
 
 
 async def delete_block(

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
+import { CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
 
 import {
   Button,
@@ -12,9 +12,13 @@ import {
   QueryError,
   ReadOnlyNotice,
   RecordNotFound,
+  extractApiError,
+  extractApiErrorCode,
+  extractApiErrorRows,
   formatDateInZone,
   isNotFoundError,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -51,19 +55,13 @@ const BAR_KIND_KEYS: Record<string, string> = {
   late: "calendar.legend.late",
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
+  maintenance: "form.inMaintenance",
   buffer: "calendar.legend.buffer",
 };
 
 function takenUnit(error: unknown): TakenUnit | null {
-  const detail = (
-    error as {
-      response?: {
-        data?: { detail?: { code?: string; units?: TakenUnit[] } };
-      };
-    }
-  )?.response?.data?.detail;
-  if (detail?.code !== "RENTAL_PICKUP_ASSET_TAKEN") return null;
-  return detail.units?.[0] ?? null;
+  if (extractApiErrorCode(error) !== "RENTAL_PICKUP_ASSET_TAKEN") return null;
+  return (extractApiErrorRows(error, "units")?.[0] as TakenUnit) ?? null;
 }
 
 /**
@@ -232,6 +230,9 @@ export default function PickupPage() {
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
   const ready = totalSlots > 0 && pickedCount === totalSlots;
+  // A chosen or scanned unit is work the shell's back arrow would drop; once
+  // the hand-out is confirmed the page moves on by itself.
+  useFormGuard(pickedCount > 0 && !pickup.isSuccess, t("pickup.guardName"));
   const assetsById = useMemo(
     () => new Map((assets.data ?? []).map((asset) => [asset.id, asset])),
     [assets.data],
@@ -369,22 +370,15 @@ export default function PickupPage() {
       {assets.isError || kits.isError || calendarFailed ? (
         <p
           role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
         >
           {t("errors.loadChoices")}
         </p>
       ) : null}
-      <Link
-        to={id ? `/rentals/bookings/${id}` : "/rentals"}
-        className="inline-flex min-h-11 items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("pickup.back")}
-      </Link>
 
       <Card className="flex flex-col gap-0.5 px-4 py-3">
         <span className="text-base font-semibold">{t("pickup.title")}</span>
-        <span className="text-sm text-zinc-500">
+        <span className="text-sm text-on-muted">
           {data.borrower_name} · {formatDateInZone(data.ends_at, timezone)}{" "}
           {formatDateInZone(data.ends_at, timezone, { variant: "time" })}
         </span>
@@ -395,8 +389,8 @@ export default function PickupPage() {
           role="status"
           className={`flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm ${
             message.ok
-              ? "bg-success-50 text-success-900"
-              : "bg-red-50 text-red-800"
+              ? "bg-success-50 text-on-success"
+              : "bg-red-50 text-on-danger"
           }`}
         >
           <span className="font-semibold">{message.text}</span>
@@ -455,14 +449,7 @@ export default function PickupPage() {
                 }
                 setMessage({
                   ok: false,
-                  text:
-                    (
-                      failure as {
-                        response?: {
-                          data?: { detail?: { message?: string } };
-                        };
-                      }
-                    )?.response?.data?.detail?.message ?? t("errors.generic"),
+                  text: extractApiError(failure, t("errors.generic")),
                 });
               },
             },
@@ -493,7 +480,7 @@ function PickupSlots({
   const { t } = useTranslation("rentals");
   return (
     <Card className="overflow-hidden">
-      <h2 className="m-0 border-b border-zinc-200 px-3.5 py-3 text-sm font-semibold">
+      <h2 className="m-0 border-b border-border px-3.5 py-3 text-sm font-semibold">
         {t("pickup.toHandOut", {
           count: totalSlots,
           picked: pickedCount,
@@ -506,20 +493,22 @@ function PickupSlots({
         return (
           <div
             key={slot.key}
-            className="flex flex-wrap items-center gap-2.5 border-b border-zinc-100 px-3.5 py-3 last:border-b-0"
+            className="flex flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-3 last:border-b-0"
           >
             {asset ? (
               <CheckCircle2 className="h-5 w-5 flex-none text-success-700" />
             ) : (
-              <CircleDashed className="h-5 w-5 flex-none text-zinc-400" />
+              <CircleDashed className="h-5 w-5 flex-none text-on-muted" />
             )}
             <div className="min-w-0 flex-1">
               <span className="block text-sm font-medium">
                 {asset?.name ?? slot.label}
               </span>
-              <span className="block text-xs text-zinc-500">
+              <span className="block text-xs text-on-muted">
                 {slot.itemId
-                  ? t("pickup.specificUnit")
+                  ? value
+                    ? t("pickup.specificUnitReady")
+                    : t("pickup.specificUnit")
                   : t("pickup.anyUnitLine")}
                 {slot.kitName
                   ? ` · ${t("pickup.kitPart", { name: slot.kitName })}`
@@ -583,8 +572,8 @@ function ScanCard({
           {t("pickup.scanButton")}
         </Button>
       </div>
-      <p className="m-0 text-xs text-zinc-500">{t("pickup.scanHint")}</p>
-      <p className="m-0 text-xs text-zinc-500">{t("pickup.kitScanHint")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("pickup.scanHint")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("pickup.kitScanHint")}</p>
     </Card>
   );
 }
@@ -604,7 +593,7 @@ function ConfirmBar({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] rounded-xl border border-zinc-200 bg-white p-3 md:bottom-2">
+    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] rounded-xl border border-border bg-surface-card p-3 md:bottom-2">
       <Button
         type="button"
         variant="primary"

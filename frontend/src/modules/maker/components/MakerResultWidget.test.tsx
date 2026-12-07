@@ -111,7 +111,9 @@ describe("MakerResultWidget", () => {
     try {
       renderWidget();
       const headline = screen.getByText("$0.00");
-      expect(headline.className).not.toMatch(/text-accent|text-red/);
+      expect(headline.className).not.toMatch(
+        /text-accent|text-red|text-on-danger/,
+      );
     } finally {
       monthly.rows = WITH_RESULTS;
     }

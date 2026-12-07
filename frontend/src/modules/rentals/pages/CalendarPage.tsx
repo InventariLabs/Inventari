@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react";
 
 import {
   Button,
+  EmptyState,
   NativeSelect,
   QueryResult,
   ScrollRow,
@@ -37,18 +38,23 @@ const LEGEND_KEYS: Record<string, string> = {
   late: "calendar.legend.late",
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
+  maintenance: "calendar.legend.maintenance",
   buffer: "calendar.legend.buffer",
 };
 
+const HATCHED =
+  "border-gray-400 bg-[repeating-linear-gradient(135deg,rgb(var(--color-gray-200))_0_6px,rgb(var(--color-gray-100))_6px_12px)]";
+
 const BAR_STYLES: Record<string, string> = {
-  reserved: "border-blue-300 bg-blue-100 text-blue-900",
-  out: "border-success-300 bg-success-100 text-success-900",
-  late: "border-red-300 bg-red-100 text-red-900",
-  returned: "border-zinc-200 bg-zinc-100 text-zinc-600",
-  block:
-    "border-zinc-400 bg-[repeating-linear-gradient(135deg,#e4e4e7_0_6px,#f4f4f5_6px_12px)] text-zinc-700",
+  reserved: "border-blue-200 bg-blue-100 text-on-info",
+  out: "border-success-300 bg-success-100 text-on-success",
+  late: "border-red-200 bg-red-100 text-on-danger",
+  returned: "border-border bg-surface-raised text-on-secondary",
+  block: `${HATCHED} text-on-secondary`,
+  // Out of service like a block, but with no end anybody has set.
+  maintenance: `${HATCHED} text-on-warning`,
   buffer:
-    "border-teal-200 bg-[repeating-linear-gradient(135deg,#99f6e4_0_3px,#ffffff_3px_6px)] text-teal-900",
+    "border-primary-200 bg-[repeating-linear-gradient(135deg,rgb(var(--color-primary-100))_0_3px,rgb(var(--surface-card))_3px_6px)] text-on-secondary",
 };
 
 export default function CalendarPage() {
@@ -98,7 +104,7 @@ export default function CalendarPage() {
       {optionsFailed ? (
         <p
           role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
         >
           {t("errors.loadChoices")}
         </p>
@@ -170,10 +176,18 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <ScrollRow className="text-xs text-zinc-700">
+      <ScrollRow className="text-xs text-on-secondary">
         <div className="flex flex-wrap gap-4">
           {(
-            ["reserved", "out", "late", "returned", "block", "buffer"] as const
+            [
+              "reserved",
+              "out",
+              "late",
+              "returned",
+              "block",
+              "maintenance",
+              "buffer",
+            ] as const
           ).map((kind) => (
             <span key={kind} className="flex items-center gap-1.5">
               <span
@@ -183,7 +197,7 @@ export default function CalendarPage() {
             </span>
           ))}
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3.5 w-0.5 bg-teal-700" />
+            <span className="inline-block h-3.5 w-0.5 bg-primary-600" />
             {t("calendar.legend.now")}
           </span>
         </div>
@@ -191,11 +205,11 @@ export default function CalendarPage() {
 
       <QueryResult query={calendar}>
         {(data) => (
-          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
             <ScrollRow>
               <div className="min-w-[980px]">
-                <div className="flex border-b border-zinc-200">
-                  <div className="w-[210px] flex-none px-4 py-2.5 text-xs text-zinc-500">
+                <div className="flex border-b border-border">
+                  <div className="w-[210px] flex-none px-4 py-2.5 text-xs text-on-muted">
                     {t("calendar.equipment")}
                   </div>
                   <div
@@ -210,10 +224,10 @@ export default function CalendarPage() {
                       return (
                         <div
                           key={day}
-                          className={`border-l border-zinc-100 py-2 text-center text-xs ${
+                          className={`border-l border-border py-2 text-center text-xs ${
                             isToday
-                              ? "bg-teal-50 font-medium text-teal-700"
-                              : "text-zinc-500"
+                              ? "bg-primary-50 font-medium text-on"
+                              : "text-on-muted"
                           }`}
                         >
                           {dayFormat.format(new Date(`${day}T12:00:00Z`))}
@@ -224,9 +238,13 @@ export default function CalendarPage() {
                 </div>
 
                 {data.groups.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-sm text-zinc-500">
-                    {t("calendar.empty")}
-                  </p>
+                  <EmptyState
+                    variant="compact"
+                    className="rounded-none border-0 shadow-none"
+                    icon={CalendarX2}
+                    title={t("calendar.empty")}
+                    description={t("calendar.emptyHint")}
+                  />
                 ) : (
                   data.groups.map((group) => (
                     <Group
@@ -242,7 +260,7 @@ export default function CalendarPage() {
                 )}
               </div>
             </ScrollRow>
-            <p className="px-4 py-3 text-xs text-zinc-500">
+            <p className="px-4 py-3 text-xs text-on-muted">
               {t("calendar.anyUnitNote")}
             </p>
           </div>
@@ -271,9 +289,9 @@ function Group({
   const label = group.model ?? t("calendar.noModel");
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2">
+      <div className="flex items-center gap-2 border-b border-border bg-surface-raised px-4 py-2">
         <span className="text-sm font-semibold">{label}</span>
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-on-muted">
           {t("calendar.units", { count: group.total_units })}
           {group.service_units
             ? ` · ${t("calendar.inService", { count: group.service_units })}`
@@ -364,10 +382,10 @@ function Row({
   const height = 44 + (lanes - 1) * 30;
 
   return (
-    <div className="flex border-b border-zinc-100">
+    <div className="flex border-b border-border">
       <div
         className={`flex w-[210px] flex-none items-center px-4 text-sm ${
-          italic ? "italic text-zinc-500" : "text-zinc-900"
+          italic ? "italic text-on-muted" : "text-on"
         }`}
         style={{ height }}
       >
@@ -381,7 +399,7 @@ function Row({
           }}
         >
           {days.map((day) => (
-            <div key={day} className="border-l border-zinc-100" />
+            <div key={day} className="border-l border-border" />
           ))}
         </div>
         {laidOut.map(({ bar, lane }, index) => {
@@ -397,7 +415,9 @@ function Row({
               ? ""
               : bar.kind === "block"
                 ? `${t("calendar.legend.block")} · ${bar.label}`
-                : bar.label;
+                : bar.kind === "maintenance"
+                  ? t("form.inMaintenance")
+                  : bar.label;
           return (
             <div
               key={`${bar.kind}-${index}`}
@@ -417,7 +437,7 @@ function Row({
         })}
         {nowPercent >= 0 && nowPercent <= 100 ? (
           <div
-            className="absolute inset-y-0 w-0.5 bg-teal-700"
+            className="absolute inset-y-0 w-0.5 bg-primary-600"
             style={{ left: `${nowPercent}%` }}
           />
         ) : null}

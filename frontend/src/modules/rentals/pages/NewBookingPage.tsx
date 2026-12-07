@@ -155,7 +155,7 @@ function BookAgainHint({ booking }: { booking?: Booking }) {
   const { t } = useTranslation("rentals");
   if (!booking) return null;
   return (
-    <p className="m-0 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+    <p className="m-0 rounded-lg bg-blue-50 p-3 text-sm text-on-info">
       {t("form.bookAgainHint", { name: booking.borrower_name })}
     </p>
   );
@@ -350,7 +350,7 @@ export default function NewBookingPage() {
           {optionsFailed ? (
             <p
               role="alert"
-              className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+              className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
             >
               {t("errors.loadChoices")}
             </p>
@@ -416,7 +416,7 @@ export default function NewBookingPage() {
       </SheetBody>
       <SheetFooter>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-zinc-500">
+          <span className="mr-auto text-xs text-on-muted">
             {footerMessage(t, {
               borrowerReady,
               windowReady,

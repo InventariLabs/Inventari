@@ -93,19 +93,37 @@ says what the release does rather than what changed since them.
   and a booking whose window is over is extended before it is handed out.
   Taking back records each unit's condition, and a unit that needs service
   opens a block in the same step, moving a later booking to a free unit of its
-  model when one exists or ending the block before it. Today opens the module
+  model when one exists or ending the block before it. A unit taken back
+  damaged stays in repair with no return date, so a later booking of it is
+  named in the same way and moved, or the return goes through only when the
+  operator accepts that booking cannot be handed out until the repair is
+  closed. Today opens the module
   with the loans past their window, the day's pickups and returns and what is
-  in service, and overdue is read from the window rather than stored. The
-  module needs the equipment register and is switched off on its own; it ships
-  in the six maintained languages with demo data and a guide page.
+  in service, and overdue is read from the window rather than stored, its days
+  counted on the organization's calendar. A unit the equipment register holds
+  in repair is not offered or promised until it is back, and with no service
+  block it reads as in maintenance with no return date. A model booking for
+  a whole week is accepted when the units busy on one day and those promised
+  on other days can still be lined up, and refused when they cannot. When a
+  repair or a late loan leaves a promise short on one day, the days that
+  still have a free unit stay bookable, and the booking ahead of the short
+  one is still handed out and taken back. A cancel
+  and a hand-out of one booking at the same moment cannot both win, so a
+  cancelled booking never keeps units out; the same holds for a return and an
+  extension. A failed cancel stays in its dialog with the reason, and a block
+  refused for something other than a booking says why. The screens follow the
+  dark theme. The module needs the equipment register and is switched off on
+  its own; it ships in the six maintained languages with demo data and a guide
+  page.
 - Rentals kits: a named set of units and models is booked as one line, is free
   only when every member is, and one scan of its code takes the whole set at
   the hand-out. A loan can come back in parts, the units still out keeping it
   handed out and late. A borrower given with a name and an e-mail is saved as a
   partner by anyone who may add partners, and the partner's page and a unit's
-  timeline list their past and upcoming bookings. The borrower is reminded by
-  e-mail of the units to bring back a day before the return, again before a new
-  return after an extension, and once a day while late. A booking prints a pick
+  timeline list their upcoming bookings, the next one first, and their past
+  ones, a reservation whose window passed unhanded among the past. The borrower is reminded by e-mail of the units to bring back a day
+  before the return, again before a new return after an extension, and once a
+  day while late, counting the days late on the organization's calendar. A booking prints a pick
   list and a hand-over sheet, and "Book again" copies a finished one into a new
   draft.
   **Breaking** for a community module named `rentals`: the name is now the

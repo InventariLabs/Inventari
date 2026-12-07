@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
 
 import {
   Button,
   Card,
   ConfirmDialog,
+  EmptyState,
   Input,
   LoadingSpinner,
   NativeSelect,
@@ -132,7 +133,7 @@ export default function KitsPage() {
       {optionsFailed ? (
         <p
           role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
         >
           {t("errors.loadChoices")}
         </p>
@@ -140,9 +141,12 @@ export default function KitsPage() {
       <QueryResult query={kits}>
         {(rows) =>
           rows.length === 0 ? (
-            <p className="rounded-xl border border-zinc-200 bg-white px-4 py-6 text-sm text-zinc-500">
-              {t("kits.empty")}
-            </p>
+            <EmptyState
+              variant="compact"
+              icon={Boxes}
+              title={t("kits.empty")}
+              description={t("kits.emptyHint")}
+            />
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {rows.map((kit) => (
@@ -152,7 +156,7 @@ export default function KitsPage() {
                       <h2 className="break-words text-base font-semibold">
                         {kit.name}
                       </h2>
-                      <span className="font-mono text-xs text-zinc-500">
+                      <span className="font-mono text-xs text-on-muted">
                         {kit.code}
                       </span>
                     </div>
@@ -184,9 +188,11 @@ export default function KitsPage() {
                     </div>
                   </div>
                   {kit.summary ? (
-                    <p className="m-0 text-sm text-zinc-600">{kit.summary}</p>
+                    <p className="m-0 text-sm text-on-secondary">
+                      {kit.summary}
+                    </p>
                   ) : null}
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-on-muted">
                     {t("kits.memberCount", { count: kit.member_count })}
                   </span>
                 </Card>
@@ -335,11 +341,11 @@ function KitSheet({
             />
             {kitId && kit.data ? (
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                <span className="text-xs font-medium uppercase tracking-wide text-on-muted">
                   {t("kits.code")}
                 </span>
                 <span className="font-mono text-sm">{kit.data.code}</span>
-                <span className="text-xs text-zinc-500">
+                <span className="text-xs text-on-muted">
                   {t("kits.codeHint")}
                 </span>
               </div>
@@ -377,7 +383,7 @@ function KitSheet({
             {saveError ? (
               <div
                 role="alert"
-                className="rounded-lg bg-red-50 p-3 text-sm text-red-800"
+                className="rounded-lg bg-red-50 p-3 text-sm text-on-danger"
               >
                 <p className="m-0 font-semibold">{t("kits.saveFailed")}</p>
                 <p className="m-0 mt-0.5">{saveError}</p>
@@ -387,7 +393,7 @@ function KitSheet({
         )}
       </SheetBody>
       <SheetFooter>
-        {hint ? <p className="mb-2 text-xs text-zinc-500">{hint}</p> : null}
+        {hint ? <p className="mb-2 text-xs text-on-muted">{hint}</p> : null}
         <SheetActions>
           <Button type="button" variant="outline" onClick={onClose}>
             {t("kits.cancel")}
@@ -422,7 +428,7 @@ function MemberRow({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-zinc-200 p-3">
+    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
       <div className="flex gap-1.5 pb-1">
         <Button
           type="button"

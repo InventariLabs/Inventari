@@ -14604,7 +14604,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
             /**
              * Starts At
              * Format: date-time
@@ -14659,7 +14659,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
             /** Label */
             label: string;
             /**
@@ -28206,6 +28206,8 @@ export interface components {
             units: components["schemas"]["ReturnUnitIn"][];
             /** Moves */
             moves?: components["schemas"]["MoveIn"][];
+            /** Leave Later Bookings */
+            leave_later_bookings?: boolean;
         };
         /** ReturnUnitIn */
         ReturnUnitIn: {
@@ -48021,6 +48023,7 @@ export interface operations {
                 search?: string | null;
                 partner_id?: string | null;
                 item_id?: string | null;
+                when?: ("upcoming" | "past") | null;
                 limit?: number;
                 offset?: number;
             };

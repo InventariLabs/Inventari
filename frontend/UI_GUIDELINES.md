@@ -37,8 +37,9 @@ destructive action in a neutral variant, a hover-only reveal (`lint:ui`), a `<Sh
 scroll layer, a footer with widths on its buttons or two action rows (§4.3 — `lint:ui`), a page
 `<EmptyState>` without a description (`check:empty-state`), `...` in a catalogue string
 (`check-i18n-keys`), a native `input[type=date]` (§2.8), a hand-written z-index number (§4.1), a raw
-`slate-*` or `emerald-*` class (§1.1) and a `Button` icon off the sizes its button allows (§6 — all
-`lint:ui`). `npm run scan:ui` reports every detector, blocking or not, and never fails. Why a rule
+`slate-*` or `emerald-*` class (§1.1), a `Button` icon off the sizes its button allows (§6 — all
+`lint:ui`) and, in a module screen outside a print preview, a colour from Tailwind's own palette
+instead of the theme's (`bg-white`, `text-zinc-500` — `check:raw-palette`: a file the change touches may hold fewer than at its base, never more). `npm run scan:ui` reports every detector, blocking or not, and never fails. Why a rule
 is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RATIONALE.md), not here.
 
 ### 0.1 What to read for your change

@@ -28,18 +28,20 @@ export default function GuidePage() {
       <RentalsTabs />
       <Card className="px-4 py-4">
         <h2 className="m-0 text-xl font-semibold">{t("guide.heading")}</h2>
-        <p className="mb-0 mt-2 text-sm text-zinc-600">{t("guide.intro")}</p>
+        <p className="mb-0 mt-2 text-sm text-on-secondary">
+          {t("guide.intro")}
+        </p>
       </Card>
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {STEPS.map((step, index) => (
           <li key={step.title}>
             <Card className="flex gap-3 px-4 py-4">
-              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-teal-50 text-sm font-semibold text-teal-800">
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-on">
                 {index + 1}
               </span>
               <div className="flex min-w-0 flex-col gap-1">
                 <h2 className="m-0 text-base font-semibold">{t(step.title)}</h2>
-                <p className="m-0 text-sm text-zinc-600">{t(step.body)}</p>
+                <p className="m-0 text-sm text-on-secondary">{t(step.body)}</p>
               </div>
             </Card>
           </li>
@@ -47,7 +49,7 @@ export default function GuidePage() {
       </ol>
       <Card className="px-4 py-4">
         <h2 className="m-0 text-base font-semibold">{t("guide.rulesTitle")}</h2>
-        <ul className="mb-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-zinc-600">
+        <ul className="mb-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-on-secondary">
           <li>{t("guide.rules.buffer")}</li>
           <li>{t("guide.rules.block")}</li>
           <li>{t("guide.rules.overdue")}</li>

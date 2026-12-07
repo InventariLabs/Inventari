@@ -100,9 +100,12 @@ afterEach(() => {
 });
 
 describe("kits screen", () => {
-  it("says the list is empty", async () => {
+  it("says the list is empty with the shared empty state", async () => {
     renderPage();
     expect(await screen.findByText(t("kits.empty"))).toBeInTheDocument();
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      t("kits.emptyHint"),
+    );
   });
 
   it("lists a kit's name, code, summary and member count", async () => {

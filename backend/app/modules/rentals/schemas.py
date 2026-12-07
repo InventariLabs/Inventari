@@ -19,7 +19,11 @@ from app.core.module_sdk import ServiceRejectionError
 BookingStatus = Literal['RESERVED', 'PICKED_UP', 'RETURNED', 'CANCELLED']
 Condition = Literal['GOOD', 'DAMAGED', 'NEEDS_REPAIR']
 BlockSource = Literal['MANUAL', 'SERVICE']
-BarKind = Literal['reserved', 'out', 'late', 'returned', 'block', 'buffer']
+#: A bookings list read as still to come (reserved or out) or as history.
+BookingsWhen = Literal['upcoming', 'past']
+BarKind = Literal[
+    'reserved', 'out', 'late', 'returned', 'block', 'maintenance', 'buffer'
+]
 BorrowerKind = Literal['partner', 'user', 'external']
 
 
@@ -101,6 +105,45 @@ class ConflictDetail(BaseModel):
     # then, because the return is what ends the hold).
     held_from: datetime | None = None
     held_until: datetime | None = None
+
+
+class BlockedUnit(BaseModel):
+    """A unit a hand-out cannot take, and what holds it."""
+
+    item_id: UUID
+    item_name: str
+    item_serial_number: str | None = None
+    reasons: list[ConflictDetail]
+
+
+class FreeUnit(BaseModel):
+    item_id: UUID
+    name: str
+    serial_number: str | None = None
+
+
+class ServiceConflict(BaseModel):
+    """A later booking a block would take its unit from, and the ways out.
+
+    ``suggested_until`` is where the block would have to end to leave the
+    booking alone, and ``None`` for a unit returned damaged, whose repair has
+    no end; ``free_units`` are the units the booking could move to. A
+    model-line booking has no unit to move, so no line and no free units.
+    """
+
+    booking_id: UUID
+    line_id: UUID | None = None
+    borrower_name: str
+    starts_at: datetime
+    ends_at: datetime
+    # When the unit is really held: from an early hand-out, and with no end
+    # while a late loan is still out.
+    held_from: datetime | None = None
+    held_until: datetime | None = None
+    item_id: UUID
+    item_name: str
+    suggested_until: datetime | None = None
+    free_units: list[FreeUnit] = Field(default_factory=list)
 
 
 class WindowSuggestion(BaseModel):
@@ -244,6 +287,10 @@ class MoveIn(BaseModel):
 class ReturnRequest(BaseModel):
     units: list[ReturnUnitIn] = Field(..., min_length=1)
     moves: list[MoveIn] = Field(default_factory=list)
+    # Return a damaged unit although later bookings stay on it; they cannot
+    # be handed out until its repair is closed. A service block is not
+    # passed this way: it can end before the booking instead.
+    leave_later_bookings: bool = False
 
 
 class ExtendRequest(BaseModel):

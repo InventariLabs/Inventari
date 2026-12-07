@@ -1,0 +1,223 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test/mocks/server";
+import { useFormGuardStore } from "@/store/formGuardStore";
+import { signInWith, signOut } from "@/test/auth";
+import { withModules } from "@/test/moduleList";
+import { ModulesProvider } from "@/contexts/ModulesContext";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+
+import BookingDetailPage from "../pages/BookingDetailPage";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+const BOOKING_ID = "33333333-3333-4333-8333-333333333333";
+const ITEM_ID = "11111111-1111-4111-8111-111111111111";
+const UNIT_ID = "22222222-2222-4222-8222-222222222222";
+const LINE_ID = "55555555-5555-4555-8555-555555555555";
+
+function daysFromNow(days: number, hour = 9): string {
+  const value = new Date();
+  value.setUTCDate(value.getUTCDate() + days);
+  value.setUTCHours(hour, 0, 0, 0);
+  return value.toISOString();
+}
+
+const pickedBooking = {
+  id: BOOKING_ID,
+  status: "PICKED_UP",
+  is_late: false,
+  late_days: 0,
+  borrower_kind: "external",
+  borrower_partner_id: null,
+  borrower_user_id: null,
+  borrower_name: "Jan Wiśniewski",
+  borrower_email: null,
+  starts_at: daysFromNow(-1),
+  ends_at: daysFromNow(0, 16),
+  note: null,
+  lines: [
+    {
+      id: LINE_ID,
+      item_id: ITEM_ID,
+      item_name: "Projektor 4K #1",
+      model: null,
+      quantity: 1,
+      resolved_count: 1,
+      units: [
+        {
+          id: UNIT_ID,
+          item_id: ITEM_ID,
+          item_name: "Projektor 4K #1",
+          model: "Projektor 4K",
+          serial_number: "PRJ-1",
+          asset_tag: null,
+          assignment_id: "66666666-6666-4666-8666-666666666666",
+          condition: null,
+          note: null,
+          returned_at: null,
+        },
+      ],
+    },
+  ],
+  created_at: daysFromNow(-6),
+  created_by_name: "Marta Kowalska",
+  can_pickup: false,
+  can_return: true,
+  can_cancel: false,
+  can_extend: true,
+  handed_out_at: daysFromNow(-1, 10),
+  returned_at: null,
+};
+
+function HeaderHost({ children }: { children: React.ReactNode }) {
+  const [data, setData] = React.useState<PageHeaderData>({});
+  return (
+    <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+      {children}
+    </PageHeaderContext.Provider>
+  );
+}
+
+function renderDetail() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModulesProvider>
+        <MemoryRouter initialEntries={[`/rentals/bookings/${BOOKING_ID}`]}>
+          <HeaderHost>
+            <Routes>
+              <Route
+                path="/rentals/bookings/:id"
+                element={<BookingDetailPage />}
+              />
+            </Routes>
+          </HeaderHost>
+        </MemoryRouter>
+      </ModulesProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+beforeEach(() => {
+  signInWith(["rentals:read", "rentals:write"]);
+  withModules("rentals", "equipment");
+  server.use(
+    http.get("/api/v1/rentals/bookings/:id", () =>
+      HttpResponse.json(pickedBooking),
+    ),
+  );
+});
+
+afterEach(() => {
+  signOut();
+  useFormGuardStore.getState().setDirtyForm(null);
+});
+
+describe("the return form and the way out of the page", () => {
+  const dirty = () => useFormGuardStore.getState().dirtyForm;
+
+  it("asks before leaving once a unit's condition or note is set", async () => {
+    const user = renderDetail();
+    await screen.findByText("Return");
+    expect(dirty()).toBeNull();
+
+    await user.click(
+      screen.getByRole("button", { name: "Damaged but working" }),
+    );
+    expect(dirty()).toBe("The return form");
+
+    await user.click(screen.getByRole("button", { name: "Working" }));
+    expect(dirty()).toBeNull();
+
+    await user.type(screen.getByLabelText("Note"), "scratched lens");
+    expect(dirty()).toBe("The return form");
+  });
+
+  it("leaves the way back to the shell's arrow, which asks, and draws no link of its own that would not", async () => {
+    const user = renderDetail();
+    await screen.findByText("Return");
+    await user.click(
+      screen.getByRole("button", { name: "Damaged but working" }),
+    );
+    expect(dirty()).toBe("The return form");
+
+    const away = screen
+      .queryAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href === "/rentals");
+    expect(away).toEqual([]);
+  });
+
+  it("asks while a unit is left out, and lets go once part of the loan is back", async () => {
+    const secondUnit = {
+      ...pickedBooking.lines[0].units[0],
+      id: "44444444-4444-4444-8444-444444444444",
+      item_id: "99999999-9999-4999-8999-999999999999",
+      item_name: "Projektor 4K #2",
+      serial_number: "PRJ-2",
+    };
+    const twoOut = {
+      ...pickedBooking,
+      lines: [
+        {
+          ...pickedBooking.lines[0],
+          quantity: 2,
+          resolved_count: 2,
+          units: [pickedBooking.lines[0].units[0], secondUnit],
+        },
+      ],
+    };
+    // After the first unit is in, the loan is still out with the second.
+    const oneBack = {
+      ...twoOut,
+      lines: [
+        {
+          ...twoOut.lines[0],
+          units: [
+            {
+              ...pickedBooking.lines[0].units[0],
+              is_out: false,
+              condition: "GOOD",
+            },
+            { ...secondUnit, is_out: true },
+          ],
+        },
+      ],
+    };
+    let returned = false;
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(returned ? oneBack : twoOut),
+      ),
+      http.post("/api/v1/rentals/bookings/:id/return", () => {
+        returned = true;
+        return HttpResponse.json(oneBack);
+      }),
+    );
+    const user = renderDetail();
+    await screen.findByText("Return");
+    expect(dirty()).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "Projektor 4K #2" }));
+    expect(dirty()).toBe("The return form");
+
+    await user.click(screen.getByRole("button", { name: "Return 1 unit" }));
+    await screen.findByText("Already returned");
+    expect(dirty()).toBeNull();
+  });
+});
