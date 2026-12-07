@@ -207,6 +207,7 @@
   "pickup": {
     "title": "Ausgabe",
     "guardName": "Das Ausgabeformular",
+    "returnBy": "{{name}} · Rückgabe bis {{date}}",
     "toHandOut_one": "Auszugeben · {{picked}} von {{total}}",
     "toHandOut_other": "Auszugeben · {{picked}} von {{total}}",
     "specificUnit": "konkretes Gerät · wartet auf Scan",
