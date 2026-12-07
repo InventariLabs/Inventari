@@ -39,6 +39,10 @@ vi.mock("@/modules/recipes/hooks/useIngredientStockUnits", () => ({
   }),
 }));
 
+vi.mock("@/modules/recipes/hooks/useUnitConversions", () => ({
+  useUnitConversions: () => ({ data: [] }),
+}));
+
 vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
   useShoppingExclusions: () => ({ data: [], isLoading: false }),
   useCreateShoppingExclusion: () => ({ mutate: vi.fn(), isPending: false }),

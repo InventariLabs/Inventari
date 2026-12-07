@@ -1,8 +1,9 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, act } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { toast } from "sonner";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
+import i18n from "@/i18n/config";
 import UnitConversionsPage from "./UnitConversionsPage";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -46,17 +47,33 @@ vi.mock("../hooks/useUnitConversions", () => ({
   useDeleteUnitConversion: () => ({ mutateAsync: vi.fn() }),
 }));
 
-describe("UnitConversionsPage — technical keys", () => {
+describe("UnitConversionsPage — technical keys stay out of the table", () => {
   beforeEach(() => {
     conversionsMock.rows = [SYSTEM_ROW, CUSTOM_ROW];
   });
 
-  it("hides the technical key for system rows, keeps it for custom ones", () => {
+  it("shows the name alone, with no parenthesised key", () => {
     render(<UnitConversionsPage />);
     expect(screen.getByText("Dried fruit")).toBeInTheDocument();
-    expect(screen.queryByText(/dried_fruit/)).not.toBeInTheDocument();
     expect(screen.getByText("My house mix")).toBeInTheDocument();
-    expect(screen.getByText(/my-house-mix/)).toBeInTheDocument();
+    expect(screen.queryByText(/dried_fruit/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/my-house-mix/)).not.toBeInTheDocument();
+  });
+});
+
+describe("UnitConversionsPage — decimal marks", () => {
+  it("prints a half gram with the Polish comma", async () => {
+    conversionsMock.rows = [{ ...SYSTEM_ROW, metric_quantity: "0.500" }];
+    await act(async () => {
+      await i18n.changeLanguage("pl");
+    });
+    render(<UnitConversionsPage />);
+
+    expect(screen.getByText("0,5 g")).toBeInTheDocument();
+
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 });
 
@@ -97,6 +114,11 @@ describe("UnitConversionsPage — seeded source units", () => {
       commonLocales[`../../../i18n/locales/${lang}/common.json`]!.units;
     for (const unit of seeded) expect(units[unit], unit).toBeTruthy();
   });
+
+  it("calls the 250 ml cup a szklanka in Polish", () => {
+    const units = commonLocales["../../../i18n/locales/pl/common.json"]!.units;
+    expect(units.cup).toBe("szklanka");
+  });
 });
 
 /** The refusal FastAPI sends for one body field. */
@@ -125,7 +147,6 @@ describe("UnitConversionsPage — a refused save names its field", () => {
       refusedField("metric_quantity", "Must be greater than 0"),
     );
     openAddForm();
-    type(/^Ingredient key/, "flour");
     type(/^Display name/, "Flour");
     type(/^Source unit/, "cup");
     type("Metric quantity", "-1");
@@ -142,7 +163,6 @@ describe("UnitConversionsPage — a refused save names its field", () => {
 
   it("names the field an added row leaves empty", () => {
     openAddForm();
-    type(/^Display name/, "Flour");
     type(/^Source unit/, "cup");
     type("Metric quantity", "5");
     fireEvent.click(
@@ -150,7 +170,7 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     );
 
     expect(toast.error).toHaveBeenCalledWith(
-      "Ingredient key (e.g. flour): Required",
+      "Display name (e.g. Flour, wheat): Required",
     );
     expect(mutations.create).not.toHaveBeenCalled();
   });

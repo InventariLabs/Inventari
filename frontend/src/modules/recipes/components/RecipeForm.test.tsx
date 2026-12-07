@@ -26,6 +26,12 @@ vi.mock("../hooks/useRecipes", () => ({
   useDeleteRecipeImage: () => ({ mutate: image.remove }),
 }));
 
+// The ingredient rows read the conversion table for their household units;
+// these tests are about the form around them.
+vi.mock("../hooks/useUnitConversions", () => ({
+  useUnitConversions: () => ({ data: [] }),
+}));
+
 // The advanced row fields mount the "always at home" toggle, whose shopping
 // exclusions need the modules context this render does not carry.
 vi.mock("../hooks/useMealPlans", () => ({

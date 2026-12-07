@@ -194,8 +194,6 @@ const ALLOWED_BARE: Record<string, string> = {
   // ── Page class, reasoned ───────────────────────────────────────────────
   "src/modules/equipment/components/BulkAddPanel.tsx":
     "PAGE: holds its own entry rows, which the asset page's dirty comparator does not track. Arming the route guard on it needs the panel's state lifted or its own wiring — recorded bare rather than pretending the page's guard covers it.",
-  "src/modules/recipes/pages/ConversionAddForm.tsx":
-    "PAGE: a two-field inline add-row on the conversions page — the commit is one explicit Add click away, below the bar of multi-field work this guard exists for.",
   "src/modules/settings/components/SettingsEmailTab.tsx":
     "PAGE: the SMTP section saves section-scoped settings whose absent-vs-present distinction is server state; a dirty definition has to compare against the server record, not the mount snapshot, so wiring it is its own decision.",
 };

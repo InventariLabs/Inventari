@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from app.core.uom_resolver import UOM_ALIASES, UomResolverAsync
+from app.core.uom_resolver import UOM_ALIASES, UomResolverAsync, canonical_unit_symbol
 
 _ORG_ID = UUID('00000000-0000-0000-0000-000000000001')
 
@@ -28,6 +28,11 @@ class TestUomAliases:
             ('tablespoons', 'tbsp'),
             ('Teaspoon', 'tsp'),
             ('łyżeczka', 'tsp'),
+            ('szklanka', 'cup'),
+            ('szczypta', 'pinch'),
+            ('ząbek', 'clove'),
+            ('kostka', 'cube'),
+            ('listek', 'sheet'),
         ],
     )
     def test_alias_normalization(self, alias: str, canonical: str) -> None:
@@ -42,7 +47,8 @@ class TestUomAliases:
         assert UOM_ALIASES.get(canonical) is None
 
     def test_every_alias_maps_to_seeded_symbol(self) -> None:
-        # Canonical symbols seeded in app/_seed_uom.py
+        # Canonical symbols of the catalogue: the neutral base, the food
+        # profile's kitchen and household measures.
         seeded = {
             'g',
             'kg',
@@ -66,9 +72,39 @@ class TestUomAliases:
             'bag',
             'm',
             'cm',
+            'pinch',
+            'clove',
+            'cube',
+            'sheet',
         }
         for alias, canonical in UOM_ALIASES.items():
             assert canonical in seeded, f'{alias!r} → {canonical!r} not seeded'
+
+
+class TestCanonicalUnitSymbol:
+    """A conversion row's unit folded onto the catalogue's spelling."""
+
+    @pytest.mark.parametrize(
+        ('written', 'symbol'),
+        [
+            ('tablespoon', 'tbsp'),
+            ('TABLESPOONS', 'tbsp'),
+            ('łyżka', 'tbsp'),
+            (' łyżki ', 'tbsp'),
+            ('szklanka', 'cup'),
+            ('Filiżanka', 'filiżanka'),
+            ('pinch', 'pinch'),
+            ('szczypta', 'pinch'),
+            ('garść', 'garść'),
+        ],
+    )
+    def test_folds_the_spellings_a_row_may_hold(
+        self, written: str, symbol: str
+    ) -> None:
+        assert canonical_unit_symbol(written) == symbol
+
+    def test_a_trailing_dot_is_an_abbreviation(self) -> None:
+        assert canonical_unit_symbol('łyżka.') == 'tbsp'
 
 
 class TestUomResolverAsync:

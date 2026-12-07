@@ -26,6 +26,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityValue } from "@/utils/formatters";
 
 const CATEGORY_ORDER = ["dry", "liquid", "fat", "other"] as const;
 
@@ -164,12 +165,7 @@ export default function UnitConversionsPage() {
 
   const handleAdd = async () => {
     const empty = (
-      [
-        "ingredient_key",
-        "ingredient_name",
-        "source_unit",
-        "metric_quantity",
-      ] as const
+      ["ingredient_name", "source_unit", "metric_quantity"] as const
     ).find((field) => form[field] === undefined || form[field] === "");
     if (empty) {
       refuseEmpty(empty);
@@ -177,7 +173,6 @@ export default function UnitConversionsPage() {
     }
     try {
       await createMutation.mutateAsync({
-        ingredient_key: form.ingredient_key!,
         ingredient_name: form.ingredient_name!,
         source_unit: form.source_unit!,
         metric_quantity: Number(form.metric_quantity),
@@ -346,21 +341,13 @@ export default function UnitConversionsPage() {
                               <span className="font-medium text-on">
                                 {row.ingredient_name}
                               </span>
-                              {/* system rows already carry a localized
-                                  name — the raw key would show "Dried fruit
-                                  (dried_fruit)". Custom rows keep it, the user
-                                  typed it on purpose. */}
-                              {!row.is_system && (
-                                <span className="ml-1.5 text-xs text-on-muted">
-                                  ({row.ingredient_key})
-                                </span>
-                              )}
                             </td>
                             <td className="px-3 py-1.5 text-on-secondary">
                               {unitLabel(t, row.source_unit)}
                             </td>
                             <td className="px-3 py-1.5 font-mono text-on-secondary">
-                              {Number(row.metric_quantity)} {row.metric_unit}
+                              {formatQuantityValue(row.metric_quantity)}{" "}
+                              {row.metric_unit}
                             </td>
                             <td className="px-3 py-1.5">
                               <Badge

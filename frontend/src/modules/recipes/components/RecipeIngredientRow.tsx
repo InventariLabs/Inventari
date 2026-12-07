@@ -24,7 +24,13 @@ import IngredientTemplateCombobox from "./IngredientTemplateCombobox";
 import { AllergenPicker } from "./AllergenPicker";
 import { ExclusionToggle } from "./ExclusionToggle";
 import { RecipeIngredientPrice } from "./RecipeIngredientPrice";
+import {
+  conversionForLine,
+  convertedAmount,
+  householdUomIds,
+} from "@/modules/recipes/householdUnits";
 import type { RecipeIngredientCreate } from "@/modules/recipes/types/core";
+import type { UnitConversion } from "@/modules/recipes/types/nutrition-defaults";
 import type { Uom, UomCategory } from "@/types";
 import type { TFunction } from "i18next";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -121,6 +127,8 @@ interface RecipeIngredientRowProps {
    * the refusal naming what it does not.
    */
   stockUnit?: IngredientStockUnit;
+  /** The conversion table the picker reads its household measures from. */
+  conversions?: UnitConversion[];
 }
 
 export default function RecipeIngredientRow({
@@ -131,6 +139,7 @@ export default function RecipeIngredientRow({
   onRemove,
   onNameBlur,
   stockUnit,
+  conversions = [],
 }: RecipeIngredientRowProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
@@ -147,6 +156,37 @@ export default function RecipeIngredientRow({
   );
   const [kcalEditing, setKcalEditing] = useState<Set<number>>(new Set());
   const [moreOptions, setMoreOptions] = useState<Set<number>>(new Set());
+
+  // The unit the line is written in, by id — the draft's stored symbol is a
+  // convenience, the catalogue is the truth.
+  const lineSymbol =
+    uoms.find((uom) => uom.id === ing.uom_id)?.symbol ?? ing.uom_symbol ?? null;
+  // The table's row for this ingredient in the selected unit, and what the
+  // amount comes to in the ingredient's own measure. A line in grams has no
+  // row and shows nothing.
+  const householdConversion = conversionForLine(
+    conversions,
+    ing.name,
+    lineSymbol,
+  );
+  const ownSymbol = stockUnit
+    ? uoms.find((uom) => uom.id === stockUnit.uomId)?.symbol
+    : null;
+  const converted = householdConversion
+    ? convertedAmount(ing.quantity, householdConversion, uoms, ownSymbol)
+    : null;
+  // Every household measure the table holds for this ingredient — or, when
+  // it names none, the ones it holds generally — so the picker can offer a
+  // tablespoon beside the grams it cannot convert into.
+  const householdIds = householdUomIds(conversions, ing.name, uoms);
+  // The hint as one sentence, built here: the amount goes through the
+  // reader's number format, the unit through the unit catalogue.
+  const convertedText = converted
+    ? `\u2248 ${formatQuantityLocale(converted.amount)} ${unitLabel(
+        t,
+        converted.symbol,
+      )}`
+    : null;
 
   const toggleMoreOptions = (key: number) =>
     setMoreOptions((prev) => {
@@ -271,8 +311,21 @@ export default function RecipeIngredientRow({
             error={errors[`ing_uom_${idx}`]}
             convertibleTo={pickerUnitIds(stockUnit, uomCategories)}
             convertibleHint={convertibleHint}
+            alsoOffer={householdIds}
           />
         </div>
+        {/* The household measure the table knows, restated in the unit the
+            ingredient is kept in: "2 łyżki" beside "≈ 19 g". The number in
+            the quantity field stays what the cook wrote. */}
+        {convertedText && (
+          <span
+            className="text-xs text-on-muted whitespace-nowrap tabular-nums"
+            data-testid="line-conversion"
+            title={t("form.household_conversion_hint")}
+          >
+            {convertedText}
+          </span>
+        )}
       </div>
 
       {/* More options (optional / kcal / price / always at home) */}

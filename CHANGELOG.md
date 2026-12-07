@@ -335,6 +335,14 @@ says what the release does rather than what changed since them.
   output at the quantity it was made for.
 - The frontend module SDK exports `useMediaQuery`, so a module screen can lay
   a list out for a phone and a desktop the way Core's lists do.
+- A recipe can be written in the measures a cook uses. The ingredient line's
+  unit picker offers the household units the conversion table holds — łyżka,
+  łyżeczka, szklanka, szczypta, ząbek, kostka, listek — beside the metric
+  ones, and the line shows what the amount comes to in the ingredient's own
+  unit ("2 łyżki" beside "≈ 19 g"). The cost, the stock check and the pick
+  read the line through the table, so a recipe written this way costs what
+  its ingredients cost instead of reporting the amount as unknown. The food
+  profile seeds the household measures with the other kitchen units.
 
 ### Changed
 
@@ -540,6 +548,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The conversion table of recipes prints its amounts with the decimal mark of
+  the reader's language — 0,5 g and 9,5 g in Polish, 0.5 g in English — and a
+  new row asks only for the ingredient's name: the name is the key, so nobody
+  has to invent an English one to use their own table. Polish calls the
+  250 ml cup *szklanka*, the word its recipes use, and keeps *filiżanka* only
+  for a coffee cup somebody states on its own row.
 - The rentals calendar gives a row the height its label needs, so a long
   model name with its unit number and serial no longer runs into the row
   below at a narrow width or on a phone. On the hand-out screen the scan

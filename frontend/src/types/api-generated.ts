@@ -31118,8 +31118,6 @@ export interface components {
         };
         /** UnitConversionCreate */
         UnitConversionCreate: {
-            /** Ingredient Key */
-            ingredient_key: string;
             /** Ingredient Name */
             ingredient_name: string;
             /** Source Unit */
@@ -31132,11 +31130,11 @@ export interface components {
             category?: string;
             /** Lang */
             lang?: string;
+            /** Ingredient Key */
+            ingredient_key?: string | null;
         };
         /** UnitConversionSchema */
         UnitConversionSchema: {
-            /** Ingredient Key */
-            ingredient_key: string;
             /** Ingredient Name */
             ingredient_name: string;
             /** Source Unit */
@@ -31155,6 +31153,8 @@ export interface components {
              * @default en
              */
             lang: string;
+            /** Ingredient Key */
+            ingredient_key: string;
             /**
              * Id
              * Format: uuid
@@ -31164,6 +31164,17 @@ export interface components {
             organization_id?: string | null;
             /** Is System */
             is_system: boolean;
+            /**
+             * Source Unit Symbol
+             * @description The catalogue symbol this row's unit is, whatever spelling it holds.
+             *
+             *     Rows seeded before the source unit was folded onto the catalogue
+             *     symbol still say "tablespoon"; a recipe line's picker stores "tbsp".
+             *     The client matches the two on this field, so the seeded table and an
+             *     organization's own row offer the same unit without a migration of
+             *     every row ever typed.
+             */
+            readonly source_unit_symbol: string;
         };
         /**
          * UnitConversionUpdate
