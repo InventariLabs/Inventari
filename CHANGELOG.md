@@ -540,6 +540,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An account that may read the rentals module but not change it is offered no
+  *Hand out* on a booking's page, and opening the hand-out screen by its
+  address shows the read-only notice instead of a scan field and unit choices
+  whose confirmation the server would refuse.
 - The rentals calendar gives a row the height its label needs, so a long
   model name with its unit number and serial no longer runs into the row
   below at a narrow width or on a phone. On the hand-out screen the scan

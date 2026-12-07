@@ -379,6 +379,51 @@ describe("rentals screens", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("a viewer is offered no Hand out on the booking detail page", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Hand out" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a writer still gets Hand out on the booking detail page", async () => {
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Hand out" }),
+    ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}/pickup`);
+  });
+
+  it("a viewer who opens the hand-out page gets the notice, not the form", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Confirm the hand-out/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("a viewer is told the account cannot book, not that the check failed", async () => {
     signInWith(["rentals:read"]);
     const user = renderPage(<NewBookingPage />);

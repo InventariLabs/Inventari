@@ -141,7 +141,7 @@ function BookingHeader({
             isLate={booking.is_late}
             lateDays={booking.late_days}
           />
-          {booking.can_pickup ? (
+          {booking.can_pickup && canWrite ? (
             <Link
               to={`/rentals/bookings/${booking.id}/pickup`}
               className={buttonVariants({ variant: "primary", size: "sm" })}

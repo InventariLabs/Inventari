@@ -363,6 +363,16 @@ export default function PickupPage() {
     );
   }
   const data = booking.data;
+  // Handing out is writing, and the address is one anybody can type, so an
+  // account that may read rentals is told before it scans or picks a unit
+  // for a confirmation the server would refuse.
+  if (!canWrite) {
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <ReadOnlyNotice module="rentals" />
+      </div>
+    );
+  }
   // A booking handed out, returned, cancelled or past its window has nothing
   // to hand out; the booking's page says what happened instead of a form the
   // server would refuse.
