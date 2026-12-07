@@ -5,7 +5,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 import pandas as pd
@@ -436,6 +436,12 @@ async def execute_equipment_import(
                     duplicate_mode=duplicate_mode,
                     founding=founding,
                 )
+        except _RowRefusalsError as row_refusals:
+            founding.forget_since(mark)
+            for refusal in row_refusals.refusals:
+                errors.append(refusal_row(refusal, row=row_num))
+            failed += 1
+            continue
         except (
             ValueError,
             SQLAlchemyError,
@@ -464,14 +470,7 @@ async def execute_equipment_import(
             failed += 1
             continue
 
-        if outcome == 'failed_missing_name':
-            errors.append(
-                refusal_row(
-                    ServiceRejectionError('import_asset_name_missing'), row=row_num
-                )
-            )
-            failed += 1
-        elif outcome == 'failed_missing_location':
+        if outcome == 'failed_missing_location':
             errors.append(
                 refusal_row(
                     ServiceRejectionError('import_location_unresolved'), row=row_num
@@ -537,6 +536,90 @@ def _parse_id(value: str, error_key: str) -> UUID:
         raise ServiceRejectionError(error_key) from None
 
 
+class _RowRefusalsError(Exception):
+    """Every cell of one row the importer could not read.
+
+    A row can carry more than one bad cell, and stopping at the first one
+    sent the reader back with one fault fixed only to meet the next. The
+    row still writes nothing; it is refused once per cell, so the result
+    screen and the refused-rows file name all of them together.
+    """
+
+    def __init__(self, refusals: list[ServiceRejectionError]) -> None:
+        self.refusals = refusals
+        super().__init__('; '.join(str(refusal) for refusal in refusals))
+
+
+class _RowCells(NamedTuple):
+    """The readable cells of one import row, before anything is written."""
+
+    name: str
+    equipment_meta: dict[str, Any]
+    purchase_price: Decimal | None
+
+
+def _read_row_cells(
+    row: Any, mapping: dict[str, Any], sheet: SheetColumns
+) -> _RowCells:
+    """Read every cell of a row, collecting the ones the importer cannot use.
+
+    All of them are reported in one pass, so one repair trip covers every
+    fault in the row.
+    """
+    refusals: list[ServiceRejectionError] = []
+
+    def read_cell(read: Any) -> Any:
+        try:
+            return read()
+        except ServiceRejectionError as exc:
+            refusals.append(exc)
+            return None
+
+    name = row_text(row, mapping.get('name')) or ''
+    if not name:
+        refusals.append(ServiceRejectionError('import_asset_name_missing'))
+
+    equipment_meta: dict[str, Any] = {}
+    for key in ('serial_number', 'asset_tag', 'model', 'notes'):
+        val = row_text(row, mapping.get(key))
+        if val:
+            equipment_meta[key] = val
+
+    purchase_date = read_cell(
+        lambda: _sheet_date(row, mapping.get('purchase_date'), sheet)
+    )
+    if purchase_date:
+        equipment_meta['purchase_date'] = purchase_date
+    warranty_until = read_cell(
+        lambda: _sheet_warranty(
+            row, mapping.get('warranty_until'), sheet, purchase_date
+        )
+    )
+    if warranty_until:
+        equipment_meta['warranty_until'] = warranty_until
+
+    status = _sheet_status(row, mapping.get('equipment_status'))
+    if status is not None:
+        # The gate the other three write paths already ask. An imported asset
+        # whose status is not one of the four reaches the list and the detail
+        # card as a state badge spelling the raw cell, which is exactly what
+        # UNKNOWN_STATUS was written to keep off a screen.
+        try:
+            validate_transition(None, status)
+        except ServiceRejectionError as exc:
+            refusals.append(exc)
+        else:
+            equipment_meta['equipment_status'] = status
+
+    purchase_price = read_cell(
+        lambda: _sheet_price(row, mapping.get('purchase_price'), sheet)
+    )
+
+    if refusals:
+        raise _RowRefusalsError(refusals)
+    return _RowCells(name, equipment_meta, purchase_price)
+
+
 async def _process_row(
     *,
     db: AsyncSession,
@@ -553,35 +636,10 @@ async def _process_row(
     """Process one import row; returns the outcome as a string."""
     from app.core.public_api import core_api
 
-    name = row_text(row, mapping.get('name'))
-    if not name:
-        return 'failed_missing_name'
-
-    equipment_meta: dict[str, Any] = {}
-    for key in ('serial_number', 'asset_tag', 'model', 'notes'):
-        val = row_text(row, mapping.get(key))
-        if val:
-            equipment_meta[key] = val
-
-    purchase_date = _sheet_date(row, mapping.get('purchase_date'), sheet)
-    if purchase_date:
-        equipment_meta['purchase_date'] = purchase_date
-    warranty_until = _sheet_warranty(
-        row, mapping.get('warranty_until'), sheet, purchase_date
-    )
-    if warranty_until:
-        equipment_meta['warranty_until'] = warranty_until
-
-    status = _sheet_status(row, mapping.get('equipment_status'))
-    if status is not None:
-        # The gate the other three write paths already ask. An imported asset
-        # whose status is not one of the four reaches the list and the detail
-        # card as a state badge spelling the raw cell, which is exactly what
-        # UNKNOWN_STATUS was written to keep off a screen.
-        validate_transition(None, status)
-        equipment_meta['equipment_status'] = status
-
-    purchase_price = _sheet_price(row, mapping.get('purchase_price'), sheet)
+    cells = _read_row_cells(row, mapping, sheet)
+    name = cells.name
+    equipment_meta = cells.equipment_meta
+    purchase_price = cells.purchase_price
 
     # 'manufacturer' was a separate target until the two were merged; a
     # mapping saved before that still means the same column.

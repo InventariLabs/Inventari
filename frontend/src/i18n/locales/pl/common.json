@@ -360,7 +360,7 @@
     },
     "audit": {
       "title": "Dziennik audytu",
-      "subtitle": "Niezmienialny zapis akcji w tej organizacji: {{actions}}.",
+      "subtitle": "Niezmienialny zapis akcji w tej organizacji.",
       "targetType": "Typ obiektu",
       "anyTarget": "Dowolny",
       "userId": "Użytkownik",
@@ -1453,7 +1453,7 @@
     "statsImported": "Zaimportowane",
     "statsFailed": "Nieudane",
     "firstErrors": "Pierwsze błędy",
-    "rowsCountedNote": "Wiersze liczone są od pierwszego wiersza danych; nagłówek się nie liczy, więc numer wiersza to numer w arkuszu minus jeden.",
+    "rowsCountedNote": "Wiersze są numerowane od pierwszego wiersza danych, pod nagłówkiem.",
     "previewTitle": "Podgląd",
     "previewHint": "Pierwsze wiersze źródła, odczytane według mapowania powyżej.",
     "refusedShown_one": "Pokazano {{shown}} z {{count}} odrzuconego wiersza.",

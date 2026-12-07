@@ -41,7 +41,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 
 | Technical name | en | pl | de | fr | es | pt | One-sentence description |
 |---|---|---|---|---|---|---|---|
-| `core` (virtual) | Home & Kitchen | Dom i Kuchnia | Haus & Küche | Maison & Cuisine | Hogar y cocina | Casa e cozinha | Fridge, Pantry, and basic products. Always on; not a marketplace module. |
+| `core` (virtual) | Basics | Podstawy | Grundlagen | Bases | Fundamentos | Fundamentos | Products, places and categories every workspace starts with. Always on; not a marketplace module. |
 | `items` (always-on) | Inventory | Inwentarz | Inventar | Inventaire | Inventario | Estoque | The products domain behind the inventory screens; always on, named by the inventory launcher card. |
 | `locations` (always-on) | Locations | Miejsca | Lagerorte | Emplacements | Ubicaciones | Locais | Where stock lives; named by the journal only, no store card. |
 | `categories` (always-on) | Categories | Kategorie | Kategorien | Catégories | Categorías | Categorias | How products are grouped; named by the journal only, no store card. |

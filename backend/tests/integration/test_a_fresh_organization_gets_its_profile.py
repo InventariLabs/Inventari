@@ -90,6 +90,49 @@ async def test_a_fresh_organization_gets_exactly_its_profile(
 
 
 @pytest.mark.asyncio
+async def test_a_polish_workshop_gets_a_warehouse_and_no_it_rooms(
+    real_async_db_session: AsyncSession,
+) -> None:
+    """The equipment profile seeds one neutral warehouse, not a trade's rooms.
+
+    It serves a sewing workshop, an office and a home as well as an IT
+    department, so a fresh organization must not open with a server room and
+    an IT store it never asked for.
+    """
+    from sqlalchemy import select
+
+    from app.i18n.service import set_current_lang
+    from app.models.storage_location import StorageLocation
+
+    org = Organization(name=f'Workshop {uuid.uuid4().hex[:8]}')
+    real_async_db_session.add(org)
+    await real_async_db_session.flush()
+    user = await _onboarder(real_async_db_session, org)
+
+    set_current_lang('pl')
+    try:
+        await apply_onboarding_profile_async(
+            real_async_db_session, org, 'equipment_wms', user=user
+        )
+    finally:
+        set_current_lang('en')
+
+    names = set(
+        (
+            await real_async_db_session.execute(
+                select(StorageLocation.name).where(
+                    StorageLocation.organization_id == org.id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert {'Magazyn główny', 'Magazyn sprzętu'} <= names
+    assert not {'Serwerownia', 'Magazyn IT'} & names
+
+
+@pytest.mark.asyncio
 async def test_a_household_does_not_get_the_document_register(
     real_async_db_session: AsyncSession,
 ) -> None:

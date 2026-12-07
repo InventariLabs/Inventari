@@ -39,6 +39,22 @@ export function getCategoryLabel(
   return key ? translate(t, key, category.name) : category.name;
 }
 
+/** A category field's label in the interface language.
+ *
+ * The declaration stores an English literal alongside its key. The built-in
+ * fields carry a translated label under `form.fields.<camelCaseKey>`; a
+ * field the organization added keeps the label it was given.
+ */
+export function getFieldLabel(
+  t: LabelTranslate,
+  field: { key: string; label?: string | null },
+): string {
+  const camel = field.key.replace(/_([a-z0-9])/g, (_, c: string) =>
+    c.toUpperCase(),
+  );
+  return translate(t, `form.fields.${camel}`, field.label ?? field.key);
+}
+
 export function getEquipmentMeta(item: Item) {
   const meta = item.metadata?.equipment as Record<string, unknown> | undefined;
   return {

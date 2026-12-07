@@ -118,6 +118,58 @@ describe("AttestationPublicPage — the answer it saves", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("marks the asset required and says why the report cannot be sent yet", async () => {
+    const second = {
+      ...pending.items[0],
+      id: "item-2",
+      assignment_id: "asg-2",
+      item_id: "it-2",
+      item_name: "Laptop B",
+      serial_number: "SN-B",
+    };
+    server.use(
+      http.get("/public/attestation/tok-ok", () =>
+        HttpResponse.json({ ...pending, items: [...pending.items, second] }),
+      ),
+    );
+    render(<AttestationPublicPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report Issue" }),
+    );
+
+    const asset = screen.getByRole("combobox", { name: /Select the asset/ });
+    expect(asset).toHaveAttribute("aria-required", "true");
+    expect(
+      screen.getByRole("button", { name: "Submit Report" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Choose the asset, the problem type and add the details to send the report.",
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.click(asset);
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Laptop B/ }),
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: /Issue Type/ }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /^Damaged/ }),
+    );
+    fireEvent.change(
+      screen.getByPlaceholderText("Please describe the issue in detail…"),
+      { target: { value: "The screen is cracked" } },
+    );
+
+    expect(screen.getByRole("button", { name: "Submit Report" })).toBeEnabled();
+    expect(
+      screen.queryByText(
+        "Choose the asset, the problem type and add the details to send the report.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the other assets open after a report on one of several", async () => {
     const second = {
       ...pending.items[0],

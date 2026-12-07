@@ -172,7 +172,7 @@ describe("a confirm dialog waits for the answer", () => {
     // to carry the news away.
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText("Retire this asset?")).toBeInTheDocument();
+    expect(screen.getByText("Retire HP EliteBook?")).toBeInTheDocument();
   });
 
   it("refuses to retire a selection that is checked out, in the dialog", async () => {

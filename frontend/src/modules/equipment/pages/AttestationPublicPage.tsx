@@ -342,7 +342,7 @@ export default function AttestationPublicPage() {
                         {item.item_name || "—"}
                       </span>
                       {item.serial_number && (
-                        <span className="text-sm text-on-secondary">
+                        <span className="whitespace-nowrap text-sm text-on-secondary">
                           {" "}
                           ({item.serial_number})
                         </span>
@@ -359,7 +359,9 @@ export default function AttestationPublicPage() {
                   {displayResponse.serial_number && (
                     <p className="text-sm text-on-secondary">
                       {t("attestation.public.serialNumber")}:{" "}
-                      {displayResponse.serial_number}
+                      <span className="whitespace-nowrap">
+                        {displayResponse.serial_number}
+                      </span>
                     </p>
                   )}
                 </>

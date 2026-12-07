@@ -67,7 +67,7 @@ describe("icon controls on the asset detail header", () => {
     expect(blocked).toBeDisabled();
     // The reason is visible text, not `title` alone, which a finger never sees.
     expect(
-      screen.getByText("Cannot retire — return the asset first"),
+      screen.getByText("Cannot retire or archive — return the asset first"),
     ).toBeInTheDocument();
   });
 });

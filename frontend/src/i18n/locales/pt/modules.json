@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Casa e cozinha"
+      "title": "Fundamentos"
     },
     "shopping_lists": {
       "name": "Listas de compras",

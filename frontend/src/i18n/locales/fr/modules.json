@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Maison & Cuisine"
+      "title": "Bases"
     },
     "shopping_lists": {
       "name": "Listes de courses",

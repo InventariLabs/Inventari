@@ -9,6 +9,7 @@ import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import type { CategoryDTO, FieldDefinition } from "@/types";
 import {
   getCategoryLabel,
+  getFieldLabel,
   type LabelTranslate,
 } from "@/modules/equipment/components/assetUtils";
 import { CONSEQUENCE_STATUSES } from "@/modules/equipment/components/AssetStatusBadge";
@@ -80,10 +81,6 @@ function asList(raw: unknown): string[] {
   return [];
 }
 
-function camelCaseKey(key: string): string {
-  return key.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
-}
-
 export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
   // organization currency fallback for money fields — hoisted
@@ -93,9 +90,7 @@ export function DynamicField({ field, value, onChange }: DynamicFieldProps) {
   // The persisted label is an English literal — resolve
   // it through i18n when a key exists, keeping the literal as the fallback
   // for org-defined custom fields.
-  const labelText = t(`form.fields.${camelCaseKey(field.key)}`, {
-    defaultValue: field.label ?? undefined,
-  });
+  const labelText = getFieldLabel(t, field);
   const label = (
     <label
       htmlFor={labelId}

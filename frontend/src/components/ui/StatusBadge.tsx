@@ -69,7 +69,7 @@ export function StatusBadge({
     // by shape, not a phrase they read.
     <Badge
       variant={variant}
-      className={cn("uppercase tracking-widest", className)}
+      className={cn("whitespace-nowrap uppercase tracking-widest", className)}
     >
       {displayLabel}
     </Badge>

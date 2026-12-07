@@ -23,6 +23,7 @@ import {
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { formatDate } from "@/utils/helpers";
+import { extractApiError } from "@/lib/errors";
 import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 
@@ -69,7 +70,16 @@ export default function MyAssetsPage() {
   }, [setHeader, t]);
 
   if (isError) {
-    return <QueryError error={error} onRetry={() => refetch()} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("my_assets.load_failed")}
+        message={extractApiError(error, t("my_assets.load_failed_desc"))}
+        onRetry={() => refetch()}
+        backTo="/equipment/assets"
+        backLabel={t("list.back")}
+      />
+    );
   }
 
   if (isLoading) {

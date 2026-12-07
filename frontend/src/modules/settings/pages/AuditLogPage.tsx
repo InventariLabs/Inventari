@@ -64,42 +64,6 @@ import type { AuditActorFilter } from "@/lib/api/auditLog";
 const PAGE_SIZE = 100;
 
 /**
- * The actions the log records, in the order a record meets them.
- *
- * The subtitle names them with the same labels the Action column puts on its
- * badges, and never the raw enum (`CREATE / UPDATE / SOFT_DELETE / PURGE`),
- * which no language translates and which names nothing the reader can find in
- * the table.
- */
-const LOGGED_ACTIONS = [
-  "CREATE",
-  "UPDATE",
-  "QUANTITY_CHANGE",
-  "MOVE",
-  "USE",
-  "DISPOSE",
-  "RESTORE",
-  "SOFT_DELETE",
-  "PURGE",
-  "HARD_DELETE",
-];
-
-type ActionVariant = NonNullable<BadgeProps["variant"]>;
-
-const ACTION_VARIANT: Record<string, ActionVariant> = {
-  CREATE: "success",
-  UPDATE: "secondary",
-  QUANTITY_CHANGE: "secondary",
-  MOVE: "secondary",
-  USE: "secondary",
-  DISPOSE: "warning",
-  RESTORE: "success",
-  SOFT_DELETE: "warning",
-  PURGE: "danger",
-  HARD_DELETE: "danger",
-};
-
-/**
  * An act can have a word of its own for one kind of record. The log files a
  * revoked invitation or API key as a soft delete and an accepted invitation as
  * a "use" — words of the stock vocabulary that say nothing about an access
@@ -124,22 +88,20 @@ const TARGET_ACTION_LABELS: Record<
   ai_connection: { HARD_DELETE: (t) => t("settings.audit.removed") },
 };
 
-/**
- * Every word the Action column can show: the stock verbs, then the words a
- * record kind has of its own, so the subtitle lists what the log contains.
- */
-function loggedActionLabels(t: (key: string) => string): string[] {
-  const own = Object.values(TARGET_ACTION_LABELS).flatMap((byAction) =>
-    Object.values(byAction).map((label) => label(t)),
-  );
-  return [
-    ...new Set([
-      ...LOGGED_ACTIONS.map((action) => actionLabel(action, t)),
-      ...own,
-      t("settings.audit.profileDefault"),
-    ]),
-  ];
-}
+type ActionVariant = NonNullable<BadgeProps["variant"]>;
+
+const ACTION_VARIANT: Record<string, ActionVariant> = {
+  CREATE: "success",
+  UPDATE: "secondary",
+  QUANTITY_CHANGE: "secondary",
+  MOVE: "secondary",
+  USE: "secondary",
+  DISPOSE: "warning",
+  RESTORE: "success",
+  SOFT_DELETE: "warning",
+  PURGE: "danger",
+  HARD_DELETE: "danger",
+};
 
 function actionLabel(
   action: string,
@@ -257,9 +219,7 @@ export default function AuditLogPage() {
   useEffect(() => {
     setHeader({
       title: t("settings.audit.title"),
-      subtitle: t("settings.audit.subtitle", {
-        actions: loggedActionLabels(t).join(" · "),
-      }),
+      subtitle: t("settings.audit.subtitle"),
     });
   }, [setHeader, t]);
 
@@ -479,7 +439,7 @@ export default function AuditLogPage() {
             </Button>
             <Button
               variant="outline"
-              className="flex-1 sm:flex-none"
+              className="flex-1 whitespace-nowrap sm:flex-none"
               onClick={onExport}
               disabled={rows.length === 0}
               leftIcon={<Download size={16} />}

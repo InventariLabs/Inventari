@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Home & Kitchen"
+      "title": "Basics"
     },
     "shopping_lists": {
       "name": "Shopping Lists",

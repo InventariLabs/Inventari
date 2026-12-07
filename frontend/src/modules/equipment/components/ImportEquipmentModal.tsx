@@ -420,7 +420,9 @@ export default function ImportEquipmentModal({
                 )}
               </div>
 
-              <div className="space-y-3 max-h-72 overflow-y-auto">
+              {/* No second scroller on a phone: the dialog already scrolls,
+                  and a list inside it trapped the thumb between two areas. */}
+              <div className="space-y-3 sm:max-h-72 sm:overflow-y-auto">
                 {EQUIPMENT_FIELDS.map((field) => (
                   <div key={field.key} className="flex items-center gap-2">
                     <label

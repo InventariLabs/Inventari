@@ -358,7 +358,7 @@
     },
     "audit": {
       "title": "Registro de auditoría",
-      "subtitle": "Registro inmutable de las acciones de esta organización: {{actions}}.",
+      "subtitle": "Registro inmutable de las acciones de esta organización.",
       "targetType": "Tipo de objetivo",
       "anyTarget": "Cualquiera",
       "userId": "Usuario",
@@ -1397,7 +1397,7 @@
     "statsImported": "Importados",
     "statsFailed": "Fallidos",
     "firstErrors": "Primeros errores",
-    "rowsCountedNote": "Las filas se cuentan desde la primera fila de datos; el encabezado no cuenta, así que el número es el de la hoja menos uno.",
+    "rowsCountedNote": "Las filas se numeran desde la primera fila de datos, bajo el encabezado.",
     "previewTitle": "Vista previa",
     "previewHint": "Las primeras filas del origen, leídas con la asignación de arriba.",
     "refusedShown_one": "Se muestran {{shown}} de {{count}} fila rechazada.",

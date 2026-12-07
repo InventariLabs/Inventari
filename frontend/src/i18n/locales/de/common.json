@@ -358,7 +358,7 @@
     },
     "audit": {
       "title": "Auditprotokoll",
-      "subtitle": "Unveränderliche Aufzeichnung der Aktionen dieser Organisation: {{actions}}.",
+      "subtitle": "Unveränderliche Aufzeichnung der Aktionen dieser Organisation.",
       "targetType": "Objekttyp",
       "anyTarget": "Alle",
       "userId": "Benutzer",
@@ -1395,7 +1395,7 @@
     "statsImported": "Importiert",
     "statsFailed": "Fehlgeschlagen",
     "firstErrors": "Erste Fehler",
-    "rowsCountedNote": "Die Zeilen werden ab der ersten Datenzeile gezählt; die Kopfzeile zählt nicht, die Zeilennummer ist also die Tabellenzeile minus eins.",
+    "rowsCountedNote": "Die Zeilen werden ab der ersten Datenzeile unter der Kopfzeile nummeriert.",
     "previewTitle": "Vorschau",
     "previewHint": "Die ersten Zeilen der Quelle, gelesen mit der Zuordnung oben.",
     "refusedShown_one": "{{shown}} von {{count}} abgelehnten Zeile angezeigt.",

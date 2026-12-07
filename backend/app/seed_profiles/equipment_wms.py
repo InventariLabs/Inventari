@@ -5,9 +5,9 @@ Contains:
   - WMS-oriented storage types with neutral behavior_mode (STOCK/NONE).
 
 Note: equipment *categories* (LAPTOP, DESKTOP, SERVER, etc.) and the
-default *storage locations* ("Server Room", "IT Storage") are seeded
-automatically by the equipment module's ``system_on_enable()`` from its
-metadata declarations when the module is enabled for an organization.
+default *storage locations* ("Main Warehouse", "Equipment Store") are
+seeded automatically by the equipment module's ``system_on_enable()`` from
+its metadata declarations when the module is enabled for an organization.
 This profile only provides the storage location types suitable for
 equipment tracking.
 """
@@ -36,14 +36,14 @@ def seed_equipment_storage_types(
 ) -> None:
     """Add WMS-oriented storage types: no EXPIRY/FREEZING behavior.
 
-    Only the two types the equipment module does not declare itself: the
-    module seeds "Server Room" and "IT Storage / Warehouse" with the
-    equipment field set (serial number, manufacturer, model, IP, status),
-    and this profile does not seed near-duplicates of both ("IT Rack /
-    Server Room", "Asset Storage") with the neutral set: two entries for one
-    place would choose their fields at random. Those duplicates are retired:
-    fresh installations never see them, and existing rows are held back from
-    the picker like every other retired code.
+    Only the two types the equipment module does not declare itself. The
+    module's own types carry the equipment field set (serial number,
+    manufacturer, model, IP, status); this profile does not seed
+    near-duplicates of those ("IT Rack / Server Room", "Asset Storage") with
+    the neutral set: two entries for one place would choose their fields at
+    random. Those duplicates are retired: fresh installations never see them,
+    and existing rows are held back from the picker like every other retired
+    code.
 
     Args:
         db: Active SQLAlchemy session.
@@ -122,7 +122,7 @@ def seed_equipment_wms(
     """Apply the Equipment/WMS profile: base + equipment storage types.
 
     ``organization_id`` owns the seeded storage types. Equipment categories
-    and default locations are seeded per organization by the module's
+    and the default locations are seeded per organization by the module's
     ``system_on_enable()``, not by this profile.
     """
     seed_base_all(

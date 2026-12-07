@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { InfoTab } from "@/modules/equipment/components/AssetInfoTab";
@@ -147,6 +148,72 @@ describe("InfoTab — the category list did not arrive", () => {
 
     expect(
       await screen.findByRole("button", { name: /try again/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("InfoTab — category fields speak the interface language", () => {
+  it("translates a built-in field label instead of printing its English literal", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/categories", () =>
+          HttpResponse.json(
+            onePage([
+              {
+                id: "cat-1",
+                name: "Laptop",
+                code: "LAPTOP",
+                context_tag: "equipment",
+                icon: "laptop",
+                sort_order: 1,
+                is_active: true,
+                meta_data: null,
+                field_definitions: [
+                  {
+                    key: "storage_gb",
+                    type: "number",
+                    label: "Storage (GB)",
+                    visible: true,
+                    required: false,
+                  },
+                ],
+              },
+            ]),
+          ),
+        ),
+      );
+
+      render(
+        <InfoTab
+          item={makeItem({
+            category_id: "cat-1",
+            metadata: { equipment: { storage_gb: "512" } },
+          })}
+        />,
+      );
+
+      expect(await screen.findByText("Dysk (GB)")).toBeInTheDocument();
+      expect(screen.queryByText("Storage (GB)")).not.toBeInTheDocument();
+      expect(screen.getByText("512")).toBeInTheDocument();
+    });
+  });
+});
+
+describe("InfoTab — notes", () => {
+  it("names the notes card with a heading", () => {
+    render(
+      <InfoTab
+        item={makeItem({
+          metadata: {
+            equipment: { notes: "Keep the charger in the bag." },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(
+      screen.getByText("Keep the charger in the bag."),
     ).toBeInTheDocument();
   });
 });

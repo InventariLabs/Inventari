@@ -116,6 +116,46 @@ class TestExecuteEndpoint:
         names = {i.name for i in items}
         assert names == {'Laptop-1', 'Laptop-2'}
 
+    def test_execute_reports_every_unreadable_cell_of_a_row(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+        eq_category: Category,
+    ) -> None:
+        """A row with a bad price and a bad date names both faults.
+
+        Fixing one cell only to meet the next on re-import made a
+        spreadsheet's repair one round trip per fault.
+        """
+        sheet = b'name,serial,price,bought\nLaptop-3,SN-X,abc,not-a-date\n'
+        mapping = {
+            'name': 'name',
+            'serial_number': 'serial',
+            'purchase_price': 'price',
+            'purchase_date': 'bought',
+        }
+        resp = client.post(
+            '/api/v1/equipment/import/execute',
+            headers=eq_auth_headers,
+            files={'file': ('assets.csv', sheet, 'text/csv')},
+            data={
+                'mapping_json': json.dumps(mapping),
+                'default_location_id': str(eq_storage_location.id),
+                'default_category_id': str(eq_category.id),
+            },
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        body = resp.json()
+        assert body['imported'] == 0
+        assert body['failed'] == 1
+        assert len(body['errors']) == 2
+        assert {error['code'] for error in body['errors']} == {
+            'IMPORT_PRICE_INVALID',
+            'IMPORT_DATE_INVALID',
+        }
+        assert {error['row'] for error in body['errors']} == {1}
+
     def test_execute_invalid_mapping_json_returns_400(
         self,
         client: TestClient,

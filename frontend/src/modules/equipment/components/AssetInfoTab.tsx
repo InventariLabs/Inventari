@@ -5,7 +5,7 @@ import {
   Monitor,
   Hash,
   Calendar,
-  DollarSign,
+  Coins,
   Wrench,
   ImageOff,
   Download,
@@ -27,6 +27,7 @@ import {
   fmt,
   getCategoryLabel,
   getEquipmentMeta,
+  getFieldLabel,
 } from "@/modules/equipment/components/assetUtils";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
@@ -357,7 +358,7 @@ export function InfoTab({
             value={fmt(meta.purchase_date)}
           />
           <InfoRow
-            icon={<DollarSign size={14} />}
+            icon={<Coins size={14} />}
             label={t("form.fields.purchasePrice", "Purchase Price")}
             value={
               item.purchase_price != null
@@ -377,7 +378,12 @@ export function InfoTab({
 
       {meta.notes && (
         <Card>
-          <CardContent className="pt-4">
+          <CardHeader>
+            <CardTitle className="text-sm">
+              {t("form.sections.notes", "Notes")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <p className="text-sm text-on-secondary whitespace-pre-wrap">
               {meta.notes}
             </p>
@@ -415,7 +421,7 @@ export function InfoTab({
                 <InfoRow
                   key={f.key}
                   icon={<Wrench size={14} />}
-                  label={f.label ?? f.key}
+                  label={getFieldLabel(t, f)}
                   value={display}
                 />
               );

@@ -20,6 +20,30 @@ import type { EquipmentStatus } from "@/modules/equipment/components/AssetStatus
 import { checkoutOfferable } from "@/modules/equipment/components/assetUtils";
 import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 
+/**
+ * The one sentence a phone shows under the removal icons: both blocked reads
+ * as one reason, not two lines saying the same thing twice.
+ */
+function removalReason(
+  cannotRetire: boolean,
+  cannotArchive: boolean,
+  retireReason: string,
+  archiveReason: string,
+  bothReason: string,
+): string {
+  if (cannotRetire && cannotArchive) return bothReason;
+  return cannotRetire ? retireReason : archiveReason;
+}
+
+/** Whether a held asset cannot be archived: the register keeps it until the
+ *  return, and the server refuses the soft delete. */
+function archiveBlocked(
+  activeAssignment: EquipmentAssignment | null,
+  status: string | null,
+): boolean {
+  return Boolean(activeAssignment) || status === "DEPLOYED";
+}
+
 interface AssetDetailHeaderActionsProps {
   itemId: string;
   /** Null when the asset carries no status — the badge says unknown; the
@@ -73,6 +97,22 @@ export function AssetDetailHeaderActions({
       : holdsIt
         ? t("detail.cannot_retire_deployed_holder")
         : t("detail.cannot_retire_deployed");
+  // Archiving is a removal, and the register keeps a held asset until it
+  // comes back: the server refuses it, so the button says so before the
+  // confirm instead of letting the reader answer a question that cannot run.
+  const cannotArchive = archiveBlocked(activeAssignment, status);
+  const archiveReason = t("detail.cannot_archive_deployed");
+  const removalText = removalReason(
+    cannotRetire,
+    cannotArchive,
+    retireReason,
+    archiveReason,
+    t(
+      holdsIt
+        ? "detail.cannot_remove_deployed_holder"
+        : "detail.cannot_remove_deployed",
+    ),
+  );
 
   if (isArchived) {
     return (
@@ -192,23 +232,29 @@ export function AssetDetailHeaderActions({
       >
         <PowerOff size={16} />
       </Button>
-      {/* A phone shows the reason too, on a line of its own: a disabled
-          icon alone does not say why it is grey, and a tooltip never opens
-          under a thumb. */}
-      {cannotRetire && (
-        <p className="order-last basis-full text-xs text-on-muted sm:order-none sm:basis-auto sm:self-center">
-          {retireReason}
-        </p>
-      )}
       <Button
         variant="ghostDanger"
         size="icon"
+        disabled={cannotArchive}
         onClick={onArchive}
-        aria-label={t("actions.archive", "Archive")}
-        title={t("actions.archive", "Archive")}
+        aria-label={
+          cannotArchive ? archiveReason : t("actions.archive", "Archive")
+        }
+        title={cannotArchive ? archiveReason : t("actions.archive", "Archive")}
+        className="disabled:text-on-muted disabled:opacity-50"
       >
         <Archive size={16} />
       </Button>
+      {/* A phone shows the reason too, on a line of its own below the icons:
+          a disabled icon alone does not say why it is grey, and a tooltip
+          never opens under a thumb. Desktop keeps it in the button's title
+          so the sentence does not squeeze the page title between the
+          icons. */}
+      {(cannotRetire || cannotArchive) && (
+        <p className="order-last basis-full text-xs text-on-muted sm:hidden">
+          {removalText}
+        </p>
+      )}
     </div>
   );
 }

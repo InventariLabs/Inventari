@@ -241,7 +241,11 @@ describe("AssetAttachmentsSection — upload and delete", () => {
     );
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    // The question stays up with the reason: closing on a toast left the
+    // reader unable to tell a refused delete from a successful one.
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
