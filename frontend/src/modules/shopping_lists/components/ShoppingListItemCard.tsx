@@ -189,7 +189,7 @@ export function ShoppingListItemCard({
           onClick={canWrite ? onToggle : undefined}
         >
           <div
-            className={`font-semibold text-on truncate ${item.is_purchased ? "line-through opacity-50" : ""}`}
+            className={`row-name font-semibold text-on ${item.is_purchased ? "line-through opacity-50" : ""}`}
           >
             {item.name}
           </div>

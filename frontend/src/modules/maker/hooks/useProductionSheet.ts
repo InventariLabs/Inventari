@@ -26,9 +26,11 @@ import type { ProductOption } from "@/modules/maker/api/products";
 import type {
   IngredientRunInput,
   ProductionMode,
+  ProductionPreviewInput,
   ProductionPreviewResponse,
   ProductionOrderCreateInput,
   ShortageEntry,
+  UsedIngredient,
 } from "@/modules/maker/types/maker";
 
 /** What sizes a run: how much it should make, or what goes into it. */
@@ -141,6 +143,16 @@ function batchQueryOf(
     output_location_id: payload.output_location_id,
     recipe_id: payload.recipe_id ?? null,
   };
+}
+
+/** The run the preview asks about: the form's own, plus what it really used. */
+function previewRequestOf(
+  payload: ProductionOrderCreateInput | null,
+  usedKey: string,
+): ProductionPreviewInput | null {
+  if (!payload) return null;
+  const used = usedKey ? (JSON.parse(usedKey) as UsedIngredient[]) : [];
+  return used.length > 0 ? { ...payload, used } : payload;
 }
 
 /** What the form still needs of the quantity, or null when it has a usable one.
@@ -346,7 +358,9 @@ export function useProductionForm(
     outputLotName,
     preselectedProduct,
   });
-  const { previewPayload, preview } = useRunPreview(
+  // The recipe's own answer: what the run takes, and the rule a difference
+  // from it follows. The list below it is read through what was typed.
+  const { previewPayload, preview: recipePreview } = useRunPreview(
     open,
     payload,
     mode === "made" ? parsedQty : null,
@@ -363,9 +377,18 @@ export function useProductionForm(
       () => (fromIngredients ? [] : rowsFromPlans(plannedBatches.plans)),
       [fromIngredients, plannedBatches.plans],
     ),
-    preview.data?.consumption_rule,
+    recipePreview.data?.consumption_rule,
   );
   const batches = withUsedAmounts(plannedBatches, used.amounts);
+  // The preview the form shows follows the same amounts the save will send,
+  // so "will leave stock" and the cost are not the recipe's answer to a
+  // different question. Typed as text, debounced like the run itself.
+  const usedKey = useDebounce(JSON.stringify(used.payload), 300);
+  const previewRequest = useMemo(
+    () => previewRequestOf(previewPayload, usedKey),
+    [previewPayload, usedKey],
+  );
+  const preview = useProductionPreview(open ? previewRequest : null);
   const bestBefore =
     typedBestBefore ?? keepsUntil(preview.data?.shelf_life_days, todayIso());
 

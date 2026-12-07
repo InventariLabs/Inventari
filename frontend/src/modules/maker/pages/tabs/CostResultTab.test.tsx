@@ -344,6 +344,43 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(line.textContent).not.toMatch(/0[.,]01\b/);
   });
 
+  it("shows a reference price below a grosz at the rate it was typed", () => {
+    // A product kept in grams is sold by the gram, so 0.001 zł a gram is a
+    // price. The currency's two places read it as 0.00 — as if it were free
+    // — while the result beside it is measured against 0.001.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.4725",
+      ingredients_cost: "0.4725",
+      unit_cost: "0.0007",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "0.0007",
+          cost: "0.4725",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            reference_price: "0.001",
+            batch_yield_qty: "675",
+            output_template_name: "Seasoning 675 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("0.001 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0003/);
+  });
+
   it("names ingredient amounts in the reader's unit language", async () => {
     // The cost tab kept its own convention: a raw symbol ("1 pcs") where
     // the shelf list next to it says "1 szt.". One formatter, one word.

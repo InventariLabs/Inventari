@@ -236,7 +236,9 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
       {preview.reference_price != null && result != null && (
         <p className="text-on-secondary">
           {referenceSentence(t, savings, result, {
-            price: money(preview.reference_price),
+            // The reference is what one unit of output sells for, a rate
+            // like the cost beside it: 0.001 a gram is not 0.00.
+            price: unitPrice(preview.reference_price),
             // The result is a margin per unit, a rate like the cost.
             result: unitPrice(Math.abs(result)),
             unit,

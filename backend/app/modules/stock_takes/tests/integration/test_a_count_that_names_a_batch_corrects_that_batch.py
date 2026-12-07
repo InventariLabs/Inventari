@@ -133,9 +133,7 @@ def _count_and_finalize(
     org_id: UUID,
     location_id: UUID,
     user_id: UUID,
-    item: Item,
-    counted: Decimal,
-    lot_id: UUID,
+    rows: list[tuple[Item, Decimal, UUID | None]],
 ) -> None:
     stock_take = StockTake(
         user_id=user_id,
@@ -146,16 +144,17 @@ def _count_and_finalize(
     )
     db_session.add(stock_take)
     db_session.flush()
-    db_session.add(
-        StockTakeItem(
-            stock_take_id=stock_take.id,
-            item_id=item.id,
-            item_name=item.name,
-            system_quantity=item.quantity,
-            counted_quantity=counted,
-            lot_id=lot_id,
+    for item, counted, lot_id in rows:
+        db_session.add(
+            StockTakeItem(
+                stock_take_id=stock_take.id,
+                item_id=item.id,
+                item_name=item.name,
+                system_quantity=item.quantity,
+                counted_quantity=counted,
+                lot_id=lot_id,
+            )
         )
-    )
     db_session.commit()
 
     resp = client.post(
@@ -187,7 +186,7 @@ class TestACountThatNamesABatch:
         db_session.add(lot)
         db_session.flush()
 
-        _on_shelf(
+        loose_record = _on_shelf(
             db_session,
             async_engine_fixture,
             count_user,
@@ -212,9 +211,7 @@ class TestACountThatNamesABatch:
             org_id=count_org.id,
             location_id=count_location.id,
             user_id=count_user.id,
-            item=item,
-            counted=Decimal('8'),
-            lot_id=lot.id,
+            rows=[(loose_record, Decimal('4'), None), (item, Decimal('8'), lot.id)],
         )
 
         batch = _on_hand(db_session, count_template.id, count_location.id, lot.id)
@@ -243,7 +240,7 @@ class TestACountThatNamesABatch:
 
         # The batch-less quant is created first, so a strategy decrement in
         # FIFO order would reach for it — which is exactly the mistake.
-        _on_shelf(
+        loose_record = _on_shelf(
             db_session,
             async_engine_fixture,
             count_user,
@@ -268,9 +265,7 @@ class TestACountThatNamesABatch:
             org_id=count_org.id,
             location_id=count_location.id,
             user_id=count_user.id,
-            item=item,
-            counted=Decimal('4'),
-            lot_id=lot.id,
+            rows=[(loose_record, Decimal('4'), None), (item, Decimal('4'), lot.id)],
         )
 
         batch = _on_hand(db_session, count_template.id, count_location.id, lot.id)
@@ -318,9 +313,7 @@ class TestACountThatNamesABatch:
             org_id=count_org.id,
             location_id=count_location.id,
             user_id=count_user.id,
-            item=item,
-            counted=Decimal('9'),
-            lot_id=lot.id,
+            rows=[(item, Decimal('9'), lot.id)],
         )
 
         db_session.expire_all()

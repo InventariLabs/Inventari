@@ -148,6 +148,17 @@
       "confirmLabel": "Aceptar las diferencias",
       "message_one": "Una cantidad contada difiere del stock del sistema más de lo que permite este inventario: {{rows}}. ¿Aceptarla y registrar el número contado?",
       "message_other": "{{count}} cantidades contadas difieren del stock del sistema más de lo que permite este inventario: {{rows}}. ¿Aceptarlas y registrar los números contados?"
+    },
+    "outside": {
+      "title": "Registros fuera del inventario",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "lote {{batch}}",
+      "noBatch": "sin lote",
+      "add": "Añadir al inventario",
+      "message_one": "Hay un registro en un lugar contado que no está en la lista de este inventario: {{rows}}. ¿Añadirlo al inventario y contarlo antes de finalizar?",
+      "message_other": "Hay {{count}} registros en lugares contados que no están en la lista de este inventario: {{rows}}. ¿Añadirlos al inventario y contarlos antes de finalizar?",
+      "added_one": "Se añadió un registro al inventario. Cuéntalo y luego finaliza el inventario.",
+      "added_other": "Se añadieron {{count}} registros al inventario. Cuéntalos y luego finaliza el inventario."
     }
   },
   "deleteAriaLabel": "Eliminar inventario",
@@ -269,7 +280,7 @@
     "noMatchTitle": "Ninguna ubicación coincide",
     "noMatchDescription": "Prueba otra parte del nombre o escanea la etiqueta de la ubicación.",
     "blind": "Recuento a ciegas: ocultar lo que espera el sistema",
-    "start": "Contar {{location}}",
+    "start": "Contar",
     "chooseFirst": "Elige una ubicación para contar",
     "name": "Recuento: {{location}} — {{date}}",
     "neverCounted": "Nunca contada",

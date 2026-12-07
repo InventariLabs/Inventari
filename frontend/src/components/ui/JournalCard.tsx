@@ -54,7 +54,7 @@ export function JournalCard({
   loading = false,
 }: JournalCardProps) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="min-w-0 p-4 sm:p-5">
       <CardHeader className="flex-row items-baseline justify-between space-y-0 pb-2">
         <CardTitle>{title}</CardTitle>
         {linkHref && linkLabel && (
@@ -91,7 +91,7 @@ export function JournalCard({
 
 function JournalRow({ entry }: { entry: JournalEntry }) {
   const text = (
-    <span className="text-sm text-on-secondary [&_strong]:font-semibold [&_strong]:text-on">
+    <span className="row-name text-sm text-on-secondary [&_strong]:font-semibold [&_strong]:text-on">
       {entry.text}
     </span>
   );

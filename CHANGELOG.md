@@ -488,6 +488,45 @@ says what the release does rather than what changed since them.
   on the line's rounded net — the rule a receipt made from the order already
   uses — and every amount is computed from the full unit price, so 6000 ml at
   0.01998 zł books 119,88 zł rather than the 120,00 zł a two-place rate gives.
+- A stock take that closes while a batch record has appeared on one of its
+  shelves names every record standing outside its list, with its batch and
+  quantity, and refuses to post until they are added to the count. Counting
+  the whole batch into the row that was already on the list no longer books
+  that number on top of the new record, so the batch ends holding what the
+  counter counted. A record added from the *outside the count* bar joins the
+  list with its unit, batch and expected quantity and an empty count box,
+  instead of a prefilled 1 with nothing to identify it. For API clients,
+  `POST /stock-takes/{id}/items` accepts a record without
+  `counted_quantity`; the row then waits for its number.
+- A production sheet filled in as already made follows the amounts typed
+  under *Used ingredients*: the list headed *Will leave stock* and the cost
+  beside it now name what the save will take and charge, not what the recipe
+  asked for. Typing 0.4 of a bag of rye under a recipe that takes one leaves
+  and costs 0.4, and a shortfall is judged against that amount.
+- On a phone, the language and sign-out controls of the first-day setup screen
+  keep to the top of the page instead of floating over the wizard: they no
+  longer cover the mode cards or the module list at any scroll position, and a
+  tap on a module row ticks or unticks it rather than signing the reader out
+  and taking the chosen mode and modules with it.
+- A goods receipt made from a purchase order prints what the order asked for
+  in its ordered column, not what this one delivery brought. A five-kilogram
+  order received as three and then two now says five on both papers, so a
+  short delivery no longer reads as the whole order; a receipt that names no
+  order keeps printing its expected quantities, and the totals row follows
+  what the rows show.
+- A handover or return protocol prints the checkout time, the return time and
+  the document's date on the organization's clock. A Warsaw organization reads
+  19:54 for a handover stored at 18:54 UTC, and a return just after midnight
+  is dated on the local day it happened, instead of both showing the UTC wall
+  clock and sometimes the day before.
+- Long names, addresses and place paths no longer disappear beside the
+  buttons that act on a record. On a phone, product cards, shopping lists,
+  access requests, recipe rows, equipment, custom-field rows, the shelf
+  settings header, the count button and the place picker keep the identifying
+  text readable and their controls on screen; a chart legend grows with its
+  labels, the confirmation dialog keeps a long name inside it, a webhook
+  delivery row keeps its time and expand control on the card, and the
+  recent-moves card keeps its times beside an unbroken product name.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page
@@ -498,6 +537,13 @@ says what the release does rather than what changed since them.
   the production preview's total is the batch's own cost rather than a
   rounded rate times the quantity, so a product kept in grams is never
   priced or measured by whole grosze.
+- A formula's reference sale price keeps four places, so a product kept in
+  grams can be sold below a grosz a gram: 0.001 zł a gram is accepted and
+  reads back at that rate on the cost tab and in the run preview, rather
+  than refused as a third decimal place or shown as 0.00. An ingredient line
+  on a finished run also adds its rate and quantity the way the server does,
+  so 67.5 g at 0.018 zł reads 1.22 zł on the line where the run's own total
+  already says 1.22 zł, not 1.21 zł.
 - Taking the last ingredient of a recipe from stock finishes the pick
   visibly: the sheet says the ingredients were collected, and the session
   carries into cooking step by step, which no longer offers to take the same
@@ -572,11 +618,14 @@ says what the release does rather than what changed since them.
 - Stock value reads keep the currency their cost history was written in.
   After the organization's currency changes in Settings, *Stock on a date*
   names that former currency and states no złoty total instead of showing
-  "0,00" and saying the products have no cost history; the value movement no
-  longer prints former-currency issues under the new currency or balances
-  them with a false "other changes" line, and the products list footer names
-  the money its left-out positions are priced in. The amounts themselves are
-  not converted — the Settings warning still stands.
+  "0,00" and saying the products have no cost history; the value movement
+  names it in a quiet period too, when only the stock on hand, and no
+  movement, is what cannot be stated, and no longer prints former-currency issues under
+  the new currency or balances them with a false "other changes" line. The
+  products list footer names the money its left-out positions are priced in,
+  and says a position has no cost on hand instead of claiming it has no cost
+  history. The amounts themselves are not converted — the Settings warning
+  still stands.
 - The sale price calculator opened from a production run sized by its
   ingredients prices what went into it, not the recipe scaled to the run's
   output: a run entered as 1.7 kg of pork rests on those kilograms and the

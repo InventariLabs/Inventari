@@ -1202,7 +1202,6 @@
         "done_other": "Walk order numbered for {{count}} locations"
       },
       "panel": {
-        "title": "Location settings",
         "formLabel": "Location settings for {{name}}",
         "walkOrderError": "Enter a whole number of zero or more.",
         "mixing": "What may stand in this location",

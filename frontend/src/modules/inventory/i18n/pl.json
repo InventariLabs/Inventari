@@ -300,6 +300,10 @@
     "formerCurrency_few": "{{count}} ruchy w tym okresie są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
     "formerCurrency_many": "{{count}} ruchów w tym okresie jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
     "formerCurrency_other": "{{count}} ruchu w tym okresie jest wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_one": "{{count}} produkt na stanie jest wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_few": "{{count}} produkty na stanie są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_many": "{{count}} produktów na stanie jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_other": "{{count}} produktu na stanie jest wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
     "columns": {
       "line": "Pozycja",
       "value": "Wartość"

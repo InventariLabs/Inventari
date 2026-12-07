@@ -119,7 +119,7 @@ export function RecipePickerModal({
           // wherever this one was scrolled to.
           if (panelsRef.current) panelsRef.current.scrollTop = 0;
         }}
-        className="flex-1 flex flex-col overflow-hidden"
+        className="min-w-0 flex-1 flex flex-col overflow-hidden"
       >
         <TabsList className="mx-4 mt-3 shrink-0">
           <TabsTrigger value="suggested">
@@ -132,8 +132,8 @@ export function RecipePickerModal({
             as tall as the taller list (up to the viewport) on either tab,
             instead of jumping as the tabs swap. */}
         <div ref={panelsRef} className="flex-1 overflow-y-auto">
-          <TabsPanels>
-            <TabsContent value="suggested" stacked className="mt-0 p-4">
+          <TabsPanels className="min-w-0">
+            <TabsContent value="suggested" stacked className="mt-0 min-w-0 p-4">
               <SuggestedRecipes
                 suggestions={suggestions}
                 isLoading={loadingSuggestions}
@@ -150,7 +150,7 @@ export function RecipePickerModal({
               />
             </TabsContent>
 
-            <TabsContent value="all" stacked className="mt-0 p-4">
+            <TabsContent value="all" stacked className="mt-0 min-w-0 p-4">
               {/* The column lives in its own box: a stacked panel is `block`
                   while hidden and the panel's own layout would differ between
                   the two states, which is exactly the jump this removes. */}
@@ -207,7 +207,7 @@ export function RecipePickerModal({
                         variant="outline"
                         size="row"
                         onClick={() => handleRecipeSelect(recipe)}
-                        className="hover:border-accent hover:bg-accent/5 transition-colors"
+                        className="min-w-0 max-w-full hover:border-accent hover:bg-accent/5 transition-colors"
                       >
                         {recipe.image_url ? (
                           <img
@@ -220,7 +220,7 @@ export function RecipePickerModal({
                           <div className="w-10 h-10 rounded bg-surface-inset flex-shrink-0" />
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">
+                          <p className="row-name text-sm font-medium">
                             {recipe.name}
                           </p>
                           {recipe.ingredients_total > 0 && (

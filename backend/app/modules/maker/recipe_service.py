@@ -67,7 +67,7 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
     return {
         'name': recipe.name,
         'batch_yield_qty': quantise_or_none(recipe.batch_yield_qty, 4),
-        'reference_price': quantise_or_none(recipe.reference_price, 2),
+        'reference_price': quantise_or_none(recipe.reference_price, 4),
         'is_default': recipe.is_default,
         'process_steps': recipe.process_steps,
         'consumption_rule': recipe.consumption_rule,

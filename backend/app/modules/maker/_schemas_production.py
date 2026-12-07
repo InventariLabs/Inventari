@@ -130,6 +130,12 @@ class ProductionPreviewRequest(ProductionOrderCreate):
     #: answer's ``planned_qty`` and cost per unit are read against it instead
     #: of against the estimate.
     actual_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+    #: What each ingredient really used, where it differs from what the run
+    #: takes. The preview follows it, so the list and the cost shown before
+    #: saving name what closing the run will do.
+    used: list[UsedIngredient] = Field(default_factory=list, max_length=500)
+
+    _once = field_validator('used')(_each_used_once)
 
 
 class ProductionOrderLineRead(BaseModel):

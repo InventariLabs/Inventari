@@ -183,6 +183,17 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  /* A name, address or date that identifies a record keeps its whole text in
+     a row that also carries controls. The text shrinks to the room the
+     controls leave and breaks an unbroken run, so it can neither widen the
+     row nor clip the part that tells two records apart. */
+  .row-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 :root {
   font-family:
     "Red Hat Text",

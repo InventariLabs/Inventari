@@ -121,7 +121,7 @@ describe("the warehouse strip on a location's settings", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole("dialog", { name: "Location settings" }),
+        screen.getByRole("dialog", { name: /^Location settings/ }),
       ).toBeInTheDocument(),
     );
   });

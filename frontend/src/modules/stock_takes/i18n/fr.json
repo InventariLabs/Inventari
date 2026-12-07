@@ -148,6 +148,17 @@
       "confirmLabel": "Accepter les écarts",
       "message_one": "Une quantité comptée s'écarte du stock du système plus que cet inventaire ne l'autorise : {{rows}}. L'accepter et enregistrer le nombre compté ?",
       "message_other": "{{count}} quantités comptées s'écartent du stock du système plus que cet inventaire ne l'autorise : {{rows}}. Les accepter et enregistrer les nombres comptés ?"
+    },
+    "outside": {
+      "title": "Enregistrements hors inventaire",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "lot {{batch}}",
+      "noBatch": "sans lot",
+      "add": "Ajouter à l'inventaire",
+      "message_one": "Un enregistrement se trouve dans un emplacement compté sans figurer sur la liste de cet inventaire : {{rows}}. L'ajouter à l'inventaire et le compter avant de clôturer ?",
+      "message_other": "{{count}} enregistrements se trouvent dans des emplacements comptés sans figurer sur la liste de cet inventaire : {{rows}}. Les ajouter à l'inventaire et les compter avant de clôturer ?",
+      "added_one": "Un enregistrement a été ajouté à l'inventaire. Comptez-le, puis clôturez l'inventaire.",
+      "added_other": "{{count}} enregistrements ont été ajoutés à l'inventaire. Comptez-les, puis clôturez l'inventaire."
     }
   },
   "deleteAriaLabel": "Supprimer l'inventaire",
@@ -269,7 +280,7 @@
     "noMatchTitle": "Aucun emplacement ne correspond",
     "noMatchDescription": "Essayez une autre partie du nom ou scannez l’étiquette de l’emplacement.",
     "blind": "Comptage à l’aveugle : masquer les quantités attendues",
-    "start": "Compter {{location}}",
+    "start": "Compter",
     "chooseFirst": "Choisissez un emplacement à compter",
     "name": "Comptage : {{location}} — {{date}}",
     "neverCounted": "Jamais compté",

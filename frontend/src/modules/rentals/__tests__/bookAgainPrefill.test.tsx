@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import { buildOrganization } from "@/test/factories/organization";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { tFor } from "@/test/mocks/i18n";
@@ -26,6 +27,9 @@ vi.mock("sonner", () => ({
 }));
 
 const t = tFor("rentals");
+
+/** The organization's clock, which the booking's instants are built on. */
+const TIMEZONE = "UTC";
 
 const KIT_ID = "11111111-1111-4111-8111-111111111111";
 const BOOKING_ID = "22222222-2222-4222-8222-222222222222";
@@ -131,6 +135,9 @@ function mockBase() {
       ),
     ),
     http.get("/api/v1/users/org-members", () => HttpResponse.json(onePage([]))),
+    http.get("/api/v1/organizations/my", () =>
+      HttpResponse.json(buildOrganization({ timezone: TIMEZONE })),
+    ),
   );
 }
 
@@ -229,7 +236,7 @@ describe("book again", () => {
 
     // The original week is in the past, so the new booking starts tomorrow at
     // the original time and keeps the original duration.
-    const tomorrow = addDays(isoDate(new Date().toISOString()), 1);
+    const tomorrow = addDays(isoDate(new Date().toISOString(), TIMEZONE), 1);
     expect(
       screen.getByLabelText(t("form.dateOf", { label: t("form.pickup") })),
     ).toHaveTextContent(formatDate(tomorrow));

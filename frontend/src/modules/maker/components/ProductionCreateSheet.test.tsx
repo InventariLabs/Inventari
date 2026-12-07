@@ -43,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   madeMutate: vi.fn(),
   addMutate: vi.fn(),
   preview: { data: undefined as unknown, isFetching: false, error: null },
+  previewRequests: [] as unknown[],
   offer: {} as Record<string, unknown>,
   places: [] as { id: string; name: string; path?: string }[],
   scope: vi.fn(),
@@ -86,7 +87,10 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
     mutate: mocks.addMutate,
     isPending: false,
   }),
-  useProductionPreview: () => mocks.preview,
+  useProductionPreview: (payload: unknown) => {
+    mocks.previewRequests.push(payload);
+    return mocks.preview;
+  },
 }));
 
 vi.mock("@/modules/maker/hooks/useRecipes", async (importOriginal) => ({
@@ -790,6 +794,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     mocks.madeMutate.mockReset();
     mocks.addMutate.mockReset();
     mocks.navigate.mockReset();
+    mocks.previewRequests.length = 0;
     mocks.preview.data = PLUM_PREVIEW;
   });
 
@@ -862,6 +867,14 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     )) as HTMLInputElement;
     expect(sugar.value).toBe("9");
     fireEvent.change(sugar, { target: { value: "8.5" } });
+
+    // The list and the cost the form shows are the server's answer to the
+    // run with these amounts, not the recipe's answer without them.
+    await waitFor(() =>
+      expect(mocks.previewRequests.at(-1)).toMatchObject({
+        used: [{ template_id: "tpl-sugar", qty: "8.5000" }],
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
 
     expect(mocks.madeMutate.mock.calls[0][0].used).toEqual([
@@ -1024,6 +1037,30 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(
       within(needs).getByText(
         "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a reference price below a grosz in the margin sentence", () => {
+    // The sale price is a per-unit rate like the cost it is measured
+    // against: 0.001 zł a gram is a price, not 0.00.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.001",
+      result_per_unit: "0.0003",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.001 zł, which leaves 0.0003 zł on each g you make.",
       ),
     ).toBeInTheDocument();
   });

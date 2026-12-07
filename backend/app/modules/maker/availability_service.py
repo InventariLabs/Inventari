@@ -167,6 +167,31 @@ class _MeasuredStock:
     has_unknown: bool
 
 
+def _used_in_line_unit(
+    qty: Decimal,
+    stock_uom: UomDTO | None,
+    line_uom: UomDTO | None,
+    product: ProductTemplateDTO | None,
+    units: Mapping[UUID, UomDTO],
+) -> Decimal | None:
+    """What was used, stated in the unit the line prints; None with no bridge.
+
+    ``used`` arrives in the ingredient's stock unit, the unit the batch plan
+    and the run's lines answer in. A line that names no unit is printed in
+    the stock unit, so its figure stands as typed.
+    """
+    if line_uom is None:
+        return qty
+    if stock_uom is None:
+        return None
+    if line_uom.id == stock_uom.id:
+        return qty
+    converted, ok = core_api.uoms.convert_for_product(
+        qty, stock_uom, line_uom, product, units
+    )
+    return converted if ok else None
+
+
 def _line_unit_symbol(
     recipe_uom: UomDTO | None,
     stock_symbol: str | None,
@@ -447,6 +472,7 @@ async def compute_availability(
     planned_qty: Decimal | None = None,
     location_id: UUID | None = None,
     formula: MakerRecipe | None = None,
+    used: Mapping[UUID, Decimal] | None = None,
 ) -> AvailabilityResult:
     """Check ingredient availability for a plan or a batch count of a recipe.
 
@@ -466,6 +492,10 @@ async def compute_availability(
     formula
         What a run from ingredients takes (``ingredient_run.entered_formula``);
         the plan is exploded from it instead of from the recipe's lines.
+    used
+        What each ingredient really used, in its stock unit. An ingredient
+        named here is measured at that quantity, the way closing the run
+        measures it, instead of at what the recipe takes.
 
     Returns
     -------
@@ -600,20 +630,26 @@ async def compute_availability(
             if planned_needs is not None
             else Decimal('0')
         )
-        available = converted_stocks.get(child_id, Decimal('0'))
-        convertible = convertibles.get(child_id, True)
-        shortage = max(Decimal('0'), needed - available) if convertible else None
-
         recipe_uom = await _get_uom(line_uom_ids.get(child_id))
         template = template_cache.get(child_id)
         stock_uom = await _get_uom(template.uom_id if template else None)
+        units = await _units_of(template, _get_uom)
+        if used is not None and child_id in used:
+            measured = _used_in_line_unit(
+                used[child_id], stock_uom, recipe_uom, template, units
+            )
+            if measured is not None:
+                needed = measured
+        available = converted_stocks.get(child_id, Decimal('0'))
+        convertible = convertibles.get(child_id, True)
+        shortage = max(Decimal('0'), needed - available) if convertible else None
 
         to_buy = _quantity_to_buy(
             shortage,
             recipe_uom,
             stock_uom,
             template,
-            await _units_of(template, _get_uom),
+            units,
         )
 
         ingredients.append(

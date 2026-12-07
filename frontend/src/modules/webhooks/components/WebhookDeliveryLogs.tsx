@@ -172,18 +172,20 @@ function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
         variant="ghost"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="w-full justify-start py-3 px-4"
+        className="w-full max-w-full flex-wrap justify-start gap-x-3 gap-y-1 py-3 px-4"
       >
-        <span className="font-mono text-xs text-on-secondary dark:text-on-muted min-w-32">
+        <span className="row-name font-mono text-xs text-on-secondary dark:text-on-muted">
           {delivery.event_type}
         </span>
-        <StatusBadge status={delivery.delivery_status} />
+        <span className="shrink-0">
+          <StatusBadge status={delivery.delivery_status} />
+        </span>
         {delivery.status_code && (
-          <span className="text-xs text-on-secondary dark:text-on-muted">
+          <span className="shrink-0 text-xs text-on-secondary dark:text-on-muted">
             HTTP {delivery.status_code}
           </span>
         )}
-        <span className="text-xs text-on-muted dark:text-on-secondary ml-auto shrink-0">
+        <span className="ml-auto shrink-0 text-xs text-on-muted dark:text-on-secondary">
           {ts}
         </span>
         {expanded ? (

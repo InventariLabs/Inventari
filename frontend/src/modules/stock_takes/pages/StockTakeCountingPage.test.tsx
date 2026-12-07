@@ -179,10 +179,12 @@ describe("StockTakeCountingPage", () => {
     });
   });
 
-  // A search hit that is NOT on the stock take list must be
-  // registered as a surplus — the search is the only path to add an
-  // existing product.
-  it("registers a non-listed search result as a surplus", async () => {
+  // A search hit that is NOT on the stock take list joins the count —
+  // the search is the only path to add an existing product. The row is
+  // added first; the number is the counter's to type.
+  it("registers a non-listed search result without a prefilled number", async () => {
+    const posts: Record<string, unknown>[] = [];
+    let added = false;
     server.use(
       http.get("/api/v1/stock-takes/1", () =>
         HttpResponse.json({
@@ -191,7 +193,7 @@ describe("StockTakeCountingPage", () => {
           location_id: "1",
           location_name: "Fridge",
           status: "in_progress",
-          items_count: 1,
+          items_count: added ? 2 : 1,
           items: [
             {
               id: "sti-1",
@@ -200,6 +202,17 @@ describe("StockTakeCountingPage", () => {
               system_quantity: 2,
               counted_quantity: null,
             },
+            ...(added
+              ? [
+                  {
+                    id: "sti-2",
+                    item_id: "2",
+                    item_name: "Bread",
+                    system_quantity: 1,
+                    counted_quantity: null,
+                  },
+                ]
+              : []),
           ],
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -216,6 +229,11 @@ describe("StockTakeCountingPage", () => {
       http.get("/api/v1/locations/1/items", () =>
         HttpResponse.json(onePage([{ id: "1", name: "Milk", quantity: 2 }])),
       ),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        posts.push((await request.json()) as Record<string, unknown>);
+        added = true;
+        return HttpResponse.json({ id: "sti-2" }, { status: 201 });
+      }),
     );
     const user = userEvent.setup();
     render(
@@ -245,12 +263,11 @@ describe("StockTakeCountingPage", () => {
     const breadResult = await screen.findByText("Bread");
     await user.click(breadResult);
 
-    await waitFor(() => {
-      expect(screen.getByText("1 surplus")).toBeInTheDocument();
-    });
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ item_id: "2" });
     expect(
-      screen.getAllByTestId("stock-take-item-card").length,
-    ).toBeGreaterThanOrEqual(2);
+      await screen.findByRole("textbox", { name: "Counted quantity of Bread" }),
+    ).toHaveValue("");
   });
 
   // in blind mode the expected quantities disappear from the cards
@@ -1092,6 +1109,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     // The snapshot is silent about goods that arrived after it was taken;
     // the bar is the only place that says so.
     const user = userEvent.setup();
+    const posts: Record<string, unknown>[] = [];
     server.use(
       http.get("/api/v1/stock-takes/1", () =>
         HttpResponse.json({
@@ -1100,6 +1118,10 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
           items: [stockTake.items[0]],
         }),
       ),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        posts.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: "sti-2" }, { status: 201 });
+      }),
     );
     await renderPage();
     expect(
@@ -1113,9 +1135,11 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
 
     await user.click(screen.getByRole("button", { name: "Add as surplus" }));
 
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ item_id: "2" });
     expect(
       await screen.findByRole("textbox", { name: "Counted quantity of Bread" }),
-    ).toHaveValue("1");
+    ).toHaveValue("");
   });
 
   it("cancels the stock take after a confirmation and returns to the list", async () => {

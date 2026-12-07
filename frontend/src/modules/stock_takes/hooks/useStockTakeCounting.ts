@@ -268,7 +268,15 @@ export function useStockTakeCounting(id: string | undefined) {
     if (existingItem) {
       handleQuantityStep(item.id, 1);
     } else {
-      setCountedQuantities((prev) => ({ ...prev, [item.id]: "1" }));
+      // A find joins the list before it is counted: the row carries the
+      // record's unit, batch and expected quantity, and its box stays empty
+      // until the counter says what is on the shelf. A prefilled 1 was a
+      // count nobody made, and it left the bar still saying the record was
+      // outside the list.
+      setCountedQuantities((prev) =>
+        prev[item.id] === undefined ? { ...prev, [item.id]: "" } : prev,
+      );
+      surplusMutation.mutate({ itemId: item.id });
     }
     setSearchQuery("");
     setIsAddingNewItem(false);

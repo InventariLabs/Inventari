@@ -2348,6 +2348,7 @@ async def preview_production(
     from .availability_service import compute_availability, resolve_check_location
 
     planned_qty, formula, batched_qty = data.planned_qty, None, None
+    used = used_ingredients.stated(data.used) if data.used else None
     if planned_qty is not None:
         await _refuse_a_part_of_a_piece(
             db, organization_id, data.output_template_id, planned_qty
@@ -2372,6 +2373,7 @@ async def preview_production(
         formula=formula,
         overheads_qty=batched_qty,
         whole=True,
+        used=used,
     )
     preview = ProductionPreviewResponse(**breakdown.model_dump())
     if breakdown.recipe_id is None:
@@ -2392,6 +2394,7 @@ async def preview_production(
         planned_qty=planned_qty,
         location_id=check_location_id,
         formula=formula,
+        used=used,
     )
     preview.ingredients = [
         IngredientAvailabilityItem.model_validate(ingredient, from_attributes=True)

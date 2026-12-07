@@ -185,7 +185,7 @@ const TabsContent = React.forwardRef<
     ref={ref}
     forceMount={stacked ? true : undefined}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+      "mt-2 min-w-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
       // `block` outranks the `hidden` attribute Radix puts on a force-mounted
       // inactive panel; `invisible` is what actually hides it.
       stacked &&
@@ -202,7 +202,7 @@ const TabsPanels = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("grid", className)} {...props} />
+  <div className={cn("grid min-w-0", className)} {...props} />
 );
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, TabsPanels };
