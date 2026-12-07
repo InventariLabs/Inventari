@@ -1,18 +1,24 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { addDays, format } from "date-fns";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
 import { CopyPlanModal } from "./CopyPlanModal";
 
 const t = tFor("recipes");
 
+// Dates sit at a fixed distance from today, so the calendar can never overtake
+// them and the copy always starts after the source plan ends.
+const day = (offset: number) =>
+  format(addDays(new Date(), offset), "yyyy-MM-dd");
+
 function renderModal(over: Partial<Parameters<typeof CopyPlanModal>[0]> = {}) {
   return render(
     <CopyPlanModal
-      copyStart="2026-12-12"
-      copyEnd="2026-12-18"
+      copyStart={day(7)}
+      copyEnd={day(13)}
       planName="Christmas week"
-      sourceStart="2026-12-05"
-      sourceEnd="2026-12-11"
+      sourceStart={day(0)}
+      sourceEnd={day(6)}
       isPending={false}
       onStartChange={vi.fn()}
       onEndChange={vi.fn()}
@@ -32,7 +38,7 @@ describe("CopyPlanModal — what the copy repeats", () => {
   });
 
   it("says when the chosen range overlaps the source plan", () => {
-    renderModal({ copyStart: "2026-12-10", copyEnd: "2026-12-16" });
+    renderModal({ copyStart: day(3), copyEnd: day(9) });
     expect(screen.getByTestId("copy-plan-overlap")).toHaveTextContent(
       /overlaps the source plan/i,
     );
