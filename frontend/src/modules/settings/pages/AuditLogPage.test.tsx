@@ -2052,16 +2052,16 @@ describe("AuditLogPage — a rental booking reads in words", () => {
       name: "Szkoła Podstawowa nr 3 · Projektor 4K ×2",
       status: "PICKED_UP",
       borrower_name: "Szkoła Podstawowa nr 3",
-      starts_at: "2026-12-08T09:00:00+00:00",
-      ends_at: "2026-12-12T16:00:00+00:00",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
       lines: [{ name: "Projektor 4K", quantity: 2 }],
       action: "EXTEND",
-      before: { ends_at: "2026-12-10T16:00:00+00:00" },
-      after: { ends_at: "2026-12-12T16:00:00+00:00" },
+      before: { ends_at: "2025-12-10T16:00:00+00:00" },
+      after: { ends_at: "2025-12-12T16:00:00+00:00" },
     },
     reason: null,
     meta_data: null,
-    created_at: "2026-12-07T17:20:00Z",
+    created_at: "2025-12-07T17:20:00Z",
   };
 
   const partialReturn = {
@@ -2071,8 +2071,8 @@ describe("AuditLogPage — a rental booking reads in words", () => {
       name: "Szkoła Podstawowa nr 3 · Namiot 4-osobowy",
       status: "PICKED_UP",
       borrower_name: "Szkoła Podstawowa nr 3",
-      starts_at: "2026-12-08T09:00:00+00:00",
-      ends_at: "2026-12-12T16:00:00+00:00",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
       lines: [{ name: "Namiot 4-osobowy", quantity: 1 }],
       action: "RETURN",
       units: [
@@ -2084,7 +2084,7 @@ describe("AuditLogPage — a rental booking reads in words", () => {
       ],
     },
     meta_data: { partial: true },
-    created_at: "2026-12-07T17:19:00Z",
+    created_at: "2025-12-07T17:19:00Z",
   };
 
   it("calls an extension an extension and shows both ends, not a move", async () => {
@@ -2097,7 +2097,7 @@ describe("AuditLogPage — a rental booking reads in words", () => {
         screen.getAllByText("Szkoła Podstawowa nr 3 · Projektor 4K ×2").length,
       ).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText(/^Koniec:/).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/12\.12\.2026/).length).toBeGreaterThanOrEqual(
+      expect(screen.getAllByText(/12\.12\.2025/).length).toBeGreaterThanOrEqual(
         1,
       );
       await userEvent.click(
