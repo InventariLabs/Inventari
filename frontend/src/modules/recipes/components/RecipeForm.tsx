@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resolveLang } from "@/i18n/languages";
@@ -70,6 +70,15 @@ function RecipeInstructionsEditor(props: {
  *  keeps its null (auto) — settling it to false would pin every loaded row. */
 function wireRow({ _key: _ignored, ...rest }: IngredientDraft) {
   return rest;
+}
+
+/** The form's contents as one string, wire-shaped: two states compare by what
+ *  saving them would send. */
+function formSnapshot(
+  fields: Record<string, string | boolean>,
+  ingredients: IngredientDraft[],
+): string {
+  return JSON.stringify({ ...fields, ingredients: ingredients.map(wireRow) });
 }
 
 /** A saved ingredient as the form edits it: the figures as text, the optional
@@ -155,6 +164,9 @@ function useIngredientDefaultsAutofill(
   recipeId: string | null,
   lang: string,
   setIngredients: React.Dispatch<React.SetStateAction<IngredientDraft[]>>,
+  recordDefaults: (
+    patch: (rows: IngredientDraft[]) => IngredientDraft[],
+  ) => void,
 ) {
   const lookups = useRef(
     new Map<string, Promise<IngredientDefaultLookupResponse>>(),
@@ -185,8 +197,8 @@ function useIngredientDefaultsAutofill(
           const hasKcal = result.found && result.calories_kcal != null;
           const hasAllergens = Boolean(result.allergens?.length);
           if (!hasKcal && !hasAllergens) continue;
-          setIngredients((prev) =>
-            prev.map((i) => {
+          const patch = (rows: IngredientDraft[]) =>
+            rows.map((i) => {
               if (i.name.trim().toLowerCase() !== ing.name.trim().toLowerCase())
                 return i;
               let patched = i;
@@ -201,8 +213,11 @@ function useIngredientDefaultsAutofill(
                 patched = { ...patched, allergens: result.allergens };
               }
               return patched;
-            }),
-          );
+            });
+          setIngredients(patch);
+          // The same values land in the form's yardstick: a default nobody
+          // chose is no change to ask about on the way out.
+          recordDefaults(patch);
         } catch {
           // ignore — lookup failure is non-fatal
         }
@@ -211,7 +226,7 @@ function useIngredientDefaultsAutofill(
     return () => {
       mounted = false;
     };
-  }, [loaded, lang, recipeId, setIngredients]);
+  }, [loaded, lang, recipeId, setIngredients, recordDefaults]);
 }
 
 /**
@@ -396,16 +411,6 @@ function RecipeFormContent({
   });
   const [nextKey, setNextKey] = useState(ingredients.length);
 
-  // Auto-fill kcal and inferred allergens for the ingredients of a recipe
-  // loaded for editing — each loaded ingredient is looked up at most once per
-  // form. The StrictMode-safe loop lives in the hook.
-  useIngredientDefaultsAutofill(
-    initial?.ingredients,
-    recipeId,
-    lang,
-    setIngredients,
-  );
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -413,19 +418,17 @@ function RecipeFormContent({
   // anything to lose". The longest form in the module is guarded on Escape, the
   // cross and a click on the backdrop, so none of them drops it without a word
   // or a draft.
-  const written = useMemo(
-    () =>
-      JSON.stringify({
-        name,
-        description,
-        instructions,
-        servings,
-        prepTime,
-        tagsRaw,
-        isFavorite,
-        hasPhoto: imageFile !== null,
-        ingredients: ingredients.map(wireRow),
-      }),
+  const fields = useMemo(
+    () => ({
+      name,
+      description,
+      instructions,
+      servings,
+      prepTime,
+      tagsRaw,
+      isFavorite,
+      hasPhoto: imageFile !== null,
+    }),
     [
       name,
       description,
@@ -435,11 +438,40 @@ function RecipeFormContent({
       tagsRaw,
       isFavorite,
       imageFile,
-      ingredients,
     ],
   );
-  const pristineRef = useRef(written);
-  const isDirty = written !== pristineRef.current;
+  const written = useMemo(
+    () => formSnapshot(fields, ingredients),
+    [fields, ingredients],
+  );
+  const pristineRef = useRef({ fields, ingredients });
+  // The autofill lands after the sheet is open. What it writes goes into the
+  // yardstick too, so a value nobody chose is not a change to ask about; what
+  // the reader writes never does.
+  const recordDefaults = useCallback(
+    (patch: (rows: IngredientDraft[]) => IngredientDraft[]) => {
+      const baseline = pristineRef.current;
+      pristineRef.current = {
+        fields: baseline.fields,
+        ingredients: patch(baseline.ingredients),
+      };
+    },
+    [],
+  );
+  const isDirty =
+    written !==
+    formSnapshot(pristineRef.current.fields, pristineRef.current.ingredients);
+
+  // Auto-fill kcal and inferred allergens for the ingredients of a recipe
+  // loaded for editing — each loaded ingredient is looked up at most once per
+  // form. The StrictMode-safe loop lives in the hook.
+  useIngredientDefaultsAutofill(
+    initial?.ingredients,
+    recipeId,
+    lang,
+    setIngredients,
+    recordDefaults,
+  );
 
   // The palette walks the same gate over this sheet (measured live), so a
   // typed recipe registers — `requestLeave` below covers only this form's

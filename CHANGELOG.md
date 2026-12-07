@@ -536,6 +536,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A recipe opened for editing no longer asks *Discard changes?* on the first
+  Escape when nothing has been typed. The calorie and allergen defaults the
+  form fills in as it opens no longer count as unsaved work.
 - Statistics > Waste, and the *Waste reduction potential* card that reads the
   same total, no longer count a write-off that an Undo reversed. A product
   reading 2 pcs after a 2-pc write-off and a 1-pc write-off whose correction
