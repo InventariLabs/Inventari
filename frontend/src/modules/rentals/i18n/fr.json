@@ -311,7 +311,8 @@
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
     "loadChoices": "Certains choix n’ont pas pu être chargés. Réessayez.",
-    "checkFailed": "La vérification de disponibilité a échoué. Réessayez."
+    "checkFailed": "La vérification de disponibilité a échoué. Réessayez.",
+    "noWrite": "Votre compte peut consulter les locations, mais pas les modifier."
   },
   "permissions": {
     "read": "Voir les locations",

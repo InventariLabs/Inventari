@@ -518,6 +518,10 @@ says what the release does rather than what changed since them.
 - A recipe card remembers the shopping list picked last in its *Add to list*
   picker and starts the next recipe on it, in the same browser; it falls back
   to the newest open list once that one is completed or archived.
+- For a module: `app.core.module_sdk` exports `read_only_post`, so a POST that
+  only reads — a preview or an availability check — can sit behind
+  `require_read_write` and answer to the read permission without being marked
+  as a write.
 - For a module: `core_api.valuation.add_value_to_layer_async` takes a
   negative amount, a cost found lower than the receipt was booked at. The
   units still on the layer give up their share, never more than they carry,
@@ -1774,6 +1778,13 @@ says what the release does rather than what changed since them.
   Lines built from a stock record rather than a product, as the scanner and
   the move screen build them, dropped the batch a picker took when the
   picking closed and left completion to choose one by the product's strategy.
+- An account that may read the rentals module but not change it meets no
+  live write controls on Today or the bookings list: *New booking*, *Hand
+  out*, *Take back* and *Extend* are gone, under the same read-only notice
+  the booking page shows. The new-booking sheet names the missing permission
+  instead of reporting the refusal as a failed availability check, and the
+  check itself now answers to the read permission because it changes
+  nothing.
 
 ## v0.13.0 - 2026-11-23
 

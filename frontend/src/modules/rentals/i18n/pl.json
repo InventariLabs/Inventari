@@ -331,7 +331,8 @@
   "errors": {
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "loadChoices": "Nie udało się wczytać części list. Spróbuj ponownie.",
-    "checkFailed": "Sprawdzenie dostępności nie powiodło się. Spróbuj ponownie."
+    "checkFailed": "Sprawdzenie dostępności nie powiodło się. Spróbuj ponownie.",
+    "noWrite": "Twoje konto może przeglądać wypożyczenia, ale nie może ich zmieniać."
   },
   "permissions": {
     "read": "Przeglądanie wypożyczeń",

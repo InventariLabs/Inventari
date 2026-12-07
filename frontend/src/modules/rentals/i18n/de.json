@@ -311,7 +311,8 @@
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
     "loadChoices": "Einige Auswahlmöglichkeiten konnten nicht geladen werden. Versuchen Sie es erneut.",
-    "checkFailed": "Die Verfügbarkeitsprüfung ist fehlgeschlagen. Versuchen Sie es erneut."
+    "checkFailed": "Die Verfügbarkeitsprüfung ist fehlgeschlagen. Versuchen Sie es erneut.",
+    "noWrite": "Ihr Konto kann den Verleih ansehen, aber nicht ändern."
   },
   "permissions": {
     "read": "Verleih ansehen",

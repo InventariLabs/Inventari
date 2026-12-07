@@ -311,7 +311,8 @@
   "errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
     "loadChoices": "No se pudieron cargar algunas opciones. Inténtalo de nuevo.",
-    "checkFailed": "La comprobación de disponibilidad falló. Inténtalo de nuevo."
+    "checkFailed": "La comprobación de disponibilidad falló. Inténtalo de nuevo.",
+    "noWrite": "Tu cuenta puede ver los alquileres, pero no cambiarlos."
   },
   "permissions": {
     "read": "Ver alquileres",

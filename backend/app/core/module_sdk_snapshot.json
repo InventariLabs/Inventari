@@ -3993,6 +3993,16 @@
         }
       ]
     },
+    "read_only_post": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "endpoint",
+          "required": true
+        }
+      ]
+    },
     "read_sheet": {
       "kind": "function",
       "params": [

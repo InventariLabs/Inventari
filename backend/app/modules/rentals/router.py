@@ -22,6 +22,7 @@ from app.core.module_sdk import (
     get_current_lang,
     get_current_user_context,
     get_error_message,
+    read_only_post,
     require_module,
     require_org,
     require_read_write,
@@ -159,6 +160,7 @@ async def create_booking_endpoint(
 
 
 @router.post('/bookings/check', response_model=BookingCheckResponse)
+@read_only_post
 async def check_booking_endpoint(
     data: BookingCheckRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
