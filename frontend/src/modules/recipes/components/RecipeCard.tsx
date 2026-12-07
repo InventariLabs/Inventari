@@ -25,6 +25,20 @@ import {
 } from "@/modules/shared/components/StockCoverage";
 import type { RecipeList } from "@/modules/recipes/types/core";
 
+/** The tags a card cannot show, counted in one pill. */
+function TagOverflow({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return null;
+  return (
+    <Badge
+      variant="secondary"
+      className="rounded-full text-xs font-medium px-2.5 py-1"
+      aria-label={tags.join(", ")}
+    >
+      +{tags.length}
+    </Badge>
+  );
+}
+
 interface RecipeCardProps {
   recipe: RecipeList;
   selectedTags: string[];
@@ -78,6 +92,12 @@ export const RecipeCard = memo(function RecipeCard({
     recipe.ingredients_available,
     recipe.ingredients_total,
   );
+
+  // The card has room for two tag pills; anything beyond them is named in
+  // one "+N" so a recipe with three tags does not look like a recipe with two.
+  const tags = recipe.tags ?? [];
+  const shownTags = tags.slice(0, 2);
+  const hiddenTags = tags.slice(2);
 
   return (
     <Card
@@ -225,7 +245,7 @@ export const RecipeCard = memo(function RecipeCard({
                 />
               </Badge>
             )}
-            {recipe.tags?.slice(0, 2).map((tag) => {
+            {shownTags.map((tag) => {
               const color = tagColorMap.get(tag);
               const isTagSelected = selectedTags.includes(tag);
               return (
@@ -257,6 +277,7 @@ export const RecipeCard = memo(function RecipeCard({
                 </Button>
               );
             })}
+            <TagOverflow tags={hiddenTags} />
           </div>
         </div>
       </Link>
@@ -287,7 +308,7 @@ export const RecipeCard = memo(function RecipeCard({
             onClick={() => onDelete(recipe.id)}
             variant="ghostDanger"
             size="iconSm"
-            aria-label={t("common:a11y.delete")}
+            aria-label={t("recipes:actions.delete_for", { name: recipe.name })}
             className="shadow-sm min-h-11 min-w-11 md:min-h-0 md:min-w-0"
           >
             <Trash2 size={16} />

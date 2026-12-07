@@ -94,7 +94,7 @@ const UomChip: React.FC<{
     onClick={onClick}
     className={cn(
       "relative flex-col gap-0.5 select-none rounded-xl border active:scale-95",
-      "py-2.5 px-1 w-full h-[3.25rem]",
+      "py-2 px-1 w-full min-h-[3.25rem]",
       selected
         ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm shadow-primary-100"
         : "border-border bg-surface-card text-on-secondary hover:border-border hover:bg-surface",
@@ -106,7 +106,8 @@ const UomChip: React.FC<{
       </span>
     )}
     <span className="text-sm font-semibold leading-none">{tSymbol}</span>
-    <span className="text-[10px] leading-tight text-on-secondary truncate w-full text-center px-0.5">
+    {/* Wrapped, never truncated: "Kilogr…" and "Opako…" named no unit. */}
+    <span className="text-[10px] leading-tight text-on-secondary w-full text-center px-0.5 break-words">
       {tName}
     </span>
   </Button>
@@ -356,6 +357,15 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   // ── Panel content (shared by modal sheet and inline popover) ───────────────
   const panelContent = (
     <>
+      {/* The narrowing rule lives in the panel, where the choices it explains
+          are. Under a closed picker it was repeated beneath every ingredient
+          row whether or not its units were being chosen. */}
+      {restricted !== null && convertibleHint && (
+        <p className="text-xs text-on-muted" data-testid="uom-convertible-hint">
+          {convertibleHint}
+        </p>
+      )}
+
       {/* Recently used */}
       {recentUoms.length > 0 && (
         <div>
@@ -438,14 +448,6 @@ export const UomSelect: React.FC<UomSelectProps> = ({
           </PopoverPrimitive.Content>
         </PopoverPrimitive.Portal>
         {loadError}
-        {restricted !== null && convertibleHint && (
-          <p
-            className="text-xs text-on-muted mt-1.5"
-            data-testid="uom-convertible-hint"
-          >
-            {convertibleHint}
-          </p>
-        )}
         {error && (
           <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
         )}
@@ -457,14 +459,6 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     <div>
       {trigger}
       {loadError}
-      {restricted !== null && convertibleHint && (
-        <p
-          className="text-xs text-on-muted mt-1.5"
-          data-testid="uom-convertible-hint"
-        >
-          {convertibleHint}
-        </p>
-      )}
       {error && (
         <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
       )}

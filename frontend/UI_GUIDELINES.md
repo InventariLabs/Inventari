@@ -175,7 +175,7 @@ drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `Dial
 | Body text              | `text-sm text-on-secondary`                                          |
 | Secondary/hint text    | `text-sm text-on-secondary font-medium`                              |
 | Muted/disabled text    | `text-on-muted`                                                      |
-| Form label             | `text-xs font-medium uppercase text-on-secondary tracking-wide ml-1` |
+| Form label             | `text-xs font-medium uppercase text-on-secondary tracking-wide`       |
 | Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted`    |
 | Navigation label       | `text-[10px] font-medium uppercase tracking-widest`                  |
 | Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                   |

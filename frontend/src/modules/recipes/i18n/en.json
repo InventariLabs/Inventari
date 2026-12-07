@@ -223,6 +223,7 @@
     },
     "servings_selector": "Servings to cook",
     "clean_servings_hint": "Try {{counts}} servings for whole quantities",
+    "clean_servings_hint_names": "Applies to: {{names}}",
     "complete_confirm": "Mark all remaining as skipped and complete?",
     "session_complete": "Ingredients collected!",
     "just_completed": "Completed",
@@ -248,6 +249,7 @@
   "actions": {
     "new_recipe": "New recipe",
     "delete": "Delete",
+    "delete_for": "Delete recipe {{name}}",
     "delete_confirm": "Delete recipe \"{{name}}\"? Meal plans that include a deleted recipe lose those meals. This cannot be undone.",
     "delete_confirm_unplanned": "Delete recipe “{{name}}”? This cannot be undone.",
     "delete_confirm_planned": "Delete recipe “{{name}}”? It is planned in {{meals}}, and those meals will be emptied. This cannot be undone.",

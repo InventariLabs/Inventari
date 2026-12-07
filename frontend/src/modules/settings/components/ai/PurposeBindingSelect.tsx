@@ -45,12 +45,19 @@ interface PurposeBindingSelectProps {
   connections: AiConnection[];
   /** False when the module that declared this purpose is switched off. */
   available?: boolean;
+  /**
+   * Whether to print the owning module beside the purpose name. The global
+   * AI screen lists purposes from several modules and needs it; a module's
+   * own settings page would repeat its name at every field it owns.
+   */
+  showOwnerModule?: boolean;
 }
 
 export function PurposeBindingSelect({
   purpose,
   connections,
   available = true,
+  showOwnerModule = true,
 }: PurposeBindingSelectProps) {
   const { t } = useTranslation("modules");
   const moduleLabels = useModuleLabels();
@@ -121,18 +128,21 @@ export function PurposeBindingSelect({
         {/* Which module asked for this. The purposes read as one flat list,
             so two of them phrased alike gave no way to tell whose setting
             was whose — and this one binding is the only one there is: the
-            module's own settings page drives the same value. */}
+            module's own settings page drives the same value. A module's own
+            page does not repeat its name at every field it owns. */}
         {/* /80 blended this 12px label to 3.18:1 — under AA (UI_GUIDELINES
             §6: no opacity de-emphasis on small text). */}
-        <span className="normal-case font-medium text-on-muted">
-          {
-            moduleLabels({
-              name: purpose.owner_module,
-              display_name: purpose.owner_module,
-              description: "",
-            }).name
-          }
-        </span>
+        {showOwnerModule && (
+          <span className="normal-case font-medium text-on-muted">
+            {
+              moduleLabels({
+                name: purpose.owner_module,
+                display_name: purpose.owner_module,
+                description: "",
+              }).name
+            }
+          </span>
+        )}
         {!available && (
           <Badge variant="secondary">{t("config.purposeUnavailable")}</Badge>
         )}

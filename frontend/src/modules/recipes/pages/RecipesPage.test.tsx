@@ -339,6 +339,17 @@ describe("RecipesPage", () => {
     });
   });
 
+  it("does not open the new recipe form for a reader who cannot save it", async () => {
+    signInWith(["recipes:read"]);
+    routeMocks.searchParams = new URLSearchParams("new=1");
+    render(<RecipesPage />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("New Recipe")).not.toBeInTheDocument();
+  });
+
   it("keeps mobile collection chips outside the flex row", async () => {
     server.use(
       http.get("/api/v1/recipes/collections", () =>

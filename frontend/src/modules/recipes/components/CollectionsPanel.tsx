@@ -475,7 +475,9 @@ function CollectionNode({
         ) : (
           <Folder size={15} className="text-on-muted shrink-0" />
         )}
-        <span className="truncate flex-1">{collection.name}</span>
+        <span className="flex-1 min-w-0 line-clamp-2 break-words">
+          {collection.name}
+        </span>
         {collection.recipe_count > 0 && (
           <span className="text-xs text-on-muted tabular-nums">
             {collection.recipe_count}

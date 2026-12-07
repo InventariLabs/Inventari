@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckSquare, FolderPlus, Tag, X } from "lucide-react";
+import { CheckSquare, FolderPlus, Tag, Trash2, X } from "lucide-react";
 import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/Button";
 import { extractApiError } from "@/lib/errors";
@@ -115,13 +115,16 @@ export function RecipeBulkBar({
 
   return (
     <>
-      <div className="fixed bottom-0 left-0 right-0 z-[var(--z-modal)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {/* The bar sits above the phone's module nav, not over it, and stays
+          one row: below `md` the actions are icon-only, so the bars of text
+          that wrapped into three rows and covered the nav are gone. */}
+      <div className="fixed left-0 right-0 z-[var(--z-modal)] px-4 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-0 md:pb-4">
         <div
           role="toolbar"
           aria-label={t("recipes:bulk.toolbar_label", { count: selectedCount })}
-          className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-surface-card px-4 py-2.5 shadow-lg max-w-lg mx-auto"
+          className="flex flex-nowrap items-center justify-center gap-2 rounded-2xl border border-border bg-surface-card px-3 py-2.5 shadow-lg max-w-[calc(100vw-2rem)] md:max-w-3xl mx-auto overflow-x-auto"
         >
-          <span className="text-sm text-on-secondary whitespace-nowrap">
+          <span className="text-sm text-on-secondary whitespace-nowrap shrink-0">
             {t("recipes:bulk.selected_count", { count: selectedCount })}
           </span>
           <Button
@@ -129,20 +132,38 @@ export function RecipeBulkBar({
             size="sm"
             onClick={onSelectAll}
             disabled={selectedCount === 0 && allSelected}
+            aria-label={
+              allSelected
+                ? t("recipes:bulk.deselect_all")
+                : t("recipes:bulk.select_all")
+            }
+            title={
+              allSelected
+                ? t("recipes:bulk.deselect_all")
+                : t("recipes:bulk.select_all")
+            }
             leftIcon={<CheckSquare size={16} />}
+            className="shrink-0 gap-0 md:gap-1.5"
           >
-            {allSelected
-              ? t("recipes:bulk.deselect_all")
-              : t("recipes:bulk.select_all")}
+            <span className="hidden md:inline">
+              {allSelected
+                ? t("recipes:bulk.deselect_all")
+                : t("recipes:bulk.select_all")}
+            </span>
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setTagModalOpen(true)}
             disabled={selectedCount === 0}
+            aria-label={t("recipes:bulk.tag_selected")}
+            title={t("recipes:bulk.tag_selected")}
             leftIcon={<Tag size={16} />}
+            className="shrink-0 gap-0 md:gap-1.5"
           >
-            {t("recipes:bulk.tag_selected")}
+            <span className="hidden md:inline">
+              {t("recipes:bulk.tag_selected")}
+            </span>
           </Button>
           {collections.length > 0 && (
             <Button
@@ -153,9 +174,14 @@ export function RecipeBulkBar({
                 setCollectionPickerOpen(true);
               }}
               disabled={selectedCount === 0}
+              aria-label={t("recipes:bulk.add_to_collection")}
+              title={t("recipes:bulk.add_to_collection")}
               leftIcon={<FolderPlus size={16} />}
+              className="shrink-0 gap-0 md:gap-1.5"
             >
-              {t("recipes:bulk.add_to_collection")}
+              <span className="hidden md:inline">
+                {t("recipes:bulk.add_to_collection")}
+              </span>
             </Button>
           )}
           <Button
@@ -163,9 +189,14 @@ export function RecipeBulkBar({
             size="sm"
             onClick={() => setDeleteConfirmOpen(true)}
             disabled={selectedCount === 0}
-            className="text-red-600 hover:text-red-700"
+            aria-label={t("recipes:bulk.delete_selected")}
+            title={t("recipes:bulk.delete_selected")}
+            leftIcon={<Trash2 size={16} />}
+            className="shrink-0 gap-0 text-red-600 hover:text-red-700 md:gap-1.5"
           >
-            {t("recipes:bulk.delete_selected")}
+            <span className="hidden md:inline">
+              {t("recipes:bulk.delete_selected")}
+            </span>
           </Button>
           <Button
             variant="ghost"
@@ -173,6 +204,7 @@ export function RecipeBulkBar({
             onClick={onClear}
             aria-label={t("recipes:bulk.clear")}
             title={t("recipes:bulk.clear")}
+            className="shrink-0"
           >
             <X size={16} />
           </Button>
@@ -208,7 +240,9 @@ export function RecipeBulkBar({
             <p className="text-xs text-on-secondary mb-3">
               {t("recipes:bulk.pick_collection")}
             </p>
-            <div className="space-y-1 max-h-64 overflow-y-auto">
+            {/* `p-1` gives the picked row's focus ring room inside the
+                scroll box; at the edge it was clipped in half. */}
+            <div className="space-y-1 max-h-64 overflow-y-auto p-1">
               {collections.map((collection) => (
                 <Button
                   key={collection.id}

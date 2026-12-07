@@ -61,14 +61,24 @@ export default function PickingView({
         COUNTABLE_UOMS.has((i.uom_symbol ?? "").toLowerCase()) &&
         (toAmount(i.quantity) ?? 0) > 0,
     );
-    const hasFractional = countable.some((ing) => {
+    const fractional = countable.filter((ing) => {
       const qty = ((toAmount(ing.quantity) ?? 0) * servings) / baseServings;
       return Math.abs(qty - Math.round(qty)) > 0.001;
     });
-    if (!hasFractional) return null;
+    if (!fractional.length) return null;
     const nearby = clean.filter((s) => Math.abs(s - servings) <= 4).slice(0, 3);
     if (nearby.length === 0) return null;
-    return t("picking.clean_servings_hint", { counts: nearby.join(", ") });
+    const names = fractional
+      .map((ing) => ing.name.trim())
+      .filter(Boolean)
+      .join(", ");
+    const hint = t("picking.clean_servings_hint", {
+      counts: nearby.join(", "),
+    });
+    // A count alone does not say what the whole quantities belong to.
+    return names
+      ? `${hint} ${t("picking.clean_servings_hint_names", { names })}`
+      : hint;
   }, [servings, baseServings, recipeIngredients, t]);
 
   // The amount is written the reader's way and without the column's

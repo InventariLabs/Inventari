@@ -79,6 +79,7 @@ export function RecipesAiSettings() {
         <PurposeBindingSelect
           purpose={recipesPurpose}
           connections={connections}
+          showOwnerModule={false}
         />
       ) : (
         <p className="text-xs font-medium text-on-muted flex items-center gap-2 italic">
@@ -91,6 +92,7 @@ export function RecipesAiSettings() {
           <PurposeBindingSelect
             purpose={readerPurpose}
             connections={connections}
+            showOwnerModule={false}
           />
         </div>
       )}

@@ -8,9 +8,15 @@ import RecipeIngredientRow, {
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 
 // The row says the narrowing rule itself, at its own width; the picker is
-// a stub here.
+// a stub here, and it renders the hint it was handed as the real one does.
 vi.mock("@/modules/shared/components/UomSelect", () => ({
-  UomSelect: () => <div data-testid="uom-select" />,
+  UomSelect: ({ convertibleHint }: { convertibleHint?: string }) => (
+    <div data-testid="uom-select">
+      {convertibleHint && (
+        <p data-testid="uom-convertible-hint">{convertibleHint}</p>
+      )}
+    </div>
+  ),
 }));
 // The row asks the catalogue for the unit of the ingredient's stock unit, and
 // its category to tell a counted unit from a kilogram. The real `isCountedUom`

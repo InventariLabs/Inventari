@@ -432,6 +432,23 @@ class TestRecipesCRUD:
         assert r_orig.json()['name'] == 'Pizza'
         assert r_orig.json()['is_favorite'] is True
 
+    def test_duplicate_recipe_names_the_copy_in_the_readers_language(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """The copy's suffix is a word, so it follows the request language."""
+        create_r = client.post(
+            RECIPE_URL, json=_recipe_payload(name='Pizza'), headers=auth_headers
+        )
+        recipe_id = create_r.json()['id']
+
+        r = client.post(
+            f'{RECIPE_URL}/{recipe_id}/duplicate',
+            headers={**auth_headers, 'Accept-Language': 'pl'},
+        )
+
+        assert r.status_code == status.HTTP_201_CREATED
+        assert r.json()['name'] == 'Pizza (kopia)'
+
     @pytest.mark.parametrize(
         'source_url',
         [

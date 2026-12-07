@@ -223,6 +223,7 @@
     },
     "servings_selector": "Porciones a cocinar",
     "clean_servings_hint": "Pruebe {{counts}} porciones para cantidades enteras",
+    "clean_servings_hint_names": "Se refiere a: {{names}}",
     "complete_confirm": "¿Marcar todo lo restante como omitido y completar?",
     "session_complete": "¡Ingredientes recogidos!",
     "just_completed": "Completado",
@@ -248,6 +249,7 @@
   "actions": {
     "new_recipe": "Nueva receta",
     "delete": "Eliminar",
+    "delete_for": "Eliminar la receta {{name}}",
     "delete_confirm": "¿Eliminar receta «{{name}}»? Los planes de comidas que incluyen una receta eliminada pierden esas comidas. Esta acción no se puede deshacer.",
     "delete_confirm_unplanned": "¿Eliminar receta «{{name}}»? Esta acción no se puede deshacer.",
     "delete_confirm_planned": "¿Eliminar receta «{{name}}»? Está planificada en {{meals}}; esas comidas quedarán vacías. Esta acción no se puede deshacer.",

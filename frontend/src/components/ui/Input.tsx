@@ -70,7 +70,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // box sized by the wrapper's inherited line-height, which pushed
               // the field ~8px lower than the `block`-labelled controls beside
               // it (DateInput, Select) in the same grid row.
-              "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
               labelClassName,
             )}
           >

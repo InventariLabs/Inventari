@@ -1,5 +1,6 @@
 {
   "recipe.not_found": "Receita não encontrada",
+  "recipe.copy_suffix": "(cópia)",
   "ingredient.not_in_recipe": "Este produto não é um ingrediente desta receita",
   "picking.session_not_found": "Sessão de separação não encontrada",
   "picking.already_active": "Já existe uma sessão de separação ativa para esta receita",

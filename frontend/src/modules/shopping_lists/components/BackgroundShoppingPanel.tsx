@@ -17,7 +17,7 @@ export default function BackgroundShoppingPanel() {
             variant="compact"
             icon={ShoppingCart}
             title={t("detail.empty")}
-            description={t("detail.emptySubtitleRecipes")}
+            description={t("detail.emptySubtitleReadOnly")}
           />
         ) : (
           <div className="space-y-3">
@@ -29,7 +29,7 @@ export default function BackgroundShoppingPanel() {
                 variant="compact"
                 icon={ShoppingCart}
                 title={t("detail.empty")}
-                description={t("detail.emptySubtitleRecipes")}
+                description={t("detail.emptySubtitleReadOnly")}
               />
             ) : (
               <table className="w-full text-left text-sm">

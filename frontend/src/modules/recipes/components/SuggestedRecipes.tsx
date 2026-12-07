@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, Sparkles } from "lucide-react";
+import { AlertTriangle, ChefHat, Clock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -113,7 +113,9 @@ export function SuggestedRecipes({
               className="w-12 h-12 rounded object-cover flex-shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded bg-surface-inset flex-shrink-0" />
+            <div className="w-12 h-12 rounded bg-surface-inset flex-shrink-0 flex items-center justify-center">
+              <ChefHat size={18} className="text-on-muted" />
+            </div>
           )}
           <div className="flex-1 min-w-0">
             <p className="row-name text-sm font-medium">{recipe.name}</p>

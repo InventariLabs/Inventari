@@ -317,12 +317,13 @@ export default function RecipesPage() {
 
   // A screen whose empty state cannot create a recipe sends the reader here
   // with "?new=1" — the form opens on arrival instead of asking them to find
-  // the button they were just promised.
+  // the button they were just promised. A reader may not open it: the form
+  // would take a whole recipe and answer only at Save with the refusal.
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;
-    setShowForm(true);
+    if (canWrite) setShowForm(true);
     writeParams((next) => next.delete("new"));
-  }, [searchParams, writeParams]);
+  }, [searchParams, writeParams, canWrite]);
 
   const collectionsQuery = useRecipeCollections();
   const collections = collectionsQuery.data ?? [];

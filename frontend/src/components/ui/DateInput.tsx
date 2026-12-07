@@ -438,7 +438,7 @@ export function DateInput({
       {label && (
         <label
           htmlFor={triggerId}
-          className="text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block"
+          className="text-xs font-medium uppercase text-on-secondary tracking-wide block"
         >
           {label}
           {required && <RequiredStar />}

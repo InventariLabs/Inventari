@@ -187,7 +187,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
           <label
             htmlFor={triggerId}
             className={cn(
-              "text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block",
+              "text-xs font-medium uppercase text-on-secondary tracking-wide block",
               labelClassName,
             )}
           >

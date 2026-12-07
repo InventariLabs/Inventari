@@ -608,7 +608,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           className={cn(
             // Same label geometry as Input: block, uppercase, 6px stack
             // owned by this wrapper (UI_GUIDELINES §2.10).
-            "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+            "block text-xs font-medium uppercase text-on-secondary tracking-wide",
             labelClassName,
           )}
         >

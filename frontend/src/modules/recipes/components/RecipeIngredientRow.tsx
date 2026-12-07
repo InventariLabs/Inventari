@@ -270,18 +270,9 @@ export default function RecipeIngredientRow({
             }}
             error={errors[`ing_uom_${idx}`]}
             convertibleTo={pickerUnitIds(stockUnit, uomCategories)}
+            convertibleHint={convertibleHint}
           />
         </div>
-        {/* Said at the full row width: inside the 7rem unit column the sentence
-            wrapped to a ribbon of five words a line beside empty space. */}
-        {convertibleHint && (
-          <p
-            className="basis-full text-xs text-on-muted"
-            data-testid="uom-convertible-hint"
-          >
-            {convertibleHint}
-          </p>
-        )}
       </div>
 
       {/* More options (optional / kcal / price / always at home) */}
