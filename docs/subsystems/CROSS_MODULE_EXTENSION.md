@@ -555,7 +555,7 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
 | Need | Pattern | Example |
 |------|---------|---------|
 | Read/write Items, Locations, Stock, Partners | **CoreAPI** | `core_api.items.get_async(...)` |
-| React to "item was used up" (side effect) | **EventBus** | `context.subscribe(SystemEvent.ITEM_USED, handler)` in `on_startup` |
+| React to stock being taken (side effect) | **EventBus** | `context.subscribe(SystemEvent.ITEM_USED, handler)` in `on_startup` |
 | Validate/block an operation before commit | **Interceptor** | Register in `InterceptorPipeline` |
 | Attach approval state to any record | **Sidecar** (polymorphic) | `await approvals_api.request_approval(...)` |
 | Add custom fields to an Item | **meta_data JSONB** | `meta_data['equipment']['serial']` |
