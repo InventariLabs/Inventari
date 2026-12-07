@@ -540,6 +540,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The shortage list in a production run's dialogs and the plan's ingredient
+  table keep the missing amount on a phone: below 640 px each ingredient reads
+  as a card with *Needed*, *Available* and *Short* labelled under it, so the
+  amount that is short is no longer cut off at the right edge at 390 or 360 px.
 - The rentals calendar gives a row the height its label needs, so a long
   model name with its unit number and serial no longer runs into the row
   below at a narrow width or on a phone. On the hand-out screen the scan
