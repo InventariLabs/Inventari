@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -42,11 +42,11 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname}</div>;
 }
 
-function renderSwitcher(initialPath = "/equipment") {
+function renderSwitcher(initialPath = "/equipment", activeModule = equipment) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <ModuleSwitcher
-        activeModule={equipment}
+        activeModule={activeModule}
         enabledModules={[
           "equipment",
           "warehouse",
@@ -89,6 +89,29 @@ describe("ModuleSwitcher", () => {
       name: "Equipment Switch module",
     });
     expect(trigger).not.toHaveAttribute("aria-label");
+  });
+
+  /**
+   * The header gives the trigger the room the actions on its right leave.
+   * A word with no space in it — the German equipment title is sixteen
+   * letters — has nowhere to wrap at a space. jsdom has no layout, so the
+   * guard is on the classes: the trigger shrinks, the name breaks inside
+   * the word, and two lines are its stop.
+   */
+  it("keeps a long module name inside the trigger instead of under the header's actions", () => {
+    const germanEquipment = makeModule("equipment", "Geräteverfolgung", {
+      basePath: "/equipment",
+    });
+    renderSwitcher("/equipment", germanEquipment);
+
+    const trigger = screen.getByRole("button", { name: /switch module/i });
+    const name = within(trigger).getByText("Geräteverfolgung");
+
+    expect(trigger.parentElement).toHaveClass("min-w-0");
+    expect(trigger).toHaveClass("min-w-0");
+    expect(name).toHaveClass("break-words");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
   });
 
   it("lists visible modules sorted by display name", async () => {

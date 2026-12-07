@@ -571,6 +571,10 @@ says what the release does rather than what changed since them.
   labels, the confirmation dialog keeps a long name inside it, a webhook
   delivery row keeps its time and expand control on the card, and the
   recent-moves card keeps its times beside an unbroken product name.
+- On a phone, a module whose name is one long word no longer runs under the
+  search button in the header: the German equipment title wraps inside its
+  switch, and a name longer than two lines stops there instead of covering the
+  controls beside it.
 - A price per unit below a grosz keeps the places it was stored with instead
   of being rounded to the currency's two: a product kept in grams whose batch
   costs 0.007 zł a gram now reads "0.007 zł", not "0.00 zł", and the run page

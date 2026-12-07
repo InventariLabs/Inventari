@@ -76,16 +76,23 @@ export function ModuleSwitcher({
   const ActiveIcon = activeModule.launcher!.icon;
 
   return (
-    <div className="relative" data-module-switcher>
+    <div className="relative min-w-0 max-w-full" data-module-switcher>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-1.5 rounded-lg px-1.5 py-3 md:py-1 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
         <ActiveIcon size={16} className="shrink-0 text-on-muted" />
-        <span>{tDyn(activeModule.launcher!.displayName)}</span>
+        {/* The trigger takes the room the right-hand actions leave. A name
+            with no space in it, such as the German "Geräteverfolgung", has
+            nowhere to wrap on a phone, so it breaks inside the word; two
+            lines at most keep the trigger inside the 56 px bar and clear of
+            the search button. */}
+        <span className="min-w-0 break-words hyphens-auto line-clamp-2 text-left">
+          {tDyn(activeModule.launcher!.displayName)}
+        </span>
         {/* The module it shows starts the name, and what the button does
             follows it, read but not shown. An `aria-label` of the purpose
             alone left out the one word on screen, so a voice user had nothing
