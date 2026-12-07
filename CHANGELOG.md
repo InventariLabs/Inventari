@@ -342,7 +342,8 @@ says what the release does rather than what changed since them.
   unit ("2 łyżki" beside "≈ 19 g"). The cost, the stock check and the pick
   read the line through the table, so a recipe written this way costs what
   its ingredients cost instead of reporting the amount as unknown. The food
-  profile seeds the household measures with the other kitchen units.
+  profile seeds the household measures with the other kitchen units, and an
+  installation that already has the kitchen measures receives them on upgrade.
 
 ### Changed
 
