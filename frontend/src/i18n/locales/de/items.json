@@ -540,7 +540,7 @@
     "description": "Beschreibung / Notizen",
     "labelCode": "Etikettencode",
     "addedOn": "Hinzugefügt am",
-    "virtualStorageHint": "Auf null verbraucht, hat das System diesen Datensatz hierher verschoben — er zählt nicht mehr zum Bestand. „Verschieben” bringt ihn zurück ins Regal, „Hinzufügen” stellt die Menge wieder her.",
+    "virtualStorageHint": "{{location}}: Das System hat diesen Datensatz hierher verschoben, als der Bestand aufgebraucht war — er zählt nicht mehr zum Bestand. „Verschieben“ bringt ihn zurück ins Regal, „Hinzufügen“ stellt die Menge wieder her.",
     "notFound": "Dieses Produkt gibt es nicht mehr, oder Sie haben keinen Zugriff darauf.",
     "inArchive": "Dieses Produkt ist im Archiv.",
     "inArchiveDesc": "Das Löschen eines Produkts ist umkehrbar — Menge, Lagerort und Preis kommen beim Wiederherstellen zurück. Nur das endgültige Löschen ist wirklich unwiderruflich.",
@@ -612,7 +612,6 @@
     "keepTemplate": "{{unit}} behalten"
   },
   "showUsedUp": "Verbrauchte anzeigen",
-  "usedUpPlace": "Verbraucht",
   "removalStrategy": {
     "label": "Was zuerst ausgegeben wird",
     "fifoHelp": "FIFO: Was zuerst eingegangen ist, geht zuerst hinaus.",

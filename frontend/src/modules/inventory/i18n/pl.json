@@ -90,7 +90,9 @@
       "locationDescription": "Ruch zapisuje się, gdy towar tu trafia, stąd wychodzi albo przez to miejsce przechodzi.",
       "documentTitle": "Ten dokument nic nie ruszył",
       "documentDescription": "Jego pozycje nie zostały wykonane na stanie, więc żaden ruch nie nosi jego numeru.",
-      "documentRecordOnlyDescription": "Stan zmienił już krok, który ten dokument zapisuje. Dokument tylko to zapisuje, więc żaden ruch nie nosi jego numeru."
+      "documentRecordOnlyDescription": "Stan zmienił już krok, który ten dokument zapisuje. Dokument tylko to zapisuje, więc żaden ruch nie nosi jego numeru.",
+      "productTitleEverywhere": "Ten produkt się nie ruszał",
+      "productDescriptionEverywhere": "Przyjęcia, wydania i przesunięcia tego produktu pojawią się tutaj, gdziekolwiek się odbyły."
     },
     "tab": "Ruchy",
     "itemCaption": "Ruchy tego produktu w miejscu {{location}}. Dwa rekordy tego samego produktu w jednym miejscu mają wspólne wiersze.",
@@ -106,7 +108,8 @@
     "movements_many": "ruchów",
     "movements_other": "ruchu",
     "movedWith": "Przeniesione z: {{name}}",
-    "topLevel": "Najwyższy poziom"
+    "topLevel": "Najwyższy poziom",
+    "itemCaptionEverywhere": "Ruchy tego produktu we wszystkich miejscach. Rekord stoi w miejscu systemowym, które nie ma własnych ruchów."
   },
   "lot": {
     "pageTitle": "Partia",

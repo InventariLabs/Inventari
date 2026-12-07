@@ -523,6 +523,22 @@ says what the release does rather than what changed since them.
   shopping list, a receiving or a picking line still refuses the fraction of
   a sealed piece, and a whole piece and a fraction together, such as 1.5,
   still says the unit counts in whole pieces.
+- A product emptied to zero keeps its story: the *Movements* tab lists the
+  receipt and the removal that emptied it instead of saying the product never
+  moved, and the record's place names what happened — *Inventory loss* for
+  goods thrown away, damaged, expired or lost, *Consumed* for goods used — in
+  the record, its note and the used-up list. A price stored in another
+  currency stays in that currency: after the organization switched from USD to
+  PLN, a 4300 USD record no longer reads 4300,00 zł. On a phone, a stock card
+  whose available quantity differs from the quantity on hand names both
+  figures, so a held batch of 24 reads 24 on hand and 0 available.
+- The inventory overview lists each record that needs attention once, with all
+  its reasons (a product both expiring and short no longer repeats and pushes
+  another record off the card), keeps each place's bar neutral until its
+  expiry data has answered rather than calling it in order, and explains a
+  missing replenish button with the reason that applies: the proposals are
+  already on the shopping list, or the account may not write one. For API
+  clients, the suggestions preview carries `already_listed_count`.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged

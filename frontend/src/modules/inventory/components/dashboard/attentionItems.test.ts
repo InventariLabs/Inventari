@@ -114,6 +114,70 @@ describe("toAttentionItems — short products", () => {
   });
 });
 
+describe("toAttentionItems — a product that is both dated and short", () => {
+  // A day ahead, read from the clock: a fixed date becomes "the past" one
+  // day and the row would stop being the expiring one this test is about.
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const record = (id: string, name: string, template: string) =>
+    buildItem({
+      id,
+      name,
+      template_id: template,
+      expiry_date: soon,
+      location_id: "loc-1",
+      quantity: "1",
+    });
+  const group = (kind: "expired" | "expiring", item: Item): AttentionGroup => ({
+    key: `${kind}:${item.id}`,
+    kind,
+    items: [item],
+  });
+
+  it("keeps one row per counted record, both reasons on it", () => {
+    // Five records need attention; milk is both expiring and short. Before
+    // the rows were built, milk took two of them and rice, the fifth counted
+    // record, fell off the card.
+    const milk = record("i-milk", "Milk", "t-milk");
+    const yoghurt = record("i-yoghurt", "Yoghurt", "t-yoghurt");
+    const cream = record("i-cream", "Cream", "t-cream");
+    const butter = record("i-butter", "Butter", "t-butter");
+    const rows = toAttentionItems(
+      [
+        group("expired", yoghurt),
+        group("expired", cream),
+        group("expiring", milk),
+        group("expiring", butter),
+      ],
+      () => "Fridge",
+      [
+        product({
+          template_id: "t-milk",
+          name: "Milk",
+          item_id: "i-milk",
+          on_hand: 1,
+          minimum: 3,
+        }),
+        product({
+          template_id: "t-rice",
+          name: "Rice",
+          item_id: "i-rice",
+          on_hand: 1,
+          minimum: 2,
+        }),
+      ],
+      t,
+      none,
+    );
+
+    expect(rows).toHaveLength(5);
+    const milkRows = rows.filter((row) => row.title === "Milk");
+    expect(milkRows).toHaveLength(1);
+    expect(milkRows[0].reason).toContain("common:dashboard.attention.expiring");
+    expect(milkRows[0].reason).toContain("common:dashboard.attention.low");
+    expect(rows.some((row) => row.title === "Rice")).toBe(true);
+  });
+});
+
 describe("toAttentionItems — a product held as two records", () => {
   // Cooking 500 ml out of three 1 l cartons leaves two records of one
   // product with the same expiry: both counted in pieces, 2 and 0.5, on a

@@ -86,7 +86,9 @@
       "locationDescription": "Movements are recorded when goods are received into, issued from or moved through this location.",
       "documentTitle": "This document moved nothing",
       "documentDescription": "Its lines have not been executed against stock, so no movement carries its name.",
-      "documentRecordOnlyDescription": "The stock was already changed by the step this document records. The document only records it, so no movement carries its name."
+      "documentRecordOnlyDescription": "The stock was already changed by the step this document records. The document only records it, so no movement carries its name.",
+      "productTitleEverywhere": "This product has not moved",
+      "productDescriptionEverywhere": "Receipts, issues and transfers of this product will show up here, wherever they happened."
     },
     "tab": "Movements",
     "itemCaption": "Movements of this product in {{location}}. Two records of the same product in one location share these rows.",
@@ -100,7 +102,8 @@
     "movements_one": "movement",
     "movements_other": "movements",
     "movedWith": "Moved with {{name}}",
-    "topLevel": "Top level"
+    "topLevel": "Top level",
+    "itemCaptionEverywhere": "Movements of this product in every location. The record stands in a system location, which holds no moves of its own."
   },
   "lot": {
     "pageTitle": "Batch",

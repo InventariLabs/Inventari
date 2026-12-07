@@ -6,8 +6,6 @@
   "src/i18n/locales/en/common.json::settings.audit.fields.shelf_location::shelf": "Shelf / position",
   "src/i18n/locales/en/common.json::usedUpRecord::used-up": "Used up",
   "src/i18n/locales/en/items.json::consumeDialog.aboveAvailable::shelf": "There is only {{max}} on the shelf.",
-  "src/i18n/locales/en/items.json::detail.virtualStorageHint::shelf": "Used up to zero, the system moved this record here — it no longer counts toward stock. \"Move\" brings it back to a shelf, then \"Add\" restores the quantity.",
-  "src/i18n/locales/en/items.json::detail.virtualStorageHint::used-up": "Used up to zero, the system moved this record here — it no longer counts toward stock. \"Move\" brings it back to a shelf, then \"Add\" restores the quantity.",
   "src/i18n/locales/en/items.json::itemShelfLocation::shelf": "Shelf Location",
   "src/i18n/locales/en/items.json::messages.categoryFilterCleared::shelf": "The category filter was switched off — nothing on this shelf is in it any more",
   "src/i18n/locales/en/items.json::showUsedUp::used-up": "Show used up",

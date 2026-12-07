@@ -540,7 +540,7 @@
     "description": "Description / notes",
     "labelCode": "Label code",
     "addedOn": "Added on",
-    "virtualStorageHint": "Used up to zero, the system moved this record here — it no longer counts toward stock. \"Move\" brings it back to a shelf, then \"Add\" restores the quantity.",
+    "virtualStorageHint": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Move\" brings it back to a location, then \"Add\" restores the quantity.",
     "notFound": "This product no longer exists, or you have no access to it.",
     "inArchive": "This product is in the archive.",
     "inArchiveDesc": "Deleting a product is reversible — quantity, location and price come back when it is restored. Permanent deletion is the only irreversible one.",
@@ -612,7 +612,6 @@
     "keepTemplate": "Keep {{unit}}"
   },
   "showUsedUp": "Show used up",
-  "usedUpPlace": "Consumed",
   "removalStrategy": {
     "label": "Which stock leaves first",
     "fifoHelp": "FIFO: what came in first leaves first.",

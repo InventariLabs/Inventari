@@ -171,19 +171,21 @@ function LabelCodeField({ item }: { item: Item }) {
  * A field the record does not carry is absent rather than empty: a column of
  * blank rows buries the handful that have values.
  */
-/** The record's place; a used-up one has no shelf to name. */
+/** The record's place; a virtual one is named by what happened to the stock. */
 function RecordLocation({
   storage,
   shelfLocation,
-  usedUp,
+  virtualUsage,
 }: {
   storage: StorageLocationSummary | undefined;
   shelfLocation: string | null | undefined;
-  usedUp: boolean;
+  virtualUsage: string | null;
 }) {
   const { t } = useTranslation(["items", "locations"]);
   const atPartner = useAtPartnerName();
-  if (usedUp) return <>{t("items:usedUpPlace")}</>;
+  // A record emptied by a disposal reads "Inventory loss", not "Consumed":
+  // the place's own role is the only witness of what emptied it.
+  if (virtualUsage) return <>{virtualUsageLabel(t, virtualUsage)}</>;
   if (!storage) return null;
   const path = getStorageLocationPath(storage, shelfLocation);
   return (
@@ -275,10 +277,10 @@ export default function ItemDetailOverview({
   // The system moved the record here itself when the last unit left — this
   // row is the only witness on the record's own screen, and the way back
   // (Move to a shelf, then Add) has to be discoverable from it.
+  const virtualUsage =
+    storage && isVirtualUsage(storage.usage) ? (storage.usage ?? null) : null;
   const inVirtualStorage =
-    storage !== undefined &&
-    isVirtualUsage(storage.usage) &&
-    (toAmount(item.quantity) ?? 0) <= 0;
+    virtualUsage !== null && (toAmount(item.quantity) ?? 0) <= 0;
 
   return (
     <Card className="p-6">
@@ -293,7 +295,7 @@ export default function ItemDetailOverview({
           <RecordLocation
             storage={storage}
             shelfLocation={item.shelf_location}
-            usedUp={inVirtualStorage}
+            virtualUsage={virtualUsage}
           />
         </Field>
         <Field label={t("items:itemShelfLocation")}>
@@ -309,7 +311,9 @@ export default function ItemDetailOverview({
             "Show inventory value" switch decides aggregated value — totals,
             valuation, stock-as-of — not this row. */}
         <Field label={t("items:fields.purchase_price")}>
-          {item.purchase_price != null ? unitPrice(item.purchase_price) : null}
+          {item.purchase_price != null
+            ? unitPrice(item.purchase_price, item.currency)
+            : null}
         </Field>
         <Field label={t("items:detail.minQuantity")}>
           {item.min_quantity != null
@@ -342,9 +346,11 @@ export default function ItemDetailOverview({
         </Field>
         <FieldAnswers item={item} storage={storage} category={category} />
         <Field label={t("items:detail.description")}>{item.description}</Field>
-        {inVirtualStorage && (
+        {inVirtualStorage && virtualUsage && (
           <div className="sm:col-span-2 rounded-xl bg-surface-inset px-4 py-3 text-sm text-on-secondary">
-            {t("items:detail.virtualStorageHint")}
+            {t("items:detail.virtualStorageHint", {
+              location: virtualUsageLabel(t, virtualUsage),
+            })}
           </div>
         )}
       </dl>

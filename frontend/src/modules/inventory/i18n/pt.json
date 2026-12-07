@@ -86,7 +86,9 @@
       "locationDescription": "As movimentações são registradas quando mercadorias são recebidas, saem ou passam por este local.",
       "documentTitle": "Este documento não movimentou nada",
       "documentDescription": "Suas linhas ainda não foram executadas no estoque, então nenhuma movimentação leva o nome dele.",
-      "documentRecordOnlyDescription": "O estoque já foi alterado na etapa que este documento registra. O documento apenas a registra, então nenhuma movimentação leva o nome dele."
+      "documentRecordOnlyDescription": "O estoque já foi alterado na etapa que este documento registra. O documento apenas a registra, então nenhuma movimentação leva o nome dele.",
+      "productTitleEverywhere": "Este produto não se movimentou",
+      "productDescriptionEverywhere": "Recebimentos, saídas e transferências deste produto aparecerão aqui, onde quer que tenham acontecido."
     },
     "tab": "Movimentações",
     "itemCaption": "Movimentações deste produto em {{location}}. Dois registros do mesmo produto em um local compartilham estas linhas.",
@@ -100,7 +102,8 @@
     "movements_one": "movimentação",
     "movements_other": "movimentações",
     "movedWith": "Movido com {{name}}",
-    "topLevel": "Nível principal"
+    "topLevel": "Nível principal",
+    "itemCaptionEverywhere": "Movimentações deste produto em todos os locais. O registro está em um local do sistema, que não tem movimentações próprias."
   },
   "lot": {
     "pageTitle": "Lote",

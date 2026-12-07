@@ -20,6 +20,15 @@ export function toAttentionItems(
   t: TFunction,
   partialOf: (item: Item) => PartialPackage | null,
 ): AttentionItem[] {
+  // A product can be short and hold a dated record at once (milk expiring
+  // tomorrow and below its threshold). Counting it as two rows pushed the
+  // fifth counted record off the card; the record's row carries both
+  // reasons instead. The threshold belongs to the product, so the match is
+  // the template, not the one record the short list chose to open.
+  const lowByTemplate = new Map(
+    lowProducts.map((product) => [product.template_id, product] as const),
+  );
+  const folded = new Set<string>();
   const dated = groups.map((group) => {
     const first = group.items[0];
     const where = placeOf(first.location_id);
@@ -31,19 +40,51 @@ export function toAttentionItems(
     // two rows; the quantity is what tells them apart, read the way the
     // products list reads it ("0.5 l left of 1 l", not "0.5 pcs.").
     const quantity = quantityText(t, first, partialOf(first));
+    let reason =
+      group.kind === "expired"
+        ? t("common:dashboard.attention.expired", { date, quantity })
+        : t("common:dashboard.attention.expiring", { date, quantity });
+    const short = first.template_id
+      ? lowByTemplate.get(first.template_id)
+      : undefined;
+    if (short) {
+      folded.add(short.template_id);
+      reason = `${reason} · ${lowStockReason(short, t)}`;
+    }
     return {
       id: group.key,
       severity: group.kind,
       title: first.name,
-      reason:
-        group.kind === "expired"
-          ? t("common:dashboard.attention.expired", { date, quantity })
-          : t("common:dashboard.attention.expiring", { date, quantity }),
+      reason,
       where,
       href,
     };
   });
-  return [...dated, ...lowProducts.map((product) => lowStockRow(product, t))];
+  return [
+    ...dated,
+    ...lowProducts
+      .filter((product) => !folded.has(product.template_id))
+      .map((product) => lowStockRow(product, t)),
+  ];
+}
+
+/** Why a short product is on the card: on the shelf against the minimum. */
+function lowStockReason(product: LowStockProduct, t: TFunction): string {
+  const minimum = formatQuantityLocalized(
+    t,
+    formatDecimalQty(String(product.minimum)),
+    product.uom_symbol,
+  );
+  return product.on_hand > 0
+    ? t("common:dashboard.attention.low", {
+        quantity: formatQuantityLocalized(
+          t,
+          formatDecimalQty(String(product.on_hand)),
+          product.uom_symbol,
+        ),
+        minimum,
+      })
+    : t("common:dashboard.attention.out", { minimum });
 }
 
 /**
@@ -52,27 +93,11 @@ export function toAttentionItems(
  * never says where the last record went — that is bookkeeping, not an answer.
  */
 function lowStockRow(product: LowStockProduct, t: TFunction): AttentionItem {
-  const minimum = formatQuantityLocalized(
-    t,
-    formatDecimalQty(String(product.minimum)),
-    product.uom_symbol,
-  );
-  const reason =
-    product.on_hand > 0
-      ? t("common:dashboard.attention.low", {
-          quantity: formatQuantityLocalized(
-            t,
-            formatDecimalQty(String(product.on_hand)),
-            product.uom_symbol,
-          ),
-          minimum,
-        })
-      : t("common:dashboard.attention.out", { minimum });
   return {
     id: `low:${product.template_id}`,
     severity: "low",
     title: product.name,
-    reason,
+    reason: lowStockReason(product, t),
     // Used up or not, the product has its page; only a product with no
     // record at all falls back to the list.
     href: product.item_id

@@ -67,7 +67,10 @@ export default function DashboardStorages({
   const rows = zones.map((zone) => {
     const c = byZone.get(zone.id);
     const count = c?.count ?? zone.subtree_items_count;
-    const segments = c?.segments ?? { bad: 0, warn: 0, low: 0, ok: count };
+    // A zone with no composition yet (its reads are still on their way, or
+    // one failed) has no "in order" share to draw: the bar stays a neutral
+    // track rather than claiming the place holds nothing to report.
+    const segments = c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 };
     return { zone, count, segments };
   });
   const maxCount = Math.max(0, ...rows.map((r) => r.count));
