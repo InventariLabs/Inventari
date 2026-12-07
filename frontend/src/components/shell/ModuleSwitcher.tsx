@@ -84,7 +84,7 @@ export function ModuleSwitcher({
         aria-haspopup="menu"
         className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-3 md:py-1 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
-        {/* The icon yields its room to the name on a phone; above `md`
+        {/* The icon yields its room to the name on a phone; above `sm`
             there is space for both. */}
         <ActiveIcon
           size={16}
