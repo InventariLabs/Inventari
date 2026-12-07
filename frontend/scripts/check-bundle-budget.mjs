@@ -837,6 +837,17 @@ const dist = join(root, "dist");
  * 510; the other screens stand under theirs (app first paint 417.9 of 420,
  * login 422.8 of 425, launcher 437.8 of 440, start 706.8 of 710, issue 658.5
  * of 660, history 677.6 of 680, products 689.0 of 690, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that lets an opened package's remainder
+ * (0.8 pcs) stand in a document's quantity field: the development line alone
+ * at ff204e6518 measures products at 690.0 KiB gz, its whole budget, and the
+ * branch takes it to 690.1. It is the branch's own code, not an import: the
+ * shared quantity field's opt-in and the lines that pass it, which add 0.1 to
+ * app first paint (418.7 to 418.8) and to every screen with it. The products
+ * phone budget moves a step of five, to 695; the others stand under theirs
+ * (app first paint 418.8 of 420, login 423.8 of 425, launcher 438.7 of 440,
+ * start 708.0 of 710, receive 506.4 of 510, issue 659.7 of 660, history 678.8
+ * of 680, initial 197.5 of 245).
  */
 const BUDGETS = {
   initial: 245,
