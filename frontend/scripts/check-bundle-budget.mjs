@@ -890,6 +890,18 @@ const dist = join(root, "dist");
  * 665; the others stand under theirs (app first paint 419.5 of 420, login
  * 424.5 of 425, launcher 439.4 of 440, start 708.7 of 710, receive 507.1 of
  * 510, history 679.5 of 680, products 538.0 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that says what is true on sign-in,
+ * registration and the register: the development line records the issue screen
+ * at 659.5 KiB gz against its 660, and the branch's copy in six languages — the
+ * registration failure and invitation reasons, the password rules, the
+ * register's mixed-type note, the Polish catalogue in the language chunk every
+ * first paint loads — takes the merged tree to 660.2. It is copy, not an
+ * import: the App chunk stays at 51.4 over initial. The 665 those merges
+ * already set holds, so none moves; the other screens stand under theirs (app
+ * first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of 440, start
+ * 708.5 of 710, receive 507.0 of 510, history 679.3 of 680, products 537.9 of
+ * 695, initial 197.6 of 245).
  */
 const BUDGETS = {
   initial: 245,

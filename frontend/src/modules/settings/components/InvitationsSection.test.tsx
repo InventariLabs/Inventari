@@ -259,6 +259,33 @@ describe("InvitationsSection", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("says why a resend is unavailable", async () => {
+    // A greyed-out "Send again" with no word on it left the administrator
+    // guessing whether the mail server, the invitation or the address was
+    // the missing piece.
+    server.use(
+      http.get("*/organizations/my/invitations", () =>
+        HttpResponse.json(onePage([PENDING_INVITATION])),
+      ),
+    );
+
+    renderSection();
+
+    const table = await screen.findByTestId("invitations-table");
+    await userEvent.click(
+      within(table).getByRole("button", {
+        name: "Actions for the invitation to anna@example.com",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /send again/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Email is not set up — copy the link and pass it on."),
+    ).toBeInTheDocument();
+  });
+
   it("hands over the link when a resend is not queued", async () => {
     // Extending the invitation is not a delivery: when nothing was queued the
     // administrator has to carry the link over themselves, as on creation.

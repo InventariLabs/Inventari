@@ -14,7 +14,7 @@ import { AuthLayout } from "./AuthLayout";
 import { SignedInNotice } from "./SignedInNotice";
 import { PasswordRules } from "./PasswordRules";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
-import { extractApiError, refusesTheLink } from "@/lib/errors";
+import { extractApiError, apiErrorStatus, refusesTheLink } from "@/lib/errors";
 import { authApi } from "@/lib/api/auth";
 import { organizationsApi } from "@/lib/api/organizations";
 
@@ -97,6 +97,39 @@ function SpentLinkCard() {
   );
 }
 
+/** A signed-in visitor with no link to follow has nothing to fill in here. */
+function onlyTheSession(
+  signedIn: boolean,
+  token: string | null,
+  inviteCode: string | null,
+): boolean {
+  return signedIn && !token && !inviteCode;
+}
+
+/** Whether the form asks for a password: a link, or the first account. */
+function showsPasswordForm(
+  token: string | null,
+  isFirstUser: boolean,
+  inviteCode: string | null,
+): boolean {
+  return Boolean(token) || isFirstUser || Boolean(inviteCode);
+}
+
+/**
+ * The sentence a failed creation gets: the server's own refusal when it has
+ * one a person can act on, and otherwise the sentence for where the failure
+ * came from — a 5xx is ours, never the reader's data.
+ */
+function registrationFailure(
+  error: unknown,
+  serverFailure: string,
+  otherFailure: string,
+): string {
+  const fallback =
+    (apiErrorStatus(error) ?? 0) >= 500 ? serverFailure : otherFailure;
+  return extractApiError(error, fallback);
+}
+
 export default function RegisterPage() {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
@@ -105,9 +138,16 @@ export default function RegisterPage() {
 
   const queryClient = useQueryClient();
   const { data: initStatus } = useInitStatus(!token);
+  const signedIn = useAuthStore((state) => state.user);
 
   const isFirstUser = initStatus?.is_initialized === false;
-  const showFullForm = Boolean(token || isFirstUser || inviteCode);
+  const showFullForm = showsPasswordForm(token, isFirstUser, inviteCode);
+  // A link for somebody else's account is meant to be opened on a device
+  // where nobody is signed in, but the person can be logged in as someone
+  // else and still create the account the link names. Without a link the
+  // screen has nothing to offer a signed-in visitor: the request form below
+  // would be filled in for an account they already have.
+  const sessionOnly = onlyTheSession(Boolean(signedIn), token, inviteCode);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -242,7 +282,16 @@ export default function RegisterPage() {
       // it away told someone whose data was perfectly fine to "check your
       // data", and the real problem went unnamed.
       if (showFullForm) {
-        toast.error(extractApiError(error, t("registrationFailed")));
+        // A 5xx carries nothing a person can act on, so the fallback is the
+        // one that says the failure was ours — never "check your data" for a
+        // request the reader's data had nothing to do with.
+        toast.error(
+          registrationFailure(
+            error,
+            t("registrationServerError"),
+            t("registrationFailed"),
+          ),
+        );
       } else {
         toast.error(extractApiError(error, t("requestFailed")));
       }
@@ -292,6 +341,19 @@ export default function RegisterPage() {
 
   if (linkSpent) return <SpentLinkCard />;
 
+  // The notice is the whole page for a signed-in visitor: with no link to
+  // follow, a request form has nothing to offer an account that already
+  // exists.
+  if (sessionOnly) {
+    return (
+      <AuthLayout title={getTitle()}>
+        <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
+          <SignedInNotice />
+        </Card>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout title={getTitle()}>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
@@ -299,7 +361,7 @@ export default function RegisterPage() {
           <h2 className="text-xl font-semibold text-on mb-3 leading-none">
             {getTitle()}
           </h2>
-          <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-on-muted">
+          <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
             {t("or")}
             <Link
               to="/login"

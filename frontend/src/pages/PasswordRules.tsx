@@ -14,6 +14,11 @@ interface Props {
 export function PasswordRules({ value }: Props) {
   const { t } = useTranslation("auth");
   const met = checkPasswordRules(value);
+  // Nothing is met before anything is typed. The length ceiling holds for an
+  // empty field by arithmetic alone, and a green tick on a rule nobody has
+  // reached yet reads as progress the reader has not made.
+  const ticked = (rule: (typeof PASSWORD_RULES)[number]) =>
+    value.length > 0 && met[rule];
 
   return (
     <div
@@ -28,11 +33,11 @@ export function PasswordRules({ value }: Props) {
           <li
             key={rule}
             className={`flex items-center gap-1.5 text-xs ${
-              met[rule] ? "text-accent-600 font-medium" : "text-on-muted"
+              ticked(rule) ? "text-accent-600 font-medium" : "text-on-muted"
             }`}
             data-testid={`password-rule-${rule}`}
           >
-            {met[rule] ? (
+            {ticked(rule) ? (
               <Check size={13} aria-hidden />
             ) : (
               <Circle size={13} aria-hidden />

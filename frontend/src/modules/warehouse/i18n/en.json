@@ -826,6 +826,7 @@
     "totalDocuments": "Documents",
     "totalNet": "Net",
     "totalNetWithScrap": "Net, write-offs included",
+    "summaryMixedTypes": "Net and gross add every document type in the window: receipts, issues and returns all count towards the total.",
     "totalTax": "Tax",
     "totalGross": "Gross",
     "groupSum": "Group total",

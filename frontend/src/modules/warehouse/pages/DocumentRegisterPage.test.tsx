@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -321,6 +321,46 @@ describe("DocumentRegisterPage — totals columns", () => {
     expect(screen.getAllByText("$4.60").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$24.60").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$49.20").length).toBeGreaterThan(0);
+  });
+
+  it("names the three amounts on a phone, where no column headings reach", () => {
+    // The stacked branch has no table header, so three bare figures read as
+    // three versions of the same sum.
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    const group = screen.getByTestId("register-group-IN");
+    expect(within(group).getByText("Net")).toBeInTheDocument();
+    expect(within(group).getByText("Tax")).toBeInTheDocument();
+    expect(within(group).getByText("Gross")).toBeInTheDocument();
+  });
+
+  it("says the mixed total adds issues and returns when every type is shown", async () => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    render(
+      <HeaderHarness>
+        <DocumentRegisterPage />
+      </HeaderHarness>,
+    );
+
+    // The backend sums each document's unsigned net, so an issue raises the
+    // total rather than lowering it; the note describes that sum.
+    expect(
+      screen.getByText(
+        "Net and gross add every document type in the window: receipts, issues and returns all count towards the total.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Receipt" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/adds every document type in the window/i),
+      ).toBeNull(),
+    );
   });
 
   it("names the carrier and number on a phone, inside the row's own link", async () => {
@@ -850,9 +890,10 @@ describe("DocumentRegisterPage — what the totals leave out or fold in", () => 
       </HeaderHarness>,
     );
 
-    const figure = screen.getByText("Gross", {
+    // The summary card comes before the group labels; both say "Gross".
+    const figure = screen.getAllByText("Gross", {
       exact: true,
-    }).nextElementSibling;
+    })[0].nextElementSibling;
     // accent-600 is 3.77:1 on a white card: below the 4.5:1 floor at this size.
     expect(figure).toHaveClass("text-accent-700");
     expect(figure).not.toHaveClass("text-accent-600");

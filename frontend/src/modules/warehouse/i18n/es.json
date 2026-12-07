@@ -826,6 +826,7 @@
     "totalDocuments": "Documentos",
     "totalNet": "Neto",
     "totalNetWithScrap": "Neto, con las bajas",
+    "summaryMixedTypes": "El neto y el bruto suman todos los tipos de documento del periodo: recepciones, entregas y devoluciones cuentan todas en el total.",
     "totalTax": "Impuesto",
     "totalGross": "Bruto",
     "groupSum": "Total del grupo",

@@ -14,6 +14,9 @@ import { PasswordRules } from "./PasswordRules";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
 import { apiErrorStatus, refusesTheLink } from "@/lib/errors";
 
+/** The refusal toasts of this form; a success takes them off the screen. */
+const FORM_ERROR_TOAST = "reset-password-error";
+
 export default function ResetPasswordPage() {
   const { t } = useTranslation("auth");
   const { token } = useParams<{ token: string }>();
@@ -68,7 +71,9 @@ export default function ResetPasswordPage() {
     // nothing on the screen ever mentioned.
     const broken = firstBrokenRule(newPassword);
     if (broken) {
-      toast.error(t(`passwordPolicy.errors.${broken}` as const));
+      toast.error(t(`passwordPolicy.errors.${broken}` as const), {
+        id: FORM_ERROR_TOAST,
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -76,6 +81,7 @@ export default function ResetPasswordPage() {
         t("reset.passwordMismatch", {
           defaultValue: "Passwords do not match.",
         }),
+        { id: FORM_ERROR_TOAST },
       );
       return;
     }
@@ -87,6 +93,10 @@ export default function ResetPasswordPage() {
     setFailure(null);
     try {
       await authApi.confirmPasswordReset(token, newPassword);
+      // The success card replaces the form, and the refusal that belonged to
+      // the old attempt must not sit over it saying the password did not
+      // match the one just saved.
+      toast.dismiss(FORM_ERROR_TOAST);
       setDone(true);
     } catch (error) {
       if (refusesTheLink(error)) {

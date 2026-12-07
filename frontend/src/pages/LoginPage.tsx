@@ -159,7 +159,7 @@ export default function LoginPage() {
               server refuses them, and the one-click sandbox above is the way
               in — so the page offers no door to a form that cannot answer. */}
               {!initStatus?.is_demo && (
-                <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-on-muted">
+                <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
                   {t("login.noAccount", { defaultValue: "No account yet?" })}
                   <Link
                     to="/register"

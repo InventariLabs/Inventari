@@ -48,6 +48,7 @@ describe("RegisterPage", () => {
         },
       },
     });
+    useAuthStore.setState({ user: null, isAuthenticated: false });
     server.use(
       http.get("/api/v1/auth/init-status", () =>
         HttpResponse.json({ is_initialized: true }),
@@ -205,8 +206,80 @@ describe("RegisterPage", () => {
       );
     });
     expect(toast.error).not.toHaveBeenCalledWith(
-      "Failed to create account. Please check your data.",
+      "The account could not be created. Try again.",
     );
+  });
+
+  it("says a server failure was ours, not the reader's data", async () => {
+    // A 500 carries no sentence meant for a person. A fallback that says
+    // "check your data" sends somebody whose address and password are fine to
+    // correct what was never wrong.
+    const serverFailure = {
+      isAxiosError: true,
+      response: { status: 500, data: { detail: "Internal Server Error" } },
+    };
+    const registerMock = vi
+      .fn<AuthState["register"]>()
+      .mockRejectedValue(serverFailure);
+    useAuthStore.setState({
+      register: registerMock,
+    });
+
+    const { toast } = await import("sonner");
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/register?invite=ABC123"]}>
+          <RegisterPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Email address/i), {
+      target: { value: "kolega@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password/i), {
+      target: { value: "Sup3r-secret" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm password/i), {
+      target: { value: "Sup3r-secret" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Create new account/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The account could not be created because of a problem on our side. Try again in a moment.",
+      );
+    });
+  });
+
+  it("offers a signed-in visitor no request form to fill in", () => {
+    // The page is for people who are not signed in. A signed-in visitor gets
+    // the notice, never a form asking for an address and a name the account
+    // already has.
+    useAuthStore.setState({
+      user: { email: "halina@example.com" } as AuthState["user"],
+      isAuthenticated: true,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("signed-in-notice")).toHaveTextContent(
+      "halina@example.com",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Request Access/i }),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Email/i)).toBeNull();
   });
 
   it("confirms an access request once, and says what happens next", async () => {

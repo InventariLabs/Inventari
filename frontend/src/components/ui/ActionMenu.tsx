@@ -36,6 +36,12 @@ export interface ActionMenuAction {
   /** Stable identity for React and for tests. */
   id: string;
   label: string;
+  /**
+   * Why the action cannot be taken, shown under its label while `disabled`.
+   * A greyed-out row with no word on it leaves the reader guessing whether
+   * the permission, the data or a server is missing.
+   */
+  description?: string;
   icon?: React.ReactNode;
   onSelect: () => void;
   disabled?: boolean;
@@ -157,24 +163,33 @@ export function ActionMenu({
               {separatorBefore === action.id && (
                 <div role="separator" className="my-1 h-px bg-border" />
               )}
-              <Button
-                variant="ghost"
-                disabled={action.disabled}
-                onClick={() => {
-                  close();
-                  action.onSelect();
-                }}
-                className={cn(
-                  "w-full justify-start gap-2",
-                  action.destructive
-                    ? "text-on-danger hover:text-on-danger hover:bg-red-100"
-                    : "text-on-secondary hover:text-on",
-                  action.className,
+              <div className="flex flex-col">
+                <Button
+                  variant="ghost"
+                  disabled={action.disabled}
+                  onClick={() => {
+                    close();
+                    action.onSelect();
+                  }}
+                  className={cn(
+                    "w-full justify-start gap-2",
+                    action.destructive
+                      ? "text-on-danger hover:text-on-danger hover:bg-red-100"
+                      : "text-on-secondary hover:text-on",
+                    action.className,
+                  )}
+                >
+                  {action.icon}
+                  {action.label}
+                </Button>
+                {/* Outside the disabled button: `disabled:opacity-50` would
+                    wash the one sentence that explains the state. */}
+                {action.description && (
+                  <p className="px-3 pb-0.5 text-xs text-on-muted">
+                    {action.description}
+                  </p>
                 )}
-              >
-                {action.icon}
-                {action.label}
-              </Button>
+              </div>
             </React.Fragment>
           ))}
         </PopoverPrimitive.Content>

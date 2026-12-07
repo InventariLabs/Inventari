@@ -826,6 +826,7 @@
     "totalDocuments": "Documents",
     "totalNet": "Net",
     "totalNetWithScrap": "Net, y compris les mises au rebut",
+    "summaryMixedTypes": "Le net et le brut additionnent tous les types de documents de la période : réceptions, livraisons et retours comptent tous dans le total.",
     "totalTax": "TVA",
     "totalGross": "Brut",
     "groupSum": "Total du groupe",
