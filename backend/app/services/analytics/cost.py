@@ -247,15 +247,18 @@ async def _compute_category_costs_async(
     the cost ledger knows only the product template, so there is no ledger
     figure per category to read. What counts is what was bought, not what a
     record holds now or where it stands: the quantity a record bought in the
-    window was born with, plus what the window's purchases added to records
-    (:func:`bought_onto_standing_records`), at the record's purchase price.
-    Opening a unit, using part of it, moving it to another shelf or using it
-    up leaves that quantity alone; a split transfer's remainder is a record of
-    its own and not a second purchase. A module's own inflow counts when its
-    history says ``purchase: true``, and the goods it moved or made stay out.
-    It is an estimate, and need not add up to the ledger's total: a later
-    delivery at another price is read at the record's. A quantity raised by
-    hand is a correction of the record, not goods bought, and its receipt
+    window was born with, at the record's purchase price, plus what the
+    window's purchases added to records
+    (:func:`bought_onto_standing_records`) at what each delivery cost. A
+    delivery a document posted is worth its receipt layer; a raise with no
+    document line behind it is worth the record's price. Opening a unit,
+    using part of it, moving it to another shelf or using it up leaves that
+    quantity alone; a split transfer's remainder is a record of its own and
+    not a second purchase. A module's own inflow counts when its history says
+    ``purchase: true``, and the goods it moved or made stay out. It is an
+    estimate, and need not add up to the ledger's total where a receipt's
+    freight or a birth's stated price is not on the record. A quantity raised
+    by hand is a correction of the record, not goods bought, and its receipt
     layer is internal, so neither this figure nor the total counts it.
 
     The rows say so (``value_source``) and count the records that carried no
@@ -269,18 +272,23 @@ async def _compute_category_costs_async(
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
-    added = bought_onto_standing_records(organization_id, date_from)
-    bought = case(
-        (bought_in_window, quantity_born_with(organization_id)), else_=0
-    ) + func.coalesce(added.c.quantity, 0)
+    added = bought_onto_standing_records(organization_id, date_from, org_currency)
+    # A birth is worth the record's price; a delivery added onto it is worth
+    # what that delivery cost, which the receipt layer holds — see
+    # ``purchases_onto_standing_records``.
+    bought_value = case(
+        (
+            bought_in_window,
+            quantity_born_with(organization_id) * func.coalesce(Item.purchase_price, 0),
+        ),
+        else_=0,
+    ) + func.coalesce(added.c.value, 0)
     category_costs_result = await db.execute(
         select(
             Category.id.label('category_id'),
             func.coalesce(Category.name, 'Other').label('category_name'),
             Category.code.label('category_code'),
-            func.coalesce(
-                func.sum(func.coalesce(Item.purchase_price, 0) * bought), 0
-            ).label('total_spent'),
+            func.coalesce(func.sum(bought_value), 0).label('total_spent'),
             func.count(Item.id).label('items_count'),
             func.count(Item.id)
             .filter(Item.purchase_price.is_(None))

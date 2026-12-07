@@ -41,6 +41,7 @@ def _receive(
     shelf: Any,
     template: Any,
     quantity: int,
+    price: str = '30.00',
 ) -> dict[str, Any]:
     return _run(
         client,
@@ -53,7 +54,7 @@ def _receive(
                 {
                     'product_template_id': str(template.id),
                     'expected_quantity': quantity,
-                    'unit_price': '30.00',
+                    'unit_price': price,
                 }
             ],
         },
@@ -142,6 +143,37 @@ def test_a_second_receipt_onto_the_same_record_counts(
         )
 
     assert _spent(client, doc_auth_headers) == (300.0, 300.0)
+
+
+def test_a_second_receipt_at_another_price_is_valued_at_its_own(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_partner: Any,
+    doc_target_location: Any,
+    doc_template: Any,
+) -> None:
+    """Four at 30.00 and six at 40.00: 360.00, not ten at the first price.
+
+    The category rows and the forecast read the same sum as the cost
+    analysis's total, so the record's first price cannot price the top-up.
+    """
+    _receive(
+        client, doc_auth_headers, doc_partner, doc_target_location, doc_template, 4
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        doc_template,
+        6,
+        price='40.00',
+    )
+
+    assert _spent(client, doc_auth_headers) == (360.0, 360.0)
+    forecast = client.get('/api/v1/stats/expense-forecast', headers=doc_auth_headers)
+    assert forecast.status_code == status.HTTP_200_OK, forecast.text
+    assert forecast.json()['top_cost_drivers'][0]['total_spent'] == 360.0
 
 
 @pytest.mark.parametrize(

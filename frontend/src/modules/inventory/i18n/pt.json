@@ -242,6 +242,7 @@
     "searchPlaceholder": "Buscar um produto…",
     "print": "Imprimir",
     "total": "Total",
+    "workInProgress": "Produção em curso",
     "caption": "Estoque de {{organization}} em {{date}}",
     "completeFrom": "O registro de movimentações começa em {{date}}. Nada antes disso é conhecido — não é zero.",
     "noValueSource": "Não há histórico de custos, então nenhum valor é informado. O preço de compra hoje é apenas um campo de formulário; ele não diz quanto valia uma prateleira no mês passado.",

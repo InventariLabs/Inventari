@@ -411,6 +411,9 @@ async def scrap_item(
                 taken_quantity,
                 document_line_id=taken_line.id,
                 reason=ItemAction.DISPOSED.value,
+                # The report that asks what was thrown away is per record;
+                # without this the layer holds the cost but not whom it cost.
+                item_id=taken_line.item_id or item.id,
             )
             # What the loss cost: the layers the write-off drew, not a price
             # somebody typed. A line the layers could not value stays unvalued

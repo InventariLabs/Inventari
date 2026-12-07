@@ -242,6 +242,7 @@
     "searchPlaceholder": "Buscar un producto…",
     "print": "Imprimir",
     "total": "Total",
+    "workInProgress": "Producción en curso",
     "caption": "Existencias de {{organization}} a {{date}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
     "noValueSource": "No se lleva historial de costes, así que no se indica valor. Un precio de compra es hoy un campo de formulario; no puede decir cuánto valía una estantería el mes pasado.",

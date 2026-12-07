@@ -25,6 +25,7 @@ from app.core.deps import (
 from app.core.exceptions import ForbiddenException
 from app.core.module_ownership import hidden_module_tags_async
 from app.core.public_api import core_api
+from app.core.work_in_progress import work_in_progress_value_async
 from app.i18n.service import get_current_lang, get_error_message
 from app.schemas.item import (
     ArchivedCategoryBrief,
@@ -151,6 +152,13 @@ async def get_items_aggregates_endpoint(
         db, org_id
     )
     org_currency = await get_org_currency_async(db, org_id) if org_id else None
+    # The same part the statistics tile adds: what production runs under way
+    # hold, which stands on no shelf the list can show.
+    in_production = (
+        float(await work_in_progress_value_async(db, org_id))
+        if has_layers and org_id is not None
+        else 0.0
+    )
 
     totals = await db.run_sync(
         lambda s: get_items_aggregates_service(
@@ -174,6 +182,7 @@ async def get_items_aggregates_endpoint(
             today=today,
             has_layers=has_layers,
             org_currency=org_currency,
+            work_in_progress_value=in_production,
         )
     )
     answer = asdict(totals)

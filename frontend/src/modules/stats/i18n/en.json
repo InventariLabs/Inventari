@@ -139,6 +139,7 @@
     "totalValue": "Estimated Value",
     "totalValueHint": "Approximate total value across all items.",
     "totalValueHintLedger": "What the stock on hand cost, from the cost ledger — the whole organization, not only the locations counted above.",
+    "workInProgress": "Includes production in progress: {{amount}}.",
     "actionsHint": "Use this as your quick daily check. Open details only when needed.",
     "hideDetails": "Hide detailed stats",
     "showDetails": "Show detailed stats",

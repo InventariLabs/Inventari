@@ -63934,6 +63934,11 @@
             ],
             "title": "Total Value"
           },
+          "work_in_progress_value": {
+            "type": "number",
+            "title": "Work In Progress Value",
+            "default": 0.0
+          },
           "value_source": {
             "type": "string",
             "title": "Value Source"
@@ -71245,6 +71250,11 @@
           "total_value": {
             "type": "number",
             "title": "Total Value",
+            "default": 0.0
+          },
+          "work_in_progress_value": {
+            "type": "number",
+            "title": "Work In Progress Value",
             "default": 0.0
           },
           "value_known": {

@@ -139,6 +139,7 @@
     "totalValue": "Geschätzter Wert",
     "totalValueHint": "Ungefährer Gesamtwert aller Positionen.",
     "totalValueHintLedger": "Was der vorhandene Bestand gekostet hat, laut Kostenbuch — die ganze Organisation, nicht nur die oben gezählten Lagerorte.",
+    "workInProgress": "Enthält laufende Produktion: {{amount}}.",
     "actionsHint": "Nutzen Sie dies als schnellen Tagescheck. Details nur bei Bedarf öffnen.",
     "hideDetails": "Detaillierte Statistiken ausblenden",
     "showDetails": "Detaillierte Statistiken anzeigen",

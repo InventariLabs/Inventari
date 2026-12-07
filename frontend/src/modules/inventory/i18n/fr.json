@@ -242,6 +242,7 @@
     "searchPlaceholder": "Rechercher un produit…",
     "print": "Imprimer",
     "total": "Total",
+    "workInProgress": "Production en cours",
     "caption": "Stock de {{organization}} au {{date}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
     "noValueSource": "Aucun historique des coûts n'est tenu, donc aucune valeur n'est indiquée. Un prix d'achat est un champ de formulaire aujourd'hui ; il ne peut pas dire ce qu'un rayon valait le mois dernier.",

@@ -12,7 +12,7 @@ import statistics
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_sdk import general_rows, hidden_module_tags_async
@@ -21,8 +21,10 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.services.analytics._common import (
     born_as_a_purchase,
+    bought_onto_standing_records,
     off_hidden_places,
     org_window_start_async,
+    purchases_onto_standing_records,
     quantity_born_with,
 )
 
@@ -40,11 +42,14 @@ async def _batch_assess_volatility(
     organization_id: UUID,
     product_names: list[str],
     purchase_filters: list[ColumnElement[bool]],
+    bought_in_window: ColumnElement[bool],
+    added: Any,
 ) -> dict[str, str]:
     """Batch-load prices for all products and compute volatility in one query.
 
     *purchase_filters* are the conditions the purchase count reads its records
-    by, so the price spread is measured over the purchases that were counted.
+    by, so the price spread is measured over the purchases that were counted —
+    including a record bought before the window and topped up inside it.
     """
     if not product_names:
         return {}
@@ -52,11 +57,13 @@ async def _batch_assess_volatility(
     rows = (
         await db.execute(
             select(Item.name, Item.purchase_price)
+            .outerjoin(added, added.c.item_id == Item.id)
             .where(
                 Item.organization_id == organization_id,
                 Item.name.in_(product_names),
                 Item.purchase_price.isnot(None),
                 *purchase_filters,
+                or_(bought_in_window, added.c.item_id.isnot(None)),
             )
             .limit(MAX_ANALYTICS_ROWS * 2)
         )
@@ -118,8 +125,6 @@ async def get_purchase_patterns_async(
         Item.organization_id == organization_id,
         off_hidden_places(organization_id, hidden),
         Item.is_deleted.is_(False),
-        Item.created_at >= date_from,
-        born_as_a_purchase(organization_id),
         general_rows(hidden),
         or_(
             Item.currency == org_currency,
@@ -127,7 +132,27 @@ async def get_purchase_patterns_async(
         ),
     ]
 
-    bought = quantity_born_with(organization_id)
+    # A record born in the window is a purchase only when its birth was one;
+    # a receipt that topped up a record already standing is a purchase of its
+    # own, whenever that record was born.
+    bought_in_window = and_(
+        Item.created_at >= date_from, born_as_a_purchase(organization_id)
+    )
+    added = bought_onto_standing_records(organization_id, date_from, org_currency)
+    bought = case(
+        (bought_in_window, quantity_born_with(organization_id)), else_=0
+    ) + func.coalesce(added.c.quantity, 0)
+    # A birth is worth the record's price; a delivery added onto it is worth
+    # what that delivery cost, which the receipt layer holds — see
+    # ``purchases_onto_standing_records``.
+    born_value = case(
+        (
+            bought_in_window,
+            quantity_born_with(organization_id) * func.coalesce(Item.purchase_price, 0),
+        ),
+        else_=0,
+    )
+    total_price = born_value + func.coalesce(added.c.value, 0)
     product_rows = (
         await db.execute(
             select(
@@ -135,16 +160,18 @@ async def get_purchase_patterns_async(
                 func.coalesce(Item.brand, '').label('brand'),
                 func.coalesce(Category.name, 'Other').label('category'),
                 Category.code.label('category_code'),
-                func.count(Item.id).label('purchase_count'),
                 func.sum(bought).label('total_quantity'),
-                # The price is per unit, so what was spent is price × quantity.
-                func.sum(func.coalesce(Item.purchase_price, 0) * bought).label(
-                    'total_price'
-                ),
-                func.array_agg(Item.created_at).label('purchase_dates'),
+                func.sum(total_price).label('total_price'),
+                func.array_agg(Item.created_at)
+                .filter(bought_in_window)
+                .label('purchase_dates'),
             )
+            .outerjoin(added, added.c.item_id == Item.id)
             .outerjoin(Category, Item.category_id == Category.id)
-            .where(*purchase_filters)
+            .where(
+                *purchase_filters,
+                or_(bought_in_window, added.c.item_id.isnot(None)),
+            )
             .group_by(
                 Item.name,
                 Item.brand,
@@ -157,14 +184,34 @@ async def get_purchase_patterns_async(
         )
     ).all()
 
-    product_purchases = parse_product_purchases(product_rows)
+    # The deliveries that topped up records already standing: each is a
+    # purchase of its own, with its own date, but the quantity above is
+    # already summed per record.
+    top_ups = purchases_onto_standing_records(organization_id, date_from, org_currency)
+    top_up_rows = (
+        await db.execute(
+            select(Item.name, top_ups.c.purchased_at)
+            .join(top_ups, top_ups.c.item_id == Item.id)
+            .where(*purchase_filters)
+        )
+    ).all()
+    top_up_dates: dict[str, list[Any]] = {}
+    for name, purchased_at in top_up_rows:
+        top_up_dates.setdefault(name, []).append(purchased_at)
+
+    product_purchases = parse_product_purchases(product_rows, top_up_dates)
 
     top_recurring = []
     candidate_names = [
         name for name, data in product_purchases.items() if len(data['purchases']) >= 2
     ]
     volatility_map = await _batch_assess_volatility(
-        db, organization_id, candidate_names, purchase_filters
+        db,
+        organization_id,
+        candidate_names,
+        purchase_filters,
+        bought_in_window,
+        added,
     )
 
     for product_name in candidate_names:

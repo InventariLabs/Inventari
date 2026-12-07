@@ -87,9 +87,11 @@ async def _get_top_cost_drivers_async(
     dearest category missing from a report about where the money went.
 
     The figure follows the cost analysis's rule: the quantity a record was
-    born with plus what purchases added to it in the window, at its purchase
-    price. Opening, using or moving the goods afterwards leaves it alone; a
-    module's own inflow counts when its history declares it a purchase.
+    born with, at its purchase price, plus what purchases added to it in the
+    window, at what each delivery cost — a document's receipt layer for a
+    delivery it posted, the record's price for a raise with no document line
+    behind it. Opening, using or moving the goods afterwards leaves it alone;
+    a module's own inflow counts when its history declares it a purchase.
     """
     org_currency = await get_org_currency_async(db, organization_id)
 
@@ -103,11 +105,18 @@ async def _get_top_cost_drivers_async(
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
-    added = bought_onto_standing_records(organization_id, date_from)
-    bought = case(
-        (bought_in_window, quantity_born_with(organization_id)), else_=0
-    ) + func.coalesce(added.c.quantity, 0)
-    spent = func.sum(func.coalesce(Item.purchase_price, 0) * bought)
+    added = bought_onto_standing_records(organization_id, date_from, org_currency)
+    # A birth is worth the record's price; a delivery added onto it is worth
+    # what that delivery cost, which the receipt layer holds — see
+    # ``purchases_onto_standing_records``.
+    bought_value = case(
+        (
+            bought_in_window,
+            quantity_born_with(organization_id) * func.coalesce(Item.purchase_price, 0),
+        ),
+        else_=0,
+    ) + func.coalesce(added.c.value, 0)
+    spent = func.sum(bought_value)
     category_name = func.coalesce(Category.name, 'Other')
 
     rows = (

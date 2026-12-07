@@ -18868,6 +18868,11 @@ export interface components {
             total_volume: number;
             /** Total Value */
             total_value: number | null;
+            /**
+             * Work In Progress Value
+             * @default 0
+             */
+            work_in_progress_value: number;
             /** Value Source */
             value_source: string;
             /** Unpriced Count */
@@ -21509,6 +21514,11 @@ export interface components {
              * @default 0
              */
             total_value: number;
+            /**
+             * Work In Progress Value
+             * @default 0
+             */
+            work_in_progress_value: number;
             /**
              * Value Known
              * @default true

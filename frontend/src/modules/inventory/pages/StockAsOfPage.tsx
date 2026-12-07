@@ -90,6 +90,10 @@ function StockAsOfResult({
   // organization used before a change in Settings.
   const excludedCurrencies = report.excluded_currencies ?? [];
   const excludedCurrenciesText = excludedCurrencies.join(", ");
+  // What a production run under way holds has no record and so no row of its
+  // own; it is the difference between the rows above and the total. Shown as
+  // a line whenever the total includes some, so the two add up on screen.
+  const workInProgress = Number(report.work_in_progress_value ?? 0);
 
   return (
     <>
@@ -140,6 +144,17 @@ function StockAsOfResult({
                   )}
                 </tr>
               ))}
+              {showInventoryValue && workInProgress > 0 && (
+                <tr className="border-b border-border text-sm">
+                  <td className="px-4 py-2.5 text-on-secondary">
+                    {t("inventory:asOf.workInProgress")}
+                  </td>
+                  <td className="px-4 py-2.5" />
+                  <td className="px-4 py-2.5 text-right tabular-nums text-on-secondary whitespace-nowrap">
+                    {money(workInProgress)}
+                  </td>
+                </tr>
+              )}
               {showInventoryValue && report.total_value != null && (
                 <tr className="text-sm font-semibold bg-surface-raised">
                   <td className="px-4 py-3 text-on">

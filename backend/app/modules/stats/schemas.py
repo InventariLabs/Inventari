@@ -14,6 +14,9 @@ class OverviewStats(BaseModel):
     low_stock: int
     #: Stock value over the items themselves — see OverviewDTO.
     total_value: float = 0.0
+    #: The part of ``total_value`` a production run under way holds — see
+    #: OverviewDTO. The tile states it whenever the total includes some.
+    work_in_progress_value: float = 0.0
     #: False when no record carries a price — see OverviewDTO.
     value_known: bool = True
     #: Where ``total_value`` came from — see OverviewDTO. The domain layer

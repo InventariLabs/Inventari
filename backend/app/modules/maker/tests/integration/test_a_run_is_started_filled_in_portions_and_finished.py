@@ -266,6 +266,17 @@ def test_a_started_run_does_not_make_the_warehouse_worth_less(
     assert Decimal(str(on_a_day.json()['total_value'])) == Decimal('30.00')
     assert Decimal(str(on_a_day.json()['work_in_progress_value'])) == Decimal('12.00')
 
+    # The overview and the product list footer say the same total, and state
+    # the part no record holds.
+    overview = client.get('/api/v1/stats/overview', headers=winery.headers)
+    assert overview.status_code == 200, overview.text
+    assert Decimal(str(overview.json()['total_value'])) == Decimal('30.00')
+    assert Decimal(str(overview.json()['work_in_progress_value'])) == Decimal('12.00')
+    footer = client.get('/api/v1/items/aggregates', headers=winery.headers)
+    assert footer.status_code == 200, footer.text
+    assert Decimal(str(footer.json()['total_value'])) == Decimal('30.00')
+    assert Decimal(str(footer.json()['work_in_progress_value'])) == Decimal('12.00')
+
     # A portion carries its share of the cost into the layers: the total stays.
     winery.post(order_id, 'portions', {'qty': '1'})
     assert winery.stock_value() == before

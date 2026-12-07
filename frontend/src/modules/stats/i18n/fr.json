@@ -144,6 +144,7 @@
     "totalValue": "Valeur estimée",
     "totalValueHint": "Valeur totale approximative de tous les articles.",
     "totalValueHintLedger": "Ce que le stock en main a coûté, d'après le livre des coûts — toute l'organisation, pas seulement les emplacements comptés ci-dessus.",
+    "workInProgress": "Comprend la production en cours : {{amount}}.",
     "actionsHint": "Utilisez-le comme vérification quotidienne rapide. Ouvrez les détails seulement si nécessaire.",
     "hideDetails": "Masquer les statistiques détaillées",
     "showDetails": "Afficher les statistiques détaillées",

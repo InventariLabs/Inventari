@@ -739,6 +739,10 @@ class ItemAggregates(BaseModel):
     total_weight: float
     total_volume: float
     total_value: float | None
+    #: The part of ``total_value`` that belongs to no record on a shelf: what
+    #: production runs under way took off the shelves and have not put back.
+    #: Zero unless the ledger prices the whole organization and a run is open.
+    work_in_progress_value: float = 0.0
     value_source: str
     unpriced_count: int
     #: Records whose product has a priced cost history only in a currency

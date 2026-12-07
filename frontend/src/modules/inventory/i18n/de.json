@@ -242,6 +242,7 @@
     "searchPlaceholder": "Produkt suchen…",
     "print": "Drucken",
     "total": "Summe",
+    "workInProgress": "Laufende Produktion",
     "caption": "Bestand von {{organization}} am {{date}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
     "noValueSource": "Es wird keine Kostenhistorie geführt, daher wird kein Wert genannt. Ein Einkaufspreis ist heute ein Formularfeld; er kann nicht sagen, was ein Regal letzten Monat wert war.",

@@ -157,18 +157,24 @@ def find_bulk_opportunities(
     )[:5]
 
 
-def parse_product_purchases(rows: Any) -> dict[str, Any]:
-    """Convert aggregated purchase rows into the product_purchases dict shape."""
+def parse_product_purchases(
+    rows: Any, top_up_dates: dict[str, list[Any]] | None = None
+) -> dict[str, Any]:
+    """Convert aggregated purchase rows into the product_purchases dict shape.
+
+    ``purchase_dates`` holds the births inside the window; *top_up_dates*
+    holds the deliveries added onto records already standing, keyed by name,
+    so a product's purchase dates are both together.
+    """
     product_purchases: dict[str, Any] = {}
     for row in rows:
         key = row.name
+        dates = list(row.purchase_dates or [])
+        dates.extend((top_up_dates or {}).get(key, []))
         product_purchases[key] = {
             'brand': row.brand,
             'purchases': sorted(
-                [
-                    dt.date() if hasattr(dt, 'date') else dt
-                    for dt in (row.purchase_dates or [])
-                ]
+                [dt.date() if hasattr(dt, 'date') else dt for dt in dates]
             ),
             'total_quantity': Decimal(row.total_quantity or 0),
             'total_price': Decimal(row.total_price or 0),

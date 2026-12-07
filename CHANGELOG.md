@@ -621,6 +621,25 @@ says what the release does rather than what changed since them.
   left, instead of describing every partial use as "used up"; the error
   screen's **Home** action loads the application rather than the public
   page's own 404.
+- Purchase patterns count a second delivery added onto a stock record that
+  already stood on the shelf: the spend and the number of purchases include
+  both receipts, and each delivery is valued at the price it was received
+  for, not at the price the first one left on the record. The average
+  quantity and the time between purchases follow both receipts too.
+- Stock on a date states what a production run under way holds as a line of
+  its own, so the rows plus that line equal the total it prints. The
+  statistics overview says how much of its stock value is that work, and the
+  products list footer counts it too, so the three screens agree.
+- The document register leaves out a write-off that an Undo reversed, and the
+  reversal it wrote, so its type and period totals are the documents still in
+  force. A reversal in a later period does not leave the write-off counted in
+  the one it was booked in, and the same sum feeds the register's totals.
+- A write-off document posted through the warehouse paperwork appears in the
+  waste statistics with its quantity and what it cost, and an Undo takes it
+  back out. The value follows the same net: a cancelled write-off takes its
+  cost back out, so the waste total and the savings card agree with the
+  register. Write-offs from the stock screens and from documents now count
+  the same way.
 - An order's lines add up to the footer it prints: net, VAT and gross are the
   sums of the rounded line amounts, and the order form, the saved order, the
   list, the order page and the PDF show the same figures. The tax is charged

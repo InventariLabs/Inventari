@@ -185,6 +185,10 @@ async def get_consumption_stats_async(
         if kind is None:
             skipped[row.action] = skipped.get(row.action, 0) + row.events
             continue
+        if kind == 'wasted' and Decimal(str(row.quantity or 0)) <= 0:
+            # A write-off its undo reversed nets to nothing; it is not a
+            # disposal the report should name, nor an event it should count.
+            continue
         by_kind[kind].append(row)
     if skipped:
         logger.warning(

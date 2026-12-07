@@ -171,9 +171,13 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
     # `purchase_price` is a field on a form, and correcting a price there
     # would rewrite the history of what the warehouse was worth, with no
     # document behind the change and nothing to reconcile against.
-    total_value, value_source, excluded, value_scope = await stock_value_async(
-        db, organization_id, storage_ids, hidden
-    )
+    (
+        total_value,
+        value_source,
+        excluded,
+        value_scope,
+        in_production,
+    ) = await stock_value_async(db, organization_id, storage_ids, hidden)
 
     # Off the records, a missing price adds nothing: a shelf nobody priced
     # summed to 0.00 and read as worth nothing. With no price anywhere the
@@ -198,6 +202,7 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
         expired=counts.expired,
         low_stock=counts.low_stock,
         total_value=total_value,
+        work_in_progress_value=in_production,
         value_known=value_known,
         value_source=value_source,
         excluded_other_currency_count=excluded,
