@@ -362,6 +362,7 @@
     "emptyPartner": "Ten partner nie ma jeszcze wypożyczeń.",
     "emptyAsset": "Ten zasób nie ma jeszcze rezerwacji.",
     "viewAll": "Pokaż wszystkie rezerwacje",
+    "inProgress": "W trakcie",
     "upcoming": "Nadchodzące",
     "past": "Minione"
   },

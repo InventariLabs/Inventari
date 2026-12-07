@@ -338,6 +338,7 @@
     "emptyPartner": "Ce partenaire n'a pas encore de location.",
     "emptyAsset": "Cet équipement n'a pas encore de réservation.",
     "viewAll": "Voir toutes les réservations",
+    "inProgress": "En cours",
     "upcoming": "À venir",
     "past": "Passées"
   },

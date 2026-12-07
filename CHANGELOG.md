@@ -545,6 +545,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An asset's and a partner's rental history keeps a handed-out loan under
+  *In progress* rather than *Upcoming*: only a booking that has not been
+  handed out stands under *Upcoming*, while a loan already out has its own
+  group and shows its late badge there when it is overdue.
 - An account that may read the rentals module but not change it is offered no
   *Hand out* on a booking's page, and opening the hand-out screen by its
   address shows the read-only notice instead of a scan field and unit choices

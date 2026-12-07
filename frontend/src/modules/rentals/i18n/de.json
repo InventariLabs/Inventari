@@ -338,6 +338,7 @@
     "emptyPartner": "Dieser Partner hat noch keine Ausleihen.",
     "emptyAsset": "Dieser Gegenstand hat noch keine Buchungen.",
     "viewAll": "Alle Buchungen anzeigen",
+    "inProgress": "Laufend",
     "upcoming": "Kommend",
     "past": "Vergangen"
   },
