@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import { DateInput } from "@/components/ui/DateInput";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { ProductCombobox } from "@/components/ui/ProductCombobox";
@@ -86,6 +87,15 @@ export function PricelistFormModal({
   const productError =
     !form.id && !form.product ? t("pricelist.productRequired") : undefined;
 
+  // The pricelist column keeps four places; a kilogram price for a gram
+  // product can have more once it is restated, so the stored figure takes the
+  // column's own precision.
+  const storedUnitPrice = (typed: string) => {
+    if (typed.trim() === "") return typed;
+    const value = Number(typed);
+    return Number.isFinite(value) ? String(Number(value.toFixed(4))) : typed;
+  };
+
   const unitPrice = Number(form.unitPrice);
   const unitPriceError =
     form.unitPrice.trim() === "" ||
@@ -155,16 +165,15 @@ export function PricelistFormModal({
         {/* One column on a phone: two 44px fields side by side inside a sheet
             left each about 130px wide, and a date reads as "12 Sep…". */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
-          <Input
+          <UnitPriceInput
             label={t("pricelist.price")}
             aria-required="true"
-            type="number"
-            min="0.01"
-            step="0.01"
             value={form.unitPrice}
-            suffix={unit ? `/ ${unit}` : undefined}
+            uomId={form.product?.uom_id}
             error={submitted ? unitPriceError : undefined}
-            onChange={(e) => onChange({ ...form, unitPrice: e.target.value })}
+            onChange={(unitPrice) =>
+              onChange({ ...form, unitPrice: storedUnitPrice(unitPrice) })
+            }
           />
           <NativeSelect
             label={t("pricelist.currency")}

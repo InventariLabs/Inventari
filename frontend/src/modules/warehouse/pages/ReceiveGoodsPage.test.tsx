@@ -104,8 +104,41 @@ vi.mock("@/lib/api/productTemplateOptions", () => ({
   createProductTemplate: vi.fn(),
 }));
 
-// The units the receive screen's quick create offers for a new product.
-vi.mock("@/modules/shared/hooks/useUoms", () => ({
+// The units the receive screen's quick create offers for a new product, and
+// the weight pair a gram price is read in.
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
+  useUoms: () => ({
+    data: [
+      {
+        id: "weight",
+        name: "Weight",
+        uoms: [
+          {
+            id: "uom-g",
+            category_id: "weight",
+            name: "Gram",
+            symbol: "g",
+            factor: "1",
+            is_reference: true,
+            is_system: true,
+            rounding: "0.001",
+          },
+          {
+            id: "uom-kg",
+            category_id: "weight",
+            name: "Kilogram",
+            symbol: "kg",
+            factor: "1000",
+            is_reference: false,
+            is_system: true,
+            rounding: "0.001",
+          },
+        ],
+      },
+    ],
+    isError: false,
+  }),
   useFlatUoms: () => ({
     data: [{ id: "uom-pcs", name: "Pieces", symbol: "pcs" }],
     isError: false,
@@ -298,6 +331,25 @@ function order() {
         uomSymbol: "pcs",
         unitPrice: "6.20",
         taxRate: "23",
+      },
+    ],
+  };
+}
+
+/** The same order for goods kept in grams, priced per gram by the supplier. */
+function gramOrder() {
+  const first = order();
+  return {
+    ...first,
+    lines: [
+      {
+        ...first.lines[0],
+        name: "Jasmine Rice",
+        outstanding: "400",
+        ordered: "400",
+        uomId: "uom-g",
+        uomSymbol: "g",
+        unitPrice: "0.0789",
       },
     ],
   };
@@ -857,6 +909,40 @@ describe("ReceiveGoodsPage", () => {
       screen.getByRole("button", { name: "Add prices for accounting" }),
     );
     expect(screen.getByText("Unit price")).toBeInTheDocument();
+  });
+
+  it("asks a gram order's price by the kilogram and posts the gram rate", async () => {
+    state.valueShown = true;
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: partnerId ? [gramOrder()] : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    await screen.findByText("Jasmine Rice");
+
+    const price = screen.getByRole("textbox", {
+      name: "Unit price: Jasmine Rice",
+    });
+    expect(price).toHaveValue("78.9");
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+
+    fireEvent.change(price, { target: { value: "78.91" } });
+
+    await user.click(
+      screen.getByRole("button", { name: "Receive into stock" }),
+    );
+    await waitFor(() => expect(state.postNew).toHaveBeenCalledTimes(1));
+    expect(state.postNew.mock.calls[0][0].data.lines[0]).toEqual(
+      expect.objectContaining({
+        expected_quantity: "400",
+        unit_price: "0.07891",
+      }),
+    );
   });
 
   describe("a line with no price", () => {

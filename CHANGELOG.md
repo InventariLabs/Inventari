@@ -537,6 +537,11 @@ says what the release does rather than what changed since them.
   categories now count what was bought in its window, as the cost analysis
   does, so opening, using or moving the goods afterwards no longer lowers
   their category.
+- A product kept in grams or millilitres has its unit price read and asked
+  for per kilogram or litre where a receipt, a purchase order, a supplier
+  price list or the product's own page shows one: 0,0789 zł/g reads
+  78,90 zł/kg. Typing the higher figure stores the same rate per gram or
+  millilitre, and the line amounts and totals are unchanged.
 
 ### Fixed
 

@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import type { POLine } from "@/modules/purchase_orders/types/purchase-orders";
 import {
   formatMoney,
@@ -102,11 +103,13 @@ const th = "px-4 py-2.5 text-xs font-medium text-on-muted";
 function LinesTable({
   rows,
   showReceived,
+  currency,
   money,
   t,
 }: {
   rows: LineFigures[];
   showReceived: boolean;
+  currency?: string | null;
   money: (value: number) => string;
   t: Translate;
 }) {
@@ -175,7 +178,16 @@ function LinesTable({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                  {line.unit_price ? money(Number(line.unit_price)) : "—"}
+                  {line.unit_price ? (
+                    <UnitPriceText
+                      amount={line.unit_price}
+                      currency={currency}
+                      uomId={line.uom_id}
+                      uomSymbol={line.uom_symbol}
+                    />
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                   {line.unit_price ? money(figures.net) : "—"}
@@ -217,11 +229,13 @@ function LinesTable({
 function LinesList({
   rows,
   showReceived,
+  currency,
   money,
   t,
 }: {
   rows: LineFigures[];
   showReceived: boolean;
+  currency?: string | null;
   money: (value: number) => string;
   t: Translate;
 }) {
@@ -246,7 +260,16 @@ function LinesList({
                       })}
                   </span>
                   {line.unit_price && (
-                    <> &times; {money(Number(line.unit_price))}</>
+                    <>
+                      {" "}
+                      &times;{" "}
+                      <UnitPriceText
+                        amount={line.unit_price}
+                        currency={currency}
+                        uomId={line.uom_id}
+                        uomSymbol={line.uom_symbol}
+                      />
+                    </>
                   )}
                 </div>
               </div>
@@ -296,7 +319,13 @@ export function POLinesCard({
           {t("linesTitle", { ns: "purchase_orders", count: lines.length })}
         </h2>
       </div>
-      <Lines rows={rows} showReceived={showReceived} money={money} t={t} />
+      <Lines
+        rows={rows}
+        showReceived={showReceived}
+        currency={currency}
+        money={money}
+        t={t}
+      />
       {/* reading order matches understanding — totals come after
           the lines they summarize, separated like on a paper document. */}
       {!totalKnown && (

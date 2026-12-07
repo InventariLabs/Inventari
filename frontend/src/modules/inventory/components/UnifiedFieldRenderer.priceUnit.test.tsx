@@ -1,5 +1,11 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -38,14 +44,16 @@ const priceField: FieldDefinition = {
 };
 
 function renderPrice(formData: Record<string, unknown>) {
-  return render(
+  const onChange = vi.fn();
+  const view = render(
     <UnifiedFieldRenderer
       fieldDefinitions={[priceField]}
       formData={formData}
-      onChange={vi.fn()}
+      onChange={onChange}
     />,
     { wrapper },
   );
+  return { onChange, ...view };
 }
 
 describe("purchase price says which unit it is per", () => {
@@ -56,6 +64,17 @@ describe("purchase price says which unit it is per", () => {
     await waitFor(() =>
       expect(screen.getByText(/per 1 kg/i)).toBeInTheDocument(),
     );
+  });
+
+  it("asks a gram product for the price of a kilogram", async () => {
+    const { onChange } = renderPrice({ purchase_price: "0.0789", uom_id: "1" });
+
+    const field = screen.getByLabelText(/purchase price/i);
+    await waitFor(() => expect(field).toHaveValue(78.9));
+    expect(screen.getByText(/per 1 kg/i)).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "78.91" } });
+    expect(onChange).toHaveBeenCalledWith("purchase_price", "0.07891", false);
   });
 
   it("says what the number is not", async () => {

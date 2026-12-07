@@ -6,6 +6,7 @@ import { TypedSlot } from "@/components/Slot";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
+import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
@@ -209,17 +210,15 @@ export function ReceiveLineRow({
         {showPrices && (
           <td className="px-2 py-2.5">
             <div className="flex items-start gap-1.5">
-              <Input
+              <UnitPriceInput
                 type="text"
-                inputMode="decimal"
                 aria-label={t("receive.unitPriceLabel", { product: line.name })}
                 value={line.unitPrice}
+                uomId={line.uomId}
                 {...refused.unitPrice}
                 disabled={!canWrite}
-                onChange={(event) =>
-                  onUpdate(line.key, { unitPrice: event.target.value })
-                }
-                wrapperClassName="w-24"
+                onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
+                wrapperClassName="w-28"
                 className="text-right tabular-nums"
               />
               {showTax && (

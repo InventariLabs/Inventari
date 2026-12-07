@@ -4,6 +4,7 @@ import "@/modules/announcements/module";
 import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -644,6 +645,31 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
 
     expect(screen.queryByText("Unit price")).not.toBeInTheDocument();
     expect(screen.queryByText(/10\.00/)).not.toBeInTheDocument();
+  });
+
+  it("shows a gram line's rate as the price of a kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderCard(
+        [
+          line({
+            unit_price: "0.0789",
+            uom_id: "1",
+            uom: {
+              id: "1",
+              symbol: "g",
+              name: "Gram",
+              rounding: "0.001",
+            },
+          }),
+        ],
+        { type: "IN", status: "CONFIRMED", currency: "PLN" },
+      );
+
+      expect((await screen.findAllByText(/78,90\s*zł/)).length).toBeGreaterThan(
+        0,
+      );
+      expect(screen.getAllByText(/\/\s*kg/).length).toBeGreaterThan(0);
+    });
   });
 });
 

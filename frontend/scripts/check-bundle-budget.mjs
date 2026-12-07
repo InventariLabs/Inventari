@@ -947,6 +947,17 @@ const dist = join(root, "dist");
  * is 420.2 of 425. Those three phone budgets move a step of five, to 430, 445
  * and 685; the others stand under theirs (start 709.4 of 710, receive 507.9 of
  * 510, issue 661.1 of 665, products 538.8 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that reads a gram or millilitre price
+ * per kilogram or litre: the start screen carries the quarantine write-off's
+ * document sheet, and with it the shared line editor. That editor's price
+ * field now reads and takes a per-kilogram figure (the UnitPrice component
+ * and the unit catalogue it reads), so the start screen measures 710.8 KiB gz
+ * against its 710. It is the feature's own entry, not a module that walked
+ * into the startup path. The start phone budget moves a step of five, to 715;
+ * the others stand under theirs (app first paint 420.2 of 425, login 425.2 of
+ * 430, launcher 440.1 of 445, receive 509.2 of 510, issue 662.4 of 665,
+ * history 681.6 of 685, products 540.3 of 695, initial 197.7 of 245).
  */
 const BUDGETS = {
   initial: 245,

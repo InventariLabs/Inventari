@@ -101,10 +101,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
-              suffix && "pr-12",
               error &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,
+              // Last, so a caller's own `px-*` cannot take back the room the
+              // suffix is drawn over: the unit sits 12px from the right edge.
+              suffix && "pr-12",
             )}
             ref={ref}
             {...props}
