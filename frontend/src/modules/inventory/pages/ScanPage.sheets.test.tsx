@@ -509,4 +509,21 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
       "z-[calc(var(--z-module-nav)-1)]",
     );
   });
+
+  it("renders the sheet a scan opens outside the scanner's own layer", async () => {
+    // A dialog rendered inside the scanner's layer is under the module bar
+    // with it, so the bar takes the tap meant for the sheet's footer, where
+    // Cancel and Save sit: the sheet looks alive and nothing happens.
+    scanAnswers({ action: "show_quick_add", label_code: "LBL-1" } as never);
+    const user = userEvent.setup();
+    const { container } = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    const sheet = await screen.findByRole("dialog", { name: "quick add" });
+
+    expect(container.firstElementChild).toHaveClass(
+      "z-[calc(var(--z-module-nav)-1)]",
+    );
+    expect(container.firstElementChild?.contains(sheet)).toBe(false);
+  });
 });

@@ -95,7 +95,13 @@ const ROUTES: ListRoute[] = [
     path: "/inventory/stock-takes",
     record: css('main a[href^="/inventory/stock-takes/"]'),
   },
-  { name: "labels", path: "/inventory/labels", record: testid("label-row") },
+  {
+    // A phone renders the pool as cards, a desk as table rows; either one is
+    // the list's first record.
+    name: "labels",
+    path: "/inventory/labels",
+    record: css('[data-testid="label-row"], [data-testid="label-phone-row"]'),
+  },
   {
     name: "categories",
     path: "/inventory/categories",
