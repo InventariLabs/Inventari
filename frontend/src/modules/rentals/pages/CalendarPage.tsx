@@ -384,14 +384,14 @@ function Row({
   return (
     <div className="flex border-b border-border">
       <div
-        className={`flex w-[210px] flex-none items-center px-4 text-sm ${
+        className={`flex w-[210px] flex-none items-center px-4 py-2 text-sm ${
           italic ? "italic text-on-muted" : "text-on"
         }`}
-        style={{ height }}
+        style={{ minHeight: height }}
       >
         {name}
       </div>
-      <div className="relative flex-1" style={{ height }}>
+      <div className="relative flex-1" style={{ minHeight: height }}>
         <div
           className="absolute inset-0 grid"
           style={{

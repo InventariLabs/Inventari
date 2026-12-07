@@ -536,6 +536,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The rentals calendar gives a row the height its label needs, so a long
+  model name with its unit number and serial no longer runs into the row
+  below at a narrow width or on a phone. On the hand-out screen the scan
+  field comes before the unit list, keeping it and the first unit above the
+  sticky confirm bar, and its header names the date as the return time.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,

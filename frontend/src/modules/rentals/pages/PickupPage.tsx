@@ -385,8 +385,14 @@ export default function PickupPage() {
       <Card className="flex flex-col gap-0.5 px-4 py-3">
         <span className="text-base font-semibold">{t("pickup.title")}</span>
         <span className="text-sm text-on-muted">
-          {data.borrower_name} · {formatDateInZone(data.ends_at, timezone)}{" "}
-          {formatDateInZone(data.ends_at, timezone, { variant: "time" })}
+          {t("pickup.returnBy", {
+            name: data.borrower_name,
+            date: `${formatDateInZone(data.ends_at, timezone)} ${formatDateInZone(
+              data.ends_at,
+              timezone,
+              { variant: "time" },
+            )}`,
+          })}
         </span>
       </Card>
 
@@ -403,6 +409,7 @@ export default function PickupPage() {
         </div>
       ) : null}
 
+      <ScanCard code={code} onCode={setCode} onScan={scan} />
       <PickupSlots
         slots={slots}
         picked={picked}
@@ -414,7 +421,6 @@ export default function PickupPage() {
         }
         onAssign={assignSlot}
       />
-      <ScanCard code={code} onCode={setCode} onScan={scan} />
       <ConfirmBar
         ready={ready}
         canWrite={canWrite}

@@ -400,6 +400,36 @@ describe("rentals screens", () => {
     expect(returned.style.top).not.toBe(reserved.style.top);
   });
 
+  it("a calendar row grows with a wrapped unit label instead of overlapping the next", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              units: [
+                {
+                  ...group.units[0],
+                  name: "Wiertarka udarowa Bosch GSB 18V-55 Professional",
+                  serial_number: "WU-2026-003",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    const label = await screen.findByText(
+      "Wiertarka udarowa Bosch GSB 18V-55 Professional · WU-2026-003",
+    );
+    // A fixed height let three wrapped lines spill into the row below.
+    expect(label.style.height).toBe("");
+    expect(label.style.minHeight).toBe("44px");
+  });
+
   it("a booking whose lines fit enables Save and posts model lines", async () => {
     let posted: { lines: { model: string }[] } | null = null;
     server.use(
@@ -700,6 +730,43 @@ describe("rentals screens", () => {
     );
     await waitFor(() => expect(posted).not.toBeNull());
     expect(posted!.item_ids).toEqual([ITEM_ID]);
+  });
+
+  it("the pickup header says the window end is the return time", async () => {
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    const header = await screen.findByText(/return by/);
+    expect(header).toHaveTextContent("Szkoła Podstawowa nr 3");
+    expect(header).toHaveTextContent(
+      `${formatDateInZone(booking.ends_at, undefined)} ${formatDateInZone(
+        booking.ends_at,
+        undefined,
+        { variant: "time" },
+      )}`,
+    );
+  });
+
+  it("keeps the scan field above the unit list and the confirm bar", async () => {
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    const scan = await screen.findByLabelText("Scan");
+    const unit = await screen.findByLabelText(/Choose Projektor 4K · any unit/);
+    const confirm = screen.getByRole("button", {
+      name: /Confirm the hand-out \(1 line missing\)/,
+    });
+    // The bar sticks to the bottom while the page scrolls, so anything below
+    // the scan field would sit under it on a short screen.
+    for (const later of [unit, confirm]) {
+      expect(
+        scan.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it("a hand-out before the start leaves out a unit busy until then", async () => {

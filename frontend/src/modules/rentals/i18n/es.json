@@ -207,6 +207,7 @@
   "pickup": {
     "title": "Entrega",
     "guardName": "El formulario de entrega",
+    "returnBy": "{{name}} · devolución hasta el {{date}}",
     "toHandOut_one": "Para entregar · {{picked}} de {{total}}",
     "toHandOut_other": "Para entregar · {{picked}} de {{total}}",
     "specificUnit": "unidad concreta · esperando escaneo",
