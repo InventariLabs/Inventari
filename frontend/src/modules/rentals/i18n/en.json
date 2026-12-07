@@ -49,13 +49,14 @@
     "until": "until {{date}}",
     "untilShort": "until {{date}}",
     "wasDue": "was due {{date}}",
-    "serviceNote": "An asset in service cannot be booked for the time of its block.",
+    "serviceNote": "An asset in service cannot be booked until it is back.",
     "guide": "How it works",
     "extendNamed": "Extend the loan of {{name}}",
     "takeBackNamed": "Take back {{name}}",
     "handOutNamed": "Hand out {{name}}",
     "expiredTitle": "Reservations whose window passed",
-    "expiredHint": "These can no longer be handed out. Extend one to a new window if the equipment is still free."
+    "expiredHint": "These can no longer be handed out. Extend one to a new window if the equipment is still free.",
+    "repairNoDate": "In repair, no return date"
   },
   "bookings": {
     "search": "Search",
@@ -133,7 +134,7 @@
     "removeLine": "Remove line",
     "doesNotFit": "Only {{available}} of {{requested}} are free in this window",
     "blocked": "In service until {{date}} · {{reason}}",
-    "inMaintenance": "In maintenance, no return date set",
+    "inMaintenance": "In repair, no return date",
     "heldOpen": "{{name}}, from {{from}} until it is returned",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reduce to {{count}} unit",
@@ -157,7 +158,9 @@
     "chooseKit": "Choose a kit",
     "kitHint": "A kit is booked as one; its availability comes from its members, and one scan at the hand-out takes the whole set.",
     "duplicateUnit": "This unit is already on another line. Remove one of the two.",
-    "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving."
+    "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving.",
+    "openRepair": "Open the repair",
+    "openRepairNamed": "Open the repair of {{name}}"
   },
   "detail": {
     "title": "Booking",
@@ -179,9 +182,9 @@
     "returnAnyway": "Return anyway: the bookings left on this unit cannot be handed out until its repair is closed",
     "confirmReturn": "Confirm the return",
     "condition": {
-      "good": "Working",
-      "damaged": "Damaged but working",
-      "needs_repair": "Needs service"
+      "good": "Working — back in circulation",
+      "damaged": "Damaged — into repair, no date",
+      "needs_repair": "Needs service — until the date given"
     },
     "whatHappened": "What happened",
     "unavailableUntil": "Unavailable until",
@@ -289,7 +292,7 @@
       },
       "takeBack": {
         "title": "Take it back",
-        "body": "Record each unit's condition. \"Needs service\" asks what happened and until when, and blocks the unit for that time; if a later booking would lose its unit, the screen offers to move it, or to end the block before it."
+        "body": "Record each unit's condition. \"Damaged\" and \"Needs service\" both take the unit out of circulation into repair: the first until the register closes the repair, with no return date, the second until the date you give. If a later booking would lose its unit, the screen offers to move it, or to end a service block before it."
       },
       "late": {
         "title": "Watch what is late",

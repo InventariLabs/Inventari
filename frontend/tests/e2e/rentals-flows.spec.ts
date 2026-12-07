@@ -244,7 +244,9 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     await expect(
       page.getByRole("heading", { name: "Return", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Needs service" }).click();
+    await page
+      .getByRole("button", { name: "Needs service — until the date given" })
+      .click();
     await page.getByLabel("What happened").fill("Lens cracked");
     await pickDay(
       page,

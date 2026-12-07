@@ -564,6 +564,13 @@ says what the release does rather than what changed since them.
   "przeterminowane" and names the organization and how to answer it. A loan
   due today that is already late is listed once, under *Late*, and no longer
   also under *To take back today*, so the counters count it once.
+- A rental return says what each condition does before it is confirmed:
+  *Working* puts the unit back in circulation, *Damaged* takes it out for a
+  repair with no return date, and *Needs service* keeps it out until the date
+  given; the hand-over sheet prints the same plain *Damaged*. A booking that
+  finds such a unit refused now names the repair and links to its entry, and
+  Today's *In service* lists every unit in repair, including one with no date,
+  as the calendar and the equipment register already did.
 - The *Avg. price* on Statistics > Analytics is what one unit cost, not what
   one purchase came to: a product bought in deliveries of ten at 4.00 and six
   at 5.00 shows 4.38 a unit instead of 35.00 a purchase. On *Stock on a date*,

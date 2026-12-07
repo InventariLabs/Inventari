@@ -80,6 +80,7 @@ from .schemas import (
     ConflictDetail,
     ExtendRequest,
     FreeUnit,
+    InRepairItem,
     LineCheck,
     LineSchema,
     MoveIn,
@@ -1796,7 +1797,8 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         .scalars()
         .all()
     )
-    assets = (await load_fleet(db, org_id)).named
+    fleet = await load_fleet(db, org_id)
+    assets = fleet.named
     late = sorted(
         [b for b in bookings if b.status == 'PICKED_UP' and b.ends_at < now],
         key=lambda b: b.ends_at,
@@ -1845,6 +1847,20 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         .scalars()
         .all()
     )
+    # A repair the register opened is in service too, and a damaged return
+    # leaves one with no block and no date it is back. The calendar draws it
+    # and the register lists the unit in maintenance; Today must not be the
+    # one screen that hides it. A unit already covered by a running block is
+    # listed by that block, with the date it promises.
+    blocked_items = {block.item_id for block in blocks}
+    in_repair = sorted(
+        (
+            asset
+            for asset in fleet.assets
+            if asset.status == 'MAINTENANCE' and asset.id not in blocked_items
+        ),
+        key=lambda asset: asset.name,
+    )
     return TodayResponse(
         date=day_start,
         pickups_count=len(pickups),
@@ -1856,4 +1872,12 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         expired_count=len(expired),
         expired=[_today_item(booking, assets) for booking in expired],
         in_service=[block_schema(block, assets) for block in blocks],
+        in_repair=[
+            InRepairItem(
+                item_id=asset.id,
+                item_name=asset.name,
+                item_serial_number=asset.serial_number,
+            )
+            for asset in in_repair
+        ],
     )

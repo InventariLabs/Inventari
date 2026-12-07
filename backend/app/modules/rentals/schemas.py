@@ -455,6 +455,18 @@ class TodayItem(BaseModel):
     late_minutes: int = 0
 
 
+class InRepairItem(BaseModel):
+    """A unit the register holds in repair, with no date it is back.
+
+    A repair is not a service block: it lives in the equipment register and
+    ends when the register closes it, so it carries no end and no block id.
+    """
+
+    item_id: UUID
+    item_name: str
+    item_serial_number: str | None = None
+
+
 class TodayResponse(BaseModel):
     date: datetime
     pickups_count: int
@@ -466,6 +478,7 @@ class TodayResponse(BaseModel):
     returns: list[TodayItem]
     expired: list[TodayItem] = Field(default_factory=list)
     in_service: list[BlockSchema]
+    in_repair: list[InRepairItem] = Field(default_factory=list)
 
 
 class CalendarBar(BaseModel):

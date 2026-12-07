@@ -49,13 +49,14 @@
     "until": "jusqu’au {{date}}",
     "untilShort": "jusqu’au {{date}}",
     "wasDue": "était dû le {{date}}",
-    "serviceNote": "Un bien en service ne peut pas être réservé pendant son blocage.",
+    "serviceNote": "Un bien en service ne peut pas être réservé avant son retour.",
     "guide": "Comment ça marche",
     "extendNamed": "Prolonger le prêt de {{name}}",
     "takeBackNamed": "Reprendre {{name}}",
     "handOutNamed": "Remettre {{name}}",
     "expiredTitle": "Réservations dont la période est passée",
-    "expiredHint": "Elles ne peuvent plus être remises. Prolongez-en une vers une nouvelle période si l'équipement est libre."
+    "expiredHint": "Elles ne peuvent plus être remises. Prolongez-en une vers une nouvelle période si l'équipement est libre.",
+    "repairNoDate": "En réparation, sans date de retour"
   },
   "bookings": {
     "search": "Rechercher",
@@ -133,7 +134,7 @@
     "removeLine": "Retirer la ligne",
     "doesNotFit": "Seuls {{available}} sur {{requested}} sont libres sur cette période",
     "blocked": "En service jusqu’au {{date}} · {{reason}}",
-    "inMaintenance": "En maintenance, sans date de retour",
+    "inMaintenance": "En réparation, sans date de retour",
     "heldOpen": "{{name}}, depuis le {{from}} jusqu'au retour",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Réduire à {{count}} bien",
@@ -157,7 +158,9 @@
     "chooseKit": "Choisir un kit",
     "kitHint": "Un kit se réserve en une ligne ; sa disponibilité vient de ses membres, et un scan à la remise emporte tout le kit.",
     "duplicateUnit": "Cet équipement figure déjà sur une autre ligne. Supprimez l'une des deux.",
-    "bookAgainHint": "Copié depuis la réservation de {{name}}. Choisissez de nouvelles dates et vérifiez les lignes avant d'enregistrer."
+    "bookAgainHint": "Copié depuis la réservation de {{name}}. Choisissez de nouvelles dates et vérifiez les lignes avant d'enregistrer.",
+    "openRepair": "Ouvrir la réparation",
+    "openRepairNamed": "Ouvrir la réparation : {{name}}"
   },
   "detail": {
     "title": "Réservation",
@@ -179,9 +182,9 @@
     "returnAnyway": "Enregistrer le retour quand même : les réservations laissées sur ce bien ne pourront pas être remises avant la fin de sa réparation",
     "confirmReturn": "Confirmer le retour",
     "condition": {
-      "good": "En état de marche",
-      "damaged": "Endommagé mais fonctionnel",
-      "needs_repair": "À réparer"
+      "good": "En état — de retour en circulation",
+      "damaged": "Endommagé — en réparation, sans date",
+      "needs_repair": "À réparer — jusqu’à la date indiquée"
     },
     "whatHappened": "Ce qui est arrivé",
     "unavailableUntil": "Indisponible jusqu’au",
@@ -289,7 +292,7 @@
       },
       "takeBack": {
         "title": "Récupérer",
-        "body": "Notez l’état de chaque bien. « À réparer » demande ce qui est arrivé et jusqu’à quand, et bloque le bien ; si une réservation ultérieure perdait son bien, l’écran propose de la déplacer ou de terminer le blocage avant."
+        "body": "Enregistrez l’état de chaque bien. « Endommagé » et « À réparer » retirent le bien de la circulation vers la réparation : le premier jusqu’à la clôture de la réparation dans le registre, sans date de retour, le second jusqu’à la date indiquée. Si une réservation ultérieure perd son bien, l’écran propose de la déplacer ou de terminer un blocage avant elle."
       },
       "late": {
         "title": "Surveiller les retards",

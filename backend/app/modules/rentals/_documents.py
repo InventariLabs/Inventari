@@ -48,7 +48,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Handed out by',
         'footer': 'This document was generated from Inventari.',
         'GOOD': 'Working',
-        'DAMAGED': 'Damaged but working',
+        'DAMAGED': 'Damaged',
         'NEEDS_REPAIR': 'Needs service',
     },
     'pl': {
@@ -73,7 +73,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Wydał',
         'footer': 'Dokument wygenerowany z systemu Inventari.',
         'GOOD': 'Sprawny',
-        'DAMAGED': 'Uszkodzony, ale działający',
+        'DAMAGED': 'Uszkodzony',
         'NEEDS_REPAIR': 'Do serwisu',
     },
     'de': {
@@ -98,7 +98,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Ausgegeben von',
         'footer': 'Dieses Dokument wurde mit Inventari erstellt.',
         'GOOD': 'Funktionsfähig',
-        'DAMAGED': 'Beschädigt, aber funktionsfähig',
+        'DAMAGED': 'Beschädigt',
         'NEEDS_REPAIR': 'Reparaturbedarf',
     },
     'fr': {
@@ -123,7 +123,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Remis par',
         'footer': 'Document généré depuis Inventari.',
         'GOOD': 'Fonctionnel',
-        'DAMAGED': 'Endommagé mais fonctionnel',
+        'DAMAGED': 'Endommagé',
         'NEEDS_REPAIR': 'À réparer',
     },
     'es': {
@@ -148,7 +148,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Entregado por',
         'footer': 'Documento generado desde Inventari.',
         'GOOD': 'Funciona',
-        'DAMAGED': 'Dañado pero funciona',
+        'DAMAGED': 'Dañado',
         'NEEDS_REPAIR': 'Necesita reparación',
     },
     'pt': {
@@ -173,7 +173,7 @@ LABELS: dict[str, dict[str, str]] = {
         'issued_by': 'Entregue por',
         'footer': 'Documento gerado a partir do Inventari.',
         'GOOD': 'A funcionar',
-        'DAMAGED': 'Danificado mas a funcionar',
+        'DAMAGED': 'Danificado',
         'NEEDS_REPAIR': 'Precisa de reparação',
     },
 }

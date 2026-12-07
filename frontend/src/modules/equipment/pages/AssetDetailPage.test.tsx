@@ -107,14 +107,14 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderDetail(id: string = ITEM_ID) {
+function renderDetail(id: string = ITEM_ID, search = "") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <ModulesProvider>
-        <MemoryRouter initialEntries={[`/equipment/${id}`]}>
+        <MemoryRouter initialEntries={[`/equipment/${id}${search}`]}>
           <PageHeaderHost>
             <Routes>
               <Route path="/equipment" element={<p>the asset list</p>} />
@@ -400,6 +400,17 @@ describe("AssetDetailPage — changing the status", () => {
       action: "change_status",
       data: { status: "AVAILABLE" },
     });
+  });
+
+  it("opens the maintenance tab a link names", async () => {
+    // A booking refused for a repair points here: the repair entry lives on
+    // this tab, so the link opens it rather than the asset's first tab.
+    serveAsset({ status: "MAINTENANCE" });
+    renderDetail(ITEM_ID, "?tab=maintenance");
+
+    expect(
+      await screen.findByTestId("maintenance-in-service"),
+    ).toBeInTheDocument();
   });
 });
 

@@ -49,13 +49,14 @@
     "until": "bis {{date}}",
     "untilShort": "bis {{date}}",
     "wasDue": "war fällig am {{date}}",
-    "serviceNote": "Ein Gerät im Service kann für die Dauer seiner Sperre nicht gebucht werden.",
+    "serviceNote": "Ein Gerät im Service kann nicht gebucht werden, bis es zurück ist.",
     "guide": "So funktioniert es",
     "extendNamed": "Leihe von {{name}} verlängern",
     "takeBackNamed": "{{name}} zurücknehmen",
     "handOutNamed": "{{name}} ausgeben",
     "expiredTitle": "Buchungen mit abgelaufenem Zeitraum",
-    "expiredHint": "Sie können nicht mehr ausgegeben werden. Verlängern Sie eine auf einen neuen Zeitraum, wenn das Equipment frei ist."
+    "expiredHint": "Sie können nicht mehr ausgegeben werden. Verlängern Sie eine auf einen neuen Zeitraum, wenn das Equipment frei ist.",
+    "repairNoDate": "In Reparatur, kein Rückgabedatum"
   },
   "bookings": {
     "search": "Suche",
@@ -133,7 +134,7 @@
     "removeLine": "Position entfernen",
     "doesNotFit": "In diesem Zeitraum sind nur {{available}} von {{requested}} frei",
     "blocked": "Im Service bis {{date}} · {{reason}}",
-    "inMaintenance": "In Wartung, kein Rückgabedatum festgelegt",
+    "inMaintenance": "In Reparatur, kein Rückgabedatum",
     "heldOpen": "{{name}}, ab {{from}} bis zur Rückgabe",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
@@ -157,7 +158,9 @@
     "chooseKit": "Set auswählen",
     "kitHint": "Ein Set wird als eine Position gebucht; seine Verfügbarkeit folgt seinen Bestandteilen, und ein Scan bei der Ausgabe nimmt das ganze Set mit.",
     "duplicateUnit": "Dieser Gegenstand steht bereits auf einer anderen Position. Entfernen Sie eine der beiden.",
-    "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern."
+    "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
+    "openRepair": "Reparatur öffnen",
+    "openRepairNamed": "Reparatur öffnen: {{name}}"
   },
   "detail": {
     "title": "Buchung",
@@ -179,9 +182,9 @@
     "returnAnyway": "Trotzdem zurücknehmen: Buchungen, die auf diesem Gerät bleiben, können erst ausgegeben werden, wenn seine Reparatur abgeschlossen ist",
     "confirmReturn": "Rückgabe bestätigen",
     "condition": {
-      "good": "Funktionsfähig",
-      "damaged": "Beschädigt, funktioniert",
-      "needs_repair": "Zum Service"
+      "good": "Funktionsfähig — zurück in den Verleih",
+      "damaged": "Beschädigt — in Reparatur, ohne Datum",
+      "needs_repair": "Zum Service — bis zum angegebenen Datum"
     },
     "whatHappened": "Was ist passiert",
     "unavailableUntil": "Nicht verfügbar bis",
@@ -289,7 +292,7 @@
       },
       "takeBack": {
         "title": "Zurücknehmen",
-        "body": "Den Zustand jedes Geräts erfassen. „Zum Service“ fragt, was passiert ist und bis wann, und sperrt das Gerät für diese Zeit; würde eine spätere Buchung ihr Gerät verlieren, bietet der Bildschirm das Umbuchen oder ein früheres Sperrende an."
+        "body": "Erfassen Sie den Zustand jedes Geräts. „Beschädigt“ und „Zum Service“ nehmen das Gerät aus dem Verleih in die Reparatur: das erste bis zum Abschluss der Reparatur im Register, ohne Rückgabedatum, das zweite bis zum angegebenen Datum. Verliert eine spätere Buchung dadurch ihr Gerät, bietet der Bildschirm an, sie zu verschieben oder eine Sperre vorher zu beenden."
       },
       "late": {
         "title": "Überfälliges im Blick",

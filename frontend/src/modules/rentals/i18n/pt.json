@@ -49,13 +49,14 @@
     "until": "até {{date}}",
     "untilShort": "até {{date}}",
     "wasDue": "venceu em {{date}}",
-    "serviceNote": "Um equipamento em serviço não pode ser reservado durante o seu bloqueio.",
+    "serviceNote": "Um equipamento em serviço não pode ser reservado até regressar.",
     "guide": "Como funciona",
     "extendNamed": "Prolongar o empréstimo de {{name}}",
     "takeBackNamed": "Receber {{name}}",
     "handOutNamed": "Entregar {{name}}",
     "expiredTitle": "Reservas cujo período terminou",
-    "expiredHint": "Já não podem ser entregues. Prolongue uma para um novo período se o equipamento estiver livre."
+    "expiredHint": "Já não podem ser entregues. Prolongue uma para um novo período se o equipamento estiver livre.",
+    "repairNoDate": "Em reparação, sem data de regresso"
   },
   "bookings": {
     "search": "Pesquisar",
@@ -133,7 +134,7 @@
     "removeLine": "Remover linha",
     "doesNotFit": "Só {{available}} de {{requested}} estão livres neste período",
     "blocked": "Em serviço até {{date}} · {{reason}}",
-    "inMaintenance": "Em manutenção, sem data de devolução",
+    "inMaintenance": "Em reparação, sem data de regresso",
     "heldOpen": "{{name}}, desde {{from}} até à devolução",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reduzir para {{count}} unidade",
@@ -157,7 +158,9 @@
     "chooseKit": "Escolher um conjunto",
     "kitHint": "Um conjunto reserva-se como uma linha; a sua disponibilidade vem dos membros e uma leitura na entrega leva o conjunto todo.",
     "duplicateUnit": "Este equipamento já está noutra linha. Remova uma das duas.",
-    "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar."
+    "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar.",
+    "openRepair": "Abrir a reparação",
+    "openRepairNamed": "Abrir a reparação de {{name}}"
   },
   "detail": {
     "title": "Reserva",
@@ -179,9 +182,9 @@
     "returnAnyway": "Registar a devolução mesmo assim: as reservas deixadas nesta unidade não podem ser entregues até a reparação ser concluída",
     "confirmReturn": "Confirmar a devolução",
     "condition": {
-      "good": "Funciona",
-      "damaged": "Danificado mas funciona",
-      "needs_repair": "Precisa de serviço"
+      "good": "Funciona — volta à circulação",
+      "damaged": "Danificado — em reparação, sem data",
+      "needs_repair": "Precisa de serviço — até à data indicada"
     },
     "whatHappened": "O que aconteceu",
     "unavailableUntil": "Indisponível até",
@@ -289,7 +292,7 @@
       },
       "takeBack": {
         "title": "Receber",
-        "body": "Registe o estado de cada unidade. «Precisa de serviço» pergunta o que aconteceu e até quando, e bloqueia a unidade; se uma reserva posterior perdesse a unidade, o ecrã oferece movê-la ou terminar o bloqueio antes."
+        "body": "Registe o estado de cada unidade. «Danificado» e «Precisa de serviço» retiram a unidade de circulação para reparação: a primeira até o registo encerrar a reparação, sem data de regresso, a segunda até à data indicada. Se uma reserva posterior perder a unidade, o ecrã propõe movê-la ou terminar um bloqueio antes."
       },
       "late": {
         "title": "Vigiar os atrasos",
