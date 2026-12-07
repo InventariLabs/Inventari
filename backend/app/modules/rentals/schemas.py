@@ -203,6 +203,31 @@ class LineSchema(BaseModel):
     units: list[UnitSchema] = Field(default_factory=list)
 
 
+class BookingReturnUnit(BaseModel):
+    """One unit a return brought back, with the condition it came in."""
+
+    item_name: str
+    condition: Condition | None = None
+    note: str | None = None
+
+
+class BookingReturn(BaseModel):
+    """One return of some units; a partial one leaves the booking out."""
+
+    at: datetime
+    user_name: str | None = None
+    units: list[BookingReturnUnit] = Field(default_factory=list)
+
+
+class BookingExtension(BaseModel):
+    """One move of a booking's end, and the end it moved from."""
+
+    at: datetime
+    user_name: str | None = None
+    previous_ends_at: datetime | None = None
+    ends_at: datetime
+
+
 class BookingSchema(BaseModel):
     id: UUID
     status: BookingStatus
@@ -228,9 +253,12 @@ class BookingSchema(BaseModel):
     # unit is still out; these counts make the state legible.
     returned_count: int = 0
     outstanding_count: int = 0
-    # History for the detail screen: reserved, handed out, returned.
+    # History for the detail screen: reserved, handed out, returned, and the
+    # partial returns and extensions the journal records beside those.
     handed_out_at: datetime | None = None
     returned_at: datetime | None = None
+    partial_returns: list[BookingReturn] = Field(default_factory=list)
+    extensions: list[BookingExtension] = Field(default_factory=list)
 
 
 class BookingListRow(BaseModel):

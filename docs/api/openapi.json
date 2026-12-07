@@ -50490,6 +50490,50 @@
         ],
         "title": "BookingCreate"
       },
+      "BookingExtension": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "previous_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Ends At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "ends_at"
+        ],
+        "title": "BookingExtension",
+        "description": "One move of a booking's end, and the end it moved from."
+      },
       "BookingLineIn": {
         "properties": {
           "item_id": {
@@ -50623,6 +50667,80 @@
           "summary"
         ],
         "title": "BookingListRow"
+      },
+      "BookingReturn": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/BookingReturnUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "BookingReturn",
+        "description": "One return of some units; a partial one leaves the booking out."
+      },
+      "BookingReturnUnit": {
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "title": "Item Name"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GOOD",
+                  "DAMAGED",
+                  "NEEDS_REPAIR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_name"
+        ],
+        "title": "BookingReturnUnit",
+        "description": "One unit a return brought back, with the condition it came in."
       },
       "BookingSchema": {
         "properties": {
@@ -50790,6 +50908,20 @@
               }
             ],
             "title": "Returned At"
+          },
+          "partial_returns": {
+            "items": {
+              "$ref": "#/components/schemas/BookingReturn"
+            },
+            "type": "array",
+            "title": "Partial Returns"
+          },
+          "extensions": {
+            "items": {
+              "$ref": "#/components/schemas/BookingExtension"
+            },
+            "type": "array",
+            "title": "Extensions"
           }
         },
         "type": "object",

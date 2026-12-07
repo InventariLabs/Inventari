@@ -69,8 +69,11 @@ from .schemas import (
     BookingCheckRequest,
     BookingCheckResponse,
     BookingCreate,
+    BookingExtension,
     BookingLineIn,
     BookingListRow,
+    BookingReturn,
+    BookingReturnUnit,
     BookingSchema,
     BookingsWhen,
     CalendarResponse,
@@ -227,6 +230,7 @@ async def booking_schema(
     is_late = booking.status == 'PICKED_UP' and booking.ends_at < now
     outstanding = [unit for unit in booking.units if unit.returned_at is None]
     returned_count = len(booking.units) - len(outstanding)
+    partial_returns, extensions = await _history_events(db, booking, assets)
     return BookingSchema(
         id=booking.id,
         status=booking.status,  # type: ignore[arg-type]
@@ -254,6 +258,8 @@ async def booking_schema(
         outstanding_count=len(outstanding),
         handed_out_at=booking.picked_up_at,
         returned_at=booking.returned_at,
+        partial_returns=partial_returns,
+        extensions=extensions,
     )
 
 
@@ -264,7 +270,23 @@ async def _journal(
     user_id: UUID | None,
     *,
     extra: dict | None = None,
+    meta_data: dict | None = None,
+    assets: dict[UUID, EquipmentAssetDTO] | None = None,
 ) -> None:
+    """Write one journal row with the booking readable on its own.
+
+    The target is named by the borrower and what went out, not by eight
+    characters of the row's id; the lines carry the equipment's name beside
+    its count, so the journal's detail says which units moved rather than
+    a column of bare "× 1". ``extra`` adds what the act itself recorded
+    (the units a return brought back, the end an extension moved from).
+    """
+    assets = (
+        assets
+        if assets is not None
+        else (await load_fleet(db, booking.organization_id)).named
+    )
+    summary = _booking_summary(booking, assets)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=booking.organization_id,
@@ -273,21 +295,174 @@ async def _journal(
         target_type=JOURNAL_TARGET,
         target_id=booking.id,
         snapshot={
+            'name': (
+                f'{booking.borrower_name} · {summary}'
+                if summary
+                else booking.borrower_name
+            ),
             'status': booking.status,
             'borrower_name': booking.borrower_name,
             'starts_at': booking.starts_at.isoformat(),
             'ends_at': booking.ends_at.isoformat(),
             'lines': [
                 {
+                    'name': (
+                        (
+                            _asset_name(assets, line.item_id)
+                            if line.item_id is not None
+                            else ''
+                        )
+                        or line.model
+                        or line.kit_name
+                        or '—'
+                    ),
+                    'quantity': line.quantity,
                     'item_id': str(line.item_id) if line.item_id else None,
                     'model': line.model,
-                    'quantity': line.quantity,
                 }
                 for line in booking.lines
             ],
             **(extra or {}),
         },
+        meta_data=meta_data,
     )
+
+
+def _instant(value: object) -> datetime | None:
+    """A timestamp from a snapshot, or None when the writer stored nothing."""
+    if isinstance(value, datetime):
+        return value
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+def _returned_units(
+    snapshot: dict,
+    units_by_id: dict[UUID, RentalBookingUnit],
+    assets: dict[UUID, EquipmentAssetDTO],
+) -> list[BookingReturnUnit]:
+    """What a return brought back, from the shape its row carries.
+
+    Rows written before the journal named the units still hold the older
+    ``conditions`` map, keyed by unit id; those units are named from the
+    booking itself so an old return reads as well as a new one.
+    """
+    units: list[BookingReturnUnit] = []
+    recorded = snapshot.get('units')
+    if isinstance(recorded, list):
+        for item in recorded:
+            if not isinstance(item, dict):
+                continue
+            condition = item.get('condition')
+            units.append(
+                BookingReturnUnit(
+                    item_name=str(item.get('name') or '—'),
+                    condition=(
+                        condition
+                        if condition in ('GOOD', 'DAMAGED', 'NEEDS_REPAIR')
+                        else None
+                    ),
+                    note=(
+                        item.get('note') if isinstance(item.get('note'), str) else None
+                    ),
+                )
+            )
+        return units
+    conditions = snapshot.get('conditions')
+    if isinstance(conditions, dict):
+        for unit_id, condition in conditions.items():
+            try:
+                unit = units_by_id.get(UUID(str(unit_id)))
+            except ValueError:
+                continue
+            units.append(
+                BookingReturnUnit(
+                    item_name=(_asset_name(assets, unit.item_id) if unit else '—'),
+                    condition=(
+                        condition
+                        if condition in ('GOOD', 'DAMAGED', 'NEEDS_REPAIR')
+                        else None
+                    ),
+                    note=unit.return_note if unit else None,
+                )
+            )
+    return units
+
+
+async def _history_events(
+    db: AsyncSession,
+    booking: RentalBooking,
+    assets: dict[UUID, EquipmentAssetDTO],
+) -> tuple[list[BookingReturn], list[BookingExtension]]:
+    """The partial returns and extensions the journal holds for one booking.
+
+    The two facts are written into the audit row when they happen and not
+    derived from the booking's final state: a partial return leaves the
+    booking out with no field of its own, and an extension overwrites the end
+    that it moved from. Reading them back keeps both after a reload.
+    """
+    entries = await core_api.audit_log.list_for_target_async(
+        db,
+        booking.organization_id,
+        JOURNAL_TARGET,
+        booking.id,
+    )
+    if not entries:
+        return [], []
+    user_ids = {entry.user_id for entry in entries if entry.user_id is not None}
+    user_names: dict[UUID, str] = {}
+    if user_ids:
+        profiles = await core_api.users.get_by_ids_async(
+            db, booking.organization_id, list(user_ids)
+        )
+        user_names = {
+            profile.id: profile.full_name or profile.email for profile in profiles
+        }
+    units_by_id = {unit.id: unit for unit in booking.units}
+    partial_returns: list[BookingReturn] = []
+    extensions: list[BookingExtension] = []
+    for entry in reversed(entries):
+        snapshot = entry.snapshot or {}
+        meta_data = entry.meta_data or {}
+        verb = snapshot.get('action') or meta_data.get('action')
+        who = user_names.get(entry.user_id) if entry.user_id else None
+        if verb == 'RETURN':
+            partial = meta_data.get('partial')
+            if partial is None:
+                partial = snapshot.get('partial')
+            if not partial:
+                continue
+            partial_returns.append(
+                BookingReturn(
+                    at=entry.created_at,
+                    user_name=who,
+                    units=_returned_units(snapshot, units_by_id, assets),
+                )
+            )
+        elif verb == 'EXTEND':
+            after = snapshot.get('after')
+            before = snapshot.get('before')
+            after = after if isinstance(after, dict) else {}
+            before = before if isinstance(before, dict) else {}
+            ends_at = _instant(after.get('ends_at') or snapshot.get('ends_at'))
+            if ends_at is None:
+                continue
+            extensions.append(
+                BookingExtension(
+                    at=entry.created_at,
+                    user_name=who,
+                    previous_ends_at=_instant(
+                        before.get('ends_at') or snapshot.get('previous_ends_at')
+                    ),
+                    ends_at=ends_at,
+                )
+            )
+    return partial_returns, extensions
 
 
 async def _resolve_borrower(
@@ -560,7 +735,7 @@ async def create_booking(
             )
     await db.flush()
     fresh = await _require_booking(db, org_id, booking.id)
-    await _journal(db, fresh, AuditAction.CREATE, user.id)
+    await _journal(db, fresh, AuditAction.CREATE, user.id, assets=fleet.named)
     return await booking_schema(db, fresh, fleet.named)
 
 
@@ -807,7 +982,14 @@ async def pickup_booking(
 
     booking.status = 'PICKED_UP'
     await db.flush()
-    await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'PICKUP'})
+    await _journal(
+        db,
+        booking,
+        AuditAction.UPDATE,
+        user_id,
+        extra={'action': 'PICKUP'},
+        assets=fleet.named,
+    )
     fresh = await _require_booking(db, org_id, booking.id)
     return await booking_schema(db, fresh, fleet.named)
 
@@ -1068,6 +1250,16 @@ async def return_booking(
         booking.status = 'RETURNED'
         booking.returned_at = now
     await db.flush()
+    returned_units = list(
+        {
+            unit.id: unit
+            for unit in (
+                units_by_id[plan.unit_id]
+                for plan in data.units
+                if plan.unit_id in units_by_id
+            )
+        }.values()
+    )
     await _journal(
         db,
         booking,
@@ -1075,12 +1267,20 @@ async def return_booking(
         user_id,
         extra={
             'action': 'RETURN',
-            'partial': bool(still_out),
-            'conditions': {
-                str(unit_id): plan.condition for unit_id, plan in planning.items()
-            },
-            'moves': len(applied_moves),
+            # What came back and how it came back: a partial return leaves no
+            # field on the booking to say it, and the units' condition is part
+            # of the return, not of the booking's final state.
+            'units': [
+                {
+                    'name': _asset_name(fleet.named, unit.item_id) or '—',
+                    'condition': unit.condition,
+                    'note': unit.return_note,
+                }
+                for unit in returned_units
+            ],
         },
+        meta_data={'partial': bool(still_out), 'moves': len(applied_moves)},
+        assets=fleet.named,
     )
     fresh = await _require_booking(db, org_id, booking.id)
     return await booking_schema(db, fresh, fleet.named)
@@ -1508,6 +1708,7 @@ async def extend_booking(
             details={'conflicts': payload(conflicts)},
         )
 
+    previous_ends_at = booking.ends_at
     booking.ends_at = data.ends_at
     # The borrower is owed a reminder before the new end too.
     booking.end_reminder_sent_at = None
@@ -1521,7 +1722,20 @@ async def extend_booking(
                 user_id=user_id,
             )
     await db.flush()
-    await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'EXTEND'})
+    await _journal(
+        db,
+        booking,
+        AuditAction.UPDATE,
+        user_id,
+        extra={
+            'action': 'EXTEND',
+            # The journal shows both ends; the flat ends_at above is then the
+            # same fact and the reader drops it in favour of the arrow.
+            'before': {'ends_at': previous_ends_at.isoformat()},
+            'after': {'ends_at': data.ends_at.isoformat()},
+        },
+        assets=fleet.named,
+    )
     fresh = await _require_booking(db, org_id, booking.id)
     return await booking_schema(db, fresh, fleet.named)
 

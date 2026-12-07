@@ -88,6 +88,17 @@ function codedTargetLabel(row: AuditLogEntry, t: TranslateFn): string | null {
 }
 
 /**
+ * The booking's borrower, for rows written before the target carried the
+ * borrower and the equipment together. A name the reader could have typed
+ * answers more than eight characters of the row's uuid.
+ */
+function rentalBookingTarget(snapshot: unknown): string | null {
+  if (typeof snapshot !== "object" || snapshot === null) return null;
+  const borrower = (snapshot as Record<string, unknown>).borrower_name;
+  return typeof borrower === "string" && borrower !== "" ? borrower : null;
+}
+
+/**
  * What the Target column says a row is about.
  *
  * A document is known by its number, so its entry names the number rather than
@@ -99,6 +110,9 @@ function targetLabel(row: AuditLogEntry, t: TranslateFn): string {
     approvedTargetNumber(row) ??
     codedTargetLabel(row, t) ??
     snapshotIdentity(row.snapshot) ??
+    (row.target_type === "rental_booking"
+      ? rentalBookingTarget(row.snapshot)
+      : null) ??
     shortUuid(row.target_id)
   );
 }

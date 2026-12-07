@@ -2039,6 +2039,100 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
   });
 });
 
+describe("AuditLogPage — a rental booking reads in words", () => {
+  const extension = {
+    id: "r-extend",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "UPDATE",
+    target_type: "rental_booking",
+    target_id: "25d82a2b-0000-4000-8000-000000000000",
+    snapshot: {
+      name: "Szkoła Podstawowa nr 3 · Projektor 4K ×2",
+      status: "PICKED_UP",
+      borrower_name: "Szkoła Podstawowa nr 3",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
+      lines: [{ name: "Projektor 4K", quantity: 2 }],
+      action: "EXTEND",
+      before: { ends_at: "2025-12-10T16:00:00+00:00" },
+      after: { ends_at: "2025-12-12T16:00:00+00:00" },
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  const partialReturn = {
+    ...extension,
+    id: "r-return",
+    snapshot: {
+      name: "Szkoła Podstawowa nr 3 · Namiot 4-osobowy",
+      status: "PICKED_UP",
+      borrower_name: "Szkoła Podstawowa nr 3",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
+      lines: [{ name: "Namiot 4-osobowy", quantity: 1 }],
+      action: "RETURN",
+      units: [
+        {
+          name: "Namiot 4-osobowy",
+          condition: "DAMAGED",
+          note: "Zgięty stelaż",
+        },
+      ],
+    },
+    meta_data: { partial: true },
+    created_at: "2025-12-07T17:19:00Z",
+  };
+
+  it("calls an extension an extension and shows both ends, not a move", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(extension);
+      renderPage();
+
+      expect(await screen.findAllByText("Przedłużenie")).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Szkoła Podstawowa nr 3 · Projektor 4K ×2").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/^Koniec:/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/12\.12\.2025/).length).toBeGreaterThanOrEqual(
+        1,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(screen.getAllByText(/^Sprzęt:/).length).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.getAllByText(/Projektor 4K × 2/).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/EXTEND/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Przeniesiono/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("names what a partial return brought back and in what condition", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(partialReturn);
+      renderPage();
+
+      expect(await screen.findAllByText("Zwrot")).not.toHaveLength(0);
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(
+        screen.getAllByText("Namiot 4-osobowy — Uszkodzony (Zgięty stelaż)")
+          .length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/^Status:/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/Wydane/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/RETURN/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/partial/)).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe("AuditLogPage — what a line count is a count of", () => {
   const entry = (id: string, target_type: string) => ({
     ...BREAKER_ENTRY,

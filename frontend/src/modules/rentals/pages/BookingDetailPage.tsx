@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Printer, RotateCcw } from "lucide-react";
 
@@ -836,20 +837,16 @@ function BookingFacts({ booking }: { booking: Booking }) {
       </Card>
       <Card className="flex flex-col gap-2 px-4 py-3.5">
         <h2 className="m-0 text-base font-semibold">{t("detail.history")}</h2>
-        <HistoryRow
-          label={t("detail.reserved")}
-          when={booking.created_at}
-          who={booking.created_by_name}
-        />
-        {booking.handed_out_at ? (
+        {historyRows(booking, t, timezone).map((entry) => (
           <HistoryRow
-            label={t("detail.handedOut")}
-            when={booking.handed_out_at}
-          />
-        ) : null}
-        {booking.returned_at ? (
-          <HistoryRow label={t("detail.returned")} when={booking.returned_at} />
-        ) : null}
+            key={entry.key}
+            label={entry.label}
+            when={entry.at}
+            who={entry.who}
+          >
+            {entry.detail}
+          </HistoryRow>
+        ))}
         {!booking.handed_out_at && !booking.returned_at ? (
           <p className="m-0 text-xs text-on-muted">
             {t("detail.notHandedOut")}
@@ -875,14 +872,102 @@ function Fact({
   );
 }
 
+type HistoryEntry = {
+  key: string;
+  at: string;
+  label: string;
+  who?: string | null;
+  detail?: React.ReactNode;
+};
+
+/**
+ * The booking's card, oldest first: the promise, the hand-out, every partial
+ * return and extension the journal recorded, and the final return.
+ *
+ * A partial return leaves the booking out, so it has no field of its own to
+ * read; an extension overwrites the end it moved from. Both are read from the
+ * audit rows the actions wrote, which is what makes them survive a reload.
+ */
+function historyRows(
+  booking: Booking,
+  t: TFunction<"rentals">,
+  timezone: string | undefined,
+): HistoryEntry[] {
+  const entries: HistoryEntry[] = [
+    {
+      key: "reserved",
+      at: booking.created_at,
+      label: t("detail.reserved"),
+      who: booking.created_by_name,
+    },
+  ];
+  if (booking.handed_out_at) {
+    entries.push({
+      key: "handed-out",
+      at: booking.handed_out_at,
+      label: t("detail.handedOut"),
+    });
+  }
+  for (const [index, event] of (booking.partial_returns ?? []).entries()) {
+    entries.push({
+      key: `return-${index}`,
+      at: event.at,
+      label: t("detail.returnedPartly"),
+      who: event.user_name,
+      detail: (event.units ?? []).length ? (
+        <span className="flex flex-col gap-0.5">
+          {(event.units ?? []).map((unit, unitIndex) => (
+            <span key={`${unit.item_name}-${unitIndex}`}>
+              {unit.item_name}
+              {unit.condition ? ` · ${t(CONDITION_KEYS[unit.condition])}` : ""}
+              {unit.note ? ` · ${unit.note}` : ""}
+            </span>
+          ))}
+        </span>
+      ) : null,
+    });
+  }
+  for (const [index, event] of (booking.extensions ?? []).entries()) {
+    entries.push({
+      key: `extension-${index}`,
+      at: event.at,
+      label: t("detail.extended", {
+        date: formatDateInZone(event.ends_at, timezone, {
+          variant: "datetime",
+        }),
+      }),
+      who: event.user_name,
+      detail: event.previous_ends_at
+        ? t("detail.previousEnd", {
+            date: formatDateInZone(event.previous_ends_at, timezone, {
+              variant: "datetime",
+            }),
+          })
+        : null,
+    });
+  }
+  if (booking.returned_at) {
+    entries.push({
+      key: "returned",
+      at: booking.returned_at,
+      label: t("detail.returned"),
+    });
+  }
+  return entries.sort(
+    (left, right) => new Date(left.at).getTime() - new Date(right.at).getTime(),
+  );
+}
+
 function HistoryRow({
   label,
   when,
   who,
+  children,
 }: {
   label: string;
   when: string;
   who?: string | null;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -891,6 +976,9 @@ function HistoryRow({
         {formatDateTime(when)}
         {who ? ` · ${who}` : ""}
       </span>
+      {children ? (
+        <span className="text-xs text-on-secondary">{children}</span>
+      ) : null}
     </div>
   );
 }

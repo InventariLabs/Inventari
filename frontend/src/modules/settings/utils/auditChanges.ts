@@ -79,6 +79,21 @@ const FIELDS_KEY = "fields";
 const APPROVAL_TARGET_KEY = "approves";
 
 /**
+ * The acts a module writes in a snapshot's `action` beside an UPDATE row.
+ *
+ * A rental booking is one record under several acts — handed out, taken back,
+ * extended, cancelled — and the journal's Action column is where the act
+ * belongs. Written out in the Detail column as well, the reader met the code
+ * (`action: EXTEND`) instead of the word.
+ */
+const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
+  "PICKUP",
+  "RETURN",
+  "EXTEND",
+  "CANCEL",
+]);
+
+/**
  * How a snapshot names its own record, or null when it does not.
  *
  * The identity is already in the record: reading it costs no query, which is
@@ -593,6 +608,8 @@ function leafText(
         .join(", ") || "—"
     );
   }
+  const returnedUnits = returnedUnitsText(leaf, value, resolveId, t);
+  if (returnedUnits) return returnedUnits;
   const orderLines = purchaseOrderLinesText(leaf, value, resolveId, t);
   if (orderLines) return orderLines;
   const text = formatAuditValue(value, resolveId, t, referenceKindOf(path));
@@ -641,6 +658,40 @@ function fieldValueWord(
   return t(`common:settings.audit.values.${leaf}_${value}`, {
     defaultValue: "",
   });
+}
+
+/**
+ * The units a return brought back, each with the condition it came in.
+ *
+ * The writer keeps them as `{name, condition, note}` so the journal can say
+ * "Łoś -10°C — Uszkodzony" instead of a map of unit ids to codes. A condition
+ * reads through the dictionary the equipment screens use, the same way a
+ * check-in's condition does everywhere else.
+ */
+function returnedUnitsText(
+  leaf: string,
+  value: unknown,
+  resolveId: IdResolver | undefined,
+  t: TranslateFn | undefined,
+): string | null {
+  if (!t || leaf !== "units" || !Array.isArray(value) || value.length === 0) {
+    return null;
+  }
+  if (!value.every(isPlainObject)) return null;
+  return value
+    .map((unit) => {
+      const name = String(unit.name ?? unit.item_name ?? "—").trim() || "—";
+      const condition =
+        typeof unit.condition === "string"
+          ? leafText("condition", unit.condition, resolveId, t)
+          : "";
+      const note =
+        typeof unit.note === "string" && unit.note.trim() !== ""
+          ? ` (${unit.note.trim()})`
+          : "";
+      return condition ? `${name} — ${condition}${note}` : `${name}${note}`;
+    })
+    .join("; ");
 }
 
 /** The `lines` of an order entry worded for the reader, or null when the
@@ -921,6 +972,13 @@ function flatFields(
         !identityKeys.includes(key) &&
         key !== "before" &&
         key !== "after" &&
+        // The act is the row's badge; the snapshot's verb only tells the
+        // journal which word that badge carries.
+        !(
+          key === "action" &&
+          typeof value === "string" &&
+          WORKFLOW_ACTIONS.has(value)
+        ) &&
         key !== OWNER_MODULE_KEY &&
         // The purpose's own word, written beside its key: it is how
         // `purpose` reads, not a field of the record.
@@ -1037,6 +1095,14 @@ export function auditFieldTitles(
   snapshot?: unknown,
 ): Record<string, string> | undefined {
   if (targetType === "maker_recipe") return moduleTitles;
+  // A booking's `lines` are the equipment it promised, not the ingredients
+  // or the document lines other writers mean by the same key.
+  if (targetType === "rental_booking") {
+    return {
+      lines: "settings.audit.fields.rental_equipment",
+      ...moduleTitles,
+    };
+  }
   // A purchase order's edit holds the lines themselves; a document's count
   // holds a number. The value says which, so the label does not call a list
   // "Number of lines".

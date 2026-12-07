@@ -14227,6 +14227,26 @@ export interface components {
             lines: components["schemas"]["BookingLineIn"][];
         };
         /**
+         * BookingExtension
+         * @description One move of a booking's end, and the end it moved from.
+         */
+        BookingExtension: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** User Name */
+            user_name?: string | null;
+            /** Previous Ends At */
+            previous_ends_at?: string | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /**
          * BookingLineIn
          * @description One thing a booking asks for: an asset, a model and a count, or a kit.
          */
@@ -14279,6 +14299,33 @@ export interface components {
             units_count: number;
             /** Summary */
             summary: string;
+        };
+        /**
+         * BookingReturn
+         * @description One return of some units; a partial one leaves the booking out.
+         */
+        BookingReturn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** User Name */
+            user_name?: string | null;
+            /** Units */
+            units?: components["schemas"]["BookingReturnUnit"][];
+        };
+        /**
+         * BookingReturnUnit
+         * @description One unit a return brought back, with the condition it came in.
+         */
+        BookingReturnUnit: {
+            /** Item Name */
+            item_name: string;
+            /** Condition */
+            condition?: ("GOOD" | "DAMAGED" | "NEEDS_REPAIR") | null;
+            /** Note */
+            note?: string | null;
         };
         /** BookingSchema */
         BookingSchema: {
@@ -14352,6 +14399,10 @@ export interface components {
             handed_out_at?: string | null;
             /** Returned At */
             returned_at?: string | null;
+            /** Partial Returns */
+            partial_returns?: components["schemas"]["BookingReturn"][];
+            /** Extensions */
+            extensions?: components["schemas"]["BookingExtension"][];
         };
         /** BufferRuleIn */
         BufferRuleIn: {
