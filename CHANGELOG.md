@@ -519,16 +519,15 @@ says what the release does rather than what changed since them.
 - A phone keeps the screens it names in one piece: the module switcher's name
   stays on one line inside the room the header's actions leave, cut short with
   an ellipsis rather than wrapping or running under the search button, an
-  invitation link breaks at its separators instead of
-  inside the code and no longer mentions Ctrl+C where there is no keyboard, a
-  command-palette result keeps its name readable with the subtitle below it,
-  the focus-mode preview says in the ticked row why it failed, a module store
-  card states a missing requirement beside the button, the daily nutrition
-  table keeps its calories column, and shopping lists show one *New list*
-  button, no empty search box, a visible card edge and a clearer *Open*. The
-  copy-plan dialog names the source plan and warns when the range overlaps it,
-  and its Polish toast starts a sentence; the home-shelf answers match the
-  close button's height.
+  invitation link breaks at its separators instead of inside the code and no
+  longer mentions Ctrl+C where there is no keyboard, a command-palette result
+  keeps its name readable with the subtitle below it, the focus-mode preview
+  says in the ticked row why it failed, a module store card states a missing
+  requirement beside the button, the daily nutrition table keeps its calories
+  column, and shopping lists show one *New list* button, no empty search box,
+  a visible card edge and a clearer *Open*. The copy-plan dialog names the
+  source plan and warns when the range overlaps it, and its Polish toast
+  starts a sentence; the home-shelf answers match the close button's height.
 - The organization-modules screen says its choices apply to the whole
   organization, and the Polish sentence that switches an approval workflow on
   agrees with the scope it names instead of pairing a plural verb with a
