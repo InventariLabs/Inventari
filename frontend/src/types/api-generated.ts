@@ -24998,6 +24998,8 @@ export interface components {
             child_template_name?: string | null;
             /** Source Location Name */
             source_location_name?: string | null;
+            /** Grams Per Unit */
+            grams_per_unit?: string | null;
         };
         /**
          * ProductionOrderListResponse
@@ -25158,6 +25160,10 @@ export interface components {
             from_ingredients?: components["schemas"]["IngredientRunRead"] | null;
             /** Consumption Rule */
             consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+            /** Expected Loss Pct */
+            expected_loss_pct?: string | null;
+            /** Output Grams Per Unit */
+            output_grams_per_unit?: string | null;
         };
         /**
          * ProductionOrderStart
@@ -32940,7 +32946,7 @@ export interface components {
             /** Name */
             name: string;
             /** Batch Yield Qty */
-            batch_yield_qty?: number | string;
+            batch_yield_qty?: number | string | null;
             /** Batch Yield Uom Id */
             batch_yield_uom_id?: string | null;
             /** Process Steps */
@@ -32958,6 +32964,8 @@ export interface components {
             consumption_rule?: "ALLOW" | "WARN" | "BLOCK";
             /** Expected Loss Pct */
             expected_loss_pct?: number | string | null;
+            /** Lines */
+            lines?: components["schemas"]["BoMLineCreateForRecipe"][];
         };
         /**
          * RecipeUpdate

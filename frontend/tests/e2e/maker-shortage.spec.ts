@@ -43,6 +43,17 @@ test.describe("Maker — a formula the records cannot cover", () => {
       qty_per_batch: "1",
       unit: "pcs",
     });
+    // The notice, with its way to order, is for a recipe that is in use;
+    // before the first batch there is one quiet line.
+    const shelf = await api.createStorage(token, {
+      name: `E2E-Stock-Shelf-${stamp}`,
+    });
+    await api.createProductionOrder(token, {
+      output_template_id: parent.id,
+      planned_qty: 1,
+      output_location_id: shelf.id,
+      confirm_shortage: true,
+    });
   });
 
   test.afterAll(async () => {

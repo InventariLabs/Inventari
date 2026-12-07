@@ -819,6 +819,18 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  // ── Production ─────────────────────────────────────────────────
+  // The batch form asks what the recipe is written in as soon as a product
+  // is picked; by default there is nothing to weigh.
+  http.post("/api/v1/maker/production/orders/estimate", () =>
+    HttpResponse.json({
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [],
+    }),
+  ),
+
   // ── UoMs ───────────────────────────────────────────────────────
   http.get("/api/v1/uoms/categories", () => {
     return HttpResponse.json(

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,12 @@ import {
   keepsUntil,
   useFormGuard,
 } from "@/module-sdk";
-import { formatDecimalQty, todayIso } from "@/utils/formatters";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
+import {
+  formatDecimalQty,
+  formatQuantityValue,
+  todayIso,
+} from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { RunBatchField } from "@/modules/maker/components/RunBatchField";
@@ -28,7 +34,9 @@ import { useFinishProduction } from "@/modules/maker/hooks/useProduction";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
-import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { closingLoss } from "@/modules/maker/lib/closingLoss";
+import { weight } from "@/modules/maker/lib/weight";
+import type { ProductionOrder, RunBatch } from "@/modules/maker/types/maker";
 
 /**
  * The quantity a finish states: what was typed, else what the portions add
@@ -54,6 +62,11 @@ function statedClosingQty(
  * The quantity is asked, never taken from the plan. Only a run with portions
  * may leave it empty: it then made what its portions add up to, and the field
  * says so.
+ *
+ * Asked first is what was weighed; under it, what went in, what came out and
+ * the loss against the one the recipe expects, then the use-by. Corrections
+ * of what each ingredient used are folded away: most batches use what the
+ * start took.
  */
 export function FinishRunAction({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -90,6 +103,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
   );
+  const made = qty.trim() === "" ? portionsMade : Number(qty);
   // An empty field with no portions judges nothing: a run from ingredients
   // has an estimate rather than a planned output.
   const overproduction = useOverproductionGuard(
@@ -106,16 +120,14 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     [filesOutput, effectiveLot, order],
   );
 
-  // Typed work in the dialog is what the command palette would throw away
-  // when it starts a navigation over it; the run's own page behind the
-  // dialog is what the person leaves. An untouched dialog asks nothing.
-  const holdsWork =
-    qty.trim() !== "" ||
-    lot !== (order.output_lot_name ?? "") ||
-    day !== todayIso() ||
-    acknowledged !== "" ||
-    bestBefore.value !== keepsUntil(order.shelf_life_days, day) ||
-    Object.keys(used.values).length > 0;
+  const holdsWork = finishHoldsWork(order, {
+    qty,
+    lot,
+    day,
+    acknowledged,
+    bestBefore: bestBefore.value,
+    usedTyped: Object.keys(used.values).length > 0,
+  });
   useFormGuard(asking && holdsWork, t("create.guardName"));
 
   // Every opening starts from empty fields: a refused or cancelled attempt
@@ -163,8 +175,8 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
       </Button>
       <ConfirmDialog
         open={asking}
-        title={t("progress.finishConfirm.title")}
-        message={t("progress.finishConfirm.description")}
+        title={t("progress.finish")}
+        message={runHeading(order) || t("progress.finishConfirm.description")}
         confirmLabel={t("progress.finish")}
         cancelLabel={t("create.cancel")}
         variant="default"
@@ -196,39 +208,8 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
               ? t("progress.finishQtyPortions", { sum: portionsSum })
               : t("progress.finishQtyHint")}
           </p>
+          <ClosingLossNote order={order} used={used.amounts} made={made} />
           {overproduction.notice}
-          <DateInput
-            label={t("progress.finishDay")}
-            value={day}
-            max={todayIso()}
-            onChange={setDay}
-          />
-          <PastDayNote day={day} />
-          <RunBatchField
-            id="maker-finish-batch"
-            value={lot}
-            onChange={setLot}
-            day={day}
-            named={Boolean(order.output_lot_name)}
-          />
-          {heldBatch && (
-            <div
-              role="alert"
-              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
-              data-testid="maker-finish-held-batch"
-            >
-              <HoldNote batch={heldBatch} />
-              <p>{t("progress.finishHeldBatch")}</p>
-              <Checkbox
-                label={t("progress.finishHeldConfirm")}
-                checked={acknowledged === effectiveLot}
-                onChange={(e) =>
-                  setAcknowledged(e.target.checked ? effectiveLot : "")
-                }
-                data-testid="maker-finish-held-confirm"
-              />
-            </div>
-          )}
           <BestBeforeField
             id="maker-finish-best-before"
             value={bestBefore.value}
@@ -236,9 +217,157 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
             min={day || undefined}
             shelfLifeDays={order.shelf_life_days}
           />
-          <UsedIngredientsFields used={used} finishing />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <DateInput
+                label={t("progress.finishDay")}
+                value={day}
+                max={todayIso()}
+                onChange={setDay}
+              />
+              <PastDayNote day={day} />
+            </div>
+            <RunBatchField
+              id="maker-finish-batch"
+              value={lot}
+              onChange={setLot}
+              day={day}
+              named={Boolean(order.output_lot_name)}
+            />
+          </div>
+          {heldBatch && (
+            <HeldBatchConfirm
+              batch={heldBatch}
+              checked={acknowledged === effectiveLot}
+              onChange={(checked) =>
+                setAcknowledged(checked ? effectiveLot : "")
+              }
+            />
+          )}
+          {used.rows.length > 0 && (
+            <Disclosure
+              title={t("progress.usedFold")}
+              data-testid="maker-finish-used-fold"
+            >
+              <UsedIngredientsFields used={used} finishing />
+            </Disclosure>
+          )}
         </div>
       </ConfirmDialog>
     </>
   );
+}
+
+/**
+ * Typed work in the dialog is what the command palette would throw away
+ * when it starts a navigation over it; the run's own page behind the dialog
+ * is what the person leaves. An untouched dialog asks nothing.
+ */
+function finishHoldsWork(
+  order: ProductionOrder,
+  typed: {
+    qty: string;
+    lot: string;
+    day: string;
+    acknowledged: string;
+    bestBefore: string;
+    usedTyped: boolean;
+  },
+): boolean {
+  return (
+    typed.qty.trim() !== "" ||
+    typed.lot !== (order.output_lot_name ?? "") ||
+    typed.day !== todayIso() ||
+    typed.acknowledged !== "" ||
+    typed.bestBefore !== keepsUntil(order.shelf_life_days, typed.day) ||
+    typed.usedTyped
+  );
+}
+
+/** "Smoked ham · B-0412": the product and the batch a closing names. */
+function runHeading(order: ProductionOrder): string {
+  return [order.output_template_name, order.output_lot_name]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The loss a closing comes to, where both sides can be weighed. */
+function ClosingLossNote({
+  order,
+  used,
+  made,
+}: {
+  order: ProductionOrder;
+  used: Record<string, number>;
+  made: number;
+}) {
+  const { t } = useTranslation("maker");
+  const loss = closingLoss(order, used, made);
+  if (!loss) return null;
+  return (
+    <p
+      className="rounded-lg border border-border bg-surface-raised p-3 text-sm text-on"
+      data-testid="maker-finish-loss"
+    >
+      {lossSentence(t, loss, order.expected_loss_pct)}
+    </p>
+  );
+}
+
+/**
+ * A closing that would file what is left into a held batch: the hold, what
+ * it means for the output, and the tick that accepts it.
+ */
+function HeldBatchConfirm({
+  batch,
+  checked,
+  onChange,
+}: {
+  batch: RunBatch;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div
+      role="alert"
+      className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2"
+      data-testid="maker-finish-held-batch"
+    >
+      <HoldNote batch={batch} />
+      <p>{t("progress.finishHeldBatch")}</p>
+      <Checkbox
+        label={t("progress.finishHeldConfirm")}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        data-testid="maker-finish-held-confirm"
+      />
+    </div>
+  );
+}
+
+/**
+ * "1.95 kg went in, 1.45 kg came out: a processing loss of 25.6% (25%
+ * expected)." — the expected part only where the recipe expects one.
+ */
+function lossSentence(
+  t: TFunction<"maker">,
+  loss: NonNullable<ReturnType<typeof closingLoss>>,
+  expected: string | null | undefined,
+): string {
+  const percent = (value: number | string) =>
+    formatQuantityValue(formatDecimalQty(String(value), 1));
+  const values = {
+    in: weight(t, loss.inG),
+    out: weight(t, loss.outG),
+    percent: percent(loss.percent),
+  };
+  return expected == null
+    ? t("progress.lossSentence", values)
+    : t("progress.lossSentenceExpected", {
+        in: values.in,
+        out: values.out,
+        percent: values.percent,
+        expected: percent(expected),
+      });
 }

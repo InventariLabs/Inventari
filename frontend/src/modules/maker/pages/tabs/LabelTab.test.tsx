@@ -130,7 +130,7 @@ describe("LabelTab", () => {
     );
     expect(emphasised).toEqual(["Wheat flour", "Butter"]);
     expect(
-      screen.getByText(/Computed from the BOM and its ingredients' cards/),
+      screen.getByText(/Computed from the recipe and its ingredients' cards/),
     ).toBeInTheDocument();
   });
 

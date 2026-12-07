@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Recetas",
-      "description": "Cree y administre recetas con seguimiento de ingredientes."
+      "description": "Cocina en casa y planifica la compra: recetas con ingredientes de su despensa."
     },
     "equipment": {
       "name": "Seguimiento de equipos",
@@ -77,7 +77,7 @@
     },
     "maker": {
       "name": "Fabricación",
-      "description": "Fórmulas (BOM), plan semanal, órdenes de varios días, etiquetas, trazabilidad y costes."
+      "description": "Fabrica algo y quiere conocer su coste y su stock: fórmulas, plan semanal, lotes de varios días, etiquetas, trazabilidad."
     },
     "items": {
       "name": "Inventario"

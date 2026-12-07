@@ -455,6 +455,7 @@ class ErrorMessages(TypedDict):
     production_good_batch_not_closed: str
     recipe_loss_unweighed: str
     recipe_loss_output_unweighed: str
+    recipe_yield_unknown: str
     production_estimate_not_a_group: str
     production_estimate_nothing: str
     production_estimate_too_large: str

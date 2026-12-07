@@ -263,6 +263,17 @@ export default function AppShell() {
 
   const showMobileNav = mobileNavItems.bar.length > 1;
 
+  // The root's scroll padding keeps a focused field clear of the fixed bar,
+  // and it belongs to the shell: outside it (the first-day setup, the sign-in
+  // form) there is no bar to clear, and a focused row near the top must stay
+  // where it was tapped rather than be dragged under one. See `html.app-shell`
+  // in index.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("app-shell");
+    return () => root.classList.remove("app-shell");
+  }, []);
+
   // The strip under the bar (demo notice, `global_notifications`) is as tall
   // as what it holds, and zero when it holds nothing. The sticky bars of the
   // module below it stack under it by that height, so neither covers the

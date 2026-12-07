@@ -227,7 +227,7 @@ class TestResultSnapshot:
 
         # yield=2, planned=4 → 2 batches × 1.0 kg @ 2.00 = 4.00 total
         # → unit cost 1.00; ref 12.50 → 11.50/unit, 23.00/batch.
-        assert body['unit_cost_snapshot'] == '1.0000'
+        assert body['unit_cost_snapshot'] == '1.000000'
         assert body['reference_price_snapshot'] == '12.5000'
         assert body['result_per_unit'] == '11.5000'
         assert body['result_per_batch'] == '23.00'
@@ -275,7 +275,7 @@ class TestResultSnapshot:
         )
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
-        assert body['unit_cost_snapshot'] == '2.6667'
+        assert body['unit_cost_snapshot'] == '2.666667'
         assert body['result_per_unit'] == '9.8333'
         assert body['result_per_batch'] == '9.83'
 
@@ -341,7 +341,7 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
 
-        assert body['unit_cost_snapshot'] == '0.0007'
+        assert body['unit_cost_snapshot'] == '0.000700'
         assert body['result_per_unit'] == '0.0093'
         assert body['result_per_batch'] == '6.28'
 
@@ -404,7 +404,7 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
 
-        assert body['unit_cost_snapshot'] == '0.0007'
+        assert body['unit_cost_snapshot'] == '0.000700'
         assert body['reference_price_snapshot'] == '0.0010'
         assert body['result_per_unit'] == '0.0003'
         assert body['result_per_batch'] == '0.20'
@@ -517,7 +517,7 @@ class TestResultSnapshot:
         )
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
-        assert body['unit_cost_snapshot'] == '2.0000'
+        assert body['unit_cost_snapshot'] == '2.000000'
         assert body['reference_price_snapshot'] is None
         assert body['result_per_unit'] is None
         assert body['result_per_batch'] is None
@@ -626,7 +626,7 @@ class TestOrderResultFields:
         )
         assert detail_resp.status_code == 200
         detail = detail_resp.json()
-        assert detail['unit_cost_snapshot'] == '2.0000'
+        assert detail['unit_cost_snapshot'] == '2.000000'
         assert detail['reference_price_snapshot'] == '12.5000'
         assert detail['result_per_unit'] == '10.5000'
 

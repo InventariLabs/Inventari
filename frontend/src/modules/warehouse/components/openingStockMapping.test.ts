@@ -26,6 +26,12 @@ describe("suggestOpeningStockMapping", () => {
     });
   });
 
+  it("reads the expiry date under the name the screens give it", () => {
+    expect(
+      suggestOpeningStockMapping(["Produkt", "Stan", "Ważne do"]).expiry_date,
+    ).toBe("Ważne do");
+  });
+
   it("tells a barcode column from a product code column", () => {
     const mapping = suggestOpeningStockMapping(["Name", "Code", "EAN", "Qty"]);
     expect(mapping).toMatchObject({

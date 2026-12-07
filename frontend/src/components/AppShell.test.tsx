@@ -603,6 +603,15 @@ describe("AppShell — the sticky bars below the strip stack under it", () => {
     expect(root.style.getPropertyValue("--app-notice-height")).toBe("40px");
     vi.restoreAllMocks();
   });
+
+  it("marks the root for the scroll padding only while the shell is mounted", () => {
+    const { unmount } = renderShell();
+    const root = document.documentElement;
+
+    expect(root.classList.contains("app-shell")).toBe(true);
+    unmount();
+    expect(root.classList.contains("app-shell")).toBe(false);
+  });
 });
 
 describe("AppShell — work mode narrows the header's identity", () => {

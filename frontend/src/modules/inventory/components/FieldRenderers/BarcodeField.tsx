@@ -1,12 +1,18 @@
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { Barcode } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { ScanCodeButton } from "./ScanCodeButton";
 import { useGenerateProductCode } from "@/modules/inventory/hooks/useItemMutations";
 import type { FieldDefinition } from "@/types";
 import { DefaultInputField } from "./DefaultInputField";
+
+// The camera reader is a two-library chunk of its own. Loaded once the
+// form has painted, it stays out of the first load of every screen that
+// carries this field — the product list that opens the form included.
+const ScanCodeButton = lazy(() =>
+  import("./ScanCodeButton").then((m) => ({ default: m.ScanCodeButton })),
+);
 
 const INTERNAL_CODE = /^20\d{11}$/;
 
@@ -82,7 +88,9 @@ export function BarcodeField({
       </div>
       {/* The code printed on the product is read, not retyped. */}
       <div className="mt-2">
-        <ScanCodeButton label={t("fields.scanCode")} onCode={onChange} />
+        <Suspense fallback={null}>
+          <ScanCodeButton label={t("fields.scanCode")} onCode={onChange} />
+        </Suspense>
       </div>
       {hintPlaceKept && (
         // Both sentences share one cell, so it is as tall as the longer one

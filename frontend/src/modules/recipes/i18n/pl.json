@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Przepisy",
-    "description": "Gotowanie w domu: co ugotujesz z tego, co masz"
+    "description": "Gotujesz w domu i planujesz zakupy"
   },
   "navigation": {
     "recipes": "Przepisy",
@@ -235,8 +235,8 @@
       "ignore": "Zignoruj"
     },
     "fefo_mismatch": {
-      "title": "Jest produkt z krótszym terminem ważności",
-      "description": "Masz {{ingredient}} ważny do {{date}} — weź go, żeby nie stracił ważności.",
+      "title": "Jest produkt ważny krócej",
+      "description": "Masz {{ingredient}} ważny do {{date}} — weź go, zanim się przeterminuje.",
       "use_recommended": "Weź ten (ważny do {{date}})",
       "use_scanned": "Zostaw zeskanowany"
     },

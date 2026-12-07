@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
@@ -6,7 +7,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Maker — recipe catalog / formula detail (new IA) + legacy BoM editor.
  *
  * The first describe covers the new catalog flow: seeded formula renders as
- * a card, cards open /maker/recipes/<id>, the Composition tab lists
+ * a card, cards open /maker/recipes/<id>, the Ingredients tab lists
  * ingredient names (not UUIDs), in-place line edits persist, the "New
  * formula" sheet creates a formula and navigates to its detail, and a bare
  * /maker/bom redirects to the catalog.
@@ -70,7 +71,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
   }) => {
     await page.goto("/maker");
     await expect(
-      page.getByRole("heading", { level: 1, name: /bills of materials/i }),
+      page.getByRole("heading", { level: 1, name: /^recipes$/i }),
     ).toBeVisible({ timeout: 10000 });
     // Card shows the formula name, the output product name and the
     // ingredient count.
@@ -104,14 +105,14 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     ).toHaveCount(1);
   });
 
-  test("detail Composition tab lists ingredient names, not raw UUIDs", async ({
+  test("detail Ingredients tab lists ingredient names, not raw UUIDs", async ({
     page,
     authenticatedPage,
   }) => {
     await page.goto(`/maker/recipes/${recipe.id}`);
     // Scoped to the tab: the shortage notice above it names the same
     // ingredient, and an unscoped exact match now finds both.
-    const composition = page.getByRole("tabpanel", { name: "Composition" });
+    const composition = page.getByRole("tabpanel", { name: "Ingredients" });
     await expect(
       composition.getByText(seedChild.name, { exact: true }),
     ).toBeVisible({ timeout: 10000 });
@@ -120,7 +121,7 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     ).toHaveCount(0);
   });
 
-  test("editing a line qty in the Composition tab persists (PATCH bom-line)", async ({
+  test("editing a line qty in the Ingredients tab persists (PATCH bom-line)", async ({
     page,
     authenticatedPage,
   }) => {
@@ -162,11 +163,11 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     await page.goto("/maker/bom");
     await expect(page).toHaveURL(/\/maker$/, { timeout: 10000 });
     await expect(
-      page.getByRole("heading", { level: 1, name: /bills of materials/i }),
+      page.getByRole("heading", { level: 1, name: /^recipes$/i }),
     ).toBeVisible({ timeout: 10000 });
   });
 
-  test("'New formula' sheet creates a formula and navigates to its detail", async ({
+  test("the new recipe page creates a recipe and navigates to its detail", async ({
     page,
     authenticatedPage,
   }) => {
@@ -175,10 +176,8 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     });
 
     await page.goto("/maker");
-    await page.getByRole("button", { name: /new bom/i }).click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await page.getByRole("button", { name: /new recipe/i }).click();
+    await expect(page).toHaveURL(/\/maker\/recipes\/new$/, { timeout: 5000 });
 
     // The search is debounced and answered over the network; wait for the
     // search call for this very name, then for the result row. Waiting only
@@ -193,27 +192,30 @@ test.describe("Maker — recipe catalog & formula detail", () => {
         r.ok(),
       { timeout: 10000 },
     );
-    await dialog
-      .getByTestId("maker-recipe-create-product-input")
+    await page
+      .getByTestId("maker-new-recipe-product-search-input")
       .fill(product.name);
     await searchResponse;
-    // The result list is portalled to document.body so it can escape the
-    // sheet's overflow — scope this to the page, not to the dialog. Filter
-    // by name: the response can land a render before the row for this
-    // product has been painted.
+    // Filter by name: the response can land a render before the row for
+    // this product has been painted.
     const result = page
-      .getByTestId("maker-recipe-create-product-result")
+      .getByTestId("maker-new-recipe-product-search-result")
       .filter({ hasText: product.name })
       .first();
     await expect(result).toBeVisible({ timeout: 10000 });
     await result.click();
 
-    // Selecting the product pre-fills the formula name — submit directly.
-    await dialog.getByTestId("maker-recipe-create-submit").click();
+    // What is made, and how many a batch of this counted product makes, is
+    // all a recipe needs to be saved; the rest can follow.
+    await page.getByTestId("maker-new-recipe-pieces").fill("1");
+    await page.getByTestId("maker-new-recipe-save").click();
 
     // Success navigates to the new formula's detail page.
-    await expect(page).toHaveURL(/\/maker\/recipes\//, { timeout: 10000 });
-    const idMatch = page.url().match(/\/maker\/recipes\/([0-9a-f-]+)/);
+    // The new recipe page is under /maker/recipes too: wait for an id.
+    await expect(page).toHaveURL(/\/maker\/recipes\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
+    const idMatch = page.url().match(/\/maker\/recipes\/([0-9a-f-]{36})/);
     expect(idMatch).not.toBeNull();
     await expect(
       page.getByRole("heading", { name: product.name }).first(),
@@ -223,9 +225,35 @@ test.describe("Maker — recipe catalog & formula detail", () => {
       await api.deleteMakerRecipe(token, idMatch[1]).catch(() => {});
     }
   });
+
+  for (const { label, viewport } of [
+    { label: "desktop", viewport: { width: 1920, height: 1080 } },
+    { label: "phone", viewport: { width: 390, height: 844 } },
+  ]) {
+    test(`a name never picked: Save takes the reader back to it, message in sight (${label})`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await page.setViewportSize(viewport);
+      await saveTakesBackToTheName(page, (target) => target.click());
+    });
+  }
+
+  test.describe("on a touch phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    // A finger's tap, not a mouse click: the focus a click handler gives must
+    // survive the touch events that follow it.
+    test("a name never picked: a tap on Save takes the reader back to it", async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await saveTakesBackToTheName(page, (target) => target.tap());
+    });
+  });
 });
 
-test.describe("Maker — composing a formula (Composition tab)", () => {
+test.describe("Maker — composing a formula (Ingredients tab)", () => {
   // What the screen that replaces /maker/bom covers: add an ingredient, refuse a non-positive qty, delete the
   // formula. These address the formula on screen, not a *product* and its
   // default formula.
@@ -360,7 +388,7 @@ test.describe("Maker — composing a formula (Composition tab)", () => {
     await page.getByTestId("maker-recipe-delete").click();
     const dlg = page.locator('[role="alertdialog"]').last();
     await expect(dlg).toBeVisible({ timeout: 5000 });
-    await dlg.getByRole("button", { name: /delete bom/i }).click();
+    await dlg.getByRole("button", { name: /delete recipe/i }).click();
 
     await expect(page).toHaveURL(/\/maker$/, { timeout: 10000 });
 
@@ -374,3 +402,48 @@ test.describe("Maker — composing a formula (Composition tab)", () => {
     expect(gone.status()).toBe(404);
   });
 });
+
+/**
+ * A typed name left unpicked, then Save: the reader is back in the field,
+ * whose list offers the name again, and the message saying why stays in
+ * sight with nothing over it.
+ */
+async function saveTakesBackToTheName(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  await page.goto("/maker/recipes/new");
+  const field = page.getByTestId("maker-new-recipe-product-search-input");
+  // Letters no seeded product shares: the search is fuzzy, and a match would
+  // stand where the offer to add the name does.
+  const typed = `Qzxwv ${Date.now().toString(36).replace(/\d/g, "q")}`;
+  const addAsNew = page.getByRole("button", {
+    name: `Add "${typed}" as a new product`,
+  });
+  await field.fill(typed);
+  // The list offers to add the name; the reader walks away from it.
+  await expect(addAsNew).toBeVisible({ timeout: 10000 });
+  await page.keyboard.press("Escape");
+  await press(page.getByRole("heading", { name: "What are you making?" }));
+  await expect(field).not.toBeFocused();
+
+  await press(page.getByTestId("maker-new-recipe-save"));
+
+  // Back in the field, whose list offers the name again...
+  await expect(field).toBeFocused();
+  await expect(addAsNew).toBeVisible();
+  // ...while the message saying why stays readable: nothing covers it.
+  const message = page
+    .getByRole("alert")
+    .filter({ hasText: "Type what you are making" });
+  await expect(message).toBeInViewport();
+  const onTop = await message.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + 4,
+      box.top + box.height / 2,
+    );
+    return !!hit && el.contains(hit);
+  });
+  expect(onTop).toBe(true);
+}

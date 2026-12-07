@@ -104,7 +104,7 @@ describe("StartRunAction", () => {
     const dialog = screen.getByRole("alertdialog");
     await act(async () => {
       fireEvent.click(
-        within(dialog).getByRole("button", { name: "Start run" }),
+        within(dialog).getByRole("button", { name: "Start batch" }),
       );
     });
 
@@ -126,7 +126,7 @@ describe("StartRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start run",
+          name: "Start batch",
         }),
       );
     });
@@ -144,7 +144,7 @@ describe("StartRunAction", () => {
     fireEvent.click(screen.getByTestId("maker-detail-start-button"));
 
     const start = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Start run",
+      name: "Start batch",
     });
     expect((start as HTMLButtonElement).disabled).toBe(true);
   });
@@ -172,7 +172,7 @@ describe("StartRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start run",
+          name: "Start batch",
         }),
       );
     });
@@ -197,7 +197,7 @@ describe("FinishRunAction", () => {
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "9" },
     });
-    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
 
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -216,7 +216,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -245,7 +245,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -265,7 +265,7 @@ describe("FinishRunAction", () => {
     expect(qty.placeholder).toBe("");
     expect(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     ).toBeDisabled();
   });
@@ -290,7 +290,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -311,7 +311,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -330,11 +330,11 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-finish-held-batch");
     expect(notice).toHaveTextContent("Słoiki 400 g");
-    expect(notice).toHaveTextContent("Quarantined");
+    expect(notice).toHaveTextContent("On hold");
     expect(notice).toHaveTextContent("one lid did not seal");
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
 
@@ -354,7 +354,7 @@ describe("FinishRunAction", () => {
     });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
 
     fireEvent.change(screen.getByTestId("maker-finish-batch"), {
@@ -393,7 +393,7 @@ describe("FinishRunAction", () => {
     });
 
     expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
-      "Słoiki 400 g — Quarantined, no reason given",
+      "Słoiki 400 g — On hold, no reason given",
     );
   });
 
@@ -405,7 +405,7 @@ describe("FinishRunAction", () => {
     });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
 
     await act(async () => {
@@ -426,7 +426,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -442,7 +442,7 @@ describe("FinishRunAction", () => {
 
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
     expect(screen.queryByTestId("maker-finish-held-confirm")).toBeNull();
@@ -458,7 +458,7 @@ describe("FinishRunAction", () => {
 
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
     expect(finishButton).not.toBeDisabled();
@@ -475,7 +475,7 @@ describe("FinishRunAction", () => {
     expect(
       (
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -501,12 +501,12 @@ describe("FinishRunAction", () => {
     });
 
     expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
-      "Słoiki 400 g — Quarantined: one lid did not seal",
+      "Słoiki 400 g — On hold: one lid did not seal",
     );
     expect(
       (
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -538,7 +538,7 @@ describe("FinishRunAction", () => {
     );
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
 
@@ -559,7 +559,7 @@ describe("FinishRunAction", () => {
     await act(async () => {
       fireEvent.click(
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }),
       );
     });
@@ -589,7 +589,7 @@ describe("FinishRunAction", () => {
     });
     const dialog = screen.getByRole("alertdialog");
     const finishButton = within(dialog).getByRole("button", {
-      name: "Finish run",
+      name: "Finish batch",
     }) as HTMLButtonElement;
 
     const notice = screen.getByTestId("maker-overproduction-notice");
@@ -631,7 +631,7 @@ describe("FinishRunAction", () => {
     fireEvent.change(field, { target: { value: "4" } });
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(screen.getByTestId("maker-used-warning").textContent).toContain(
       "−1",
@@ -646,6 +646,108 @@ describe("FinishRunAction", () => {
       used: [{ template_id: "tomatoes", qty: "4.0000" }],
       confirm_difference: true,
     });
+  });
+
+  const smoked = productionOrder({
+    status: "IN_PROGRESS",
+    planned_qty: "1.5",
+    output_uom_symbol: "kg",
+    output_template_name: "Smoked bacon",
+    output_lot_name: "BACON-0001",
+    output_grams_per_unit: "1000",
+    expected_loss_pct: "25",
+    lines: [
+      productionOrderLine({
+        id: "line-belly",
+        child_template_id: "belly",
+        child_template_name: "Pork belly",
+        unit: "kg",
+        consumed_qty: "1.9500",
+        grams_per_unit: "1000",
+      }),
+      productionOrderLine({
+        id: "line-salt",
+        child_template_id: "salt",
+        child_template_name: "Curing salt",
+        unit: "kg",
+        consumed_qty: "0.0351",
+        grams_per_unit: "1000",
+      }),
+      productionOrderLine({
+        id: "line-casing",
+        child_template_id: "casing",
+        child_template_name: "Casing",
+        unit: "pcs",
+        consumed_qty: "2",
+        grams_per_unit: null,
+      }),
+    ],
+  });
+
+  it("says what went in, what came out and the loss against the one expected", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Smoked bacon · BACON-0001");
+
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+
+    // 1950 g of belly and 35.1 g of salt; the casing has no weight.
+    expect(screen.getByTestId("maker-finish-loss")).toHaveTextContent(
+      "1.99 kg went in, 1.45 kg came out: a processing loss of 27% (25% expected).",
+    );
+  });
+
+  it("counts the loss from the ingredients as corrected", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+    fireEvent.change(screen.getByTestId("maker-used-belly"), {
+      target: { value: "2.4" },
+    });
+
+    expect(screen.getByTestId("maker-finish-loss")).toHaveTextContent(
+      "2.44 kg went in, 1.45 kg came out: a processing loss of 40.5% (25% expected).",
+    );
+  });
+
+  it("names no expected loss where the recipe states none", () => {
+    render(<FinishRunAction order={{ ...smoked, expected_loss_pct: null }} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "1.45" },
+    });
+
+    const sentence = screen.getByTestId("maker-finish-loss");
+    expect(sentence).toHaveTextContent("a processing loss of 27%.");
+    expect(sentence).not.toHaveTextContent("expected");
+  });
+
+  it("asks the expiry date right after the quantity and folds the corrections", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+
+    const qty = screen.getByTestId("maker-finish-actual-qty-input");
+    const useBy = screen.getByLabelText("Expiry date");
+    const day = screen.getByLabelText("Day it finished");
+    expect(
+      qty.compareDocumentPosition(useBy) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      useBy.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const fold = screen
+      .getByTestId("maker-used-ingredients")
+      .closest("details");
+    expect(fold).not.toBeNull();
+    expect(fold).not.toHaveAttribute("open");
+    expect(fold).toHaveTextContent(
+      "A different amount went in than planned? Correct the ingredients",
+    );
   });
 
   it("does not ask for a quantity within a quarter of the plan", async () => {
@@ -679,7 +781,7 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("estimated from the ingredients");
-    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("went into this batch");
     // A BOM may leave out water or another ingredient it does not list, so
     // the sentence names the listed ingredients rather than denying that
     // anything more can come out.
@@ -687,7 +789,7 @@ describe("FinishRunAction", () => {
     expect(notice.textContent).toContain("may not list everything");
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(finishButton.disabled).toBe(true);
 
@@ -705,7 +807,7 @@ describe("FinishRunAction", () => {
     expect(
       (
         within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish run",
+          name: "Finish batch",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -731,10 +833,10 @@ describe("FinishRunAction", () => {
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("estimated from the ingredients");
-    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("went into this batch");
     const finishButton = within(screen.getByRole("alertdialog")).getByRole(
       "button",
-      { name: "Finish run" },
+      { name: "Finish batch" },
     ) as HTMLButtonElement;
     expect(finishButton.disabled).toBe(true);
 
@@ -783,10 +885,10 @@ describe("FinishRunAction", () => {
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
 
     const notice = screen.getByTestId("maker-overproduction-notice");
-    expect(notice.textContent).toContain("went into this run");
+    expect(notice.textContent).toContain("went into this batch");
     expect(notice.textContent).toContain("1 kg");
     const finish = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Finish run",
+      name: "Finish batch",
     }) as HTMLButtonElement;
     expect(finish.disabled).toBe(true);
 

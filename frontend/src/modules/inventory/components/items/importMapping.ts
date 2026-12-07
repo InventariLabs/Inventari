@@ -100,7 +100,11 @@ const RULES: {
     // Odoo's reserved stock is part of what is on hand, not a second count.
     not: "reserved",
   },
-  { field: "expiry_date", exact: ["best_before_date"], includes: ["expiry"] },
+  {
+    field: "expiry_date",
+    exact: ["best_before_date", "ważne do", "wazne do"],
+    includes: ["expiry", "ważności", "waznosci"],
+  },
   { field: "freeze_date", includes: ["freeze", "zamroż"] },
   { field: "sublocation", exact: ["sublocation"] },
   {

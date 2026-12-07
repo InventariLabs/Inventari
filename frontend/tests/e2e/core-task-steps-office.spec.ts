@@ -193,7 +193,7 @@ defineStepTask({
       .last()
       .getByRole("button", { name: "Produce" })
       .click();
-    const sheet = page.getByRole("dialog", { name: "Record production" });
+    const sheet = page.getByRole("dialog", { name: "New batch" });
     await sheet.getByTestId("maker-create-qty-input").fill("2");
     await openPickerField(
       sheet.getByRole("combobox", { name: /to location/i }),

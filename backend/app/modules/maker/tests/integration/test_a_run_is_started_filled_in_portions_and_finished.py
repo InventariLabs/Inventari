@@ -356,12 +356,12 @@ def test_a_run_filled_to_its_plan_carries_its_fixed_costs_on_its_last_portion(
     assert winery.stock_value() == 31.0
 
 
-def test_a_cost_that_does_not_divide_to_four_places_still_adds_up_at_the_finish(
+def test_a_cost_that_does_not_divide_to_six_places_still_adds_up_at_the_finish(
     winery: _Winery,
 ) -> None:
-    # One grape (3.00) for 700 bottles is 0.00428... a bottle, which the
-    # portions store at four places: the portions add up to 3.01 and the
-    # finish puts the cent right instead of refusing.
+    # One grape (3.00) for 700 bottles is 0.004285... a bottle, which the
+    # portions store at six places: the portions still leave a fraction of a
+    # grosz over, and the finish puts the cent right instead of refusing.
     winery.set_yield('700')
     order_id = winery.draft('700')
     winery.post(order_id, 'start')

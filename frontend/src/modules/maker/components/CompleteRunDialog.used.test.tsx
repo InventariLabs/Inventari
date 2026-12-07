@@ -89,7 +89,7 @@ function openDialog(rule: ConsumptionRule) {
     target: { value: "10" },
   });
   return within(screen.getByRole("alertdialog")).getByRole("button", {
-    name: "Complete run",
+    name: "Finish batch",
   }) as HTMLButtonElement;
 }
 

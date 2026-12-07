@@ -848,10 +848,7 @@ class TestOrderRecipeValidation:
             },
         )
         assert resp.status_code == 400, resp.text
-        detail = resp.json()['detail']
-        detail_str = detail if isinstance(detail, str) else str(detail)
-        assert 'bom' in detail_str.lower()
-        assert 'product' in detail_str.lower()
+        assert resp.json()['detail']['code'] == 'PRODUCTION_RECIPE_PRODUCT_MISMATCH'
 
     def test_create_order_with_matching_recipe_still_works(
         self,

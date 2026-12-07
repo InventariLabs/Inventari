@@ -233,7 +233,7 @@ test.describe("Maker — the production plan", () => {
       });
     expect(await doughRuns()).toHaveLength(0);
     await page.getByTestId("maker-plan-intermediates").click();
-    await expect(page.getByText(/\d+ runs? planned/)).toBeVisible({
+    await expect(page.getByText(/\d+ batch(es)? planned/)).toBeVisible({
       timeout: 15000,
     });
     // The missing dough is now a run of its own, ready to be made.

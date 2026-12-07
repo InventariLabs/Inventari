@@ -166,7 +166,7 @@ describe("ProductionPreviewSheet", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
     expect(screen.queryByText(/no ingredients/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("missing-recipe-create-link"));
@@ -266,7 +266,7 @@ describe("ProductionPreviewSheet", () => {
     // reader through its own sr-only copy.
     expect(
       screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
+        "1 ingredient has no price, so it is missing from this figure.",
       ).length,
     ).toBe(1);
     // The old line pasted the count after a sentence ending in a colon and a

@@ -121,7 +121,7 @@ describe("RecipeTable — the unit-cost column names its number", () => {
   it("names the run's figure as the run's", () => {
     renderTable([baseRecipe]);
 
-    expect(screen.getByText("Unit cost after last run")).toBeInTheDocument();
+    expect(screen.getByText("Unit cost after last batch")).toBeInTheDocument();
     expect(screen.getByText("PLN 5.00")).toBeInTheDocument();
   });
 
@@ -226,5 +226,28 @@ describe("RecipeTable — the product under the name", () => {
     ]);
     expect(screen.getByText("Granola Bars 500g")).toBeInTheDocument();
     expect(screen.getAllByText("Świeca sojowa")).toHaveLength(1);
+  });
+});
+
+describe("RecipeTable — which recipe is main", () => {
+  it("says Main only beside a second recipe of the same product", () => {
+    renderTable([
+      { ...baseRecipe, is_default: true },
+      { ...baseRecipe, id: "recipe-2", name: "Granola, less sugar" },
+      {
+        ...baseRecipe,
+        id: "recipe-3",
+        output_template_id: "tpl-2",
+        name: "Muesli",
+        is_default: true,
+      },
+    ]);
+
+    // Granola Bars has two recipes, so its main one is marked; Muesli has
+    // one, and the word would say nothing.
+    expect(screen.getAllByText("Main")).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Granola Bars" }).closest("div"),
+    ).toHaveTextContent("Main");
   });
 });

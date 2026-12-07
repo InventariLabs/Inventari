@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical, Plus } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { showListControls } from "@/hooks/useFilteredList";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -15,14 +15,12 @@ import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
 import { MakerResultWidget } from "@/modules/maker/components/MakerResultWidget";
 import { RecipeCard } from "@/modules/maker/components/RecipeCard";
 import { RecipeTable } from "@/modules/maker/components/RecipeTable";
+import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
-import { RecipeCreateSheet } from "@/modules/maker/components/RecipeCreateSheet";
 import type {
   RecipeCatalogItem,
   RecipeCatalogResponse,
-  RecipeCatalogLocationState,
 } from "@/modules/maker/types/maker";
-import type { ProductOption } from "@/modules/maker/api/products";
 
 const PAGE_LIMIT = 50;
 
@@ -37,7 +35,6 @@ type Sort = (typeof SORTS)[number];
 export default function RecipeCatalogPage() {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
-  const location = useLocation();
   const { setHeader } = useModulePageHeader();
   // Writing a formula is the manager's side of the split the purpose card
   // promises: a BOM decides what production takes from stock. The floor
@@ -54,8 +51,6 @@ export default function RecipeCatalogPage() {
     VIEW_STORAGE_KEY,
     "grid",
   );
-  const [showCreateRecipe, setShowCreateRecipe] = useState(false);
-  const [createFor, setCreateFor] = useState<ProductOption | null>(null);
   const [produceRecipe, setProduceRecipe] = useState<RecipeCatalogItem | null>(
     null,
   );
@@ -88,7 +83,7 @@ export default function RecipeCatalogPage() {
           </Button>
           {canManage && (
             <Button
-              onClick={() => setShowCreateRecipe(true)}
+              onClick={() => navigate("/maker/recipes/new")}
               leftIcon={<Plus size={16} />}
             >
               {t("catalog.newRecipe")}
@@ -98,21 +93,6 @@ export default function RecipeCatalogPage() {
       ),
     });
   }, [t, setHeader, navigate, canManage]);
-
-  // Arriving from "this product has no formula yet" — open the create sheet
-  // on the product we were sent, then drop the router state so Back or a
-  // reload lands on a plain catalog instead of reopening the sheet. An
-  // account that cannot manage formulas gets the plain catalog straight
-  // away: the sheet's save would answer 403 after the form was filled.
-  useEffect(() => {
-    const state = location.state as RecipeCatalogLocationState | null;
-    if (!state?.createRecipeFor) return;
-    if (canManage) {
-      setCreateFor(state.createRecipeFor);
-      setShowCreateRecipe(true);
-    }
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location, navigate, canManage]);
 
   // One literal t() per key: a template literal hides all three from the
   // i18n scanner, which then reports them as orphans.
@@ -124,7 +104,7 @@ export default function RecipeCatalogPage() {
 
   const newRecipeButton = canManage ? (
     <Button
-      onClick={() => setShowCreateRecipe(true)}
+      onClick={() => navigate("/maker/recipes/new")}
       leftIcon={<Plus size={16} />}
     >
       {t("catalog.empty.cta")}
@@ -193,10 +173,13 @@ export default function RecipeCatalogPage() {
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data.items.map((recipe) => (
+              {data.items.map((recipe, _i, all) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
+                  showMain={productsWithSeveralRecipes(all).has(
+                    recipe.output_template_id,
+                  )}
                   onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
                 />
               ))}
@@ -211,15 +194,6 @@ export default function RecipeCatalogPage() {
         total={total}
         onPrev={() => setSkip(Math.max(0, skip - PAGE_LIMIT))}
         onNext={() => setSkip(skip + PAGE_LIMIT)}
-      />
-
-      <RecipeCreateSheet
-        open={showCreateRecipe}
-        onClose={() => {
-          setShowCreateRecipe(false);
-          setCreateFor(null);
-        }}
-        preselectedProduct={createFor}
       />
 
       <ProductionCreateSheet
