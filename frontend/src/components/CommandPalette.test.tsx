@@ -440,6 +440,88 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
   });
 });
 
+/**
+ * A record the search already answered must not appear a second time under
+ * "Recently visited": an asset opened from the product page left a recent
+ * entry at /inventory/items/<id> beside the equipment hit at
+ * /equipment/<id>, and the palette listed the same laptop twice.
+ */
+describe("CommandPalette — a record is listed once", () => {
+  beforeEach(() => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    mockNavigate.mockClear();
+    document.body.innerHTML = "";
+    document.body.focus();
+  });
+
+  it("leaves out a recent product page the search answered as an asset", async () => {
+    recent.items = [
+      {
+        id: "laptop-1",
+        title: "Laptop",
+        module: "inventory",
+        path: "/inventory/items/laptop-1",
+        timestamp: 1,
+      },
+    ];
+    mockSearch.mockReturnValue({
+      results: [
+        {
+          id: "equipment-laptop-1",
+          title: "Laptop",
+          subtitle: "PF-3XK9",
+          path: "/equipment/laptop-1",
+          module: "equipment",
+        },
+      ],
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    renderPalette();
+
+    await user.type(await screen.findByRole("combobox"), "laptop");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent("Laptop");
+    expect(screen.queryByText("Recently visited")).not.toBeInTheDocument();
+  });
+
+  it("keeps a recent record the search did not answer with", async () => {
+    recent.items = [
+      {
+        id: "stand-1",
+        title: "Laptop stand",
+        module: "inventory",
+        path: "/inventory/items/stand-1",
+        timestamp: 1,
+      },
+    ];
+    mockSearch.mockReturnValue({
+      results: [
+        {
+          id: "equipment-laptop-1",
+          title: "Laptop",
+          subtitle: "PF-3XK9",
+          path: "/equipment/laptop-1",
+          module: "equipment",
+        },
+      ],
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    renderPalette();
+
+    await user.type(await screen.findByRole("combobox"), "laptop");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(2);
+    expect(
+      screen.getByRole("option", { name: /Laptop stand/ }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("CommandPalette — the scan screens", () => {
   beforeEach(() => {
     useFormGuardStore.getState().setDirtyForm(null);

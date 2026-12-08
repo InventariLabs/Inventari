@@ -991,7 +991,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'The organization does not show what its stock is worth, so there is no statement to export. Turn the stock value on in the statistics settings first.'
         ),
         'equipment_still_assigned': (
-            'The asset is still checked out to someone. Return it first.'
+            'The asset is still checked out to someone. Return it on the '
+            "asset's page first."
         ),
         'equipment_still_assigned_by_removal_order': (
             'The removal order takes the checked-out asset {asset} first, '
@@ -2191,7 +2192,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'przywróć standardowy katalog jednostek.'
         ),
         'equipment_still_assigned': (
-            'Zasób jest nadal wydany osobie. Najpierw go przyjmij.'
+            'Zasób jest nadal wydany osobie. Najpierw przyjmij go na stronie zasobu.'
         ),
         'equipment_still_assigned_by_removal_order': (
             'Kolejność wydania najpierw zdejmuje wypożyczony zasób {asset}, '

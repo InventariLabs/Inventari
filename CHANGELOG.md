@@ -558,6 +558,11 @@ says what the release does rather than what changed since them.
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross
   totals agree with the hand calculation.
+- The command palette lists a record once: when the search already answers
+  with a product or an asset, its page no longer appears a second time under
+  *Recently visited*. A disposal refused because the asset is still checked
+  out now says to return it on the asset's page, where the control is, rather
+  than pointing at the product page that no longer offers it.
 - A batch record of a run that takes one product on two lines — once through
   a sub-recipe and once directly — lists that product's batches beside the
   summed quantity and cost, so no line says nothing was taken while the run
