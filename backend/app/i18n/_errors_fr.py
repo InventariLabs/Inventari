@@ -22,6 +22,7 @@ ERRORS_FR: ErrorMessages = {
     'user_inactive': "Votre compte est en attente d'approbation par un administrateur.",
     'item_not_found': 'Article introuvable',
     'item_quantity_above_ceiling': 'La quantité {quantity} dépasse la capacité de la colonne — la plus grande valeur enregistrable est {ceiling}',
+    'item_quantity_above_serialized_one': 'Cet enregistrement porte le numéro de série {serial_number}, il est donc une unité — sa quantité ne peut pas dépasser 1',
     'item_quantity_raise_in_virtual_location': "Ce produit se trouve dans {location}, où le stock n'est pas compté — remettez-le d'abord sur une étagère, puis ajoutez la quantité",
     'counted_quantity_above_ceiling': 'La quantité comptée {quantity} dépasse la capacité de la colonne — la plus grande valeur enregistrable est {ceiling}',
     'item_unit_change_blocked_by_stock': "Cette fiche porte {quantity} {current_unit}. Changer l'unité pour {new_unit} ne ferait que réétiqueter ce nombre sans rien changer sur l'étagère. Épuisez ou sortez le stock d'abord, ou créez une fiche distincte dans la nouvelle unité.",

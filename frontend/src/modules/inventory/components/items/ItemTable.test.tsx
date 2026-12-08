@@ -777,6 +777,33 @@ describe("ItemTable — the storage cell is one click target", () => {
     });
   });
 
+  describe("ItemTable — a record that cannot take a second unit", () => {
+    const renderRecord = (overrides: Partial<Item>) =>
+      render(<ItemTable {...baseProps} items={[makeItem("1", overrides)]} />);
+
+    it("offers no + on an equipment record", () => {
+      renderRecord({
+        category: {
+          id: "cat-equipment",
+          name: "Laptop",
+          context_tag: "equipment",
+        } as Item["category"],
+      });
+
+      expect(
+        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers no + on a product carrying a serial number", () => {
+      renderRecord({ serial_number: "SN-ONE-1" });
+
+      expect(
+        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("offers no nameless link while the places are on their way", () => {
     render(
       <ItemTable

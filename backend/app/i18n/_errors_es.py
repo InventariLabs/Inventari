@@ -22,6 +22,7 @@ ERRORS_ES: ErrorMessages = {
     'user_inactive': 'Su cuenta está pendiente de aprobación por un administrador.',
     'item_not_found': 'Artículo no encontrado',
     'item_quantity_above_ceiling': 'La cantidad {quantity} supera la capacidad de la columna — el valor más grande guardable es {ceiling}',
+    'item_quantity_above_serialized_one': 'Este registro lleva el número de serie {serial_number}, así que es una unidad — su cantidad no puede superar 1',
     'item_quantity_raise_in_virtual_location': 'Este producto está en {location}, donde el stock no se cuenta — devuélvelo primero a una estantería y luego añade la cantidad',
     'counted_quantity_above_ceiling': 'La cantidad contada {quantity} supera la capacidad de la columna — el valor más grande guardable es {ceiling}',
     'item_unit_change_blocked_by_stock': 'Este registro tiene {quantity} {current_unit}. Cambiar la unidad a {new_unit} solo reetiquetaría ese número sin cambiar lo que hay en la estantería. Consúmelo o dalo de baja primero, o crea un registro aparte en la nueva unidad.',

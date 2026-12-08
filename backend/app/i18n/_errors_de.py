@@ -22,6 +22,7 @@ ERRORS_DE: ErrorMessages = {
     'user_inactive': 'Ihr Konto wartet auf die Freigabe durch einen Administrator.',
     'item_not_found': 'Artikel nicht gefunden',
     'item_quantity_above_ceiling': 'Die Menge {quantity} übersteigt die Kapazität der Spalte — der größte speicherbare Wert ist {ceiling}',
+    'item_quantity_above_serialized_one': 'Dieser Datensatz trägt die Seriennummer {serial_number} und ist daher eine Einheit — die Menge kann nicht über 1 steigen',
     'item_quantity_raise_in_virtual_location': 'Dieses Produkt steht in {location}, wo der Bestand nicht gezählt wird — erst zurück in ein Regal verschieben, dann die Menge erhöhen',
     'counted_quantity_above_ceiling': 'Die gezählte Menge {quantity} übersteigt die Kapazität der Spalte — der größte speicherbare Wert ist {ceiling}',
     'unknown_bulk_action': 'Unbekannte Sammelaktion: {action}',
