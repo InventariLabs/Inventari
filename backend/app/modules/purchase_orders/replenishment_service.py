@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
@@ -882,11 +882,10 @@ async def create_draft_pos_from_alerts_async(
             unit_price = None
             uom_id = rule.uom_id
             if offer is not None:
-                # The pricelist stores 4 decimal places; a proposal quotes
-                # the offer rounded to a grosz.
-                unit_price = offer.unit_price.quantize(
-                    Decimal('0.01'), rounding=ROUND_HALF_UP
-                )
+                # The line keeps the offer's own four places: the order stores
+                # the same width a document line and a cost layer keep, and
+                # the totals round to groszy when they are summed.
+                unit_price = offer.unit_price
                 uom_id = offer.uom_id or uom_id
             line = PurchaseOrderLineCreate(
                 product_template_id=rule.product_template_id,

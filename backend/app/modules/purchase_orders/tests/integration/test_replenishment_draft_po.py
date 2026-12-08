@@ -538,6 +538,71 @@ class TestReplenishmentDraftPos:
         ] == [(po_org.currency, Decimal('7.00')), (other, Decimal('5.00'))]
         assert all(len(po['lines']) == 1 for po in created)
 
+    def test_a_draft_carries_the_price_list_price_unrounded(
+        self,
+        client: TestClient,
+        db_session: Session,
+        po_auth_headers: dict[str, str],
+        po_org: Any,
+        po_location: Any,
+        po_partner: Any,
+        h: Any,
+    ) -> None:
+        """5250 g at 0.0789 is 414.23 net and 509.50 gross, not 420.00/516.60."""
+        po_org.currency = 'PLN'
+        db_session.commit()
+        template = h.create_template(
+            po_org,
+            name='Ethiopian coffee',
+            sku='PO-DRAFT-005',
+            uom_id=h.get_uom('g').id,
+        )
+        preset = client.post(
+            '/api/v1/warehouse/profile/apply-preset/PL Magazyn',
+            headers=po_auth_headers,
+        )
+        assert preset.status_code == status.HTTP_200_OK, preset.text
+        rate = client.post(
+            '/api/v1/warehouse/tax-rates',
+            headers=po_auth_headers,
+            json={'name': 'VAT 23%', 'rate': '23.00'},
+        )
+        assert rate.status_code == status.HTTP_201_CREATED, rate.text
+        assigned = client.put(
+            f'/api/v1/warehouse/tax-rates/products/{template.id}',
+            headers=po_auth_headers,
+            json={'tax_rate_id': rate.json()['id']},
+        )
+        assert assigned.status_code == status.HTTP_200_OK, assigned.text
+
+        rule = _rule(
+            db_session,
+            po_org,
+            template,
+            po_location,
+            min_qty='5000',
+            max_qty='10000',
+            partner_id=po_partner.id,
+        )
+        _stock(client, po_auth_headers, template, po_location, '4750')
+        _price(db_session, po_org, po_partner, template, '0.0789')
+
+        resp = client.post(
+            URL,
+            headers=po_auth_headers,
+            json={'reorder_rule_ids': [str(rule.id)]},
+        )
+        assert resp.status_code == status.HTTP_201_CREATED, resp.text
+        [po] = resp.json()['created']
+        [line] = po['lines']
+        assert Decimal(line['quantity_ordered']) == Decimal('5250')
+        assert Decimal(line['unit_price']) == Decimal('0.0789')
+        assert (
+            Decimal(po['total_net']),
+            Decimal(po['total_tax']),
+            Decimal(po['total_gross']),
+        ) == (Decimal('414.23'), Decimal('95.27'), Decimal('509.50'))
+
     def test_missing_pricelist_leaves_unit_price_null(
         self,
         client: TestClient,
