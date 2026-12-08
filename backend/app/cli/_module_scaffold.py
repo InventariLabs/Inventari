@@ -386,8 +386,8 @@ ones agents break first; the full documents are linked at the end.
   `ConfirmDialog`, `EmptyState`, `Input`, `NativeSelect`, `Badge`,
   `QueryResult`, `Pagination`, `Sheet`, `DateInput` and the rest of its
   exports). The UI guidelines name some the SDK does not export
-  (`ListControlBar`, `ActionMenu`, `SearchableCombobox`): a package builds
-  its screens without them and never reaches into `@/components` for them.
+  (`ListControlBar`, `ActionMenu`): a package builds its screens without them
+  and never reaches into `@/components` for them.
 - Every route has a permission dependency and is filtered by the caller's
   organization (`require_org`); a list endpoint answers a
   `PaginatedResponse`, never a bare list.
