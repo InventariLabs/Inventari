@@ -1480,6 +1480,9 @@
     "finishedReceiving": "Le scan de la réception est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
     "finishedPicking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
     "finishedPacking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : terminez l'expédition à l'étape « Emballage » ci-dessous, après l'emballage si besoin.",
+    "answerSkipped": "Répondre aux lignes sautées",
+    "nothingCountedTitle": "Rien n'a été réceptionné. Terminer la réception ?",
+    "nothingCountedMessage": "Rien ne sera comptabilisé : chaque ligne devient un manquant. Les marchandises sans commande passent en reliquat ; une quantité commandée reste attendue sur sa commande.",
     "complete": "Terminer et comptabiliser le stock",
     "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné."
   },

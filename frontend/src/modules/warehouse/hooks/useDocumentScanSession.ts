@@ -21,6 +21,13 @@ export interface DocumentScanSession {
   /** Lines answered so far, and all of them — "2 of 3 picked". */
   doneLines: number;
   totalLines: number;
+  /** Lines put off that still wait for the summary's answer. */
+  skippedLines: number;
+  /**
+   * No receiving line has anything counted: completing the document would
+   * settle every line as a shortage and send the goods to a backorder.
+   */
+  nothingCounted: boolean;
 }
 
 /** The statuses ``start`` hands back and every operation still accepts. */
@@ -63,18 +70,28 @@ export function useDocumentScanSession(
       ]);
       const inbound = new Set(receiving.map((s) => s.id));
       const sessions = [
-        ...receiving.map((s) => ({
-          kind: "receiving" as const,
-          session: s,
-          done: s.received_lines ?? 0,
-        })),
+        ...receiving.map((s) => {
+          const lines = s.lines ?? [];
+          return {
+            kind: "receiving" as const,
+            session: s,
+            done: s.received_lines ?? 0,
+            skipped: lines.filter((line) => line.status === "skipped").length,
+            counted: lines.some((line) => line.received_quantity > 0),
+          };
+        }),
         ...picking
           .filter((s) => !inbound.has(s.id))
-          .map((s) => ({
-            kind: "picking" as const,
-            session: s,
-            done: s.picked_lines ?? 0,
-          })),
+          .map((s) => {
+            const lines = s.lines ?? [];
+            return {
+              kind: "picking" as const,
+              session: s,
+              done: s.picked_lines ?? 0,
+              skipped: lines.filter((line) => line.status === "skipped").length,
+              counted: lines.some((line) => line.picked_quantity > 0),
+            };
+          }),
       ].sort(
         (a, b) =>
           Date.parse(b.session.started_at ?? "") -
@@ -98,6 +115,11 @@ export function useDocumentScanSession(
         assigned_to: chosen.session.assigned_to ?? null,
         doneLines: chosen.done,
         totalLines: chosen.session.total_lines ?? 0,
+        skippedLines: chosen.skipped,
+        nothingCounted:
+          chosen.kind === "receiving" &&
+          (chosen.session.total_lines ?? 0) > 0 &&
+          !chosen.counted,
       };
     },
     select: (session) =>

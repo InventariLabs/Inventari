@@ -1480,6 +1480,9 @@
     "finishedReceiving": "The receiving scan is finished, but no stock is booked yet: the document books it when it is completed.",
     "finishedPicking": "The picking scan is finished, but no stock is booked yet: the document books it when it is completed.",
     "finishedPacking": "The picking scan is finished, but no stock is booked yet: complete the dispatch in the Packing step below, after packing if you need to.",
+    "answerSkipped": "Answer the skipped lines",
+    "nothingCountedTitle": "Nothing was received. Complete the receipt?",
+    "nothingCountedMessage": "Nothing will be booked: every line becomes a shortage. Goods with no order behind them move to a backorder; an ordered quantity stays expected on its order.",
     "complete": "Complete and post stock",
     "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned."
   },

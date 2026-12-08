@@ -1480,6 +1480,9 @@
     "finishedReceiving": "Der Wareneingang ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPicking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPacking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Schließen Sie den Warenausgang unten im Schritt „Verpacken“ ab, bei Bedarf nach dem Verpacken.",
+    "answerSkipped": "Übersprungene Positionen beantworten",
+    "nothingCountedTitle": "Nichts wurde empfangen. Eingang abschließen?",
+    "nothingCountedMessage": "Es wird nichts eingebucht: Jede Position wird als Fehlmenge erfasst. Ware ohne Bestellung geht in eine Nachlieferung; eine bestellte Menge bleibt in ihrer Bestellung erwartet.",
     "complete": "Abschließen und Bestand buchen",
     "leftOpen": "Pausiert — alles bisher Gescannte bleibt erhalten. Jeder kann fortsetzen oder das Dokument mit dem Gescannten abschließen."
   },

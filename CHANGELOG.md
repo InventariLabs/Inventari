@@ -588,6 +588,15 @@ says what the release does rather than what changed since them.
 - A batch add no longer puts one inventory number on every unit: the shared
   field is not offered, a shared value sent through the API is ignored, and
   only each unit's own number is stored.
+- A receipt's scanning banner no longer offers a way out that cannot work,
+  or that closes the delivery unasked. While a skipped line still waits for
+  an answer, the banner offers to answer the skipped lines and leads to the
+  receiving summary where *Backorder* or *Not coming* is chosen, instead of
+  a *Complete and post stock* button the server refuses. A receipt with
+  nothing counted, in a session left open over it, asks before it is
+  completed: the question says that nothing will be booked, every line will
+  read as a shortage, and the goods will move to a backorder or stay
+  expected on their order.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

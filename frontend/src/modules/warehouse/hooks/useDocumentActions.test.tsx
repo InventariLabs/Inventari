@@ -171,7 +171,9 @@ describe("useDocumentActions session completion", () => {
   it("completes payload-free and reports the backorder the session created", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
 
     // No execution payload: the scanning session already wrote the received
     // quantities onto the document's lines, and a payload naming some lines
@@ -198,7 +200,9 @@ describe("useDocumentActions session completion", () => {
   it("says the document completed when there is no backorder", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     const onSuccess = m.completeMutate.mock.calls[0][1].onSuccess;
     act(() => onSuccess({ id: "doc-1", status: "COMPLETED" }));
 
@@ -209,12 +213,12 @@ describe("useDocumentActions session completion", () => {
   it("carries a dispatch's shipment and still names no line", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() =>
-      utils.result.current.handleSessionComplete({
+    act(() => {
+      void utils.result.current.handleSessionComplete({
         carrier: "DPD",
         tracking_number: "X2",
-      }),
-    );
+      });
+    });
 
     expect(m.completeMutate.mock.calls[0][0]).toEqual({
       id: "doc-1",
@@ -228,12 +232,12 @@ describe("useDocumentActions failed dispatch completion", () => {
     const { m, utils } = renderActions("CONFIRMED");
     const navigate = vi.spyOn(window.history, "replaceState");
 
-    act(() =>
-      utils.result.current.handleSessionComplete({
+    act(() => {
+      void utils.result.current.handleSessionComplete({
         carrier: "DPD",
         tracking_number: "TRK-123456",
-      }),
-    );
+      });
+    });
     const onError = m.completeMutate.mock.calls[0][1].onError;
     act(() =>
       onError({
@@ -257,7 +261,9 @@ describe("useDocumentActions failed dispatch completion", () => {
     const { m, utils } = renderActions("CONFIRMED");
     const navigate = vi.spyOn(window.history, "replaceState");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     act(() =>
       m.completeMutate.mock.calls[0][1].onError({
         isAxiosError: true,
@@ -512,7 +518,9 @@ describe("useDocumentActions receipt expiry", () => {
     } as unknown as WarehouseDocument;
     const { m, utils } = renderActions("CONFIRMED", doc);
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     act(() => m.completeMutate.mock.calls[0][1].onError(refusal));
     act(() =>
       utils.result.current.receiptExpiry?.onConfirm("LOT-1", "2027-01-31"),

@@ -1600,6 +1600,9 @@
     "finishedReceiving": "Skanowanie przyjęcia jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
     "finishedPicking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
     "finishedPacking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: zrealizuj wydanie w kroku „Pakowanie” poniżej, w razie potrzeby po zapakowaniu.",
+    "answerSkipped": "Odpowiedz na pominięte pozycje",
+    "nothingCountedTitle": "Nic nie przyjęto. Zakończyć przyjęcie?",
+    "nothingCountedMessage": "Nic nie zostanie zaksięgowane: każda pozycja zostanie zapisana jako brak ilości. Towar bez zamówienia przejdzie do dostawy uzupełniającej, a ilość z zamówienia pozostanie w nim oczekiwana.",
     "complete": "Zakończ i zaksięguj stan",
     "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano."
   },

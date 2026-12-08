@@ -1480,6 +1480,9 @@
     "finishedReceiving": "El escaneo de la recepción ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
     "finishedPicking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
     "finishedPacking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: completa la salida en el paso «Embalaje» de abajo, después de embalar si hace falta.",
+    "answerSkipped": "Responder a las líneas omitidas",
+    "nothingCountedTitle": "No se recibió nada. ¿Completar la recepción?",
+    "nothingCountedMessage": "No se registrará nada: cada línea quedará como faltante. La mercancía sin pedido pasa a un pedido pendiente; la cantidad pedida sigue pendiente en su pedido.",
     "complete": "Completar y registrar el stock",
     "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado."
   },
