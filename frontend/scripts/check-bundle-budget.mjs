@@ -958,6 +958,18 @@ const dist = join(root, "dist");
  * the others stand under theirs (app first paint 420.2 of 425, login 425.2 of
  * 430, launcher 440.1 of 445, receive 509.2 of 510, issue 662.4 of 665,
  * history 681.6 of 685, products 540.3 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-08 on the branch that lets the new booking sheet create
+ * the partner it lacks: the four new rental strings — the create line, the
+ * search placeholder, the empty list and the permission note — travel in the
+ * per-language chunk every screen loads, in six languages, and take the
+ * Polish file from 171.6 to 171.7 KiB gz. The receive screen, which stood at
+ * 509.9 against its 510, now measures 510.0. It is copy, not an import that
+ * walked into the screen. The receive phone budget moves a step of five, to
+ * 515; the others stand under theirs (app first paint 421.0 of 425, login
+ * 426.0 of 430, launcher 440.9 of 445, start 711.7 of 715, receive 510.0 of
+ * 515, issue 663.3 of 665, history 682.5 of 685, products 541.4 of 695,
+ * initial 197.7 of 245).
  */
 const BUDGETS = {
   initial: 245,
