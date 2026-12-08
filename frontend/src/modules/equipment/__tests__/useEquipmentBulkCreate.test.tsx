@@ -25,7 +25,9 @@ vi.mock("@/lib/api/labels", () => ({
   },
 }));
 
-function renderBulkCreate() {
+function renderBulkCreate(
+  buildMeta: () => Record<string, unknown> = () => ({}),
+) {
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const form = {
@@ -35,12 +37,7 @@ function renderBulkCreate() {
     purchase_price: "",
   } as unknown as EquipmentFormData;
   const { result } = renderHook(
-    () =>
-      useEquipmentBulkCreate(
-        form,
-        () => ({}),
-        () => true,
-      ),
+    () => useEquipmentBulkCreate(form, buildMeta, () => true),
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
         <MemoryRouter>
@@ -86,5 +83,120 @@ describe("useEquipmentBulkCreate — what a batch add refreshes", () => {
 
     expect(refreshed()).toContainEqual(queryKeys.equipment.dashboard);
     expect(refreshed()).toContainEqual(queryKeys.equipment.all);
+  });
+});
+
+/**
+ * A batch that failed one row keeps the reader on the form: the refused row
+ * stays, the created rows leave, and the labels that were asked for go to the
+ * assets that exist.
+ */
+describe("useEquipmentBulkCreate — a partly refused batch", () => {
+  it("names the refused row, keeps it, and labels only the created assets", async () => {
+    vi.mocked(equipmentApi.bulkCreateItems).mockResolvedValue({
+      created: 2,
+      failed: 1,
+      items: ["i-1", "i-3"],
+      errors: [
+        {
+          index: 1,
+          serial_number: "SN-2",
+          error: "Serial number already exists",
+          code: "serial_number_exists",
+        },
+      ],
+    });
+    vi.mocked(labelsApi.createFromCodes).mockResolvedValue([
+      { id: "l-1", short_code: "SN-1" },
+      { id: "l-3", short_code: "SN-3" },
+    ] as never);
+    vi.mocked(labelsApi.assignToExistingItem).mockResolvedValue({} as never);
+    const { result } = renderBulkCreate();
+
+    await act(() =>
+      result.current.handleBulkSubmit(
+        [
+          { serial_number: "SN-1" },
+          { serial_number: "SN-2" },
+          { serial_number: "SN-3" },
+        ],
+        { assignLabels: true },
+      ),
+    );
+
+    expect(result.current.bulkFailure).toEqual({
+      created: 2,
+      failed: 1,
+      errors: [
+        {
+          index: 1,
+          serial_number: "SN-2",
+          error: "Serial number already exists",
+          code: "serial_number_exists",
+        },
+      ],
+      retryEntries: [{ serial_number: "SN-2" }],
+      labelsMissing: [],
+      labels: {
+        labelIds: ["l-1", "l-3"],
+        count: 2,
+        qrOnly: false,
+      },
+    });
+    expect(labelsApi.createFromCodes).toHaveBeenCalledWith({
+      codes: [
+        { short_code: "SN-1", description: "Laptop" },
+        { short_code: "SN-3", description: "Laptop" },
+      ],
+      label_type: "EQUIPMENT",
+    });
+    expect(labelsApi.assignToExistingItem).toHaveBeenCalledWith("SN-1", "i-1");
+    expect(labelsApi.assignToExistingItem).toHaveBeenCalledWith("SN-3", "i-3");
+    expect(result.current.bulkLabelResult).toBeNull();
+  });
+
+  it("names the created assets that got no label when the labels could not be made", async () => {
+    vi.mocked(equipmentApi.bulkCreateItems).mockResolvedValue({
+      created: 2,
+      failed: 0,
+      items: ["i-1", "i-2"],
+      errors: [],
+    });
+    vi.mocked(labelsApi.createFromCodes).mockRejectedValue(
+      new Error("label pool refused"),
+    );
+    const { result } = renderBulkCreate();
+
+    await act(() =>
+      result.current.handleBulkSubmit(entries, { assignLabels: true }),
+    );
+
+    expect(result.current.bulkFailure).toEqual({
+      created: 2,
+      failed: 0,
+      errors: [],
+      retryEntries: [],
+      labelsMissing: ["SN-1", "SN-2"],
+      labels: null,
+    });
+    expect(result.current.bulkLabelResult).toBeNull();
+  });
+
+  it("does not send one shared inventory number for every unit", async () => {
+    vi.mocked(equipmentApi.bulkCreateItems).mockResolvedValue({
+      created: 2,
+      failed: 0,
+      items: ["i-1", "i-2"],
+      errors: [],
+    });
+    const { result } = renderBulkCreate(() => ({
+      asset_tag: "INV-SHARED",
+      manufacturer: "Dell",
+    }));
+
+    await act(() => result.current.handleBulkSubmit(entries));
+
+    const payload = vi.mocked(equipmentApi.bulkCreateItems).mock.calls[0][0];
+    expect(payload.metadata?.equipment).toEqual({ manufacturer: "Dell" });
   });
 });

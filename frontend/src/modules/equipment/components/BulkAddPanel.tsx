@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ClipboardPaste, Wand2, X } from "lucide-react";
 
@@ -18,6 +18,11 @@ interface BulkAddPanelProps {
   onCancel: () => void;
   assetName?: string;
   isSubmitting?: boolean;
+  /**
+   * The rows a refused submit left behind, when a new outcome arrives. The
+   * successful rows leave the form so a resubmit cannot duplicate them.
+   */
+  retryEntries?: BulkEquipmentEntry[];
 }
 
 const MAX_ENTRIES = 200;
@@ -55,6 +60,7 @@ export default function BulkAddPanel({
   onCancel,
   assetName = "",
   isSubmitting = false,
+  retryEntries,
 }: BulkAddPanelProps) {
   const { t } = useTranslation("equipment");
   // "" is the cleared field, a state every manual entry passes through — the
@@ -67,6 +73,17 @@ export default function BulkAddPanel({
   const [useSerialAsAssetTag, setUseSerialAsAssetTag] = useState(false);
   const [assignLabels, setAssignLabels] = useState(false);
   const [qrOnly, setQrOnly] = useState(false);
+
+  // A refused submit hands back only the rows it did not create. Replace the
+  // list with them, keeping the options the reader chose, so a correction
+  // starts from what they typed and cannot recreate the rows that succeeded.
+  // Undefined (no outcome yet, or another attempt in flight) leaves the form
+  // untouched.
+  useEffect(() => {
+    if (!retryEntries) return;
+    setEntries(retryEntries);
+    setPasteValue(retryEntries.map((entry) => entry.serial_number).join("\n"));
+  }, [retryEntries]);
 
   // What the Generate press asks for: the typed number trimmed to the panel's
   // bounds, a cleared field falling back to one — never NaN, never zero rows.

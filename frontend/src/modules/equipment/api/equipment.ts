@@ -31,6 +31,7 @@ export type {
 
 export type {
   BulkEquipmentEntry,
+  BulkEquipmentError,
   EquipmentAttachment,
 } from "./equipment_assets";
 
