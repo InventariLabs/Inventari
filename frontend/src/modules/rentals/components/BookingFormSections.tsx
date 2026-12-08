@@ -46,7 +46,7 @@ export type LineDraft = {
 export type BorrowerOption = { id: string; name: string };
 
 /** The partner field's id — the inline create layer returns focus to it. */
-export const BOOKING_PARTNER_FIELD_ID = "rentals-booking-partner";
+const BOOKING_PARTNER_FIELD_ID = "rentals-booking-partner";
 
 export function BorrowerSection({
   who,
