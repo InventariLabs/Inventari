@@ -58,6 +58,9 @@ class IngredientAvailability(BaseModel):
     # having stock, and not the same as being findable by name: it is the
     # only thing offering to link the ingredient should depend on.
     is_linked: bool = False
+    #: The linked product's name, even when the line itself was renamed. The
+    #: shelf reading below is that product's, so the row has to name it.
+    template_name: str | None = None
     #: The cook marked it as a spice in the import review, whatever the amount
     #: says. The card folds the seasonings section from this and the required
     #: amount together.
@@ -133,6 +136,9 @@ class PickingItemSchema(BaseModel):
     ``is_linked=True`` and no recommendation; an unlinked one matched by name
     has ``is_linked=False`` and a recommendation. Only the first of those is
     a broken link, and only it warrants asking the user to fix one."""
+    #: The linked product's name, even when the checklist line was renamed —
+    #: the product whose shelf the recommendation was read from.
+    template_name: str | None = None
 
 
 class PickingStartResponse(BaseModel):

@@ -111,6 +111,9 @@ class RecipeIngredient(RecipeIngredientBase):
 
     # Enriched at read time
     uom_symbol: str | None = None
+    #: The linked product's name, even when the line itself was renamed — the
+    #: product whose stock and cost still answer for this ingredient.
+    template_name: str | None = None
 
 
 # === Recipe ===

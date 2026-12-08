@@ -399,13 +399,25 @@ export function useCommandPaletteSearch(
     staleTime: (q) => (q.state.data?.failed ? 0 : 30_000),
   });
 
-  const results = useMemo(
-    () => [
-      ...itemsToResults(data.items, t, query, data.totals),
-      ...data.others,
-    ],
-    [data, t, query],
-  );
+  const results = useMemo(() => {
+    // A module's provider answers for the records it owns, at the screen they
+    // live on. The core item search finds the same record — an asset's serial
+    // is in the item table — and its row would open the product page, which
+    // carries neither the asset's status nor its holder. The owned answer
+    // stands, and the record is listed once.
+    const ownedIds = new Set(
+      data.others
+        .map((result) => result.path.split("/").pop())
+        .filter((id): id is string => Boolean(id)),
+    );
+    const items = itemsToResults(data.items, t, query, data.totals).filter(
+      (result) => {
+        const id = result.path.split("/").pop();
+        return !id || !ownedIds.has(id);
+      },
+    );
+    return [...items, ...data.others];
+  }, [data, t, query]);
 
   return {
     results,

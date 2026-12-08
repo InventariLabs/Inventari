@@ -15,5 +15,6 @@
   "location_required": "A record needs a shelf: pass location_id. Call list_locations to find one.",
   "lot_not_found": "No batch with id {lot_id} exists in this workspace.",
   "reason_required": "A correction needs a reason: say why the quantity changes.",
-  "quantity_not_negative": "A stock quantity cannot be negative."
+  "quantity_not_negative": "A stock quantity cannot be negative.",
+  "unit_not_found": "No unit with the symbol '{unit}' exists in this workspace. Use a symbol from the unit catalogue, such as g, kg, ml, l or pcs."
 }

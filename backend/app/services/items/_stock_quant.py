@@ -527,6 +527,15 @@ async def apply_quantity_change_async(
             quantity=new_quantity,
             ceiling=QUANTITY_MAX,
         )
+    # A serial number names one physical unit, so a record carrying one holds
+    # one unit at most. Every door states its number through this writer —
+    # the quantity PATCH, the step added from a row, the edit form, a count —
+    # so the rule stands here rather than at one of them.
+    if new_quantity > 1 and item.serial_number:
+        raise ServiceRejectionError(
+            'item_quantity_above_serialized_one',
+            serial_number=item.serial_number,
+        )
     await lock_record_stock_async(
         db, item, read_again=['quantity'] if old_quantity is None else []
     )

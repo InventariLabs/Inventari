@@ -22,6 +22,7 @@ ERRORS_PT: ErrorMessages = {
     'user_inactive': 'Sua conta está aguardando aprovação de um administrador.',
     'item_not_found': 'Item não encontrado',
     'item_quantity_above_ceiling': 'A quantidade {quantity} excede o que a coluna comporta — o maior valor que pode ser armazenado é {ceiling}',
+    'item_quantity_above_serialized_one': 'Este registro tem o número de série {serial_number}, então é uma unidade — a quantidade não pode passar de 1',
     'item_quantity_raise_in_virtual_location': 'Este produto está em {location}, onde o estoque não é contado — mova-o de volta para uma prateleira primeiro e depois adicione a ele',
     'counted_quantity_above_ceiling': 'A quantidade contada {quantity} excede o que a coluna comporta — o maior valor que pode ser armazenado é {ceiling}',
     'item_create_failed': 'Falha ao criar o item',

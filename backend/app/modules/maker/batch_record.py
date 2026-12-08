@@ -32,7 +32,7 @@ from ._schemas_batches import (
     BatchRecordIngredient,
     BatchRecordRead,
 )
-from .models import MakerRecipe, ProductionOrder
+from .models import MakerRecipe, ProductionOrder, ProductionOrderLine
 
 #: Moves read per page while gathering a run's draw.
 _PAGE = 200
@@ -141,23 +141,48 @@ async def build_batch_record(
         order.output_template_id,
     )
 
+    # A recipe may reach one product on more than one line — directly and
+    # through a sub-recipe, say — and the movements name the product, not the
+    # line that asked for it. The record keeps one line per product, its
+    # quantities and costs added up, so every batch the run drew stands
+    # beside the line that accounts for it.
+    lines_per_product: dict[UUID, list[ProductionOrderLine]] = {}
+    for line in lines:
+        lines_per_product.setdefault(line.child_template_id, []).append(line)
+
     ingredients: list[BatchRecordIngredient] = []
     material = Decimal('0')
-    for line in lines:
-        cost = production_service.line_material_cost(
-            line.consumed_qty, line.unit_cost_snapshot
+    for template_id, product_lines in lines_per_product.items():
+        costs = [
+            production_service.line_material_cost(
+                line.consumed_qty, line.unit_cost_snapshot
+            )
+            for line in product_lines
+        ]
+        known_costs = [cost for cost in costs if cost is not None]
+        cost = (
+            sum(known_costs, Decimal('0')) if len(known_costs) == len(costs) else None
         )
         material += cost or Decimal('0')
-        template = templates.get(line.child_template_id)
+        shortfalls = [
+            line.shortfall_qty
+            for line in product_lines
+            if line.shortfall_qty is not None
+        ]
+        template = templates.get(template_id)
         ingredients.append(
             BatchRecordIngredient(
-                template_id=line.child_template_id,
+                template_id=template_id,
                 template_name=template.name if template else None,
-                unit=line.unit,
-                consumed_qty=line.consumed_qty,
-                shortfall_qty=line.shortfall_qty,
-                unit_cost=line.unit_cost_snapshot,
-                estimated_unit_cost_snapshot=line.estimated_unit_cost_snapshot,
+                unit=product_lines[0].unit,
+                consumed_qty=sum(
+                    (line.consumed_qty for line in product_lines), Decimal('0')
+                ),
+                shortfall_qty=(sum(shortfalls, Decimal('0')) if shortfalls else None),
+                unit_cost=product_lines[0].unit_cost_snapshot,
+                estimated_unit_cost_snapshot=product_lines[
+                    0
+                ].estimated_unit_cost_snapshot,
                 cost=cost,
                 batches=[
                     BatchRecordBatch(
@@ -170,9 +195,7 @@ async def build_batch_record(
                         ),
                         quantity=qty,
                     )
-                    for (lot_id, expiry), qty in taken.pop(
-                        line.child_template_id, {}
-                    ).items()
+                    for (lot_id, expiry), qty in taken.pop(template_id, {}).items()
                 ],
             )
         )
@@ -236,7 +259,7 @@ async def build_batch_record(
         ingredients=ingredients,
         material_cost=material if lines else None,
         uncosted_ingredients=sum(
-            1 for line in lines if line.unit_cost_snapshot is None
+            1 for ingredient in ingredients if ingredient.unit_cost is None
         ),
         total_cost=order.total_cost,
         estimated_total_cost=order.estimated_total_cost,

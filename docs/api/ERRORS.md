@@ -481,6 +481,7 @@ apart.
 | `ITEM_PURGE_REASON_REQUIRED` | A reason is required for permanent deletion in production |
 | `ITEM_PURGE_REQUIRES_ARCHIVED` | Only archived items can be purged |
 | `ITEM_QUANTITY_ABOVE_CEILING` | The quantity {quantity} is past what the column holds — the largest storable value is {ceiling} |
+| `ITEM_QUANTITY_ABOVE_SERIALIZED_ONE` | This record carries serial number {serial_number}, so it is one unit — its quantity cannot go above 1 |
 | `ITEM_QUANTITY_RAISE_IN_VIRTUAL_LOCATION` | This product stands in {location}, where stock is not counted — move it back to a shelf first, then add to it |
 | `ITEM_RESTORE_QUANTITY_UNKNOWN` | Cannot restore item: the original quantity is unknown because the deletion history does not hold it |
 | `ITEM_UNIT_CANNOT_BE_REMOVED` | The unit {unit} cannot be removed: a quantity without a unit says nothing. Choose another unit instead. |

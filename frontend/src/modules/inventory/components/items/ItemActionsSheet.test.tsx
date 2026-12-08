@@ -181,3 +181,37 @@ describe("ItemActionsSheet — a used-up record", () => {
     expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
   });
 });
+
+describe("ItemActionsSheet — a record that cannot take a second unit", () => {
+  it("offers no added unit on an equipment record", () => {
+    render(
+      <ItemActionsSheet
+        {...baseProps()}
+        item={
+          {
+            ...item,
+            category: { context_tag: "equipment" },
+          } as Item
+        }
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Add 1 unit" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
+  });
+
+  it("offers no added unit on a product carrying a serial number", () => {
+    render(
+      <ItemActionsSheet
+        {...baseProps()}
+        item={{ ...item, serial_number: "SN-ONE-1" } as Item}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Add 1 unit" }),
+    ).not.toBeInTheDocument();
+  });
+});

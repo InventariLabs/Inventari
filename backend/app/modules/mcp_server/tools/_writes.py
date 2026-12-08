@@ -107,8 +107,13 @@ def register_write_tools(server: MCPServer) -> None:
             'Use correct_stock to change a quantity that already exists; use '
             'search_items first when the product may already be on a shelf. '
             'A location_id is required: call list_locations when you have no '
-            'shelf id yet. Example: create_item(name="Olive oil", quantity=6, '
-            'location_id="<a shelf id>").'
+            'shelf id yet. Name the unit the quantity is counted in with '
+            "unit, by its symbol in the workspace's unit catalogue (for "
+            'example g or kg); with no unit the record takes the matched '
+            "product card's unit, or pieces when it has none. A record that "
+            "joins a card kept in another unit keeps the card's unit, with "
+            'the quantity converted into it. Example: create_item(name="Olive '
+            'oil", quantity=6, location_id="<a shelf id>").'
         ),
         annotations=_CREATE,
     )
@@ -128,6 +133,17 @@ def register_write_tools(server: MCPServer) -> None:
         quantity: Annotated[
             Decimal, Field(description='How much arrives (0 or more).')
         ] = Decimal('1'),
+        unit: Annotated[
+            str | None,
+            Field(
+                description=(
+                    'The unit the quantity is counted in, by its symbol in the '
+                    "workspace's unit catalogue (for example g, kg, ml or "
+                    "pcs). Omit to use the matched product card's unit, or "
+                    'pieces when it has none.'
+                )
+            ),
+        ] = None,
         brand: Annotated[str | None, Field(description='The product brand.')] = None,
         barcode: Annotated[
             str | None, Field(description='The package barcode, when there is one.')
@@ -166,19 +182,31 @@ def register_write_tools(server: MCPServer) -> None:
             raise refusal('LOCATION_REQUIRED', 'location_required')
         _refuse_a_negative_quantity(quantity)
         call_id = uuid4()
-        data = ItemCreateDTO(
-            name=name,
-            quantity=quantity,
-            location_id=location_id,
-            brand=brand,
-            barcode=barcode,
-            serial_number=serial_number,
-            category_id=category_id,
-            template_id=template_id,
-            expiry_date=expiry_date,
-            metadata=metadata,
-        )
+        unit = (unit or '').strip() or None
         async with request_session() as db:
+            uom = None
+            if unit is not None:
+                # The catalogue the product screens offer, resolved by the
+                # symbol the agent typed; another organization's unit and a
+                # symbol nobody seeded both read as absent.
+                uom = await core_api.uoms.get_by_symbol_async(
+                    db, unit, identity.organization_id
+                )
+                if uom is None:
+                    raise refusal('UNIT_NOT_FOUND', 'unit_not_found', unit=unit)
+            data = ItemCreateDTO(
+                name=name,
+                quantity=quantity,
+                uom_id=uom.id if uom is not None else None,
+                location_id=location_id,
+                brand=brand,
+                barcode=barcode,
+                serial_number=serial_number,
+                category_id=category_id,
+                template_id=template_id,
+                expiry_date=expiry_date,
+                metadata=metadata,
+            )
             item = await core_api.items.create_async(
                 db,
                 identity.organization_id,
@@ -188,6 +216,12 @@ def register_write_tools(server: MCPServer) -> None:
                     'reason': 'mcp_create',
                     'mcp_request_id': str(call_id),
                 },
+                # A unit the agent named is its own choice, the same
+                # confirmation the import makes for a sheet column: a record
+                # that matches a card kept in another unit is restated in the
+                # card's unit instead of stopping at the unconfirmed-difference
+                # gate.
+                unit_confirmed_over_template=uom is not None,
             )
             await _journal_the_call_async(
                 db,
@@ -200,6 +234,7 @@ def register_write_tools(server: MCPServer) -> None:
                 snapshot={
                     'name': item.name,
                     'quantity': item.quantity,
+                    'uom_symbol': item.uom_symbol,
                     'location_id': str(item.location_id),
                     'template_id': str(item.template_id)
                     if item.template_id is not None
@@ -208,6 +243,7 @@ def register_write_tools(server: MCPServer) -> None:
                 parameters={
                     'name': name,
                     'quantity': str(quantity),
+                    'unit': unit,
                     'location_id': str(location_id),
                     'template_id': str(template_id)
                     if template_id is not None

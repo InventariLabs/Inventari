@@ -15,5 +15,6 @@
   "location_required": "Wpis potrzebuje lokalizacji: podaj location_id. list_locations wskaże ci jedną.",
   "lot_not_found": "W tej przestrzeni nie ma partii o id {lot_id}.",
   "reason_required": "Korekta wymaga powodu: napisz, dlaczego ilość się zmienia.",
-  "quantity_not_negative": "Ilość na stanie nie może być ujemna."
+  "quantity_not_negative": "Ilość na stanie nie może być ujemna.",
+  "unit_not_found": "W tej przestrzeni nie ma jednostki o symbolu '{unit}'. Użyj symbolu z katalogu jednostek, np. g, kg, ml, l albo pcs."
 }

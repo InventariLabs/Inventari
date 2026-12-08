@@ -682,6 +682,40 @@ describe("IngredientRow — one reading for both kinds of ingredient", () => {
   });
 });
 
+describe("IngredientRow — a line renamed over its link", () => {
+  it("names the linked product whose stock answers for it", () => {
+    render(
+      <IngredientRow
+        ingredient={{
+          ...base,
+          name: "Sól morska gruboziarnista z delikatesów",
+          template_name: "Sól kłodawska kamienna niejodowana",
+          is_linked: true,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText("Linked product: Sól kłodawska kamienna niejodowana"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not repeat a product name the line already carries", () => {
+    render(
+      <IngredientRow
+        ingredient={{
+          ...base,
+          name: "Sól kłodawska kamienna niejodowana",
+          template_name: "Sól kłodawska kamienna niejodowana",
+          is_linked: true,
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(/Linked product:/)).not.toBeInTheDocument();
+  });
+});
+
 describe("IngredientRow — the exclusions did not load", () => {
   it("offers a retry in place of a toggle that would claim nothing is excluded", () => {
     exclusionsRead.failed = true;

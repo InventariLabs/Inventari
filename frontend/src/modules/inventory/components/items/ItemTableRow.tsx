@@ -3,6 +3,7 @@ import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -147,7 +148,8 @@ function ItemLocation({
   return <LocationLink locationId={item.location_id} path={path} />;
 }
 
-/** "+1", where a unit can be added: not to a used-up record. */
+/** "+1", where a unit can be added: not to a used-up record, an asset, or
+ *  a record a serial number already names as one unit. */
 function AddOneButton({
   item,
   storages,
@@ -161,7 +163,13 @@ function AddOneButton({
   name: string;
   onAddOne: (itemId: string) => void;
 }) {
-  if (isInVirtualPlace(item.location_id, storages)) return null;
+  if (
+    isInVirtualPlace(item.location_id, storages) ||
+    isEquipmentRecord(item) ||
+    item.serial_number
+  ) {
+    return null;
+  }
   return (
     <Button
       size="iconSm"
