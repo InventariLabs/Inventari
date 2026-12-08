@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -84,6 +84,16 @@ function bookingLinks(): HTMLElement[] {
     .filter((link) =>
       /^\/rentals\/bookings\/[^?]+$/.test(link.getAttribute("href") ?? ""),
     );
+}
+
+/** The booking links under one group heading, such as "Upcoming". */
+function bookingLinksIn(heading: string): string[] {
+  const group = screen.getByRole("heading", { name: heading }).parentElement;
+  if (!group) return [];
+  return within(group)
+    .queryAllByRole("link")
+    .map((link) => link.getAttribute("href") ?? "")
+    .filter((href) => /^\/rentals\/bookings\/[^?]+$/.test(href));
 }
 
 describe("PartnerRentalHistory", () => {
@@ -250,6 +260,27 @@ describe("AssetRentalHistory", () => {
       "/rentals/bookings/next",
       "/rentals/bookings/last",
     ]);
+  });
+
+  it("lists a handed-out loan apart from the reservations, not as upcoming", () => {
+    answer([
+      booking({
+        id: "out",
+        status: "PICKED_UP",
+        is_late: true,
+        late_minutes: 16,
+        summary: "On loan now",
+      }),
+      booking({ id: "next", summary: "Next pickup" }),
+    ]);
+
+    renderWithRouter(
+      <AssetRentalHistory data={{ itemId: "i1", itemName: "HP EliteBook" }} />,
+    );
+
+    expect(bookingLinksIn("In progress")).toEqual(["/rentals/bookings/out"]);
+    expect(bookingLinksIn("Upcoming")).toEqual(["/rentals/bookings/next"]);
+    expect(screen.getByText("16 minutes late")).toBeInTheDocument();
   });
 
   it("offers a retry when the read fails", async () => {

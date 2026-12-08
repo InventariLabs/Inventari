@@ -338,6 +338,7 @@
     "emptyPartner": "Este parceiro ainda não tem alugueres.",
     "emptyAsset": "Este equipamento ainda não tem reservas.",
     "viewAll": "Ver todas as reservas",
+    "inProgress": "Em andamento",
     "upcoming": "Próximos",
     "past": "Passados"
   },

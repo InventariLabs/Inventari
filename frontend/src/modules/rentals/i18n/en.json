@@ -338,6 +338,7 @@
     "emptyPartner": "No rentals for this partner yet.",
     "emptyAsset": "This unit has no rental bookings yet.",
     "viewAll": "View all bookings",
+    "inProgress": "In progress",
     "upcoming": "Upcoming",
     "past": "Past"
   },

@@ -41,9 +41,11 @@ interface RentalHistorySectionProps {
  * Shared by the two slots so the two cards cannot drift: the only differences
  * are the heading, the empty sentence, whether the borrower is named and the
  * address of the full list. The list itself stays the authority on history —
- * this card shows the next few bookings, soonest first, then the latest past
- * ones, and opens it. The upcoming ones are read on their own, so the next
- * pickup is on the card however many bookings come after it.
+ * this card shows the loans out now, then the next few bookings, soonest
+ * first, then the latest past ones, and opens it. The active ones are read on
+ * their own, so the next pickup is on the card however many bookings come
+ * after it. A handed-out loan stands apart from the reservations: it has
+ * already started, so it is not upcoming.
  */
 export function RentalHistorySection({
   sectionLabel,
@@ -58,9 +60,16 @@ export function RentalHistorySection({
   const timezone = useOrganizationTimezone();
   const next = useBookings({ ...params, when: "upcoming", limit: ROW_LIMIT });
   const before = useBookings({ ...params, when: "past", limit: ROW_LIMIT });
-  const upcoming = (next.data?.items ?? []).slice(0, ROW_LIMIT);
-  const past = (before.data?.items ?? []).slice(0, ROW_LIMIT - upcoming.length);
-  const rows = [...upcoming, ...past];
+  const active = (next.data?.items ?? []).slice(0, ROW_LIMIT);
+  const out = active.filter((row) => row.status === "PICKED_UP");
+  const upcoming = active.filter((row) => row.status !== "PICKED_UP");
+  const past = (before.data?.items ?? []).slice(0, ROW_LIMIT - active.length);
+  const groups = [
+    { key: "out", label: t("history.inProgress"), rows: out },
+    { key: "upcoming", label: t("history.upcoming"), rows: upcoming },
+    { key: "past", label: t("history.past"), rows: past },
+  ].filter((group) => group.rows.length > 0);
+  const rows = active.length + past.length;
   const failed = next.isError ? next : before.isError ? before : null;
   const Heading = headingLevel;
   const GroupHeading = headingLevel === "h2" ? "h3" : "h4";
@@ -69,7 +78,7 @@ export function RentalHistorySection({
     <section aria-label={sectionLabel} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Heading className="text-base font-semibold text-on">{heading}</Heading>
-        {rows.length > 0 && (
+        {rows > 0 && (
           <Link
             to={viewAllTo}
             className="text-sm font-medium text-on-primary hover:underline"
@@ -89,34 +98,22 @@ export function RentalHistorySection({
         />
       ) : next.isLoading || before.isLoading ? (
         <LoadingSpinner />
-      ) : rows.length === 0 ? (
+      ) : rows === 0 ? (
         <EmptyState variant="compact" icon={CalendarClock} title={emptyTitle} />
       ) : (
         <div className="space-y-3">
-          {upcoming.length > 0 && (
-            <div className="space-y-1.5">
+          {groups.map((group) => (
+            <div key={group.key} className="space-y-1.5">
               <GroupHeading className="text-xs font-medium uppercase tracking-wide text-on-muted">
-                {t("history.upcoming")}
+                {group.label}
               </GroupHeading>
               <RentalRows
-                rows={upcoming}
+                rows={group.rows}
                 showBorrower={showBorrower}
                 timezone={timezone}
               />
             </div>
-          )}
-          {past.length > 0 && (
-            <div className="space-y-1.5">
-              <GroupHeading className="text-xs font-medium uppercase tracking-wide text-on-muted">
-                {t("history.past")}
-              </GroupHeading>
-              <RentalRows
-                rows={past}
-                showBorrower={showBorrower}
-                timezone={timezone}
-              />
-            </div>
-          )}
+          ))}
         </div>
       )}
     </section>

@@ -338,6 +338,7 @@
     "emptyPartner": "Este socio aún no tiene alquileres.",
     "emptyAsset": "Este activo aún no tiene reservas.",
     "viewAll": "Ver todas las reservas",
+    "inProgress": "En curso",
     "upcoming": "Próximas",
     "past": "Pasadas"
   },
