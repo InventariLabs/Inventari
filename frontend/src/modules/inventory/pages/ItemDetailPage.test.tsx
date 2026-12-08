@@ -328,6 +328,13 @@ describe("ItemDetailPage", () => {
   });
 
   it("offers the actions the sheet over the list offers, in the header beside Edit", async () => {
+    // A record without a serial number may take another unit; one that
+    // carries a serial number is one unit and is not offered a second.
+    server.use(
+      http.get("*/items/item-1", () =>
+        HttpResponse.json({ ...item, serial_number: null }),
+      ),
+    );
     render(<PageHeaderHost />);
 
     await screen.findByText("Digitus");
@@ -357,7 +364,8 @@ describe("ItemDetailPage", () => {
   it("gives an uncategorized record the register lists the asset's verbs and says why", async () => {
     // The register lists a record carrying the equipment namespace under no
     // category. Its own page gives it the asset's verbs, the ones a record
-    // that is returned and disposed of is offered, and says why.
+    // that is returned and disposed of is offered, and says why. It carries a
+    // serial number, so it is one unit and no "Return" adds a second.
     server.use(
       http.get("*/items/item-1", () =>
         HttpResponse.json({
@@ -376,7 +384,7 @@ describe("ItemDetailPage", () => {
       within(header)
         .getAllByRole("button")
         .map((button) => button.textContent?.trim()),
-    ).toEqual(["Return", "Move", "Edit", "Dispose"]);
+    ).toEqual(["Move", "Edit", "Dispose"]);
     expect(
       screen.getByText(/returned and disposed of rather than consumed/i),
     ).toBeInTheDocument();
