@@ -64,6 +64,62 @@ describe("the pricelist's validity column", () => {
   });
 });
 
+describe("the pricelist's price column", () => {
+  it("keeps two offers whose prices differ in the fourth place apart", async () => {
+    await withLanguage("pl", async () => {
+      renderTable([
+        entry({
+          id: "price-a",
+          unit_price: "0.0789",
+          uom_id: "1",
+          uom_symbol: "g",
+        }),
+        entry({
+          id: "price-b",
+          unit_price: "0.0781",
+          uom_id: "1",
+          uom_symbol: "g",
+        }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/78,10\s*zł/)).toBeInTheDocument();
+    });
+  });
+
+  it.each(["en", "pl", "de", "fr", "es", "pt"] as const)(
+    "keeps the fourth place in %s's number format",
+    async (language) => {
+      await withLanguage(language, async () => {
+        renderTable([
+          entry({
+            id: "price-a",
+            unit_price: "0.0789",
+            uom_id: "3",
+            uom_symbol: "pcs",
+          }),
+          entry({
+            id: "price-b",
+            unit_price: "0.0781",
+            uom_id: "3",
+            uom_symbol: "pcs",
+          }),
+        ]);
+
+        // English is the one maintained language that writes a decimal point;
+        // the other five write a comma.
+        const mark = language === "en" ? "\\." : ",";
+        expect(
+          await screen.findByText(new RegExp(`0${mark}0789`)),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(new RegExp(`0${mark}0781`)),
+        ).toBeInTheDocument();
+      });
+    },
+  );
+});
+
 describe("the pricelist's unit and quantity columns", () => {
   it("prints the unit the entry stores beside the price and the minimum quantity", () => {
     renderTable([entry({ uom_symbol: "l", min_quantity: "5.000" })]);
