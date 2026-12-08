@@ -101,29 +101,39 @@ export function useSessionCompletion(
   const navigate = useNavigate();
   const handleSessionComplete = useCallback(
     (shipment?: ShipmentCreate) => {
-      if (!docId) return;
+      if (!docId) return Promise.resolve();
       const payload: DocumentCompletePayload = shipment ? { shipment } : {};
-      complete(
-        { id: docId, data: shipment ? payload : undefined },
-        {
-          onSuccess: onCompleted,
-          // A refusal that is a question — a line still undated, a record in
-          // another unit — is answered on the payload the retry builds from
-          // the document's own quantities; the others reach the reader.
-          onError: (err) => {
-            onRefused(err, payload);
-            if (!shipment) return;
-            const kept: ShipmentDraft = {
-              carrier: shipment.carrier,
-              trackingNumber: shipment.tracking_number ?? "",
-            };
-            navigate(
-              { hash: PACKING_HASH },
-              { replace: true, state: { shipment: kept } },
-            );
+      // The answer settles where the request does, so a caller that asks a
+      // question before completing — a receipt that received nothing — keeps
+      // it open, busy, until the server has spoken.
+      return new Promise<void>((settled) => {
+        complete(
+          { id: docId, data: shipment ? payload : undefined },
+          {
+            onSuccess: (completed) => {
+              onCompleted(completed);
+              settled();
+            },
+            // A refusal that is a question — a line still undated, a record in
+            // another unit — is answered on the payload the retry builds from
+            // the document's own quantities; the others reach the reader.
+            onError: (err) => {
+              onRefused(err, payload);
+              if (shipment) {
+                const kept: ShipmentDraft = {
+                  carrier: shipment.carrier,
+                  trackingNumber: shipment.tracking_number ?? "",
+                };
+                navigate(
+                  { hash: PACKING_HASH },
+                  { replace: true, state: { shipment: kept } },
+                );
+              }
+              settled();
+            },
           },
-        },
-      );
+        );
+      });
     },
     [docId, complete, onCompleted, onRefused, navigate],
   );

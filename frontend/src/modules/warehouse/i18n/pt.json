@@ -1480,6 +1480,9 @@
     "finishedReceiving": "O escaneamento do recebimento terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
     "finishedPicking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
     "finishedPacking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: conclua a expedição na etapa de Embalagem abaixo, depois de embalar, se precisar.",
+    "answerSkipped": "Responder às linhas ignoradas",
+    "nothingCountedTitle": "Nada foi recebido. Concluir o recebimento?",
+    "nothingCountedMessage": "Nada será lançado: cada linha vira falta. A mercadoria sem pedido passa para um pedido pendente; a quantidade pedida continua pendente no pedido.",
     "complete": "Concluir e lançar estoque",
     "leftOpen": "Em pausa — tudo o que foi escaneado até agora foi mantido. Qualquer pessoa pode continuar, ou concluir o documento com o que foi escaneado."
   },
