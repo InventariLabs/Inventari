@@ -37,7 +37,7 @@ _REPO_ROOT = Path(
     os.environ.get('INVENTARI_REPO_ROOT') or Path(__file__).resolve().parents[3]
 )
 #: A synthetic private prefix next to the public one.
-_TICKET = ticket_pattern({'INV': 4, 'ZZQ': 3})
+_TICKET = ticket_pattern({'INV': 5, 'ZZQ': 3})
 
 
 def _id(number: int) -> str:
@@ -80,6 +80,13 @@ class TestWhatAMessageMayNotCarry:
         assert _kinds(f'fix: the unit follows the record ({_id(12).lower()})') == [
             'a task identifier'
         ]
+
+    @pytest.mark.parametrize('number', [10000, 99999])
+    def test_a_five_digit_task_identifier(self, number: int) -> None:
+        """The board hands out five-digit numbers; the message gate reads the
+        same five-digit pattern as the tree scan, by default."""
+        text = f'fix: the unit follows the record ({_id(number)})'
+        assert message_findings(text) == [('a task identifier', _id(number))]
 
     def test_an_identifier_from_the_private_prefix_list(self) -> None:
         assert _kinds('The shelf label names its row (ZZQ-7)') == ['a task identifier']
