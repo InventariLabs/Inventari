@@ -980,7 +980,8 @@ ERRORS_DE: ErrorMessages = {
     'campaign_closed': 'Diese Attestierungskampagne wurde geschlossen — Ihre Bestätigung kann nicht mehr erfasst werden. Wenn Sie das Gerät noch haben, wenden Sie sich an Ihre Organisation.',
     'assignment_already_returned': 'Dieses Gerät wurde bereits als zurückgegeben bestätigt — eine weitere Bestätigung ist nicht erforderlich.',
     'equipment_still_assigned': (
-        'Das Gerät ist noch an eine Person ausgegeben. Nehmen Sie es zuerst zurück.'
+        'Das Gerät ist noch an eine Person ausgegeben. Geben Sie es zuerst '
+        'auf der Geräteseite zurück.'
     ),
     'equipment_still_assigned_by_removal_order': (
         'Die Entnahmereihenfolge nimmt zuerst das ausgegebene Gerät {asset}, '

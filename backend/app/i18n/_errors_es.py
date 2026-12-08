@@ -974,7 +974,8 @@ ERRORS_ES: ErrorMessages = {
     'campaign_closed': 'Esta campaña de certificación se ha cerrado: su confirmación ya no puede registrarse. Si todavía conserva el equipo, contacte con su organización.',
     'assignment_already_returned': 'Este equipo ya se ha confirmado como devuelto: no se necesita ninguna confirmación adicional.',
     'equipment_still_assigned': (
-        'El activo sigue asignado a una persona. Regístralo de vuelta primero.'
+        'El activo sigue asignado a una persona. Regístralo de vuelta primero '
+        'en la página del activo.'
     ),
     'equipment_still_assigned_by_removal_order': (
         'El orden de salida toma primero el activo prestado {asset}, aunque '

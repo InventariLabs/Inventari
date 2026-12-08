@@ -273,9 +273,18 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const cfg = mod.launcher!;
     return matchesQuery(`${mod.name} ${tDyn(cfg.displayName)}`, query);
   });
+  // A record a hit already answers for is not repeated under "Recently
+  // visited", even under another address: an asset visited on its product
+  // page left a recent entry at /inventory/items/<id> beside the equipment
+  // hit at /equipment/<id>, and the palette listed the same laptop twice.
+  // The last segment of a result's path is the record id in every source.
+  const hitIds = new Set(
+    searchResults.map((result) => result.path.split("/").pop()),
+  );
   const visibleRecent = recentItems.filter(
     (item) =>
       !hiddenModules.includes(item.module) &&
+      !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );
   const quickActions = quickActionsFor(enabledModules, query, t);
