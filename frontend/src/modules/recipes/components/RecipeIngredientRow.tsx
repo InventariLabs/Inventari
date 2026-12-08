@@ -56,6 +56,8 @@ export interface IngredientDraft extends Omit<
   picking_skip: boolean | null;
   // The wire keeps the unit's symbol optional-nullable, and so does the draft.
   uom_symbol?: string | null;
+  /** The linked product's name, kept beside a line the cook renamed over it. */
+  template_name?: string | null;
   allergens: string[];
 }
 
@@ -225,6 +227,11 @@ export default function RecipeIngredientRow({
           value={ing.template_id ?? null}
           onChange={(templateId, templateName) => {
             onUpdate(ing._key, "template_id", templateId);
+            onUpdate(
+              ing._key,
+              "template_name",
+              templateId ? templateName : null,
+            );
             // The name is a read key downstream, not a caption: nutrition
             // defaults, the shopping list and the shortage modal all match
             // on it. Linking takes the product's name, so one thing carries one
@@ -238,11 +245,13 @@ export default function RecipeIngredientRow({
         />
         {ing.template_id ? (
           <span
-            className="inline-flex items-center gap-1 text-xs text-on-success bg-success-50 rounded-full px-2 py-0.5 shrink-0 mr-auto"
+            className="inline-flex max-w-full items-center gap-1 text-xs text-on-success bg-success-50 rounded-full px-2 py-0.5 shrink-0 mr-auto"
             title={t("form.ingredient_linked_tooltip")}
           >
             <Link2 size={10} />
-            {t("form.ingredient_linked")}
+            {ing.template_name
+              ? t("availability.linked_product", { name: ing.template_name })
+              : t("form.ingredient_linked")}
           </span>
         ) : (
           <span

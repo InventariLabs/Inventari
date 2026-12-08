@@ -554,6 +554,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A cooking ingredient whose name is typed over keeps its link to the product
+  it was matched with, and now says which product that is: the recipe editor
+  names it on the linked badge, and the recipe page and the take-from-stock
+  checklist name it under the typed name. Cost and stock keep coming from that
+  product, so nothing is taken from the wrong one without a word.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

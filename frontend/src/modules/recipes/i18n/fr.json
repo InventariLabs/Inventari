@@ -53,6 +53,7 @@
     "missing": "Manquant",
     "unknown": "Inconnu",
     "link_to_product": "Lier au produit",
+    "linked_product": "Produit lié : {{name}}",
     "link_search_placeholder": "Rechercher des produits…",
     "link_no_results": "Aucun produit correspondant",
     "linked_success": "Ingrédient lié au produit",

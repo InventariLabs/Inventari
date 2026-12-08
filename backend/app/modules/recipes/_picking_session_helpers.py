@@ -137,6 +137,7 @@ async def _ingredient_to_checklist_item(
         fefo_expiry_date=fefo_expiry_date,
         status=initial_status,
         is_linked=ingredient.template_id is not None,
+        template_name=ingredient.template_name,
     )
 
 

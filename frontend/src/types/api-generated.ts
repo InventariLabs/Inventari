@@ -18179,6 +18179,8 @@ export interface components {
              * @default false
              */
             is_linked: boolean;
+            /** Template Name */
+            template_name?: string | null;
             /**
              * Is Spice
              * @default false
@@ -23910,6 +23912,8 @@ export interface components {
             status: string;
             /** Is Linked */
             is_linked: boolean;
+            /** Template Name */
+            template_name?: string | null;
         };
         /** PickingScanRequest */
         PickingScanRequest: {
@@ -27194,6 +27198,8 @@ export interface components {
             recipe_id: string;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Template Name */
+            template_name?: string | null;
         };
         /** RecipeIngredientCreate */
         RecipeIngredientCreate: {

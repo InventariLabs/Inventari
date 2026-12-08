@@ -153,3 +153,16 @@ class RecipeIngredient(Base):
     price_uom: Mapped[Uom | None] = relationship(
         lazy='selectin', foreign_keys=[price_uom_id]
     )
+
+    @property
+    def template_name(self) -> str | None:
+        """The linked product's name, for a line whose name was typed over.
+
+        Cost and picking keep reading the linked product whatever the line is
+        called, so every answer that carries the line also carries the product
+        it will take from. Read from the loaded relationship only: a row just
+        built for an answer has no template loaded, and asking for it would
+        make serialization wait on the database.
+        """
+        template = self.__dict__.get('template')
+        return template.name if template is not None else None

@@ -61958,6 +61958,17 @@
             "title": "Is Linked",
             "default": false
           },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
           "is_spice": {
             "type": "boolean",
             "title": "Is Spice",
@@ -77078,6 +77089,17 @@
           "is_linked": {
             "type": "boolean",
             "title": "Is Linked"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
           }
         },
         "type": "object",
@@ -86887,6 +86909,17 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
           }
         },
         "type": "object",
