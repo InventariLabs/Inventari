@@ -554,6 +554,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A purchase-order draft made from reorder alerts carries the supplier's price
+  exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
+  instead of being rounded to whole groszy, and the draft's net and gross
+  totals agree with the hand calculation.
 - A batch record of a run that takes one product on two lines — once through
   a sub-recipe and once directly — lists that product's batches beside the
   summed quantity and cost, so no line says nothing was taken while the run
