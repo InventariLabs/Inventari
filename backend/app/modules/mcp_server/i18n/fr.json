@@ -15,5 +15,6 @@
   "location_required": "Un enregistrement a besoin d'un emplacement : indiquez location_id. list_locations vous en donne un.",
   "lot_not_found": "Aucun lot d'id {lot_id} n'existe dans cet espace de travail.",
   "reason_required": "Une correction exige une raison : indiquez pourquoi la quantité change.",
-  "quantity_not_negative": "Une quantité en stock ne peut pas être négative."
+  "quantity_not_negative": "Une quantité en stock ne peut pas être négative.",
+  "unit_not_found": "Aucune unité avec le symbole « {unit} » n'existe dans cet espace de travail. Utilisez un symbole du catalogue des unités, par exemple g, kg, ml, l ou pcs."
 }

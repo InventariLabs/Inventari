@@ -15,5 +15,6 @@
   "location_required": "Ein Eintrag braucht einen Standort: geben Sie location_id an. list_locations nennt Ihnen einen.",
   "lot_not_found": "In diesem Arbeitsbereich gibt es keine Charge mit der ID {lot_id}.",
   "reason_required": "Eine Korrektur braucht einen Grund: sagen Sie, warum sich die Menge ändert.",
-  "quantity_not_negative": "Eine Lagermenge kann nicht negativ sein."
+  "quantity_not_negative": "Eine Lagermenge kann nicht negativ sein.",
+  "unit_not_found": "In diesem Arbeitsbereich gibt es keine Einheit mit dem Symbol '{unit}'. Verwenden Sie ein Symbol aus dem Einheitenkatalog, z. B. g, kg, ml, l oder pcs."
 }

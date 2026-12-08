@@ -1,5 +1,5 @@
 {
-  "module_version": "0.2.2",
+  "module_version": "0.2.3",
   "resources": [
     {
       "_meta": null,
@@ -2237,7 +2237,7 @@
         "readOnlyHint": null,
         "title": null
       },
-      "description": "Create one stock record and put its quantity on a shelf: a new product, a new batch of one, or a unit of something. The record gets its opening movement and its history row, so it counts as stock from this call on. Name the product with name, or point at an existing product card with template_id to avoid a duplicate. Use correct_stock to change a quantity that already exists; use search_items first when the product may already be on a shelf. A location_id is required: call list_locations when you have no shelf id yet. Example: create_item(name=\"Olive oil\", quantity=6, location_id=\"<a shelf id>\").",
+      "description": "Create one stock record and put its quantity on a shelf: a new product, a new batch of one, or a unit of something. The record gets its opening movement and its history row, so it counts as stock from this call on. Name the product with name, or point at an existing product card with template_id to avoid a duplicate. Use correct_stock to change a quantity that already exists; use search_items first when the product may already be on a shelf. A location_id is required: call list_locations when you have no shelf id yet. Name the unit the quantity is counted in with unit, by its symbol in the workspace's unit catalogue (for example g or kg); with no unit the record takes the matched product card's unit, or pieces when it has none. A record that joins a card kept in another unit keeps the card's unit, with the quantity converted into it. Example: create_item(name=\"Olive oil\", quantity=6, location_id=\"<a shelf id>\").",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -2368,6 +2368,19 @@
             "default": null,
             "description": "The product card to attach the record to; omit to match one by name or barcode, or to create one.",
             "title": "Template Id"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The unit the quantity is counted in, by its symbol in the workspace's unit catalogue (for example g, kg, ml or pcs). Omit to use the matched product card's unit, or pieces when it has none.",
+            "title": "Unit"
           }
         },
         "required": [

@@ -103,7 +103,7 @@ development stack: 45 seconds on 2026-11-14, with the correction registered as
 | `get_stock_levels` | `items:read` | Quant rows or per-product shelf totals, with `total` and `has_more` |
 | `list_lots` | `items:read` | Batches, status and dates |
 | `get_expiring_soon` | `items:read` | The expiry window, the forecast and a shelf count |
-| `create_item` | `items:write` | A record, its opening movement and the `mcp_create` history reason |
+| `create_item` | `items:write` | A record in its unit, its opening movement and the `mcp_create` history reason |
 | `correct_stock` | `items:write` | A counted quantity, posted as an adjustment with a required reason |
 
 Two read-only resources answer workspace context:
@@ -113,7 +113,12 @@ Two read-only resources answer workspace context:
 
 `create_item` calls `core_api.items.create_async`, so the record's opening
 stock is posted by the same service a screen uses: the movement, the cost
-layer, the item history and the journal entry beside it.
+layer, the item history and the journal entry beside it. The quantity is
+counted in the unit named with `unit`, a symbol from the same catalogue the
+product screen offers; a symbol the catalogue does not hold is refused with
+`UNIT_NOT_FOUND`, and with no unit the record takes the matched product
+card's unit, or pieces when it has none. A record that joins a card kept in
+another unit keeps the card's unit, with the quantity converted into it.
 
 `correct_stock` follows the stock-take path (`backend/AGENTS.md`, Stock Posting
 Rules):
