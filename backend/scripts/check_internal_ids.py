@@ -74,7 +74,12 @@ from pathlib import Path
 #: followed by the longest number it is read with (``XX 3``). A checkout
 #: without either still catches ``INV-<number>``, which is what a clean
 #: public clone gets.
-_PUBLIC_PREFIXES = ('INV',)
+#:
+#: The public prefix reads five digits, the width the board's numbering
+#: needs. A private prefix without a number of its own keeps
+#: ``_SHORT_DEFAULT``: its long tails are data (an asset code, a barcode),
+#: not task numbers.
+_PUBLIC_PREFIXES = {'INV': 5}
 _SHORT_DEFAULT = 4
 _LOCAL_PREFIXES = Path(__file__).resolve().parent / 'internal_id_prefixes.local'
 
@@ -92,7 +97,7 @@ def load_prefixes(path: Path | None = None) -> dict[str, int]:
     ``path`` reads that one file; without it the first existing candidate is
     used, and none at all leaves the public prefix alone.
     """
-    prefixes = dict.fromkeys(_PUBLIC_PREFIXES, _SHORT_DEFAULT)
+    prefixes = dict(_PUBLIC_PREFIXES)
     source = (
         path
         if path is not None
@@ -109,10 +114,11 @@ def load_prefixes(path: Path | None = None) -> dict[str, int]:
 
 
 def ticket_pattern(prefixes: dict[str, int]) -> re.Pattern[str]:
-    """A task number has one to four digits and no leading zero: ``INV-0042``
-    is a label code in a fixture, ``INV-12345`` a made-up barcode, neither a
-    ticket. A prefix whose long tails are data (an asset-code format, a
-    barcode) is listed with a shorter limit and read only up to it."""
+    """A task number has no leading zero: ``INV-0042`` is a label code in a
+    fixture, not a ticket. The public prefix reads five digits, the width the
+    board's numbering needs; a prefix whose long tails are data (an
+    asset-code format, a barcode) is listed with a shorter limit and read
+    only up to it."""
     parts = [
         rf'\b{word}-[1-9]\d{{0,{digits - 1}}}\b'
         for word, digits in sorted(

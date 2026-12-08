@@ -120,6 +120,15 @@ class TestWhatItCatches:
             (4, _id(77), f'# ({_id(77)})')
         ]
 
+    @pytest.mark.parametrize('number', [10000, 99999])
+    def test_a_five_digit_task_number_is_reported(
+        self, tmp_path: Path, number: int
+    ) -> None:
+        """The board hands out five-digit numbers; a gate that stops at four
+        reads a task identifier in the tree as prose."""
+        root = _write(tmp_path, 'thing.py', f'# the cleanup ({_id(number)})\n')
+        assert [ident for _, _, ident, _ in scan([root])] == [_id(number)]
+
     def test_the_coverage_report_is_not_read(self, tmp_path: Path) -> None:
         """A coverage run leaves a gitignored report of ten megabytes in one
         line; no hand wrote it, and the plan pattern needed seconds for it."""
@@ -331,6 +340,20 @@ class TestWhatItLeavesAlone:
         root = _write(tmp_path, 'thing.py', f'{line}\nx = 1\n')
         assert not scan([root]), f'false positive: {line}'
 
+    def test_a_label_code_with_a_leading_zero_is_not_a_task_number(
+        self, tmp_path: Path
+    ) -> None:
+        """The fixtures name a label code INV-0042; a task number has no
+        leading zero, so the code stays data."""
+        root = _write(tmp_path, 'fixture.py', "asset_tag = 'INV-0042'\n")
+        assert not scan([root])
+
+    def test_a_five_digit_barcode_is_not_a_task_number(self, tmp_path: Path) -> None:
+        """A barcode (EQ-12345) carries as many digits as a task number, but
+        its prefix's long tails are data, so the gate reads it as data."""
+        root = _write(tmp_path, 'fixture.py', "barcode = 'EQ-12345'\n")
+        assert not scan([root])
+
 
 class TestTheBaseline:
     def _entry(self, tmp_path: Path, body: str) -> Path:
@@ -459,7 +482,9 @@ class TestThePrefixList:
     ) -> None:
         prefixes = load_prefixes(tmp_path / 'absent.local')
         assert list(prefixes) == ['INV']
-        assert ticket_pattern(prefixes).search(f'# see {_id(12)} for why')
+        pattern = ticket_pattern(prefixes)
+        assert pattern.search(f'# see {_id(12)} for why')
+        assert pattern.search(f'# see {_id(10000)} for why')
 
     def test_the_file_named_by_the_environment_is_read_first(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

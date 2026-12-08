@@ -580,7 +580,7 @@ export const handlers = [
   }),
   http.post("/api/v1/organizations/my/invitation-code", () => {
     return HttpResponse.json({
-      code: "INV-12345",
+      code: "ABCD1234",
       expires_at: new Date(Date.now() + 86400000).toISOString(),
     });
   }),
