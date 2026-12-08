@@ -28,6 +28,7 @@ import {
   conversionForLine,
   convertedAmount,
   householdUomIds,
+  metricUomIdForRow,
 } from "@/modules/recipes/householdUnits";
 import type { RecipeIngredientCreate } from "@/modules/recipes/types/core";
 import type { UnitConversion } from "@/modules/recipes/types/nutrition-defaults";
@@ -179,6 +180,11 @@ export default function RecipeIngredientRow({
   // it names none, the ones it holds generally — so the picker can offer a
   // tablespoon beside the grams it cannot convert into.
   const householdIds = householdUomIds(conversions, ing.name, uoms);
+  // The measure the table states this line's household unit in — grams for a
+  // tablespoon of flour. The price is asked in it (or the thousand of it):
+  // nobody knows the price of a tablespoon, and the row is what puts the
+  // tablespoon on the kilogram's scale.
+  const householdMeasureUomId = metricUomIdForRow(householdConversion, uoms);
   // The hint as one sentence, built here: the amount goes through the
   // reader's number format, the unit through the unit catalogue.
   const convertedText = converted
@@ -403,7 +409,11 @@ export default function RecipeIngredientRow({
             )}
           </div>
 
-          <RecipeIngredientPrice ing={ing} onUpdate={onUpdate} />
+          <RecipeIngredientPrice
+            ing={ing}
+            onUpdate={onUpdate}
+            measureUomId={householdMeasureUomId}
+          />
 
           <span className="ml-auto">
             <ExclusionToggle name={ing.name} templateId={ing.template_id} />

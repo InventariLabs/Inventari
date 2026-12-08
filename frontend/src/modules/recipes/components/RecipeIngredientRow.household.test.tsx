@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import RecipeIngredientRow, {
   type IngredientDraft,
@@ -119,18 +120,21 @@ const draft = (overrides: Partial<IngredientDraft> = {}): IngredientDraft => ({
 const renderRow = (
   overrides: Partial<IngredientDraft> = {},
   conversions: UnitConversion[] = [FLOUR_TBSP],
-) =>
+  onUpdate = vi.fn(),
+) => {
   render(
     <RecipeIngredientRow
       ing={draft(overrides)}
       idx={0}
       errors={{}}
-      onUpdate={vi.fn()}
+      onUpdate={onUpdate}
       onRemove={vi.fn()}
       onNameBlur={vi.fn()}
       conversions={conversions}
     />,
   );
+  return onUpdate;
+};
 
 describe("RecipeIngredientRow — a household measure", () => {
   it("restates two tablespoons of flour as the grams the row states", () => {
@@ -156,5 +160,18 @@ describe("RecipeIngredientRow — a household measure", () => {
     renderRow({ uom_id: "u-g", uom_symbol: "g" });
 
     expect(screen.queryByTestId("line-conversion")).not.toBeInTheDocument();
+  });
+
+  it("asks a tablespoon line's price per kilogram through the row's grams", async () => {
+    const onUpdate = renderRow();
+
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByRole("combobox", { name: "Unit bought" })).toHaveValue(
+      "u-kg",
+    );
+
+    await userEvent.type(screen.getByLabelText("Price"), "4");
+
+    expect(onUpdate).toHaveBeenCalledWith(1, "price_uom_id", "u-kg");
   });
 });

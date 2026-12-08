@@ -66,6 +66,15 @@ function uomForRow(row: UnitConversion, uoms: Uom[]): Uom | undefined {
   return uoms.find((uom) => uom.symbol === row.source_unit_symbol);
 }
 
+/** The catalogue unit a row states its amount in — grams for a tablespoon of flour. */
+export function metricUomIdForRow(
+  row: UnitConversion | null | undefined,
+  uoms: Uom[],
+): string | undefined {
+  if (!row) return undefined;
+  return uoms.find((uom) => uom.symbol === row.metric_unit)?.id;
+}
+
 /** The row the table holds for this ingredient in the selected unit. */
 export function conversionForLine(
   rows: UnitConversion[],

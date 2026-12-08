@@ -6,6 +6,7 @@ System defaults (org_id=NULL) are seeded once; org overrides take precedence.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -44,25 +45,85 @@ class MetricConversion:
     metric_unit: str
 
 
+_NON_ALPHANUMERIC = re.compile(r'[^a-z0-9]+')
+
+
+def _conversion_name(name: str) -> str:
+    """Return *name* the way the table compares one ingredient with another.
+
+    :func:`normalize_name` keeps punctuation because the nutrition search
+    stores it; a conversion row names an ingredient as a catalogue writes it
+    ("Mąka (pszenna)") while a recipe line names it as a cook types it ("Mąka
+    pszenna"), so punctuation and symbols collapse to one space here and the
+    words alone decide.
+    """
+    return ' '.join(_NON_ALPHANUMERIC.sub(' ', normalize_name(name)).split())
+
+
+def _names_the_ingredient(row_name: str, ingredient_name: str) -> bool:
+    """Whether *row_name* names *ingredient_name*, qualifiers allowed.
+
+    One folded name may be a whole prefix of the other at a word boundary:
+    "Mąka (pszenna)" answers "mąka pszenna typ 550" and "Flour" answers
+    "Flour (wheat)". "Salt" does not answer "saltwater".
+    """
+    row = _conversion_name(row_name)
+    line = _conversion_name(ingredient_name)
+    if not row or not line:
+        return False
+    if row == line:
+        return True
+    return (
+        line.startswith(f'{row} ')
+        or row.startswith(f'{line} ')
+        or f' {row} ' in f' {line} '
+        or f' {line} ' in f' {row} '
+    )
+
+
 def index_conversions(
     conversions: list[UnitConversion],
 ) -> dict[tuple[str, str], MetricConversion]:
     """Index conversions by ingredient name and source unit symbol.
 
     A recipe line names its ingredient as a person typed it, so both the
-    row's display name and its key are folded to the one ASCII spelling
-    :func:`normalize_name` writes, and its unit to the catalogue's symbol.
-    The lookup is therefore insensitive to case, diacritics and to which
-    spelling of "tablespoon" the row was saved with. The first row wins: the
-    list is already narrowed to one row per (ingredient, unit, language).
+    row's display name and its key are folded to words alone — case,
+    diacritics and punctuation away — and its unit to the catalogue's symbol.
+    The lookup is therefore insensitive to which spelling of "tablespoon" the
+    row was saved with, and to the qualifier a catalogue writes in brackets.
+    The first row wins: the list is already narrowed to one row per
+    (ingredient, unit, language).
     """
     index: dict[tuple[str, str], MetricConversion] = {}
     for row in conversions:
         conversion = MetricConversion(row.metric_quantity, row.metric_unit)
         unit = canonical_unit_symbol(row.source_unit)
         for name in (row.ingredient_name, row.ingredient_key):
-            index.setdefault((normalize_name(name), unit), conversion)
+            index.setdefault((_conversion_name(name), unit), conversion)
     return index
+
+
+def conversion_for_line(
+    index: dict[tuple[str, str], MetricConversion],
+    ingredient_name: str,
+    unit_symbol: str | None,
+) -> MetricConversion | None:
+    """The table's row for *ingredient_name* in *unit_symbol*, or None.
+
+    The exact folded name wins. A row that states a qualifier the line leaves
+    out still answers, under the same rule the recipe sheet's picker applies,
+    so the line is never offered a measure the saved recipe cannot read.
+    """
+    if not unit_symbol:
+        return None
+    unit = canonical_unit_symbol(unit_symbol)
+    exact = index.get((_conversion_name(ingredient_name), unit))
+    if exact is not None:
+        return exact
+    for (row_name, row_unit), conversion in index.items():
+        if row_unit == unit and _names_the_ingredient(row_name, ingredient_name):
+            return conversion
+    return None
 
 
 async def _conversion_exists(

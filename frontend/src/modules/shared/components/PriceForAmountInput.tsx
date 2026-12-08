@@ -24,8 +24,9 @@ export interface PriceForAmount {
 }
 
 interface PriceForAmountInputProps {
-  /** The unit the price is about — the line's, or the product's stock unit.
-   *  Its category holds the units the price can be quoted in. */
+  /** The unit the price is about — the line's, the product's stock unit, or
+   *  the measure a conversion row states. Its category holds the units the
+   *  price can be quoted in. */
   baseUomId: string | null;
   /** The unit the price is quoted per. Without one the field asks per
    *  `defaultPriceUnit` of the base: a kilogram for a gram line. */

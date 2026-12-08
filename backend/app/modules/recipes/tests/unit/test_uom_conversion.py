@@ -16,6 +16,7 @@ from app.modules.recipes.models import UnitConversion
 from app.modules.recipes.services import _convert_qty_to_uom
 from app.modules.recipes.unit_conversion_service import (
     MetricConversion,
+    conversion_for_line,
     index_conversions,
     render_conversion_table,
 )
@@ -230,6 +231,33 @@ class TestIndexConversions:
         index = index_conversions([_conv('pinch', 'Pepper', '0.5', 'g')])
 
         assert ('pepper', 'pinch') in index
+
+    def test_a_bracketed_qualifier_answers_the_plain_name(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        row = conversion_for_line(index, 'Mąka pszenna', 'łyżka')
+
+        assert row is not None
+        assert row.quantity == Decimal('10')
+        assert row.metric_unit == 'g'
+
+    def test_a_qualifier_the_line_leaves_out_still_answers(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        row = conversion_for_line(index, 'mąka pszenna typ 550', 'tbsp')
+
+        assert row is not None
+        assert row.quantity == Decimal('10')
+
+    def test_a_different_goods_that_starts_alike_does_not_answer(self) -> None:
+        index = index_conversions([_conv('pinch', 'Salt', '1', 'g')])
+
+        assert conversion_for_line(index, 'saltwater', 'pinch') is None
+
+    def test_another_unit_does_not_answer(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        assert conversion_for_line(index, 'Mąka pszenna', 'tsp') is None
 
 
 class TestConvertLineQtyForTemplate:

@@ -43,13 +43,13 @@ from ._ingredient_matching import (
     matching_key,
     narrowing_fragment,
 )
-from ._name_matching import normalize_name
 from ._picking_fefo import fefo_days_left, fefo_order, is_past
 from ._uom_helpers import convert_line_qty_for_template
 from .models import Recipe, RecipeIngredient
 from .schemas import IngredientAvailability, RecipeAvailability, RecipeList
 from .unit_conversion_service import (
     MetricConversion,
+    conversion_for_line,
     index_conversions,
     list_conversions,
 )
@@ -95,14 +95,12 @@ class StockContext:
         """The ingredient's row for *uom*, or None when the table has none.
 
         The name is folded the way the index was built, so "Mąka żytnia
-        razowa" meets "maka zytnia razowa" and the row a person typed in one
-        spelling answers a line typed in another.
+        razowa" meets "maka zytnia razowa" and a catalogue's "Mąka (pszenna)"
+        answers a cook's "Mąka pszenna".
         """
         if uom is None:
             return None
-        return self.conversions.get(
-            (normalize_name(ingredient_name), canonical_unit_symbol(uom.symbol))
-        )
+        return conversion_for_line(self.conversions, ingredient_name, uom.symbol)
 
 
 async def build_stock_context(

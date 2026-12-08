@@ -4,6 +4,7 @@ import {
   conversionForLine,
   convertedAmount,
   householdUomIds,
+  metricUomIdForRow,
   namesTheIngredient,
   normalizeIngredientName,
 } from "./householdUnits";
@@ -102,6 +103,16 @@ describe("householdUomIds", () => {
       TABLESPOON.id,
       PINCH.id,
     ]);
+  });
+});
+
+describe("metricUomIdForRow", () => {
+  it("names the catalogue unit the row states its amount in", () => {
+    expect(metricUomIdForRow(row(), UOMS)).toBe(GRAM.id);
+  });
+
+  it("answers nothing without a row", () => {
+    expect(metricUomIdForRow(null, UOMS)).toBeUndefined();
   });
 });
 

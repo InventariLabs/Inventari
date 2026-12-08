@@ -14,12 +14,14 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from app.core.public_api import core_api
-from app.core.uom_resolver import canonical_unit_symbol
 from app.i18n.service import get_current_lang
 
-from ._name_matching import normalize_name
 from ._uom_helpers import convert_line_qty_for_template, convert_qty_for_template
-from .unit_conversion_service import index_conversions, list_conversions
+from .unit_conversion_service import (
+    conversion_for_line,
+    index_conversions,
+    list_conversions,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -86,8 +88,8 @@ async def bridge_needed_quantity(
         # this ingredient is, so the draw is taken in the amount the table
         # states rather than refused as incomparable.
         rows = await list_conversions(db, org_id, get_current_lang())
-        household = index_conversions(rows).get(
-            (normalize_name(ingredient.name), canonical_unit_symbol(source.symbol))
+        household = conversion_for_line(
+            index_conversions(rows), ingredient.name, source.symbol
         )
         if household is not None:
             converted = convert_line_qty_for_template(

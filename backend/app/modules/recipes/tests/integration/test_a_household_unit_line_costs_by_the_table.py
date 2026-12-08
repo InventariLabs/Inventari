@@ -15,10 +15,13 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
+from app.modules.recipes._availability import get_recipe_availability
 from app.modules.recipes._schemas_admin import UnitConversionSchema
 from app.modules.recipes.cost_service import get_recipe_cost
 from app.modules.recipes.models.recipe import Recipe, RecipeIngredient
@@ -30,6 +33,7 @@ from app.seed_profiles._uom_data import (
 )
 from app.seed_profiles.base import seed_uom
 from app.services.valuation_service import ValuationService
+from tests.integration._shelf import anchor_pending_records
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -67,7 +71,9 @@ async def _recipe(
     return recipe
 
 
-async def _flour_on_the_shelf(db: AsyncSession, org: Organization) -> ProductTemplate:
+async def _flour_on_the_shelf(
+    db: AsyncSession, org: Organization, user: User
+) -> ProductTemplate:
     """Flour stocked in grams at 4 a kilogram."""
     gram = await db.scalar(select(Uom).where(Uom.symbol == 'g'))
     assert gram is not None, 'the system unit "g" is seeded'
@@ -79,6 +85,24 @@ async def _flour_on_the_shelf(db: AsyncSession, org: Organization) -> ProductTem
     )
     db.add(template)
     await db.flush()
+    shelf = StorageLocation(
+        organization_id=org.id,
+        created_by=user.id,
+        name=f'Shelf {uuid4().hex[:8]}',
+    )
+    db.add(shelf)
+    await db.flush()
+    db.add(
+        Item(
+            organization_id=org.id,
+            storage_location_id=shelf.id,
+            template_id=template.id,
+            name=template.name,
+            uom_id=gram.id,
+            quantity=Decimal('1000'),
+        )
+    )
+    await db.run_sync(anchor_pending_records)
     await ValuationService._record_receipt_async(
         db, template, Decimal('1000'), Decimal('0.004'), org.id
     )
@@ -92,7 +116,7 @@ async def test_two_tablespoons_of_flour_cost_nineteen_grams_worth(
 ) -> None:
     db = real_async_db_session
     tablespoon = await _tablespoon(db)
-    template = await _flour_on_the_shelf(db, async_test_household)
+    template = await _flour_on_the_shelf(db, async_test_household, async_test_user)
     await create_conversion(
         db,
         organization_id=async_test_household.id,
@@ -123,6 +147,50 @@ async def test_two_tablespoons_of_flour_cost_nineteen_grams_worth(
     assert result['ingredients'][0]['uom'] == 'tbsp'
 
 
+async def test_a_bracketed_row_answers_the_name_a_cook_types(
+    real_async_db_session: AsyncSession,
+    async_test_household: Organization,
+    async_test_user: User,
+) -> None:
+    """The row's spelling must not be the only one the table answers.
+
+    A catalogue writes "Mąka (pszenna)" and a cook types "Mąka pszenna".
+    The picker offers the tablespoon for the line, so the saved recipe reads
+    it through the same row — availability and cost both.
+    """
+    db = real_async_db_session
+    tablespoon = await _tablespoon(db)
+    template = await _flour_on_the_shelf(db, async_test_household, async_test_user)
+    await create_conversion(
+        db,
+        organization_id=async_test_household.id,
+        ingredient_key=None,
+        ingredient_name='Mąka (pszenna)',
+        source_unit='łyżka',
+        metric_quantity=Decimal('9.5'),
+        metric_unit='g',
+    )
+    recipe = await _recipe(
+        db,
+        async_test_household,
+        async_test_user,
+        RecipeIngredient(
+            name='Mąka pszenna',
+            quantity=Decimal('2'),
+            uom_id=tablespoon.id,
+            template_id=template.id,
+        ),
+    )
+
+    availability = await get_recipe_availability(db, recipe, async_test_household.id, 1)
+    assert availability.ingredients[0].status == 'available'
+
+    result = await get_recipe_cost(db, recipe, async_test_household.id, servings=1)
+
+    assert result['estimated_cost'] == 0.08
+    assert result['missing_cost_ingredients'] == []
+
+
 async def test_without_a_row_the_tablespoon_line_is_unpriced(
     real_async_db_session: AsyncSession,
     async_test_household: Organization,
@@ -131,7 +199,7 @@ async def test_without_a_row_the_tablespoon_line_is_unpriced(
     """The row is what makes the line costable, not the unit's own volume."""
     db = real_async_db_session
     tablespoon = await _tablespoon(db)
-    template = await _flour_on_the_shelf(db, async_test_household)
+    template = await _flour_on_the_shelf(db, async_test_household, async_test_user)
     recipe = await _recipe(
         db,
         async_test_household,
