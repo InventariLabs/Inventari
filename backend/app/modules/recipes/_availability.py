@@ -475,6 +475,7 @@ def _check_ingredient_availability(
         'original_quantity': original_quantity,
         'original_unit_text': ingredient.original_unit_text,
         'is_linked': ingredient.template_id is not None,
+        'template_name': ingredient.template_name,
         'is_spice': ingredient.is_spice,
         'excluded': excluded,
     }

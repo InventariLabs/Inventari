@@ -104,6 +104,16 @@ function RowDetails({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-on line-clamp-2">{item.name}</p>
+        {item.is_linked &&
+          item.template_name &&
+          item.template_name.trim() !== item.name.trim() && (
+            <p
+              className="text-xs text-on-muted mt-0.5"
+              data-testid="linked-product"
+            >
+              {t("availability.linked_product", { name: item.template_name })}
+            </p>
+          )}
         {item.location && (
           <p className="text-xs text-on-secondary truncate mt-0.5">
             {item.location}

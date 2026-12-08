@@ -156,6 +156,20 @@ describe("PickingItemRow — a partial take", () => {
   });
 });
 
+describe("PickingItemRow — a line renamed over its link", () => {
+  it("names the linked product the take will come from", () => {
+    renderRow({
+      ...baseItem,
+      name: "Sól morska gruboziarnista z delikatesów",
+      template_name: "Sól kłodawska kamienna niejodowana",
+    });
+
+    expect(
+      screen.getByText("Linked product: Sól kłodawska kamienna niejodowana"),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("PickingItemRow — status badge case", () => {
   it("lets the dictionary's case stand on the status badge", () => {
     // CSS `capitalize` rewrote every word of a multi-word label: "Do

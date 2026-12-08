@@ -564,6 +564,11 @@ says what the release does rather than what changed since them.
   counting pieces; a symbol the catalogue does not hold is refused with
   `UNIT_NOT_FOUND`, and with no unit the record keeps the matched product's
   unit, or pieces when it has none.
+- A cooking ingredient whose name is typed over keeps its link to the product
+  it was matched with, and now says which product that is: the recipe editor
+  names it on the linked badge, and the recipe page and the take-from-stock
+  checklist name it under the typed name. Cost and stock keep coming from that
+  product, so nothing is taken from the wrong one without a word.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

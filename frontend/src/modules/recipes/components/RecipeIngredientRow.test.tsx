@@ -307,3 +307,19 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     expect(hint).toBe("Only units convertible into cm are offered.");
   });
 });
+
+describe("RecipeIngredientRow — a line renamed over its link", () => {
+  it("names the linked product the stock and cost still read", async () => {
+    // The name is a read key, but typing another one does not unlink the
+    // line: the badge has to say which product still answers for it.
+    await renderExpanded({
+      name: "Sól morska gruboziarnista z delikatesów",
+      template_id: "tpl-rock-salt",
+      template_name: "Sól kłodawska kamienna niejodowana",
+    });
+
+    expect(
+      screen.getByText("Linked product: Sól kłodawska kamienna niejodowana"),
+    ).toBeInTheDocument();
+  });
+});

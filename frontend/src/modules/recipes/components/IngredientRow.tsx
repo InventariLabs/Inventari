@@ -76,6 +76,39 @@ function uomCategoryOfSymbol(
   return null;
 }
 
+/**
+ * The linked product whose stock answers for a line renamed over it.
+ *
+ * Cost and availability keep reading that product whatever the line is
+ * called, so it is named beside the typed name; a line still carrying the
+ * product's own name has nothing to add.
+ */
+function renamedOverLink(ingredient: IngredientAvailability): string | null {
+  if (!ingredient.is_linked || !ingredient.template_name) return null;
+  return ingredient.template_name.trim() === ingredient.name.trim()
+    ? null
+    : ingredient.template_name;
+}
+
+/** Whether the row has a second line to show under the ingredient's name. */
+function showsIngredientMeta(
+  ingredient: IngredientAvailability,
+  roundedFrom: number | null,
+  linkedProduct: string | null,
+  showsBothReadings: boolean,
+  isShort: boolean,
+): boolean {
+  return (
+    roundedFrom != null ||
+    linkedProduct != null ||
+    Boolean(ingredient.best_item?.location) ||
+    ingredient.match_type === "fuzzy" ||
+    showsBothReadings ||
+    isShort ||
+    ingredient.best_item?.fefo_days_left != null
+  );
+}
+
 const IngredientRow = memo(function IngredientRow({
   ingredient,
   recipeId,
@@ -190,6 +223,7 @@ const IngredientRow = memo(function IngredientRow({
   const isShort =
     ingredient.status === "insufficient" &&
     ingredient.available_quantity != null;
+  const linkedProduct = renamedOverLink(ingredient);
 
   // Both readings, settled once — the wire keeps the available side
   // optional-nullable and the row says it twice at most.
@@ -203,16 +237,22 @@ const IngredientRow = memo(function IngredientRow({
 
   const renderMeta = () => {
     if (
-      roundedFrom == null &&
-      !ingredient.best_item?.location &&
-      ingredient.match_type !== "fuzzy" &&
-      !showsBothReadings &&
-      !isShort &&
-      ingredient.best_item?.fefo_days_left == null
+      !showsIngredientMeta(
+        ingredient,
+        roundedFrom,
+        linkedProduct,
+        showsBothReadings,
+        isShort,
+      )
     )
       return null;
     return (
       <div className="flex flex-wrap items-center gap-2 mt-0.5">
+        {linkedProduct && (
+          <span className="text-xs text-on-muted" data-testid="linked-product">
+            {t("availability.linked_product", { name: linkedProduct })}
+          </span>
+        )}
         {roundedFrom != null && (
           <span className="text-xs text-on-muted" data-testid="rounded-up">
             {t("availability.rounded_up", {

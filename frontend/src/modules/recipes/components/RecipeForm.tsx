@@ -66,9 +66,14 @@ function RecipeInstructionsEditor(props: {
   );
 }
 
-/** A draft row as the wire carries it: no editor key. The picking override
- *  keeps its null (auto) — settling it to false would pin every loaded row. */
-function wireRow({ _key: _ignored, ...rest }: IngredientDraft) {
+/** A draft row as the wire carries it: no editor key nor the product name the
+ *  row only reads. The picking override keeps its null (auto) — settling it
+ *  to false would pin every loaded row. */
+function wireRow({
+  _key: _ignored,
+  template_name: _ignoredTemplateName,
+  ...rest
+}: IngredientDraft) {
   return rest;
 }
 
@@ -137,6 +142,7 @@ function emptyIngredient(key: number): IngredientDraft {
     quantity: "1",
     uom_id: null,
     uom_symbol: null,
+    template_name: null,
     is_optional: false,
     is_spice: false,
     picking_skip: null,
@@ -567,7 +573,14 @@ function RecipeFormContent({
           .filter((i) => i.name.trim())
           .map(
             (
-              { _key, quantity, calories_kcal_per_100g, price, ...rest },
+              {
+                _key,
+                template_name: _templateName,
+                quantity,
+                calories_kcal_per_100g,
+                price,
+                ...rest
+              },
               idx,
             ) => ({
               ...rest,
