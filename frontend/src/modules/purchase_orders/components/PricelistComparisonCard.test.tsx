@@ -60,6 +60,40 @@ describe("PricelistComparisonCard", () => {
     expect(within(rows[1]).getByText("Abroad Ltd")).toBeInTheDocument();
   });
 
+  it("keeps two offers whose prices differ in the fourth place apart", async () => {
+    await withLanguage("pl", async () => {
+      render(
+        <PricelistComparisonCard
+          compareProduct={gadget}
+          entries={[
+            {
+              ...entry("a", "p-local", "0.0789", "PLN"),
+              uom_id: "1",
+              uom_symbol: "g",
+            },
+            {
+              ...entry("b", "p-cheaper", "0.0781", "PLN"),
+              uom_id: "1",
+              uom_symbol: "g",
+            },
+          ]}
+          supplierNames={
+            new Map([
+              ["p-local", "Local Supply Co"],
+              ["p-cheaper", "Cheaper Supply Co"],
+            ])
+          }
+          searchProducts={vi.fn()}
+          onSelect={vi.fn()}
+          onClear={vi.fn()}
+        />,
+      );
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/78,10\s*zł/)).toBeInTheDocument();
+    });
+  });
+
   it("shows a gram offer's price per kilogram", async () => {
     await withLanguage("pl", async () => {
       render(
