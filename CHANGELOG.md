@@ -554,6 +554,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product added over MCP can name the unit its quantity is in. `create_item`
+  takes `unit`, a symbol from the same catalogue the product screen offers
+  (such as `g` or `kg`), and stores the quantity in it instead of always
+  counting pieces; a symbol the catalogue does not hold is refused with
+  `UNIT_NOT_FOUND`, and with no unit the record keeps the matched product's
+  unit, or pieces when it has none.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

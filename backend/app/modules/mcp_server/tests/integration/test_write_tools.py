@@ -23,6 +23,7 @@ from app.models.item_history import ItemHistory
 from app.models.organization import Organization
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.mcp_server.tests.conftest import KEY_PERMISSIONS, issue_key
 from app.modules.warehouse.models import Document, DocumentLine
@@ -91,6 +92,9 @@ class TestCreateItem:
         assert record.organization_id == mcp_org.id
         assert record.name == 'MCP Basil'
         assert Decimal(str(record.quantity)) == Decimal('4')
+        # No unit named: the record takes the piece default the product
+        # screen shows for a product the catalogue says nothing about.
+        assert payload['uom_symbol'] == 'pcs'
 
         moves = db_session.scalars(
             select(StockMove).where(
@@ -166,6 +170,78 @@ class TestCreateItem:
         record = _record(db_session, UUID(created['id']))
         assert record.template is not None
         assert record.template.barcode == code
+
+    def test_a_weighed_product_is_created_and_read_back_in_grams(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        """The unit named by the agent is the one the record and the card keep.
+
+        The symbol resolves through the same catalogue the product screen
+        offers, so a weighed product is created in grams and every later
+        correction and cost counts the number in that unit.
+        """
+        grams = db_session.scalar(select(Uom).where(Uom.symbol == 'g'))
+        assert grams is not None, 'the system unit "g" is seeded'
+
+        created = _structured(
+            mcp_tool(
+                mcp_write_key,
+                'create_item',
+                {
+                    'name': 'Linen dye indigo, 20 g bag',
+                    'quantity': 20,
+                    'unit': 'g',
+                    'location_id': str(shelf.id),
+                },
+            )
+        )
+        assert created['uom_symbol'] == 'g'
+        assert Decimal(str(created['quantity'])) == Decimal('20')
+
+        read_back = _structured(
+            mcp_tool(mcp_write_key, 'get_item', {'item_id': created['id']})
+        )
+        assert read_back['item']['uom_symbol'] == 'g'
+        assert Decimal(str(read_back['item']['quantity'])) == Decimal('20')
+
+        db_session.expire_all()
+        record = _record(db_session, UUID(created['id']))
+        assert record.uom_id == grams.id
+        assert record.template is not None
+        assert record.template.uom_id == grams.id
+
+    def test_an_unknown_unit_is_refused_by_name_and_writes_nothing(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        """A symbol the catalogue does not hold is a named refusal, not a record in pieces."""
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {
+                'name': 'MCP Unknown Unit',
+                'quantity': 20,
+                'unit': 'furlong',
+                'location_id': str(shelf.id),
+            },
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('UNIT_NOT_FOUND: ')
+        assert 'furlong' in refusal
+        assert (
+            db_session.scalars(
+                select(Item).where(Item.name == 'MCP Unknown Unit')
+            ).first()
+            is None
+        )
 
     def test_needs_items_write(
         self,

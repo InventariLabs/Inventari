@@ -15,5 +15,6 @@
   "location_required": "Un registro necesita una ubicación: indica location_id. list_locations te da una.",
   "lot_not_found": "En este espacio de trabajo no hay ningún lote con id {lot_id}.",
   "reason_required": "Una corrección necesita un motivo: di por qué cambia la cantidad.",
-  "quantity_not_negative": "La cantidad en existencias no puede ser negativa."
+  "quantity_not_negative": "La cantidad en existencias no puede ser negativa.",
+  "unit_not_found": "No existe ninguna unidad con el símbolo «{unit}» en este espacio de trabajo. Usa un símbolo del catálogo de unidades, por ejemplo g, kg, ml, l o pcs."
 }
