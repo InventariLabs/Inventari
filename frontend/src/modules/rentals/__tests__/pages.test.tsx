@@ -295,9 +295,17 @@ function renderPage(
   return userEvent.setup();
 }
 
+/** Opens the partner field and picks the fixture partner from its list. */
+async function choosePartner(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByLabelText("Partner"));
+  await user.click(
+    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" }),
+  );
+}
+
 beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
-  withModules("rentals", "equipment");
+  withModules("rentals", "equipment", "partners");
   mockBase();
 });
 
@@ -442,9 +450,7 @@ describe("rentals screens", () => {
   it("a viewer is told the account cannot book, not that the check failed", async () => {
     signInWith(["rentals:read"]);
     const user = renderPage(<NewBookingPage />);
-    const partner = await screen.findByLabelText("Partner");
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(partner, PARTNER_ID);
+    await choosePartner(user);
 
     expect(
       await screen.findByText(
@@ -472,9 +478,7 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    const partner = await screen.findByLabelText("Partner");
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(partner, PARTNER_ID);
+    await choosePartner(user);
 
     expect(
       await screen.findByText(
@@ -617,9 +621,7 @@ describe("rentals screens", () => {
       }),
     );
     const user = renderPage(<NewBookingPage />);
-    const partner = await screen.findByLabelText("Partner");
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(partner, PARTNER_ID);
+    await choosePartner(user);
     const save = await screen.findByRole("button", { name: "Book" });
     await waitFor(() => expect(save).toBeEnabled());
     // The sheet says how many of the model's units the window leaves free.
@@ -628,6 +630,141 @@ describe("rentals screens", () => {
     await waitFor(() => expect(posted).not.toBeNull());
     const lines = posted!.lines;
     expect(lines[0].model).toBe("Projektor 4K");
+  });
+
+  it("the partner list ends with a way to create the one it lacks", async () => {
+    signInWith([
+      "rentals:read",
+      "rentals:write",
+      "partners:read",
+      "partners:write",
+    ]);
+    const user = renderPage(<NewBookingPage />);
+    await user.click(await screen.findByLabelText("Partner"));
+
+    const firstPartner = await screen.findByRole("button", {
+      name: "Szkoła Podstawowa nr 3",
+    });
+    const create = screen.getByRole("button", {
+      name: "Create a new partner",
+    });
+    // The door closes the list: it sits after every partner row.
+    expect(
+      firstPartner.compareDocumentPosition(create) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("an account that may not add partners reads why, and gets no create line", async () => {
+    signInWith(["rentals:read", "rentals:write", "partners:read"]);
+    const user = renderPage(<NewBookingPage />);
+    await user.click(await screen.findByLabelText("Partner"));
+    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" });
+
+    expect(
+      screen.queryByRole("button", { name: "Create a new partner" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your account cannot add partners. Ask an administrator to add this partner.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("creates a partner from the sheet and keeps the dates, the line and the note", async () => {
+    const createdId = "99999999-9999-4999-8999-999999999999";
+    let partnerPosted: { name?: string } | null = null;
+    let bookingPosted: {
+      borrower_partner_id?: string;
+      note?: string;
+      lines: { model: string }[];
+    } | null = null;
+    server.use(
+      http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+      http.post("/api/v1/partners", async ({ request }) => {
+        partnerPosted = (await request.json()) as { name?: string };
+        return HttpResponse.json(
+          { id: createdId, name: "Nowa Szkoła", type: "SUPPLIER" },
+          { status: 201 },
+        );
+      }),
+      http.get("/api/v1/partners/:id", () =>
+        HttpResponse.json({
+          id: createdId,
+          name: "Nowa Szkoła",
+          type: "SUPPLIER",
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: true,
+          lines: [
+            {
+              index: 0,
+              ok: true,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 3,
+              conflicts: [],
+              max_quantity: 3,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings", async ({ request }) => {
+        bookingPosted = (await request.json()) as typeof bookingPosted;
+        return HttpResponse.json(booking, { status: 201 });
+      }),
+    );
+    signInWith([
+      "rentals:read",
+      "rentals:write",
+      "partners:read",
+      "partners:write",
+    ]);
+    const user = renderPage(<NewBookingPage />);
+
+    const note = await screen.findByLabelText("Note (optional)");
+    await user.type(note, "Bring the stands");
+    const pickupDate = screen.getByLabelText("Pickup: date");
+    const typedPickup = (pickupDate as HTMLInputElement).value;
+    const model = screen.getByLabelText("Model");
+    await waitFor(() => expect(model).toHaveValue("Projektor 4K"));
+
+    await user.click(screen.getByLabelText("Partner"));
+    // The register is empty and the create door is the first thing offered.
+    expect(await screen.findByText("No partners found")).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search partners" }),
+      "Nowa Szkoła",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new partner" }),
+    );
+
+    const name = await screen.findByPlaceholderText("e.g. ABC Wholesaler");
+    expect(name).toHaveValue("Nowa Szkoła");
+    await user.click(screen.getByRole("button", { name: "Add Partner" }));
+    await waitFor(() => expect(partnerPosted).not.toBeNull());
+    expect(partnerPosted!.name).toBe("Nowa Szkoła");
+
+    // The created partner is chosen for the booking…
+    await waitFor(() =>
+      expect(screen.getByLabelText("Partner")).toHaveTextContent("Nowa Szkoła"),
+    );
+    // …and what was already entered is still there.
+    expect(note).toHaveValue("Bring the stands");
+    expect((pickupDate as HTMLInputElement).value).toBe(typedPickup);
+    expect(model).toHaveValue("Projektor 4K");
+
+    const book = screen.getByRole("button", { name: "Book" });
+    await waitFor(() => expect(book).toBeEnabled());
+    await user.click(book);
+    await waitFor(() => expect(bookingPosted).not.toBeNull());
+    expect(bookingPosted!.borrower_partner_id).toBe(createdId);
+    expect(bookingPosted!.note).toBe("Bring the stands");
+    expect(bookingPosted!.lines[0].model).toBe("Projektor 4K");
   });
 
   it("a line that does not fit says why and keeps Save off", async () => {
@@ -665,8 +802,7 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
     await screen.findByText(/Only 1 of 2 are free/);
     expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
     expect(
@@ -708,8 +844,7 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
     expect(
       await screen.findByText(
         "Projektor 4K #1 · PRJ-1: Held by a model booking: Szkoła Podstawowa nr 3 (1 unit)",
@@ -750,8 +885,7 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
     const refusal = await screen.findByText(/In repair, no return date/);
     const row = refusal.closest("li");
     expect(row).toHaveTextContent(
@@ -1301,8 +1435,7 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
     expect(
       await screen.findByText(
         `Projektor 4K #1: Jan Wiśniewski, from ${formatDateInZone(daysFromNow(-3), "UTC")} until it is returned`,

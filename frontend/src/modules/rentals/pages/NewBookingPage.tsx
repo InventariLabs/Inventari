@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   Input,
+  PARTNER_TYPES,
   ReadOnlyNotice,
   Sheet,
   SheetBody,
@@ -14,6 +15,7 @@ import {
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
+  usePartnerPicker,
 } from "@/module-sdk";
 
 import type { Booking, BookingLineIn } from "../api/rentals";
@@ -31,7 +33,6 @@ import {
   useKits,
   useMembers,
   useModels,
-  usePartners,
   useRentalAssets,
 } from "../hooks/useRentals";
 import { addDays, isoDate, isoToWall, wallTimeToIso } from "../lib/datetime";
@@ -176,10 +177,12 @@ export default function NewBookingPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  // Adding a partner is the partners module's own right; the field must not
+  // offer a door the server will refuse.
+  const canCreatePartners = useCanWrite("partners");
   const models = useModels();
   const assets = useRentalAssets("");
   const kits = useKits();
-  const partners = usePartners();
   const members = useMembers();
   const source = useBooking(fromId);
   const check = useBookingCheck();
@@ -208,6 +211,8 @@ export default function NewBookingPage() {
   // "Book again" fills the form once, when the source booking arrives. The
   // guard keeps a later refetch from overwriting what the reader typed.
   const prefilledFrom = useRef<string | null>(null);
+
+  const partnerPicker = usePartnerPicker(PARTNER_TYPES, partnerId || undefined);
 
   useEffect(() => {
     setHeader({ title: t("form.newTitle"), backTo: "/rentals" });
@@ -294,7 +299,7 @@ export default function NewBookingPage() {
     models.isError ||
     assets.isError ||
     kits.isError ||
-    partners.isError ||
+    partnerPicker.error != null ||
     members.isError;
   const checkFailed = check.isError;
   const checkForbidden = isForbiddenError(check.error);
@@ -375,7 +380,12 @@ export default function NewBookingPage() {
             onName={setName}
             email={email}
             onEmail={setEmail}
-            partners={partners.data ?? []}
+            partners={partnerPicker.options}
+            partnersLoading={partnerPicker.loading}
+            onPartnerSearch={partnerPicker.setSearch}
+            canCreatePartner={canCreatePartners}
+            createPartnerLabel={t("form.createNewPartner")}
+            partnerNote={t("form.cannotCreatePartner")}
             members={members.data ?? []}
           />
           <WindowSection

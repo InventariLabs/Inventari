@@ -344,6 +344,12 @@ says what the release does rather than what changed since them.
   its ingredients cost instead of reporting the amount as unknown. The food
   profile seeds the household measures with the other kitchen units, and an
   installation that already has the kitchen measures receives them on upgrade.
+- A booking can be made for a partner who is not in the register yet. The
+  partner field on the new booking sheet ends with *Create a new partner* —
+  also when the register is empty — and carries what was typed into its search
+  into the form; the partner it creates is chosen for the booking while the
+  dates, the equipment and the note already entered stay as they were. An
+  account that may not add partners is told so in words instead.
 
 ### Changed
 

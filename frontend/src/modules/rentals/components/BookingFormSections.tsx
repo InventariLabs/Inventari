@@ -6,9 +6,15 @@ import {
   Button,
   Input,
   NativeSelect,
+  PARTNER_TYPES,
+  SearchableCombobox,
   formatDateInZone,
   useOrganizationTimezone,
 } from "@/module-sdk";
+import {
+  PartnerInlineCreate,
+  usePartnerCreateLayer,
+} from "@/modules/partners/moduleApi";
 
 import type {
   AssetOption,
@@ -39,6 +45,9 @@ export type LineDraft = {
 
 export type BorrowerOption = { id: string; name: string };
 
+/** The partner field's id — the inline create layer returns focus to it. */
+export const BOOKING_PARTNER_FIELD_ID = "rentals-booking-partner";
+
 export function BorrowerSection({
   who,
   onWho,
@@ -51,6 +60,11 @@ export function BorrowerSection({
   email,
   onEmail,
   partners,
+  partnersLoading,
+  onPartnerSearch,
+  canCreatePartner,
+  createPartnerLabel,
+  partnerNote,
   members,
 }: {
   who: Who;
@@ -64,6 +78,12 @@ export function BorrowerSection({
   email: string;
   onEmail: (value: string) => void;
   partners: BorrowerOption[];
+  partnersLoading?: boolean;
+  onPartnerSearch?: (query: string) => void;
+  canCreatePartner: boolean;
+  createPartnerLabel: string;
+  /** Why the field offers no create door, in the reader's words. */
+  partnerNote: string;
   members: BorrowerOption[];
 }) {
   const { t } = useTranslation("rentals");
@@ -85,18 +105,16 @@ export function BorrowerSection({
         ))}
       </div>
       {who === "partner" ? (
-        <NativeSelect
-          label={t("form.partner")}
-          value={partnerId}
-          onChange={(event) => onPartnerId(event.target.value)}
-        >
-          <option value="">{t("form.choosePartner")}</option>
-          {partners.map((partner) => (
-            <option key={partner.id} value={partner.id}>
-              {partner.name}
-            </option>
-          ))}
-        </NativeSelect>
+        <BookingPartnerField
+          partnerId={partnerId}
+          onPartnerId={onPartnerId}
+          partners={partners}
+          partnersLoading={partnersLoading}
+          onPartnerSearch={onPartnerSearch}
+          canCreatePartner={canCreatePartner}
+          createPartnerLabel={createPartnerLabel}
+          partnerNote={partnerNote}
+        />
       ) : who === "member" ? (
         <NativeSelect
           label={t("form.member")}
@@ -127,6 +145,72 @@ export function BorrowerSection({
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** The partner field, with the form that adds a partner this list lacks. */
+function BookingPartnerField({
+  partnerId,
+  onPartnerId,
+  partners,
+  partnersLoading,
+  onPartnerSearch,
+  canCreatePartner,
+  createPartnerLabel,
+  partnerNote,
+}: {
+  partnerId: string;
+  onPartnerId: (value: string) => void;
+  partners: BorrowerOption[];
+  partnersLoading?: boolean;
+  onPartnerSearch?: (query: string) => void;
+  canCreatePartner: boolean;
+  createPartnerLabel: string;
+  partnerNote: string;
+}) {
+  const { t } = useTranslation("rentals");
+  const create = usePartnerCreateLayer({
+    roleTypes: PARTNER_TYPES,
+    onAccepted: (id) => {
+      // The typed query narrowed the list the created partner is not on yet;
+      // clearing it lets the field name the partner it now holds.
+      onPartnerSearch?.("");
+      onPartnerId(id);
+    },
+  });
+  return (
+    <div>
+      <SearchableCombobox
+        id={BOOKING_PARTNER_FIELD_ID}
+        label={t("form.partner")}
+        options={partners}
+        onSearchChange={onPartnerSearch}
+        loading={partnersLoading}
+        value={partnerId}
+        onChange={onPartnerId}
+        placeholder={t("form.choosePartner")}
+        searchPlaceholder={t("form.searchPartner")}
+        emptyMessage={t("form.noPartnersFound")}
+        title={t("form.partner")}
+        createLabel={canCreatePartner ? createPartnerLabel : undefined}
+        onCreateNew={canCreatePartner ? create.handleCreate : undefined}
+        alwaysOfferCreate
+      />
+      {canCreatePartner ? null : (
+        <p className="mt-1 text-xs text-on-muted">{partnerNote}</p>
+      )}
+      {canCreatePartner && create.open ? (
+        <div className="mt-3">
+          <PartnerInlineCreate
+            initialName={create.query}
+            roleTypes={PARTNER_TYPES}
+            onCreated={create.handleCreated}
+            onCancel={create.handleCancel}
+            returnFocusId={BOOKING_PARTNER_FIELD_ID}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 

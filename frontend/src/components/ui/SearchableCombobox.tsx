@@ -44,6 +44,12 @@ export interface SearchableComboboxProps {
   emptyMessage?: React.ReactNode;
   createLabel?: string;
   /**
+   * Offer the create door at the end of the list even before anything is
+   * typed. Off by default: in a register long enough to search, the door
+   * belongs under the answer the reader has narrowed to.
+   */
+  alwaysOfferCreate?: boolean;
+  /**
    * The options are still on their way. An empty list is then not an answer:
    * the panel says it is loading, and offers no "create new" door — the one
    * it would offer is for a record the list may be about to show.
@@ -164,6 +170,7 @@ interface ComboboxPanelProps {
   setOpen: (next: boolean) => void;
   onCreateNew?: (query: string) => void;
   createLabel?: string;
+  alwaysOfferCreate?: boolean;
   loading?: boolean;
 }
 
@@ -191,6 +198,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   setOpen,
   onCreateNew,
   createLabel,
+  alwaysOfferCreate,
   loading,
 }) => {
   const { t } = useTranslation("common");
@@ -336,7 +344,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
         {onCreateNew &&
           createLabel &&
           !loading &&
-          (searchQuery.trim() || visibleOptions.length === 0) && (
+          (alwaysOfferCreate ||
+            searchQuery.trim() ||
+            visibleOptions.length === 0) && (
             <button
               type="button"
               onClick={() => {
@@ -381,6 +391,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   searchPlaceholder,
   emptyMessage,
   createLabel,
+  alwaysOfferCreate,
   loading,
   title,
   trigger,
@@ -596,6 +607,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       setOpen={setOpen}
       onCreateNew={handleCreateNew}
       createLabel={createLabel}
+      alwaysOfferCreate={alwaysOfferCreate}
       loading={loading}
     />
   );

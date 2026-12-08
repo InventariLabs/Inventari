@@ -238,6 +238,26 @@ describe("SearchableCombobox", () => {
     expect(screen.getByText("Create new fruit")).toBeInTheDocument();
   });
 
+  it("can offer the create door at the end of a filled list before anything is typed", () => {
+    // A field whose register is short enough to read must still end with the
+    // way to add to it, not hide that door behind a search nobody needs.
+    const onCreateNew = vi.fn();
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        onCreateNew={onCreateNew}
+        createLabel="Create new fruit"
+        alwaysOfferCreate
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+
+    expect(screen.getByText("Apple")).toBeInTheDocument();
+    const door = screen.getByRole("button", { name: "Create new fruit" });
+    fireEvent.click(door);
+    expect(onCreateNew).toHaveBeenCalledWith("");
+  });
+
   it("an empty list carries the create door even before anything is typed", () => {
     // An organization with zero partners opens the panel, reads "no
     // partners found" — and finds more than the header close: the create door
