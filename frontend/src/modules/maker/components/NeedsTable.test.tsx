@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NeedsTable } from "./NeedsTable";
+import { mockPhoneViewport } from "@/test/viewport";
 import type { NeedsView } from "@/modules/maker/types/maker";
 
 const nextWeek = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
@@ -79,5 +80,32 @@ describe("NeedsTable", () => {
     );
     expect(screen.getAllByText(/Planned:/)).toHaveLength(1);
     expect(screen.getByText("Planned: 5 kg")).toBeInTheDocument();
+  });
+
+  it("shows a phone each ingredient as a card, with the missing amount labelled", () => {
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport("(max-width: 639px)");
+    try {
+      const longName =
+        "Smoked pork belly with juniper berries and garlic, dry-cured";
+      render(
+        <NeedsTable view={view({ rows: [{ ...row, name: longName }] })} />,
+      );
+
+      const card = screen.getByTestId("needs-card");
+      expect(within(card).getByText(longName)).toBeInTheDocument();
+      expect(within(card).getByText("Needed")).toBeInTheDocument();
+      expect(within(card).getByText("In stock")).toBeInTheDocument();
+      expect(within(card).getByText("On order")).toBeInTheDocument();
+      expect(within(card).getByText("Missing")).toBeInTheDocument();
+      // The plan says how much is missing, in the unit the ingredient is kept in.
+      expect(screen.getByTestId("needs-card-missing")).toHaveTextContent(
+        "5 kg",
+      );
+      // The phone reads cards, not a table cut at its right edge.
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });

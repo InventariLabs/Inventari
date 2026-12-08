@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ShortageModal } from "./ShortageModal";
 import { withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
 const shortage: ShortageEntry = {
@@ -125,5 +126,38 @@ describe("ShortageModal", () => {
     expect(
       screen.getByText("Cannot complete — insufficient stock"),
     ).toBeInTheDocument();
+  });
+
+  it("shows a phone each shortage as a card, with every amount labelled", () => {
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport("(max-width: 639px)");
+    try {
+      const longName =
+        "Smoked pork belly with juniper berries and garlic, dry-cured";
+      renderModal({
+        shortages: [
+          {
+            ...shortage,
+            child_template_name: longName,
+            needed: "1.500000",
+            shortage: "1.500000",
+          },
+        ],
+      });
+
+      const card = screen.getByTestId("shortage-card");
+      expect(within(card).getByText(longName)).toBeInTheDocument();
+      expect(within(card).getByText("Needed")).toBeInTheDocument();
+      expect(within(card).getByText("Available")).toBeInTheDocument();
+      expect(within(card).getByText("Short")).toBeInTheDocument();
+      // The missing amount is the answer the dialog exists to give.
+      expect(screen.getByTestId("shortage-card-missing")).toHaveTextContent(
+        "1.5 kg",
+      );
+      // The phone reads cards, not a table cut at its right edge.
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });

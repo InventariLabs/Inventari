@@ -549,6 +549,10 @@ says what the release does rather than what changed since them.
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own
   group and shows its late badge there when it is overdue.
+- The shortage list in a production run's dialogs and the plan's ingredient
+  table keep the missing amount on a phone: below 640 px each ingredient reads
+  as a card with *Needed*, *Available* and *Short* labelled under it, so the
+  amount that is short is no longer cut off at the right edge at 390 or 360 px.
 - An account that may read the rentals module but not change it is offered no
   *Hand out* on a booking's page, and opening the hand-out screen by its
   address shows the read-only notice instead of a scan field and unit choices
