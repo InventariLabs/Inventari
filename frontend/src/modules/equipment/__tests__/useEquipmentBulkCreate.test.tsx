@@ -9,6 +9,7 @@ import { equipmentApi } from "@/modules/equipment/api/equipment";
 import { labelsApi } from "@/lib/api/labels";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
+import type { LabelPool } from "@/types";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -55,6 +56,19 @@ function renderBulkCreate(
 
 const entries = [{ serial_number: "SN-1" }, { serial_number: "SN-2" }];
 
+/** A label pool row as the API returns it, without casting a partial mock. */
+function label(id: string, shortCode: string): LabelPool {
+  return {
+    id,
+    short_code: shortCode,
+    is_assigned: false,
+    organization_id: "org-1",
+    label_type: "EQUIPMENT",
+    created_at: "2026-01-01T00:00:00Z",
+    scan_count: 0,
+  };
+}
+
 /**
  * The overview tiles read the dashboard and the list reads the assets: a batch
  * add owes both, whether or not labels were asked for.
@@ -68,9 +82,9 @@ describe("useEquipmentBulkCreate — what a batch add refreshes", () => {
       errors: [],
     });
     vi.mocked(labelsApi.createFromCodes).mockResolvedValue([
-      { id: "l-1", short_code: "SN-1" },
-      { id: "l-2", short_code: "SN-2" },
-    ] as never);
+      label("l-1", "SN-1"),
+      label("l-2", "SN-2"),
+    ]);
   });
 
   it.each([
@@ -107,10 +121,12 @@ describe("useEquipmentBulkCreate — a partly refused batch", () => {
       ],
     });
     vi.mocked(labelsApi.createFromCodes).mockResolvedValue([
-      { id: "l-1", short_code: "SN-1" },
-      { id: "l-3", short_code: "SN-3" },
-    ] as never);
-    vi.mocked(labelsApi.assignToExistingItem).mockResolvedValue({} as never);
+      label("l-1", "SN-1"),
+      label("l-3", "SN-3"),
+    ]);
+    vi.mocked(labelsApi.assignToExistingItem).mockResolvedValue(
+      label("l-1", "SN-1"),
+    );
     const { result } = renderBulkCreate();
 
     await act(() =>

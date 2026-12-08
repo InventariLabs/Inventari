@@ -50,10 +50,10 @@ export function BulkAddOutcome({
   return (
     <Card className="border-red-200 bg-red-50 p-4">
       <div className="flex items-start gap-3">
-        <AlertCircle size={20} className="mt-0.5 shrink-0 text-red-500" />
+        <AlertCircle size={20} className="mt-0.5 shrink-0 text-on-danger" />
         <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <p className="text-sm font-medium text-red-700">{title}</p>
+            <p className="text-sm font-medium text-on-danger">{title}</p>
             <p className="text-xs text-on-muted">
               {t("bulk.partial", "Created {{created}}, failed {{failed}}", {
                 created,
@@ -67,7 +67,7 @@ export function BulkAddOutcome({
               {errors.map((error) => (
                 <li
                   key={`${error.index}-${error.serial_number}`}
-                  className="break-words text-xs text-red-600"
+                  className="break-words text-xs text-on-danger"
                 >
                   <span className="font-mono">{error.serial_number}</span>
                   {" — "}
@@ -87,7 +87,7 @@ export function BulkAddOutcome({
           ) : null}
 
           {labelsMissing.length > 0 ? (
-            <p className="break-words text-xs text-amber-700">
+            <p className="break-words text-xs text-on-warning">
               {t(
                 "bulk.labelsMissing",
                 "Created without a QR label: {{serials}}",
