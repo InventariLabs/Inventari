@@ -630,8 +630,16 @@ describe("rentals screens", () => {
     expect(lines[0].model).toBe("Projektor 4K");
   });
 
-  it("the quantity stepper shares its select's line and height on every kind of line", async () => {
+  it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
+    const kit = {
+      id: LINE_ID,
+      name: "Loan kit",
+      code: "KIT-0000AB12",
+      member_count: 2,
+      summary: "Projektor 4K ×2",
+    };
     server.use(
+      http.get("/api/v1/rentals/kits", () => HttpResponse.json([kit])),
       http.post("/api/v1/rentals/bookings/check", () =>
         HttpResponse.json({
           ok: true,
@@ -662,7 +670,29 @@ describe("rentals screens", () => {
     expect(selectRow).toContainElement(model);
     expect(model).toHaveClass("h-11", "md:h-10");
     expect(more).toHaveClass("h-11", "md:h-10");
-    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    // The stepper takes what it needs, not a fixed 144px that starves the
+    // picker on a phone; the picker keeps the rest of the row.
+    expect(countSlot).not.toHaveClass("w-36");
+    expect(countSlot).toHaveClass(
+      "justify-self-end",
+      "xs:w-[7.5rem]",
+      "xs:justify-self-auto",
+    );
+    expect(selectRow).toHaveClass(
+      "grid-cols-1",
+      "xs:grid-cols-[minmax(0,1fr)_auto]",
+    );
+
+    // One hint row lives under the picker in every kind, so switching those
+    // kinds never changes the card's height.
+    const card = model.closest("div.rounded-xl");
+    expect(card).not.toBeNull();
+    expect(card!.querySelector(".min-h-4")).not.toBeNull();
+    // The kit explanation belongs to the section, not to the line: it is
+    // present before any kit is chosen and never re-shapes this card.
+    const kitHint = screen.getByText(/A kit is booked as one/);
+    expect(card).not.toContainElement(kitHint);
 
     // A unit and a kit carry no count, but their picker keeps the count's
     // place: the row does not re-shape when the kind changes.
@@ -672,15 +702,21 @@ describe("rentals screens", () => {
     const fits = screen.getByText("Available", { exact: true });
     expect(selectRow).toContainElement(fits);
     expect(fits).toHaveClass("h-11", "md:h-10");
-    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    expect(card!.querySelector(".min-h-4")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Kit" }));
-    const kit = screen.getByLabelText("Choose a kit");
-    expect(selectRow).toContainElement(kit);
+    const kitSelect = screen.getByLabelText("Choose a kit");
+    expect(selectRow).toContainElement(kitSelect);
     expect(selectRow).toContainElement(
       screen.getByText("Available", { exact: true }),
     );
-    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    const kitSlot = card!.querySelector(".min-h-4");
+    expect(kitSlot).not.toBeNull();
+    // A chosen kit's contents fill that same row instead of adding a new one.
+    await user.selectOptions(kitSelect, kit.id);
+    expect(kitSlot).toHaveTextContent("Projektor 4K ×2");
   });
 
   it("a line that does not fit says why and keeps Save off", async () => {

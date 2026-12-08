@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { pickDay } from "./helpers/date-picker";
@@ -27,6 +29,29 @@ function at(value: Date): string {
   return value.toISOString();
 }
 
+/**
+ * Whether the select's closed box shows its chosen option in full.
+ *
+ * A native select cannot report its own text overflow — it clips silently —
+ * so the text is measured with the control's own font and compared with the
+ * room inside its paddings.
+ */
+async function selectedOptionFits(select: Locator): Promise<boolean> {
+  return select.evaluate((element) => {
+    const control = element as HTMLSelectElement;
+    const style = getComputedStyle(control);
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return false;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const option = control.options[control.selectedIndex];
+    const needed =
+      context.measureText(option.text).width +
+      Number.parseFloat(style.paddingLeft) +
+      Number.parseFloat(style.paddingRight);
+    return needed <= control.clientWidth - 1;
+  });
+}
+
 test.describe("Rentals — booking sheet, phone hand-out and a service return", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -45,7 +70,9 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     const unique = `${workerInfo.project.name}-${Date.now().toString(36)}${Math.random()
       .toString(36)
       .slice(2, 6)}`;
-    model = `Rentals E2E Projector ${unique}`;
+    // Short enough that its own option fits the picker at 390: the picker's
+    // box is what this spec measures, not the length of a test name.
+    model = `Projector ${unique.slice(-8)}`;
 
     const storages = await api.listStorages(token);
     storageId = process.env.E2E_STORAGE_ID || storages[0]?.id || "";
@@ -127,23 +154,67 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
         expect(dateBox!.width).toBeGreaterThan(timeBox!.width);
       }
 
-      const model = await page.getByLabel("Model").boundingBox();
+      // Pick the model this file seeded, so the measured label is the same
+      // one at both widths rather than whichever model another spec left.
+      await page
+        .getByRole("combobox", { name: "Model" })
+        .selectOption({ value: model });
+      const modelSelect = page.getByLabel("Model");
+      const modelBox = await modelSelect.boundingBox();
       const more = await page
         .getByRole("button", { name: "More", exact: true })
         .boundingBox();
-      expect(model).not.toBeNull();
+      expect(modelBox).not.toBeNull();
       expect(more).not.toBeNull();
-      // The count sits on the picker's line at the picker's height.
-      expect(model!.height).toBeCloseTo(more!.height, 0);
-      expect(Math.abs(model!.y - more!.y)).toBeLessThan(1);
+      // The chosen name is readable, not clipped by a fixed count slot.
+      expect(await selectedOptionFits(modelSelect)).toBe(true);
 
-      // Its place is reserved on every kind, so the picker keeps its width.
+      const card = (label: string) =>
+        page
+          .getByLabel(label, { exact: true })
+          .locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
+      const modelCard = await card("Model").boundingBox();
+      const add = page.getByRole("button", { name: /^Add equipment/ });
+      const addBox = await add.boundingBox();
+      expect(modelCard).not.toBeNull();
+      expect(addBox).not.toBeNull();
+
+      if (width === 1440) {
+        // The count sits on the picker's line at the picker's height.
+        expect(modelBox!.height).toBeCloseTo(more!.height, 0);
+        expect(Math.abs(modelBox!.y - more!.y)).toBeLessThan(1);
+      } else {
+        // At 390 the picker takes the whole row and the count follows it:
+        // beside it, a 44px touch stepper left the model name clipped.
+        expect(modelBox!.width).toBeGreaterThan(modelCard!.width - 32);
+        expect(more!.y).toBeGreaterThanOrEqual(
+          modelBox!.y + modelBox!.height - 1,
+        );
+        expect(more!.height).toBeCloseTo(modelBox!.height, 0);
+        expect(
+          Math.abs(more!.x + more!.width - (modelBox!.x + modelBox!.width)),
+        ).toBeLessThan(1);
+      }
+
+      // Every kind keeps one line and one block height; the Add equipment
+      // line under it does not move when the tab changes.
       await page.getByRole("button", { name: "Unit", exact: true }).click();
       const unit = await page.getByLabel("Unit").boundingBox();
-      expect(unit!.width).toBeCloseTo(model!.width, 0);
+      const unitCard = await card("Unit").boundingBox();
+      expect(unit!.width).toBeCloseTo(modelBox!.width, 0);
+      expect(unitCard!.height).toBeCloseTo(modelCard!.height, 0);
+      expect(Math.abs((await add.boundingBox())!.y - addBox!.y)).toBeLessThan(
+        1,
+      );
+
       await page.getByRole("button", { name: "Kit", exact: true }).click();
       const kit = await page.getByLabel("Choose a kit").boundingBox();
-      expect(kit!.width).toBeCloseTo(model!.width, 0);
+      const kitCard = await card("Choose a kit").boundingBox();
+      expect(kit!.width).toBeCloseTo(modelBox!.width, 0);
+      expect(kitCard!.height).toBeCloseTo(modelCard!.height, 0);
+      expect(Math.abs((await add.boundingBox())!.y - addBox!.y)).toBeLessThan(
+        1,
+      );
     }
   });
 

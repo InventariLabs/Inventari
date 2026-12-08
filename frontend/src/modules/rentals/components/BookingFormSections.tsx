@@ -204,6 +204,12 @@ export function LinesSection({
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
+      {/* The kit explanation sits with the section, not inside a line: it is
+          shown before any kit is picked, so choosing that tab neither grows a
+          card nor moves the Add equipment line under it. */}
+      {kits.length ? (
+        <p className="-mt-1 text-xs text-on-muted">{t("form.kitHint")}</p>
+      ) : null}
       {lines.map((line, index) => (
         <LineEditor
           key={line.key}
@@ -259,6 +265,21 @@ function LineEditor({
   const modelTotal = models.find(
     (option) => option.model === line.model,
   )?.total_units;
+  const selectedKit = kits.find((kit) => kit.id === line.kitId);
+  // One hint row under the picker in every kind. The block's height then does
+  // not depend on which kind is chosen. A kit's contents occupy this row
+  // rather than adding a second one.
+  const lineHint =
+    line.kind === "model" && check?.ok && modelTotal
+      ? t("form.freeOf", {
+          available: check.available,
+          total: modelTotal,
+        })
+      : line.kind === "kit" && selectedKit
+        ? selectedKit.summary
+          ? `${selectedKit.summary} · ${t("kits.memberCount", { count: selectedKit.member_count })}`
+          : t("kits.memberCount", { count: selectedKit.member_count })
+        : null;
   return (
     <div
       className={`rounded-xl border ${
@@ -310,9 +331,10 @@ function LineEditor({
         </div>
         {/* The count sits on the picker's own line and keeps its place in
             every kind, so switching to a unit or a kit does not re-shape the
-            row the picker sits on. */}
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
+            row the picker sits on. The hint row under it exists in every kind
+            for the same reason. */}
+        <div className="grid grid-cols-1 gap-2 xs:grid-cols-[minmax(0,1fr)_auto] xs:items-start">
+          <div className="min-w-0">
             <LinePicker
               line={line}
               models={models}
@@ -320,16 +342,11 @@ function LineEditor({
               kits={kits}
               onUpdate={onUpdate}
             />
-            {line.kind === "model" && check?.ok && modelTotal ? (
-              <span className="mt-1 block text-xs text-on-muted">
-                {t("form.freeOf", {
-                  available: check.available,
-                  total: modelTotal,
-                })}
-              </span>
-            ) : null}
           </div>
-          <div className="flex h-11 w-36 shrink-0 items-center justify-end gap-1 md:h-10">
+          {/* The count keeps the picker's height on a desktop row. On a phone
+              it drops under the picker instead of taking a fixed 144px beside
+              it: a 44px touch stepper there left the model name clipped. */}
+          <div className="flex h-11 items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
             {canAdd ? (
               <>
                 <Button
@@ -343,7 +360,7 @@ function LineEditor({
                 >
                   −
                 </Button>
-                <span className="w-10 text-center text-sm tabular-nums">
+                <span className="w-6 text-center text-sm tabular-nums">
                   {line.quantity}
                 </span>
                 <Button
@@ -361,6 +378,9 @@ function LineEditor({
                 {t("form.fits")}
               </span>
             ) : null}
+          </div>
+          <div className="mt-1 min-h-4 text-xs leading-4 text-on-muted">
+            {lineHint}
           </div>
         </div>
       </div>
@@ -427,31 +447,19 @@ function LinePicker({
       </NativeSelect>
     );
   }
-  const selectedKit = kits.find((kit) => kit.id === line.kitId);
   return (
-    <>
-      <NativeSelect
-        aria-label={t("form.chooseKit")}
-        value={line.kitId}
-        onChange={(event) => onUpdate({ kitId: event.target.value })}
-      >
-        <option value="">{t("form.chooseKit")}</option>
-        {kits.map((kit) => (
-          <option key={kit.id} value={kit.id}>
-            {kit.name} · {t("kits.memberCount", { count: kit.member_count })}
-          </option>
-        ))}
-      </NativeSelect>
-      <span className="mt-1 block text-xs text-on-muted">
-        {t("form.kitHint")}
-      </span>
-      {selectedKit ? (
-        <span className="mt-0.5 block text-xs text-on-muted">
-          {selectedKit.summary} ·{" "}
-          {t("kits.memberCount", { count: selectedKit.member_count })}
-        </span>
-      ) : null}
-    </>
+    <NativeSelect
+      aria-label={t("form.chooseKit")}
+      value={line.kitId}
+      onChange={(event) => onUpdate({ kitId: event.target.value })}
+    >
+      <option value="">{t("form.chooseKit")}</option>
+      {kits.map((kit) => (
+        <option key={kit.id} value={kit.id}>
+          {kit.name} · {t("kits.memberCount", { count: kit.member_count })}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }
 
