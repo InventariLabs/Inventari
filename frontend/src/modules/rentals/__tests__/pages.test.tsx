@@ -630,6 +630,59 @@ describe("rentals screens", () => {
     expect(lines[0].model).toBe("Projektor 4K");
   });
 
+  it("the quantity stepper shares its select's line and height on every kind of line", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: true,
+          lines: [
+            {
+              index: 0,
+              ok: true,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 3,
+              conflicts: [],
+              max_quantity: 3,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
+    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await screen.findByText("3 of 3 available");
+
+    const model = screen.getByLabelText("Model");
+    const more = screen.getByRole("button", { name: "More" });
+    const selectRow = more.parentElement?.parentElement;
+    const countSlot = more.parentElement;
+    expect(selectRow).toContainElement(model);
+    expect(model).toHaveClass("h-11", "md:h-10");
+    expect(more).toHaveClass("h-11", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+
+    // A unit and a kit carry no count, but their picker keeps the count's
+    // place: the row does not re-shape when the kind changes.
+    await user.click(screen.getByRole("button", { name: "Unit" }));
+    const unit = screen.getByLabelText("Unit");
+    expect(selectRow).toContainElement(unit);
+    const fits = screen.getByText("Available", { exact: true });
+    expect(selectRow).toContainElement(fits);
+    expect(fits).toHaveClass("h-11", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+
+    await user.click(screen.getByRole("button", { name: "Kit" }));
+    const kit = screen.getByLabelText("Choose a kit");
+    expect(selectRow).toContainElement(kit);
+    expect(selectRow).toContainElement(
+      screen.getByText("Available", { exact: true }),
+    );
+    expect(countSlot).toHaveClass("h-11", "w-36", "md:h-10");
+  });
+
   it("a line that does not fit says why and keeps Save off", async () => {
     server.use(
       http.post("/api/v1/rentals/bookings/check", () =>

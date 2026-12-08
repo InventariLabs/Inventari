@@ -31,10 +31,14 @@ export function DateTimeField({
   return (
     <div className="flex flex-col gap-1">
       <span className={FIELD_LABEL_CLASS}>{label}</span>
-      <div className="grid grid-cols-2 items-end gap-2">
+      {/* The date takes the larger share: a numeric day is longer than the
+          four digits and colon of a time, and the track floors keep both
+          readable in the narrowest sheet that holds two of these rows. */}
+      <div className="grid grid-cols-[minmax(8.5rem,3fr)_minmax(5.5rem,2fr)] items-start gap-2">
         <DateInput
           value={date}
           onChange={onDateChange}
+          displayFormat="numeric"
           aria-label={t("form.dateOf", { label })}
         />
         <Input

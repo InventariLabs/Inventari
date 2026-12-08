@@ -13,7 +13,7 @@ import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { tFor } from "@/test/mocks/i18n";
 import { ModulesProvider } from "@/contexts/ModulesContext";
-import { formatDate } from "@/utils/formatters";
+import { formatDateNumeric } from "@/utils/formatters";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -237,12 +237,24 @@ describe("book again", () => {
     // The original week is in the past, so the new booking starts tomorrow at
     // the original time and keeps the original duration.
     const tomorrow = addDays(isoDate(new Date().toISOString(), TIMEZONE), 1);
-    expect(
-      screen.getByLabelText(t("form.dateOf", { label: t("form.pickup") })),
-    ).toHaveTextContent(formatDate(tomorrow));
-    expect(
-      screen.getByLabelText(t("form.timeOf", { label: t("form.pickup") })),
-    ).toHaveValue("09:00");
+    const pickupDate = screen.getByLabelText(
+      t("form.dateOf", { label: t("form.pickup") }),
+    );
+    const pickupTime = screen.getByLabelText(
+      t("form.timeOf", { label: t("form.pickup") }),
+    );
+    expect(pickupDate).toHaveTextContent(formatDateNumeric(tomorrow));
+    // A numeric day only: a written month made the year run out of the box.
+    expect(pickupDate.textContent).not.toMatch(/[A-Za-z]/);
+    expect(pickupDate).toHaveClass("h-11", "md:h-10");
+    expect(pickupTime).toHaveClass("h-11", "md:h-10");
+    // The date owns the wider share of the row, with room for the longest
+    // numeric day ("09.12.2026") plus its calendar icon.
+    expect(pickupDate.parentElement?.parentElement).toHaveClass(
+      "grid-cols-[minmax(8.5rem,3fr)_minmax(5.5rem,2fr)]",
+      "items-start",
+    );
+    expect(pickupTime).toHaveValue("09:00");
 
     const book = await screen.findByRole("button", { name: t("form.save") });
     await waitFor(() => expect(book).toBeEnabled());

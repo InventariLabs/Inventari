@@ -83,6 +83,70 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     }
   });
 
+  test("the sheet fits a desktop column and reads a numeric day at both widths", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    // The sheet's enter animation moves and scales the panel; measure the
+    // layout a reader with reduced motion gets, which is the settled one.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/rentals/bookings/new");
+      await expect(
+        page.getByRole("heading", { name: "New booking" }).first(),
+      ).toBeVisible();
+
+      if (width === 1440) {
+        const panel = await page.getByRole("dialog").boundingBox();
+        expect(panel?.width).toBeGreaterThanOrEqual(640);
+        expect(panel?.width).toBeLessThanOrEqual(720);
+      }
+
+      for (const label of ["Pickup: date", "Return: date"]) {
+        const field = page.getByLabel(label);
+        // Numbers only: a written month ran its year out of the box.
+        await expect(field).toHaveText(/\d{2}[./]\d{2}[./]\d{4}/);
+        const clipped = await field
+          .locator("span")
+          .last()
+          .evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+        expect(clipped).toBe(false);
+
+        const dateBox = await field.boundingBox();
+        const timeBox = await page
+          .getByLabel(label.replace("date", "time"))
+          .boundingBox();
+        expect(dateBox).not.toBeNull();
+        expect(timeBox).not.toBeNull();
+        // One height and one top edge; the date owns the wider box.
+        expect(dateBox!.height).toBeCloseTo(timeBox!.height, 0);
+        expect(Math.abs(dateBox!.y - timeBox!.y)).toBeLessThan(1);
+        expect(dateBox!.width).toBeGreaterThan(timeBox!.width);
+      }
+
+      const model = await page.getByLabel("Model").boundingBox();
+      const more = await page
+        .getByRole("button", { name: "More", exact: true })
+        .boundingBox();
+      expect(model).not.toBeNull();
+      expect(more).not.toBeNull();
+      // The count sits on the picker's line at the picker's height.
+      expect(model!.height).toBeCloseTo(more!.height, 0);
+      expect(Math.abs(model!.y - more!.y)).toBeLessThan(1);
+
+      // Its place is reserved on every kind, so the picker keeps its width.
+      await page.getByRole("button", { name: "Unit", exact: true }).click();
+      const unit = await page.getByLabel("Unit").boundingBox();
+      expect(unit!.width).toBeCloseTo(model!.width, 0);
+      await page.getByRole("button", { name: "Kit", exact: true }).click();
+      const kit = await page.getByLabel("Choose a kit").boundingBox();
+      expect(kit!.width).toBeCloseTo(model!.width, 0);
+    }
+  });
+
   test("an any-unit line that does not fit offers fewer units and the nearest window", async ({
     page,
     authenticatedPage,
@@ -151,10 +215,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       `search=${encodeURIComponent(borrower)}&limit=5`,
     );
     expect(listed.total).toBe(1);
-    const saved = await api.getRentalBooking(
-      token,
-      String(listed.items[0].id),
-    );
+    const saved = await api.getRentalBooking(token, String(listed.items[0].id));
     const lines = saved.lines as Array<{ model: string; quantity: number }>;
     // The move was not a way out by itself: the line still asks for two.
     expect(lines[0]).toMatchObject({ model, quantity: 2 });
@@ -181,14 +242,14 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     // Scanning the unit's serial fills the "any unit" line.
     await page.getByRole("textbox", { name: "Scan" }).fill(serials[2]);
     await page.getByRole("button", { name: "Scan" }).click();
-    await expect(page.getByText(/assigned|scanned/)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/assigned|scanned/)).toBeVisible({
+      timeout: 10000,
+    });
 
     const confirm = page.getByRole("button", { name: "Confirm the hand-out" });
     await expect(confirm).toBeEnabled({ timeout: 10000 });
     await confirm.click();
-    await expect(page).toHaveURL(
-      new RegExp(`/rentals/bookings/${bookingId}$`),
-    );
+    await expect(page).toHaveURL(new RegExp(`/rentals/bookings/${bookingId}$`));
     await expect(page.getByText("Handed out").first()).toBeVisible();
 
     const stored = await api.getRentalBooking(token, bookingId);
@@ -258,9 +319,9 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     await page.getByRole("button", { name: "Confirm the return" }).click();
     // The block would take the unit from a later booking; the sheet names it
     // and offers to move it to the free unit of the same model.
-    await expect(page.getByText(/This block takes an asset booked by/)).toBeVisible(
-      { timeout: 15000 },
-    );
+    await expect(
+      page.getByText(/This block takes an asset booked by/),
+    ).toBeVisible({ timeout: 15000 });
     const move = page.getByRole("checkbox", {
       name: /Move E2E Later .* to another unit of the same model/,
     });

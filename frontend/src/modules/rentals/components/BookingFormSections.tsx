@@ -265,9 +265,9 @@ function LineEditor({
         conflicts.length ? "border-red-200" : "border-border"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
-        <div className="min-w-0 flex-1 basis-48">
-          <div className="mb-1 flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-2 px-3.5 py-3">
+        <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             <Button
               type="button"
               size="sm"
@@ -295,62 +295,74 @@ function LineEditor({
               {t("form.kitLine")}
             </Button>
           </div>
-          <LinePicker
-            line={line}
-            models={models}
-            assets={assets}
-            kits={kits}
-            onUpdate={onUpdate}
-          />
-          {line.kind === "model" && check?.ok && modelTotal ? (
-            <span className="mt-1 block text-xs text-on-muted">
-              {t("form.freeOf", {
-                available: check.available,
-                total: modelTotal,
-              })}
-            </span>
+          {onRemove ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              aria-label={t("form.removeLine")}
+              onClick={onRemove}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           ) : null}
         </div>
-        {canAdd ? (
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={t("form.less")}
-              onClick={() =>
-                onUpdate({ quantity: Math.max(1, line.quantity - 1) })
-              }
-            >
-              −
-            </Button>
-            <span className="w-10 text-center text-sm">{line.quantity}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={t("form.more")}
-              onClick={() => onUpdate({ quantity: line.quantity + 1 })}
-            >
-              +
-            </Button>
+        {/* The count sits on the picker's own line and keeps its place in
+            every kind, so switching to a unit or a kit does not re-shape the
+            row the picker sits on. */}
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <LinePicker
+              line={line}
+              models={models}
+              assets={assets}
+              kits={kits}
+              onUpdate={onUpdate}
+            />
+            {line.kind === "model" && check?.ok && modelTotal ? (
+              <span className="mt-1 block text-xs text-on-muted">
+                {t("form.freeOf", {
+                  available: check.available,
+                  total: modelTotal,
+                })}
+              </span>
+            ) : null}
           </div>
-        ) : check?.ok ? (
-          <span className="rounded-full bg-success-50 px-2.5 py-1 text-xs font-medium text-success-800">
-            {t("form.fits")}
-          </span>
-        ) : null}
-        {onRemove ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("form.removeLine")}
-            onClick={onRemove}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        ) : null}
+          <div className="flex h-11 w-36 shrink-0 items-center justify-end gap-1 md:h-10">
+            {canAdd ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("form.less")}
+                  onClick={() =>
+                    onUpdate({ quantity: Math.max(1, line.quantity - 1) })
+                  }
+                >
+                  −
+                </Button>
+                <span className="w-10 text-center text-sm tabular-nums">
+                  {line.quantity}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("form.more")}
+                  onClick={() => onUpdate({ quantity: line.quantity + 1 })}
+                >
+                  +
+                </Button>
+              </>
+            ) : check?.ok ? (
+              <span className="flex h-11 items-center rounded-full bg-success-50 px-2.5 text-xs font-medium text-success-800 md:h-10">
+                {t("form.fits")}
+              </span>
+            ) : null}
+          </div>
+        </div>
       </div>
       {conflicts.length ? (
         <LineConflict

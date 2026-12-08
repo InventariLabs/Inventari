@@ -554,6 +554,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A rental booking is written on a sheet wide enough for its form, and its
+  pickup and return dates read as a compact numeric day in the organization's
+  locale — 09.12.2026 in Polish, 12/09/2026 in English — instead of a month
+  name whose year was cut off. The quantity control sits on the model
+  picker's own line, at its height, on the Model, Unit and Kit tabs alike, and
+  the hint above the form's buttons reads as a status line rather than a link.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross
