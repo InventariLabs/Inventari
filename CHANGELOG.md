@@ -554,6 +554,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A batch record of a run that takes one product on two lines — once through
+  a sub-recipe and once directly — lists that product's batches beside the
+  summed quantity and cost, so no line says nothing was taken while the run
+  drew it.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

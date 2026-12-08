@@ -25,7 +25,9 @@ from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
+from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe, ProductionOrderLine
 from tests.integration._shelf import put_on_shelf, run_in_async_session
@@ -216,6 +218,215 @@ def test_a_batchless_ingredient_keeps_the_expiry_of_its_record(
     [taken] = flour['batches']
     assert taken['lot_name'] is None
     assert taken['expiry_date'] == str(date.today() + timedelta(days=100))
+
+
+def _make_run_taking_one_product_on_two_lines(
+    client: TestClient,
+    db_session: Session,
+    mk_org: Organization,
+    mk_user: User,
+    mk_auth_headers: dict[str, str],
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    async_engine_fixture: AsyncEngine,
+) -> tuple[str, ProductTemplate]:
+    """Curing salt twice: through a curing mix and as a line of its own.
+
+    The mix takes 22.5 g of salt per batch and the bread takes one batch of
+    it plus 5 g directly, so the run draws 27.5 g from two lots: the earlier
+    expiry holds 20 g and the later one 980 g.
+    """
+    gram = db_session.scalars(select(Uom).where(Uom.symbol == 'g')).first()
+    assert gram is not None
+    salt = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Curing salt',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=gram.id,
+        removal_strategy='FEFO',
+    )
+    mix = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Curing mix',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+        uom_id=gram.id,
+    )
+    bread = ProductTemplate(
+        organization_id=mk_org.id,
+        name='Cured bread',
+        sku=f'SKU-{uuid.uuid4().hex[:8]}',
+    )
+    db_session.add_all([salt, mix, bread])
+    db_session.flush()
+    mix_recipe = MakerRecipe(
+        organization_id=mk_org.id,
+        output_template_id=mix.id,
+        name='Curing mix',
+        batch_yield_qty=Decimal('25'),
+        is_default=True,
+    )
+    bread_recipe = MakerRecipe(
+        organization_id=mk_org.id,
+        output_template_id=bread.id,
+        name='Cured bread',
+        batch_yield_qty=Decimal('1'),
+        is_default=True,
+    )
+    db_session.add_all([mix_recipe, bread_recipe])
+    db_session.flush()
+    db_session.add_all(
+        [
+            BoMLine(
+                organization_id=mk_org.id,
+                recipe_id=mix_recipe.id,
+                parent_template_id=mix.id,
+                child_template_id=salt.id,
+                qty_per_batch=Decimal('22.5'),
+                uom_id=gram.id,
+                unit='g',
+            ),
+            BoMLine(
+                organization_id=mk_org.id,
+                recipe_id=bread_recipe.id,
+                parent_template_id=bread.id,
+                child_template_id=mix.id,
+                qty_per_batch=Decimal('25'),
+                uom_id=gram.id,
+                unit='g',
+            ),
+            BoMLine(
+                organization_id=mk_org.id,
+                recipe_id=bread_recipe.id,
+                parent_template_id=bread.id,
+                child_template_id=salt.id,
+                qty_per_batch=Decimal('5'),
+                uom_id=gram.id,
+                unit='g',
+            ),
+        ]
+    )
+    early = StockLot(
+        organization_id=mk_org.id,
+        product_template_id=salt.id,
+        name='CS-early',
+        expiry_date=date.today() + timedelta(days=10),
+    )
+    late = StockLot(
+        organization_id=mk_org.id,
+        product_template_id=salt.id,
+        name='CS-late',
+        expiry_date=date.today() + timedelta(days=100),
+    )
+    db_session.add_all([early, late])
+    db_session.commit()
+
+    async def _put(session: AsyncSession) -> None:
+        await put_on_shelf(
+            session,
+            mk_user,
+            salt,
+            mk_input_loc.id,
+            20,
+            lot_id=early.id,
+            purchase_price='1',
+        )
+        await put_on_shelf(
+            session,
+            mk_user,
+            salt,
+            mk_input_loc.id,
+            980,
+            lot_id=late.id,
+            purchase_price='2',
+        )
+
+    run_in_async_session(async_engine_fixture, _put)
+    made = client.post(
+        f'{ORDERS}/made',
+        headers=mk_auth_headers,
+        json={
+            'output_template_id': str(bread.id),
+            'planned_qty': '1',
+            'output_location_id': str(mk_output_loc.id),
+            'production_date': '2026-11-03',
+        },
+    )
+    assert made.status_code == 201, made.text
+    return str(made.json()['id']), salt
+
+
+def _drawn_per_product(
+    db_session: Session,
+    mk_org: Organization,
+    run_id: str,
+    template_id: uuid.UUID,
+) -> Decimal:
+    """What the run's movements took of one product."""
+    db_session.expire_all()
+    moves = db_session.scalars(
+        select(StockMove).where(
+            StockMove.organization_id == mk_org.id,
+            StockMove.reference_type == 'maker_production',
+            StockMove.reference_id == uuid.UUID(run_id),
+            StockMove.product_template_id == template_id,
+            StockMove.from_location_id.is_not(None),
+            StockMove.to_location_id.is_(None),
+        )
+    ).all()
+    return sum((move.quantity for move in moves), Decimal('0'))
+
+
+def test_batches_add_up_to_each_line_that_drew_the_product(
+    client: TestClient,
+    db_session: Session,
+    mk_org: Organization,
+    mk_user: User,
+    mk_auth_headers: dict[str, str],
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    # Fails without the change: the first line of a product takes the whole
+    # draw (22.5 g against 27.5 g of batches) and the second says nothing was
+    # taken while the run drew its 5 g.
+    run_id, salt = _make_run_taking_one_product_on_two_lines(
+        client,
+        db_session,
+        mk_org,
+        mk_user,
+        mk_auth_headers,
+        mk_input_loc,
+        mk_output_loc,
+        async_engine_fixture,
+    )
+
+    record = client.get(f'{ORDERS}/{run_id}/record', headers=mk_auth_headers).json()
+    rows = [row for row in record['ingredients'] if row['template_id'] == str(salt.id)]
+    assert sum((Decimal(row['consumed_qty']) for row in rows), Decimal('0')) == Decimal(
+        '27.5'
+    )
+    for row in rows:
+        drawn = sum(
+            (Decimal(batch['quantity']) for batch in row['batches']), Decimal('0')
+        )
+        assert drawn == Decimal(row['consumed_qty'])
+
+    listed = sum(
+        (Decimal(batch['quantity']) for row in rows for batch in row['batches']),
+        Decimal('0'),
+    )
+    assert listed == Decimal('27.5')
+    assert {
+        (batch['lot_name'], Decimal(batch['quantity']))
+        for row in rows
+        for batch in row['batches']
+    } == {('CS-early', Decimal('20')), ('CS-late', Decimal('7.5'))}
+    # The batches on the record are the movements the run wrote, added up.
+    assert listed == _drawn_per_product(db_session, mk_org, run_id, salt.id)
+    assert sum((Decimal(row['cost']) for row in rows), Decimal('0')) == Decimal(
+        record['material_cost']
+    )
+    assert record['uncosted_ingredients'] == 0
 
 
 def test_the_record_gives_the_quantity_made_under_each_output_batch(
