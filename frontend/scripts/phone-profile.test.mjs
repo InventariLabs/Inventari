@@ -3,11 +3,15 @@
  * size the browser can no longer give must not be what ends the measurement.
  */
 import { EventEmitter } from "node:events";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { hostLoad, scriptBytes } from "./phone-profile.mjs";
+import { hostLoad, login, scriptBytes } from "./phone-profile.mjs";
 
 const script = (sizes) => ({ resourceType: () => "script", sizes });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("scriptBytes", () => {
   const unhandled = [];
@@ -44,6 +48,77 @@ describe("scriptBytes", () => {
 
     expect(unhandled).toEqual([]);
     expect(await total()).toBe(24);
+  });
+});
+
+describe("login", () => {
+  const answer = (body, status = 200, headers = {}) =>
+    new Response(typeof body === "string" ? body : JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json", ...headers },
+    });
+  const signedIn = () =>
+    answer({ access_token: "access" }, 200, {
+      "set-cookie": "refresh_token=refresh; Path=/; HttpOnly",
+    });
+  const api = "http://api.test";
+  const session = { api, origin: "http://app.test", email: "admin@example.com", password: "Admin123" };
+
+  it("onboards a fresh database by posting the warehouse setup", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) return answer({ id: "organization" });
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    await login(session);
+
+    const setup = calls.find((call) => call.url.endsWith("/onboarding/setup"));
+    expect(JSON.parse(setup.options.body)).toEqual({ profile_id: "equipment_wms" });
+    expect(calls.some((call) => call.url.endsWith("/organizations/my"))).toBe(false);
+  });
+
+  it("switches an organization onboarding left on the Home profile", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) {
+        return answer({ detail: { code: "ONBOARDING_ALREADY_COMPLETED" } }, 409);
+      }
+      if (url.endsWith("/organizations/my")) {
+        return answer({ active_profile_id: "food_home" });
+      }
+      if (url.endsWith("/onboarding/switch-profile")) return answer({ applied: true });
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    const result = await login(session);
+
+    const switched = calls.find((call) => call.url.endsWith("/onboarding/switch-profile"));
+    expect(switched).toBeDefined();
+    expect(switched.options.headers.authorization).toBe("Bearer access");
+    expect(JSON.parse(switched.options.body)).toEqual({ profile_id: "equipment_wms", dry_run: false });
+    expect(result.cookie).toMatchObject({ name: "refresh_token", value: "refresh", url: "http://app.test" });
+  });
+
+  it("leaves an organization already on the warehouse profile alone", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) return answer({ detail: {} }, 409);
+      if (url.endsWith("/organizations/my")) {
+        return answer({ active_profile_id: "equipment_wms" });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    await login(session);
+
+    expect(calls.some((call) => call.url.endsWith("/onboarding/switch-profile"))).toBe(false);
   });
 });
 

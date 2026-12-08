@@ -679,7 +679,7 @@ e2e-example-module: ## Install the guide's example module, walk it in the browse
 test-e2e-ui: ## Run Playwright E2E tests with UI
 	cd frontend && npx playwright test --ui
 
-perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail past the load-time budget (needs a built dist/ and a running stack; posts the onboarding setup to it)
+perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail past the load-time budget (needs a built dist/ and a running stack; puts it on the warehouse profile)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the core screens on the phone profile (CPU 4x, slow 4G)..."
 	@api="$${PHONE_BUDGET_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && PHONE_BUDGET_API="$$api" node scripts/measure-phone-budget.mjs
