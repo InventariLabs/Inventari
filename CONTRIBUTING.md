@@ -288,6 +288,23 @@ version numbers (listed in `AGENTS.md`, "Changelog") to it, add the release
 database below, push `main` and the tag, and publish the GitHub release, which
 attaches the installer.
 
+The first publish creates an image package private, so a release that publishes
+one for the first time — `inventari-backend`, `inventari-frontend` and
+`inventari-backup` at 0.14.0, any new image later — is followed by the owner
+setting that package to Public once in the organization's package settings.
+Every release is announced only after its images pull without credentials:
+`docker logout ghcr.io`, then
+`docker compose -f docker-compose.prod.yml -f docker-compose.images.yml pull`.
+A private package breaks the one-line `install.sh` for everyone.
+
+No feature line is kept beside `dev`: a patch release comes from
+`release/<minor>`, cut from the minor's tag when the minor is released. The fix
+lands on `dev` like any change and is cherry-picked onto that branch, which
+carries the version bump, its own `CHANGELOG.md` section and the tag
+`v<minor>.<patch>`; `dev`'s `CHANGELOG.md` gets the same section below
+`## Unreleased`. At the end of the 0.14.0 release the owner creates
+`release/0.14` from `v0.14.0` and pushes it.
+
 A branch that ships something the README's *What's next* names removes it from
 that paragraph in the same change. At a release the README and every document it
 links to are read against the release's CHANGELOG section: the README's release
