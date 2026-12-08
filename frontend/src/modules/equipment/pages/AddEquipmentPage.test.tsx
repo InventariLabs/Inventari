@@ -43,6 +43,12 @@ const WORKSTATIONS = {
       type: "text",
       visible: true,
     },
+    {
+      key: "asset_tag",
+      label: "Asset Tag",
+      type: "text",
+      visible: true,
+    },
     // Owned by the purchase card; the category must not draw it twice.
     { key: "warranty_until", label: "Warranty", type: "date", visible: true },
     { key: "secret", label: "Hidden note", type: "text", visible: false },
@@ -157,7 +163,7 @@ describe("AddEquipmentPage — the form around the record", () => {
     expect(await screen.findByText("the asset list")).toBeInTheDocument();
   });
 
-  it("offers no shared serial number in batch mode, where every unit has its own", async () => {
+  it("offers no shared serial number or inventory number in batch mode", async () => {
     const user = renderPage();
     const category = await screen.findByLabelText(/^Category/);
     await waitFor(() =>
@@ -167,13 +173,16 @@ describe("AddEquipmentPage — the form around the record", () => {
     );
     await user.selectOptions(category, "cat-ws");
     expect(await screen.findByLabelText("Serial Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Asset Tag")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /Batch/ }));
     expect(screen.queryByLabelText("Serial Number")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Asset Tag")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Processor")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /Single/ }));
     expect(await screen.findByLabelText("Serial Number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Asset Tag")).toBeInTheDocument();
   });
 
   // The location field searches the server itself and says in its own panel

@@ -100,6 +100,37 @@ class TestBulkEquipmentCreate:
             'asset_tag'
         ) == 'AT-002'
 
+    def test_bulk_create_does_not_copy_one_inventory_number_to_every_unit(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+        eq_category: Category,
+        db_session: Session,
+    ) -> None:
+        """A shared inventory number would name several units at once.
+
+        The form's shared metadata cannot carry one: only an entry's own
+        ``asset_tag`` reaches the asset it belongs to.
+        """
+        payload = self._payload(str(eq_storage_location.id), str(eq_category.id))
+        payload['metadata'] = {'equipment': {'asset_tag': 'INV-SHARED'}}
+        response = client.post(
+            '/api/v1/equipment/items/bulk',
+            headers=eq_auth_headers,
+            json=payload,
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        item_ids = response.json()['items']
+        items = list(
+            db_session.scalars(select(Item).where(Item.id.in_(item_ids))).all()
+        )
+        equipment = [(item.meta_data or {}).get('equipment', {}) for item in items]
+        assert all(meta.get('asset_tag') != 'INV-SHARED' for meta in equipment)
+        tagged = next(meta for meta in equipment if meta.get('asset_tag'))
+        assert tagged['asset_tag'] == 'AT-002'
+
     def test_bulk_create_partial_success_on_duplicate_serial(
         self,
         client: TestClient,

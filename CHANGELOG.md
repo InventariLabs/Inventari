@@ -580,6 +580,14 @@ says what the release does rather than what changed since them.
   offer to add another, no asset control reads *Return* unless it returns the
   asset, and the API refuses a quantity above one with
   `ITEM_QUANTITY_ABOVE_SERIALIZED_ONE`.
+- A batch add no longer hides what failed and why: a refused serial number
+  stays on the form with the server's reason, the assets that were created
+  leave the list so resubmitting cannot duplicate them, and *Generate and
+  assign QR labels* delivers the labels for the assets that exist, or names
+  the ones created without one.
+- A batch add no longer puts one inventory number on every unit: the shared
+  field is not offered, a shared value sent through the API is ignored, and
+  only each unit's own number is stored.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own
