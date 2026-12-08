@@ -97,6 +97,7 @@ class ErrorMessages(TypedDict):
     user_email_required: str
     item_not_found: str
     item_quantity_above_ceiling: str
+    item_quantity_above_serialized_one: str
     item_quantity_raise_in_virtual_location: str
     counted_quantity_above_ceiling: str
     item_create_failed: str

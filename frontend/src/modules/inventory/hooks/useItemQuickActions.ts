@@ -208,17 +208,23 @@ export function useItemQuickActions(
             isLoading: consumeItemMutation.isPending,
             disabled: (toAmount(item.quantity) ?? 0) <= 0,
           },
-          !inVirtualPlace && {
-            id: "add_one",
-            label: isEquipmentItem
-              ? t("equipment:actions.checkin")
-              : t("items:quickActions.addOne", { defaultValue: "+1 Unit" }),
-            icon: Package,
-            color: "text-primary-600",
-            accentBorder: "border-l-primary-500",
-            onClick: addOne,
-            isLoading: addQuantityMutation.isPending,
-          },
+          // One serial number names one unit, and an asset is one unit of the
+          // register; neither takes a second from a row or a page. The word
+          // "return" belongs to the asset page's check-in, which records the
+          // assignment a unit added here would not.
+          !inVirtualPlace &&
+            !isEquipmentItem &&
+            !item.serial_number && {
+              id: "add_one",
+              label: t("items:quickActions.addOne", {
+                defaultValue: "+1 Unit",
+              }),
+              icon: Package,
+              color: "text-primary-600",
+              accentBorder: "border-l-primary-500",
+              onClick: addOne,
+              isLoading: addQuantityMutation.isPending,
+            },
           {
             id: "move",
             label: t("items:quickActions.move"),

@@ -223,6 +223,8 @@ describe("QuickActionSheet", () => {
 
     expect(screen.queryByRole("button", { name: /check out/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /decommission/i })).toBeNull();
+    // "Return" is the asset page's check-in; a unit added here is not one.
+    expect(screen.queryByRole("button", { name: /^return$/i })).toBeNull();
   });
 
   /**

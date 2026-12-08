@@ -3,6 +3,7 @@ import { Bell, CheckCircle, Edit2, Move, Plus, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item, StorageLocationSummary } from "@/types";
 
 interface ItemActionsSheetProps {
@@ -55,7 +56,12 @@ export default function ItemActionsSheet({
   canDelete = canWrite,
 }: ItemActionsSheetProps) {
   const { t } = useTranslation(["items", "common", "labels"]);
-  const usedUp = isInVirtualPlace(item.location_id, storages);
+  // An asset, or a record a serial number names as one unit, takes no second
+  // unit; the row's + is hidden for the same two reasons.
+  const noAddedUnit =
+    isInVirtualPlace(item.location_id, storages) ||
+    isEquipmentRecord(item) ||
+    Boolean(item.serial_number);
   return (
     <Sheet open={open} onClose={onClose} aria-label={item.name}>
       {/* The name in aria-label is read to a screen reader; the reader
@@ -78,7 +84,7 @@ export default function ItemActionsSheet({
             >
               {t("items:actions.consume1unit")}
             </Button>
-            {!usedUp && (
+            {!noAddedUnit && (
               <Button
                 variant="ghost"
                 className="w-full justify-start"

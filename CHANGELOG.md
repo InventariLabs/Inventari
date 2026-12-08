@@ -554,6 +554,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Searching for an asset's serial number lists the asset once and opens its
+  asset page rather than the product page, where its status and holder were
+  missing and *Return* added a unit instead of taking one back. A record that
+  carries a serial number is one unit: the product page and the list no longer
+  offer to add another, no asset control reads *Return* unless it returns the
+  asset, and the API refuses a quantity above one with
+  `ITEM_QUANTITY_ABOVE_SERIALIZED_ONE`.
 - An asset's and a partner's rental history keeps a handed-out loan under
   *In progress* rather than *Upcoming*: only a booking that has not been
   handed out stands under *Upcoming*, while a loan already out has its own

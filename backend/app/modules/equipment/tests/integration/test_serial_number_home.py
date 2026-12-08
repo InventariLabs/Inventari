@@ -113,6 +113,77 @@ class TestEveryWritePathAgrees:
         assert 'serial_number' not in _namespace(item)
 
 
+def _serialized_asset(
+    client: TestClient,
+    headers: dict[str, str],
+    location: StorageLocation,
+    category: Category,
+    serial: str,
+) -> str:
+    response = client.post(
+        '/api/v1/items',
+        headers=headers,
+        json={
+            'name': 'Dell Latitude 5540',
+            'location_id': str(location.id),
+            'category_id': str(category.id),
+            'quantity': 1,
+            'serial_number': serial,
+        },
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    return str(response.json()['id'])
+
+
+@pytest.mark.integration
+class TestOneNumberOneUnit:
+    """A serial number names one unit; no door raises the record above it."""
+
+    def test_the_row_step_is_refused(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+        eq_category: Category,
+    ) -> None:
+        item_id = _serialized_asset(
+            client, eq_auth_headers, eq_storage_location, eq_category, 'SN-ONE-1'
+        )
+
+        response = client.patch(
+            f'/api/v1/items/{item_id}/add',
+            headers=eq_auth_headers,
+            json={'quantity': 1},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()['detail']['code'] == 'ITEM_QUANTITY_ABOVE_SERIALIZED_ONE'
+        stored = client.get(f'/api/v1/items/{item_id}', headers=eq_auth_headers).json()
+        assert stored['quantity'] == '1.000'
+
+    def test_the_edit_form_is_refused(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_storage_location: StorageLocation,
+        eq_category: Category,
+    ) -> None:
+        item_id = _serialized_asset(
+            client, eq_auth_headers, eq_storage_location, eq_category, 'SN-ONE-2'
+        )
+
+        response = client.put(
+            f'/api/v1/items/{item_id}',
+            headers=eq_auth_headers,
+            json={'quantity': 2},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()['detail']['code'] == 'ITEM_QUANTITY_ABOVE_SERIALIZED_ONE'
+        stored = client.get(f'/api/v1/items/{item_id}', headers=eq_auth_headers).json()
+        assert stored['quantity'] == '1.000'
+
+
 @pytest.mark.integration
 class TestTheNumberIsFindable:
     def test_core_search_finds_an_asset_by_its_serial_number(
