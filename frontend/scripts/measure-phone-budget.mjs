@@ -33,8 +33,9 @@
  * better median, and the report names the host's load next to the figures —
  * a failure on a loaded host is to be read against `origin/dev` on that same
  * host before it is read as a regression. The byte budgets know no such
- * allowance. It posts the onboarding setup (equipment_wms)
- * to the stack it is pointed at, as a freshly reset database needs it.
+ * allowance. It puts the stack it is pointed at on the warehouse profile:
+ * the onboarding setup for a fresh database, and a profile switch for an
+ * organization that completed onboarding on another one.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
