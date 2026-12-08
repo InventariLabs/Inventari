@@ -133,13 +133,6 @@ export function useRentalCategories() {
   });
 }
 
-export function usePartners() {
-  return useModuleQuery(MODULE, {
-    queryKey: queryKeys.rentals.partners(),
-    queryFn: rentalsApi.partners,
-  });
-}
-
 export function useMembers() {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.rentals.members(),

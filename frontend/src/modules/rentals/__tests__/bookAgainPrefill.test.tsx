@@ -176,7 +176,7 @@ function renderPage() {
 
 beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
-  withModules("rentals", "equipment");
+  withModules("rentals", "equipment", "partners");
   mockBase();
 });
 
@@ -229,7 +229,9 @@ describe("book again", () => {
         t("form.bookAgainHint", { name: booking.borrower_name }),
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText("Partner")).toHaveValue(PARTNER_ID);
+    expect(await screen.findByLabelText("Partner")).toHaveTextContent(
+      "Szkoła Podstawowa nr 3",
+    );
     expect(screen.getByLabelText(t("form.note"))).toHaveValue(booking.note);
     expect(screen.getByLabelText(t("form.chooseKit"))).toHaveValue(KIT_ID);
     expect(screen.getByLabelText(t("form.model"))).toHaveValue("Projektor 4K");

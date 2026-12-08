@@ -219,19 +219,6 @@ export const rentalsApi = {
     return response.data;
   },
 
-  partners: async (): Promise<BorrowerOption[]> => {
-    const rows = await getEveryPage<{
-      id: string;
-      name: string;
-      email?: string | null;
-    }>("/partners", { is_active: true });
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      email: row.email ?? null,
-    }));
-  },
-
   members: async (): Promise<BorrowerOption[]> => {
     const rows = await getEveryPage<{
       id: string;
