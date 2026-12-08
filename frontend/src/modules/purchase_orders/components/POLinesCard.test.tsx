@@ -127,6 +127,23 @@ describe("POLinesCard — a gram line's price reads per kilogram", () => {
       expect(screen.getAllByText(pln(0.32)).length).toBeGreaterThan(0);
     });
   });
+
+  it("shows 0,125 a gram as 125,00 zł a kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderCard([
+        line({
+          quantity_ordered: "4.000",
+          unit_price: "0.125",
+          uom_id: "1",
+          uom_symbol: "g",
+          tax_rate: "0",
+        }),
+      ]);
+
+      expect(await screen.findByText(/125,00\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+    });
+  });
 });
 
 /**

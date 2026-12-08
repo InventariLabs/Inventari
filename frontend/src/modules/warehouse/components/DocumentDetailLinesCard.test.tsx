@@ -18,6 +18,71 @@ import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { api } from "@/lib/api/client";
 import { serveLocations } from "@/test/serveLocations";
+import type { UomCategory } from "@/types";
+
+// The weight and volume units a price is read in, so a gram or millilitre
+// rate is shown as the kilogram or litre figure a buyer knows.
+const uomCatalogue = vi.hoisted<UomCategory[]>(() => [
+  {
+    id: "weight",
+    name: "Weight",
+    uoms: [
+      {
+        id: "1",
+        category_id: "weight",
+        name: "Gram",
+        symbol: "g",
+        factor: "1",
+        is_reference: true,
+        is_system: true,
+        rounding: "0.001",
+      },
+      {
+        id: "2",
+        category_id: "weight",
+        name: "Kilogram",
+        symbol: "kg",
+        factor: "1000",
+        is_reference: false,
+        is_system: true,
+        rounding: "0.001",
+      },
+    ],
+  },
+  {
+    id: "volume",
+    name: "Volume",
+    uoms: [
+      {
+        id: "3",
+        category_id: "volume",
+        name: "Millilitre",
+        symbol: "ml",
+        factor: "1",
+        is_reference: true,
+        is_system: true,
+        rounding: "0.001",
+      },
+      {
+        id: "4",
+        category_id: "volume",
+        name: "Litre",
+        symbol: "l",
+        factor: "1000",
+        is_reference: false,
+        is_system: true,
+        rounding: "0.001",
+      },
+    ],
+  },
+]);
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
+  useUoms: () => ({
+    data: uomCatalogue,
+    isError: false,
+  }),
+}));
 
 // The price columns follow the profile as well as the document type, so the
 // profile is the test's to state.
@@ -669,6 +734,45 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
         0,
       );
       expect(screen.getAllByText(/\/\s*kg/).length).toBeGreaterThan(0);
+    });
+  });
+
+  it("shows the exact gram and millilitre rates a document saved", async () => {
+    await withLanguage("pl", async () => {
+      renderCard(
+        [
+          line({
+            id: "l1",
+            line_number: 1,
+            unit_price: "0.125",
+            uom_id: "1",
+            uom: { id: "1", symbol: "g", name: "Gram", rounding: "0.001" },
+          }),
+          line({
+            id: "l2",
+            line_number: 2,
+            name: "Rose Water",
+            unit_price: "0.01998",
+            uom_id: "3",
+            uom: {
+              id: "3",
+              symbol: "ml",
+              name: "Millilitre",
+              rounding: "0.001",
+            },
+          }),
+        ],
+        { type: "IN", status: "CONFIRMED", currency: "PLN" },
+      );
+
+      // 0,125 a gram reads as 125,00 a kilogram; 0,01998 a millilitre as
+      // 19,98 a litre, in the reader's number format.
+      expect(
+        (await screen.findAllByText(/125,00\s*zł/)).length,
+      ).toBeGreaterThan(0);
+      expect(screen.getAllByText(/\/\s*kg/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/19,98\s*zł/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/\/\s*l/).length).toBeGreaterThan(0);
     });
   });
 });

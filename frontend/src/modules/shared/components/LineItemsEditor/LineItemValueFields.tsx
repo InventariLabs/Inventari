@@ -35,6 +35,9 @@ export function LineItemValueFieldsDesktop({
         id={unitPriceFieldId}
         uomId={line.uom_id}
         label={labels.unitPrice}
+        // A text field, like the sheet's counts: a number field drops the
+        // decimal comma a reader in five of the six languages types.
+        type="text"
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
@@ -83,6 +86,7 @@ export function LineItemValueFieldsMobile({
         id={`${unitPriceFieldId}-mobile`}
         uomId={line.uom_id}
         label={labels.unitPrice}
+        type="text"
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}

@@ -212,7 +212,7 @@ test("reduced rates run from Settings to the per-rate totals of a receipt", asyn
     await form.getByRole("combobox", { name: "Item" }).last().fill(name);
     await page.getByRole("option", { name }).first().click();
     await form
-      .getByRole("spinbutton", { name: "Unit price" })
+      .getByRole("textbox", { name: "Unit price" })
       .nth(index)
       .fill(price);
   };

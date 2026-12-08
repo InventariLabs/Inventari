@@ -51,9 +51,13 @@ vi.mock("@/modules/settings/hooks/useOrganization", async (importOriginal) => ({
   useShowModuleData: () => storagesTree.showModuleData,
 }));
 
+const profile = vi.hoisted(() => ({ valueTracking: false }));
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
   useDocumentProfile: () => ({
-    data: { value_tracking_enabled: false, tax_handling: "NONE" },
+    data: {
+      value_tracking_enabled: profile.valueTracking,
+      tax_handling: "NONE",
+    },
   }),
 }));
 
@@ -82,9 +86,20 @@ const rice = {
   is_stub: false,
 };
 
+/** The same shelf, with goods kept and priced in grams. */
+const saffron = {
+  ...rice,
+  item_id: "rec-g",
+  product_template_id: "pt-saffron",
+  name: "Saffron",
+  available_quantity: "1000",
+  uom_id: "1",
+  uom_symbol: "g",
+};
+
 vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
   useProductSearch: () => ({
-    results: [rice],
+    results: [rice, saffron],
     elsewhere: [],
     isLoading: false,
     error: null,
@@ -169,8 +184,14 @@ async function pickRice(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("option", { name: /Jasmine Rice/ }));
 }
 
+async function pickSaffron(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole("combobox", { name: /Item/ }), "saffron");
+  await user.click(await screen.findByRole("option", { name: /Saffron/ }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  profile.valueTracking = false;
   window.localStorage.clear();
   storagesTree.calls = serveLocations([
     { id: "wh", name: "Main Warehouse" },
@@ -241,6 +262,42 @@ describe("IssueGoodsPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "OUT/2026/001" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Undo issue" })).toBeVisible();
+  });
+
+  it("posts a gram line's price with the places it was typed", async () => {
+    profile.valueTracking = true;
+    postMutate.mockImplementation((_payload, options) =>
+      options.onSuccess({
+        id: "doc-1",
+        number: "OUT/2026/001",
+        type: "OUT",
+        status: "COMPLETED",
+        lines: [],
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Customer" }),
+      "c1",
+    );
+    await pickSaffron(user);
+    await user.click(
+      screen.getByRole("button", { name: "Add prices for accounting" }),
+    );
+
+    const price = screen.getAllByLabelText("Unit price")[0];
+    // The field asks the gram rate per kilogram once the units have arrived;
+    // a typed 125,5 there is stored as the six-place gram rate.
+    await waitFor(() => expect(price).toHaveValue(""));
+    expect((await screen.findAllByText("/ kg")).length).toBeGreaterThan(0);
+    await user.type(price, "125.5");
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(posted().lines[0]).toMatchObject({ unit_price: "0.1255" });
   });
 
   it("keeps the shelf it last issued from when the check that it is still on offer failed", async () => {
