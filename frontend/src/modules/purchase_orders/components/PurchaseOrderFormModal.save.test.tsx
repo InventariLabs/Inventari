@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import PurchaseOrderFormModal from "./PurchaseOrderFormModal";
@@ -92,6 +93,20 @@ const ORDER = {
     },
   ],
 } as unknown as PurchaseOrder;
+
+/** A gram product's line, already carrying the six-place rate of 0,125 a gram. */
+const GRAM_ORDER: PurchaseOrder = {
+  ...ORDER,
+  currency: "PLN",
+  lines: [
+    {
+      ...ORDER.lines[0],
+      name: "Saffron",
+      unit_price: "0.125",
+      uom_id: "1",
+    },
+  ],
+};
 
 /**
  * What the order form sends: its lines in the order they stand, an added and
@@ -236,6 +251,34 @@ describe("PurchaseOrderFormModal — what a save sends", () => {
     expect(mutations.create).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Purchase order updated");
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it("saves a gram line's price typed with the reader's decimal comma", async () => {
+    mutations.update.mockResolvedValue(GRAM_ORDER);
+    await withLanguage("pl", async () => {
+      const user = userEvent.setup();
+      render(
+        <PurchaseOrderFormModal
+          purchaseOrder={GRAM_ORDER}
+          onClose={vi.fn()}
+          onSuccess={vi.fn()}
+        />,
+      );
+
+      const price = screen.getAllByLabelText(/^Cena netto/)[0];
+      // The field asks a gram product's price per kilogram: 0,125 a gram
+      // reads 125 a kilogram once the unit catalogue has arrived.
+      await waitFor(() => expect(price).toHaveValue("125"));
+
+      await user.clear(price);
+      await user.type(price, "125,5");
+      await user.click(screen.getByRole("button", { name: "Zapisz zmiany" }));
+
+      await waitFor(() => expect(mutations.update).toHaveBeenCalledOnce());
+      expect(mutations.update.mock.calls[0][0].data.lines[0]).toMatchObject({
+        unit_price: "0.1255",
+      });
+    });
   });
 
   it("closes the partner shortcut on its own Cancel, keeping the order form", async () => {

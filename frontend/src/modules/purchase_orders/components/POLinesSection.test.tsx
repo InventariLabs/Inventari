@@ -247,7 +247,7 @@ describe("POLinesSection product pick", () => {
     it("drops the price proposed for a product when another one without a price is picked", async () => {
       renderHarness();
       await pick(/ground coffee/i);
-      expect(screen.getAllByDisplayValue("45.00").length).toBeGreaterThan(0);
+      expect(screen.getAllByDisplayValue("45").length).toBeGreaterThan(0);
 
       await clearProduct();
       await pick(/ground cocoa/i);
@@ -255,14 +255,14 @@ describe("POLinesSection product pick", () => {
       // Both the desktop and the mobile layout render a price input, and the
       // state may still be settling right after the pick.
       await waitFor(() =>
-        expect(screen.queryAllByDisplayValue("45.00")).toHaveLength(0),
+        expect(screen.queryAllByDisplayValue("45")).toHaveLength(0),
       );
     });
 
     it("keeps a price typed over the proposed one when another product is picked", async () => {
       renderHarness();
       await pick(/ground coffee/i);
-      const [price] = screen.getAllByDisplayValue("45.00");
+      const [price] = screen.getAllByDisplayValue("45");
       await userEvent.clear(price);
       await userEvent.type(price, "40");
 

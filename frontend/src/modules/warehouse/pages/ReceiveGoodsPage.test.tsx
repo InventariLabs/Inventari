@@ -136,6 +136,32 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
           },
         ],
       },
+      {
+        id: "volume",
+        name: "Volume",
+        uoms: [
+          {
+            id: "uom-ml",
+            category_id: "volume",
+            name: "Millilitre",
+            symbol: "ml",
+            factor: "1",
+            is_reference: true,
+            is_system: true,
+            rounding: "0.001",
+          },
+          {
+            id: "uom-l",
+            category_id: "volume",
+            name: "Litre",
+            symbol: "l",
+            factor: "1000",
+            is_reference: false,
+            is_system: true,
+            rounding: "0.001",
+          },
+        ],
+      },
     ],
     isError: false,
   }),
@@ -350,6 +376,38 @@ function gramOrder() {
         uomId: "uom-g",
         uomSymbol: "g",
         unitPrice: "0.0789",
+      },
+    ],
+  };
+}
+
+/** The same order with a line in grams and a line in millilitres. */
+function gramAndMlOrder() {
+  const first = order();
+  return {
+    ...first,
+    lines: [
+      {
+        ...first.lines[0],
+        name: "Saffron",
+        poLineId: "pol-g",
+        productTemplateId: "tpl-saffron",
+        outstanding: "1000",
+        ordered: "1000",
+        uomId: "uom-g",
+        uomSymbol: "g",
+        unitPrice: "0.125",
+      },
+      {
+        ...first.lines[0],
+        name: "Rose Water",
+        poLineId: "pol-ml",
+        productTemplateId: "tpl-rose-water",
+        outstanding: "1000",
+        ordered: "1000",
+        uomId: "uom-ml",
+        uomSymbol: "ml",
+        unitPrice: "0.01998",
       },
     ],
   };
@@ -1935,6 +1993,45 @@ describe("ReceiveGoodsPage", () => {
           unit_price: "12.5",
           tax_rate: "23.5",
         }),
+      );
+    });
+
+    it("posts a gram and a millilitre price with the places they were saved", async () => {
+      await act(() => i18n.changeLanguage("pl"));
+      state.valueShown = true;
+      ordersHook.mockImplementation((partnerId: string | null) => ({
+        orders: partnerId ? [gramAndMlOrder()] : [],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      }));
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+      await screen.findByText("Saffron");
+
+      const price = (product: string) =>
+        screen.getByLabelText(
+          i18n.t("warehouse:receive.unitPriceLabel", { product }),
+        );
+      // 0,125 a gram is asked as 125 a kilogram; 0,01998 a millilitre as
+      // 19,98 a litre.
+      expect(price("Saffron")).toHaveValue("125");
+      expect(price("Rose Water")).toHaveValue("19,98");
+
+      await user.clear(price("Saffron"));
+      await user.type(price("Saffron"), "125,00");
+      await user.clear(price("Rose Water"));
+      await user.type(price("Rose Water"), "19,98");
+
+      await user.keyboard("{Control>}{Enter}{/Control}");
+
+      await waitFor(() => expect(state.postNew).toHaveBeenCalledTimes(1));
+      const lines = state.postNew.mock.calls[0][0].data.lines;
+      expect(lines[0]).toEqual(
+        expect.objectContaining({ unit_price: "0.125" }),
+      );
+      expect(lines[1]).toEqual(
+        expect.objectContaining({ unit_price: "0.01998" }),
       );
     });
   });

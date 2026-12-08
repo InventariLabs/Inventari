@@ -71,7 +71,7 @@ async function pickCoffee() {
   await user.type(search, "Gr");
   await user.click(await screen.findByText(/ground coffee/i));
   await waitFor(() =>
-    expect(screen.getAllByDisplayValue("45.00").length).toBeGreaterThan(0),
+    expect(screen.getAllByDisplayValue("45").length).toBeGreaterThan(0),
   );
   return user;
 }
@@ -83,13 +83,13 @@ describe("PurchaseOrderFormModal currency change", () => {
     await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
 
     await waitFor(() =>
-      expect(screen.queryAllByDisplayValue("45.00")).toHaveLength(0),
+      expect(screen.queryAllByDisplayValue("45")).toHaveLength(0),
     );
   });
 
   it("keeps a price the reader typed", async () => {
     const user = await pickCoffee();
-    const [price] = screen.getAllByDisplayValue("45.00");
+    const [price] = screen.getAllByDisplayValue("45");
     await user.clear(price);
     await user.type(price, "40");
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { fireEvent, render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { DocumentLinesEditor } from "./DocumentLinesEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
@@ -194,6 +195,29 @@ describe("DocumentLinesEditor", () => {
       0,
       expect.objectContaining({ unit_price: "0.07891" }),
     );
+  });
+
+  it("takes a gram line's price with the decimal comma the issue screen types", async () => {
+    await withLanguage("pl", async () => {
+      const onUpdateLine = vi.fn();
+      renderEditor({
+        lines: [{ ...emptyLine, uom_id: "1", unit_price: "0.125" }],
+        showValueFields: true,
+        onUpdateLine,
+      });
+
+      // The stored 0,125 a gram reads as 125 a kilogram; the comma is the
+      // reader's decimal mark, not a thousands separator.
+      const price = (await screen.findAllByDisplayValue("125"))[0];
+      expect(price).toHaveValue("125");
+
+      fireEvent.change(price, { target: { value: "125,5" } });
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({ unit_price: "0.1255" }),
+      );
+    });
   });
 
   it("renders multiple line rows", () => {

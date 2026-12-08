@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { LineItemRow } from "./LineItemRow";
 import type { LineItem, LineItemProduct, LineItemsEditorLabels } from "./types";
@@ -193,6 +194,28 @@ describe("LineItemRow — collapsed", () => {
       />,
     );
     expect(screen.getAllByText(/Unit Price/i)[0]).toBeInTheDocument();
+  });
+
+  it("takes a price with the decimal comma a line editor's reader types", async () => {
+    await withLanguage("pl", async () => {
+      const props = makeProps();
+      render(
+        <LineItemRow
+          {...props}
+          features={{ valueFields: true }}
+          line={makeLine({ uom_id: null, unit_price: "0.125" })}
+        />,
+      );
+
+      const price = screen.getAllByLabelText("Unit Price")[0];
+      expect(price).toHaveValue("0,125");
+
+      fireEvent.change(price, { target: { value: "0,01998" } });
+
+      expect(props.onUpdate).toHaveBeenCalledWith({
+        unit_price: "0.01998",
+      });
+    });
   });
 
   it("calls onRemove from the delete button", async () => {

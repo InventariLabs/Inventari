@@ -221,3 +221,42 @@ describe("UnitPriceText — a stored rate read per the unit people quote", () =>
     expect(container).not.toHaveTextContent("/ kg");
   });
 });
+
+const sixLanguages = [
+  ["en", "19.98", /PLN\s*19\.98/],
+  ["pl", "19,98", /19,98\s*zł/],
+  ["de", "19,98", /19,98\s*PLN/],
+  ["fr", "19,98", /19,98\s*PLN/],
+  ["es", "19,98", /19,98\s*PLN/],
+  ["pt", "19,98", /PLN\s*19,98/],
+] as const;
+
+describe("a price with the places it was saved, in all six languages", () => {
+  it.each(sixLanguages)(
+    "reads a millilitre price typed and shown in %s",
+    async (language, shown, pattern) => {
+      await withLanguage(language, async () => {
+        const { onChange } = renderInput({
+          type: "text",
+          uomId: "u-ml",
+          value: "0.01998",
+        });
+
+        // 0,01998 a millilitre reads as 19,98 a litre; the mark is the
+        // reader's, so the same figure is typed back in it.
+        expect(priceField()).toHaveValue(shown);
+        fireEvent.change(priceField(), { target: { value: "" } });
+        fireEvent.change(priceField(), { target: { value: shown } });
+
+        expect(onChange).toHaveBeenLastCalledWith("0.01998");
+        expect(priceField()).toHaveValue(shown);
+
+        const { container } = render(
+          <UnitPriceText amount="0.01998" currency="PLN" uomId="u-ml" />,
+        );
+        expect(container.textContent).toMatch(pattern);
+        expect(container.textContent).toMatch(/\/\s*l/);
+      });
+    },
+  );
+});

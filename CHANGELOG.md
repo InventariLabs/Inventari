@@ -563,6 +563,12 @@ says what the release does rather than what changed since them.
   *Recently visited*. A disposal refused because the asset is still checked
   out now says to return it on the asset's page, where the control is, rather
   than pointing at the product page that no longer offers it.
+- A unit price typed on a purchase order or issue line takes the decimal mark
+  of the reader's language, as the receive sheet's price already did: a
+  number field dropped the comma, so 125,5 a kilogram became 1255 and the
+  converted gram rate was wrong. The six places of the stored rate survive
+  the round trip, and the line reads back the price that was saved, in the
+  organization's currency.
 - A batch record of a run that takes one product on two lines — once through
   a sub-recipe and once directly — lists that product's batches beside the
   summed quantity and cost, so no line says nothing was taken while the run
