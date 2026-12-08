@@ -16,6 +16,13 @@ interface RecipeIngredientPriceProps {
     field: keyof IngredientDraft,
     value: IngredientDraft[keyof IngredientDraft],
   ) => void;
+  /**
+   * The measure the conversion table states this line's household unit in.
+   * A tablespoon of flour is grams, so the price is asked per kilogram even
+   * though the line itself is written in tablespoons; without a row the
+   * price is asked in the line's own unit.
+   */
+  measureUomId?: string | null;
 }
 
 /**
@@ -30,6 +37,7 @@ interface RecipeIngredientPriceProps {
 export function RecipeIngredientPrice({
   ing,
   onUpdate,
+  measureUomId,
 }: RecipeIngredientPriceProps) {
   const { t, i18n } = useTranslation(["recipes", "common"]);
   const currency = useOrganizationCurrency();
@@ -38,6 +46,7 @@ export function RecipeIngredientPrice({
 
   const priced = ing.price !== "";
   const quotedIn = ing.price_uom_id ?? (priced ? ing.uom_id : null) ?? null;
+  const baseUomId = measureUomId ?? ing.uom_id ?? null;
   const stopOnKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === "Escape") setEditing(false);
   };
@@ -78,7 +87,7 @@ export function RecipeIngredientPrice({
     <div className="flex items-center gap-1" onFocus={() => setEditing(true)}>
       <Coins size={11} className="text-success-500 shrink-0" />
       <PriceForAmountInput
-        baseUomId={ing.uom_id ?? null}
+        baseUomId={baseUomId}
         uomId={quotedIn}
         initialRate={ing.price}
         currency={currency}

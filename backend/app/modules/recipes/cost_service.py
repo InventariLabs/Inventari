@@ -20,7 +20,8 @@ from app.core.public_api import core_api
 
 from ._availability import StockContext, build_stock_context, resolve_template
 from ._helpers import display_servings
-from ._uom_helpers import convert_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template
+from .unit_conversion_service import MetricConversion
 
 if TYPE_CHECKING:
     from app.modules.recipes.models import Recipe
@@ -94,6 +95,7 @@ async def get_recipe_cost(
             context,
             uoms_by_id,
             estimates,
+            context.conversion_for(ingredient.name, ingredient_uom),
         )
 
         if ingredient_cost is None:
@@ -176,6 +178,7 @@ def _ingredient_cost(
     context: StockContext,
     uoms_by_id: dict[UUID, UomDTO],
     estimates: dict[UUID, UnitCostEstimate],
+    household: MetricConversion | None = None,
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement: its product's price, else its own.
 
@@ -190,6 +193,7 @@ def _ingredient_cost(
         context,
         uoms_by_id,
         estimates,
+        household,
     )
     if cost is not None:
         return cost, currency, source
@@ -200,6 +204,8 @@ def _ingredient_cost(
         org_currency,
         resolve_template(ingredient, context),
         uoms_by_id,
+        household,
+        context.uoms_by_symbol,
     )
     if own is not None:
         return own[0], own[1], 'ingredient'
@@ -213,6 +219,8 @@ def _own_price_cost(
     org_currency: str | None,
     template: ProductTemplateDTO | None,
     uoms_by_id: dict[UUID, UomDTO],
+    household: MetricConversion | None = None,
+    uoms_by_symbol: dict[str, UomDTO] | None = None,
 ) -> tuple[Decimal, str | None] | None:
     """The requirement priced by the ingredient's own price.
 
@@ -231,8 +239,15 @@ def _own_price_cost(
     if price_uom is not None and (
         ingredient_uom is None or price_uom.id != ingredient_uom.id
     ):
-        quantity = convert_qty_for_template(
-            required_qty, ingredient_uom, price_uom, template, uoms_by_id
+        quantity = convert_line_qty_for_template(
+            required_qty,
+            ingredient_uom,
+            price_uom,
+            template,
+            uoms_by_id,
+            household=household,
+            household_uom=ingredient_uom,
+            uoms_by_symbol=uoms_by_symbol,
         )
     elif ingredient.price_uom_id is not None and price_uom is None:
         return None
@@ -251,6 +266,7 @@ def _product_cost(
     context: StockContext,
     uoms_by_id: dict[UUID, UomDTO],
     estimates: dict[UUID, UnitCostEstimate],
+    household: MetricConversion | None = None,
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement from its product, or None.
 
@@ -272,12 +288,15 @@ def _product_cost(
     if unit_price is None:
         return None, None, 'none'
 
-    quantity = convert_qty_for_template(
+    quantity = convert_line_qty_for_template(
         required_qty,
         ingredient_uom,
         uoms_by_id.get(template.uom_id) if template.uom_id else None,
         template,
         uoms_by_id,
+        household=household,
+        household_uom=ingredient_uom,
+        uoms_by_symbol=context.uoms_by_symbol,
     )
     if quantity is None:
         return None, currency, source

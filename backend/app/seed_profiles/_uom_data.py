@@ -36,6 +36,20 @@ UOM_CATEGORIES: list[dict[str, str]] = [
     {'name': 'Bag'},
 ]
 
+# Household measures whose weight or volume depends on the ingredient — a
+# pinch of salt, a clove of garlic, a cube of yeast, a sheet of gelatin. The
+# recipes module's conversion table states what each is for one ingredient,
+# so no factor can live here; each unit is the reference of its own category,
+# exactly like a pack or a can, which is what keeps it out of every
+# factor-ratio conversion. Units count whole: half a clove is a recipe's
+# problem, not the catalogue's.
+UOM_CATEGORIES_HOUSEHOLD: list[dict[str, str]] = [
+    {'name': 'Pinch'},
+    {'name': 'Clove'},
+    {'name': 'Cube'},
+    {'name': 'Sheet'},
+]
+
 UOM_UNITS: list[dict[str, Any]] = [
     # Weight — reference: gram
     {
@@ -229,5 +243,45 @@ UOM_UNITS_US_KITCHEN: list[dict[str, Any]] = [
         'factor': Decimal('3785.41'),
         'is_reference': False,
         'rounding': Decimal('0.001'),
+    },
+]
+
+
+# Household measures whose weight or volume depends on the ingredient — a
+# pinch of salt, a clove of garlic, a cube of yeast, a sheet of gelatin. The
+# categories above say why each is a category of its own; the recipes
+# module's conversion table states the amount.
+UOM_UNITS_HOUSEHOLD: list[dict[str, Any]] = [
+    {
+        'category': 'Pinch',
+        'name': 'Pinch',
+        'symbol': 'pinch',
+        'factor': Decimal('1.0'),
+        'is_reference': True,
+        'rounding': Decimal('1.0'),
+    },
+    {
+        'category': 'Clove',
+        'name': 'Clove',
+        'symbol': 'clove',
+        'factor': Decimal('1.0'),
+        'is_reference': True,
+        'rounding': Decimal('1.0'),
+    },
+    {
+        'category': 'Cube',
+        'name': 'Cube',
+        'symbol': 'cube',
+        'factor': Decimal('1.0'),
+        'is_reference': True,
+        'rounding': Decimal('1.0'),
+    },
+    {
+        'category': 'Sheet',
+        'name': 'Sheet',
+        'symbol': 'sheet',
+        'factor': Decimal('1.0'),
+        'is_reference': True,
+        'rounding': Decimal('1.0'),
     },
 ]

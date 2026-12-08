@@ -270,6 +270,41 @@ describe("UomSelect", () => {
     expect(screen.getByText("pcs.")).toBeInTheDocument();
   });
 
+  it("keeps a household unit the narrowing rule would hide", () => {
+    // A recipe line's ingredient is kept in grams; its conversion table row
+    // is what reads a tablespoon as grams, so the picker must offer it.
+    const tablespoon: Uom = {
+      id: "u4",
+      name: "tablespoon",
+      symbol: "tbsp",
+      category_id: "c3",
+      factor: "14.7868",
+      rounding: "0.001",
+      is_reference: false,
+      is_system: true,
+    };
+    (useUoms as Mock).mockReturnValue({
+      data: [
+        ...mockCategories,
+        { id: "c3", name: "Volume", uoms: [tablespoon] },
+      ],
+      isLoading: false,
+    });
+    render(
+      <UomSelect
+        value={null}
+        onChange={vi.fn()}
+        convertibleTo="u1"
+        alsoOffer={["u4"]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.queryByText("tbsp")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("More options"));
+
+    expect(screen.getByText("tbsp")).toBeInTheDocument();
+  });
+
   it("shows More options toggle and expands rare uoms", () => {
     render(<UomSelect value={null} onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button"));

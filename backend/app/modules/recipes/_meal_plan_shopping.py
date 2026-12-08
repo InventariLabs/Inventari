@@ -40,7 +40,7 @@ from ._meal_plan_helpers import _get_effective_servings, listed_meals_of
 from ._name_matching import match_key
 from ._shopping_overlap import lines_listed_elsewhere
 from ._shopping_rule import load_exclusions, quantity_to_buy
-from ._uom_helpers import convert_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template
 from .events import RecipeEvent
 from .models import (
     Recipe,
@@ -50,6 +50,7 @@ from .schemas import (
     ShoppingListGenerationResult,
     _GeneratedItem,
 )
+from .unit_conversion_service import MetricConversion
 
 # Server-generated list name and item notes per request language.
 # Must not be hardcoded English — see protocol_service pattern.
@@ -240,13 +241,17 @@ async def _stock_verdict(
     ingredient_uom: UomDTO | None,
     uoms_by_id: dict[UUID, UomDTO],
     stock: StockContext,
+    household: MetricConversion | None = None,
 ) -> _StockVerdict:
     """Weigh what is on the shelf against what the plan needs.
 
     The deduction runs through the same unit bridge availability uses, so a
     StockQuant total in the product's own unit is converted before it is set
     against the recipe's quantity. A deficit like "363.6 g short" is never
-    derived from 36.4 cans.
+    derived from 36.4 cans. A line in a household measure goes through the
+    ingredient's conversion row first, so a plan written in tablespoons is
+    weighed against a shelf counted in grams rather than refused as
+    incomparable.
 
     Stock past its date is not on the shelf for this purpose: the recipe
     screen leaves it out, and a list that counted it would say "in the
@@ -272,14 +277,29 @@ async def _stock_verdict(
     # costs the most.
     on_hand = sum((q.available_quantity for q in quants), Decimal('0'))
     stock_uom = uoms_by_id.get(template.uom_id) if template.uom_id else None
-    available = convert_qty_for_template(
-        on_hand, stock_uom, ingredient_uom, template, uoms_by_id
+    available = convert_line_qty_for_template(
+        on_hand,
+        stock_uom,
+        ingredient_uom,
+        template,
+        uoms_by_id,
+        household=household,
+        household_uom=ingredient_uom,
+        uoms_by_symbol=stock.uoms_by_symbol,
     )
 
     if available is not None and items:
         # Free stock is never more than what is fit to use: a reservation
         # lowers the first, a date past lowers the second.
-        in_date = total_available(usable, ingredient_uom, template, uoms_by_id)
+        in_date = total_available(
+            usable,
+            ingredient_uom,
+            template,
+            uoms_by_id,
+            household=household,
+            household_uom=ingredient_uom,
+            uoms_by_symbol=stock.uoms_by_symbol,
+        )
         if in_date is not None:
             available = min(available, in_date)
 
@@ -441,7 +461,14 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         ingredient_uom = uoms_by_id.get(agg['uom_id']) if agg['uom_id'] else None
 
         verdict = await _stock_verdict(
-            db, org_id, product, required_qty, ingredient_uom, uoms_by_id, stock
+            db,
+            org_id,
+            product,
+            required_qty,
+            ingredient_uom,
+            uoms_by_id,
+            stock,
+            stock.conversion_for(agg['name'], ingredient_uom),
         )
         if verdict.covered:
             available_count += 1

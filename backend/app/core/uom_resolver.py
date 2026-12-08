@@ -52,14 +52,35 @@ UOM_ALIASES: dict[str, str] = {
     'teaspoons': 'tsp',
     'łyżka': 'tbsp',  # PL
     'łyżki': 'tbsp',  # PL
+    'łyżek': 'tbsp',  # PL
     'łyżeczka': 'tsp',  # PL
     'łyżeczki': 'tsp',  # PL
+    'łyżeczek': 'tsp',  # PL
+    'szklanka': 'cup',  # PL
+    'szklanki': 'cup',  # PL
+    'szklanek': 'cup',  # PL
+    'szczypta': 'pinch',  # PL
+    'szczypty': 'pinch',  # PL
+    'szczypt': 'pinch',  # PL
+    'ząbek': 'clove',  # PL
+    'ząbki': 'clove',  # PL
+    'ząbków': 'clove',  # PL
+    'kostka': 'cube',  # PL
+    'kostki': 'cube',  # PL
+    'kostek': 'cube',  # PL
+    'listek': 'sheet',  # PL
+    'listki': 'sheet',  # PL
+    'listków': 'sheet',  # PL
     'pint': 'pt',
     'pints': 'pt',
     'quart': 'qt',
     'quarts': 'qt',
     'gallon': 'gal',
     'gallons': 'gal',
+    'cloves': 'clove',
+    'pinches': 'pinch',
+    'cubes': 'cube',
+    'sheets': 'sheet',
     # Unit / countable
     'piece': 'pcs',
     'pieces': 'pcs',
@@ -104,6 +125,21 @@ UOM_ALIASES: dict[str, str] = {
     'centimetre': 'cm',
     'centimetres': 'cm',
 }
+
+
+def canonical_unit_symbol(unit: str) -> str:
+    """The catalogue symbol a conversion row's unit names.
+
+    A conversion row is typed by hand, so its source unit may be a word
+    ("tablespoon", "łyżka"), a plural or a symbol already. This folds every
+    spelling the alias map knows onto the symbol the unit catalogue carries,
+    which is what a recipe line's picker stores and what the row is matched
+    against. A word nobody mapped — an organization's own measure — keeps its
+    spelling: the row still reads and lists, it simply has no catalogue unit
+    to be picked through.
+    """
+    normalized = unit.strip().lower().rstrip('.')
+    return UOM_ALIASES.get(normalized, normalized)
 
 
 class UomResolverAsync:

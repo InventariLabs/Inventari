@@ -160,6 +160,7 @@
     "instructions_helper": "Un paso por línea (o numerados: 1. 2. 3.)",
     "kcal_per_100g": "kcal/100g",
     "unit_must_be_convertible": "Solo se ofrecen unidades convertibles a {{unit}}",
+    "household_conversion_hint": "Cantidad en la unidad del ingrediente, según la tabla de conversión",
     "unit_piece_no_measure": "Solo se ofrecen unidades convertibles a {{unit}} — introduzca el peso o el volumen por pieza en la ficha del producto para usar g o ml.",
     "unit_piece_with_measure": "Se ofrecen {{unit}} y las unidades del peso o del volumen por pieza indicados en la ficha del producto.",
     "guardName": "El formulario de receta"

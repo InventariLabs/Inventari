@@ -6,6 +6,8 @@ System defaults (org_id=NULL) are seeded once; org overrides take precedence.
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -17,13 +19,111 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ConflictException
 from app.core.logging import get_logger
 from app.core.module_sdk import hit_constraint
+from app.core.uom_resolver import canonical_unit_symbol
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._name_matching import normalize_name
 from .models import UnitConversion
 
 log = get_logger(__name__)
 
 _CONVERSION_UNIQUE = 'uq_unit_conv_org_ingredient_unit_lang'
+
+
+@dataclass(frozen=True)
+class MetricConversion:
+    """What one of a conversion row's units amounts to, in its metric unit.
+
+    ``quantity`` is what one source unit weighs or holds; ``metric_unit`` is
+    the catalogue symbol it is stated in ("g" or "ml"). The recipes module
+    reads it to put a household measure on the same scale as the ingredient's
+    own unit, which no factor ratio can do: a tablespoon of flour is 10 g and
+    a tablespoon of honey is 21 g.
+    """
+
+    quantity: Decimal
+    metric_unit: str
+
+
+_NON_ALPHANUMERIC = re.compile(r'[^a-z0-9]+')
+
+
+def _conversion_name(name: str) -> str:
+    """Return *name* the way the table compares one ingredient with another.
+
+    :func:`normalize_name` keeps punctuation because the nutrition search
+    stores it; a conversion row names an ingredient as a catalogue writes it
+    ("Mąka (pszenna)") while a recipe line names it as a cook types it ("Mąka
+    pszenna"), so punctuation and symbols collapse to one space here and the
+    words alone decide.
+    """
+    return ' '.join(_NON_ALPHANUMERIC.sub(' ', normalize_name(name)).split())
+
+
+def _names_the_ingredient(row_name: str, ingredient_name: str) -> bool:
+    """Whether *row_name* names *ingredient_name*, qualifiers allowed.
+
+    One folded name may be a whole prefix of the other at a word boundary:
+    "Mąka (pszenna)" answers "mąka pszenna typ 550" and "Flour" answers
+    "Flour (wheat)". "Salt" does not answer "saltwater".
+    """
+    row = _conversion_name(row_name)
+    line = _conversion_name(ingredient_name)
+    if not row or not line:
+        return False
+    if row == line:
+        return True
+    return (
+        line.startswith(f'{row} ')
+        or row.startswith(f'{line} ')
+        or f' {row} ' in f' {line} '
+        or f' {line} ' in f' {row} '
+    )
+
+
+def index_conversions(
+    conversions: list[UnitConversion],
+) -> dict[tuple[str, str], MetricConversion]:
+    """Index conversions by ingredient name and source unit symbol.
+
+    A recipe line names its ingredient as a person typed it, so both the
+    row's display name and its key are folded to words alone — case,
+    diacritics and punctuation away — and its unit to the catalogue's symbol.
+    The lookup is therefore insensitive to which spelling of "tablespoon" the
+    row was saved with, and to the qualifier a catalogue writes in brackets.
+    The first row wins: the list is already narrowed to one row per
+    (ingredient, unit, language).
+    """
+    index: dict[tuple[str, str], MetricConversion] = {}
+    for row in conversions:
+        conversion = MetricConversion(row.metric_quantity, row.metric_unit)
+        unit = canonical_unit_symbol(row.source_unit)
+        for name in (row.ingredient_name, row.ingredient_key):
+            index.setdefault((_conversion_name(name), unit), conversion)
+    return index
+
+
+def conversion_for_line(
+    index: dict[tuple[str, str], MetricConversion],
+    ingredient_name: str,
+    unit_symbol: str | None,
+) -> MetricConversion | None:
+    """The table's row for *ingredient_name* in *unit_symbol*, or None.
+
+    The exact folded name wins. A row that states a qualifier the line leaves
+    out still answers, under the same rule the recipe sheet's picker applies,
+    so the line is never offered a measure the saved recipe cannot read.
+    """
+    if not unit_symbol:
+        return None
+    unit = canonical_unit_symbol(unit_symbol)
+    exact = index.get((_conversion_name(ingredient_name), unit))
+    if exact is not None:
+        return exact
+    for (row_name, row_unit), conversion in index.items():
+        if row_unit == unit and _names_the_ingredient(row_name, ingredient_name):
+            return conversion
+    return None
 
 
 async def _conversion_exists(
@@ -560,7 +660,10 @@ async def list_conversions(
 
     seen: dict[tuple[str, str], UnitConversion] = {}
     for row in result.scalars():
-        k = (row.ingredient_key, row.source_unit)
+        # One row per ingredient and measure: a row saved before the source
+        # unit was folded onto the catalogue symbol ("łyżka", "tablespoon")
+        # and one saved after ("tbsp") are the same unit to a picker.
+        k = (row.ingredient_key, canonical_unit_symbol(row.source_unit))
         if k not in seen or preference(row) > preference(seen[k]):
             seen[k] = row
     return list(seen.values())
@@ -584,7 +687,10 @@ def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
     """The spelling a conversion is stored in, on a create and on an edit.
 
     Text is stripped, and everything but the display name is lower-cased, so a
-    case variant of a taken (ingredient, unit) meets the unique index.
+    case variant of a taken (ingredient, unit) meets the unique index. The
+    source unit folds onto the catalogue's symbol too: "łyżka", "tablespoon"
+    and "TBSP" are one unit to the recipe line's picker, and storing three
+    spellings would give it three rows to choose between.
     """
     stored: dict[str, Any] = {}
     for field, value in fields.items():
@@ -592,6 +698,8 @@ def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
             value = value.strip()
             if field != 'ingredient_name':
                 value = value.lower()
+            if field == 'source_unit':
+                value = canonical_unit_symbol(value)
         stored[field] = value
     return stored
 
@@ -599,7 +707,7 @@ def _normalized(fields: dict[str, Any]) -> dict[str, Any]:
 async def create_conversion(
     db: AsyncSession,
     organization_id: UUID,
-    ingredient_key: str,
+    ingredient_key: str | None,
     ingredient_name: str,
     source_unit: str,
     metric_quantity: Decimal,
@@ -609,6 +717,12 @@ async def create_conversion(
 ) -> UnitConversion:
     """Create an org-specific conversion (or override a system default).
 
+    The display name is the key a person can type: a form that asks for a
+    second, English name makes the polish name they have already written
+    insufficient for their own table. ``ingredient_key`` is still honoured
+    when a caller has one — the AI import's canonical name, or the key of the
+    system row being overridden — and derived from the name otherwise.
+
     A second conversion for the same (ingredient, unit, language) in the same
     organization is refused with 409: the unique index holds one row per key,
     and a caller who wants different numbers edits the row rather than adding
@@ -617,7 +731,7 @@ async def create_conversion(
     """
     text = _normalized(
         {
-            'ingredient_key': ingredient_key,
+            'ingredient_key': ingredient_key or normalize_name(ingredient_name),
             'ingredient_name': ingredient_name,
             'source_unit': source_unit,
             'metric_unit': metric_unit,

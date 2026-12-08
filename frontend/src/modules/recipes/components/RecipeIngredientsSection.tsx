@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { resolveLang } from "@/i18n/languages";
 import RecipeIngredientRow from "./RecipeIngredientRow";
 import type { IngredientDraft } from "./RecipeIngredientRow";
 import { useIngredientStockUnits } from "@/modules/recipes/hooks/useIngredientStockUnits";
+import { useUnitConversions } from "@/modules/recipes/hooks/useUnitConversions";
 
 export type { IngredientDraft } from "./RecipeIngredientRow";
 
@@ -29,7 +31,19 @@ export default function RecipeIngredientsSection({
   onAdd,
   onNameBlur,
 }: Props) {
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t, i18n } = useTranslation(["recipes", "common"]);
+  const lang = resolveLang(i18n.language);
+  // The conversion table, read once for the whole sheet: the rows say which
+  // household measures each line may be written in and what they amount to.
+  // A failed read is said beside the stock units' one, with its own retry —
+  // the sheet would otherwise offer no household measure and look like a
+  // table that holds none.
+  const {
+    data: conversions = [],
+    isError: conversionsFailed,
+    error: conversionsError,
+    refetch: refetchConversions,
+  } = useUnitConversions(lang);
   // Each linked ingredient's stock unit, so a row offers only the units the
   // maker can convert into it. One query for the whole sheet.
   const {
@@ -47,11 +61,11 @@ export default function RecipeIngredientsSection({
       <h3 className="text-sm font-semibold text-on-secondary mb-2">
         {t("form.ingredients_section")}
       </h3>
-      {stockUnitsFailed && (
+      {(stockUnitsFailed || conversionsFailed) && (
         <div className="mb-2">
           <InlineQueryError
-            error={stockUnitsError}
-            onRetry={refetchStockUnits}
+            error={stockUnitsFailed ? stockUnitsError : conversionsError}
+            onRetry={stockUnitsFailed ? refetchStockUnits : refetchConversions}
           />
         </div>
       )}
@@ -68,6 +82,7 @@ export default function RecipeIngredientsSection({
             stockUnit={
               ing.template_id ? stockUnits[ing.template_id] : undefined
             }
+            conversions={conversions}
           />
         ))}
       </div>

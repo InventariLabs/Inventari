@@ -24,7 +24,7 @@ with a cache of its own to keep in step.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -32,6 +32,8 @@ from uuid import UUID
 
 from app.core.contracts import ItemDTO, ProductTemplateDTO, UomDTO
 from app.core.public_api import core_api
+from app.core.uom_resolver import canonical_unit_symbol
+from app.i18n.service import get_current_lang
 
 from ._crud import list_recipes
 from ._helpers import _item_to_schema
@@ -42,12 +44,28 @@ from ._ingredient_matching import (
     narrowing_fragment,
 )
 from ._picking_fefo import fefo_days_left, fefo_order, is_past
-from ._uom_helpers import convert_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template
 from .models import Recipe, RecipeIngredient
 from .schemas import IngredientAvailability, RecipeAvailability, RecipeList
+from .unit_conversion_service import (
+    MetricConversion,
+    conversion_for_line,
+    index_conversions,
+    list_conversions,
+)
 
 if TYPE_CHECKING:
     from ._shopping_rule import ShoppingExclusions
+
+
+#: The units whose amount depends on the ingredient, and whose row in the
+#: conversion table is therefore the only thing that can put a line in one of
+#: them on the same scale as the shelf. A cup is here although a cup of water
+#: converts by volume: a cup of flour does not, and the row is also what keeps
+#: one ingredient's cup from being read as another's.
+HOUSEHOLD_UNIT_SYMBOLS: frozenset[str] = frozenset(
+    {'cup', 'tbsp', 'tsp', 'pinch', 'clove', 'cube', 'sheet'}
+)
 
 
 @dataclass(frozen=True)
@@ -64,6 +82,25 @@ class StockContext:
     #: organization's, but a cook's draw passes them over, so they are not
     #: in the pantry: ``items_by_template`` leaves them out already.
     at_partner: frozenset[UUID] = frozenset()
+    #: The conversion table by (folded ingredient name, unit symbol), loaded
+    #: only when a line asks in a household measure.
+    conversions: dict[tuple[str, str], MetricConversion] = field(default_factory=dict)
+    #: The units by symbol, so a conversion row's metric unit is one lookup
+    #: away from the DTO the bridge needs.
+    uoms_by_symbol: dict[str, UomDTO] = field(default_factory=dict)
+
+    def conversion_for(
+        self, ingredient_name: str, uom: Any | None
+    ) -> MetricConversion | None:
+        """The ingredient's row for *uom*, or None when the table has none.
+
+        The name is folded the way the index was built, so "Mąka żytnia
+        razowa" meets "maka zytnia razowa" and a catalogue's "Mąka (pszenna)"
+        answers a cook's "Mąka pszenna".
+        """
+        if uom is None:
+            return None
+        return conversion_for_line(self.conversions, ingredient_name, uom.symbol)
 
 
 async def build_stock_context(
@@ -81,6 +118,10 @@ async def build_stock_context(
     weighed against stock counted in pieces. The units come along even when
     the catalogue matched nothing, because the requirement is stated in
     their step either way. The day decides what is past its date.
+
+    A line written in a household measure costs one more query: the
+    conversion table, whose row states what that measure is for this
+    ingredient. A recipe written in grams asks nothing of it and pays nothing.
     """
     keys = {key for ing in ingredients if (key := matching_key(ing))}
     candidates_by_key = await _match_keys_to_catalog(db, keys, organization_id)
@@ -105,10 +146,22 @@ async def build_stock_context(
     # belongs — refused, not honoured.
     uoms = await core_api.uoms.list_for_org_async(db, organization_id)
     uoms_by_id = {uom.id: uom for uom in uoms}
+    uoms_by_symbol = {uom.symbol: uom for uom in uoms}
     today = await core_api.organizations.today_async(db, organization_id)
+    conversions = await _household_conversions(
+        db, ingredients, organization_id, uoms_by_id
+    )
 
     if not template_ids:
-        return StockContext({}, candidates_by_key, {}, uoms_by_id, today)
+        return StockContext(
+            items_by_template={},
+            candidates_by_key=candidates_by_key,
+            templates_by_id={},
+            uoms_by_id=uoms_by_id,
+            today=today,
+            conversions=conversions,
+            uoms_by_symbol=uoms_by_symbol,
+        )
 
     ids = list(template_ids)
     at_partner = frozenset(
@@ -130,7 +183,34 @@ async def build_stock_context(
         uoms_by_id=uoms_by_id,
         today=today,
         at_partner=at_partner,
+        conversions=conversions,
+        uoms_by_symbol=uoms_by_symbol,
     )
+
+
+async def _household_conversions(
+    db: Any,
+    ingredients: list[RecipeIngredient],
+    organization_id: UUID,
+    uoms_by_id: dict[UUID, UomDTO],
+) -> dict[tuple[str, str], MetricConversion]:
+    """The conversion table, read only when a line is in a household measure.
+
+    A recipe written in grams never asks the table a question, and the recipe
+    list would pay a query per page for nothing. The read is the same
+    language-preferring one the settings screen and the AI import use, so a
+    Polish line is weighed by the Polish table.
+    """
+    asks = any(
+        (uom := uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None)
+        is not None
+        and canonical_unit_symbol(uom.symbol) in HOUSEHOLD_UNIT_SYMBOLS
+        for ingredient in ingredients
+    )
+    if not asks:
+        return {}
+    rows = await list_conversions(db, organization_id, get_current_lang())
+    return index_conversions(rows)
 
 
 async def _match_keys_to_catalog(
@@ -211,6 +291,8 @@ async def get_recipe_availability(
                 ingredient=ingredient,
                 required_qty=required_qty,
                 context=context,
+                household=context.conversion_for(ingredient.name, ingredient_uom),
+                household_uom=ingredient_uom,
                 original_quantity=scaled_orig_qty,
                 unrounded_quantity=unrounded_reported,
                 # The same exclusion the list rule skips a line for: by
@@ -310,13 +392,28 @@ def measures_meet(
     """
     items = context.items_by_template.get(template.id, [])
     if items:
-        total = total_available(items, ingredient.uom, template, context.uoms_by_id)
+        total = total_available(
+            items,
+            ingredient.uom,
+            template,
+            context.uoms_by_id,
+            household=context.conversion_for(ingredient.name, ingredient.uom),
+            household_uom=ingredient.uom,
+            uoms_by_symbol=context.uoms_by_symbol,
+        )
         return total is not None
     stock_uom = context.uoms_by_id.get(template.uom_id) if template.uom_id else None
     if stock_uom is None:
         return True
-    converted = convert_qty_for_template(
-        Decimal('1'), stock_uom, ingredient.uom, template, context.uoms_by_id
+    converted = convert_line_qty_for_template(
+        Decimal('1'),
+        stock_uom,
+        ingredient.uom,
+        template,
+        context.uoms_by_id,
+        household=context.conversion_for(ingredient.name, ingredient.uom),
+        household_uom=ingredient.uom,
+        uoms_by_symbol=context.uoms_by_symbol,
     )
     return converted is not None
 
@@ -331,17 +428,24 @@ def total_available(
     ingredient_uom: Any,
     template: ProductTemplateDTO | None,
     uoms_by_id: dict[UUID, UomDTO],
+    *,
+    household: MetricConversion | None = None,
+    household_uom: Any = None,
+    uoms_by_symbol: dict[str, UomDTO] | None = None,
 ) -> Decimal | None:
     """Sum the stock in the recipe's unit, or None when the measures don't meet."""
     total = Decimal('0')
     for item in items:
         item_uom = uoms_by_id.get(item.uom_id) if item.uom_id else None
-        converted = convert_qty_for_template(
+        converted = convert_line_qty_for_template(
             Decimal(str(item.quantity or 0)),
             item_uom,
             ingredient_uom,
             template,
             uoms_by_id,
+            household=household,
+            household_uom=household_uom,
+            uoms_by_symbol=uoms_by_symbol,
         )
         if converted is None:
             return None
@@ -353,6 +457,8 @@ def _check_ingredient_availability(
     ingredient: RecipeIngredient,
     required_qty: Decimal,
     context: StockContext,
+    household: MetricConversion | None = None,
+    household_uom: Any = None,
     original_quantity: float | None = None,
     unrounded_quantity: float | None = None,
     excluded: bool = False,
@@ -404,7 +510,15 @@ def _check_ingredient_availability(
                 _item_to_schema(i, None, today=context.today) for i in sorted_items[1:5]
             ],
         )
-    total = total_available(usable, ingredient.uom, template, context.uoms_by_id)
+    total = total_available(
+        usable,
+        ingredient.uom,
+        template,
+        context.uoms_by_id,
+        household=household,
+        household_uom=household_uom,
+        uoms_by_symbol=context.uoms_by_symbol,
+    )
 
     if total is None:
         # The goods are there; only the two measures refuse to meet. The

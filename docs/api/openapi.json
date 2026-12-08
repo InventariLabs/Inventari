@@ -97269,12 +97269,6 @@
       },
       "UnitConversionCreate": {
         "properties": {
-          "ingredient_key": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Ingredient Key"
-          },
           "ingredient_name": {
             "type": "string",
             "maxLength": 200,
@@ -97316,11 +97310,23 @@
             "maxLength": 5,
             "title": "Lang",
             "default": "en"
+          },
+          "ingredient_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Key"
           }
         },
         "type": "object",
         "required": [
-          "ingredient_key",
           "ingredient_name",
           "source_unit",
           "metric_quantity",
@@ -97330,11 +97336,6 @@
       },
       "UnitConversionSchema": {
         "properties": {
-          "ingredient_key": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Ingredient Key"
-          },
           "ingredient_name": {
             "type": "string",
             "minLength": 1,
@@ -97364,6 +97365,10 @@
             "title": "Lang",
             "default": "en"
           },
+          "ingredient_key": {
+            "type": "string",
+            "title": "Ingredient Key"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -97384,17 +97389,24 @@
           "is_system": {
             "type": "boolean",
             "title": "Is System"
+          },
+          "source_unit_symbol": {
+            "type": "string",
+            "title": "Source Unit Symbol",
+            "description": "The catalogue symbol this row's unit is, whatever spelling it holds.\n\nRows seeded before the source unit was folded onto the catalogue\nsymbol still say \"tablespoon\"; a recipe line's picker stores \"tbsp\".\nThe client matches the two on this field, so the seeded table and an\norganization's own row offer the same unit without a migration of\nevery row ever typed.",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
-          "ingredient_key",
           "ingredient_name",
           "source_unit",
           "metric_quantity",
           "metric_unit",
+          "ingredient_key",
           "id",
-          "is_system"
+          "is_system",
+          "source_unit_symbol"
         ],
         "title": "UnitConversionSchema"
       },

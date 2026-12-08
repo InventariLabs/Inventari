@@ -49,6 +49,13 @@ interface UomSelectProps {
    * beside a form that then saved pieces read as a question still open.
    */
   unitWhenUnset?: string;
+  /**
+   * Units offered beyond what `convertibleTo` keeps. A household measure is
+   * a different kind of unit than the ingredient's own, and the conversion
+   * table is what puts the two on one scale — so the line's picker offers
+   * it without widening the narrowing rule to every unit of its category.
+   */
+  alsoOffer?: string[];
 }
 
 /** What the compact trigger names: the unit picked, else the one a save lands on. */
@@ -75,6 +82,10 @@ const RARE_ORDER = [
   "pt",
   "qt",
   "gal",
+  "pinch",
+  "clove",
+  "cube",
+  "sheet",
   "m",
   "cm",
 ];
@@ -135,6 +146,19 @@ function convertibleCategories(
   return kept?.length ? new Set(kept) : null;
 }
 
+/** Whether a unit survives the narrowing rule, or is named to be offered anyway. */
+function isOffered(
+  uom: Uom,
+  restricted: Set<string> | null,
+  alsoOffer: string[] | undefined,
+): boolean {
+  return (
+    restricted === null ||
+    restricted.has(uom.category_id) ||
+    Boolean(alsoOffer?.includes(uom.id))
+  );
+}
+
 function loadRecentIds(): string[] {
   return readJson<string[]>(RECENT_KEY, []);
 }
@@ -193,6 +217,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   convertibleTo,
   convertibleHint,
   unitWhenUnset,
+  alsoOffer,
 }) => {
   const { t } = useTranslation(["items", "common"]);
   const uomsQuery = useUoms();
@@ -237,8 +262,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         (uomGroup) => !categoryFilter || categoryFilter.includes(uomGroup.name),
       )
       .flatMap(uomsOf)
-      .filter((u) => restricted === null || restricted.has(u.category_id)) ??
-    [];
+      .filter((u) => isOffered(u, restricted, alsoOffer)) ?? [];
   const selectedUom = allUoms.find((u) => u.id === value);
   const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
