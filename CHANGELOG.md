@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A search on the Shopping Lists screen that matches no list now says so and
+  offers to clear it, instead of leaving an empty page under a bare "0 results"
+  count: the reader could not tell a search that found nothing from their
+  lists having disappeared.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and
