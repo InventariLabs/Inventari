@@ -183,7 +183,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByTestId("maker-pricing-save-default")).toBeDisabled();
   });
 
-  it("names the product whose default the margin becomes, and offers it once a price is there", async () => {
+  it("names the product whose default the margin is, and offers saving it once a price is there", async () => {
     server.use(
       http.get("/api/v1/maker/pricing/margin/t-1", () =>
         HttpResponse.json({
@@ -218,8 +218,12 @@ describe("PricingCalculator", () => {
       />,
     );
 
-    const save = await screen.findByTestId("maker-pricing-save-default");
-    expect(save).toHaveTextContent("Save as default for “Chicken Ham”");
+    // The name stands in the line of text above, which wraps; the button
+    // keeps a label that fits its one line whatever the product is called.
+    const stored = await screen.findByText(/Default margin for “Chicken Ham”:/);
+    const save = screen.getByTestId("maker-pricing-save-default");
+    expect(save).toHaveTextContent(/^Save as default$/);
+    expect(save).toHaveAccessibleDescription(stored.textContent ?? "");
     expect(save).toBeDisabled();
 
     fireEvent.click(screen.getByTestId("maker-pricing-preview-button"));

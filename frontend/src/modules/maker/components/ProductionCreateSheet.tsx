@@ -88,7 +88,7 @@ export function ProductionCreateSheet({
   // accepted, and its completion is refused until ingredients are added.
   const recipeState = form.preview.data?.recipe_state;
   let blockedReason: string | null = null;
-  if (recipeState === "no_recipe") blockedReason = t("create.submitNeedsBom");
+  if (form.noRecipe) blockedReason = t("create.submitNeedsBom");
   else if (recipeState === "empty" && form.mode === "made")
     blockedReason = t("create.submitNeedsIngredients");
   let submitLabel = t("create.submitPlanned");
@@ -137,6 +137,7 @@ export function ProductionCreateSheet({
               isLoading={form.preview.isFetching}
               error={form.preview.error ?? null}
               outputProduct={form.selected}
+              noRecipe={form.noRecipe}
             />
           </section>
         </div>

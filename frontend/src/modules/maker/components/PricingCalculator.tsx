@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Coins, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet } from "@/components/ui/Sheet";
@@ -12,6 +11,7 @@ import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import type { ProductOption } from "@/modules/maker/api/products";
 import type { IngredientRunInput } from "@/modules/maker/types/maker";
+import type { components } from "@/types/api-generated";
 import { extractApiError } from "@/lib/errors";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
@@ -52,14 +52,36 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** "Save as default" names the product the margin becomes the default for. */
-function marginDefaultLabel(
-  t: TFunction<"maker">,
-  product: ProductOption | null | undefined,
-): string {
-  return product
-    ? t("pricing.saveDefaultFor", { name: product.name })
-    : t("pricing.saveDefault");
+const STORED_MARGIN_ID = "maker-pricing-stored-margin";
+
+/**
+ * The stored margin, in a line that names the product it is the default for,
+ * so the save button below can stay short: a name runs to any length, and a
+ * line of text wraps where a button cannot.
+ */
+function StoredMarginLine({
+  margin,
+  product,
+}: {
+  margin: components["schemas"]["MarginResponse"];
+  product: ProductOption | null | undefined;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div id={STORED_MARGIN_ID} className="text-xs text-on-muted">
+      {product
+        ? t("pricing.currentDefaultFor", { name: product.name })
+        : t("pricing.currentDefault")}{" "}
+      <span className="font-medium text-on">
+        {formatPercentLocale(margin.target_margin_pct, 1)}
+      </span>
+      {margin.is_default && (
+        <span className="ml-2 text-on-muted italic">
+          {t("pricing.isDefault")}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -153,7 +175,7 @@ export function PricingCalculator({
   }
 
   const result = computeMutation.data;
-  const saveDefaultLabel = marginDefaultLabel(t, product);
+  const storedShown = storedMargin !== undefined && !marginLoading;
   const canSaveDefault = marginDefaultSavable(
     templateId,
     result,
@@ -194,18 +216,8 @@ export function PricingCalculator({
           </Card>
         )}
 
-        {storedMargin && !marginLoading && (
-          <div className="text-xs text-on-muted">
-            {t("pricing.currentDefault")}{" "}
-            <span className="font-medium text-on">
-              {formatPercentLocale(storedMargin.target_margin_pct, 1)}
-            </span>
-            {storedMargin.is_default && (
-              <span className="ml-2 text-on-muted italic">
-                {t("pricing.isDefault")}
-              </span>
-            )}
-          </div>
+        {storedShown && (
+          <StoredMarginLine margin={storedMargin} product={product} />
         )}
 
         <Input
@@ -398,9 +410,13 @@ export function PricingCalculator({
           onClick={handleSaveDefault}
           leftIcon={<Save size={16} />}
           disabled={!canSaveDefault}
+          // Whose margin it saves is said in the stored margin's line.
+          aria-describedby={storedShown ? STORED_MARGIN_ID : undefined}
           data-testid="maker-pricing-save-default"
         >
-          {setMarginMutation.isPending ? t("pricing.saving") : saveDefaultLabel}
+          {setMarginMutation.isPending
+            ? t("pricing.saving")
+            : t("pricing.saveDefault")}
         </Button>
       </div>
     </Sheet>
