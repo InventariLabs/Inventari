@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The new-booking sheet says why it cannot save when the organization has no
+  bookable equipment yet: the *What* section names the empty fleet and links
+  to adding equipment, and the footer explains the disabled *Book* button
+  instead of asking for the next field.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and

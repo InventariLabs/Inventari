@@ -18,7 +18,13 @@ import {
   usePartnerPicker,
 } from "@/module-sdk";
 
-import type { Booking, BookingLineIn } from "../api/rentals";
+import type {
+  AssetOption,
+  Booking,
+  BookingLineIn,
+  KitListRow,
+  ModelOption,
+} from "../api/rentals";
 import {
   BorrowerSection,
   LinesSection,
@@ -50,6 +56,7 @@ function footerMessage(
   t: (key: string, options?: Record<string, unknown>) => string,
   state: {
     canWrite: boolean;
+    noEquipment: boolean;
     borrowerReady: boolean;
     windowReady: boolean;
     failingLine?: { label: string };
@@ -59,6 +66,9 @@ function footerMessage(
   },
 ): string {
   if (!state.canWrite) return t("errors.noWrite");
+  // Nothing can be booked whatever the reader fills in, so say that before
+  // asking for the next field: a disabled Book with no reason reads as broken.
+  if (state.noEquipment) return t("form.needEquipment");
   if (!state.borrowerReady) return t("form.needBorrower");
   if (!state.windowReady) return t("form.needWindow");
   if (state.failingLine)
@@ -69,6 +79,23 @@ function footerMessage(
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
   return "";
+}
+
+type FleetList<T> = { data?: T[]; isError: boolean };
+
+/** All three lists have answered, and every one is empty. */
+function fleetIsEmpty(
+  models: FleetList<ModelOption>,
+  assets: FleetList<AssetOption>,
+  kits: FleetList<KitListRow>,
+): boolean {
+  if (models.isError || assets.isError || kits.isError) return false;
+  if (!models.data || !assets.data || !kits.data) return false;
+  return (
+    models.data.length === 0 &&
+    assets.data.length === 0 &&
+    kits.data.length === 0
+  );
 }
 
 /** The borrower kind of a booking, in the form's own vocabulary. */
@@ -301,6 +328,9 @@ export default function NewBookingPage() {
     kits.isError ||
     partnerPicker.error != null ||
     members.isError;
+  // The three lists are the whole vocabulary of bookable equipment. Only once
+  // all of them have answered is an empty form a fact, not a slow request.
+  const noEquipment = fleetIsEmpty(models, assets, kits);
   const checkFailed = check.isError;
   const checkForbidden = isForbiddenError(check.error);
   const checks = check.data?.lines ?? [];
@@ -405,6 +435,7 @@ export default function NewBookingPage() {
             assets={assets.data ?? []}
             kits={kits.data ?? []}
             checks={checks}
+            noEquipment={noEquipment}
             onUpdate={updateLine}
             onMoveWindow={moveWindow}
             onAdd={() =>
@@ -437,6 +468,7 @@ export default function NewBookingPage() {
           <span className="mr-auto text-xs text-on-muted">
             {footerMessage(t, {
               canWrite,
+              noEquipment,
               borrowerReady,
               windowReady,
               failingLine,
