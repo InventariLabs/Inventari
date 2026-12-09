@@ -181,8 +181,6 @@
         "search": "busca: {{value}}"
       }
     },
-    "whereItLies": "Onde está guardado",
-    "seeForProduct": "Em todos os locais",
     "seeForLocation": "Níveis de estoque deste local",
     "rows_one": "registro de estoque",
     "rows_other": "registros de estoque",

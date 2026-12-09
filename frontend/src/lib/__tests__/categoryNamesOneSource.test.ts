@@ -108,6 +108,13 @@ const RAW_ALLOWED: Array<{ file: string; matches: RegExp; why: string }> = [
     matches: /\$\{visionData\.category\}/,
     why: "the model's free-text guess, not a category record",
   },
+  {
+    // The product page reads the unit's category ("Weight", "Volume") to
+    // tell a measured line from a piece; the name is compared, never shown.
+    file: "modules/inventory/components/items/ItemDetailOverview.tsx",
+    matches: /item\.uom\?\.category_name/,
+    why: "the unit's category decides whether a weight row adds anything",
+  },
 ];
 
 /** Whole files the raw scan has no opinion about, with the reason. */
