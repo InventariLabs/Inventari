@@ -64,6 +64,8 @@
     "all": "All",
     "empty": "No bookings match.",
     "emptyHint": "Change the search or the status, or create a new booking.",
+    "noBookings": "No bookings yet.",
+    "noBookingsHint": "Bookings will appear here once they are created.",
     "partnerFilter": "Bookings of this partner",
     "itemFilter": "Bookings of this unit",
     "clearFilter": "Show all bookings"
@@ -89,6 +91,8 @@
     "equipment": "Equipment",
     "empty": "No equipment matches these filters.",
     "emptyHint": "Change the model or category filter above.",
+    "noEquipment": "No equipment to rent yet.",
+    "noEquipmentHint": "Equipment that can be rented will appear here.",
     "anyUnitNote": "The \"any unit\" row is a booking for a model: the system keeps enough units free, and the scan at pickup picks the specific unit.",
     "noModel": "No model",
     "units_one": "{{count}} unit",

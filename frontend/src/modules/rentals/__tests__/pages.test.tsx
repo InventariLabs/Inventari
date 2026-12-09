@@ -350,6 +350,34 @@ describe("rentals screens", () => {
     expect(screen.getAllByText("Reserved").length).toBeGreaterThan(0);
   });
 
+  it("the bookings list says there are none yet when nothing is filtered", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+
+    renderPage(<BookingsPage />);
+
+    expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
+    expect(screen.queryByText("No bookings match.")).not.toBeInTheDocument();
+  });
+
+  it("the bookings list blames the filter when a chosen status has no rows", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    const user = renderPage(<BookingsPage />);
+    await screen.findByText("No bookings yet.");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "CANCELLED");
+
+    expect(await screen.findByText("No bookings match.")).toBeInTheDocument();
+    expect(screen.queryByText("No bookings yet.")).not.toBeInTheDocument();
+  });
+
   it("a writer still gets New booking and the row actions on Today", async () => {
     renderPage(<TodayPage />, "/rentals", undefined, { headerActions: true });
     expect(
@@ -498,6 +526,44 @@ describe("rentals screens", () => {
       screen.getAllByText(/Szkoła Podstawowa nr 3/).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText(/3 units/)).toBeInTheDocument();
+  });
+
+  it("the calendar says there is no equipment when nothing is filtered", async () => {
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({ ...calendar, groups: [] }),
+      ),
+      http.get("/api/v1/rentals/models", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/categories", () => HttpResponse.json([])),
+    );
+
+    renderPage(<CalendarPage />);
+
+    expect(
+      await screen.findByText("No equipment to rent yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No equipment matches these filters."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("the calendar blames the filter when a chosen model has no rows", async () => {
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({ ...calendar, groups: [] }),
+      ),
+    );
+    const user = renderPage(<CalendarPage />);
+    await screen.findByText("No equipment to rent yet.");
+
+    await user.selectOptions(screen.getByLabelText("Model"), "Projektor 4K");
+
+    expect(
+      await screen.findByText("No equipment matches these filters."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No equipment to rent yet."),
+    ).not.toBeInTheDocument();
   });
 
   it("the calendar's any-unit bar counts a single unit in the singular", async () => {

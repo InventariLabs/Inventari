@@ -70,6 +70,8 @@
     "all": "Wszystkie",
     "empty": "Żadna rezerwacja nie pasuje.",
     "emptyHint": "Zmień wyszukiwanie lub status albo utwórz nową rezerwację.",
+    "noBookings": "Nie ma jeszcze żadnych rezerwacji.",
+    "noBookingsHint": "Rezerwacje pojawią się tutaj, gdy ktoś je utworzy.",
     "partnerFilter": "Rezerwacje tego partnera",
     "itemFilter": "Rezerwacje tego zasobu",
     "clearFilter": "Pokaż wszystkie rezerwacje"
@@ -95,6 +97,8 @@
     "equipment": "Sprzęt",
     "empty": "Żaden sprzęt nie pasuje do filtrów.",
     "emptyHint": "Zmień filtr modelu lub kategorii powyżej.",
+    "noEquipment": "Nie ma jeszcze sprzętu do wypożyczenia.",
+    "noEquipmentHint": "Sprzęt dostępny do wypożyczenia pojawi się tutaj.",
     "anyUnitNote": "Wiersz „dowolna sztuka” to rezerwacja na model: system pilnuje, żeby starczyło wolnych sztuk, a konkretną sztukę wybiera skan przy wydaniu.",
     "noModel": "Bez modelu",
     "units_one": "{{count}} szt.",

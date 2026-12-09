@@ -64,6 +64,8 @@
     "all": "Toutes",
     "empty": "Aucune réservation ne correspond.",
     "emptyHint": "Modifiez la recherche ou le statut, ou créez une nouvelle réservation.",
+    "noBookings": "Aucune réservation pour l’instant.",
+    "noBookingsHint": "Les réservations apparaîtront ici dès qu’elles seront créées.",
     "partnerFilter": "Réservations de ce partenaire",
     "itemFilter": "Réservations de cet équipement",
     "clearFilter": "Afficher toutes les réservations"
@@ -89,6 +91,8 @@
     "equipment": "Matériel",
     "empty": "Aucun matériel ne correspond à ces filtres.",
     "emptyHint": "Modifiez le filtre de modèle ou de catégorie ci-dessus.",
+    "noEquipment": "Aucun matériel à louer pour l’instant.",
+    "noEquipmentHint": "Le matériel disponible à la location apparaîtra ici.",
     "anyUnitNote": "La ligne « n’importe quel bien » est une réservation sur un modèle : le système garde assez de biens libres, et le scan à la remise choisit le bien précis.",
     "noModel": "Sans modèle",
     "units_one": "{{count}} bien",

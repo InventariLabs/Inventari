@@ -64,6 +64,8 @@
     "all": "Todas",
     "empty": "Ninguna reserva coincide.",
     "emptyHint": "Cambia la búsqueda o el estado, o crea una nueva reserva.",
+    "noBookings": "Todavía no hay reservas.",
+    "noBookingsHint": "Las reservas aparecerán aquí en cuanto se creen.",
     "partnerFilter": "Reservas de este socio",
     "itemFilter": "Reservas de este activo",
     "clearFilter": "Mostrar todas las reservas"
@@ -89,6 +91,8 @@
     "equipment": "Equipo",
     "empty": "Ningún equipo coincide con estos filtros.",
     "emptyHint": "Cambia arriba el filtro de modelo o categoría.",
+    "noEquipment": "Todavía no hay equipo para alquilar.",
+    "noEquipmentHint": "El equipo disponible para alquilar aparecerá aquí.",
     "anyUnitNote": "La fila «cualquier unidad» es una reserva de un modelo: el sistema mantiene suficientes unidades libres y el escaneo al entregar elige la unidad concreta.",
     "noModel": "Sin modelo",
     "units_one": "{{count}} unidad",

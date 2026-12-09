@@ -79,6 +79,7 @@ export default function CalendarPage() {
     category || undefined,
   );
   const optionsFailed = models.isError || categories.isError;
+  const hasFilters = Boolean(model || category);
 
   useEffect(() => {
     setHeader({ title: t("title") });
@@ -242,8 +243,16 @@ export default function CalendarPage() {
                     variant="compact"
                     className="rounded-none border-0 shadow-none"
                     icon={CalendarX2}
-                    title={t("calendar.empty")}
-                    description={t("calendar.emptyHint")}
+                    title={
+                      hasFilters
+                        ? t("calendar.empty")
+                        : t("calendar.noEquipment")
+                    }
+                    description={
+                      hasFilters
+                        ? t("calendar.emptyHint")
+                        : t("calendar.noEquipmentHint")
+                    }
                   />
                 ) : (
                   data.groups.map((group) => (

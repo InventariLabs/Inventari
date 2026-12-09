@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- When no filter is set, the rentals calendar no longer blames the model or
+  category filter for an empty grid: with no equipment to show it says that
+  nothing can be rented yet. The bookings list likewise says there are no
+  bookings yet instead of that none match the filters.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and

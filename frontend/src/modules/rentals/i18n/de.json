@@ -64,6 +64,8 @@
     "all": "Alle",
     "empty": "Keine Buchung passt.",
     "emptyHint": "Ändern Sie die Suche oder den Status oder legen Sie eine neue Buchung an.",
+    "noBookings": "Noch keine Buchungen.",
+    "noBookingsHint": "Buchungen erscheinen hier, sobald sie angelegt werden.",
     "partnerFilter": "Buchungen dieses Partners",
     "itemFilter": "Buchungen dieses Gegenstands",
     "clearFilter": "Alle Buchungen anzeigen"
@@ -89,6 +91,8 @@
     "equipment": "Geräte",
     "empty": "Kein Gerät passt zu diesen Filtern.",
     "emptyHint": "Ändern Sie oben den Filter für Modell oder Kategorie.",
+    "noEquipment": "Noch keine Geräte zum Ausleihen.",
+    "noEquipmentHint": "Geräte, die ausgeliehen werden können, erscheinen hier.",
     "anyUnitNote": "Die Zeile „beliebiges Gerät“ ist eine Buchung auf ein Modell: das System hält genug Geräte frei, und der Scan bei der Ausgabe wählt das konkrete Gerät.",
     "noModel": "Ohne Modell",
     "units_one": "{{count}} Gerät",
