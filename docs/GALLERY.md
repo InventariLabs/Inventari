@@ -16,7 +16,7 @@ same two places as the [README's](../README.md#what-it-looks-like):
 
 The README shows the warehouse at work — the Start screen with its to-do list, picking, a shipped
 delivery, occupancy, labels, statistics and the phone — one screen each of
-equipment, a recipe and a production run, and the module store; this page shows
+equipment, a recipe and a production batch, and the module store; this page shows
 more, module by module.
 
 These screens belong to applications built as Inventari modules. Kitchen,
@@ -28,7 +28,7 @@ picking, packing and shipping them.
 
 ## Getting started
 
-![The launcher: "Welcome, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with five things to do today and partners, above settings and the module store](images/launcher.webp)
+![The launcher: "Welcome back, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with four things to do today and partners, above settings and the module store](images/launcher.webp)
 
 **The launcher** — where signing in opens, unless the organization has
 narrowed itself to a single module or you were sent to the sign-in page from
@@ -47,7 +47,7 @@ points for a module with rules of its own, such as
 **Documents** — every receipt and delivery as a numbered document, with where
 each one stands.
 
-![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:01 by Sam Okafor against invoice HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on](images/receipt.webp)
+![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:02 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on](images/receipt.webp)
 
 **A receipt** — who received what, into which batch and onto which shelf.
 
@@ -61,20 +61,20 @@ this delivery shipped, the step after it, and the
 
 ## Inventory
 
-![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water and chocolate, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
+![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water, sea salt, chocolate and rice, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
 **Products** — what is in stock, where and until when.
 
 ## Purchase orders
 
-![Purchase order PO/2026/001 to Ortolana Imports, confirmed: the order details and its notes, the status so far, and four lines of pasta, passata, rice and chocolate with their net, 10% tax and total in Australian dollars, none received yet](images/purchase-order.webp)
+![Purchase order PO/2026/001 to Ortolana Imports, confirmed: the order details and its notes, the status so far, and four lines of pasta, passata, rice and chocolate with their quantity, their unit price with the unit — such as A$3.20 / pcs. — and their net, 10% tax and total in Australian dollars, none received yet](images/purchase-order.webp)
 
 **A purchase order** — the order line by line, and how much of it has
 arrived.
 
 ## Equipment
 
-![The asset register sorted by warranty, soonest first: 84 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
+![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 83 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
 
 **Assets** — serials, locations, warranties and who signed for what.
 
@@ -82,7 +82,7 @@ arrived.
 
 **Maintenance** — every inspection and repair, its cost and the date of the next one.
 
-![An attestation campaign, "Autumn equipment check": four people asked to confirm the equipment they hold — one confirmed, one disputed with the note "The hinge on the lid is cracked and the screen flickers", two still to answer](images/equipment-attestation.webp)
+![An attestation campaign, "Autumn equipment check": six people asked to confirm the equipment they hold — one confirmed, one disputed with the note "The hinge on the lid is cracked and the screen flickers", four still to answer](images/equipment-attestation.webp)
 
 **Attestation** — ask everyone who holds equipment to confirm they still have
 it, and hear back about what is broken.
@@ -146,26 +146,26 @@ up to.
 
 ## Production
 
-![The production plan for 23–29 November: three runs of plum butter, 8, 12 and 10 kg, planned for the 23rd, 24th and 25th and marked Covered, and a run of 12 kg on the 27th marked Partly covered, above the list of what the planned runs need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
+![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 7th, batches of 8, 12 and 10 kg planned for the 10th, 11th and 12th and marked Covered, and a batch of 12 kg on the 14th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
 
-**Production plan** — the planned runs by day, each saying whether the shelf
-and the runs before it cover it, and everything they need in one list, with a
+**Production plan** — the planned batches by day, each saying whether the shelf
+and the batches before it cover it, and everything they need in one list, with a
 button that orders what is missing.
 
-![The list of production runs as cards: four planned runs of plum butter, three covered and one partly covered, one run in progress with $79.47 taken so far in the batch DAMSON-A, and one completed run of 12 kg with its cost of $95.36 and a margin of $109.90](images/production-runs.webp)
+![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
-**Production runs** — what is planned, what is under way, what was made, what
+**Batches** — what is planned, what is under way, what was made, what
 it cost and what it was worth.
 
-![A production run in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 7 December with $79.47 taken so far, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
-**A run in progress** — the ingredients are off the shelves, the steps are
+**A batch in progress** — the ingredients are off the shelves, the steps are
 ticked with their days and the output comes in portions, each in a batch of its
 own.
 
-![A finished production run: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.90, and the output batch 20261122-1 with the day it was made, its best-before date and the buttons Print batch labels, Batch record and Quarantine](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261209-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
-**A finished run** — its batch, with the labels, the batch record and a hold one
+**A finished batch** — its batch, with the labels, the batch record and a hold one
 click away.
 
 ![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
@@ -173,19 +173,19 @@ click away.
 **Batch labels** — one label per unit made, with the ingredient list and the
 allergens when the label is large enough for them.
 
-![The batch record of the plum butter run PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the run and the notes](images/production-batch-record.webp)
+![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 
 **Batch record** — one page for the batch, to print on A4 or read on a phone.
 
-![The Label tab of the plum butter BOM: the ingredients, heaviest first; no allergen named by an ingredient's card; may contain nuts, declared on the product; and the nutrition declaration per 100 g — 956 kJ / 228 kcal, 0.7 g fat, 57 g carbohydrate, 53.3 g sugars, 1.6 g protein](images/production-bom-label.webp)
+![The Label tab of the plum butter recipe: the ingredients, heaviest first; no allergen named by an ingredient's card; may contain nuts, declared on the product; and the nutrition declaration per 100 g — 956 kJ / 228 kcal, 0.7 g fat, 57 g carbohydrate, 53.3 g sugars, 1.6 g protein](images/production-bom-label.webp)
 
-**The label of a BOM** — the ingredient list, the allergens and the nutrition
+**The label of a recipe** — the ingredient list, the allergens and the nutrition
 declaration, computed from the ingredients' cards.
 
-![The cost of a plum butter BOM: $7.95 a unit against a reference price of $18.00, a margin of $10.05, and each ingredient's share of the cost](images/production-recipe-cost.webp)
+![The cost of a plum butter recipe: $7.95 a unit against a sale price of $18.00, a margin of $10.05, and each ingredient's share of the cost](images/production-recipe-cost.webp)
 
-**BOM cost** — the cost of a unit from the prices of its ingredients,
-against a reference price.
+**Recipe cost** — the cost of a unit from the prices of its ingredients,
+against its sale price.
 
 ## Stock takes
 
