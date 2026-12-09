@@ -575,9 +575,9 @@ it reports success. Run `make help` to see all available commands.
 
 **Optional — AI label scanning.** Put the API key of your AI provider
 into `.env` as `LLM_API_KEY=...` and run `docker compose up -d backend`.
-Everything else works without it. OpenRouter is the default; for DeepSeek,
-MiMo, OpenAI or another provider set `LLM_PROVIDER` and `LLM_API_BASE_URL`
-as well — the examples are in `.env.example`.
+Everything else works without it. OpenRouter is the default; `.env.example`
+shows its settings beside DeepSeek's and MiMo's, and for another provider set
+`LLM_PROVIDER` and `LLM_API_BASE_URL` as well.
 
 > 💡 **Label printing:** if you have a Brother P710BT (or similar) label printer, see [`print-agent/`](print-agent/) for the standalone print agent setup. The main app does not need printer configuration.
 

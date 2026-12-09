@@ -524,8 +524,9 @@ step 8 may be left to English); step 3 declares what it has.
    `backend/tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`
    finds them and names each one a maintained language is missing from
 9. The frontend tables kept by hand: the date-fns locale in
-   `frontend/src/utils/formatters.ts` (`DATE_FNS_LOCALES`; no gate reads it,
-   and a language without a row gets English weekday and month names), the
+   `frontend/src/modules/recipes/dateFnsLocale.ts` (`DATE_FNS_LOCALES`; no gate
+   reads it, and a language without a row gets English weekday and month
+   names), the
    plural forms in `frontend/scripts/check-i18n-keys.mjs`
    (`REQUIRED_PLURAL_FORMS`; a language without a row is skipped),
    `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts`, `ERROR_CATALOGS` in

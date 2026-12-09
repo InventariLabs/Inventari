@@ -224,8 +224,8 @@ focus mode never leaves the module:
   the image; **Send to printer** goes to the print agent (chapter 5).
 
 **From home to business.** Switching your way of working from *Food & Home*
-to a business mode (**Settings → Organization modules → Modules you see**, chapter 14) keeps every code,
-and every sticker keeps scanning.
+to a business mode (**Settings → Organization modules → Modules the organization
+sees**, chapter 14) keeps every code, and every sticker keeps scanning.
 The switch says that renumbering is available; nothing is renumbered until
 you choose **Renumber by template**.
 
