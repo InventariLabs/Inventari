@@ -39,11 +39,23 @@ const { updatePlanMock, pickingSessionMock, nutritionDays, planState } =
     updatePlanMock: vi.fn(),
     pickingSessionMock: vi.fn(),
     nutritionDays: { current: [] as MealPlan["daily_nutrition_summary"] },
-    planState: { empty: false },
+    planState: { empty: false, missing: false },
   }));
 
 vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
-  useMealPlan: () => ({ data: planFixture(), isLoading: false }),
+  useMealPlan: () =>
+    planState.missing
+      ? {
+          data: undefined,
+          isLoading: false,
+          isError: true,
+          error: Object.assign(new Error("Not found"), {
+            isAxiosError: true,
+            response: { status: 404, data: { detail: "Not found" } },
+          }),
+          refetch: vi.fn(),
+        }
+      : { data: planFixture(), isLoading: false },
   useAddMealPlanEntry: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteMealPlanEntry: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateMealPlan: () => ({ mutateAsync: updatePlanMock, isPending: false }),
@@ -183,6 +195,12 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
+// Each test starts from the plan being there; the not-found case asks for it
+// to be missing itself.
+beforeEach(() => {
+  planState.missing = false;
+});
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -241,6 +259,24 @@ describe("MealPlanDetailPage header", () => {
     expect(
       within(header).getByRole("button", { name: "Plan settings" }),
     ).toBeInTheDocument();
+  });
+
+  it("leaves the header empty when the plan is not found", async () => {
+    // A plan that is not there has no copy or settings to offer, and the
+    // not-found answer beneath names what is missing on its own.
+    planState.missing = true;
+    renderPage();
+
+    expect(await screen.findByText("Plan not found")).toBeInTheDocument();
+    const header = screen.getByTestId("page-header");
+    expect(header).toBeEmptyDOMElement();
+    expect(
+      screen.queryByRole("button", { name: "Plan settings" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy to another week" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 });
 
