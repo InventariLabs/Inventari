@@ -142,7 +142,7 @@
   },
   "stockActions": {
     "inStock": "W magazynie",
-    "consume": "Zdejmij 1 (wygasa pierwszy)",
+    "consume": "Zdejmij {{amount}} (wygasa pierwszy)",
     "viewDetails": "Zobacz szczegóły",
     "firstExpiry": "Najkrótsza data: {{date}}",
     "outOfStock": "Brak w magazynie",
@@ -166,8 +166,8 @@
     "save": "Zapisz",
     "markOpened": "Oznacz jako otwarte",
     "finished": "Skończone",
-    "consume1Named": "Zdejmij 1 z: {{location}}",
-    "add1Named": "Dodaj 1 do: {{location}}"
+    "consume1Named": "Zdejmij {{amount}} z: {{location}}",
+    "add1Named": "Dodaj {{amount}} do: {{location}}"
   },
   "assignLabel": "Przypisz etykietę",
   "attachToItem": {
