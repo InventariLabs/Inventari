@@ -578,6 +578,10 @@ says what the release does rather than what changed since them.
   the product is counted in — the same unit the saved row shows after the
   slash. A price copied off an invoice for a pack can no longer be saved as a
   price per kilogram.
+- A new purchase order or warehouse document no longer opens its first line
+  with the amber *Typed in* badge before anything is written: the badge
+  appears beside the product field once a name is typed, instead of sitting
+  over the column header.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the
