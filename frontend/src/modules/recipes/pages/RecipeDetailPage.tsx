@@ -281,8 +281,8 @@ export default function RecipeDetailPage() {
               ? (nutritionQuery.data.per_serving.calories_kcal ?? undefined)
               : undefined
           }
-          estimatedCost={costQuery.data?.estimated_cost ?? undefined}
-          currency={costQuery.data?.currency ?? orgCurrency}
+          cost={costQuery.data}
+          currency={orgCurrency}
           uploadImageMutation={uploadImageMutation}
           deleteImageMutation={deleteImageMutation}
           onImageUpload={handleImageUpload}

@@ -386,6 +386,7 @@
   },
   "cost": {
     "title": "Szacowany koszt",
+    "recipe_estimate": "Szacowany koszt przepisu",
     "per_servings": "na {{servings}} porcji",
     "coverage": "{{pct}}% składników z cenami",
     "mixed_currencies": "Ceny w różnych walutach",

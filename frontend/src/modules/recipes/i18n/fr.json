@@ -351,6 +351,7 @@
   },
   "cost": {
     "title": "Coût estimé",
+    "recipe_estimate": "Coût estimé de la recette",
     "per_servings": "pour {{servings}} portions",
     "coverage": "{{pct}} % des ingrédients avec prix",
     "mixed_currencies": "Prix en devises mixtes",

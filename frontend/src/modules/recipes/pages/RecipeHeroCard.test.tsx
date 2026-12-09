@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { RecipeHeroCard } from "./RecipeHeroCard";
 import en from "@/modules/recipes/i18n/en.json";
 import type { Recipe } from "@/modules/recipes/types/core";
+import type { RecipeCost } from "@/modules/recipes/types/nutrition";
 import { withLanguage } from "@/test/mocks/i18n";
 
 const t = (key: string, opts?: Record<string, unknown>) => {
@@ -36,11 +37,28 @@ const baseRecipe: Recipe = {
   allergens: [],
 };
 
-const renderCard = (recipe: Recipe, nutritionCalories?: number) =>
+const baseCost: RecipeCost = {
+  recipe_id: "r1",
+  enabled: true,
+  servings: 2,
+  estimated_cost: 18.1,
+  currency: "USD",
+  cost_coverage: 1,
+  mixed_currencies: false,
+  missing_cost_ingredients: [],
+  ingredients: [],
+};
+
+const renderCard = (
+  recipe: Recipe,
+  nutritionCalories?: number,
+  cost?: Partial<RecipeCost>,
+) =>
   render(
     <RecipeHeroCard
       recipe={recipe}
       nutritionCalories={nutritionCalories}
+      cost={cost ? { ...baseCost, ...cost } : undefined}
       uploadImageMutation={{ isPending: false }}
       deleteImageMutation={{ isPending: false }}
       onImageUpload={vi.fn()}
@@ -101,6 +119,39 @@ describe("RecipeHeroCard — the calorie figure", () => {
       expect(screen.getByText(/^1\s194\s713$/)).toBeInTheDocument();
       expect(screen.queryByText("1194713")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("RecipeHeroCard — the cost figure", () => {
+  it("names the amount as the whole recipe's estimated cost", () => {
+    renderCard(baseRecipe, undefined, {
+      estimated_cost: 18.1,
+      currency: "USD",
+    });
+
+    // A bare "18,10 USD" cannot say whether it is the whole recipe, one
+    // portion, or only the ingredients that carry a price; the label must.
+    expect(screen.getByText(en.cost.recipe_estimate)).toBeInTheDocument();
+  });
+
+  it("says how much of the recipe the estimate covers when a price is missing", () => {
+    renderCard(baseRecipe, undefined, {
+      estimated_cost: 18.1,
+      currency: "USD",
+      cost_coverage: 0.83,
+    });
+
+    expect(screen.getByText(/83% of ingredients priced/)).toBeInTheDocument();
+  });
+
+  it("adds no coverage note when every ingredient carries a price", () => {
+    renderCard(baseRecipe, undefined, {
+      estimated_cost: 18.1,
+      currency: "USD",
+      cost_coverage: 1,
+    });
+
+    expect(screen.queryByText(/of ingredients priced/)).not.toBeInTheDocument();
   });
 });
 

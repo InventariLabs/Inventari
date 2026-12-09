@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A recipe's header names the amount it shows for what it is: the estimated
+  cost of the whole recipe, not of one portion, and when some ingredients
+  carry no price it says how much of the recipe the estimate covers. A
+  partial total no longer reads as the full cost.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and
