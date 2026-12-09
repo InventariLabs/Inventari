@@ -42,6 +42,10 @@ export function ProductionRunFields({
 }: ProductionRunFieldsProps) {
   const { t } = useTranslation("maker");
   const home = useIsHomeProfile();
+  // A price needs a formula to price; the needs panel beside the form says
+  // the product has none and where to write it, from the moment it is
+  // chosen, so the tool does not open onto the same answer.
+  const { noRecipe } = form;
   // What the reader typed goes with a navigation the palette or a tab
   // starts over the sheet; the guard asks first. Saving leaves by its own
   // navigation, which the guard does not stand in.
@@ -91,7 +95,9 @@ export function ProductionRunFields({
         onChange={(id) => form.setSource(id as RunSource)}
       />
 
-      {form.source === "ingredients" && form.selected && (
+      {/* With no recipe there are no ingredients to state; the needs panel
+          already says so, once. */}
+      {form.source === "ingredients" && form.selected && !noRecipe && (
         <IngredientRunFields run={form.ingredients} product={form.selected} />
       )}
 
@@ -170,7 +176,7 @@ export function ProductionRunFields({
           size="sm"
           onClick={onShowPricing}
           // An empty quantity prices one unit (the calculator's default).
-          disabled={!form.selected}
+          disabled={!form.selected || noRecipe}
           leftIcon={<Sparkles size={16} />}
           data-testid="maker-create-pricing-button"
         >
@@ -187,7 +193,8 @@ export function ProductionRunFields({
 
       <NumberAndNotes form={form} home={home} />
 
-      {!form.canPreview && (
+      {/* A place and an amount make nothing of a product with no recipe. */}
+      {!form.canPreview && !noRecipe && (
         <Card className="p-3 text-xs text-on-secondary bg-surface-raised border-border">
           {form.requirements.map((requirement) => (
             <p key={requirement}>{requirement}</p>

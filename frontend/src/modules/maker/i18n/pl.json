@@ -455,6 +455,7 @@
     "title": "Kalkulator ceny sprzedaży",
     "subtitle": "Model marży brutto — przesuń suwak, aby zobaczyć sugerowaną cenę sprzedaży.",
     "currentDefault": "Zapisana wartość",
+    "currentDefaultFor": "Domyślna marża dla „{{name}}”:",
     "isDefault": "(domyślna systemowa)",
     "qtyLabel": "Planowana ilość",
     "marginLabel": "Marża docelowa (%)",

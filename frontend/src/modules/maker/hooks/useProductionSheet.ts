@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useDebounce } from "@/module-sdk";
 import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
@@ -287,10 +287,14 @@ function useRunPreview(
  * is weighed, and so is every line the rest follows — 2.4 kg of meat says
  * how much bacon, while nobody sizes a tray of rolls by its flour. Undefined
  * while the recipe has not answered.
+ *
+ * One batch of the recipe is asked for as soon as a product is chosen, so its
+ * refusal is also the first word that the product has no recipe at all —
+ * before a place and an amount let the run's preview say the same.
  */
 function useCountsFromWeight(
   output: { templateId: string; recipeId: string | null } | null,
-): boolean | undefined {
+): { byWeight: boolean | undefined; noRecipe: boolean } {
   const batch = useRunEstimate(
     output
       ? { output_template_id: output.templateId, recipe_id: output.recipeId }
@@ -298,19 +302,22 @@ function useCountsFromWeight(
   );
   const { data: uoms } = useFlatUoms();
   const { data: categories } = useUoms();
-  if (!output) return undefined;
-  if (batch.isError) return false;
+  const noRecipe =
+    output !== null &&
+    extractApiErrorCode(batch.error) === "PRODUCTION_NO_RECIPE";
+  if (!output) return { byWeight: undefined, noRecipe };
+  if (batch.isError) return { byWeight: false, noRecipe };
   if (!batch.data || batch.isPlaceholderData || !uoms || !categories) {
-    return undefined;
+    return { byWeight: undefined, noRecipe };
   }
   const symbol = batch.data.output_uom_symbol;
   const unit = uoms.find((each) => each.symbol === symbol);
   const base = baseLines(batch.data.ingredients ?? []);
-  return (
+  const byWeight =
     getUomCategoryName(categories, unit?.id) === "Weight" &&
     base.length > 0 &&
-    base.every((line) => line.grams_per_unit != null)
-  );
+    base.every((line) => line.grams_per_unit != null);
+  return { byWeight, noRecipe };
 }
 
 /**
@@ -325,7 +332,7 @@ function useRunSize(
 ) {
   const [chosen, setSource] = useState<RunSource | null>(null);
   const [qty, setQty] = useState("");
-  const byWeight = useCountsFromWeight(
+  const { byWeight, noRecipe } = useCountsFromWeight(
     open && selected
       ? {
           templateId: selected.product_template_id,
@@ -355,6 +362,7 @@ function useRunSize(
   return {
     source,
     setSource,
+    noRecipe,
     qty,
     setQty: (value: string) => {
       setQty(value);
@@ -409,7 +417,7 @@ export function useProductionForm(
   const [chosenMode, setMode] = useState<ProductionMode>(startAs);
   const mode: ProductionMode = canRecordMade ? chosenMode : "planned";
   const [selected, setSelected] = useState<ProductOption | null>(null);
-  const { source, setSource, qty, setQty } = useRunSize(
+  const { source, setSource, noRecipe, qty, setQty } = useRunSize(
     open,
     selected,
     preselectedProduct,
@@ -550,6 +558,8 @@ export function useProductionForm(
     used,
     requirements,
     canPreview: requirements.length === 0,
+    /** The product has no recipe: nothing to run, price or preview from. */
+    noRecipe: noRecipe || preview.data?.recipe_state === "no_recipe",
     payload,
     preview,
     unit,

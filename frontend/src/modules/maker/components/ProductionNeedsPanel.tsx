@@ -29,6 +29,8 @@ interface ProductionNeedsPanelProps {
   isLoading: boolean;
   error: Error | null;
   outputProduct: ProductOption | null;
+  /** The product has no recipe: known as soon as it is chosen. */
+  noRecipe?: boolean;
 }
 
 type Ingredient = NonNullable<ProductionPreviewResponse["ingredients"]>[number];
@@ -54,9 +56,15 @@ export function ProductionNeedsPanel({
   isLoading,
   error,
   outputProduct,
+  noRecipe = false,
 }: ProductionNeedsPanelProps) {
   const { t } = useTranslation("maker");
 
+  // Before the place and the amount, and before a preview the server refuses
+  // for the same reason: what is missing is the recipe.
+  if (noRecipe || preview?.recipe_state === "no_recipe") {
+    return <MissingRecipeNotice product={outputProduct} />;
+  }
   if (payload === null) {
     return (
       <p className="text-sm text-on-secondary">{t("create.needs.pick")}</p>
@@ -73,9 +81,6 @@ export function ProductionNeedsPanel({
     return isLoading ? (
       <p className="text-sm text-on-secondary">{t("create.needs.loading")}</p>
     ) : null;
-  }
-  if (preview.recipe_state === "no_recipe") {
-    return <MissingRecipeNotice product={outputProduct} />;
   }
   const ingredients = preview.ingredients ?? [];
   if (ingredients.length === 0) {

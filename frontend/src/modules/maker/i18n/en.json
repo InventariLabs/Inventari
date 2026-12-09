@@ -447,6 +447,7 @@
     "title": "Sale price calculator",
     "subtitle": "Gross-margin model — slide the margin to preview the suggested sale price.",
     "currentDefault": "Stored default",
+    "currentDefaultFor": "Default margin for “{{name}}”:",
     "isDefault": "(system default)",
     "qtyLabel": "Produced quantity",
     "marginLabel": "Target margin (%)",

@@ -447,6 +447,7 @@
     "title": "Verkaufspreisrechner",
     "subtitle": "Bruttomarge-Modell — Schieberegler justieren, um den Verkaufspreis zu sehen.",
     "currentDefault": "Gespeicherter Standard",
+    "currentDefaultFor": "Standardmarge für „{{name}}“:",
     "isDefault": "(Systemstandard)",
     "qtyLabel": "Produzierte Menge",
     "marginLabel": "Zielmarge (%)",

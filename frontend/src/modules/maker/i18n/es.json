@@ -447,6 +447,7 @@
     "title": "Calculadora de precio de venta",
     "subtitle": "Modelo de margen bruto — desliza para previsualizar el precio sugerido.",
     "currentDefault": "Margen guardado",
+    "currentDefaultFor": "Margen predeterminado para «{{name}}»:",
     "isDefault": "(por defecto del sistema)",
     "qtyLabel": "Cantidad producida",
     "marginLabel": "Margen objetivo (%)",

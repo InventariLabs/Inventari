@@ -447,6 +447,7 @@
     "title": "Calculadora de preço de venda",
     "subtitle": "Modelo de margem bruta — mova a margem para ver o preço de venda sugerido.",
     "currentDefault": "Padrão salvo",
+    "currentDefaultFor": "Margem padrão para «{{name}}»:",
     "isDefault": "(padrão do sistema)",
     "qtyLabel": "Quantidade produzida",
     "marginLabel": "Margem desejada (%)",
