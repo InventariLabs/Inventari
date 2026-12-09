@@ -7,7 +7,7 @@ from app.core.deps import get_async_db
 from app.core.exceptions import NotFoundException, catalogue_refusal
 from app.core.limiter import limiter
 from app.i18n.service import get_current_lang
-from app.schemas.auth import PasswordResetRequestOut
+from app.schemas.auth import EmailDeliveryCoverage, PasswordResetRequestOut
 from app.schemas.user import validate_password_byte_ceiling
 from app.services.auth_service import AuthService, refuse_credential_change_in_demo
 from app.services.email_service import EmailService
@@ -70,9 +70,11 @@ async def request_password_reset(
             smtp_config=smtp_config,
             organization_id=organization_id,
         )
+    coverage = await AuthService.mail_delivery_coverage_async(db)
     return PasswordResetRequestOut(
         status='accepted',
-        email_delivery_configured=await AuthService.mail_delivery_available_async(db),
+        email_delivery_configured=coverage is not EmailDeliveryCoverage.NONE,
+        email_delivery_coverage=coverage,
     )
 
 

@@ -59406,6 +59406,16 @@
         "title": "DocumentsTodoSection",
         "description": "One side of the floor's queue: its rows and the server's own count.\n\nThe count describes every matching document, not the rows that fit in the\npage \u2014 the two must agree when the queue is longer than one screen.\n\nNot a pagination envelope on purpose (``docs/subsystems/PAGINATION.md``,\n*Sections of a dashboard*): a section is one capped slice of a screen\nthat holds several of them, answered by one request. It has no page to\nask for, so ``limit``/``offset``/``has_more`` would promise a walk that\ndoes not exist; the screen reads more than the cap from the document list."
       },
+      "EmailDeliveryCoverage": {
+        "type": "string",
+        "enum": [
+          "all",
+          "some",
+          "none"
+        ],
+        "title": "EmailDeliveryCoverage",
+        "description": "How much of an installation a mail server can reach.\n\nAn anonymous screen cannot name the organization an address belongs to,\nand a per-address answer would tell a prober which addresses hold\naccounts. ``ALL`` means a reset link can reach any account (the\ninstallation's own mail server, or one in Settings for every\norganization); ``NONE`` means nobody's can; ``SOME`` is the mixed\ninstallation, where the screen must not promise a letter to an account\nwhose organization has no server."
+      },
       "EquipmentApprovalStatus": {
         "properties": {
           "has_workflow": {
@@ -63251,6 +63261,10 @@
             "type": "boolean",
             "title": "Email Delivery Configured",
             "default": false
+          },
+          "email_delivery_coverage": {
+            "$ref": "#/components/schemas/EmailDeliveryCoverage",
+            "default": "none"
           },
           "demo_inbox_url": {
             "anyOf": [
@@ -76925,15 +76939,19 @@
           "email_delivery_configured": {
             "type": "boolean",
             "title": "Email Delivery Configured"
+          },
+          "email_delivery_coverage": {
+            "$ref": "#/components/schemas/EmailDeliveryCoverage"
           }
         },
         "type": "object",
         "required": [
           "status",
-          "email_delivery_configured"
+          "email_delivery_configured",
+          "email_delivery_coverage"
         ],
         "title": "PasswordResetRequestOut",
-        "description": "What the reset-request endpoint can say without naming the account.\n\n``email_delivery_configured`` describes the installation, not the address,\nso it leaks nothing about who has an account here \u2014 and it is the\ndifference between \"check your inbox\" and a screen that waits for a letter\nnobody will send."
+        "description": "What the reset-request endpoint can say without naming the account.\n\n``email_delivery_configured`` describes the installation, not the address,\nso it leaks nothing about who has an account here \u2014 and it is the\ndifference between \"check your inbox\" and a screen that waits for a letter\nnobody will send. ``email_delivery_coverage`` says whether that promise\nholds for every organization or only for some of them."
       },
       "PatchCookingHistoryRequest": {
         "properties": {

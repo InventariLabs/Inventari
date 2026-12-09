@@ -641,6 +641,7 @@ describe("RegisterPage", () => {
         HttpResponse.json({
           is_initialized: true,
           email_delivery_configured: false,
+          email_delivery_coverage: "none",
         }),
       ),
     );
@@ -665,6 +666,39 @@ describe("RegisterPage", () => {
 
     await screen.findByText(/Access request submitted/i);
     expect(await screen.findByText(/cannot send e-mail/i)).toBeInTheDocument();
+  });
+
+  it("names the approving organization's mail server when only some have one", async () => {
+    server.use(
+      http.get("/api/v1/auth/init-status", () =>
+        HttpResponse.json({
+          is_initialized: true,
+          email_delivery_configured: true,
+          email_delivery_coverage: "some",
+        }),
+      ),
+    );
+    useAuthStore.setState({
+      requestRegistration: vi
+        .fn<AuthState["requestRegistration"]>()
+        .mockResolvedValue(undefined),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/Email/i), {
+      target: { value: "a@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Request Access/i }));
+
+    await screen.findByText(/Access request submitted/i);
+    expect(
+      await screen.findByText(/if their organization can send email/i),
+    ).toBeInTheDocument();
   });
   it("stops offering first-account setup once the first account exists", async () => {
     let initialized = false;

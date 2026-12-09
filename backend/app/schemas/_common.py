@@ -2,6 +2,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.schemas.auth import EmailDeliveryCoverage
+
 #: A request field and the column it is written to, where the two names
 #: differ: a client meets a location, the tables keep their storage spelling.
 _COLUMN_FOR_FIELD = {
@@ -70,6 +72,11 @@ class InitStatusResponse(BaseModel):
     #: Whether this installation can send mail at all. The request-access page
     #: reads it so it does not promise an e-mail on an install without SMTP.
     email_delivery_configured: bool = False
+    #: Whether that mail reaches every organization or only some. The
+    #: request-access page reads it because the approval link is mailed with
+    #: the server of the administrator who approves, which an anonymous
+    #: visitor cannot know.
+    email_delivery_coverage: EmailDeliveryCoverage = EmailDeliveryCoverage.NONE
     #: Set only on a public demo: the URL of the Mailpit inbox where every
     #: message the instance "sends" is caught. The sign-in screen links to it,
     #: so a visitor can read the purchase order or invitation that would have

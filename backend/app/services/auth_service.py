@@ -19,6 +19,7 @@ from app.core.utils import pick_by_lang
 from app.i18n.service import get_error_message
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import RegistrationRequest, User
+from app.schemas.auth import EmailDeliveryCoverage
 from app.schemas.user import RegistrationRequestCreate, UserCreate
 from app.services.token_service import (
     create_password_reset_token,
@@ -368,32 +369,46 @@ class AuthService:
         return smtp
 
     @staticmethod
-    async def mail_delivery_available_async(db: AsyncSession) -> bool:
-        """Whether this installation can send mail for anyone.
+    async def mail_delivery_coverage_async(
+        db: AsyncSession,
+    ) -> EmailDeliveryCoverage:
+        """How much of this installation can send mail.
 
-        The installation's own mail server, or the server any organization
-        configured in Settings. Public screens ask this before they promise a
-        letter, and they cannot name an organization: the caller is anonymous,
-        and answering per address would tell a prober which addresses hold
-        accounts. Reading only the system settings said "no mail here" on an
-        installation whose administrator had set mail up through Settings.
+        The installation's own mail server reaches every account; a server
+        one organization configured in Settings reaches only that
+        organization's people. Public screens cannot name the organization an
+        address belongs to, and a per-address answer would tell a prober which
+        addresses hold accounts, so they learn whether mail reaches all,
+        none, or only some of them. Reading only the system settings said "no
+        mail here" on an installation whose administrator had set mail up
+        through Settings, and reading only "any organization" promised a
+        letter to people in the organizations that had none.
         """
         from app.services.email_service import EmailService
 
         if EmailService.is_configured():
-            return True
+            return EmailDeliveryCoverage.ALL
+        total = await db.scalar(select(func.count(Organization.id))) or 0
+        if total == 0:
+            return EmailDeliveryCoverage.NONE
         # Organizations that never saved a mail server have no host leaf, so
-        # the filter leaves the scan to those that did.
+        # the filter leaves the scan to those that did. With no system server,
+        # an organization without one cannot send.
         organization_ids = await db.scalars(
             select(Organization.id).where(
                 Organization.settings['smtp']['host'].as_string().is_not(None)
             )
         )
+        configured = 0
         for organization_id in organization_ids.all():
             smtp = await AuthService.get_org_smtp_config_async(db, organization_id)
             if EmailService.is_configured(smtp):
-                return True
-        return False
+                configured += 1
+        if configured == 0:
+            return EmailDeliveryCoverage.NONE
+        if configured == total:
+            return EmailDeliveryCoverage.ALL
+        return EmailDeliveryCoverage.SOME
 
     @staticmethod
     async def register_user_async(

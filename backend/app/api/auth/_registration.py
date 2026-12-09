@@ -21,6 +21,7 @@ from app.schemas._common import (
     RegistrationApproveResponse,
     RegistrationRequestResponse,
 )
+from app.schemas.auth import EmailDeliveryCoverage
 from app.schemas.pagination import PaginatedResponse
 from app.schemas.user import (
     RegistrationComplete,
@@ -110,12 +111,12 @@ async def get_init_status(
     # visitor (``/register`` refuses that), so the sign-in screen must not offer
     # to. A comment, not docstring text: the docstring is the OpenAPI summary.
     count = await AuthService.get_user_count_async(db)
+    coverage = await AuthService.mail_delivery_coverage_async(db)
     return {
         'is_initialized': count > 0 or settings.INVENTARI_DEMO,
         'is_demo': settings.INVENTARI_DEMO,
-        'email_delivery_configured': await AuthService.mail_delivery_available_async(
-            db
-        ),
+        'email_delivery_configured': coverage is not EmailDeliveryCoverage.NONE,
+        'email_delivery_coverage': coverage,
         'demo_inbox_url': settings.DEMO_INBOX_URL or None,
         'operator_name': settings.OPERATOR_NAME.strip() or None,
         'operator_contact': settings.OPERATOR_CONTACT.strip() or None,

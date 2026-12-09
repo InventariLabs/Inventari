@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useAuthStore } from "@/store/authStore";
 import { Mail, Lock, User, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,26 @@ import { firstBrokenRule } from "@/lib/passwordPolicy";
 import { extractApiError, apiErrorStatus, refusesTheLink } from "@/lib/errors";
 import { authApi } from "@/lib/api/auth";
 import { organizationsApi } from "@/lib/api/organizations";
+
+/**
+ * What the request-access confirmation says happens next. A link can only be
+ * mailed when the approving administrator's organization has a mail server;
+ * with no server, or with one only for some organizations, the administrator
+ * passes the link on. The sentence has to say which case the visitor is in.
+ */
+function approvalFlowMessage(
+  t: TFunction,
+  coverage: "all" | "some" | "none" | undefined,
+  email: string,
+): string {
+  if (coverage === "none") {
+    return t("requestApprovalFlowNoMail", { email });
+  }
+  if (coverage === "some") {
+    return t("requestApprovalFlowSomeMail", { email });
+  }
+  return t("requestApprovalFlow", { email });
+}
 
 /**
  * A link for somebody else's account, opened on a device where another
@@ -329,9 +350,11 @@ export default function RegisterPage() {
               {t("requestSubmitted")}
             </h2>
             <p className="text-sm text-on-secondary">
-              {initStatus?.email_delivery_configured === false
-                ? t("requestApprovalFlowNoMail", { email })
-                : t("requestApprovalFlow", { email })}
+              {approvalFlowMessage(
+                t,
+                initStatus?.email_delivery_coverage,
+                email,
+              )}
             </p>
           </div>
         </Card>

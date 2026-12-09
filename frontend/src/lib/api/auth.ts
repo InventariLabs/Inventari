@@ -10,11 +10,9 @@ import type {
   RegistrationCompleteData,
 } from "@/types";
 
-export interface PasswordResetRequestResult {
-  status: string;
-  /** Whether this installation can send mail at all. */
-  email_delivery_configured: boolean;
-}
+/** What the reset-request endpoint answers; generated from the backend schema. */
+export type PasswordResetRequestResult =
+  components["schemas"]["PasswordResetRequestOut"];
 
 /**
  * What an unauthenticated boot learns about the installation: whether anyone
