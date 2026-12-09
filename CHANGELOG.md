@@ -165,6 +165,31 @@ Not marked **Breaking**, but worth a look before you update:
   key was issued stops working for that key, and a print job is listed to a
   module reader only when its labels are assigned to that module's records.
 
+### Known issues
+
+These are found and not fixed in this release; each goes out in 0.15.0.
+
+- **After the organization's currency changes**, a product priced before the
+  change refuses every edit, a recipe ingredient's price is saved without a
+  currency, a document written in the former currency copies its amounts as the
+  new one when duplicated, and a transfer of previously priced stock cannot be
+  approved or completed.
+- **Statistics totals that do not add up.** *Stock on date* and *Statistics*
+  include the value of a run in progress in the total without showing it as a
+  row; purchase statistics leave out a second delivery added onto an existing
+  stock record; partner turnover counts confirmed documents whose goods never
+  moved; and the *Waste* tab can say nothing was thrown away although
+  write-off documents were posted.
+- **Typed input that is lost.** A pasted sheet is thrown away when its analysis
+  fails, a form in a sheet or a dialog (settings, equipment) drops what was
+  typed on Escape or a click outside it, and a swipe on the phone's product
+  list answered *Consumed* or *Thrown away* is dropped if the list is left
+  within five seconds.
+- **Stock that is offered or counted wrongly.** A reorder rule on a parent
+  location ignores the stock on its sub-places, a correction offers to take
+  back more than the shelf holds, and a used-up record that is deleted cannot be
+  restored although the dialog promises it.
+
 ### Added
 
 #### For people using it
