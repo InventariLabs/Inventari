@@ -380,6 +380,7 @@
     "step1": {
       "title": "Utwórz pierwszy dokument",
       "description": "Zacznij od przyjęcia ({{code}}), aby zarejestrować towary przychodzące od partnera.",
+      "descriptionWithoutCode": "Zacznij od przyjęcia, aby zarejestrować towary przychodzące od partnera.",
       "cta": "Utwórz pierwszy dokument"
     },
     "step2": {

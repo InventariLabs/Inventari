@@ -334,6 +334,7 @@
     "step1": {
       "title": "Erstes Dokument erstellen",
       "description": "Beginnen Sie mit einem Eingang ({{code}}), um Wareneingänge von einem Partner zu erfassen.",
+      "descriptionWithoutCode": "Beginnen Sie mit einem Eingang, um Wareneingänge von einem Partner zu erfassen.",
       "cta": "Erstes Dokument erstellen"
     },
     "step2": {

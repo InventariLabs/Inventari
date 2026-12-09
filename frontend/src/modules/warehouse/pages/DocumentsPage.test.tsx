@@ -2,6 +2,7 @@ import React, { act, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { toast } from "sonner";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import {
@@ -252,6 +253,20 @@ describe("DocumentsPage", () => {
       screen.getByRole("menuitem", { name: "Transfer" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Get started with documents")).toBeInTheDocument();
+  });
+
+  it("names the receipt by the code its menu and numbers use (pl)", async () => {
+    await withLanguage("pl", async () => {
+      await renderWithHeader(<DocumentsPage />);
+
+      // The menu and the register call the type "Przyjęcie (PZ)"; the step
+      // must not name the raw enum code "IN" the reader never sees.
+      expect(
+        screen.getByText(
+          "Zacznij od przyjęcia (PZ), aby zarejestrować towary przychodzące od partnera.",
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   it("opens the create modal from the empty-state CTA", async () => {
