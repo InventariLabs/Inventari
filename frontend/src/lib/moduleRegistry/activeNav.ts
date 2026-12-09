@@ -6,8 +6,9 @@ import type { ModuleNavItem } from "./moduleInterfaces";
  *
  * A tab owns its own path and every screen below it, so the deepest matching
  * item wins. A screen whose address sits outside the section it belongs to —
- * an asset's card at `/equipment/:id`, the list at `/equipment/assets` —
- * names its tab in `matchPaths`. Anything else under the module belongs to
+ * an asset's card at `/equipment/:id`, its edit form, and the add form at
+ * `/equipment/add` while the list is `/equipment/assets` — names its tab in
+ * `matchPaths`. Anything else under the module belongs to
  * the base tab; a module whose base path is not a tab of its own (the
  * warehouse starts at `/warehouse/todo`) leaves the bar with nothing
  * underlined there.

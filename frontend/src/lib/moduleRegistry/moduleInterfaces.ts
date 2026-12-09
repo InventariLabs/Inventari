@@ -140,11 +140,11 @@ export interface ModuleNavItem {
   order?: number;
   /**
    * Extra route patterns whose screens belong to this tab although their
-   * address sits outside `path`. An asset's card and edit form live at
-   * `/equipment/:id` and `/equipment/:id/edit` while the list is
-   * `/equipment/assets`, and both still read as that list's tab. A path
-   * under another tab's own prefix wins, so a pattern cannot take a deeper
-   * section's screens.
+   * address sits outside `path`. An asset's card, its edit form and the add
+   * form live at `/equipment/:id`, `/equipment/:id/edit` and
+   * `/equipment/add` while the list is `/equipment/assets`, and all still
+   * read as that list's tab. A path under another tab's own prefix wins, so
+   * a pattern cannot take a deeper section's screens.
    */
   matchPaths?: string[];
   /** Position on the phone (bar and More panel) when it differs from `order`. */
