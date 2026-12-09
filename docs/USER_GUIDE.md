@@ -449,6 +449,13 @@ alert** and a **Sublocation**.
   expiry date, to delete them, or to **Print labels** with their barcodes
   (chapter 5).
 
+**Two people editing.** A product or a warehouse document (10.3) can be open in
+two places at once. When somebody else saves first, the second save is refused
+rather than overwriting their change: the form says someone else saved it while
+you were editing, and **Refresh** loads what they saved — on a product your
+changes stay in the fields you edited, on a document what you entered is not
+saved.
+
 ![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water and chocolate, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
 ![The wholesaler's products on a phone: each card with its quantity, barcode, code, shelf, category and expiry date](images/mobile-products.webp)
@@ -1011,9 +1018,9 @@ With the **Rentals** module (**Settings → Modules**; it needs Equipment
 Tracking) an asset is booked for a period, handed out and taken back. The
 module opens on **Today** — the loans that are late, what is to be handed out
 and taken back today, and what is in service — beside **Calendar**,
-**Bookings** and **Service blocks**; **How it works** explains the steps on the
-screen. The built-in Manager, Member and Administrator roles book and hand
-out; a Viewer reads.
+**Bookings**, **Kits** and **Service blocks**; **How it works** explains the
+steps on the screen. The built-in Manager, Member and Administrator roles book
+and hand out; a Viewer reads.
 
 - **New booking** asks **Who is taking it** — a **Partner**, a **Member** or
   **Someone outside the system** with a name and an e-mail — the **Pickup**
@@ -1037,10 +1044,20 @@ out; a Viewer reads.
   or needing service goes into maintenance in the equipment register and
   cannot be handed out again until its status is changed there; a damaged unit
   with no date is listed as in service on Today until the register closes the
-  repair. Every unit of a booking is handed out and taken back together.
+  repair. The units of a booking are handed out together, and it can come back
+  in parts: the return form ticks the units still out, and one you untick stays
+  out (**Stays out — not returned now**) while the button returns the rest
+  (**Return 2 units**). Returned units are free at once; the ones still out keep
+  the booking handed out and late.
 - **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
   and returned time beside service blocks and buffer hours. A booking for a
   model that has no unit picked yet stands in the *any unit* row.
+- **Kits** keeps named sets of units and models. **New kit** names the set and
+  gives it its **Members** — a **Unit**, or a **Model** with a **Quantity**;
+  its **Code** is scanned at the hand-out to take the whole set at once. A kit
+  is booked as one line; its availability comes from its members, so it is free
+  only when every one of them is, and its units can come back all together or
+  one at a time.
 - **Service blocks** keeps a unit out of bookings for a time you set, and
   **Buffer time** keeps hours free before and after every booking of a model or
   a category.
@@ -2156,11 +2173,14 @@ partner's page** leads to a page of its own: its header names the partner and
 holds **Edit** and the actions the modules add, and its tabs start with
 **Details** — the partner's fields, switched off or back on there — followed by
 one tab for each module that keeps the partner's records: **Purchases** with the
-purchase orders placed with it, **Documents** with its warehouse documents.
-A module's tab carries the number the partners list shows (documents without
-drafts or cancellations, purchase orders of every status) and lists the latest
-ten, newest first, with a button to the full list filtered to the partner. The
-quick look links to each tab by the same name and number, and a tab's address
+purchase orders placed with it, **Documents** with its warehouse documents, and
+**Rentals** with its **Rental history** — the loans out now, the next bookings
+and the latest past ones. **Purchases** and **Documents** carry the number the
+partners list shows (documents without drafts or cancellations, purchase orders
+of every status) and list the latest ten, newest first, with a button to the
+full list filtered to the partner; **Rentals** shows the first few and has
+**View all bookings** for the rest. The quick look links to each tab by the
+same name, with the number where the tab counts one, and a tab's address
 (`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
 while its module is on, and only to a role that may read that module's
 records.

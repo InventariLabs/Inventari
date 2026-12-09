@@ -51,6 +51,13 @@ _REFUSAL_BUILDERS = {
     'catalogue_status_refusal',
 }
 
+#: Refusals the application builds without one of the builders above. The
+#: global handler answers an edit made on a copy the record has moved past
+#: (``app.main``, through ``app.core.edit_version``) with the catalogue's
+#: ``edit_conflict`` key, so the table lists it like the raises; naming it here
+#: keeps it from being dropped when the page is regenerated.
+_BUILT_OUTSIDE_A_BUILDER = (('edit_conflict', 'EDIT_CONFLICT'),)
+
 
 def _called_name(call: ast.Call) -> str | None:
     if isinstance(call.func, ast.Name):
@@ -318,6 +325,7 @@ def raised_refusals(app_root: Path) -> set[tuple[str, str | None]]:
             codes = follow.wire_codes(source, call)
             for key in follow.of(source, call.args[0]):
                 refusals |= {(key, code) for code in codes}
+    refusals |= set(_BUILT_OUTSIDE_A_BUILDER)
     if follow.unresolved:
         raise SystemExit(
             'Cannot tell which catalogue key these refusals raise — name it with a '
