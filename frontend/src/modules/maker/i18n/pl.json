@@ -679,6 +679,7 @@
     "noLocations": "Brak dostępnego miejsca",
     "quantity": "Ilość",
     "paid": "Zapłacono",
+    "paidNegative": "Zapłacona kwota nie może być ujemna.",
     "rate": "{{price}} za {{unit}}",
     "stockFallbackName": "Składnik",
     "addStockSave": "Dodaj ({{saved}})",

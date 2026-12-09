@@ -279,6 +279,16 @@ interface StockRow {
 const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
 
 /**
+ * A price below zero is not a price: the API refuses one, and sending it
+ * through the rate would drop it and record the goods as costing nothing.
+ * The field is otherwise optional, and zero is a real answer — goods that
+ * came for free still land on the shelf.
+ */
+function negativePaid(row: StockRow): boolean {
+  return row.paid.trim() !== "" && Number(row.paid) < 0;
+}
+
+/**
  * How one ingredient is entered: in the unit the shelf counts, or in the
  * recipe's own where that is its finer one — salt written in grams and kept
  * in kilograms is typed in grams. Never by the size of what is missing: 2.4
@@ -349,9 +359,14 @@ function AddIngredientStockSheet({
     const row = rows[item.child_template_id];
     return row !== undefined && Number(row.quantity) > 0;
   });
+  // The supplier's price form refuses the same input with a message on the
+  // field; the row says it too, and no stock leaves while it stands.
+  const hasNegativePaid = rowsToSave.some((item) =>
+    negativePaid(rows[item.child_template_id]),
+  );
 
   async function save() {
-    if (locationId === "") return;
+    if (locationId === "" || hasNegativePaid) return;
     const toSave = rowsToSave;
     let saved = 0;
     try {
@@ -448,6 +463,7 @@ function AddIngredientStockSheet({
             addStock.isPending ||
             locationsFailed ||
             locationId === "" ||
+            hasNegativePaid ||
             rowsToSave.length === 0
           }
           data-testid="maker-add-stock-save"
@@ -485,6 +501,7 @@ function StockEntryRow({
   // counts in.
   const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
   const rate = ratePer(row.paid, entry.stocked(row.quantity));
+  const paidNegative = negativePaid(row);
   return (
     <div
       className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
@@ -519,6 +536,7 @@ function StockEntryRow({
           step="0.01"
           label={t("shortage.paid")}
           suffix={currencySymbol(currency, language)}
+          error={paidNegative ? t("shortage.paidNegative") : undefined}
           value={row.paid}
           onChange={(e) => onChange({ ...row, paid: e.target.value })}
           data-testid="maker-add-stock-paid"

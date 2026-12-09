@@ -647,6 +647,7 @@
     "noLocations": "No hay ubicación disponible",
     "quantity": "Cantidad",
     "paid": "Pagado",
+    "paidNegative": "El importe pagado no puede ser negativo.",
     "rate": "{{price}} por {{unit}}",
     "stockFallbackName": "Ingrediente",
     "addStockSave": "Añadir ({{saved}})",

@@ -565,6 +565,10 @@ says what the release does rather than what changed since them.
   reserved and available line, and the *Remove* button now read "5 kg" and
   *Remove 1 kg*, so nobody has to guess whether a kilogram or a piece will
   leave the shelf.
+- Entering the stock a recipe lacks refuses a negative amount paid instead of
+  accepting it: the price field says the amount cannot be negative, and
+  *Add* stays unavailable until it is corrected, so the stock is not written.
+  The supplier price form already refuses the same input.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the
