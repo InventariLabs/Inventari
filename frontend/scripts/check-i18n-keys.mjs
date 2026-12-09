@@ -406,7 +406,6 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "items", prefix: "placeholders" }, // helpers.ts: tDyn(`items:placeholders.${field.key}`)
   { ns: "items", prefix: "untitledField" }, // helpers.ts getLabel fallback (tDyn param)
   { ns: "items", prefix: "itemWeight" }, // computeFieldDefinitions: unit-dependent label
-  { ns: "items", prefix: "itemVolume" }, // computeFieldDefinitions: unit-dependent label
   { ns: "items", prefix: "uomNames" },
   { ns: "items", prefix: "uomSymbols" },
   { ns: "launcher", prefix: "sections" },

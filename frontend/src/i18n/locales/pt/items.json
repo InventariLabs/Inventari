@@ -535,7 +535,6 @@
     "rateDescription": "O valor do estoque é calculado por PEPS (FIFO); esta é a média das camadas de custo ainda em estoque.",
     "title": "Avaliação"
   },
-  "itemVolume": "Volume",
   "backToActiveItems": "Ir para os produtos ativos",
   "detail": {
     "pageTitle": "Produto",

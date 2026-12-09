@@ -560,6 +560,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product form calls the stock amount *Quantity* whatever the product is
+  counted in. A product kept in kilograms or litres no longer shows its stock
+  under *Weight* — the word the same form uses for what one piece weighs — so
+  editing it is not mistaken for a change to the piece weight; the unit picker
+  beside the field still names the kilogram.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and

@@ -535,7 +535,6 @@
     "rateDescription": "El valor del stock es FIFO; media de las capas de coste aún en stock.",
     "title": "Valoración"
   },
-  "itemVolume": "Volumen",
   "backToActiveItems": "Ir a los productos activos",
   "detail": {
     "pageTitle": "Producto",

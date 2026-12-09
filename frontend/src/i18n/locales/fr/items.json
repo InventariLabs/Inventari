@@ -535,7 +535,6 @@
     "rateDescription": "La valeur du stock est FIFO ; moyenne des couches de coût encore en stock.",
     "title": "Évaluation"
   },
-  "itemVolume": "Volume",
   "backToActiveItems": "Voir les produits actifs",
   "detail": {
     "pageTitle": "Produit",
