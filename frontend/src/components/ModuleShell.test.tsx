@@ -173,3 +173,53 @@ describe("ModuleShell — the active tab of a nested page", () => {
     );
   });
 });
+
+/**
+ * The asset card, its edit form and the add form keep module-level addresses
+ * rather than sitting under /equipment/assets. They are still the assets
+ * screen's work, so the bar must underline Zasoby — including when the card
+ * answers that the asset is not there.
+ */
+describe("ModuleShell — a tab names screens outside its own path", () => {
+  const open = (path: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="/equipment/*"
+              element={<ModuleShell moduleName="equipment" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it.each([
+    ["/equipment/add", "the add form"],
+    ["/equipment/unknown-id", "an asset card whose record is gone"],
+    ["/equipment/unknown-id/edit", "the edit form"],
+  ])("keeps Zasoby active on %s (%s)", (path) => {
+    open(path);
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("leaves a campaign's page with Attestations", () => {
+    open("/equipment/campaigns/campaign-1");
+
+    expect(screen.getByRole("link", { name: "Attestations" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Assets" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+});
