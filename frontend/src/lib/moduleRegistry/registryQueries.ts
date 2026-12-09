@@ -379,7 +379,10 @@ export class RegistryQueries {
         result.push({ ...section, moduleName: mod.name });
       });
     });
-    return result;
+    // Module chunks register in whatever order they load, so a list built
+    // from registration order would reorder between page loads. The module
+    // name fixes the order; a module's own sections keep the order declared.
+    return result.sort((a, b) => a.moduleName.localeCompare(b.moduleName));
   }
 
   getSearchProviders(enabledModules: string[]): SearchProvider[] {

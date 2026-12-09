@@ -560,6 +560,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The *Module settings* group of the settings sidebar keeps the same order on
+  every page load: its entries are listed by module instead of by the order the
+  module code happens to arrive in, so a link no longer moves under the pointer.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross
