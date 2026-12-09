@@ -32,7 +32,10 @@ export function RecipeImportManager({
   onClose,
   onImported,
 }: RecipeImportManagerProps) {
-  const [importMode, setImportMode] = useState<ImportMode>("url");
+  // Null until the reader picks a tab or edits a field: the registry's answer
+  // then decides which tab the sheet opens on, and a late answer moves the
+  // sheet off a URL tab that cannot import.
+  const [chosenMode, setChosenMode] = useState<ImportMode | null>(null);
   const [importUrl, setImportUrl] = useState("");
   const [importJson, setImportJson] = useState("");
   const [importPreview, setImportPreview] =
@@ -53,12 +56,14 @@ export function RecipeImportManager({
   // binding can name a connection the rules refuse, and a text binding
   // elsewhere does not make this one run.
   // The registry only pre-empts a refusal the server would give anyway. A
-  // failed read leaves the URL tab open and names the purpose by its fallback
-  // label; the 503 from the import itself is shown below, so no error row
-  // is added for a hint that is not load-bearing.
+  // failed read leaves the URL tab open, and the 503 from the import itself
+  // is shown below, so no error row is added for a hint that is not
+  // load-bearing.
   const { data: purposes } = useAiPurposes();
   const recipesPurpose = purposes?.find((p) => p.key === RECIPES_PURPOSE_KEY);
   const urlNeedsAi = recipesPurpose ? !recipesPurpose.usable : false;
+  // The URL tab is where the sheet opens only when a page can be read.
+  const importMode: ImportMode = chosenMode ?? (urlNeedsAi ? "json" : "url");
 
   const purposeLabel = () =>
     recipesPurpose
@@ -146,6 +151,18 @@ export function RecipeImportManager({
     insertImportExample();
   };
 
+  // An edit proves which tab the reader is on, so a registry answer that
+  // arrives while they type cannot hide the field under their hands.
+  const handleUrlChange = (url: string) => {
+    setImportUrl(url);
+    setChosenMode("url");
+  };
+
+  const handleJsonChange = (json: string) => {
+    setImportJson(json);
+    setChosenMode("json");
+  };
+
   const insertImportExample = () => {
     setImportJson(
       JSON.stringify(
@@ -188,9 +205,9 @@ export function RecipeImportManager({
         importUrl={importUrl}
         importJson={importJson}
         isPreviewPending={previewMutation.isPending}
-        onModeChange={setImportMode}
-        onUrlChange={setImportUrl}
-        onJsonChange={setImportJson}
+        onModeChange={setChosenMode}
+        onUrlChange={handleUrlChange}
+        onJsonChange={handleJsonChange}
         onShowExample={handleShowImportExample}
         onImport={handleImport}
         onClose={() => {
@@ -210,9 +227,7 @@ export function RecipeImportManager({
         parsingText={t("recipes:import_export.review_parsing")}
         errorText={importError}
         urlNeedsAi={urlNeedsAi}
-        urlNeedsAiNotice={t("recipes:import_export.ai_connection_required", {
-          purpose: purposeLabel(),
-        })}
+        urlNeedsAiNotice={t("recipes:import_export.ai_connection_required")}
         urlNeedsAiCtaText={t("recipes:import_export.set_up_ai_connection")}
       />
 

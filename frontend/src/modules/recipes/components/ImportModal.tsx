@@ -112,16 +112,10 @@ export function ImportModal({
               sheet would otherwise jump, centred, on every switch. */}
           <TabsPanels className="mt-4">
             <TabsContent value="url" stacked className="mt-0">
-              <Input
-                type="url"
-                value={importUrl}
-                onChange={(e) => onUrlChange(e.target.value)}
-                label={urlLabel}
-                placeholder={urlPlaceholder}
-                autoFocus
-              />
-              {urlTabBlocked && (
-                <p className="mt-3 text-sm text-amber-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {/* A field that cannot be imported is not offered: the tab
+                  explains what is missing and where to set it up. */}
+              {urlTabBlocked ? (
+                <p className="text-sm text-amber-600 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span>{urlNeedsAiNotice}</span>
                   {urlNeedsAiCtaText && (
                     <RouterLink
@@ -132,6 +126,15 @@ export function ImportModal({
                     </RouterLink>
                   )}
                 </p>
+              ) : (
+                <Input
+                  type="url"
+                  value={importUrl}
+                  onChange={(e) => onUrlChange(e.target.value)}
+                  label={urlLabel}
+                  placeholder={urlPlaceholder}
+                  autoFocus
+                />
               )}
             </TabsContent>
 

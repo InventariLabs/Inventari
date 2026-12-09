@@ -347,8 +347,7 @@ describe("ImportModal — the import fields are named by labels, not placeholder
 describe("ImportModal — URL tab refuses to offer what cannot work", () => {
   const aiBlockedProps = {
     urlNeedsAi: true,
-    urlNeedsAiNotice:
-      'Reading a page needs an AI connection — "Read a recipe from text" is not configured yet.',
+    urlNeedsAiNotice: "Reading a recipe from a page needs an AI connection.",
     urlNeedsAiCtaText: "Set one up in Settings → AI Connections",
   };
 
@@ -388,18 +387,23 @@ describe("ImportModal — URL tab refuses to offer what cannot work", () => {
 
   it("explains itself and holds the submit back while no connection is bound", () => {
     renderModal(aiBlockedProps);
-    expect(screen.getByText(/is not configured yet/)).toBeInTheDocument();
+    expect(
+      screen.getByText(aiBlockedProps.urlNeedsAiNotice),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: aiBlockedProps.urlNeedsAiCtaText }),
     ).toHaveAttribute("href", "/settings/ai");
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 
-  it("does not let a typed URL buy back the submit", () => {
+  it("offers no URL field that could not be imported", () => {
     renderModal({ ...aiBlockedProps, importUrl: "" });
-    fireEvent.change(screen.getByPlaceholderText("url"), {
-      target: { value: "https://example.com/recipe" },
-    });
+    expect(screen.queryByPlaceholderText("url")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Recipe URL")).not.toBeInTheDocument();
+  });
+
+  it("holds the submit back even over a leftover address", () => {
+    renderModal(aiBlockedProps);
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 

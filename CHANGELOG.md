@@ -560,6 +560,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Importing a recipe opens on the JSON tab when no AI connection can read a
+  web page, instead of on a URL field whose *Import* button never becomes
+  available. The URL tab says in plain words that reading a recipe from a page
+  needs an AI connection and links to where one is set up, rather than naming
+  an internal AI purpose.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and

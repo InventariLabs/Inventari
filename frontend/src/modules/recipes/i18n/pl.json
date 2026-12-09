@@ -486,7 +486,7 @@
     "example_replace_message": "Przykład zastąpi JSON, który jest w polu.",
     "example_replace_confirm": "Zastąp",
     "invalid_json": "Wklejony tekst nie jest poprawnym JSON-em",
-    "ai_connection_required": "Wczytanie przepisu ze strony wymaga połączenia AI — cel „{{purpose}}” nie jest jeszcze skonfigurowany.",
+    "ai_connection_required": "Wczytanie przepisu ze strony wymaga połączenia AI.",
     "set_up_ai_connection": "Skonfiguruj w Ustawieniach → Połączenia AI",
     "import_error_ai_not_configured": "Import nieudany: „{{purpose}}” wymaga połączenia AI, a żadnego jeszcze nie ustawiono. Skonfiguruj je w Ustawieniach → Połączenia AI."
   },
