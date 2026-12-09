@@ -62,9 +62,11 @@ export default function UnlinkedIngredientsPage() {
     useSuggestIngredientMatches();
   const bulkLinkMutation = useBulkLinkIngredients();
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
-  // A row without a proposal is "no match" only after the matcher has run;
-  // before that it has no verdict yet. A failed run leaves this false.
-  const [hasSuggested, setHasSuggested] = useState(false);
+  // A row without a proposal is "no match" only when a successful run was
+  // asked about it: the rows listed when the run started, which the server
+  // still finds unlinked when it answers. A row that arrived later, or any
+  // row after a failed run, has no verdict yet.
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The 503 this screen answers for matching names the purpose by its
   // registry label, the same way RecipeImportManager does for imports — the
@@ -78,10 +80,17 @@ export default function UnlinkedIngredientsPage() {
     ? t(recipesPurpose.label_key, { defaultValue: recipesPurpose.key })
     : t("recipes:ai.purposeLabel");
 
+  const listedItems = unlinkedQuery.data?.items;
   const runSuggest = useCallback(() => {
+    const asked = (listedItems ?? []).map((item) => item.id);
     suggest(undefined, {
       onSuccess: (result) => {
-        setHasSuggested(true);
+        setCheckedIds(
+          new Set([
+            ...asked,
+            ...result.proposals.map((proposal) => proposal.ingredient_id),
+          ]),
+        );
         setProposals(proposalsById(result.proposals));
         setSelected(
           new Set(result.proposals.map((proposal) => proposal.ingredient_id)),
@@ -102,7 +111,7 @@ export default function UnlinkedIngredientsPage() {
         toast.error(extractApiError(error, t("linking.suggest_failed")));
       },
     });
-  }, [suggest, t, purposeLabel]);
+  }, [suggest, t, purposeLabel, listedItems]);
 
   // Matching proposals for a list that never loaded has nothing to match.
   const listFailed = unlinkedQuery.isError;
@@ -220,7 +229,7 @@ export default function UnlinkedIngredientsPage() {
             </span>
           ) : (
             <span className="text-sm text-on-muted">
-              {hasSuggested
+              {checkedIds.has(ingredient.id)
                 ? t("linking.no_proposal")
                 : t("linking.not_checked")}
             </span>
