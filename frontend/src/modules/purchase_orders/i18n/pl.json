@@ -215,6 +215,7 @@
     "addPrice": "Dodaj cenę",
     "product": "Produkt",
     "price": "Cena",
+    "pricePerUnit": "Cena za 1 {{unit}}",
     "validity": "Ważność",
     "minQuantity": "Min. ilość",
     "anyQuantity": "Dowolna ilość",
