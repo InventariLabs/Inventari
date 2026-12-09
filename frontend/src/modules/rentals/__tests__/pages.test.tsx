@@ -593,6 +593,30 @@ describe("rentals screens", () => {
     expect(label.style.minHeight).toBe("44px");
   });
 
+  it("an empty fleet says there is nothing to book instead of showing an empty picker", async () => {
+    server.use(
+      http.get("/api/v1/rentals/models", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
+    );
+    renderPage(<NewBookingPage />);
+
+    expect(
+      await screen.findByText("No equipment to book yet"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add equipment" })).toHaveAttribute(
+      "href",
+      "/equipment/add",
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "Model" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Add equipment first; there is nothing to book yet."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
+  });
+
   it("a booking whose lines fit enables Save and posts model lines", async () => {
     let posted: { lines: { model: string }[] } | null = null;
     server.use(

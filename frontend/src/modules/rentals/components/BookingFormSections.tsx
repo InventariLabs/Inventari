@@ -1,13 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
+import { PackageOpen, Plus, Trash2 } from "lucide-react";
 
 import {
   Button,
+  EmptyState,
   Input,
   NativeSelect,
   PARTNER_TYPES,
   SearchableCombobox,
+  buttonVariants,
   formatDateInZone,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -269,6 +271,7 @@ export function LinesSection({
   assets,
   kits,
   checks,
+  noEquipment,
   onUpdate,
   onAdd,
   onRemove,
@@ -279,12 +282,35 @@ export function LinesSection({
   assets: AssetOption[];
   kits: KitListRow[];
   checks: LineCheck[];
+  /** The fleet is empty: a picker would offer nothing and cannot save. */
+  noEquipment: boolean;
   onUpdate: (key: number, patch: Partial<LineDraft>) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
   onMoveWindow: (startsAt: string, endsAt: string) => void;
 }) {
   const { t } = useTranslation("rentals");
+  if (noEquipment) {
+    return (
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
+        <EmptyState
+          variant="compact"
+          icon={PackageOpen}
+          title={t("form.noEquipment")}
+          description={t("form.noEquipmentHint")}
+          primaryAction={
+            <Link
+              to="/equipment/add"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("form.addEquipment")}
+            </Link>
+          }
+        />
+      </fieldset>
+    );
+  }
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
