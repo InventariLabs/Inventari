@@ -97,6 +97,19 @@ describe("InfoTab — Purchase & Warranty", () => {
     expect(screen.getByText(/4,599\.00/)).toBeInTheDocument();
   });
 
+  it("shows a stored price in the record's own currency", () => {
+    // The organization's currency changed after this asset was bought in
+    // another one: €4,599.00 is not $4,599.00.
+    render(
+      <InfoTab
+        item={makeItem({ purchase_price: "4599.00", currency: "EUR" })}
+      />,
+    );
+
+    expect(screen.getByText("€4,599.00")).toBeInTheDocument();
+    expect(screen.queryByText("$4,599.00")).not.toBeInTheDocument();
+  });
+
   it("still says nothing when there is no purchase price", () => {
     render(<InfoTab item={makeItem({ purchase_price: null })} />);
 
