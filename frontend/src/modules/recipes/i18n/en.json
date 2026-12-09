@@ -101,6 +101,7 @@
     "column_recipe": "Recipe",
     "column_product": "Product",
     "column_actions": "Link",
+    "not_checked": "Not checked yet",
     "no_proposal": "No match",
     "select_all": "Select all proposals",
     "select_row": "Select the proposal for {{name}}",

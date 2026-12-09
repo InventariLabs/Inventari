@@ -101,6 +101,7 @@
     "column_recipe": "Rezept",
     "column_product": "Produkt",
     "column_actions": "Verknüpfen",
+    "not_checked": "Noch nicht geprüft",
     "no_proposal": "Kein Treffer",
     "select_all": "Alle Vorschläge auswählen",
     "select_row": "Vorschlag für {{name}} auswählen",
