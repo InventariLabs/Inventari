@@ -380,10 +380,16 @@ export default function CategoriesPage() {
                           count: category.items_count,
                         })}
                       >
-                        <span className="font-semibold tabular-nums text-on">
-                          {category.items_count}
-                        </span>{" "}
-                        {t("itemsCount", { count: category.items_count })}
+                        {/* The link is a flex box for the phone's tap
+                            target, and flex drops whitespace-only text
+                            nodes: one inline box keeps the space between
+                            the number and its noun. */}
+                        <span>
+                          <span className="font-semibold tabular-nums text-on">
+                            {category.items_count}
+                          </span>{" "}
+                          {t("itemsCount", { count: category.items_count })}
+                        </span>
                       </Link>
                     )}
                   </div>

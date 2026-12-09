@@ -573,6 +573,8 @@ says what the release does rather than what changed since them.
 - On the add-asset form the module bar underlines *Assets* rather than
   *Overview*: the form is reached from the asset list and the new asset lands
   there, even though its address sits beside the list's.
+- A category card on the Categories screen keeps a space between its count and
+  the word after it: “6 products” no longer reads as “6products”.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross
