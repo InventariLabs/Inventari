@@ -51,7 +51,7 @@ const t = ((key: string, opts?: Record<string, unknown>) => {
     "recipes:import_export.import_error": en.import_export.import_error,
     "recipes:import_export.import_error_unknown": "the server gave no reason",
     "recipes:import_export.ai_connection_required":
-      "Reading a page needs an AI connection — “{{purpose}}” is not configured yet.",
+      "Reading a recipe from a page needs an AI connection.",
     "recipes:import_export.set_up_ai_connection":
       "Set one up in Settings → AI Connections",
     "recipes:import_export.import_error_ai_not_configured":
@@ -84,12 +84,16 @@ function purposeBound(
   };
 }
 
-function renderManager() {
-  return render(
+function managerTree() {
+  return (
     <MemoryRouter>
       <RecipeImportManager t={t} onClose={vi.fn()} onImported={vi.fn()} />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderManager() {
+  return render(managerTree());
 }
 
 describe("RecipeImportManager — the import modal knows what the AI registry knows", () => {
@@ -133,14 +137,61 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     purposes.push(purposeBound("conn-1", true));
     renderManager();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled(); // no URL yet
   });
 
-  it("blocks URL import with the registry label when nothing is bound", () => {
+  it("opens on the JSON tab when the registry says URL import cannot work", () => {
     purposes.push(purposeBound(null, false));
     renderManager();
     expect(
-      screen.getByText(/“Read a recipe from text” is not configured yet/),
+      screen.getByRole("tab", { name: "Import from JSON" }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("moves off the URL tab when the registry answers after the sheet opened", () => {
+    const { rerender } = renderManager();
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "true");
+    purposes.push(purposeBound(null, false));
+    rerender(managerTree());
+    expect(
+      screen.getByRole("tab", { name: "Import from JSON" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("explains the blocked URL tab in plain words and offers no field", async () => {
+    const user = userEvent.setup();
+    purposes.push(purposeBound(null, false));
+    renderManager();
+    await user.click(screen.getByRole("tab", { name: "Import from URL" }));
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
+    ).toBeInTheDocument();
+    // The settings screen names the AI purposes; the import sheet must not.
+    expect(
+      screen.queryByText(/Read a recipe from text/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Set one up in Settings → AI Connections",
+      }),
+    ).toHaveAttribute("href", "/settings/ai");
+    expect(screen.queryByPlaceholderText("url")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  });
+
+  it("blocks URL import with a plain reason when nothing is bound", () => {
+    purposes.push(purposeBound(null, false));
+    renderManager();
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
@@ -152,7 +203,7 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     purposes.push(purposeBound("conn-1", false));
     renderManager();
     expect(
-      screen.getByText(/“Read a recipe from text” is not configured yet/),
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });

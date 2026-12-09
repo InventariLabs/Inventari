@@ -444,7 +444,7 @@
     "example_replace_message": "L'exemple remplacerait le JSON saisi dans le champ.",
     "example_replace_confirm": "Remplacer",
     "invalid_json": "Le texte collé n'est pas un JSON valide",
-    "ai_connection_required": "Lire une recette depuis une page nécessite une connexion IA — « {{purpose}} » n'est pas encore configurée.",
+    "ai_connection_required": "Lire une recette depuis une page nécessite une connexion IA.",
     "set_up_ai_connection": "En créer une dans Paramètres → Connexions IA",
     "import_error_ai_not_configured": "Échec de l'import : « {{purpose}} » nécessite une connexion IA, et aucune n'est encore configurée. Configurez-en une dans Paramètres → Connexions IA."
   },

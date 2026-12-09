@@ -444,7 +444,7 @@
     "example_replace_message": "Das Beispiel ersetzt das JSON im Feld.",
     "example_replace_confirm": "Ersetzen",
     "invalid_json": "Der eingefügte Text ist kein gültiges JSON",
-    "ai_connection_required": "Das Lesen eines Rezepts von einer Seite erfordert eine KI-Verbindung – „{{purpose}}“ ist noch nicht konfiguriert.",
+    "ai_connection_required": "Das Lesen eines Rezepts von einer Seite erfordert eine KI-Verbindung.",
     "set_up_ai_connection": "Unter Einstellungen → KI-Verbindungen einrichten",
     "import_error_ai_not_configured": "Import fehlgeschlagen: „{{purpose}}“ erfordert eine KI-Verbindung, und es ist noch keine eingerichtet. Richten Sie eine unter Einstellungen → KI-Verbindungen ein."
   },

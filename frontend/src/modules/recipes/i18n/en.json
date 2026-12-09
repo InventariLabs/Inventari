@@ -444,7 +444,7 @@
     "example_replace_message": "The example would replace the JSON in the field.",
     "example_replace_confirm": "Replace",
     "invalid_json": "The pasted text is not valid JSON",
-    "ai_connection_required": "Reading a recipe from a page needs an AI connection — \"{{purpose}}\" is not configured yet.",
+    "ai_connection_required": "Reading a recipe from a page needs an AI connection.",
     "set_up_ai_connection": "Set one up in Settings → AI Connections",
     "import_error_ai_not_configured": "Import failed: \"{{purpose}}\" needs an AI connection, and none is set up yet. Configure one in Settings → AI Connections."
   },
