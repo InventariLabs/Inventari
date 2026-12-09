@@ -87,6 +87,51 @@ arrived.
 **Attestation** — ask everyone who holds equipment to confirm they still have
 it, and hear back about what is broken.
 
+## Rentals
+
+The Rentals module books equipment for a window, hands it out and takes it
+back. The demo seed keeps a loan that is late, a pickup and a return for the
+day, a loan that came back last week, a unit in service and a kit whose
+borrower has no account, so the module's first screen carries every state it
+names.
+
+![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
+
+**Today** — the loans that are late, what is to be handed out and taken back
+today, and what is in service.
+
+![The Rentals calendar for 7–20 December 2026, filtered to Network Device: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; the Cisco Catalyst 9200L handed out to Green Garden Foundation, the Cisco Meraki MR46 with five units, one in service, an any unit booking for James Walker and a service block reading returned damaged — display replaced, then the free TP-Link and Ubiquiti units, above the note that the any unit row is a booking for a model](images/rentals-calendar.webp)
+
+**The calendar** — two weeks on one grid, one row per unit, grouped by model;
+reserved, handed-out, late and returned time beside service blocks and buffer
+hours.
+
+![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 2 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 6–8 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
+
+**A booking** — who has what and when, its line, and the return form that
+records each unit's condition.
+
+![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 10 and 12 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 4 of 5 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+
+**New booking** — who is taking it, the pickup and the return, and the
+equipment as a model with a number of units, a specific unit or a kit.
+
+![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
+
+**A new borrower** — the partner field searches the directory and, when the
+name is not there yet, offers to create the partner without leaving the
+sheet.
+
+![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
+
+**Hand out** — scan each unit, or choose it; the button confirms only when
+every line is covered.
+
+![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
+
+**Kits** — named sets of units and models, booked as one line and taken out
+with one scan of the kit's code.
+
 ## Kitchen
 
 ![The recipe list, nine recipes: the first three with their photographs, servings, cooking time and how many of their ingredients are on the shelf](images/recipes.webp)
