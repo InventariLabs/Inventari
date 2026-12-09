@@ -334,6 +334,7 @@
     "step1": {
       "title": "Cree su primer documento",
       "description": "Comience con una recepción ({{code}}) para registrar mercancías entrantes de un socio.",
+      "descriptionWithoutCode": "Comience con una recepción para registrar mercancías entrantes de un socio.",
       "cta": "Crear su primer documento"
     },
     "step2": {

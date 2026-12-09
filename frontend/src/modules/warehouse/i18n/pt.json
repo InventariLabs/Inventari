@@ -334,6 +334,7 @@
     "step1": {
       "title": "Crie seu primeiro documento",
       "description": "Comece com um recebimento ({{code}}) para registrar as mercadorias que chegam de um parceiro.",
+      "descriptionWithoutCode": "Comece com um recebimento para registrar as mercadorias que chegam de um parceiro.",
       "cta": "Criar seu primeiro documento"
     },
     "step2": {

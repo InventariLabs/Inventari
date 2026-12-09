@@ -334,6 +334,7 @@
     "step1": {
       "title": "Create your first document",
       "description": "Start with a receipt ({{code}}) to register incoming goods from a partner.",
+      "descriptionWithoutCode": "Start with a receipt to register incoming goods from a partner.",
       "cta": "Create your first document"
     },
     "step2": {

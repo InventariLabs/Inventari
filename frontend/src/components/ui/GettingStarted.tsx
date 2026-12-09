@@ -71,6 +71,11 @@ export function GettingStarted({
           <div className="flex flex-wrap items-center justify-center gap-2">
             {ctaSteps.map((step, index) => {
               const testId = index === 0 ? "getting-started-cta" : undefined;
+              // The page's header already carries the one filled action
+              // (UI_GUIDELINES §11.7): the empty state repeats it as an
+              // outline, never as a second filled button competing for the
+              // first move.
+              //
               // A callback has no address, and an <a> without href is neither
               // a link nor a tab stop: the keyboard skipped the only CTA.
               if (step.onCta) {
@@ -78,7 +83,7 @@ export function GettingStarted({
                   <Button
                     key={step.ctaLabel}
                     type="button"
-                    variant={index === 0 ? "primary" : "outline"}
+                    variant="outline"
                     onClick={step.onCta}
                     data-testid={testId}
                   >
@@ -91,11 +96,7 @@ export function GettingStarted({
                   key={step.ctaLabel}
                   href={step.ctaTo}
                   data-testid={testId}
-                  className={
-                    index === 0
-                      ? "inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
-                      : "inline-flex items-center justify-center h-10 px-4 rounded-lg border border-border text-sm font-medium text-on hover:bg-surface-muted"
-                  }
+                  className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-border text-sm font-medium text-on hover:bg-surface-muted"
                 >
                   {step.ctaLabel}
                 </a>

@@ -334,6 +334,7 @@
     "step1": {
       "title": "Créer votre premier document",
       "description": "Commencez par une réception ({{code}}) pour enregistrer les marchandises entrantes d'un partenaire.",
+      "descriptionWithoutCode": "Commencez par une réception pour enregistrer les marchandises entrantes d'un partenaire.",
       "cta": "Créer votre premier document"
     },
     "step2": {

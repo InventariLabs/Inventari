@@ -234,7 +234,7 @@ export default function DocumentsPage() {
         canWrite ? (
           <DocumentsGettingStarted
             onCreateFirst={() => setNewDocType("IN")}
-            receiptCode={documentProfile?.type_labels?.IN ?? "IN"}
+            receiptLabel={documentProfile?.type_labels?.IN}
           />
         ) : null
       ) : documents.length === 0 ? (
