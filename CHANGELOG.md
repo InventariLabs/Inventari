@@ -805,7 +805,8 @@ says what the release does rather than what changed since them.
   goods thrown away, damaged, expired or lost, *Consumed* for goods used — in
   the record, its note and the used-up list. A price stored in another
   currency stays in that currency: after the organization switched from USD to
-  PLN, a 4300 USD record no longer reads 4300,00 zł. On a phone, a stock card
+  PLN, a 4300 USD record no longer reads 4300,00 zł, on its product page or on
+  the equipment asset's information card. On a phone, a stock card
   whose available quantity differs from the quantity on hand names both
   figures, so a held batch of 24 reads 24 on hand and 0 available.
 - The inventory overview lists each record that needs attention once, with all

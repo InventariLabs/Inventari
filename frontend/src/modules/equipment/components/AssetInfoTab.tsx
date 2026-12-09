@@ -362,7 +362,11 @@ export function InfoTab({
             label={t("form.fields.purchasePrice", "Purchase Price")}
             value={
               item.purchase_price != null
-                ? formatMoney(item.purchase_price, currency, lang)
+                ? formatMoney(
+                    item.purchase_price,
+                    item.currency ?? currency,
+                    lang,
+                  )
                 : null
             }
           />
