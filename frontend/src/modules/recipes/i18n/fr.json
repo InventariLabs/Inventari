@@ -101,6 +101,7 @@
     "column_recipe": "Recette",
     "column_product": "Produit",
     "column_actions": "Lier",
+    "not_checked": "Pas encore vérifié",
     "no_proposal": "Aucune correspondance",
     "select_all": "Sélectionner toutes les propositions",
     "select_row": "Sélectionner la proposition pour {{name}}",

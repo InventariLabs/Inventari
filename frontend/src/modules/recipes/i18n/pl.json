@@ -116,6 +116,7 @@
     "column_recipe": "Przepis",
     "column_product": "Produkt",
     "column_actions": "Powiąż",
+    "not_checked": "Jeszcze nie sprawdzono",
     "no_proposal": "Brak dopasowania",
     "select_all": "Zaznacz wszystkie propozycje",
     "select_row": "Zaznacz propozycję dla {{name}}",

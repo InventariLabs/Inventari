@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The *Ingredients without a product* screen no longer says *No match* beside
+  every ingredient before matching has run. The product column says *Not
+  checked yet* until the first run finishes, and only a finished run reports
+  that no product matched.
 - A scanned product's stock sheet names the unit on every figure it prints,
   not only in its total: the quantity beside a record's − and + buttons, its
   reserved and available line, and the *Remove* button now read "5 kg" and

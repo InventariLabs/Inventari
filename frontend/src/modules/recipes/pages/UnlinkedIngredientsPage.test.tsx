@@ -123,6 +123,9 @@ describe("UnlinkedIngredientsPage", () => {
     await user.click(screen.getByRole("button", { name: "Find matches" }));
 
     expect(await screen.findByText("Onion Powder")).toBeInTheDocument();
+    // Only the row the matcher answered carries a product; the other one
+    // says the matcher found nothing for it.
+    expect(screen.getByText("No match")).toBeInTheDocument();
     // The proposal arrives ticked — approving it is the whole gesture.
     const rowCheckbox = screen.getByRole("checkbox", {
       name: "Select the proposal for Onion",
@@ -136,6 +139,29 @@ describe("UnlinkedIngredientsPage", () => {
       links: [{ ingredient_id: "ing-1", template_id: "tpl-1" }],
     });
     expect(toast.success).toHaveBeenCalledWith("1 ingredient linked");
+  });
+
+  it("does not claim a match was looked for before matching has run", async () => {
+    server.use(
+      http.get(UNLINKED_URL, () => HttpResponse.json(unlinkedPayload)),
+      http.post(PROPOSALS_URL, () =>
+        HttpResponse.json({ proposals: [], considered: 2 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<UnlinkedIngredientsPage />, { wrapper: createWrapper() });
+
+    await screen.findByText("Onion");
+    expect(screen.getAllByText("Not checked yet")).toHaveLength(2);
+    expect(screen.queryByText("No match")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("No proposals yet — use Find matches."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Find matches" }));
+
+    expect(await screen.findAllByText("No match")).toHaveLength(2);
+    expect(screen.queryByText("Not checked yet")).not.toBeInTheDocument();
   });
 
   it("answers an unbound-AI refusal with the purpose label and the way to fix it", async () => {
@@ -168,6 +194,9 @@ describe("UnlinkedIngredientsPage", () => {
       expect.stringContaining("Settings → AI Connections"),
     );
     expect(toast.error).not.toHaveBeenCalledWith("Could not match ingredients");
+    // A failed run leaves no verdict: the rows still say nothing was checked.
+    expect(screen.getAllByText("Not checked yet")).toHaveLength(2);
+    expect(screen.queryByText("No match")).not.toBeInTheDocument();
   });
 
   /**

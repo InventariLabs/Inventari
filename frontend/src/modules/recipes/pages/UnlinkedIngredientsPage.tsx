@@ -62,6 +62,9 @@ export default function UnlinkedIngredientsPage() {
     useSuggestIngredientMatches();
   const bulkLinkMutation = useBulkLinkIngredients();
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
+  // A row without a proposal is "no match" only after the matcher has run;
+  // before that it has no verdict yet. A failed run leaves this false.
+  const [hasSuggested, setHasSuggested] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The 503 this screen answers for matching names the purpose by its
   // registry label, the same way RecipeImportManager does for imports — the
@@ -78,6 +81,7 @@ export default function UnlinkedIngredientsPage() {
   const runSuggest = useCallback(() => {
     suggest(undefined, {
       onSuccess: (result) => {
+        setHasSuggested(true);
         setProposals(proposalsById(result.proposals));
         setSelected(
           new Set(result.proposals.map((proposal) => proposal.ingredient_id)),
@@ -216,7 +220,9 @@ export default function UnlinkedIngredientsPage() {
             </span>
           ) : (
             <span className="text-sm text-on-muted">
-              {t("linking.no_proposal")}
+              {hasSuggested
+                ? t("linking.no_proposal")
+                : t("linking.not_checked")}
             </span>
           )}
         </td>
