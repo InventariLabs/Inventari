@@ -122,7 +122,7 @@ Organization modules** (chapter 14).
 - **Your avatar** opens **My profile**, **About**, the **User guide** and
   **Log out**.
 
-![The launcher: "Welcome, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with five things to do today and partners, above settings and the module store](images/launcher.webp)
+![The launcher: "Welcome back, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with four things to do today and partners, above settings and the module store](images/launcher.webp)
 
 On a phone, the top bar keeps search, the bell and the avatar; settings, the
 theme and the language move into the avatar menu (**Settings**,
@@ -130,7 +130,7 @@ theme and the language move into the avatar menu (**Settings**,
 **Overview**, **Scan** and **More** — the last one holds the rest of the tabs
 and links to the other modules.
 
-![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with five things to do today, partners and settings](images/mobile-launcher.webp)
+![The launcher on a phone: "Welcome back, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with four things to do today, partners and settings](images/mobile-launcher.webp)
 
 ---
 
@@ -456,7 +456,7 @@ were editing. Press **Refresh** to load what they saved — on a product your
 changes stay in the fields you edited, on a document what you entered in this
 form is not saved.
 
-![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water and chocolate, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
+![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water, sea salt, chocolate and rice, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
 ![The wholesaler's products on a phone: each card with its quantity, barcode, code, shelf, category and expiry date](images/mobile-products.webp)
 
@@ -834,7 +834,7 @@ counts the ingredient in another measure, so no comparison is made) — with the
 shelf it stands on and a warning when it is close to its date. The servings control rescales the view,
 nutrition and cost without changing the recipe.
 
-![Shakshuka: its photograph, an estimated cost of $10.44, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — eggs in the walk-in cooler, the tomatoes and the olive oil on shelves — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
+![Shakshuka: its photograph, an estimated cost of $10.56, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on shelf B — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
 
 - **Link to product** tells Inventari which product an ingredient is. Stock
   checks, cost and taking from stock work only for linked ingredients (or ones
@@ -874,7 +874,7 @@ products cost you, and **Cooking history**.
 > the label of each product used. Whoever enters the data and serves or sells
 > the food is responsible for it; Inventari gives no dietary or medical advice.
 
-![A chicken curry recipe on a phone: its photograph, estimated cost of $11.34, four servings in 40 minutes and the note that no allergens are marked, and the first ingredient — 600 g of chicken breast fillet on its shelf in Fridge A](images/mobile-recipe.webp)
+![A chicken curry recipe on a phone: its photograph, estimated cost of $11.78, four servings in 40 minutes and the note that no allergens are marked, and the first ingredient — 600 g of chicken breast fillet on its shelf in Fridge A](images/mobile-recipe.webp)
 
 ### 8.3 Meal planner
 
@@ -924,7 +924,7 @@ together.
 network gear, servers — with who has them, where they are, their warranty and
 their book value. The **Rentals** module on top of it books assets ahead (9.6).
 
-![The equipment overview: ten assets need attention — warranties ending within weeks and a server in maintenance — above the totals, 84 assets with four checked out, and the fleet by category as bars: network devices, laptops, phones and tablets, servers, peripherals and desktop computers, each with its size and, in colour, the share that is checked out or has a warranty ending soon](images/equipment-overview.webp)
+![The equipment overview: twelve assets need attention — a return overdue by a day and warranties ending within weeks — above the totals, 83 assets with six checked out and two in maintenance, and the fleet by category as bars: peripherals, network devices, desktop computers, phones and tablets, laptops and monitors, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](images/equipment-overview.webp)
 
 ### 9.1 The tabs
 
@@ -943,7 +943,7 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
 - **Attestations** — asking people to confirm they still have what they hold.
 - **Settings** (administrators).
 
-![The asset register sorted by warranty, soonest first: 84 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
+![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 83 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
 
 ### 9.2 Adding an asset
 
@@ -1002,7 +1002,7 @@ report is about. The attestation's page counts confirmed, disputed,
 pending and expired answers, lists each response, and has **Send Reminders**
 and **Complete**. Assignments without an email are left out.
 
-![An attestation campaign, "Autumn equipment check": four people asked to confirm the equipment they hold — one confirmed, one disputed with the note "The hinge on the lid is cracked and the screen flickers", two still to answer](images/equipment-attestation.webp)
+![An attestation campaign, "Autumn equipment check": six people asked to confirm the equipment they hold — one confirmed, one disputed with the note "The hinge on the lid is cracked and the screen flickers", four still to answer](images/equipment-attestation.webp)
 
 ### 9.5 Needs attention
 
@@ -1361,7 +1361,7 @@ When a receipt is completed, each line comes into stock with its own cost —
 the unit price plus its share of delivery costs. When goods leave, their value
 is taken from the oldest cost first (FIFO).
 
-![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:01 by Sam Okafor against invoice HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on, under a summary of lines and quantity done](images/receipt.webp)
+![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:02 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on, under a summary of lines and quantity done](images/receipt.webp)
 
 ### 10.4 Packing
 
@@ -1628,7 +1628,7 @@ After several, **Close** on the summary leaves each of them picked and still
 open, ready to pack; after a single one, the summary offers **Pack** beside
 **Complete and book**, which completes it at once.
 
-![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field with the note that a barcode scanner can be used, and the lines already picked with their shelf and expiry date](images/picking-several.webp)
+![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
 
 **3. Pack.** A picked delivery shows a **Packing** step on its page (10.4).
 **Everything in one package** covers the common case in one tap; otherwise
@@ -1815,7 +1815,7 @@ and VAT.
   when everything has been received.
 - **Cancel order** is possible until something has been received.
 
-![Purchase order PO/2026/001 to Ortolana Imports, confirmed: the order details and its notes, the status so far, and four lines of pasta, passata, rice and chocolate with their net, 10% tax and total in Australian dollars, none received yet](images/purchase-order.webp)
+![Purchase order PO/2026/001 to Ortolana Imports, confirmed: the order details and its notes, the status so far, and four lines of pasta, passata, rice and chocolate with their quantity, their unit price with the unit — such as A$3.20 / pcs. — and their net, 10% tax and total in Australian dollars, none received yet](images/purchase-order.webp)
 
 **Supplier prices** keeps each supplier's price per product, with a minimum
 quantity and dates of validity, and compares suppliers. Warehouse documents suggest these
@@ -1910,7 +1910,7 @@ of this kind shows its yield beside the recipe's, with the loss in percent and
 in money. The recipe's page lists what recent such batches gave, and **Use the
 average** makes that average the recipe's own yield.
 
-![The list of batches as cards: four planned batches of plum butter, three covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.90](images/production-runs.webp)
+![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
 **Production → Plan** shows the planned batches of a week or a month by day (a
 list by day on a phone). **Move** puts a batch on another day. Each batch says
@@ -1919,7 +1919,7 @@ whether the shelf, and the batches planned before it, cover what it needs —
 adds up everything the batches need: how much is needed, in stock, on order and
 still missing. **Order what is missing** raises the purchase orders for it.
 
-![The production plan for 23–29 November: three batches of plum butter, 8, 12 and 10 kg, planned for the 23rd, 24th and 25th and marked Covered, and a batch of 12 kg on the 27th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
+![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 7th, batches of 8, 12 and 10 kg planned for the 10th, 11th and 12th and marked Covered, and a batch of 12 kg on the 14th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
 
 ![The production plan on a phone: the planned plum butter batches of the week listed by day, each with its coverage, above the heading of what the batches need and the Order what is missing button](images/production-plan-phone.webp)
 
@@ -1985,13 +1985,13 @@ gives back what it really took.
 **Edit notes** on its page. Each change is kept in the audit log and moves no
 stock.
 
-![A batch in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 7 December with $79.47 taken so far, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
 ![The same batch in progress in dark mode](images/production-run-in-progress-dark.webp)
 
 ![A batch in progress on a phone: the plum butter batch with its cost so far, its output batch DAMSON-A and the buttons to finish, cancel or duplicate it](images/production-run-in-progress-phone.webp)
 
-![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](images/production-run-dark.webp)
+![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](images/production-run-dark.webp)
 
 The ***result* by month** widget on **Production → Recipes** — named after the result you set in the Production module's settings — adds up, month by month, the
 difference between the price you compare with and the real cost of everything
@@ -2035,9 +2035,9 @@ best-before:
 - **Photos and files** — **Add a file** files a photo or a document under the
   batch, up to 10 MB, in the types a product's attachments take.
 
-![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.90, and the output batch 20261122-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261209-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
-![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the expiry date](images/production-batch-labels.webp)
+![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
 
 ![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 

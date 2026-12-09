@@ -20,7 +20,7 @@
 
 <br/>
 
-![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: three cards to do — Sam Okafor's own card to wrap the pallet for Northside Grocers, their order to pick and a delivery from Ortolana Imports to receive — two orders being picked by Priya Nair, and four done this morning between 08:01 and 10:11, the two receipts and the two orders shipped to Harbour Street Deli and The Copper Kettle Café. On the phone, the same picking walk: take ten packs of Arborio rice from shelf B-01-03, with the camera open and aimed at the barcode on the carton](docs/images/warehouse-desk-and-phone.webp)
+![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: two cards to do — the order for Northside Grocers to pick and Sam Okafor's own card to wrap the pallet for it — two orders being picked by Priya Nair, for Fennel & Fig Bistro and Laneway Espresso Bar, and four done this morning between 08:02 and 10:11, the two receipts and the two orders shipped to Harbour Street Deli and The Copper Kettle Café. On the phone, the same picking walk: take ten packs of Arborio rice from shelf B-01-03, with the camera open and aimed at the barcode on the carton](docs/images/warehouse-desk-and-phone.webp)
 
 </div>
 
@@ -290,28 +290,28 @@ In a business every location has a code that follows the rack and level
 (`A-01-02`), and the **Codes and labels** screen prints a label for each: the code in bars for a
 USB or Bluetooth scanner and as a QR code for a phone camera.
 
-![Twelve shelf labels as the Codes and labels screen prints them, laid out on one sheet: the nine shelves of aisle A from A-01-01 to A-03-03, Goods In, the Dispatch Bay and rack A-01, each with a QR code beside a barcode of the same code and the location's name under it](docs/images/label-sheet.webp)
+![Twelve shelf labels as the Codes and labels screen prints them, laid out on one sheet in four rows of three: the nine shelves of aisle A from A-01-01 to A-03-03, Goods In, the Dispatch Bay and rack A-01, each with a QR code beside a barcode of the same code and the location's name under it](docs/images/label-sheet.webp)
 
 ### Statistics
 
-![The statistics overview: the health check says one product needs attention because it is running low and the stock is worth A$13,250.00 at cost, above the counts of records, places, expiring and expired; under it, cut out of the same page, the stock by category as bars with the value of each — coffee and tea, oils and vinegars, canned and jarred goods, pasta and grains, pantry and drinks](docs/images/statistics.webp)
+![The statistics overview, with its tabs Overview, Analytics, Waste and Reconciliation: the health check says one record needs attention because its product is running low and the stock is worth A$4,028.60 at cost, above the counts of 18 records, 30 places, none expiring soon and none expired; under it, cut out of the same page, the stock by category as bars with the value of each — canned and jarred goods, oils and vinegars, coffee and tea, pasta and grains, pantry and drinks](docs/images/statistics.webp)
 
 ### Beyond the warehouse
 
 The same core under an IT desk, a kitchen and a workshop — three of the
 modules the demo seed switches on beside the warehouse.
 
-![The equipment overview: ten assets need attention — warranties ending within weeks and a server in maintenance — above the totals, 84 assets with four checked out, and the fleet by category as bars: network devices, laptops, phones and tablets, servers, peripherals and desktop computers, each with its size and, in colour, the share that is checked out or has a warranty ending soon](docs/images/equipment-overview.webp)
+![The equipment overview: twelve assets need attention — a return overdue by a day and warranties ending within weeks — above the totals, 83 assets with six checked out and two in maintenance, and the fleet by category as bars: peripherals, network devices, desktop computers, phones and tablets, laptops and monitors, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](docs/images/equipment-overview.webp)
 
 **Equipment** — what needs attention first, then the whole fleet by category;
 serials, warranties, maintenance and who signed for what are a click below.
 
-![Shakshuka: its photograph, an estimated cost of $10.44, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — eggs in the walk-in cooler, the tomatoes and the olive oil on shelves — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
+![Shakshuka: its photograph, an estimated cost of $10.56, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on shelf B — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
 
 **A recipe** — which ingredients are in the house and where each one is; the
 missing ones go onto the shopping list.
 
-![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
+![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
 
 **A batch** — what went in at its FIFO cost, what came out, and every shelf it
 touched.
@@ -327,7 +327,7 @@ all of them.
 
 ### In the dark
 
-![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: Sam Okafor's card to wrap the pallet for Northside Grocers, the order for Northside Grocers to pick, the two orders Priya Nair is picking and the delivery from Ortolana Imports to receive, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:01 and 08:33 and the two shipped orders at 10:03 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
+![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: the two orders Priya Nair is picking, the order for Northside Grocers to pick and Sam Okafor's card to wrap the pallet for Northside Grocers, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:02 and 08:33 and the two shipped orders at 10:03 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
 
 ### A phone that is not an afterthought
 
@@ -336,7 +336,7 @@ rather than a narrowed table.
 
 | | | |
 |---|---|---|
-| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with Sam's card to wrap the pallet for Northside Grocers and the delivery order for Laneway Espresso Bar, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field with the note that a barcode scanner can be used, and the lines already picked with their shelf and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with five things to do today, partners and settings](docs/images/mobile-launcher.webp) |
+| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with the order for Fennel & Fig Bistro that Priya Nair is picking, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome back, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with four things to do today, partners and settings](docs/images/mobile-launcher.webp) |
 | **Start** — the day's work for the person holding the phone. | **Picking several orders at once** — one walk in the warehouse's order, every line naming the order it is for. | **The launcher** — the modules this business runs, with what waits in each. |
 
 ---
