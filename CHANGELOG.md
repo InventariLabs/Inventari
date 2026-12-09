@@ -573,6 +573,11 @@ says what the release does rather than what changed since them.
   way back, and nothing else: the copy button with its "add a meal first" hint
   and the plan settings no longer sit above a plan that is not there, and the
   screen no longer introduces itself as the meal planner.
+- The supplier-price form names the unit its price is for: with a product
+  chosen, the field reads *Price per 1 kg* — or per pack, piece or whatever
+  the product is counted in — the same unit the saved row shows after the
+  slash. A price copied off an invoice for a pack can no longer be saved as a
+  price per kilogram.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the
