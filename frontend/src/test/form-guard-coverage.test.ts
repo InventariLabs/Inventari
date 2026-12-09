@@ -187,6 +187,8 @@ const ALLOWED_BARE: Record<string, string> = {
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/purchase_orders/components/ReorderRuleFormModal.tsx":
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
+  "src/modules/rentals/components/BookingFormSections.tsx":
+    "BARE: a controlled view — the booking state lives in NewBookingPage's sheet, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/recipes/components/ImportReviewModal.tsx":
     "BARE: review of rows parsed from a file; the reader's decisions are accept/reject per row and the dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/stock_takes/components/StockTakeCreateModal.tsx":
