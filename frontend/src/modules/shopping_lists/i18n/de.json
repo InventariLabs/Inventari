@@ -117,7 +117,9 @@
   "searchPlaceholder": "Listen suchen…",
   "loading": "Listen werden geladen…",
   "empty": {
-    "title": "Noch keine Einkaufslisten"
+    "title": "Noch keine Einkaufslisten",
+    "noResultsTitle": "Keine Listen für diese Suche",
+    "noResultsSubtitle": "Nichts passt zu „{{query}}“. Versuchen Sie einen anderen Namen oder setzen Sie die Suche zurück, um alle Listen zu sehen."
   },
   "deleteModal": {
     "title": "Liste löschen?",

@@ -117,7 +117,9 @@
   "searchPlaceholder": "Rechercher des listes…",
   "loading": "Chargement des listes…",
   "empty": {
-    "title": "Pas encore de listes de courses"
+    "title": "Pas encore de listes de courses",
+    "noResultsTitle": "Aucune liste ne correspond à votre recherche",
+    "noResultsSubtitle": "Rien ne correspond à « {{query}} ». Essayez un autre nom ou effacez la recherche pour voir toutes les listes."
   },
   "deleteModal": {
     "title": "Supprimer la liste ?",

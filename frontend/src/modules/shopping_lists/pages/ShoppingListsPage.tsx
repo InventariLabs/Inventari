@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "@/lib/errors";
-import { Plus, ShoppingCart } from "lucide-react";
+import { Plus, SearchX, ShoppingCart, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -9,6 +9,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { Button } from "@/components/ui/Button";
+import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { invalidation } from "@/lib/api/invalidation";
@@ -156,6 +157,23 @@ export default function ShoppingListsPage() {
               </Button>
             )}
           </div>
+        ) : filteredLists.length === 0 ? (
+          // A search that matches nothing is not an account without lists:
+          // say which of the two empties this is and give the way back, so a
+          // row of cards cannot vanish under a bare result count.
+          <EmptyState
+            className="col-span-full"
+            icon={SearchX}
+            title={t("empty.noResultsTitle")}
+            description={t("empty.noResultsSubtitle", { query: search })}
+            primaryAction={
+              <EmptyStateAction
+                label={t("common:actions.clearSearch")}
+                onClick={() => setSearch("")}
+                leftIcon={X}
+              />
+            }
+          />
         ) : (
           filteredLists.map((list) => {
             const stats = listStats[list.id] ?? {

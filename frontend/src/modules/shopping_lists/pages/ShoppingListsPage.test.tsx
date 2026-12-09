@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router-dom";
@@ -306,6 +306,41 @@ describe("ShoppingListsPage", () => {
     );
 
     expect(await screen.findByText("The list")).toBeInTheDocument();
+  });
+
+  it("says a search matched nothing and offers the way back to all lists", async () => {
+    // A search that matches no list is not an account without lists: the
+    // cards vanish under a bare "0 results" count unless the screen explains
+    // it and offers the way back.
+    vi.mocked(useShoppingLists).mockReturnValue(
+      answer<ShoppingList[]>({ status: "success", data: [shoppingList()] }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <ShoppingListsPage />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    await user.type(await screen.findByPlaceholderText(/search lists/i), "zzz");
+
+    const empty = await screen.findByTestId("empty-state");
+    expect(empty).toHaveTextContent("No lists match your search");
+    expect(empty).toHaveTextContent("zzz");
+    expect(screen.queryByText(/Biedronka Shopping/i)).not.toBeInTheDocument();
+
+    await user.click(
+      within(empty).getByRole("button", { name: "Clear search" }),
+    );
+
+    expect(await screen.findByText(/Biedronka Shopping/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/search lists/i)).toHaveValue("");
   });
 
   it("should open create list modal when clicking create button", async () => {

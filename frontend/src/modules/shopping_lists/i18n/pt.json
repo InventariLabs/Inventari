@@ -117,7 +117,9 @@
   "searchPlaceholder": "Buscar listas…",
   "loading": "Carregando listas…",
   "empty": {
-    "title": "Ainda não há listas de compras"
+    "title": "Ainda não há listas de compras",
+    "noResultsTitle": "Nenhuma lista corresponde à busca",
+    "noResultsSubtitle": "Nada corresponde a \"{{query}}\". Tente outro nome ou limpe a busca para ver todas as listas."
   },
   "deleteModal": {
     "title": "Excluir lista?",
