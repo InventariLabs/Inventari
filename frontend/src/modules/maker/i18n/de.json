@@ -647,6 +647,7 @@
     "noLocations": "Kein Ort verfügbar",
     "quantity": "Menge",
     "paid": "Bezahlt",
+    "paidNegative": "Der gezahlte Betrag darf nicht negativ sein.",
     "rate": "{{price}} pro {{unit}}",
     "stockFallbackName": "Zutat",
     "addStockSave": "Eintragen ({{saved}})",

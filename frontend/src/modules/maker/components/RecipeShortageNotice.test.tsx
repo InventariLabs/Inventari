@@ -204,6 +204,40 @@ describe("RecipeShortageNotice", () => {
     expect(toastSuccess).toHaveBeenCalled();
   });
 
+  it("refuses a negative amount paid instead of saving the stock", async () => {
+    addStock.mockResolvedValue(undefined);
+    renderNotice();
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "-5" },
+    });
+
+    expect(
+      screen.getByText("The amount paid cannot be negative."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("maker-add-stock-save")).toBeDisabled();
+    expect(addStock).not.toHaveBeenCalled();
+
+    // Correcting the price clears the message and lets the row through.
+    fireEvent.change(screen.getByTestId("maker-add-stock-paid"), {
+      target: { value: "5" },
+    });
+    expect(
+      screen.queryByText("The amount paid cannot be negative."),
+    ).toBeNull();
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(addStock).toHaveBeenCalledWith(
+        expect.objectContaining({ quantity: "1", purchase_price: "5" }),
+      ),
+    );
+  });
+
   it("asks what was bought and what was paid, and records the price of one gram", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice({ availability: allspice });

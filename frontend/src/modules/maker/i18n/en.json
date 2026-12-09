@@ -647,6 +647,7 @@
     "noLocations": "No location available",
     "quantity": "Quantity",
     "paid": "Paid",
+    "paidNegative": "The amount paid cannot be negative.",
     "rate": "{{price}} per {{unit}}",
     "stockFallbackName": "Ingredient",
     "addStockSave": "Add ({{saved}})",
