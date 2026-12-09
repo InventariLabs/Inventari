@@ -1905,6 +1905,11 @@ says what the release does rather than what changed since them.
   instead of reporting the refusal as a failed availability check, and the
   check itself now answers to the read permission because it changes
   nothing.
+- The public privacy page no longer tells visitors to set `OPERATOR_NAME` and
+  `OPERATOR_CONTACT` in the server's configuration — an administrator's step,
+  not a reader's. When the operator has published no contact, the section on
+  copies and deletion asks the reader to approach whoever gave them access,
+  instead of pointing at an operator the page never names.
 
 ## v0.13.0 - 2026-11-23
 
