@@ -680,10 +680,8 @@ describe("RegisterPage", () => {
     );
     useAuthStore.setState({
       requestRegistration: vi
-        .fn()
-        .mockResolvedValue(
-          undefined,
-        ) as unknown as AuthState["requestRegistration"],
+        .fn<AuthState["requestRegistration"]>()
+        .mockResolvedValue(undefined),
     });
     render(
       <QueryClientProvider client={queryClient}>
