@@ -449,12 +449,12 @@ alert** and a **Sublocation**.
   expiry date, to delete them, or to **Print labels** with their barcodes
   (chapter 5).
 
-**Two people editing.** A product or a warehouse document (10.3) can be open in
-two places at once. When somebody else saves first, the second save is refused
-rather than overwriting their change: the form says someone else saved it while
-you were editing, and **Refresh** loads what they saved — on a product your
-changes stay in the fields you edited, on a document what you entered is not
-saved.
+**Two people editing.** When a product or a warehouse document (10.3) is open in
+two places at once and somebody else saves first, your save is refused instead
+of overwriting their change, and the form says someone else saved it while you
+were editing. Press **Refresh** to load what they saved — on a product your
+changes stay in the fields you edited, on a document what you entered in this
+form is not saved.
 
 ![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water and chocolate, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
@@ -1052,10 +1052,10 @@ and hand out; a Viewer reads.
 - **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
   and returned time beside service blocks and buffer hours. A booking for a
   model that has no unit picked yet stands in the *any unit* row.
-- **Kits** keeps named sets of units and models. **New kit** names the set and
-  gives it its **Members** — a **Unit**, or a **Model** with a **Quantity**;
-  its **Code** is scanned at the hand-out to take the whole set at once. A kit
-  is booked as one line; its availability comes from its members, so it is free
+- **Kits** keeps named sets of units and models. **New kit** asks for a **Name**
+  and its **Members** — a **Unit**, or a **Model** with a **Quantity**; its
+  **Code** is scanned at the hand-out to take the whole set at once. A kit is
+  booked as one line; its availability comes from its members, so it is free
   only when every one of them is, and its units can come back all together or
   one at a time.
 - **Service blocks** keeps a unit out of bookings for a time you set, and
@@ -2178,7 +2178,7 @@ purchase orders placed with it, **Documents** with its warehouse documents, and
 and the latest past ones. **Purchases** and **Documents** carry the number the
 partners list shows (documents without drafts or cancellations, purchase orders
 of every status) and list the latest ten, newest first, with a button to the
-full list filtered to the partner; **Rentals** shows the first few and has
+full list filtered to the partner; **Rentals** shows the first five and has
 **View all bookings** for the rest. The quick look links to each tab by the
 same name, with the number where the tab counts one, and a tab's address
 (`/partners/<id>?tab=documents`) opens that tab directly. A tab appears only
