@@ -152,24 +152,20 @@ export function computeFieldDefinitions({
       fieldDef.visible = false;
     }
 
-    // A continuous unit means the quantity already carries the weight or
-    // volume, so there is nothing left for a separate weight field to hold.
-    if (isContinuousUomCategory(uomCategoryName)) {
-      if (key === "weight") {
+    if (key === "weight") {
+      // A continuous unit means the quantity already carries the weight or
+      // volume, so there is nothing left for a separate weight field to hold.
+      // The quantity keeps its own label: saying "weight" there would name
+      // the stock amount with the word the field below uses for one unit.
+      if (isContinuousUomCategory(uomCategoryName)) {
         fieldDef.visible = false;
-      }
-      if (key === "quantity") {
-        fieldDef.label =
-          uomCategoryName === "Weight"
-            ? "items:itemWeight"
-            : "items:itemVolume";
-      }
-    } else if (key === "weight") {
-      // The card describes one counted unit: a piece, or the pack, can, bottle,
-      // box or bag the person chose.
-      fieldDef.label = "items:itemWeightPerUnit";
-      if (isPackageCategory(uomCategoryName)) {
-        fieldDef.label = "items:itemWeightPerPackage";
+      } else {
+        // The card describes one counted unit: a piece, or the pack, can,
+        // bottle, box or bag the person chose.
+        fieldDef.label = "items:itemWeightPerUnit";
+        if (isPackageCategory(uomCategoryName)) {
+          fieldDef.label = "items:itemWeightPerPackage";
+        }
       }
     }
 

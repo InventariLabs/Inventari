@@ -534,7 +534,6 @@
     "rateDescription": "Stock value is FIFO; this is the average of the cost layers still on hand.",
     "title": "Valuation"
   },
-  "itemVolume": "Volume",
   "backToActiveItems": "Go to active products",
   "detail": {
     "pageTitle": "Product",

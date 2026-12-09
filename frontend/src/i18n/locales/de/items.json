@@ -534,7 +534,6 @@
     "rateDescription": "Bestandswert ist FIFO; der Durchschnitt der noch vorhandenen Kostenschichten.",
     "title": "Bewertung"
   },
-  "itemVolume": "Volumen",
   "backToActiveItems": "Zu den aktiven Produkten",
   "detail": {
     "pageTitle": "Produkt",

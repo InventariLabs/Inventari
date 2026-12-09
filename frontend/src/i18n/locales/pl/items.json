@@ -79,7 +79,6 @@
   "itemDescription": "Opis / Uwagi",
   "itemQuantity": "Ilość",
   "itemWeight": "Waga",
-  "itemVolume": "Objętość",
   "itemWeightPerUnit": "Waga / Objętość (na sztukę)",
   "itemWeightPerPackage": "Waga / Objętość (na opakowanie)",
   "itemWeightNet": "Waga netto / Pojemność",
