@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Editing a place under *Equipment → Locations* opens with its current parent
+  already shown, so renaming a nested place no longer looks like it is about
+  to move to the top level. Choosing another parent in that form now moves the
+  place there, as the picker promises.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross

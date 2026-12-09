@@ -34,7 +34,7 @@ import type { StorageLocationSummary } from "@/types";
 // ---------------------------------------------------------------------------
 
 interface LocationFormProps {
-  initial?: { name: string; description: string };
+  initial?: { name: string; description: string; parentId?: string | null };
   onSave: (name: string, description: string, parentId: string) => void;
   onCancel: () => void;
   isSaving: boolean;
@@ -46,18 +46,22 @@ interface LocationFormProps {
  * The list endpoint answers with `StorageLocationSummary`, which carries no
  * `description` (see the type) — so this form opened empty for every location
  * that had one, and the row beneath it rendered a description block that could
- * never appear. `GET /locations/{id}` is where the backend sends it.
+ * never appear. `GET /locations/{id}` is where the backend sends it. The
+ * parent is carried by the row already, and the detail keeps it right when
+ * the list is a little behind.
  */
 function EditingLocationForm({
   id,
   name,
+  parentId,
   onSave,
   onCancel,
   isSaving,
 }: {
   id: string;
   name: string;
-  onSave: (name: string, description: string) => void;
+  parentId?: string | null;
+  onSave: (name: string, description: string, parentId: string) => void;
   onCancel: () => void;
   isSaving: boolean;
 }) {
@@ -66,7 +70,11 @@ function EditingLocationForm({
     <LocationForm
       // Remount once the detail lands, so the form's own state picks it up.
       key={data ? "loaded" : "pending"}
-      initial={{ name, description: data?.description ?? "" }}
+      initial={{
+        name,
+        description: data?.description ?? "",
+        parentId: data ? (data.parent_id ?? "") : (parentId ?? ""),
+      }}
       onSave={onSave}
       onCancel={onCancel}
       isSaving={isSaving}
@@ -83,7 +91,7 @@ function LocationForm({
   const { t } = useTranslation(["equipment", "common"]);
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [parentId, setParentId] = useState("");
+  const [parentId, setParentId] = useState(initial?.parentId ?? "");
 
   return (
     <Card className="p-4 border-primary-200 dark:border-primary-800">
@@ -462,11 +470,16 @@ export default function EquipmentLocationsPage() {
                 key={loc.id}
                 id={loc.id}
                 name={loc.name}
-                onSave={(name, description) =>
+                parentId={loc.parent_id}
+                onSave={(name, description, parentId) =>
                   updateMutation.mutate(
                     {
                       id: loc.id,
-                      data: { name, description: description || null },
+                      data: {
+                        name,
+                        description: description || null,
+                        parent_id: parentId || null,
+                      },
                     },
                     {
                       onSuccess: () => {
