@@ -101,10 +101,10 @@ then packed and shipped with the carrier's tracking number; purchase orders
 matched against deliveries; stock takes that check the system against the
 shelf; FIFO valuation of what leaves.
 
-**For Makers** — bills of materials; production runs, done in a day or over
-several, that take the materials off the shelf and put the product on it as a
-dated batch with a best-before and labels; what every batch cost, from the cost
-layers its components came from; and a batch's trace for a recall.
+**For Makers** — recipes; batches, done in a day or over several, that take the
+materials off the shelf and put the product on it as a dated batch with a
+best-before and labels; what every batch cost, from the cost layers its
+components came from; and a batch's trace for a recall.
 
 ## Build on Inventari
 
@@ -192,7 +192,7 @@ The table below compares the included functionality. The examples in
 | Numbered warehouse documents (GRN · DN · transfer) | ✅ | — | — | orders: purchase · sales · return · transfer | — | — |
 | Purchase orders | ✅ | — | — | ✅ | Ultra plan and up | — |
 | Supplier records | ✅ | stores only (name, description) | ✅ | ✅ | vendors, with purchase orders (Ultra plan and up) | free-text field |
-| Bills of materials & production runs | ✅ | recipes only: cooking books one product | — | ✅ | folders as a manual kit list | — |
+| Production recipes & batches | ✅ | recipes only: cooking books one product | — | ✅ | folders as a manual kit list | — |
 | FIFO removal from cost layers | ✅ | price per stock entry; consumed from the default location, then opened stock, then earliest due date | — | purchase price per item; FIFO/FEFO pick order, no cost layers | — | — |
 | Product recognition from a photograph | ✅ | — | — | — | — | third-party only |
 | Third-party module system | ✅ | barcode-lookup plugins only | — | ✅ | — | — |
@@ -311,10 +311,10 @@ serials, warranties, maintenance and who signed for what are a click below.
 **A recipe** — which ingredients are in the house and where each one is; the
 missing ones go onto the shopping list.
 
-![A finished production run in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
+![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](docs/images/production-run-dark.webp)
 
-**A production run** — what went in at its FIFO cost, what came out, and every
-shelf it touched.
+**A batch** — what went in at its FIFO cost, what came out, and every shelf it
+touched.
 
 ### One core, many workspaces
 
@@ -367,11 +367,11 @@ rather than a narrowed table.
 - **Rentals** — equipment promised to a partner, a member or an outside
   borrower for a window, a calendar of what is free, hand-out and return unit
   by unit, and the loans that are late.
-- **Production** — bills of materials, production runs over a day or several,
-  started from the output wanted or from the ingredients put in, a plan of the
-  week with what is missing and orders for it, dated batches with best-before,
-  labels and a recall trace, the ingredient list, allergens and nutrition for a
-  product's label, and the cost of each batch.
+- **Production** — recipes, batches over a day or several, started from the
+  output wanted or from the ingredients put in, a plan of the week with what is
+  missing and orders for it, dated batches with best-before, labels and a
+  recall trace, the ingredient list, allergens and nutrition for a product's
+  label, and the cost of each batch.
 - **Photo recognition** — a product read from a photograph of its label.
 - **Around it** — several organizations on one installation, custom roles,
   webhooks, API keys, a REST API with OpenAPI docs, an MCP server through
@@ -459,7 +459,7 @@ how to add your own.
 | **Warehouse** | Receive, issue, move and count stock — goods are received and picked with a phone's camera, several dispatches in one walk, packed into packages and shipped with a tracking number, and the numbered, registered documents behind each move are written in the background — with putaway rules |
 | **Purchase Orders** | Orders to suppliers, received in part or in full, with the goods receipt generated from the order |
 | **Stock Takes** | Periodic checks of the system against the shelf |
-| **Production** | Bills of materials (BOM), production runs planned by the week and filled over one day or several, dated batches with labels and a recall trace, and cost rollup |
+| **Production** | Recipes, batches planned by the week and filled over one day or several, dated output batches with labels and a recall trace, and the cost of each batch |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
 

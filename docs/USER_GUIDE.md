@@ -267,7 +267,7 @@ The link reaches every location inside it.
 
 The goods there are still yours: they count in your stock and its value, and
 lists and pickers show the location as *Café Lipowa · at Lipowa*. What changes
-is who is offered them. A reservation, a delivery or a production run that
+is who is offered them. A reservation, a delivery or a batch that
 names no location passes over them, and so does a delivery or an issue from a
 warehouse the location stands in, unless it goes to that partner. Picking does
 not send anyone there, the item search on a delivery offers them only when the
@@ -352,7 +352,7 @@ would have your browser tell that server what you scanned — so add your own in
   category.
 - Chips: **Needs attention** (the records behind that number on the
   overview), **Running low**, **Show used up** (records at zero), **Group by
-  category**, **BOM** when Production is on, and last **Only expiring soon**
+  category**, **Recipe** when Production is on, and last **Only expiring soon**
   (within 7 days, today included) and **Expired** (when your locations track
   expiry). A list opened already narrowed by one of these two, from a
   statistics card or with Back, shows both first.
@@ -528,7 +528,7 @@ date the goods, and every such date stays yours to change:
 A product without a number gets no date from it. Production uses *Keeps for*
 too (chapter 12.3), and a move from Grocy brings all three numbers.
 
-Wherever stock is taken — cooking, a production run, a delivery — an opened
+Wherever stock is taken — cooking, a batch, a delivery — an opened
 pack goes before a sealed one, then the order the product's stock leaves in
 (chapter 6, *Batches*).
 
@@ -679,10 +679,10 @@ state.
 
 **Trace for a recall** on the batch's page answers what a recall asks: under
 **Came in**, the receipts that brought the batch in, and under **Went out**,
-the deliveries and production runs that sent it out — each with its document,
+the deliveries and batches that sent it out — each with its document,
 partner and address, date and quantity. Moves between your own locations are
-left out. A production run that named the **Batch of the output** leads to
-that batch, and its own deliveries follow below. **Export** downloads the
+left out. A batch that named an **Output batch** leads to that batch, and its
+own deliveries follow below. **Export** downloads the
 same trace as a spreadsheet to hand to an inspector.
 
 Which batch leaves first is set on the product, under **Which stock leaves
@@ -853,7 +853,7 @@ nutrition and cost without changing the recipe.
 - **Cook step by step** shows the instructions one step at a time, with timers,
   and at the end asks *Take the ingredients off your stock?*.
 - **Cook a batch for stock** (with Production on) turns the recipe into a draft
-  production run that makes a stocked product (chapter 12).
+  batch that makes a stocked product (chapter 12).
 - **Add to meal plan** puts the recipe on a day of a plan.
 
 Further down: **Nutrition** per serving, **Estimated cost** from what the linked
@@ -1071,7 +1071,7 @@ to the parcel that leaves.
 The **To do** region on Start is the floor's work queue: what needs doing,
 read from the records that ask for it. That is the confirmed receipts and
 dispatches planned for today or earlier, the oldest first; deliveries
-expected on an order that has no receipt yet; production runs planned for the
+expected on an order that has no receipt yet; batches planned for the
 day; documents waiting for your approval; backorders; counts that have fallen
 due; goods waiting in a receiving area to be put away; and the tasks someone
 typed into the **New task** box under the list, with a due date if wanted.
@@ -1817,7 +1817,7 @@ shelf scan first where the document profile asks for one. **Create draft POs**
 then covers only what neither the reserve nor what is already on its way —
 open purchase orders, drafts included — will cover, one draft order per
 supplier, for the quantity that brings stock back to the maximum. For a product
-you make, unfinished production runs count the same way. Reserve is counted
+you make, unfinished batches count the same way. Reserve is counted
 once: when two pick faces of the same product are short, they share what the
 racks hold, so the same carton is never promised to both and never bought
 twice. A move that has not posted yet — still waiting for a signature, or
@@ -1833,191 +1833,204 @@ Nothing is ordered automatically.
 **Production** turns materials into products and tells you what each batch
 cost.
 
-### 12.1 Bills of materials
+### 12.1 Recipes
 
-**Production → BOMs → New BOM**: the product it makes, a name and how much one
-batch yields. The first BOM of a product becomes its **Default**.
+**Production → Recipes → New recipe**: the product it makes, a name and how
+much one batch yields. The first recipe of a product is marked **Main**.
 
-- **Composition** — **Add ingredient**: the product, how much per batch, the
+- **Ingredients** — **Add ingredient**: the product, how much per batch, the
   unit, and under **More** a **Yield loss %** for what is lost along the way.
-  **Multi-level view** shows BOMs used inside other BOMs, and for an ingredient
-  that has a BOM of its own it says how much is on the shelf; tick **Always make
-  fresh** on it to make it every time instead of using that stock (see 12.2).
-  **Process steps** describe the work, and each can say how many minutes it
-  takes (see *Labour from the steps* below). **Different quantities when a
-  run closes** decides what happens when a run of this BOM is closed with
-  other ingredient quantities than the BOM's: **Allowed**, **Allowed after a
-  warning** (the default) or **Refused — always the BOM's quantities**.
+- **Method** describes the work, and each step can say how many minutes it
+  takes (see *Labour from the process steps* below).
+- **More settings** holds **Recipes inside recipes**, which shows a recipe
+  nested inside another and lets you move an ingredient under another one —
+  useful only when an ingredient has a recipe of its own. There it says how
+  much of that ingredient is on the shelf; tick **Always make fresh** on it to
+  make it every time instead of using that stock (see 12.2). **Another amount
+  than in the recipe** decides what happens when a batch of this recipe is
+  finished with other ingredient quantities than the recipe lists: **Allowed**,
+  **Allowed after a warning** (the default) or **Refused**.
 - **Price of an ingredient with no stock and no quote** — an ingredient made an
   hour ago has no cost yet, so the formula would read as free. On its line,
   **Set price** takes a price per unit. The price belongs to the product, so
-  every BOM that uses the ingredient costs it the same, and it is used only
+  every recipe that uses the ingredient costs it the same, and it is used only
   when there is no stock cost and no supplier price: those answer first, and
   the line says *not used* while they do. Leave the field empty to remove it.
-- **Cost & result** — the materials at what they cost you now, fixed costs per
-  batch (packaging, overhead, other), the **labour from the steps**, and a **reference price** to compare
-  with: a shop price (*Savings vs shop price*) or your selling price (*Margin*), as set in
-  **Settings**.
-- **History** — the runs made from it.
+- **Cost** — the materials at what they cost you now, fixed costs per batch
+  (packaging, overhead, other), the **Labour from the process steps**, and a
+  **Sale price** to compare with: a shop price (*Savings vs shop price*) or
+  your selling price (*Margin*), as set in **Settings**.
+- **History** — the batches made from it.
 
-**Labour from the steps.** Give each process step the minutes it takes, and set
-the **Hourly rate for own work** in the Production settings. The BOM's labour is
+**Labour from the process steps.** Give each process step the minutes it takes, and set
+the **Hourly rate for own work** in the Production settings. The recipe's labour is
 then its steps' minutes at that rate, shown as its own line beside the fixed
-costs and counted in the estimate, the preview and a run's actual cost. With no
+costs and counted in the estimate, the preview and a batch's actual cost. With no
 rate set — or a rate of zero — labour costs nothing in the estimates, and the
-BOM says how many minutes its steps take and links to the settings. Nobody
-clocks hours against a run: the time is the one written on the step. A **Labor**
+recipe says how many minutes its steps take and links to the settings. Nobody
+clocks hours against a batch: the time is the one written on the step. A **Labor**
 fixed-cost line is added on top of the computed labour, so keep only one of the
-two or the BOM says the labour may be counted twice.
+two or the recipe says the labour may be counted twice.
 
-![The cost of a plum butter BOM: $7.95 a unit against a reference price of $18.00, a margin of $10.05, and each ingredient's share of the cost](images/production-recipe-cost.webp)
+![The cost of a plum butter recipe: $7.95 a unit against a sale price of $18.00, a margin of $10.05, and each ingredient's share of the cost](images/production-recipe-cost.webp)
 
 ### 12.2 Making a batch
 
-Start from a BOM card with **Produce**, or from **Runs → New production** (which
-uses the product's default BOM). Enter the quantity and where the output goes.
-**Preview cost** shows the cost before anything moves; the sheet then asks
-*What are you recording?* — **Already made**, saved with **Save as made**, or
-**Planning to make**, written with **Plan the run**.
+Start from a recipe's card with **Produce**, or from **Batches → New batch**
+(which uses the product's main recipe). Enter the quantity and where the output
+goes. **Preview cost** shows the cost before anything moves; the sheet then
+asks *What are you recording?* — **Already made**, saved with **Save as made**,
+or **Planning to make**, written with **Plan the batch**.
 
-When you know what went in rather than what will come out, set **Size the run
-by** to **What goes in**. The lines start at one batch of the BOM; change each
-to what you used, in any unit that converts to the line's, and enter 0 for one
-you left out. The output is estimated as you type, **By weight** or **By the
-limiting ingredient** (the one there is least of), and the BOM remembers which.
-What you entered is what leaves stock, unless you correct it when the run
-closes, and coming out above the estimate is never refused. A closed run of this kind shows its yield beside the BOM's, with
-the loss in percent and in money. The BOM's page lists what recent such runs
-gave, and **Use the average** makes that average the BOM's own yield.
+When you know what went in rather than what will come out, set **Size the batch
+by** to **What goes in**. The lines start at one batch of the recipe; change
+each to what you used, in any unit that converts to the line's, and enter 0 for
+one you left out. The output is estimated as you type, **By weight** or **By the
+limiting ingredient** (the one there is least of), and the recipe remembers
+which. What you entered is what leaves stock, unless you correct it when the
+batch closes, and coming out above the estimate is never refused. A closed batch
+of this kind shows its yield beside the recipe's, with the loss in percent and
+in money. The recipe's page lists what recent such batches gave, and **Use the
+average** makes that average the recipe's own yield.
 
-![The list of production runs as cards: four planned runs of plum butter, three covered and one partly covered, one run in progress with $79.47 taken so far in the batch DAMSON-A, and one completed run of 12 kg with its cost of $95.36 and a margin of $109.90](images/production-runs.webp)
+![The list of batches as cards: four planned batches of plum butter, three covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.90](images/production-runs.webp)
 
-**Production → Plan** shows the planned runs of a week or a month by day (a list
-by day on a phone). **Move** puts a run on another day. Each run says whether
-the shelf, and the runs planned before it, cover what it needs — **Covered**,
-**Partly covered** or **Short** — and under the calendar one list adds up
-everything the runs need: how much is needed, in stock, on order and still
-missing. **Order what is missing** raises the purchase orders for it.
+**Production → Plan** shows the planned batches of a week or a month by day (a
+list by day on a phone). **Move** puts a batch on another day. Each batch says
+whether the shelf, and the batches planned before it, cover what it needs —
+**Covered**, **Partly covered** or **Short** — and under the calendar one list
+adds up everything the batches need: how much is needed, in stock, on order and
+still missing. **Order what is missing** raises the purchase orders for it.
 
-![The production plan for 23–29 November: three runs of plum butter, 8, 12 and 10 kg, planned for the 23rd, 24th and 25th and marked Covered, and a run of 12 kg on the 27th marked Partly covered, above the list of what the planned runs need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
+![The production plan for 23–29 November: three batches of plum butter, 8, 12 and 10 kg, planned for the 23rd, 24th and 25th and marked Covered, and a batch of 12 kg on the 27th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
 
-![The production plan on a phone: the planned plum butter runs of the week listed by day, each with its coverage, above the heading of what the runs need and the Order what is missing button](images/production-plan-phone.webp)
+![The production plan on a phone: the planned plum butter batches of the week listed by day, each with its coverage, above the heading of what the batches need and the Order what is missing button](images/production-plan-phone.webp)
 
-A run that is planned reads the shelf honestly: the planned runs are counted
-one after another, by planned day and then by creation, so two runs that each
-fit on the shelf are not both shown as fine. The run list and a run's page say
-**Covered**, **Partly covered** or **Short** (see 12.5), and *Position in the plan* on the
-run says how much would be left of an ingredient after the runs planned before
-it. 12.5 describes the screen that shows all planned runs together.
+A batch that is planned reads the shelf honestly: the planned batches are
+counted one after another, by planned day and then by creation, so two batches
+that each fit on the shelf are not both shown as fine. The batch list and a
+batch's page say **Covered**, **Partly covered** or **Short** (see 12.5), and
+**Enough for it?** on a batch's page says how much would be left of an
+ingredient after the batches planned before it. 12.5 describes the screen that
+shows all planned batches together.
 
-**Complete run** takes the materials off the shelves and puts the product into
+**Finish batch** takes the materials off the shelves and puts the product into
 stock at the target location. You may enter the quantity actually produced.
-Unless the run was sized by what goes in, a quantity above the plan is refused
+Unless the batch was sized by what goes in, a quantity above the plan is refused
 when **Allow overproduction** is off in the Production settings. Under
-**Ingredients used** every ingredient is filled in with what the run takes (for
-a run sized by what goes in, what you entered); change a line to what really
-went in — 6 kg of tomatoes where the BOM says 5 — and that is what leaves
+**Ingredients used** every ingredient is filled in with what the batch takes (for
+a batch sized by what goes in, what you entered); change a line to what really
+went in — 6 kg of tomatoes where the recipe says 5 — and that is what leaves
 stock, and what the batches chosen below add up to. A changed line says by how
-much. When the BOM warns, the dialog lists every changed line with its amounts
-before the run closes and asks you to tick **Close the run with these
-quantities**; when it refuses, the quantities are shown without a field. The
-run's cost is what those exact materials cost when they came in (FIFO), plus
-the fixed costs, and the product enters stock at that cost per unit. On the
-finished run each ingredient's line shows what it used and what that cost,
-beside the estimate for what the BOM would have taken for what came out, so the
-difference reads as a quantity effect. **Save as made** asks the same of a run
-you record afterwards.
+much. When the recipe warns, the dialog lists every changed line with its
+amounts before the batch closes and asks you to tick **Close the batch with
+these quantities**; when it refuses, the quantities are shown without a field.
+The batch's cost is what those exact materials cost when they came in (FIFO),
+plus the fixed costs, and the product enters stock at that cost per unit. On the
+finished batch each ingredient's line shows what it used and what that cost,
+beside the estimate for what the recipe would have taken for what came out, so
+the difference reads as a quantity effect. **Save as made** asks the same of a
+batch you record afterwards.
 
-An ingredient that has a BOM of its own — the dough in the bread, a sauce in a
-dish — is taken from its own stock first, and only what the stock does not
-cover is made from its BOM. The preview, the shortage list and the run itself
-all work out the same split, so a run is not short of flour for dough that is
-already on the shelf. Tick **Always make fresh** on the line in the multi-level
-view to make that ingredient every time.
+An ingredient that has a recipe of its own — the dough in the bread, a sauce in
+a dish — is taken from its own stock first, and only what the stock does not
+cover is made from its recipe. The preview, the shortage list and the batch
+itself all work out the same split, so a batch is not short of flour for dough
+that is already on the shelf. Tick **Always make fresh** on the line in
+**Recipes inside recipes** to make that ingredient every time.
 
-**Start run** is for work that takes days — wine, cheese, beer, ferments. It
-takes the materials off the shelves on the day you name and leaves the run **In
-progress**; the run shows in To do until it is finished. Under **Output so far**,
-**Add portion** puts part of the output on the shelf with its own day and batch
-(bottling part of a vat), and the **Steps** of the BOM are ticked with the day
-each was done. **Finish run** takes the quantity the whole run made, portions
-included, the day it closed, and under **Ingredients used** what each
-ingredient really went in at, starting at what the start took: more is taken
-from stock at the finish, less goes back to the batch it came from. The run's
-cost is what the materials it kept cost plus the fixed costs, divided by
-everything that came out; the cost the portions did not carry lands on what is put on the shelf at the finish, or on the portions already on the shelf when they hold the whole output. Portions made of ingredients that were never priced read as not yet valued until the finish, which puts the run's cost on them; they are not valued at what older bottles of the same product cost. A part of the cost whose bottles were sold before the run closed has nowhere to go; the run says under its cost how much of it is no longer in stock, and closes anyway. What a run in progress took is
-still counted in the stock value, so the warehouse does not look poorer while
-the batch matures. **Cancel run** on a run in progress gives the materials back
-to the batches they came from — unless it has already put portions on the
-shelf, in which case finish it instead. **Undo run** on a finished run gives
-back what it really took.
+**Start batch** is for work that takes days — wine, cheese, beer, ferments. It
+takes the materials off the shelves on the day you name and leaves the batch
+**In progress**; the batch shows in To do until it is finished. Under **Output
+so far**, **Add a ready part** puts part of the output on the shelf with its own
+day and batch (bottling part of a vat), and the **Steps** of the recipe are
+ticked with the day each was done. **Finish batch** takes the quantity the whole
+batch made, ready parts included, the day it closed, and under **Ingredients
+used** what each ingredient really went in at, starting at what the start took:
+more is taken from stock at the finish, less goes back to the batch it came
+from. The batch's cost is what the materials it kept cost plus the fixed costs,
+divided by everything that came out; the cost the ready parts did not carry
+lands on what is put on the shelf at the finish, or on the ready parts already
+on the shelf when they hold the whole output. Ready parts made of ingredients
+that were never priced read as not yet valued until the finish, which puts the
+batch's cost on them; they are not valued at what older bottles of the same
+product cost. A part of the cost whose bottles were sold before the batch
+closed has nowhere to go; the batch says under its cost how much of it is no
+longer in stock, and closes anyway. What a batch in progress took is still
+counted in the stock value, so the warehouse does not look poorer while the
+batch matures. **Cancel batch** on a batch in progress gives the materials back
+to the batches they came from — unless it has already put ready parts on the
+shelf, in which case finish it instead. **Undo finish** on a finished batch
+gives back what it really took.
 
-**Notes** on a run can be written while it runs and after it closes — the
-reading on day two, the jars that did not seal — with **Add a note** or **Edit
-notes** on its page. Each change is kept in the audit log and moves no stock.
+**Notes** on a batch can be written while it is in progress and after it closes
+— the reading on day two, the jars that did not seal — with **Add a note** or
+**Edit notes** on its page. Each change is kept in the audit log and moves no
+stock.
 
-![A production run in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 20 November with $79.47 taken so far, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
-![The same run in progress in dark mode](images/production-run-in-progress-dark.webp)
+![The same batch in progress in dark mode](images/production-run-in-progress-dark.webp)
 
-![A run in progress on a phone: the plum butter run with its cost so far, its output batch DAMSON-A and the buttons to finish, cancel or duplicate it](images/production-run-in-progress-phone.webp)
+![A batch in progress on a phone: the plum butter batch with its cost so far, its output batch DAMSON-A and the buttons to finish, cancel or duplicate it](images/production-run-in-progress-phone.webp)
 
-![A finished production run in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](images/production-run-dark.webp)
+![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan with 0.6 kg of scrap, a total cost of $95.36 and a margin of $109.90, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](images/production-run-dark.webp)
 
-The ***result* by month** widget on **Production → BOMs** — named after the result you set in the Production module's settings — adds up, month by month, the
-difference between the reference price and the real cost of everything you
-made.
+The ***result* by month** widget on **Production → Recipes** — named after the result you set in the Production module's settings — adds up, month by month, the
+difference between the price you compare with and the real cost of everything
+you made.
 
 ### 12.3 Batches, dates and labels
 
-Every run puts what it made into a batch. Name it in **Batch of the output (optional)**
-when you start the run, or leave the field empty and the run names one itself
-from its day and a counter — `20261115-1`, then `20261115-2` for the second run
-of that product that day. The batch carries the day the run was made and a
-**Best before** date: the product's **Keeps for** days — set under
-**Shelf life** in the product's **Edit product** form (chapter 3.5) — added to
-that day. Closing a
-run, or saving one as already made, proposes that date; change it if this batch
-keeps for less or longer. The stock the run puts away carries the same date, so
-the expiry lists, To do and the earliest-date-first order treat it like goods
-you received.
+Every batch you finish puts what it made into an output batch. Name it in
+**Batch of the output (optional)** when you plan the batch, or leave the field
+empty and the batch names one itself from its day and a counter — `20261115-1`,
+then `20261115-2` for the second batch of that product that day. The output
+batch carries the day the batch was made and an **Expiry date**: the product's
+**Keeps for** days — set under **Shelf life** in the product's **Edit product**
+form (chapter 3.5) — added to that day. Closing a batch, or saving one as
+already made, proposes that date; change it if this output batch keeps for less
+or longer. The stock the batch puts away carries the same date, so the expiry
+lists, To do and the earliest-date-first order treat it like goods you
+received.
 
-Before the run closes, **Ingredient batches** shows, ingredient by ingredient,
+Before the batch closes, **Ingredient batches** shows, ingredient by ingredient,
 the batch it will be taken from — the earliest best-before first. Pick another
 from the list, or **Scan a batch label** and the batch is chosen for the
-ingredient it belongs to. The run then takes exactly those batches; if one of
-them no longer has enough, the run is refused and says which.
+ingredient it belongs to. The batch then takes exactly those batches; if one of
+them no longer has enough, the batch is refused and says which.
 
-A finished run shows its batch with the day it was made and its best-before:
+A finished batch shows its output batch with the day it was made and its
+best-before:
 
 - **Print batch labels** prints one label per unit made — the product, the
   batch code in bars, the production date and the best-before — on a printer
   or as a PNG; the number of labels can be changed.
-- **Batch record** opens one page with the BOM, the planned and the actual
+- **Batch record** opens one page with the recipe, the planned and the actual
   quantity, every ingredient with the batches and quantities taken, the costs,
-  who planned and who closed the run, the notes and the files. **Print** sends
+  who planned and who closed the batch, the notes and the files. **Print** sends
   it to A4.
-- **Quarantine** stops the batch from being used — no run, pick or dispatch
+- **Hold** stops the batch from being used — no other batch, pick or dispatch
   takes from it — until **Release**. The reason goes into the batch's history.
-  A run filled in portions can have several batches, one per name its portions
-  were put under: the page lists them all, each with a button for its own
-  labels, and a hold and a release act on all of them.
+  A batch that has added ready parts can have several output batches, one per
+  name its ready parts were put under: the page lists them all, each with a
+  button for its own labels, and a hold and a release act on all of them.
 - **Photos and files** — **Add a file** files a photo or a document under the
-  run, up to 10 MB, in the types a product's attachments take.
+  batch, up to 10 MB, in the types a product's attachments take.
 
-![A finished production run: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.90, and the output batch 20261122-1 with the day it was made, its best-before date and the buttons Print batch labels, Batch record and Quarantine](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.90, and the output batch 20261122-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
-![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
+![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the expiry date](images/production-batch-labels.webp)
 
-![The batch record of the plum butter run PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the run and the notes](images/production-batch-record.webp)
+![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 
-At home the run speaks of jars: **Print jar labels**, and a best-before date.
+At home the batch speaks of jars: **Print jar labels**, and a best-before date.
 The batch code is still assigned and printed, but no screen asks for it.
 
 ### 12.4 Ingredients, allergens and nutrition on the label
 
-The card of a product that goes into a BOM, or is made by one, has an **On the
-label** section:
+The card of a product that goes into a recipe, or is made by one, has an **On
+the label** section:
 
 - **Name in an ingredient list** — what the product is called on a label: a
   legal food name (*Wheat flour* for *Flour T550*), or an INCI name for a
@@ -2027,10 +2040,10 @@ label** section:
   product's name suggests: **Confirm the suggestion**, **Contains none**, or
   **Choose allergens** to tick them. A suggestion counts for nothing until it
   is confirmed. **May contain** is ticked the same way.
-- For a made product, **From the default BOM** names that BOM and lists the
+- For a made product, **From the main recipe** names that recipe and lists the
   allergens its ingredients bring, each with the ingredient that brings it.
 
-The **Label** tab of a BOM computes the made product's label from it:
+The **Label** tab of a recipe computes the made product's label from it:
 
 - **Ingredients, heaviest first** — each as much as the batch uses, its loss
   included, the allergens in bold; an ingredient that is itself made (the
@@ -2042,51 +2055,51 @@ The **Label** tab of a BOM computes the made product's label from it:
   ingredients that bring it; one ticked on the made product itself is kept.
 - **Nutrition per 100 g** — energy, fat, saturates, carbohydrate, sugars,
   protein and salt, from the figures on the ingredients' cards (the **Food &
-  Health Info** section), per 100 g of what one batch yields: give the BOM's yield
-  in a weight, or the product's weight per piece. An ingredient without a
+  Health Info** section), per 100 g of what one batch yields: give the recipe's
+  yield in a weight, or the product's weight per piece. An ingredient without a
   figure is named and the figure shown as not known — never counted as zero.
 
-![The Label tab of the plum butter BOM: the ingredients, heaviest first; no allergen named by an ingredient's card; may contain nuts, declared on the product; and the nutrition declaration per 100 g — 956 kJ / 228 kcal, 0.7 g fat, 57 g carbohydrate, 53.3 g sugars, 1.6 g protein](images/production-bom-label.webp)
+![The Label tab of the plum butter recipe: the ingredients, heaviest first; no allergen named by an ingredient's card; may contain nuts, declared on the product; and the nutrition declaration per 100 g — 956 kJ / 228 kcal, 0.7 g fat, 57 g carbohydrate, 53.3 g sugars, 1.6 g protein](images/production-bom-label.webp)
 
 Every part is computed, and the screens say it is yours to check before it
 goes on a package. On the label sheet of a made product, or of its batch, tick
 **Ingredients and allergens** to print the list (allergens in capitals) under
-the name. A batch's label reads the BOM its run was made by, which need not be
-the default; a batch two BOMs went into gets no list, since neither is its
-own. It is never printed smaller than the letter the EU regulation allows
-on a small package; a label too small for it is refused and asks for a larger
-size.
+the name. A batch's label reads the recipe the batch was made by, which need
+not be the main one; a batch made from two recipes gets no list, since neither
+is its own. It is never printed smaller than the letter the EU regulation
+allows on a small package; a label too small for it is refused and asks for a
+larger size.
 
-### 12.5 Planning runs ahead
+### 12.5 Planning batches ahead
 
-A run planned with **Plan the run** and a production day shows on
+A batch planned with **Plan the batch** and a production day shows on
 **Production → Plan**.
 
 - **The period** — **Week** or **Month**, with arrows for the previous and the
-  next one. The planned runs stand under their days (a list by day on a phone).
-  A run with no day does not appear here.
-- **Moving a run** — **Move** on a run asks for a new day and saves it. Moving
-  it changes what the runs planned before it leave on the shelf, so the
-  coverage of the others can change too.
-- **What the planned runs need** — one list of everything the runs of the period
-  take, ingredient by ingredient, with **Needed** and three columns that answer
-  *do I have it?*:
-  - **In stock** — what is left on the shelf for this period, after the runs
+  next one. The planned batches stand under their days (a list by day on a
+  phone). A batch with no day does not appear here.
+- **Moving a batch** — **Move** on a batch asks for a new day and saves it.
+  Moving it changes what the batches planned before it leave on the shelf, so
+  the coverage of the others can change too.
+- **What the planned batches need** — one list of everything the batches of the
+  period take, ingredient by ingredient, with **Needed** and three columns that
+  answer *do I have it?*:
+  - **In stock** — what is left on the shelf for this period, after the batches
     planned before it have taken their share: a kilo on the shelf is not
-    offered to two runs.
+    offered to two batches.
   - **On order** — what open purchase orders will bring, with their expected
     dates. The column is absent while purchasing is off. A delivery ordered
-    for one run is not counted again for a later one.
+    for one batch is not counted again for a later one.
   - **Missing** — what is needed less what is in stock and on order.
 
-  Each run reads **Covered** when every ingredient it needs is there,
+  Each batch reads **Covered** when every ingredient it needs is there,
   **Partly covered** when some of what it needs is there, and **Short** when
   none of it is.
 
-  An ingredient with a BOM of its own counts on what the shelf holds of it and
-  on runs of it planned for the same day or earlier — never on a run planned
-  after it. An ingredient whose unit cannot be compared with stock is named
-  under the list and not counted.
+  An ingredient with a recipe of its own counts on what the shelf holds of it
+  and on batches of it planned for the same day or earlier — never on a batch
+  planned after it. An ingredient whose unit cannot be compared with stock is
+  named under the list and not counted.
 
 **Order what is missing** turns the missing quantities into action:
 
@@ -2097,14 +2110,15 @@ A run planned with **Plan the run** and a production day shows on
   unless the whole order costs less that way. The orders are drafts: check and
   send them from Purchasing.
 - **An ingredient with no supplier** goes to the shopping list instead.
-- **An ingredient you make yourself** — it has a BOM of its own — is not bought:
-  **Plan runs of what is missing** proposes it as a planned run for its day.
+- **An ingredient you make yourself** — it has a recipe of its own — is not
+  bought: **Plan batches of what is missing** proposes it as a planned batch
+  for its day.
 
 The message after the click says how many draft orders were created, how many
 ingredients went to the shopping list and how many are to be made; an
 ingredient with neither a supplier nor a list is counted as left over. A product
-you make that falls below its reorder minimum is proposed as a production run
-in To do and in the reorder alerts, not as a purchase.
+you make that falls below its reorder minimum is proposed as a batch in To do
+and in the reorder alerts, not as a purchase.
 
 ### 12.6 One batch packed into jars of several sizes
 
@@ -2112,22 +2126,22 @@ A pot of jam goes into 250 g jars and 500 g jars. Make it in two steps, so the
 stock, the batch and the cost of each size are right:
 
 1. **The bulk product.** Give the jam itself a product counted by the
-   kilogram — *Plum jam (bulk)* — and a BOM for it: the fruit, the sugar, and
-   a yield of what one pot gives, say 10 kg. Its run puts the kilograms that
-   came out on a shelf, under a batch of their own.
-2. **A packing BOM per size.** *Plum jam 250 g* takes 0.25 kg of the bulk
+   kilogram — *Plum jam (bulk)* — and a recipe for it: the fruit, the sugar,
+   and a yield of what one pot gives, say 10 kg. Its batch puts the kilograms
+   that came out on a shelf, under a batch of their own.
+2. **A packing recipe per size.** *Plum jam 250 g* takes 0.25 kg of the bulk
    product, one 250 ml jar and one lid, and yields one jar; *Plum jam 500 g*
    takes 0.5 kg, a 500 ml jar and a lid. Each size has its own price, label
    and stock.
 
-Then pack: a run of *Plum jam 250 g* for twenty jars takes 5 kg of the bulk
-jam from its shelf — the packing run lists the bulk jam, not the fruit it was
+Then pack: a batch of *Plum jam 250 g* for twenty jars takes 5 kg of the bulk
+jam from its shelf — the packing batch lists the bulk jam, not the fruit it was
 made of — and twenty jars and lids. If only 4.8 kg went into the jars, write
 4.8 under **Ingredients used**: 4.8 kg leaves the bulk stock and the jars cost
-what really went into them. A packing BOM often allows such differences
-(**Allowed** under *Different quantities when a run closes*), since the last
+what really went into them. A packing recipe often allows such differences
+(**Allowed** under *Another amount than in the recipe*), since the last
 spoonfuls never divide evenly. What is left of the bulk jam stays on its shelf
-for the next packing run, with the batch and best-before of the pot it came
+for the next packing batch, with the batch and best-before of the pot it came
 from.
 
 ---
