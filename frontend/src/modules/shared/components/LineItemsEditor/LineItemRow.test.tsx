@@ -122,6 +122,34 @@ describe("LineItemRow — collapsed", () => {
     );
   });
 
+  it("keeps the ad-hoc badge off a free-text line with no name yet", () => {
+    // An empty row is not a line typed in by hand: the badge belongs to an
+    // actual free-text name, not to the blank row a new editor opens with.
+    const props = makeProps();
+    render(
+      <LineItemRow
+        {...props}
+        line={makeLine({ name: "", sku: undefined, barcode: undefined })}
+      />,
+    );
+    expect(
+      screen.queryByTestId("line-item-adhoc-badge-0"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the ad-hoc badge off a line whose name is only whitespace", () => {
+    const props = makeProps();
+    render(
+      <LineItemRow
+        {...props}
+        line={makeLine({ name: "   ", sku: undefined, barcode: undefined })}
+      />,
+    );
+    expect(
+      screen.queryByTestId("line-item-adhoc-badge-0"),
+    ).not.toBeInTheDocument();
+  });
+
   it("does NOT render the ad-hoc badge when a product is linked", () => {
     const props = makeProps();
     render(
