@@ -126,6 +126,12 @@ test.describe("Maker — pricing calculator (UI)", () => {
     // Move slider to 22%
     await slider.fill("22");
 
+    // The default is offered only beside a price it is the default for.
+    await page.getByTestId("maker-pricing-preview-button").click();
+    await expect(page.getByText(/^Suggested sale price$/i)).toBeVisible({
+      timeout: 10000,
+    });
+
     const saved = page.waitForResponse(
       (r) =>
         r.url().includes("/maker/pricing/margin") &&

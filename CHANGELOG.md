@@ -560,6 +560,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The sale price calculator is no longer offered for a product that has no
+  recipe, where *Calculate price* could only answer that there is none. It
+  names the product whose default margin it saves, and *Save as default*
+  appears once a price has been calculated.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the

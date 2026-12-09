@@ -459,6 +459,7 @@
     "suggestedPrice": "Precio de venta sugerido",
     "close": "Cerrar",
     "saveDefault": "Guardar como predeterminado",
+    "saveDefaultFor": "Guardar como predeterminado para «{{name}}»",
     "saving": "Guardando…",
     "saved": "Margen predeterminado guardado",
     "saveFailed": "No se pudo guardar el margen predeterminado",

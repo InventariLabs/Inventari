@@ -459,6 +459,7 @@
     "suggestedPrice": "Preço de venda sugerido",
     "close": "Fechar",
     "saveDefault": "Salvar como padrão",
+    "saveDefaultFor": "Salvar como padrão para «{{name}}»",
     "saving": "Salvando…",
     "saved": "Margem padrão salva",
     "saveFailed": "Não foi possível salvar a margem padrão",

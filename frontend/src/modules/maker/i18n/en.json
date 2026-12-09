@@ -459,6 +459,7 @@
     "suggestedPrice": "Suggested sale price",
     "close": "Close",
     "saveDefault": "Save as default",
+    "saveDefaultFor": "Save as default for “{{name}}”",
     "saving": "Saving…",
     "saved": "Default margin saved",
     "saveFailed": "Failed to save the default margin",

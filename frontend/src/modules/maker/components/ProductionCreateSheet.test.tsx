@@ -1280,6 +1280,23 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     ).toBeDisabled();
   });
 
+  it("does not open the sale price calculator for a product with no BOM", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      recipe_state: "no_recipe",
+      recipe_id: null,
+      ingredients: [],
+    };
+    renderSheet();
+    typeQuantity("1");
+    pickStorage("Warehouse");
+
+    // The needs panel says why and leads to the recipe; a calculator that can
+    // only answer "no recipe" is not a second door onto the same nothing.
+    expect(screen.getByTestId("maker-create-pricing-button")).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
+  });
+
   it("does not offer Save as made for a BOM that lists no ingredients, and says why", () => {
     mocks.preview.data = {
       ...PLUM_PREVIEW,

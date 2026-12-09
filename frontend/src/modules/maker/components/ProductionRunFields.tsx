@@ -42,6 +42,10 @@ export function ProductionRunFields({
 }: ProductionRunFieldsProps) {
   const { t } = useTranslation("maker");
   const home = useIsHomeProfile();
+  // A price needs a formula to price; the needs panel beside the form says
+  // the product has none and where to write it. The sheet's own answer is the
+  // same one that blocks saving the run, so the tool does not open onto it.
+  const noRecipe = form.preview.data?.recipe_state === "no_recipe";
   // What the reader typed goes with a navigation the palette or a tab
   // starts over the sheet; the guard asks first. Saving leaves by its own
   // navigation, which the guard does not stand in.
@@ -170,7 +174,7 @@ export function ProductionRunFields({
           size="sm"
           onClick={onShowPricing}
           // An empty quantity prices one unit (the calculator's default).
-          disabled={!form.selected}
+          disabled={!form.selected || noRecipe}
           leftIcon={<Sparkles size={16} />}
           data-testid="maker-create-pricing-button"
         >

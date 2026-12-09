@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Coins, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet } from "@/components/ui/Sheet";
@@ -49,6 +50,28 @@ interface PricingCalculatorProps {
 function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
   return Math.min(Math.max(value, min), max);
+}
+
+/** "Save as default" names the product the margin becomes the default for. */
+function marginDefaultLabel(
+  t: TFunction<"maker">,
+  product: ProductOption | null | undefined,
+): string {
+  return product
+    ? t("pricing.saveDefaultFor", { name: product.name })
+    : t("pricing.saveDefault");
+}
+
+/**
+ * A margin saved after a failed calculation would set a default for a price
+ * nobody saw, so the action waits for a result with something to price.
+ */
+function marginDefaultSavable(
+  templateId: string | undefined,
+  result: { ingredient_count: number } | undefined,
+  saving: boolean,
+): boolean {
+  return !!templateId && !saving && !!result && result.ingredient_count > 0;
 }
 
 /**
@@ -130,6 +153,12 @@ export function PricingCalculator({
   }
 
   const result = computeMutation.data;
+  const saveDefaultLabel = marginDefaultLabel(t, product);
+  const canSaveDefault = marginDefaultSavable(
+    templateId,
+    result,
+    setMarginMutation.isPending,
+  );
 
   // An ingredient with no rate is priced at zero so the sum can finish, and
   // all three figures came out 0.00 — including a suggested sale price, at
@@ -368,12 +397,10 @@ export function PricingCalculator({
           variant="outline"
           onClick={handleSaveDefault}
           leftIcon={<Save size={16} />}
-          disabled={!templateId || setMarginMutation.isPending}
+          disabled={!canSaveDefault}
           data-testid="maker-pricing-save-default"
         >
-          {setMarginMutation.isPending
-            ? t("pricing.saving")
-            : t("pricing.saveDefault")}
+          {setMarginMutation.isPending ? t("pricing.saving") : saveDefaultLabel}
         </Button>
       </div>
     </Sheet>

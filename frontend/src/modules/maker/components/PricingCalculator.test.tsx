@@ -8,6 +8,19 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith } from "@/test/auth";
 import { PricingCalculator } from "@/modules/maker/components/PricingCalculator";
+import type { ProductOption } from "@/modules/maker/api/products";
+
+const CHICKEN_HAM: ProductOption = {
+  product_template_id: "t-1",
+  name: "Chicken Ham",
+  sku: null,
+  barcode: null,
+  brand: null,
+  uom_id: "uom-kg",
+  uom_symbol: "kg",
+  image_url: null,
+  is_stub: false,
+};
 
 function renderWithQuery(node: React.ReactNode) {
   const queryClient = new QueryClient({
@@ -165,6 +178,53 @@ describe("PricingCalculator", () => {
     expect(
       screen.getByTestId("missing-recipe-create-link"),
     ).toBeInTheDocument();
+    // Nothing was priced, so there is no price for a default margin to sit
+    // beside; the button must not save one as if there were.
+    expect(screen.getByTestId("maker-pricing-save-default")).toBeDisabled();
+  });
+
+  it("names the product whose default the margin becomes, and offers it once a price is there", async () => {
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "30",
+          is_default: true,
+        }),
+      ),
+      http.post("/api/v1/maker/pricing/compute", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          produced_qty: "10",
+          total_cost: "20.00",
+          unit_cost: "2.00",
+          target_margin_pct: "30",
+          unit_sale_price: "2.86",
+          ingredient_count: 2,
+          unrated_ingredient_count: 0,
+          recipe_state: "has_lines",
+          recipe_id: "recipe-1",
+        }),
+      ),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="10"
+        product={CHICKEN_HAM}
+      />,
+    );
+
+    const save = await screen.findByTestId("maker-pricing-save-default");
+    expect(save).toHaveTextContent("Save as default for “Chicken Ham”");
+    expect(save).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("maker-pricing-preview-button"));
+    expect(await screen.findByText("Suggested sale price")).toBeInTheDocument();
+    await waitFor(() => expect(save).toBeEnabled());
   });
 
   it("an empty formula keeps its sentence and gains the door to its composition", async () => {

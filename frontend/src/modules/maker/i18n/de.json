@@ -459,6 +459,7 @@
     "suggestedPrice": "Vorgeschlagener Verkaufspreis",
     "close": "Schließen",
     "saveDefault": "Als Standard speichern",
+    "saveDefaultFor": "Als Standard für „{{name}}“ speichern",
     "saving": "Speichern…",
     "saved": "Standardmarge gespeichert",
     "saveFailed": "Standardmarge konnte nicht gespeichert werden",

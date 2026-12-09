@@ -459,6 +459,7 @@
     "suggestedPrice": "Prix de vente suggéré",
     "close": "Fermer",
     "saveDefault": "Enregistrer par défaut",
+    "saveDefaultFor": "Enregistrer par défaut pour « {{name}} »",
     "saving": "Enregistrement…",
     "saved": "Marge par défaut enregistrée",
     "saveFailed": "Échec de l'enregistrement de la marge par défaut",

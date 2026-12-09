@@ -467,6 +467,7 @@
     "suggestedPrice": "Sugerowana cena sprzedaży",
     "close": "Zamknij",
     "saveDefault": "Zapisz jako domyślną",
+    "saveDefaultFor": "Zapisz jako domyślną dla „{{name}}”",
     "saving": "Zapisywanie…",
     "saved": "Domyślna marża zapisana",
     "saveFailed": "Nie udało się zapisać domyślnej marży",
