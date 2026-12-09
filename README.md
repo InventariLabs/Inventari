@@ -94,6 +94,8 @@ have, and scan a label instead of typing it.
 maintenance and who signed for what, and bookings for the equipment that is
 lent out. QR labels for every asset.
 
+![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](docs/images/rentals-today.webp)
+
 **For Business** — goods received, goods dispatched and internal transfers as
 numbered documents, with stock moved for you; goods received and picked with a
 phone's camera, several deliveries in one walk along the warehouse's route,

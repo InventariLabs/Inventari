@@ -1022,6 +1022,8 @@ and taken back today, and what is in service — beside **Calendar**,
 steps on the screen. The built-in Manager, Member and Administrator roles book
 and hand out; a Viewer reads.
 
+![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
+
 - **New booking** asks **Who is taking it** — a **Partner**, a **Member** or
   **Someone outside the system** with a name and an e-mail — the **Pickup**
   and the **Return**, and the equipment: a model with a number of units, or one
@@ -1029,12 +1031,20 @@ and hand out; a Viewer reads.
   fewer units or the nearest window of the same length in which enough are
   free. **Book** saves it; until the hand-out, **Cancel booking** frees the
   window and keeps the booking in history.
+
+![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 10 and 12 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 4 of 5 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+
+![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
+
 - **Hand out** takes a scan (barcode, serial number or asset tag) or a choice
   for every unit, and is confirmed only when every line is covered. Each unit
   is then checked out in the equipment register to the borrower, due on the
   booking's return. A hand-out before the booking starts holds the unit from
   that moment, and is refused if somebody else has it before then. A booking
   whose time is over has to be extended before it is handed out.
+
+![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
+
 - **Take back** records each unit's condition: **Working** puts the unit back
   into circulation; **Damaged** takes it into repair with no return date, and
   **Needs service** into repair until the date you give. *Needs service* asks
@@ -1049,15 +1059,24 @@ and hand out; a Viewer reads.
   out (**Stays out — not returned now**) while the button returns the rest
   (**Return 2 units**). Returned units are free at once; the ones still out keep
   the booking handed out and late.
+
+![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 2 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 6–8 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
+
 - **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
   and returned time beside service blocks and buffer hours. A booking for a
   model that has no unit picked yet stands in the *any unit* row.
+
+![The Rentals calendar for 7–20 December 2026, filtered to Network Device: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; the Cisco Catalyst 9200L handed out to Green Garden Foundation, the Cisco Meraki MR46 with five units, one in service, an any unit booking for James Walker and a service block reading returned damaged — display replaced, then the free TP-Link and Ubiquiti units, above the note that the any unit row is a booking for a model](images/rentals-calendar.webp)
+
 - **Kits** keeps named sets of units and models. **New kit** asks for a **Name**
   and its **Members** — a **Unit**, or a **Model** with a **Quantity**; its
   **Code** is scanned at the hand-out to take the whole set at once. A kit is
   booked as one line; its availability comes from its members, so it is free
   only when every one of them is, and its units can come back all together or
   one at a time.
+
+![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
+
 - **Service blocks** keeps a unit out of bookings for a time you set, and
   **Buffer time** keeps hours free before and after every booking of a model or
   a category.
