@@ -198,13 +198,14 @@ export default function MealPlanDetailPage() {
   const hasMeals = (plan?.entries.length ?? 0) > 0;
 
   useEffect(() => {
+    // A plan that has not arrived names nothing yet: the shell renders its
+    // own header, and the not-found answer below says what is missing. The
+    // copy and settings actions belong to a plan that exists.
+    if (!planArrived) return;
     setHeader({
-      // "Unnamed Plan" is a statement about a plan, and only a plan
-      // that arrived can support it. Until then the section names
-      // itself and claims nothing about the record.
-      title: planArrived
-        ? planName || t("meal_planner.unnamed_plan")
-        : t("meal_planner.page_title"),
+      // "Unnamed Plan" is a statement about a plan, and only a plan that
+      // arrived can support it.
+      title: planName || t("meal_planner.unnamed_plan"),
       backTo: "/recipes/meal-planner",
       // The plan's own actions sit together here, beside the settings they
       // pair with.

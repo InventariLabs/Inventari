@@ -569,6 +569,10 @@ says what the release does rather than what changed since them.
   accepting it: the price field says the amount cannot be negative, and
   *Add* stays unavailable until it is corrected, so the stock is not written.
   The supplier price form already refuses the same input.
+- A meal planner address that names no plan answers with *Plan not found* and a
+  way back, and nothing else: the copy button with its "add a meal first" hint
+  and the plan settings no longer sit above a plan that is not there, and the
+  screen no longer introduces itself as the meal planner.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the
