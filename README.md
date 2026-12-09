@@ -787,12 +787,13 @@ application-level rate limiting on the login, AI and vision endpoints.
 
 ## Releases
 
-Inventari 0.13.0 is mostly the production module, which now follows a small
-producer's batch from the plan to the label and the recall; the rest makes
-Inventari something an AI agent can work with — a module package a coding agent
-can be handed, and an MCP server an agent can read and correct the stock
-through. What an installation of 0.12.0 has to do on the way is in the
-[changelog](CHANGELOG.md#v0130---2026-11-23).
+Inventari 0.14.0 is mostly a new module, Rentals, which promises equipment for
+a window and follows it to the desk and back, and a pass over production that
+makes it speak a cook's language and count what a cook weighs. The rest makes
+it easier to move in, to install and to keep up to date: a file from another
+tool, or Grocy's own database, brings the stock across, and one command
+installs or updates an instance. What an installation of 0.13.0 has to do on
+the way is in the [changelog](CHANGELOG.md#v0140---2026-12-09).
 
 **Release rhythm:** the version is 0.x, and a minor release goes out every two
 weeks, on a Monday. A change that breaks a client, a module or an installation
