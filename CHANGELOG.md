@@ -560,6 +560,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product's own page says where its stock is. A record that is the whole
+  product names its place once, instead of a second row saying the product is
+  in every location; a product counted in kilograms or litres no longer
+  repeats its quantity as a separate weight, while a product counted in pieces
+  still shows the total weight of the line.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross

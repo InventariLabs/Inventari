@@ -1,5 +1,8 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
-import { isPackageCategory } from "@/modules/shared/hooks/useUoms";
+import {
+  isContinuousUomCategory,
+  isPackageCategory,
+} from "@/modules/shared/hooks/useUoms";
 import type {
   CategoryDTO,
   FieldDefinition,
@@ -151,7 +154,7 @@ export function computeFieldDefinitions({
 
     // A continuous unit means the quantity already carries the weight or
     // volume, so there is nothing left for a separate weight field to hold.
-    if (uomCategoryName === "Weight" || uomCategoryName === "Volume") {
+    if (isContinuousUomCategory(uomCategoryName)) {
       if (key === "weight") {
         fieldDef.visible = false;
       }

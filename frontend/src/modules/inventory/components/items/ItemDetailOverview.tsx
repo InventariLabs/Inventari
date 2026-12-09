@@ -38,6 +38,7 @@ import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { isContinuousUomCategory } from "@/modules/shared/hooks/useUoms";
 
 interface ItemDetailOverviewProps {
   item: Item;
@@ -208,8 +209,9 @@ function RecordLocation({
  *
  * The shelves say where the product is, in every place that holds it and out
  * of which batch; that link is only offered where an organization keeps the
- * record at all (ADR-004). A product held in several records has one row for
- * both answers: its total, which is the link to those shelves.
+ * record at all (ADR-004). Only a product held in more than this record has
+ * such an answer: a record that is the whole product names its one place in
+ * the row below, and a total equal to its own quantity says nothing.
  */
 function ProductStockRow({
   item,
@@ -218,18 +220,15 @@ function ProductStockRow({
   item: Item;
   productTotal: { total_quantity: string; uom_symbol?: string | null } | null;
 }) {
-  const { t } = useTranslation(["items", "inventory"]);
+  const { t } = useTranslation("items");
   const enabledModules = useEnabledModulesOptional();
-  const totalText = productTotal
-    ? formatQuantityLocalized(
-        t,
-        productTotal.total_quantity,
-        productTotal.uom_symbol,
-      )
-    : null;
-  const label = productTotal
-    ? t("items:detail.productTotal")
-    : t("inventory:stock.whereItLies");
+  if (!productTotal) return null;
+  const totalText = formatQuantityLocalized(
+    t,
+    productTotal.total_quantity,
+    productTotal.uom_symbol,
+  );
+  const label = t("items:detail.productTotal");
   if (!item.template_id || !recordsMovements(enabledModules)) {
     return <Field label={label}>{totalText}</Field>;
   }
@@ -239,7 +238,7 @@ function ProductStockRow({
         to={`/inventory/stock?template=${item.template_id}`}
         className="inline-flex min-h-6 items-center text-on-primary hover:underline"
       >
-        {totalText ?? t("inventory:stock.seeForProduct")}
+        {totalText}
       </Link>
     </Field>
   );
@@ -267,13 +266,7 @@ export default function ItemDetailOverview({
   storages,
   categories,
 }: ItemDetailOverviewProps) {
-  const { t } = useTranslation([
-    "items",
-    "categories",
-    "common",
-    "locations",
-    "inventory",
-  ]);
+  const { t } = useTranslation(["items", "categories", "common", "locations"]);
   const partial = usePartialPackage()(item);
   const { data: productStock } = useProductTemplateStock(item.template_id);
   // Said only when the product has more than this record: a search result
@@ -286,6 +279,9 @@ export default function ItemDetailOverview({
 
   const storage = storages?.find((s) => s.id === item.location_id);
   const category = categories?.find((c) => c.id === item.category_id);
+  // A line counted in a weight or volume unit carries its weight in the
+  // quantity itself: a separate weight row would only repeat the quantity.
+  const quantityIsMeasure = isContinuousUomCategory(item.uom?.category_name);
   const categorySource = category ?? item.category;
   const categoryName = categorySource
     ? categoryLabel(t, categorySource.code, categorySource.name)
@@ -340,8 +336,9 @@ export default function ItemDetailOverview({
           {/* The weight is converted, not stored, and arrives with the
               scale of the conversion — "1.600" for an item weighing 1.6 kg.
               The number of digits is not a claim about the scale it was
-              weighed on. */}
-          {item.weight != null
+              weighed on. Only a line counted in pieces has a separate
+              weight; one counted in kg or l says it in its quantity. */}
+          {item.weight != null && !quantityIsMeasure
             ? formatQuantityLocalized(t, item.weight, item.weight_unit ?? "kg")
             : null}
         </Field>

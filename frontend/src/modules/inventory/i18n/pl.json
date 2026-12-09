@@ -189,8 +189,6 @@
         "search": "szukany tekst: {{value}}"
       }
     },
-    "whereItLies": "Gdzie leży",
-    "seeForProduct": "We wszystkich miejscach",
     "seeForLocation": "Stany magazynowe tego miejsca",
     "rows_one": "rekord",
     "rows_few": "rekordy",

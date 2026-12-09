@@ -181,8 +181,6 @@
         "search": "Suche: {{value}}"
       }
     },
-    "whereItLies": "Wo es liegt",
-    "seeForProduct": "An allen Lagerorten",
     "seeForLocation": "Bestände dieses Lagerorts",
     "rows_one": "Datensatz",
     "rows_other": "Datensätze",

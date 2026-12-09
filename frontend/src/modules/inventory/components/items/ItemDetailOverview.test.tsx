@@ -155,6 +155,57 @@ describe("ItemDetailOverview — where the record is", () => {
   });
 });
 
+describe("ItemDetailOverview — the weight of a record", () => {
+  it("adds no weight row to a record counted in kilograms", () => {
+    // The line's quantity is already its weight: "5 kg" under Quantity and
+    // "5 kg" under Net weight were the same answer twice.
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "5",
+        uom: { symbol: "kg", category_name: "Weight" } as Item["uom"],
+        weight: "5.000",
+        weight_unit: "kg",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Quantity")).toBeInTheDocument();
+    expect(screen.queryByText("Net weight")).toBeNull();
+  });
+
+  it("adds no weight row to a record counted in litres", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "1.5",
+        uom: { symbol: "l", category_name: "Volume" } as Item["uom"],
+        weight: "1.500",
+        weight_unit: "l",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.queryByText("Net weight")).toBeNull();
+  });
+
+  it("still gives the total weight of a line counted in pieces", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "3",
+        uom: { symbol: "pcs", category_name: "Unit" } as Item["uom"],
+        weight: "1.500",
+        weight_unit: "kg",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Net weight")).toBeInTheDocument();
+    expect(screen.getByText("1.5 kg")).toBeInTheDocument();
+  });
+});
+
 /**
  * The "Show inventory value" switch decides aggregated stock value — the
  * list's totals, the stats overview, the valuation section, stock-as-of —
@@ -421,5 +472,9 @@ describe("ItemDetailOverview — a product held in several records", () => {
     await screen.findByText("Quantity");
     await settle();
     expect(screen.queryByText("In all locations")).toBeNull();
+    // The place is named in its own row; no second row may claim the
+    // product lies in every location.
+    expect(screen.queryByText("Where it lies")).toBeNull();
+    expect(screen.queryByText("In every location")).toBeNull();
   });
 });

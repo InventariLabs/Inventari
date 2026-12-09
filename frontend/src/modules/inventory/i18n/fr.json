@@ -181,8 +181,6 @@
         "search": "recherche : {{value}}"
       }
     },
-    "whereItLies": "Où il se trouve",
-    "seeForProduct": "Dans tous les emplacements",
     "seeForLocation": "Niveaux de stock de cet emplacement",
     "rows_one": "enregistrement",
     "rows_other": "enregistrements",
