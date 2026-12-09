@@ -17,7 +17,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import { formatQuantityValue } from "@/utils/formatters";
-import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import {
   usePartialPackage,
   usePartlyUsable,
@@ -63,6 +63,8 @@ interface StockItemRowProps {
     available_quantity?: number;
   };
   partial: PartialPackage | null;
+  /** The unit the stock is counted in, so no figure reads as a bare number. */
+  unit: string;
   canWrite: boolean;
   /** Present when part of this record's package can be used. */
   partlyUse: {
@@ -83,6 +85,7 @@ interface StockItemRowProps {
 function StockItemRow({
   item,
   partial,
+  unit,
   canWrite,
   partlyUse,
   onConsume,
@@ -91,6 +94,11 @@ function StockItemRow({
 }: StockItemRowProps) {
   const { t } = useTranslation(["labels", "common", "items"]);
   const [asking, setAsking] = useState(false);
+  // Every figure on the row names what it counts: with the unit only in the
+  // header, a bare "5" left the reader guessing whether the step takes a
+  // kilogram or a piece.
+  const amount = (value: number | string | null | undefined) =>
+    formatQuantityLocalized(t, value, unit);
   // Records of one product on one shelf differ by batch and expiry, so the
   // buttons' names end with them after the location.
   const where = item.location_path || item.location;
@@ -142,8 +150,8 @@ function StockItemRow({
           {!!item.reserved_quantity && (
             <span className="block text-xs text-amber-700 font-medium mt-0.5">
               {t("stockActions.reservedAvailable", {
-                reserved: formatQuantityValue(item.reserved_quantity),
-                available: formatQuantityValue(item.available_quantity ?? 0),
+                reserved: amount(item.reserved_quantity),
+                available: amount(item.available_quantity ?? 0),
               })}
             </span>
           )}
@@ -180,7 +188,10 @@ function StockItemRow({
           <Button
             type="button"
             onClick={() => onConsume(item.id)}
-            aria-label={t("stockActions.consume1Named", { location: place })}
+            aria-label={t("stockActions.consume1Named", {
+              amount: amount(1),
+              location: place,
+            })}
             variant="ghost"
             size="icon"
             className="rounded-md md:h-11 md:w-11 text-on-muted hover:bg-red-50 hover:text-red-500"
@@ -189,13 +200,16 @@ function StockItemRow({
           </Button>
         )}
         <span className="min-w-[1.75rem] text-center font-semibold text-on text-sm">
-          {formatQuantityValue(item.quantity)}
+          {amount(item.quantity)}
         </span>
         {canWrite && (
           <Button
             type="button"
             onClick={() => onAddOne(item.id)}
-            aria-label={t("stockActions.add1Named", { location: place })}
+            aria-label={t("stockActions.add1Named", {
+              amount: amount(1),
+              location: place,
+            })}
             variant="ghost"
             size="icon"
             className="rounded-md md:h-11 md:w-11 text-on-muted hover:bg-primary-50 hover:text-primary-600"
@@ -369,6 +383,7 @@ export default function StockActionSheet({
                   key={item.id}
                   item={item}
                   partial={partialFor(item.quantity)}
+                  unit={unit}
                   canWrite={canWrite}
                   partlyUse={partlyUseFor(item.id)}
                   onConsume={onConsume}
@@ -400,7 +415,9 @@ export default function StockActionSheet({
               className="w-full rounded-2xl font-semibold"
               leftIcon={<Minus size={20} />}
             >
-              {t("stockActions.consume")}
+              {t("stockActions.consume", {
+                amount: formatQuantityLocalized(t, 1, unit),
+              })}
             </Button>
           )}
 

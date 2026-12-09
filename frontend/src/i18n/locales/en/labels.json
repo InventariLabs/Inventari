@@ -134,7 +134,7 @@
   },
   "stockActions": {
     "inStock": "In Stock",
-    "consume": "Remove 1 (first to expire)",
+    "consume": "Remove {{amount}} (first to expire)",
     "viewDetails": "View all details",
     "firstExpiry": "First expiry: {{date}}",
     "outOfStock": "Out of stock",
@@ -158,8 +158,8 @@
     "save": "Save",
     "markOpened": "Mark as opened",
     "finished": "Finished",
-    "consume1Named": "Remove 1 from {{location}}",
-    "add1Named": "Add 1 to {{location}}"
+    "consume1Named": "Remove {{amount}} from {{location}}",
+    "add1Named": "Add {{amount}} to {{location}}"
   },
   "assignLabel": "Assign label",
   "attachToItem": {

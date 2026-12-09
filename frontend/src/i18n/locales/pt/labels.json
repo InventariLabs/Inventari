@@ -134,7 +134,7 @@
   },
   "stockActions": {
     "inStock": "Em estoque",
-    "consume": "Retirar 1 (o primeiro a vencer)",
+    "consume": "Retirar {{amount}} (o primeiro a vencer)",
     "viewDetails": "Ver todos os detalhes",
     "firstExpiry": "Primeira validade: {{date}}",
     "outOfStock": "Sem estoque",
@@ -158,8 +158,8 @@
     "save": "Salvar",
     "markOpened": "Marcar como aberto",
     "finished": "Acabou",
-    "consume1Named": "Retirar 1 de {{location}}",
-    "add1Named": "Adicionar 1 a {{location}}"
+    "consume1Named": "Retirar {{amount}} de {{location}}",
+    "add1Named": "Adicionar {{amount}} a {{location}}"
   },
   "assignLabel": "Atribuir etiqueta",
   "attachToItem": {

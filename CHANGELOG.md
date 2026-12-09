@@ -560,6 +560,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A scanned product's stock sheet names the unit on every figure it prints,
+  not only in its total: the quantity beside a record's − and + buttons, its
+  reserved and available line, and the *Remove* button now read "5 kg" and
+  *Remove 1 kg*, so nobody has to guess whether a kilogram or a piece will
+  leave the shelf.
 - Editing a place under *Equipment → Locations* opens with its current parent
   already shown, so renaming a nested place no longer looks like it is about
   to move to the top level. Choosing another parent in that form now moves the

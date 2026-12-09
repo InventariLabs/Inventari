@@ -474,11 +474,11 @@ describe("ScanPage", () => {
   });
 
   /**
-   * The sheet's primary button says "Remove 1 (first to expire)" and takes one
-   * unit from the record that expires first, never the whole of it. The
+   * The sheet's primary button says "Remove 1 kg (first to expire)" and takes
+   * one unit from the record that expires first, never the whole of it. The
    * per-location "−" beside it takes one.
    */
-  it("takes one unit from the first-expiring record when the button says Remove 1 (first to expire)", async () => {
+  it("takes one unit from the first-expiring record when the button names the amount and unit", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
       status: "product_stock",
       label_code: "STM-0001",
@@ -519,7 +519,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 (first to expire)",
+      name: "Remove 1 kg (first to expire)",
     });
     await userEvent.click(consumeButton);
 
@@ -531,7 +531,7 @@ describe("ScanPage", () => {
   /**
    * A record's free figure depends on the hold it shares with its siblings,
    * so a quantity change reads the label again instead of patching one number.
-   * Without the rescan the row keeps saying "4 reserved, 1 available" after
+   * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
    * the quantity went up.
    */
   it("shows the reserved and available figures the server returns after adding one", async () => {
@@ -573,10 +573,16 @@ describe("ScanPage", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText("4 reserved, 1 available")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
+    expect(
+      await screen.findByText("4 kg reserved, 1 kg available"),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Add 1 kg to / }),
+    );
 
-    expect(await screen.findByText("4 reserved, 2 available")).toBeTruthy();
+    expect(
+      await screen.findByText("4 kg reserved, 2 kg available"),
+    ).toBeTruthy();
     // The step, not the figure the sheet showed plus one.
     expect(itemsApi.addQuantity).toHaveBeenCalledWith("item-held", 1);
   });

@@ -133,7 +133,7 @@ describe("StockActionSheet", () => {
     // The action is named "Remove" everywhere since; this sheet was the
     // last screen still saying "Consume".
     const consumeBtn = container.querySelector(
-      'button[aria-label^="Remove 1 from"]',
+      'button[aria-label^="Remove 1 pcs. from"]',
     );
     expect(consumeBtn).not.toBeNull();
     fireEvent.click(consumeBtn!);
@@ -141,7 +141,7 @@ describe("StockActionSheet", () => {
   });
 
   it("gives one action the main weight and keeps success out of the row", () => {
-    // "Remove 1 (first to expire)" (primary, rgb(4,120,87)) and "Add to shopping list"
+    // "Remove 1 pcs. (first to expire)" (primary, rgb(4,120,87)) and "Add to shopping list"
     // (success, rgb(6,95,70)) stood one above the other: two actions of
     // entirely different consequence in two nearly identical greens, which
     // reads as a rendering artefact rather than as a distinction.
@@ -219,6 +219,76 @@ describe("StockActionSheet", () => {
     }
   });
 
+  it("names the stock's unit on every figure and on the button that removes one", () => {
+    const data: LabelScanView = {
+      ...mockData,
+      stock_summary: {
+        total_quantity: 8,
+        unit: "kg",
+        items: [
+          {
+            id: "a",
+            expiry_date: null,
+            location: "Pantry",
+            quantity: 2.5,
+            reserved_quantity: 0.5,
+            available_quantity: 2,
+          },
+          { id: "b", expiry_date: null, location: "Fridge", quantity: 5.5 },
+        ],
+      },
+    };
+    render(
+      <StockActionSheet
+        data={data}
+        onClose={vi.fn()}
+        onConsume={vi.fn()}
+        onAddOne={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(screen.getByText("2.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("5.5 kg")).toBeInTheDocument();
+    expect(
+      screen.getByText("0.5 kg reserved, 2 kg available"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove 1 kg (first to expire)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Remove 1 kg from Pantry$/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Add 1 kg to Pantry$/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("says the amount and the unit in the reader's language on the remove button", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <StockActionSheet
+          data={mockData}
+          onClose={vi.fn()}
+          onConsume={vi.fn()}
+          onAddOne={vi.fn()}
+          onAdd={vi.fn()}
+        />,
+        { wrapper: createWrapper() },
+      );
+      expect(
+        screen.getByRole("button", {
+          name: "Zdejmij 1 szt. (wygasa pierwszy)",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("2 szt.")).toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
+  });
+
   it("returns null when stock_summary is missing", () => {
     const noSummaryData: LabelScanView = {
       ...mockData,
@@ -278,7 +348,9 @@ describe("StockActionSheet", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("R4-S2")).toBeInTheDocument();
       expect(screen.getByText("Batch LOT-77")).toBeInTheDocument();
-      expect(screen.getByText("4 reserved, 6 available")).toBeInTheDocument();
+      expect(
+        screen.getByText("4 pcs. reserved, 6 pcs. available"),
+      ).toBeInTheDocument();
     });
 
     it("opens the record when its row is tapped", () => {
@@ -297,14 +369,14 @@ describe("StockActionSheet", () => {
       renderOne();
       expect(
         screen.getByRole("button", {
-          name: `Remove 1 from Warehouse → Rack 4 → Shelf 2 (Batch LOT-77, ${formatDate("2026-12-31")})`,
+          name: `Remove 1 pcs. from Warehouse → Rack 4 → Shelf 2 (Batch LOT-77, ${formatDate("2026-12-31")})`,
         }),
       ).toBeInTheDocument();
     });
 
     it("keeps the plus and minus buttons 44 px wide", () => {
       const { container } = renderOne();
-      for (const label of ["Remove 1 from", "Add 1 to"]) {
+      for (const label of ["Remove 1 pcs. from", "Add 1 pcs. to"]) {
         const button = container.querySelector(
           `button[aria-label^="${label}"]`,
         );

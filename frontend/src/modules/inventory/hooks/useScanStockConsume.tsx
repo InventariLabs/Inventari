@@ -12,12 +12,12 @@ import { useStockExit } from "./useStockExit";
  * Taking stock off a scanned label: one unit of the record with the nearest
  * expiry.
  *
- * The button under the list says "Remove 1 (first to expire)", and this is the
- * only entry to that rule; it takes one unit, not the whole record, so a
- * reader asking for one kilogram keeps the other. The per-location "−" asks
- * the same question and answers it the same way. A record holding less than
- * one unit cannot give "1": the sheet asks how much instead, the way the
- * product list does.
+ * The button under the list names one unit and its own unit ("Remove 1 kg
+ * (first to expire)"), and this is the only entry to that rule; it takes one
+ * unit, not the whole record, so a reader asking for one kilogram keeps the
+ * other. The per-location "−" asks the same question and answers it the same
+ * way. A record holding less than one unit cannot give "1": the sheet asks
+ * how much instead, the way the product list does.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,
