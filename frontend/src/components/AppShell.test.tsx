@@ -825,3 +825,22 @@ describe("AppShell — a new screen opens at its top", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * The phone's module bar carries the same answer as the desktop tabs: an
+ * asset card lives at /equipment/:id, outside the assets list's path, and the
+ * bar still names Assets rather than leaving the section unmarked.
+ */
+describe("AppShell — the phone's module bar names the section", () => {
+  it("keeps Assets active on an asset card", () => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    modulesState.enabledModules = ["equipment"];
+    modulesState.focusModule = null;
+    renderShell("/equipment/unknown-id");
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});

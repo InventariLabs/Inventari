@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   moduleRegistry,
   applyNavOverrides,
+  findActiveNavItem,
   type ModuleNavItem,
 } from "@/lib/moduleRegistry";
 import { useModules } from "@/contexts/ModulesContext";
@@ -108,34 +109,15 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
 
   const showNavBar = desktopItems.length > 1;
 
-  const hasExactMatch = useMemo(
-    () => sortedItems.some((item) => location.pathname === item.path),
-    [sortedItems, location.pathname],
-  );
-
-  // A page nested under no other tab (an order's page, its linked receipts)
-  // belongs to the module's base tab: the underline falls back to it rather
-  // than leaving the bar with nothing highlighted.
-  const underOtherTab = useMemo(
+  const activeItem = useMemo(
     () =>
-      sortedItems.some(
-        (item) =>
-          item.path !== moduleNav?.basePath &&
-          location.pathname.startsWith(item.path + "/"),
-      ),
+      findActiveNavItem(location.pathname, sortedItems, moduleNav?.basePath),
     [sortedItems, location.pathname, moduleNav?.basePath],
   );
 
   const isActive = useCallback(
-    (path: string) => {
-      if (location.pathname === path) return true;
-      if (hasExactMatch) return false;
-      if (path === moduleNav?.basePath) {
-        return !underOtherTab && location.pathname.startsWith(path + "/");
-      }
-      return location.pathname.startsWith(path + "/");
-    },
-    [location.pathname, hasExactMatch, moduleNav?.basePath, underOtherTab],
+    (path: string) => activeItem?.path === path,
+    [activeItem],
   );
 
   /**

@@ -64,6 +64,11 @@ moduleRegistry.register({
         titleKey: "equipment:list.title",
         order: 20,
         mobileBar: true,
+        // An asset's card and edit form keep module-level addresses — links
+        // from approvals, notifications and the palette name them — and the
+        // add form hangs off the same address. They are the assets screen's
+        // work, so the bar underlines Zasoby there, not the overview.
+        matchPaths: ["/equipment/add", "/equipment/:id", "/equipment/:id/edit"],
       },
       {
         path: "/equipment/my",
