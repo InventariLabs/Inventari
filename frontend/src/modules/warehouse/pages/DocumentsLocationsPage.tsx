@@ -7,7 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { Printer, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { Button } from "@/components/ui/Button";
@@ -227,6 +227,52 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
     hasMore: Boolean(below.hasNextPage),
     loadingMore: below.isFetchingNextPage,
     loadMore: () => void below.fetchNextPage(),
+  };
+}
+
+/** How many places outside the chosen one the empty state lists. */
+const ELSEWHERE_LIMIT = 10;
+
+/**
+ * The places a search names outside the chosen one.
+ *
+ * The place filter narrows the table, not the answer to "where is this
+ * shelf?": a search answered only under the chosen place would report a shelf
+ * that stands elsewhere as missing. This read runs only when that place has no
+ * match, and only when something is searched, so an ordinary page pays nothing
+ * for it.
+ */
+function useElsewhereMatches(
+  needle: string,
+  chosenId: string | null,
+  rows: FlatLocation[],
+  loading: boolean,
+  failure: unknown,
+) {
+  const search = useDebounce(needle, SEARCH_DEBOUNCE_MS);
+  const enabled =
+    needle.length > 0 && rows.length === 0 && !loading && !failure;
+  const query = useQuery({
+    queryKey: [
+      ...queryKeys.storages.all,
+      "shelf-settings",
+      "elsewhere",
+      search,
+    ],
+    queryFn: () =>
+      storagesApi.getPage({
+        q: search,
+        exclude_module_contexts: true,
+        counts: false,
+        limit: ELSEWHERE_LIMIT,
+      }),
+    enabled: enabled && search.length > 0,
+  });
+  return {
+    // The chosen place itself can come back when the search names a part of
+    // its path; offering it would move the filter nowhere.
+    rows: (query.data?.items ?? []).filter((row) => row.id !== chosenId),
+    more: Boolean(query.data?.has_more),
   };
 }
 
@@ -453,11 +499,35 @@ export default function DocumentsLocationsPage() {
     someVisibleSelected,
   } = useRowSelection(rows);
   const needle = search.trim().toLowerCase();
+  const elsewhere = useElsewhereMatches(
+    needle,
+    warehouseId,
+    rows,
+    rowsLoading,
+    rowsFailure,
+  );
 
   const selectWarehouse = (id: string | null) => {
     setChosenId(id);
     clearSelected();
     setPanelTarget(null);
+  };
+
+  // A match elsewhere moves the filter to the place that holds it, the way a
+  // scanned label does, so the row arrives with its own occupancy and limits.
+  const openElsewhere = async (locationId: string) => {
+    try {
+      const [top] = await storagesApi.getBreadcrumb(locationId);
+      if (!top) {
+        toast.error(t("putaway.locations.elsewhereFailed"));
+        return;
+      }
+      selectWarehouse(top.id);
+    } catch (error) {
+      toast.error(
+        extractApiError(error, t("putaway.locations.elsewhereFailed")),
+      );
+    }
   };
 
   // A scanned shelf label opens that shelf's settings, wherever the filter
@@ -567,11 +637,13 @@ export default function DocumentsLocationsPage() {
       ) : rowsLoading ? (
         <LoadingSpinner />
       ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-border px-4 py-6 text-center text-sm text-on-secondary">
-          {needle
-            ? t("putaway.locations.noMatch")
-            : t("putaway.locations.emptyNoShelf")}
-        </p>
+        <LocationsEmpty
+          needle={needle}
+          query={search.trim()}
+          warehouse={warehouse}
+          elsewhere={elsewhere}
+          onOpenElsewhere={openElsewhere}
+        />
       ) : (
         <LocationsTable
           locations={rows}
@@ -621,6 +693,71 @@ export default function DocumentsLocationsPage() {
       )}
       <ConfirmDialog {...confirmDialogProps} />
     </div>
+  );
+}
+
+/**
+ * What the table says when the chosen place holds nothing to show.
+ *
+ * An empty search answer names the place it was limited to. When the search
+ * names places elsewhere, they are offered as the way there: the reader who
+ * came for a shelf label must not read the filter's silence as the shelf not
+ * existing.
+ */
+function LocationsEmpty({
+  needle,
+  query,
+  warehouse,
+  elsewhere,
+  onOpenElsewhere,
+}: {
+  needle: string;
+  query: string;
+  warehouse: FlatLocation | undefined;
+  elsewhere: { rows: StorageLocationSummary[]; more: boolean };
+  onOpenElsewhere: (id: string) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  const warehouseName = warehouse?.name ?? "";
+  if (!needle) {
+    return (
+      <p className="rounded-xl border border-border px-4 py-6 text-center text-sm text-on-secondary">
+        {t("putaway.locations.emptyNoShelf")}
+      </p>
+    );
+  }
+  const found = elsewhere.rows.length > 0;
+  return (
+    <EmptyState
+      icon={SearchX}
+      title={t("putaway.locations.noMatchIn", {
+        warehouse: warehouseName,
+        query,
+      })}
+      description={
+        found
+          ? `${t("putaway.locations.elsewhereIntro")}${elsewhere.more ? ` ${t("putaway.locations.elsewhereMore")}` : ""}`
+          : t("putaway.locations.noMatchScope", { warehouse: warehouseName })
+      }
+      primaryAction={
+        found ? (
+          <>
+            {elsewhere.rows.map((row) => (
+              <Button
+                key={row.id}
+                variant="outline"
+                size="contentSm"
+                className="py-2 min-h-11 md:min-h-10"
+                onClick={() => onOpenElsewhere(row.id)}
+              >
+                {row.full_path ?? row.name}
+                {row.short_code ? ` (${row.short_code})` : ""}
+              </Button>
+            ))}
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 

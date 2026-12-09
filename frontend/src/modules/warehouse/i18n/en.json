@@ -1185,7 +1185,11 @@
         "description": "Pick another location or add locations in Inventory."
       },
       "emptyNoShelf": "This location has no locations inside yet.",
-      "noMatch": "No location matches this search.",
+      "noMatchIn": "No location in {{warehouse}} matches \"{{query}}\".",
+      "noMatchScope": "The Location filter limits the search to {{warehouse}}. Pick another place to search there.",
+      "elsewhereIntro": "The search matches places elsewhere — pick one to see it here:",
+      "elsewhereMore": "There are more matches than these; narrow the search.",
+      "elsewhereFailed": "Could not open that place.",
       "showMore": "Show more",
       "selectAll": "Select all",
       "selectAria": "Select {{name}}",

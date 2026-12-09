@@ -1185,7 +1185,11 @@
         "description": "Choisissez un autre emplacement ou ajoutez-en dans l’inventaire."
       },
       "emptyNoShelf": "Cet emplacement ne contient pas encore d’emplacements.",
-      "noMatch": "Aucun emplacement ne correspond à la recherche.",
+      "noMatchIn": "Aucun emplacement dans {{warehouse}} ne correspond à « {{query}} ».",
+      "noMatchScope": "Le filtre Emplacement limite la recherche à {{warehouse}}. Choisissez un autre emplacement pour y chercher.",
+      "elsewhereIntro": "La recherche correspond à des emplacements ailleurs — choisissez-en un pour le voir ici :",
+      "elsewhereMore": "Plus d’emplacements correspondent que ceux affichés ; précisez la recherche.",
+      "elsewhereFailed": "Impossible d’ouvrir cet emplacement.",
       "showMore": "Afficher plus",
       "selectAll": "Tout sélectionner",
       "selectAria": "Sélectionner {{name}}",

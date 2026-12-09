@@ -53,6 +53,24 @@ const shelfC = {
   subtree_items_count: 0,
 };
 
+/** A shelf that stands in another top-level place than the page opens on. */
+const pantryShelf = {
+  ...shelfA,
+  id: "pantry-shelf-a",
+  name: "Shelf A",
+  parent_id: "pantry",
+  short_code: "P-01",
+};
+
+const pantryBuilding = {
+  ...warehouse,
+  id: "pantry",
+  name: "Pantry Building",
+  short_code: "P",
+  sequence: null,
+  children: [pantryShelf],
+};
+
 const capacityEntries = [
   {
     id: "cap-1",
@@ -707,6 +725,99 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(
       await screen.findByRole("button", { name: /Quarantine/ }),
     ).toBeInTheDocument();
+  });
+
+  it("names the chosen place when a search finds nothing there", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding],
+    });
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "zzz",
+    );
+
+    // A search is limited to the chosen place; the answer must say so rather
+    // than let the reader conclude the place does not exist.
+    expect(
+      await screen.findByText('No location in Main Warehouse matches "zzz".'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The Location filter limits the search to Main Warehouse/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("lists a shelf from another place and moves the filter to it", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelfB, shelfC] }, pantryBuilding],
+    });
+    server.use(
+      http.get("/api/v1/locations/:id/breadcrumb", () =>
+        HttpResponse.json([
+          { id: "pantry", name: "Pantry Building" },
+          { id: "pantry-shelf-a", name: "Shelf A" },
+        ]),
+      ),
+    );
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "Shelf A",
+    );
+
+    const elsewhere = await screen.findByRole("button", {
+      name: /Pantry Building → Shelf A \(P-01\)/,
+    });
+    expect(
+      screen.getByText(
+        /The search matches places elsewhere — pick one to see it here:/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("P-01")).not.toBeInTheDocument();
+
+    await userEvent.click(elsewhere);
+
+    // The filter moves to the place that holds the shelf, and the search keeps
+    // the row the reader was after.
+    expect(await screen.findByText("P-01")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Location/ }),
+    ).toHaveTextContent("Pantry Building");
+  });
+
+  it("does not look outside the chosen place when the search matches there", async () => {
+    const outsideReads: URLSearchParams[] = [];
+    const listen = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      if (!url.pathname.endsWith("/locations")) return;
+      const params = url.searchParams;
+      if (params.get("q") && !params.get("under")) outsideReads.push(params);
+    };
+    serveOverview();
+    server.events.on("request:start", listen);
+    try {
+      render(<DocumentsLocationsPage />);
+      await screen.findByText("Shelf A");
+
+      await userEvent.type(
+        screen.getByPlaceholderText("Search by location name or code"),
+        "Shelf A",
+      );
+      await waitFor(() => {
+        expect(screen.queryByText("Shelf B")).not.toBeInTheDocument();
+        expect(screen.getByText("Shelf A")).toBeInTheDocument();
+      });
+
+      expect(outsideReads).toHaveLength(0);
+    } finally {
+      server.events.removeListener("request:start", listen);
+    }
   });
 
   it("writes the limit still open in the add row with the same Save", async () => {
