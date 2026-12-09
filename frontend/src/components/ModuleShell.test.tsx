@@ -173,3 +173,34 @@ describe("ModuleShell — the active tab of a nested page", () => {
     );
   });
 });
+
+/**
+ * The add form keeps a module-level address rather than sitting under the
+ * assets list at /equipment/assets. It is still the list's work — it is
+ * reached from there and its record lands there — so the bar underlines
+ * Zasoby instead of the overview.
+ */
+describe("ModuleShell — a tab names screens outside its own path", () => {
+  it("keeps Zasoby active on the add form", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/equipment/add"]}>
+          <Routes>
+            <Route
+              path="/equipment/*"
+              element={<ModuleShell moduleName="equipment" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+});

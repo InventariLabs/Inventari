@@ -773,6 +773,25 @@ describe("AppShell — the phone's bar is the module's three working tabs", () =
   });
 });
 
+/**
+ * The phone's module bar carries the same answer as the desktop tabs: the
+ * add form lives outside the assets list's path and is still the list's work,
+ * so the bar names Assets rather than leaving the section unmarked.
+ */
+describe("AppShell — the phone's module bar names the section", () => {
+  it("keeps Assets active on the add form", () => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    modulesState.enabledModules = ["equipment"];
+    modulesState.focusModule = null;
+    renderShell("/equipment/add");
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});
+
 describe("AppShell — a new screen opens at its top", () => {
   beforeEach(() => {
     modulesState.enabledModules = ["equipment"];

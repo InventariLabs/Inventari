@@ -64,6 +64,9 @@ moduleRegistry.register({
         titleKey: "equipment:list.title",
         order: 20,
         mobileBar: true,
+        // The add form keeps a module-level address, and the asset it saves
+        // lands in the list: the bar underlines Zasoby there, not Overview.
+        matchPaths: ["/equipment/add"],
       },
       {
         path: "/equipment/my",

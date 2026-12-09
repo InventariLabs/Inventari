@@ -25,6 +25,7 @@ import { screensOf } from "./shell/screensOf";
 import {
   moduleRegistry,
   applyNavOverrides,
+  findActiveNavItem,
   resolveModuleTarget,
 } from "@/lib/moduleRegistry";
 import type { ModuleNavItem } from "@/lib/moduleRegistry";
@@ -204,17 +205,13 @@ export default function AppShell() {
     enabledModules,
   ]);
 
-  const hasExactNavMatch = useMemo(
-    () => allNavItems.some((item) => location.pathname === item.path),
-    [allNavItems, location.pathname],
+  const activeItem = useMemo(
+    () =>
+      findActiveNavItem(location.pathname, allNavItems, moduleNav?.basePath),
+    [allNavItems, location.pathname, moduleNav?.basePath],
   );
 
-  const isActive = (path: string) => {
-    if (location.pathname === path) return true;
-    if (hasExactNavMatch) return false;
-    if (path === moduleNav?.basePath) return false;
-    return location.pathname.startsWith(path + "/");
-  };
+  const isActive = (path: string) => activeItem?.path === path;
 
   const mobileNavItems = useMemo(() => {
     if (!allNavItems.length) return { bar: [], more: [], hasBar: false };

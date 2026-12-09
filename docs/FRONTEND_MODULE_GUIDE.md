@@ -306,6 +306,7 @@ moduleRegistry.register({
 
 **Rules:**
 - Item paths are absolute (`/equipment/assets`): the shell links to each one as written. `basePath` says which URLs the module owns; it is not a prefix.
+- An item may name `matchPaths`: route patterns of screens that belong to it although their address sits outside its `path`. The add-asset form at `/equipment/add` is still the assets list's tab. A path under another item's own prefix wins, so a pattern cannot take a deeper section's screens.
 - Every `moduleNav` item path must have a matching entry in `routes`.
 - `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`.
 - Never render your own `<h1>` inside page components — use `useModulePageHeader()` instead.
