@@ -170,6 +170,9 @@ export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
 export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
+// A list too long to read at once, and the picker whose chosen name wraps in
+// its trigger rather than clipping the record it names.
+export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";

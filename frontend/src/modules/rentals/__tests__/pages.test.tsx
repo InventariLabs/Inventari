@@ -633,7 +633,7 @@ describe("rentals screens", () => {
   it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
     const kit = {
       id: LINE_ID,
-      name: "Loan kit",
+      name: "Stage kit with projector and microphone",
       code: "KIT-0000AB12",
       member_count: 2,
       summary: "Projektor 4K ×2",
@@ -706,16 +706,31 @@ describe("rentals screens", () => {
     expect(card!.querySelector(".min-h-4")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Kit" }));
-    const kitSelect = screen.getByLabelText("Choose a kit");
-    expect(selectRow).toContainElement(kitSelect);
+    const kitPicker = screen.getByLabelText("Choose a kit");
+    expect(selectRow).toContainElement(kitPicker);
     expect(selectRow).toContainElement(
       screen.getByText("Available", { exact: true }),
     );
     expect(countSlot).toHaveClass("h-11", "md:h-10");
+    // A minimum height, not a fixed one: the chosen name wraps instead of
+    // being clipped the way a native select clipped it.
+    expect(kitPicker).toHaveClass("min-h-11", "md:min-h-10");
     const kitSlot = card!.querySelector(".min-h-4");
     expect(kitSlot).not.toBeNull();
+    // The closed picker shows the chosen kit's whole name; the name is the
+    // only place the sheet says which set is booked.
+    await user.click(kitPicker);
+    await user.click(
+      screen.getByRole("button", {
+        name: /Stage kit with projector and microphone · 2 members/,
+      }),
+    );
+    const chosenName = within(kitPicker).getByText(
+      "Stage kit with projector and microphone · 2 members",
+    );
+    expect(chosenName).toHaveClass("row-name");
+    expect(chosenName.className).not.toContain("truncate");
     // A chosen kit's contents fill that same row instead of adding a new one.
-    await user.selectOptions(kitSelect, kit.id);
     expect(kitSlot).toHaveTextContent("Projektor 4K ×2");
   });
 

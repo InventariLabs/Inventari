@@ -231,7 +231,15 @@ describe("book again", () => {
     ).toBeInTheDocument();
     expect(await screen.findByLabelText("Partner")).toHaveValue(PARTNER_ID);
     expect(screen.getByLabelText(t("form.note"))).toHaveValue(booking.note);
-    expect(screen.getByLabelText(t("form.chooseKit"))).toHaveValue(KIT_ID);
+    // The kit line arrives as one line and its picker says which set it is;
+    // the whole chosen name is shown, not a native select's clipped text.
+    const kitPicker = screen.getByLabelText(t("form.chooseKit"));
+    await waitFor(() =>
+      expect(kitPicker).toHaveTextContent(
+        `Fotografia · ${t("kits.memberCount", { count: 2 })}`,
+      ),
+    );
+    expect(kitPicker).toHaveClass("min-h-11", "md:min-h-10");
     expect(screen.getByLabelText(t("form.model"))).toHaveValue("Projektor 4K");
 
     // The original week is in the past, so the new booking starts tomorrow at

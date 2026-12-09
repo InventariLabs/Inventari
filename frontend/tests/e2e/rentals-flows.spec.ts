@@ -60,6 +60,10 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
   let categoryId = "";
   let storageId = "";
   let model = "";
+  let kitId = "";
+  // Longer than the 36 characters a native select showed at a phone width:
+  // the closed picker has to hold the whole name, or this spec fails.
+  let kitName = "";
   const items: string[] = [];
   const serials: string[] = [];
 
@@ -102,9 +106,18 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       items.push(item.id);
       serials.push(`RENT-${unique}-${index}`);
     }
+
+    kitName = `Stage kit with projector and microphone ${unique}`;
+    expect(kitName.length).toBeGreaterThan(36);
+    const kit = await api.createRentalKit(token, {
+      name: kitName,
+      members: [{ model, quantity: 1 }],
+    });
+    kitId = String(kit.id);
   });
 
   test.afterAll(async () => {
+    if (kitId) await api.deleteRentalKit(token, kitId).catch(() => {});
     for (const id of items) {
       await api.deleteItem(token, id).catch(() => {});
     }
@@ -125,6 +138,15 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       await expect(
         page.getByRole("heading", { name: "New booking" }).first(),
       ).toBeVisible();
+      // The sheet enters from below. Reading a box mid-animation gives two
+      // fields two different positions, so wait for its animations to settle.
+      await page.getByRole("dialog").evaluate(async (dialog) => {
+        await Promise.all(
+          dialog.getAnimations({ subtree: true }).map((animation) =>
+            animation.finished,
+          ),
+        );
+      });
 
       if (width === 1440) {
         const panel = await page.getByRole("dialog").boundingBox();
@@ -215,6 +237,28 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       expect(Math.abs((await add.boundingBox())!.y - addBox!.y)).toBeLessThan(
         1,
       );
+
+      // The closed kit picker holds the chosen name whole. At a phone width a
+      // native select cut it after about 36 characters, and the name is the
+      // only place the sheet says which set is booked.
+      const kitPicker = page.getByRole("combobox", { name: "Choose a kit" });
+      await kitPicker.click();
+      await page
+        .getByRole("button", { name: new RegExp(`^${kitName}`) })
+        .click();
+      await expect(kitPicker).toContainText(kitName);
+      const kitNameFits = await kitPicker.evaluate((element) => {
+        const name = element.querySelector(".row-name");
+        if (!name) return false;
+        // A wrapped name has no horizontal overflow and the trigger grows to
+        // hold it; a clipped or ellipsised one fails one of the two.
+        return (
+          name.scrollWidth <= name.clientWidth + 1 &&
+          element.scrollWidth <= element.clientWidth + 1 &&
+          element.scrollHeight <= element.clientHeight + 1
+        );
+      });
+      expect(kitNameFits).toBe(true);
     }
   });
 

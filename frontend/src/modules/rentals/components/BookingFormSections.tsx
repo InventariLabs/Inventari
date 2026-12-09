@@ -6,6 +6,7 @@ import {
   Button,
   Input,
   NativeSelect,
+  SearchableCombobox,
   formatDateInZone,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -447,19 +448,25 @@ function LinePicker({
       </NativeSelect>
     );
   }
+  // A kit's name is chosen whole, not cut at the width of a phone: the
+  // trigger wraps the record it names, the same way every combobox trigger
+  // does. A native select clipped the name silently, and the name is the only
+  // place the sheet says which set is booked.
   return (
-    <NativeSelect
+    <SearchableCombobox
       aria-label={t("form.chooseKit")}
+      placeholder={t("form.chooseKit")}
+      title={t("form.chooseKit")}
+      clearable
+      options={kits.map((kit) => ({
+        id: kit.id,
+        name: `${kit.name} · ${t("kits.memberCount", {
+          count: kit.member_count,
+        })}`,
+      }))}
       value={line.kitId}
-      onChange={(event) => onUpdate({ kitId: event.target.value })}
-    >
-      <option value="">{t("form.chooseKit")}</option>
-      {kits.map((kit) => (
-        <option key={kit.id} value={kit.id}>
-          {kit.name} · {t("kits.memberCount", { count: kit.member_count })}
-        </option>
-      ))}
-    </NativeSelect>
+      onChange={(kitId) => onUpdate({ kitId })}
+    />
   );
 }
 

@@ -559,9 +559,10 @@ says what the release does rather than what changed since them.
   locale — 09.12.2026 in Polish, 12/09/2026 in English — instead of a month
   name whose year was cut off. The quantity control keeps the model picker's
   height and, on a desktop, its line; on a phone it follows the picker rather
-  than narrowing it until the model name is clipped. The Model, Unit and Kit
-  tabs keep one block shape and the Add equipment line stays put, and the hint
-  above the form's buttons reads as a status line rather than a link.
+  than narrowing it until the model name is clipped. The chosen kit's whole
+  name wraps in its picker instead of being cut on a phone. The Model, Unit
+  and Kit tabs keep one block shape and the Add equipment line stays put, and
+  the hint above the form's buttons reads as a status line rather than a link.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross
