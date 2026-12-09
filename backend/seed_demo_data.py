@@ -4855,12 +4855,14 @@ DEMO_MEAL_PLAN = [
 
 #: What the plan above is short of — the ingredients no shelf holds — plus two
 #: staples, so the list reads as a real week's shop rather than a diff.
-#: (name, quantity, note)
+#: (name, quantity, note, unit symbol when no product names one)
+#: An uncatalogued line takes the recipe's own measure, so the shop asks for
+#: the amount the plan needs rather than one piece of it.
 DEMO_SHOPPING_ITEMS = [
-    ('Coconut Milk', Decimal('1'), 'For the curry on Wednesday'),
-    ('Parmesan', Decimal('1'), 'For the penne on Friday'),
-    ('Onion', Decimal('3'), 'Shakshuka on Saturday'),
-    ('Fresh Basil', Decimal('1'), 'Tuna pasta salad'),
+    ('Coconut Milk', Decimal('400'), 'For the curry on Wednesday', UOM_ML),
+    ('Parmesan', Decimal('40'), 'For the penne on Friday', UOM_GRAM),
+    ('Onion', Decimal('1'), 'Shakshuka on Saturday', UOM_PIECE),
+    ('Fresh Basil', Decimal('10'), 'Tuna pasta salad', UOM_GRAM),
     ('UHT Milk 3.2%', Decimal('2'), None),
     ('Bananas', Decimal('1'), None),
 ]
@@ -4913,12 +4915,17 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
         )
         db.add(shopping_list)
         db.flush()
-    piece = _resolve_uom_ids(db)[UOM_PIECE] if shopping_list else None
-    for name, quantity, note in DEMO_SHOPPING_ITEMS if shopping_list else ():
+    uom_ids = _resolve_uom_ids(db) if shopping_list else {}
+    for name, quantity, note, *unit_symbol in (
+        DEMO_SHOPPING_ITEMS if shopping_list else ()
+    ):
         template_id, uom_id = templates.get(name, (None, None))
-        # The four names no shelf holds have no product to take a unit from;
-        # a count is what they are, so they say "1 pcs", never "1 —".
-        uom_id = uom_id or piece
+        # A line with no product to take a unit from states its own: the
+        # recipe's measure for the plan's missing ingredients, and a piece
+        # for a count, so the list never shows a bare "1 —".
+        if unit_symbol:
+            uom_id = uom_ids[unit_symbol[0]]
+        uom_id = uom_id or uom_ids[UOM_PIECE]
         db.add(
             ShoppingListItem(
                 id=uuid.uuid4(),
