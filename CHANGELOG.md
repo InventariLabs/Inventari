@@ -353,6 +353,9 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The README and the user guide's Production chapter use the names its screens
+  use: recipes and batches, not bills of materials, BOMs or production runs. A
+  reader who opened the guide beside the app found labels no screen shows.
 - Production speaks plainly. A new recipe is written on a page of its own,
   in the order a cook thinks: what you make, what goes in, how it is done,
   and only at the end, if you know it, how much a batch loses. Nothing is
