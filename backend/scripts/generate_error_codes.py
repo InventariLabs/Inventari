@@ -15,6 +15,10 @@ exception: it keeps the lowercase machine code it was raised with
 (``code='unknown_module'``), and that — not the upper-cased key — is what the
 page lists for it.
 
+A refusal the global handler builds without a raise (the edit conflict) is not
+in the tree this reader walks; ``_BUILT_OUTSIDE_A_BUILDER`` names it, and the
+page builder adds it to the table beside the keys the raises contribute.
+
 The table sits between two markers in ``ERRORS.md``; everything around it is
 hand-written. The script prints the whole page with the table refreshed.
 
@@ -50,6 +54,14 @@ _REFUSAL_BUILDERS = {
     'catalogue_refusal',
     'catalogue_status_refusal',
 }
+
+#: Refusals the application builds without one of the builders above, as
+#: ``(catalogue key, wire code)``. The global handler answers an edit made on a
+#: copy the record has moved past (``app.main``, through
+#: ``app.core.edit_version``) with the catalogue's ``edit_conflict`` key, so the
+#: page lists it like the raises; the page builder adds it beside them and a
+#: regeneration keeps it.
+_BUILT_OUTSIDE_A_BUILDER = (('edit_conflict', 'EDIT_CONFLICT'),)
 
 
 def _called_name(call: ast.Call) -> str | None:
@@ -331,10 +343,8 @@ def build_block() -> str:
     from app.core.exceptions import rejection_code
     from app.i18n.service import get_error_message
 
-    wire = sorted(
-        (code or rejection_code(key), key)
-        for key, code in raised_refusals(_BACKEND_DIR / 'app')
-    )
+    refusals = raised_refusals(_BACKEND_DIR / 'app') | set(_BUILT_OUTSIDE_A_BUILDER)
+    wire = sorted((code or rejection_code(key), key) for key, code in refusals)
     rows = []
     for code, key in wire:
         sentence = get_error_message(key, 'en').replace('|', '\\|')

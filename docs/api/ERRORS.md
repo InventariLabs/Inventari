@@ -108,7 +108,7 @@ The status says what class of thing went wrong; the code says which one.
 | 401 | `INVALID_CREDENTIALS` (login), `TOKEN_REVOKED` and `TOKEN_ABSOLUTE_EXPIRY` (token refresh), `TOKEN_INVALID`, `INVALID_API_KEY`, `API_KEY_OWNER_INACTIVE`, and `NOT_AUTHENTICATED` — a request that carries no credential at all to an authenticated route, and a media file under `/uploads` asked for with neither a bearer token nor the sign-in cookie. The last four carry `WWW-Authenticate: Bearer`; the first three do not |
 | 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED` |
 | 404 | `NOT_FOUND`, and one code per resource: `ITEM_NOT_FOUND`, `STORAGE_NOT_FOUND`, `STOCK_TAKE_NOT_FOUND`, `STOCK_LOT_NOT_FOUND`, `RECIPE_NOT_FOUND`, `MEAL_PLAN_NOT_FOUND`, `USER_NOT_FOUND`, `AI_CONNECTION_NOT_FOUND`, … |
-| 409 | `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
+| 409 | `EDIT_CONFLICT` (an edit made on a copy the record has moved past), `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
 | 413 | `FILE_TOO_LARGE`, `DEMO_UPLOAD_FILE_LIMIT`, `DEMO_UPLOAD_TOTAL_LIMIT`, and `REQUEST_BODY_TOO_LARGE` — any request whose body is over the server's ceiling, answered before a route is reached |
 | 422 | the list shape above; a router that refuses one field after validation answers a coded object with a `field` (`VALIDATION_ERROR`, or the refusal's own code such as `WEBHOOK_URL_SCHEME`); an interceptor's veto answers its own code (`INTERCEPTOR_ERROR` on an item update); also `APPROVAL_SCOPE_REQUIRED`, `BULK_SCOPE_TOO_LARGE` and the production shapes described under the envelope |
 | 415 | `FILE_TYPE_NOT_ALLOWED` (attachments of products, assets and production runs) |
@@ -183,7 +183,10 @@ The table is generated from the catalogue by
 `backend/scripts/generate_error_codes.py` and checked by the test suite, so it
 cannot drift from the catalogue. A refusal that chooses its key at run time
 is listed with every key it can choose. The message shown is the English one;
-`{name}` marks a value filled in at request time.
+`{name}` marks a value filled in at request time. A code the global handler
+builds — `EDIT_CONFLICT`, for an edit made on a copy the record has moved past
+— is named in the generator's page builder beside the keys the raises
+contribute, so regenerating the page keeps it.
 
 Two families keep the lowercase codes they answered before the catalogue
 existed, and the table lists them as they appear on the wire: the focus-mode
@@ -384,6 +387,7 @@ apart.
 | `DOCUMENT_UNIT_PRICE_REQUIRED` | Every line needs a unit price — missing on lines {lines} |
 | `DOCUMENT_UPDATE_STATUS` | Only DRAFT documents can be updated |
 | `DOCUMENT_ZONE_SPLIT_NEEDS_STOCK_UNIT` | The line for "{item_name}" is written in a unit other than the product's stock unit and cannot be split over several shelves — write it in the stock unit, or take it from one shelf |
+| `EDIT_CONFLICT` | Someone else changed this after you opened it. Reload to see the current version. |
 | `EQUIPMENT_ASSIGNMENT_ALREADY_ACTIVE` | Asset already has an active assignment |
 | `EQUIPMENT_ASSIGNMENT_NEEDS_PERSON_OR_LOCATION` | Name the person receiving the asset or the location it is deployed to, not both |
 | `EQUIPMENT_BULK_ITEM_FAILED` | This asset could not be changed. |
