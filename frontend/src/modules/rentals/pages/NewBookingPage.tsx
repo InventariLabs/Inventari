@@ -8,6 +8,7 @@ import {
   PARTNER_TYPES,
   ReadOnlyNotice,
   Sheet,
+  SheetActions,
   SheetBody,
   SheetFooter,
   SheetHeader,
@@ -312,6 +313,15 @@ export default function NewBookingPage() {
     payloadLines.length > 0 &&
     !check.isPending &&
     Boolean(check.data?.ok);
+  const footerHint = footerMessage(t, {
+    canWrite,
+    borrowerReady,
+    windowReady,
+    failingLine,
+    checkFailed,
+    forbidden: checkForbidden,
+    checking: check.isPending,
+  });
 
   function updateLine(key: number, patch: Partial<LineDraft>) {
     setLines((current) =>
@@ -350,7 +360,7 @@ export default function NewBookingPage() {
     <Sheet
       open
       onClose={() => navigate("/rentals")}
-      maxWidth="xl"
+      maxWidth="2xl"
       aria-label={t("form.newTitle")}
     >
       <SheetHeader
@@ -433,21 +443,16 @@ export default function NewBookingPage() {
         </div>
       </SheetBody>
       <SheetFooter>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="mr-auto text-xs text-on-muted">
-            {footerMessage(t, {
-              canWrite,
-              borrowerReady,
-              windowReady,
-              failingLine,
-              checkFailed,
-              forbidden: checkForbidden,
-              checking: check.isPending,
-            })}
-          </span>
+        <p
+          role="status"
+          className="m-0 mb-2 text-xs text-on-secondary empty:hidden"
+        >
+          {footerHint}
+        </p>
+        <SheetActions>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={() => navigate("/rentals")}
           >
             {t("form.cancel")}
@@ -461,7 +466,7 @@ export default function NewBookingPage() {
           >
             {t("form.save")}
           </Button>
-        </div>
+        </SheetActions>
       </SheetFooter>
     </Sheet>
   );

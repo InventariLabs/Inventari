@@ -171,7 +171,8 @@ export { Input } from "@/components/ui/Input";
 export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
 // A record chosen from a page looked up as the reader types, with the last
-// row opening the form for one that does not exist yet.
+// row opening the form for one that does not exist yet; its chosen name wraps
+// in the trigger rather than clipping the record it names.
 export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
