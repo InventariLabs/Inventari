@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.testing import bearer
+from app.models.organization import Organization
 from app.services.email_service import EmailService
 from app.services.token_service import create_password_reset_token
 from tests.integration._fake_token_store import FakeTokenStore
@@ -74,6 +75,7 @@ class TestPasswordReset:
         )
         assert response.status_code == 202
         assert response.json()['email_delivery_configured'] is False
+        assert response.json()['email_delivery_coverage'] == 'none'
 
     def test_the_reset_mail_is_sent_with_the_organizations_mail_server(
         self,
@@ -117,6 +119,7 @@ class TestPasswordReset:
             json={'email': 'nobody@nowhere.example'},
         )
         assert before.json()['email_delivery_configured'] is False
+        assert before.json()['email_delivery_coverage'] == 'none'
 
         test_household.settings = {
             'smtp': {'host': 'relay.example.test', 'port': 25, 'encryption': 'none'}
@@ -127,6 +130,30 @@ class TestPasswordReset:
             json={'email': 'nobody@nowhere.example'},
         )
         assert after.json()['email_delivery_configured'] is True
+        assert after.json()['email_delivery_coverage'] == 'all'
+
+    def test_delivery_coverage_says_when_only_some_organizations_can_send(
+        self,
+        client: TestClient,
+        test_household,
+        db_session,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Another organization's mail server does not reach this one's people."""
+        monkeypatch.setattr('app.services.email_service.settings.SMTP_HOST', None)
+        test_household.settings = {
+            'smtp': {'host': 'relay.example.test', 'port': 25, 'encryption': 'none'}
+        }
+        db_session.add(Organization(name='No Mail', enabled_modules=[]))
+        db_session.commit()
+
+        response = client.post(
+            '/api/v1/auth/password-reset/request',
+            json={'email': 'nobody@nowhere.example'},
+        )
+        assert response.status_code == 202
+        assert response.json()['email_delivery_configured'] is True
+        assert response.json()['email_delivery_coverage'] == 'some'
 
     def test_delivery_flag_does_not_depend_on_the_address(
         self,

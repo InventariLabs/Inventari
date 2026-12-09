@@ -560,6 +560,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The forgot-password screen no longer promises a reset e-mail that cannot
+  arrive when only some organizations on the installation have a mail server.
+  It says when the message is on its way for the reader's organization, and
+  when it is not, names the administrator who can set the password instead.
+  The request-access confirmation gives the same answer for the approving
+  administrator's organization.
 - A purchase-order draft made from reorder alerts carries the supplier's price
   exactly as the price list states it: a price of 0.0789 per gram stays 0.0789
   instead of being rounded to whole groszy, and the draft's net and gross

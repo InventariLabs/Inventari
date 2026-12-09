@@ -17175,6 +17175,20 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * EmailDeliveryCoverage
+         * @description How much of an installation a mail server can reach.
+         *
+         *     An anonymous screen cannot name the organization an address belongs to,
+         *     and a per-address answer would tell a prober which addresses hold
+         *     accounts. ``ALL`` means a reset link can reach any account (the
+         *     installation's own mail server, or one in Settings for every
+         *     organization); ``NONE`` means nobody's can; ``SOME`` is the mixed
+         *     installation, where the screen must not promise a letter to an account
+         *     whose organization has no server.
+         * @enum {string}
+         */
+        EmailDeliveryCoverage: "all" | "some" | "none";
         /** EquipmentApprovalStatus */
         EquipmentApprovalStatus: {
             /** Has Workflow */
@@ -18662,6 +18676,8 @@ export interface components {
              * @default false
              */
             email_delivery_configured: boolean;
+            /** @default none */
+            email_delivery_coverage: components["schemas"]["EmailDeliveryCoverage"];
             /** Demo Inbox Url */
             demo_inbox_url?: string | null;
             /** Operator Name */
@@ -23840,13 +23856,15 @@ export interface components {
          *     ``email_delivery_configured`` describes the installation, not the address,
          *     so it leaks nothing about who has an account here — and it is the
          *     difference between "check your inbox" and a screen that waits for a letter
-         *     nobody will send.
+         *     nobody will send. ``email_delivery_coverage`` says whether that promise
+         *     holds for every organization or only for some of them.
          */
         PasswordResetRequestOut: {
             /** Status */
             status: string;
             /** Email Delivery Configured */
             email_delivery_configured: boolean;
+            email_delivery_coverage: components["schemas"]["EmailDeliveryCoverage"];
         };
         /** PatchCookingHistoryRequest */
         PatchCookingHistoryRequest: {
