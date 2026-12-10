@@ -288,6 +288,7 @@ ERRORS_ES: ErrorMessages = {
     'demo_sandbox_pool_empty': 'Todas las copias de la demo están ocupadas ahora mismo y se están preparando nuevas. Inténtelo dentro de un minuto',
     'barcode_or_sku_required': 'Se requiere el parámetro barcode o sku',
     'barcode_names_one_record': 'Un código de barras no puede nombrar {count} registros: {barcode}',
+    'serial_names_one_record': 'Un número de serie no puede nombrar {count} registros: {serial_number}',
     'storage_no_short_code': 'La ubicación no tiene código corto. Genere uno primero.',
     'refresh_token_expired_grace': 'Token de actualización expirado más allá del período de gracia',
     'refresh_token_revoked': 'Token de actualización revocado',

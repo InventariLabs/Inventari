@@ -269,6 +269,7 @@ class ErrorMessages(TypedDict):
     demo_sandbox_pool_empty: str
     barcode_or_sku_required: str
     barcode_names_one_record: str
+    serial_names_one_record: str
     storage_no_short_code: str
     refresh_token_expired_grace: str
     refresh_token_revoked: str

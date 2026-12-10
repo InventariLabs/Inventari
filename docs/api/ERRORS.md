@@ -737,6 +737,7 @@ apart.
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
 | `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
 | `SEARCH_QUERY_EMPTY` | Type something to search for |
+| `SERIAL_NAMES_ONE_RECORD` | One serial number cannot name {count} records: {serial_number} |
 | `SERIAL_NUMBER_EXISTS` | Serial number already exists: {serial_number} |
 | `SETTINGS_FIELD_REQUIRED` | The setting '{field}' is required |
 | `SETTINGS_FIELD_UNKNOWN` | Unknown setting '{field}' |

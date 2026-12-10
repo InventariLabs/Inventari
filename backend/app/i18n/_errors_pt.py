@@ -193,6 +193,7 @@ ERRORS_PT: ErrorMessages = {
     'demo_sandbox_pool_empty': 'Todas as cópias da demonstração estão em uso no momento e novas estão sendo preparadas. Tente novamente em um minuto',
     'barcode_or_sku_required': 'É obrigatório informar o parâmetro de consulta barcode ou sku',
     'barcode_names_one_record': 'Um código de barras não pode identificar {count} registros: {barcode}',
+    'serial_names_one_record': 'Um número de série não pode identificar {count} registros: {serial_number}',
     'storage_no_short_code': 'O local de armazenamento não tem código curto. Gere um primeiro.',
     'refresh_token_expired_grace': 'O token de renovação expirou além do período de tolerância',
     'refresh_token_revoked': 'O token de renovação foi revogado',

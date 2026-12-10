@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 from fastapi import status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
@@ -30,6 +31,7 @@ from app.models.category import Category
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from tests import _db_hygiene as hygiene
 from tests.integration._shelf import anchor_pending_records
 
@@ -55,6 +57,8 @@ def _record(
     *,
     category_id: uuid.UUID | None = None,
     meta_data: dict[str, Any] | None = None,
+    uom_id: uuid.UUID | None = None,
+    serial_number: str | None = None,
 ) -> Item:
     """A record on a card of its own organization, holding nothing."""
     card = ProductTemplate(organization_id=org_id, name=name)
@@ -68,6 +72,8 @@ def _record(
         quantity=Decimal('0'),
         category_id=category_id,
         meta_data=meta_data or {},
+        uom_id=uom_id,
+        serial_number=serial_number,
     )
     db.add(item)
     anchor_pending_records(db)
@@ -351,3 +357,159 @@ def test_a_webhook_subscribed_to_item_updated_receives_a_bulk_move(
         str(event['changes']['storage_location_id']) == str(target.id)
         for event in delivered
     )
+
+
+def _uom(db: Session, symbol: str) -> Uom:
+    uom = db.scalars(select(Uom).where(Uom.symbol == symbol)).first()
+    assert uom is not None, f"'{symbol}' is not in the seeded catalogue"
+    return uom
+
+
+@pytest.mark.parametrize(
+    ('symbol', 'quantity'),
+    [
+        # A counted unit takes whole pieces; a measured unit takes three
+        # places. The second pair reaches the gate only as the number the
+        # caller typed, before the schema rounds 1.1234 to 1.123.
+        ('pcs', 2.5),
+        ('kg', 1.1234),
+    ],
+)
+def test_a_bulk_quantity_the_single_edit_refuses_is_refused(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_household,
+    test_storage_location: StorageLocation,
+    symbol: str,
+    quantity: float,
+) -> None:
+    """Both doors measure the number the caller typed against the unit."""
+    unit = _uom(db_session, symbol)
+    by_hand = _record(
+        db_session,
+        test_household.id,
+        test_storage_location,
+        f'By hand {symbol}',
+        uom_id=unit.id,
+    )
+    in_batch = _record(
+        db_session,
+        test_household.id,
+        test_storage_location,
+        f'In batch {symbol}',
+        uom_id=unit.id,
+    )
+
+    single = _single(client, auth_headers, by_hand, {'quantity': quantity})
+    batch = _bulk(client, auth_headers, [in_batch], {'quantity': quantity})
+
+    assert single.status_code == status.HTTP_400_BAD_REQUEST, single.text
+    assert batch.status_code == status.HTTP_400_BAD_REQUEST, batch.text
+    assert single.json() == batch.json()
+    db_session.expire_all()
+    assert db_session.get(Item, by_hand.id).quantity == Decimal('0')
+    assert db_session.get(Item, in_batch.id).quantity == Decimal('0')
+
+
+def test_a_bulk_edit_refuses_a_taken_serial_like_the_single_edit(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_household,
+    test_storage_location: StorageLocation,
+) -> None:
+    """A batch of one answers a taken serial with the single edit's refusal."""
+    taken = _record(
+        db_session,
+        test_household.id,
+        test_storage_location,
+        'Taken serial',
+        serial_number='SN-TAKEN-1',
+    )
+    by_hand = _record(db_session, test_household.id, test_storage_location, 'By hand')
+    in_batch = _record(db_session, test_household.id, test_storage_location, 'In batch')
+
+    single = _single(
+        client, auth_headers, by_hand, {'serial_number': taken.serial_number}
+    )
+    batch = _bulk(
+        client, auth_headers, [in_batch], {'serial_number': taken.serial_number}
+    )
+
+    assert single.status_code == status.HTTP_400_BAD_REQUEST, single.text
+    assert batch.status_code == status.HTTP_400_BAD_REQUEST, batch.text
+    assert single.json() == batch.json()
+    db_session.expire_all()
+    assert db_session.get(Item, by_hand.id).serial_number is None
+    assert db_session.get(Item, in_batch.id).serial_number is None
+
+
+def test_a_bulk_edit_refuses_to_share_one_serial_between_records(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_household,
+    test_storage_location: StorageLocation,
+) -> None:
+    """One serial names one live record, so a batch of many refuses it."""
+    first = _record(db_session, test_household.id, test_storage_location, 'First')
+    second = _record(db_session, test_household.id, test_storage_location, 'Second')
+    serial = 'SN-SHARED-1'
+
+    response = _bulk(client, auth_headers, [first, second], {'serial_number': serial})
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    assert f'One serial number cannot name 2 records: {serial}' in response.text
+    db_session.expire_all()
+    assert db_session.get(Item, first.id).serial_number is None
+    assert db_session.get(Item, second.id).serial_number is None
+
+
+def test_a_bulk_edit_sets_a_free_serial_on_one_record(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_household,
+    test_storage_location: StorageLocation,
+) -> None:
+    """The guard refuses contradictions, not the operation itself."""
+    target = _record(db_session, test_household.id, test_storage_location, 'Target')
+
+    response = _bulk(client, auth_headers, [target], {'serial_number': 'SN-FREE-1'})
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+    assert response.json()['updated'] == 1
+    db_session.expire_all()
+    assert db_session.get(Item, target.id).serial_number == 'SN-FREE-1'
+
+
+def test_a_bulk_edit_records_the_module_namespace_it_adds(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Session,
+    test_household,
+    test_storage_location: StorageLocation,
+) -> None:
+    """A namespace added through the batch stamps the owner as a single edit does."""
+    by_hand = _record(db_session, test_household.id, test_storage_location, 'Single')
+    in_batch = _record(db_session, test_household.id, test_storage_location, 'Bulk')
+
+    single = _single(
+        client,
+        auth_headers,
+        by_hand,
+        {'metadata': {'equipment': {'asset_tag': 'IT-BY-HAND'}}},
+    )
+    batch = _bulk(
+        client,
+        auth_headers,
+        [in_batch],
+        {'metadata': {'equipment': {'asset_tag': 'IT-IN-BATCH'}}},
+    )
+
+    assert single.status_code == status.HTTP_200_OK, single.text
+    assert batch.status_code == status.HTTP_200_OK, batch.text
+    db_session.expire_all()
+    assert db_session.get(Item, by_hand.id).module_name == 'equipment'
+    assert db_session.get(Item, in_batch.id).module_name == 'equipment'
