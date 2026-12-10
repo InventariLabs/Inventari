@@ -472,33 +472,37 @@ function ReturnForm({
     },
   });
 
+  // A unit can join the booking after the form was seeded — another scanner
+  // resolves it, or a refetch brings it in. It starts selected and blank,
+  // exactly as it would have if it had been there from the beginning.
+  const isSelected = (unit: UnitSchema) => selected[unit.id] ?? true;
+  const entryFor = (unit: UnitSchema) => state[unit.id] ?? BLANK_RETURN;
+
   function update(unitId: string, patch: Partial<UnitReturn>) {
     setState((current) => ({
       ...current,
-      [unitId]: { ...current[unitId], ...patch } as UnitReturn,
+      [unitId]: { ...(current[unitId] ?? BLANK_RETURN), ...patch },
     }));
   }
 
   function buildPayload(): ReturnRequest {
     const payload: ReturnRequest = {
-      units: units
-        .filter((unit) => selected[unit.id])
-        .map((unit) => {
-          const entry = state[unit.id] as UnitReturn;
-          return {
-            unit_id: unit.id,
-            condition: entry.condition,
-            note: entry.note.trim() || undefined,
-            service_reason:
-              entry.condition === "NEEDS_REPAIR"
-                ? entry.serviceReason.trim()
-                : undefined,
-            service_until:
-              entry.condition === "NEEDS_REPAIR"
-                ? wallTimeToIso(entry.serviceDate, entry.serviceTime, timezone)
-                : undefined,
-          };
-        }),
+      units: units.filter(isSelected).map((unit) => {
+        const entry = entryFor(unit);
+        return {
+          unit_id: unit.id,
+          condition: entry.condition,
+          note: entry.note.trim() || undefined,
+          service_reason:
+            entry.condition === "NEEDS_REPAIR"
+              ? entry.serviceReason.trim()
+              : undefined,
+          service_until:
+            entry.condition === "NEEDS_REPAIR"
+              ? wallTimeToIso(entry.serviceDate, entry.serviceTime, timezone)
+              : undefined,
+        };
+      }),
       moves: conflicts
         .filter(
           (conflict) =>
@@ -515,17 +519,15 @@ function ReturnForm({
   }
 
   const holdsWork = units.some(
-    (unit) =>
-      !selected[unit.id] ||
-      !isBlankReturn(state[unit.id] as UnitReturn | undefined),
+    (unit) => !isSelected(unit) || !isBlankReturn(entryFor(unit)),
   );
   useFormGuard(holdsWork, t("detail.guardName"));
 
-  const comingBack = units.filter((unit) => selected[unit.id]);
+  const comingBack = units.filter(isSelected);
   const ready =
     comingBack.length > 0 &&
     comingBack.every((unit) => {
-      const entry = state[unit.id] as UnitReturn;
+      const entry = entryFor(unit);
       if (entry.condition !== "NEEDS_REPAIR") return true;
       return Boolean(entry.serviceReason.trim() && entry.serviceDate);
     });
@@ -557,8 +559,8 @@ function ReturnForm({
           <UnitReturnBlock
             key={unit.id}
             unit={unit}
-            value={state[unit.id] as UnitReturn}
-            selected={selected[unit.id] ?? true}
+            value={entryFor(unit)}
+            selected={isSelected(unit)}
             onSelected={(value) =>
               setSelected((current) => ({ ...current, [unit.id]: value }))
             }

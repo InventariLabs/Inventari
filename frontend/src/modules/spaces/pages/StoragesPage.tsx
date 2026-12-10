@@ -273,7 +273,11 @@ export default function StoragesPage() {
             roots themselves, not a tree squeezed beside nothing. */}
         {!selectedId && <MobileRoots nodes={roots} onSelect={select} />}
 
-        <section className="min-w-0">{detailPane}</section>
+        {/* The tree stays; only the chosen place's pane starts again, so its
+            tabs and half-filled forms belong to the location on screen. */}
+        <section key={selectedId ?? "none"} className="min-w-0">
+          {detailPane}
+        </section>
       </div>
 
       <StorageWizard

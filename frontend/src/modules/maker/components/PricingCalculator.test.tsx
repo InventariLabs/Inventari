@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
 import { signInWith } from "@/test/auth";
+import { gate, settle } from "@/test/time";
 import { PricingCalculator } from "@/modules/maker/components/PricingCalculator";
 import type { ProductOption } from "@/modules/maker/api/products";
 
@@ -375,6 +376,106 @@ describe("PricingCalculator", () => {
     fireEvent.click(await screen.findByTestId("maker-pricing-preview-button"));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).not.toHaveProperty("from_ingredients");
+  });
+
+  it("applies the stored margin once, so typing 30 is not undone", async () => {
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "25",
+          is_default: true,
+        }),
+      ),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="10"
+      />,
+    );
+
+    const margin = await screen.findByRole("spinbutton", {
+      name: "Target margin (%)",
+    });
+    await waitFor(() => expect(margin).toHaveValue(25));
+
+    // 30 is the field's starting value, not a request to restore the stored
+    // one: the reader is allowed to choose it.
+    fireEvent.change(margin, { target: { value: "30" } });
+    await waitFor(() => expect(margin).toHaveValue(30));
+
+    fireEvent.change(margin, { target: { value: "30.5" } });
+    expect(margin).toHaveValue(30.5);
+  });
+
+  it("keeps a margin chosen before the stored one has arrived", async () => {
+    const storedAnswer = gate();
+    const saved: string[] = [];
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", async () => {
+        await storedAnswer.promise;
+        return HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "30",
+          is_default: true,
+        });
+      }),
+      http.post("/api/v1/maker/pricing/compute", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          produced_qty: "10",
+          total_cost: "20.00",
+          unit_cost: "2.00",
+          target_margin_pct: "22",
+          unit_sale_price: "2.56",
+          ingredient_count: 2,
+          unrated_ingredient_count: 0,
+          recipe_state: "has_lines",
+          recipe_id: "recipe-1",
+        }),
+      ),
+      http.put("/api/v1/maker/pricing/margin/t-1", async ({ request }) => {
+        const body = (await request.json()) as { target_margin_pct: string };
+        saved.push(body.target_margin_pct);
+        return HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: body.target_margin_pct,
+          is_default: true,
+        });
+      }),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="10"
+      />,
+    );
+
+    // The reader chooses while the default is still loading. The answer that
+    // arrives afterwards is a starting point, not an override, so the number
+    // on screen — and the one Save as default stores — stays theirs.
+    const margin = await screen.findByRole("spinbutton", {
+      name: "Target margin (%)",
+    });
+    fireEvent.change(margin, { target: { value: "22" } });
+    expect(margin).toHaveValue(22);
+
+    storedAnswer.open();
+    await settle();
+    expect(margin).toHaveValue(22);
+
+    fireEvent.click(screen.getByTestId("maker-pricing-preview-button"));
+    const save = screen.getByTestId("maker-pricing-save-default");
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(saved).toEqual(["22"]));
   });
 
   it("drops the previous product's result when the product changes", async () => {

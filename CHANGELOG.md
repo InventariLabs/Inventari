@@ -70,6 +70,17 @@ says what the release does rather than what changed since them.
   screen. Document screens load the camera reader when the camera opens, not
   when the screen does, which takes about 149 KiB off the start, issue and
   history screens.
+- The pricing calculator keeps the margin you type, even when you type it
+  before the stored default has loaded.
+- Choosing a location keeps the tree's search and the branches you opened.
+- Moving from one record to another starts its detail page fresh, so a note
+  that failed to save no longer follows you to the next document.
+- Quick add keeps a name you type while a barcode lookup is running, and asks
+  the catalogue about each barcode once.
+- A custom description typed in the label print preview survives a refresh of
+  the label pool.
+- The rental return form accepts a unit that joins the booking after the form
+  has opened.
 
 ## v0.14.0 - 2026-12-09
 
