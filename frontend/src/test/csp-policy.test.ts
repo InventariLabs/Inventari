@@ -4,9 +4,8 @@
  * `script-src 'unsafe-inline'` was the weakest link in the stack: the API
  * answers with a strict policy of its own and Caddy adds HSTS, while the
  * origin serving the app trusted any inline script on the page. The build
- * emits none — every <script> in the built index.html carries a src,
- * including the service-worker registration — so the allowance bought
- * nothing and only gave an injected one a way to run.
+ * emits none — every <script> in the built index.html carries a src — so
+ * the allowance bought nothing and only gave an injected one a way to run.
  *
  * A config file has no type checker and no linter, which is exactly why the
  * line is worth pinning here.
@@ -47,6 +46,14 @@ describe("the SPA origin's Content-Security-Policy", () => {
     // <embed> execute outside script-src entirely.
     expect(directive("base-uri")).toBe("base-uri 'self'");
     expect(directive("object-src")).toBe("object-src 'none'");
+  });
+
+  it("lets the browser fetch the web app manifest", () => {
+    // The document links /manifest.webmanifest. Without an explicit
+    // manifest-src the fetch falls back to default-src 'self', which already
+    // allows it; the directive keeps the allowance deliberate rather than a
+    // side effect of the default, and pins it for the install surface.
+    expect(directive("manifest-src")).toBe("manifest-src 'self'");
   });
 
   it("lets the photo-shrinking worker start from a blob", () => {
