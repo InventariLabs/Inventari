@@ -247,6 +247,13 @@
       "scan": "The scan could not be recorded. Try again.",
       "undo": "The last scan could not be undone. Try again.",
       "refresh": "The list could not be refreshed. Try again."
+    },
+    "amount": {
+      "change": "Take another amount",
+      "proposed": "The recipe still needs {{quantity}} {{uom}}",
+      "label": "Amount you used",
+      "label_with_unit": "Amount you used ({{uom}})",
+      "take": "Take this amount"
     }
   },
   "actions": {
@@ -332,7 +339,9 @@
     "no_items_picked": "No items picked",
     "document_link": "View document",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} portion put away",
+    "leftovers_put_away_other": "{{count}} portions put away"
   },
   "image": {
     "unavailable": "This recipe's picture could not be loaded",
@@ -878,5 +887,22 @@
   "background": {
     "pantry": "Pantry",
     "shopping": "Shopping list"
+  },
+  "leftovers": {
+    "open": "Put leftovers away",
+    "title": "Put leftovers away",
+    "product": "Goes into stock as",
+    "product_placeholder": "Find or add the dish",
+    "create_product": "Add “{{name}}” as a new product",
+    "portions": "Portions left over",
+    "too_many_one": "Only {{count}} portion is left to put away",
+    "too_many_other": "Only {{count}} portions are left to put away",
+    "amount": "How much it is ({{uom}})",
+    "location": "Where",
+    "location_placeholder": "Choose a location",
+    "date": "Use by",
+    "date_hint": "Left empty, the product’s shelf life dates it, if it has one.",
+    "save": "Put away",
+    "saved": "Leftovers are in stock as {{product}}"
   }
 }

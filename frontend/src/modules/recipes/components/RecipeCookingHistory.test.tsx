@@ -108,3 +108,36 @@ describe("RecipeCookingHistory — document link", () => {
     expect(screen.getByText("great meal")).toBeInTheDocument();
   });
 });
+
+describe("RecipeCookingHistory — leftovers", () => {
+  const open = (leftover_portions: string | null) => {
+    mockHistory.mockReturnValue({
+      data: [{ ...session, leftover_portions }],
+      isLoading: false,
+    });
+    render(
+      <MemoryRouter>
+        <RecipeCookingHistory recipeId="r1" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText("Cooking history"));
+  };
+
+  it("offers to put away what is left of a cook", () => {
+    open("1.000");
+
+    expect(screen.getByText("1 portion put away")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Put leftovers away" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers nothing once every portion is away", () => {
+    open("2.000");
+
+    expect(screen.getByText("2 portions put away")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Put leftovers away" }),
+    ).not.toBeInTheDocument();
+  });
+});

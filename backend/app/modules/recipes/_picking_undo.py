@@ -199,6 +199,8 @@ async def undo_pick(
     session_item.item_id = None
     session_item.quantity_consumed = None
     session_item.picked_items = None
+    session_item.chosen_quantity = None
+    session_item.consumed_cost = None
     await db.flush()
 
     final_ing_result = await db.execute(

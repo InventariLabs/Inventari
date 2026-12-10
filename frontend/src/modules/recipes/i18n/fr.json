@@ -247,6 +247,13 @@
       "scan": "Impossible d'enregistrer le scan. Réessayez.",
       "undo": "Impossible d'annuler le dernier scan. Réessayez.",
       "refresh": "Impossible d'actualiser la liste. Réessayez."
+    },
+    "amount": {
+      "change": "Prélever une autre quantité",
+      "proposed": "La recette demande encore {{quantity}} {{uom}}",
+      "label": "Quantité utilisée",
+      "label_with_unit": "Quantité utilisée ({{uom}})",
+      "take": "Prélever cette quantité"
     }
   },
   "actions": {
@@ -332,7 +339,10 @@
     "no_items_picked": "Aucun ingrédient collecté",
     "document_link": "Voir le document",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} portion rangée",
+    "leftovers_put_away_many": "{{count}} portions rangées",
+    "leftovers_put_away_other": "{{count}} portions rangées"
   },
   "image": {
     "unavailable": "L'image de cette recette n'a pas pu être chargée",
@@ -878,5 +888,23 @@
   "background": {
     "pantry": "Garde-manger",
     "shopping": "Liste de courses"
+  },
+  "leftovers": {
+    "open": "Ranger les restes",
+    "title": "Ranger les restes",
+    "product": "Entre en stock sous",
+    "product_placeholder": "Chercher ou ajouter le plat",
+    "create_product": "Ajouter « {{name}} » comme nouveau produit",
+    "portions": "Portions restantes",
+    "too_many_one": "Il ne reste que {{count}} portion à ranger",
+    "too_many_many": "Il ne reste que {{count}} portions à ranger",
+    "too_many_other": "Il ne reste que {{count}} portions à ranger",
+    "amount": "Quelle quantité ({{uom}})",
+    "location": "Où",
+    "location_placeholder": "Choisir un emplacement",
+    "date": "À consommer avant",
+    "date_hint": "Si le champ reste vide, la date suit la durée de conservation du produit, s’il en a une.",
+    "save": "Ranger",
+    "saved": "Les restes sont en stock sous {{product}}"
   }
 }

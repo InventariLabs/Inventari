@@ -247,6 +247,13 @@
       "scan": "Der Scan konnte nicht gespeichert werden. Bitte erneut versuchen.",
       "undo": "Der letzte Scan konnte nicht rückgängig gemacht werden. Bitte erneut versuchen.",
       "refresh": "Die Liste konnte nicht aktualisiert werden. Bitte erneut versuchen."
+    },
+    "amount": {
+      "change": "Andere Menge entnehmen",
+      "proposed": "Laut Rezept fehlen noch {{quantity}} {{uom}}",
+      "label": "Verbrauchte Menge",
+      "label_with_unit": "Verbrauchte Menge ({{uom}})",
+      "take": "Diese Menge entnehmen"
     }
   },
   "actions": {
@@ -332,7 +339,9 @@
     "no_items_picked": "Keine Zutaten gesammelt",
     "document_link": "Dokument anzeigen",
     "duration_minutes_one": "{{count}} Min.",
-    "duration_minutes_other": "{{count}} Min."
+    "duration_minutes_other": "{{count}} Min.",
+    "leftovers_put_away_one": "{{count}} Portion weggeräumt",
+    "leftovers_put_away_other": "{{count}} Portionen weggeräumt"
   },
   "image": {
     "unavailable": "Das Bild dieses Rezepts konnte nicht geladen werden",
@@ -878,5 +887,22 @@
   "background": {
     "pantry": "Vorrat",
     "shopping": "Einkaufsliste"
+  },
+  "leftovers": {
+    "open": "Reste wegräumen",
+    "title": "Reste wegräumen",
+    "product": "Kommt in den Bestand als",
+    "product_placeholder": "Gericht suchen oder anlegen",
+    "create_product": "„{{name}}“ als neues Produkt anlegen",
+    "portions": "Übrige Portionen",
+    "too_many_one": "Nur noch {{count}} Portion zum Wegräumen",
+    "too_many_other": "Nur noch {{count}} Portionen zum Wegräumen",
+    "amount": "Wie viel es ist ({{uom}})",
+    "location": "Wohin",
+    "location_placeholder": "Lagerort wählen",
+    "date": "Verbrauchen bis",
+    "date_hint": "Bleibt das Feld leer, bestimmt die Haltbarkeit des Produkts das Datum, falls eine angegeben ist.",
+    "save": "Wegräumen",
+    "saved": "Die Reste sind als {{product}} im Bestand"
   }
 }

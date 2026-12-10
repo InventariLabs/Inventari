@@ -748,6 +748,7 @@
         "recipe_picking": "Kochen — Zutaten entnommen",
         "recipe_picking_undo": "Kochen — Zutat zurückgelegt",
         "recipe_picking_cancelled": "Kochen abgebrochen — Bestand zurückgebucht",
+        "recipe_leftovers": "Kochen — Reste weggeräumt",
         "stock_take_adjustment": "Korrektur aus der Inventur",
         "production_run": "Produktionscharge",
         "production_run_reversed": "Produktionscharge zurückgenommen",

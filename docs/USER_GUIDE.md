@@ -857,8 +857,21 @@ nutrition and cost without changing the recipe.
   opened pack first, then the batch that expires first; when a sealed pack
   expires before the open one, both are listed and you choose. **Undo** puts one pick back, **Cancel picking**
   puts them all back, and **Finish picking** finishes.
+  The recipe's amount is a proposal: the pencil on a line, **Take another
+  amount**, takes more, less or a part of it, and your stock moves by what you
+  type. The line then counts as done, unless the pack held less than you asked
+  for; the rest can come off the next one.
 - **Cook step by step** shows the instructions one step at a time, with timers,
   and at the end asks *Take the ingredients off your stock?*.
+- **Put leftovers away** puts what nobody ate into stock. It is offered at the
+  end of cooking step by step, and later on each entry of **Cooking history**.
+  Say which product the dish is (pick one or add it; the recipe remembers it),
+  how many portions are left, and where they go, a freezer included. A product
+  counted by weight or volume also asks how much that is. The use-by date comes
+  from the product's *Keeps for*, or *Frozen* in a freezer (chapter 3.5), and
+  you can type another. The leftovers are valued at their share of what the
+  ingredients cost: two of four portions carry half. Once leftovers from a
+  cook are in stock, that cook can no longer be cancelled.
 - **Cook a batch for stock** (with Production on) turns the recipe into a draft
   batch that makes a stocked product (chapter 12).
 - **Add to meal plan** puts the recipe on a day of a plan.

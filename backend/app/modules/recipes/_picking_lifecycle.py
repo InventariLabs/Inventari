@@ -78,6 +78,8 @@ async def terminate_session(
         item.item_id = None
         item.quantity_consumed = None
         item.picked_items = None
+        item.chosen_quantity = None
+        item.consumed_cost = None
 
     # The reason travels in the item history (``terminated`` above) and in
     # the log line below — the cook's own note field is the user's, and

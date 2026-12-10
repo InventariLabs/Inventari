@@ -247,6 +247,13 @@
       "scan": "Não foi possível registrar a leitura. Tente novamente.",
       "undo": "Não foi possível desfazer a última leitura. Tente novamente.",
       "refresh": "Não foi possível atualizar a lista. Tente novamente."
+    },
+    "amount": {
+      "change": "Retirar outra quantidade",
+      "proposed": "A receita ainda precisa de {{quantity}} {{uom}}",
+      "label": "Quantidade usada",
+      "label_with_unit": "Quantidade usada ({{uom}})",
+      "take": "Retirar esta quantidade"
     }
   },
   "actions": {
@@ -332,7 +339,10 @@
     "no_items_picked": "Nenhum item separado",
     "document_link": "Ver documento",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} porção guardada",
+    "leftovers_put_away_many": "{{count}} porções guardadas",
+    "leftovers_put_away_other": "{{count}} porções guardadas"
   },
   "image": {
     "unavailable": "Não foi possível carregar a imagem desta receita",
@@ -878,5 +888,23 @@
   "background": {
     "pantry": "Despensa",
     "shopping": "Lista de compras"
+  },
+  "leftovers": {
+    "open": "Guardar as sobras",
+    "title": "Guardar as sobras",
+    "product": "Entra no estoque como",
+    "product_placeholder": "Buscar ou adicionar o prato",
+    "create_product": "Adicionar “{{name}}” como novo produto",
+    "portions": "Porções que sobraram",
+    "too_many_one": "Resta apenas {{count}} porção para guardar",
+    "too_many_many": "Restam apenas {{count}} porções para guardar",
+    "too_many_other": "Restam apenas {{count}} porções para guardar",
+    "amount": "Quanto é ({{uom}})",
+    "location": "Onde",
+    "location_placeholder": "Escolher um local",
+    "date": "Consumir até",
+    "date_hint": "Se ficar vazio, a data vem da validade do produto, se ele tiver uma.",
+    "save": "Guardar",
+    "saved": "As sobras estão no estoque como {{product}}"
   }
 }

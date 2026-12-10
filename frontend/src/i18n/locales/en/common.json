@@ -748,6 +748,7 @@
         "recipe_picking": "Cooking — ingredients taken",
         "recipe_picking_undo": "Cooking — ingredient put back",
         "recipe_picking_cancelled": "Cooking called off — stock put back",
+        "recipe_leftovers": "Cooking — leftovers put away",
         "stock_take_adjustment": "Stock take correction",
         "production_run": "Production batch",
         "production_run_reversed": "Production batch taken back",

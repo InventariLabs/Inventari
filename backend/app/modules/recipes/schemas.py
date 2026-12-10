@@ -72,6 +72,8 @@ from ._schemas_picking import (  # noqa: F401
     BestItemSchema,
     DisambiguationCandidate,
     IngredientAvailability,
+    LeftoversRequest,
+    LeftoversResponse,
     OpenedSuggestion,
     PickingItemSchema,
     PickingScanRequest,

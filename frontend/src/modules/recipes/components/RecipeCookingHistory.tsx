@@ -6,6 +6,7 @@ import { Loader2, Star, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { CollapsibleDetailSection } from "./CollapsibleDetailSection";
+import { LeftoversSheet } from "./LeftoversSheet";
 import { Textarea } from "@/components/ui/Textarea";
 import { useRecipeHistory, usePatchCookingHistory } from "../hooks/useRecipes";
 import { formatDateMedium } from "@/utils/helpers";
@@ -43,6 +44,10 @@ export default function RecipeCookingHistory({
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [sessionNotes, setSessionNotes] = useState("");
   const [sessionRating, setSessionRating] = useState<number>(0);
+  const [leftoversOf, setLeftoversOf] = useState<{
+    sessionId: string;
+    portionsLeft: number;
+  } | null>(null);
 
   const historyQuery = useRecipeHistory(showHistory ? recipeId : undefined);
   const patchHistoryMutation = usePatchCookingHistory(recipeId);
@@ -146,6 +151,32 @@ export default function RecipeCookingHistory({
                 {t("history.edit")}
               </Button>
             </div>
+            <div className="flex flex-wrap items-center gap-x-3">
+              {Number(session.leftover_portions ?? 0) > 0 && (
+                <span className="text-xs text-on-muted">
+                  {t("history.leftovers_put_away", {
+                    count: Number(session.leftover_portions),
+                  })}
+                </span>
+              )}
+              {session.servings > Number(session.leftover_portions ?? 0) && (
+                <Button
+                  onClick={() =>
+                    setLeftoversOf({
+                      sessionId: session.session_id,
+                      portionsLeft:
+                        session.servings -
+                        Number(session.leftover_portions ?? 0),
+                    })
+                  }
+                  variant="link"
+                  size="contentSm"
+                  className="min-h-11 md:min-h-0 px-0"
+                >
+                  {t("leftovers.open")}
+                </Button>
+              )}
+            </div>
 
             {editingSessionId === session.session_id ? (
               <div className="mt-2 space-y-2">
@@ -237,6 +268,14 @@ export default function RecipeCookingHistory({
             )}
           </div>
         ))}
+        {leftoversOf && (
+          <LeftoversSheet
+            recipeId={recipeId}
+            getSessionId={async () => leftoversOf.sessionId}
+            portionsLeft={leftoversOf.portionsLeft}
+            onClose={() => setLeftoversOf(null)}
+          />
+        )}
       </div>
     </CollapsibleDetailSection>
   );

@@ -27,6 +27,8 @@ from app.i18n.service import get_current_lang
 from .models import PickingSession
 from .schemas import (
     CookingHistoryItem,
+    LeftoversRequest,
+    LeftoversResponse,
     PatchCookingHistoryRequest,
     PickingScanRequest,
     PickingScanResponse,
@@ -58,7 +60,41 @@ def _build_history_item(session: PickingSession) -> CookingHistoryItem:
         items_picked=picked,
         items_skipped=skipped,
         items_total=total,
+        leftover_portions=session.leftover_portions,
     )
+
+
+def _register_leftovers_route(router: APIRouter) -> None:
+    @router.post(
+        '/{recipe_id}/picking/{session_id}/leftovers',
+        response_model=LeftoversResponse,
+        status_code=status.HTTP_201_CREATED,
+        dependencies=[require_permission('recipes:consume')],
+    )
+    @map_service_errors
+    async def put_leftovers_away_endpoint(
+        recipe_id: UUID,
+        session_id: UUID,
+        data: LeftoversRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+        once: Idempotency = Depends(idempotency),
+    ) -> Any:
+        """Put what is left of a finished cook into stock as the dish's product.
+
+        The record is dated by the product's shelf life unless a date is sent,
+        and costs the share of the ingredients its portions are. The recipe
+        remembers the product. ``Idempotency-Key`` names the request: sent
+        again after a lost answer, it puts nothing away twice.
+        """
+        from ._picking_leftovers import put_leftovers_away
+
+        return await once.run(
+            lambda: put_leftovers_away(
+                db, recipe_id, session_id, org_id, current_user, data
+            )
+        )
 
 
 def register_picking_routes(router: APIRouter) -> None:
@@ -123,6 +159,7 @@ def register_picking_routes(router: APIRouter) -> None:
                 barcode=data.barcode,
                 item_id=data.item_id,
                 from_checklist=data.from_checklist,
+                quantity=data.quantity,
             )
         )
 
@@ -198,6 +235,8 @@ def register_picking_routes(router: APIRouter) -> None:
         from .picking_service import undo_pick
 
         return await undo_pick(db, session_id, org_id, data.ingredient_id)
+
+    _register_leftovers_route(router)
 
     @router.get(
         '/{recipe_id}/history',
