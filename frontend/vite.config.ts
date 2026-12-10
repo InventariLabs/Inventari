@@ -23,11 +23,11 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             {
-              // The translations, one chunk per language: two requests
-              // before the first render (the reader's language plus English
-              // behind it), however many namespaces ship. A name function
-              // rather than a list, because the set of languages is data in
-              // src/i18n, not config.
+              // The translations, one chunk per language: one request before
+              // the first render (the reader's language), however many
+              // namespaces ship. English is the fallback and is fetched only
+              // when a key misses. A name function rather than a list,
+              // because the set of languages is data in src/i18n, not config.
               name: (id) => {
                 const locale =
                   id.match(/i18n\/locales\/(\w+)\/[\w-]+\.json$/) ??

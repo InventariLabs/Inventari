@@ -6,94 +6,108 @@
   },
   "screens": {
     "login": {
-      "chunks": ["LoginPage"],
+      "chunks": [
+        "LoginPage"
+      ],
       "budget": {
         "jsKiB": 430,
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3520,
-        "wireKiB": 360.7,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 4014,
+        "wireKiB": 403.6,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "launcher": {
-      "chunks": ["Launcher"],
+      "chunks": [
+        "Launcher"
+      ],
       "budget": {
         "jsKiB": 445,
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 5665,
-        "wireKiB": 438.2,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 6014,
+        "wireKiB": 521.8,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "start": {
-      "chunks": ["DocumentsTodoPage"],
+      "chunks": [
+        "DocumentsTodoPage"
+      ],
       "budget": {
-        "jsKiB": 715,
+        "jsKiB": 565,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 4631,
-        "wireKiB": 613.5,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5516,
+        "wireKiB": 584.1,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "receive": {
-      "chunks": ["ReceiveGoodsPage"],
+      "chunks": [
+        "ReceiveGoodsPage"
+      ],
       "budget": {
         "jsKiB": 515,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6629,
-        "wireKiB": 470.4,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 6521,
+        "wireKiB": 538.1,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "issue": {
-      "chunks": ["IssueGoodsPage"],
+      "chunks": [
+        "IssueGoodsPage"
+      ],
       "budget": {
-        "jsKiB": 665,
+        "jsKiB": 520,
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6631,
-        "wireKiB": 576.8,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 9087,
+        "wireKiB": 851.2,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "history": {
-      "chunks": ["DocumentHistoryPage"],
+      "chunks": [
+        "DocumentHistoryPage"
+      ],
       "budget": {
-        "jsKiB": 685,
+        "jsKiB": 535,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 4616,
-        "wireKiB": 601.3,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5560,
+        "wireKiB": 561.6,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     },
     "products": {
-      "chunks": ["ItemsPage"],
+      "chunks": [
+        "ItemsPage"
+      ],
       "budget": {
         "jsKiB": 695,
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 4658,
-        "wireKiB": 514.9,
-        "date": "2026-10-21",
-        "runs": 3
+        "loadMs": 5525,
+        "wireKiB": 571.7,
+        "runs": 3,
+        "date": "2026-12-10"
       }
     }
   },

@@ -11,9 +11,12 @@
  *
  *   initial      — what a signed-out visitor downloads before anything
  *                  renders: index.html plus the closure of the entry chunk.
- *   appFirstPaint — the same plus the App tree's closure and the heaviest
- *                  single language file, which i18next preloads before the
- *                  first render. This is the signed-in reader's price.
+ *   appFirstPaint — the same plus the App tree's closure and the language
+ *                  chunk i18next preloads before the first render: the
+ *                  reader's own. English is the fallback and is fetched only
+ *                  when a key misses, so a non-English reader does not pay
+ *                  for it; the report prints both readers' figures, and the
+ *                  budget covers the heavier one.
  *
  * Chunk sizes drift a few KiB between builds; the budgets sit one step
  * above the measured values so ordinary churn stays green and a regression
@@ -970,6 +973,20 @@ const dist = join(root, "dist");
  * 426.0 of 430, launcher 440.9 of 445, start 711.7 of 715, receive 510.0 of
  * 515, issue 663.3 of 665, history 682.5 of 685, products 541.4 of 695,
  * initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that fetches English only when a key
+ * misses and loads the camera reader with the camera: a Polish reader's app
+ * first paint is 421.4 KiB gz and an English reader's 397.7, where the Polish
+ * reader stood at 569.5 with the English fallback behind it and the English
+ * reader at 397.6. What moved is what a reader downloads before the first
+ * screen, not new code: the Polish file stays at 171.9 and English at 148.2,
+ * and only one of them is fetched now. The camera reader's two chunks (104.6
+ * and 45.6) leave the screens that draw a scan button but only load it when
+ * a camera opens: start measures 563.0, issue 514.6 and history 533.7, down
+ * from 712.0, 663.6 and 682.8. Those three phone budgets move down a step of
+ * five, to 565, 520 and 535; the others stand as they were (login 426.4 of
+ * 430, launcher 441.3 of 445, receive 510.4 of 515, products 541.8 of 695,
+ * initial 197.8 of 245).
  */
 const BUDGETS = {
   initial: 245,
@@ -1048,19 +1065,36 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// One language file is preloaded before the first render; the heaviest is
-// the honest number.
+// One language's files are preloaded before the first render: the reader's
+// own. English is fetched only when a key misses, so the fallback is not in
+// this figure for another language — and the worst non-English reader, not
+// the single heaviest file, is the honest one.
 const languageFiles = readdirSync(distDir)
-  .filter((name) => /^i18n-[a-z-]+[\w-]*\.js$/.test(name))
-  .map((name) => ({ name, gzip: gz(join(distDir, name)) }))
-  .sort((a, b) => b.gzip - a.gzip);
+  .filter((name) => /^i18n-[a-z]{2,3}-[\w-]+\.js$/.test(name))
+  .map((name) => ({
+    name,
+    language: name.match(/^i18n-([a-z]{2,3})-/)[1],
+    gzip: gz(join(distDir, name)),
+  }));
+const languageKib = {};
+for (const file of languageFiles) {
+  languageKib[file.language] = (languageKib[file.language] ?? 0) + file.gzip;
+}
+const englishKib = languageKib.en ?? 0;
+const [worstLanguage, worstLanguageKib] = Object.entries(languageKib)
+  .filter(([language]) => language !== "en")
+  .sort((a, b) => b[1] - a[1])[0] ?? ["en", englishKib];
 
 const initialKib = initialFiles.reduce((sum, f) => sum + gz(join(dist, f)), 0);
 const appOnlyKib = appFiles
   .filter((f) => !initialFiles.includes(f))
   .reduce((sum, f) => sum + gz(join(dist, f)), 0);
-const languageKib = languageFiles[0]?.gzip ?? 0;
-const appFirstPaintKib = initialKib + appOnlyKib + languageKib;
+const englishFirstPaintKib = initialKib + appOnlyKib + englishKib;
+const nonEnglishFirstPaintKib = initialKib + appOnlyKib + worstLanguageKib;
+const appFirstPaintKib = Math.max(
+  englishFirstPaintKib,
+  nonEnglishFirstPaintKib,
+);
 
 // A screen's price is the signed-in first paint plus the closure of its own
 // lazy chunks — the part nothing else on the way in had already paid for.
@@ -1099,8 +1133,9 @@ console.log("check-bundle-budget:");
 report("initial", initialKib, BUDGETS.initial);
 report("appFirstPaint", appFirstPaintKib, BUDGETS.appFirstPaint);
 console.log(
-  `         heaviest language: ${languageFiles[0]?.name ?? "none"} ${languageKib.toFixed(1)} KiB gz; ` +
-    `App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
+  `         one language per reader: English ${englishFirstPaintKib.toFixed(1)} KiB gz; ` +
+    `${worstLanguage} ${nonEnglishFirstPaintKib.toFixed(1)} KiB gz; App chunk ` +
+    `${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
 );
 
 console.log(

@@ -1,12 +1,9 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { setTorchAvailable } from "@/hooks/useTorchAvailable";
 
-// Views that draw their own torch button ask the camera hook's module.
-export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 import { logger } from "@/utils/logger";
 import { cameraErrorMessage } from "@/lib/cameraErrors";
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
-import jsQR from "jsqr";
+import type { Html5Qrcode } from "html5-qrcode";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -117,15 +114,8 @@ interface QrFallback {
   shouldRead: () => boolean;
   /** The text it read, for the same place the library's own reading goes. */
   onRead: (text: string) => void;
-}
-
-/** The text of a QR in the frame, decoded by the second reader. */
-export function decodeQrFallback(image: ImageData): string | null {
-  return (
-    jsQR(image.data, image.width, image.height, {
-      inversionAttempts: "dontInvert",
-    })?.data ?? null
-  );
+  /** The second decoder, loaded with the camera libraries. */
+  decode: (image: ImageData) => string | null;
 }
 
 export function decodeAtCameraResolution(
@@ -136,7 +126,7 @@ export function decodeAtCameraResolution(
   if (!context) return;
   let frame = 0;
   const readFallback = (reader: QrFallback, picture: ImageData) => {
-    const text = decodeQrFallback(picture);
+    const text = reader.decode(picture);
     if (text !== null) reader.onRead(text);
   };
   const draw = context.drawImage.bind(context) as (...a: unknown[]) => void;
@@ -597,6 +587,22 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
             return;
           }
 
+          // The reader and its second decoder are a chunk of their own,
+          // fetched when a camera is opened rather than with every document
+          // screen that draws a scan button. A screen that never opens the
+          // camera never pays for them.
+          const [
+            { Html5Qrcode, Html5QrcodeSupportedFormats },
+            { decodeQrFallback },
+          ] = await Promise.all([
+            import("html5-qrcode"),
+            import("@/hooks/qrFallback"),
+          ]);
+          if (!isMounted) {
+            isStarting = false;
+            return;
+          }
+
           const html5QrCode = new Html5Qrcode("qr-reader");
           scannerRef.current = html5QrCode;
 
@@ -675,6 +681,7 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
                 return true;
               },
               onRead: onDecoded,
+              decode: decodeQrFallback,
             }),
           );
           absorbReaderPlayAbort();

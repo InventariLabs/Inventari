@@ -2,12 +2,7 @@ import i18n, { type BackendModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 
-import {
-  SUPPORTED_LANGUAGES,
-  isCommunityLanguage,
-  type Language,
-  resolveLang,
-} from "./languages";
+import { SUPPORTED_LANGUAGES, type Language, resolveLang } from "./languages";
 
 /**
  * The translations, one language at a time.
@@ -147,6 +142,38 @@ function detectLanguage(): Language {
 }
 
 /**
+ * English is the fallback, but it does not travel with the reader's language.
+ *
+ * Every maintained language ships at full key parity, so on a released build
+ * the fallback has nothing to supply: preloading it would put a second
+ * catalogue of about 150 KiB in front of the first render of every reader who
+ * does not read English. Instead the fallback is empty until a key actually
+ * misses — a community-language gap, or a module that ships English alone.
+ * The missed key renders as itself for that frame, then the interface
+ * re-renders once English has landed.
+ */
+let englishNeeded = false;
+let englishLoad: Promise<void> | null = null;
+
+function loadEnglish(): Promise<void> {
+  if (!englishLoad) {
+    englishNeeded = true;
+    englishLoad = i18n.loadLanguages("en").then(
+      () => {
+        // The frame that missed was rendered before English arrived; the
+        // screens ask i18next again now that it is in the store.
+        i18n.emit("languageChanged", i18n.language);
+      },
+      () => {
+        // English did not arrive either; `catalogArrived` reports it and the
+        // boot screen offers the reload.
+      },
+    );
+  }
+  return englishLoad;
+}
+
+/**
  * Start i18next with the reader's language, and English behind it.
  *
  * Awaited in `main.tsx` before the first render: a `t()` call against a
@@ -162,7 +189,9 @@ export async function initI18n(): Promise<typeof i18n> {
     .use(initReactI18next)
     .init({
       lng: lang,
-      fallbackLng: "en",
+      // Read when a key is looked up: until one misses, the hierarchy has no
+      // English in it, so neither `init` nor a language change fetches it.
+      fallbackLng: () => (englishNeeded ? ["en"] : []),
       // A catalog may leave a label empty on purpose — the kind of a putaway
       // rule on a product — and empty is then the translation. Read as missing,
       // it renders the key.
@@ -170,6 +199,26 @@ export async function initI18n(): Promise<typeof i18n> {
       defaultNS: "common",
       ns: [...NAMESPACES],
       preload: [lang],
+      // A missing key asks for English, once, instead of having it carried
+      // beside every language. `current` names the language that missed, so
+      // the handler never asks for English when English is the miss.
+      saveMissing: true,
+      saveMissingTo: "current",
+      missingKeyHandler: (
+        languages,
+        _namespace,
+        key,
+        _fallbackValue,
+        _updateMissing,
+        options,
+      ) => {
+        // An empty key asks for no text at all — a module page without a
+        // subtitle renders one — and a caller that passed `defaultValue` has
+        // already chosen what the reader sees (a custom unit keeps its symbol,
+        // an unknown category its name). Neither is a gap for English.
+        if (!key || options?.defaultValue !== undefined) return;
+        if (!languages.includes("en")) void loadEnglish();
+      },
       // The screens read their namespaces synchronously; everything they can
       // ask for is in memory by the time the first one mounts.
       react: { useSuspense: false },
@@ -201,17 +250,12 @@ export async function initI18n(): Promise<typeof i18n> {
       },
     });
 
-  // English behind it, but not in the way: it is the safety net for a key a
-  // translation has not caught up with, and the gate that keeps the maintained
-  // languages in step makes that rare. Waiting for it would put a second
-  // 200 kB in front of the first render to cover a case that should not
-  // happen; fetching it after costs the reader nothing. A community language
-  // is the exception: it is expected to have gaps, and a screen with raw keys
-  // in them is worse than the wait.
-  if (lang !== "en") {
-    const english = i18n.loadLanguages("en");
-    if (isCommunityLanguage(lang)) await english;
-    else void english;
+  // A reader whose own catalogue did not arrive gets English behind it: that
+  // is the one case where waiting for the fallback is worth the wait, because
+  // the alternative is the boot screen. The ordinary start does not come here
+  // and fetches only the reader's language.
+  if (lang !== "en" && !i18n.hasResourceBundle(lang, "common")) {
+    await loadEnglish();
   }
 
   return i18n;

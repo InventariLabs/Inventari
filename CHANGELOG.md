@@ -58,6 +58,18 @@ says what the release does rather than what changed since them.
 - Error and warning text in red and amber stays readable in the dark theme:
   the 600–800 text steps now follow the theme instead of staying at their
   light values, while filled red buttons and red borders keep their colour.
+### Added
+
+- The frontend module SDK exports `useTorchAvailable`, so a module view that
+  draws its own torch button reads it without loading the camera reader.
+
+### Changed
+
+- The start path downloads only the reader's own language: English is fetched
+  when a key is missing, which takes about 148 KiB off a Polish reader's first
+  screen. Document screens load the camera reader when the camera opens, not
+  when the screen does, which takes about 149 KiB off the start, issue and
+  history screens.
 
 ## v0.14.0 - 2026-12-09
 

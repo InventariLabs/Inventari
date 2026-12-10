@@ -62,7 +62,7 @@ const run = (files) => {
 };
 
 describe("check-bundle-budget", () => {
-  it("passes a small build and reports initial, first paint and the heaviest language", () => {
+  it("passes a small build and reports first paint for English and another language", () => {
     const { status, stdout } = run(dist());
 
     expect(status).toBe(0);
@@ -76,8 +76,24 @@ describe("check-bundle-budget", () => {
         `ok\\s+appFirstPaint\\s+\\d+\\.\\d KiB gz\\s+\\(budget ${BUDGETS.appFirstPaint}\\)`,
       ),
     );
-    expect(stdout).toContain("heaviest language: i18n-pl-ddd.js");
+    expect(stdout).toMatch(/one language per reader: English \d+\.\d/);
+    expect(stdout).toMatch(/pl \d+\.\d/);
     expect(stdout).toMatch(/ok\s+receive/);
+  });
+
+  it("charges a non-English reader one language, not the English fallback", () => {
+    const polishFirstPaint = (files) =>
+      Number(/pl (\d+\.\d) KiB gz/.exec(run(files).stdout)[1]);
+
+    const withSmallEnglish = polishFirstPaint(dist());
+    repo.cleanup();
+    const withHeavyEnglish = polishFirstPaint(
+      dist({ "frontend/dist/assets/i18n-en-eee.js": chunk(40) }),
+    );
+
+    // English is fetched only when a key misses, so a Polish reader's first
+    // paint does not grow with the fallback's size.
+    expect(Math.abs(withHeavyEnglish - withSmallEnglish)).toBeLessThan(3);
   });
 
   it("counts the entry's static closure: a chunk the entry imports is paid for", () => {
