@@ -147,7 +147,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
               wasted_amount: 3,
               suggestion: "Freeze half",
             },
-          ] as never,
+          ],
         })}
       />,
     );
@@ -162,6 +162,36 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
     expect(screen.getByText("-3.00 zł")).toBeInTheDocument();
   });
 
+  /**
+   * The card sits behind `text-red-600`, which the theme turns pale in dark.
+   * Tailwind's own `bg-yellow-50` keeps its light value there, so the amount
+   * measured 1.8:1; `bg-amber-50` and `border-amber-200` are theme colours
+   * and flip, which also carries the `text-on` name they hold.
+   */
+  it("draws the wasted amount on a fill that follows the theme", () => {
+    render(
+      <StatsCostAnalysis
+        t={t}
+        costAnalysis={analysis([category()], {
+          savings_opportunities: [
+            {
+              product_name: "Fresh milk",
+              category_name: "Dairy",
+              category_code: null,
+              wasted_amount: 12.5,
+              suggestion: "Buy smaller packs",
+            },
+          ],
+        })}
+      />,
+    );
+
+    const card = screen.getByText("Fresh milk").closest("div.p-4");
+    expect(card).not.toBeNull();
+    expect(card).toHaveClass("bg-amber-50", "border-amber-200");
+    expect(card?.className).not.toMatch(/bg-yellow/);
+  });
+
   it("shows what was spent each month, and the waste only in months that had some", () => {
     render(
       <StatsCostAnalysis
@@ -170,7 +200,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
           monthly_trend: [
             { month: "2026-08", spent: 100, wasted: 0 },
             { month: "2026-09", spent: 80, wasted: 15 },
-          ] as never,
+          ],
         })}
       />,
     );

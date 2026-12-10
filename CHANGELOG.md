@@ -47,6 +47,9 @@ says what the release does rather than what changed since them.
   deleted leave the selection, so a retry covers just the rest, and the list
   refreshes once for the whole batch. Changing the page, a filter or the
   search clears a selection of rows that are no longer on screen.
+- Error and warning text in red and amber stays readable in the dark theme:
+  the 600–800 text steps now follow the theme instead of staying at their
+  light values, while filled red buttons and red borders keep their colour.
 
 ## v0.14.0 - 2026-12-09
 

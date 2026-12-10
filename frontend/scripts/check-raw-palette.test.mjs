@@ -1,8 +1,9 @@
 /**
  * The gate reads the theme as configured, so these tests pin both sides of
  * the line it draws: Tailwind's literal palette (`bg-white`, `text-zinc-900`,
- * the high steps of red) is refused, and the theme's variables (`text-on`,
- * `bg-surface-card`, red's 50–200 tints, the primary ramp) pass.
+ * a red or amber step the theme leaves literal) is refused, and the theme's
+ * variables (`text-on`, `bg-surface-card`, red's 50–200 tints and 600–800
+ * text steps, the primary ramp) pass.
  */
 import { describe, expect, it } from "vitest";
 
@@ -18,17 +19,17 @@ describe("check-raw-palette — a colour that ignores the theme", () => {
   });
 
   it("refuses a status step the theme leaves literal", () => {
-    expect(raw('<p className="text-red-700 bg-red-50">x</p>')).toEqual([
-      "text-red-700",
+    expect(raw('<p className="text-red-500 bg-red-50">x</p>')).toEqual([
+      "text-red-500",
     ]);
   });
 
   it("reads a class that a template hole follows at once", () => {
     expect(
       raw(
-        "<p className={`text-amber-700 dark:text-amber-400${wide ? ' w-12' : ''}`}>x</p>",
+        "<p className={`text-amber-500 dark:text-amber-400${wide ? ' w-12' : ''}`}>x</p>",
       ),
-    ).toEqual(["text-amber-700", "dark:text-amber-400"]);
+    ).toEqual(["text-amber-500", "dark:text-amber-400"]);
   });
 
   it("passes the theme's own tokens and tints", () => {
@@ -127,7 +128,7 @@ describe("check-raw-palette — against the line the change is merged onto", () 
       rose(
         {
           "src/modules/a/A.tsx":
-            was + '\n<p className="text-zinc-900 text-amber-600">y</p>',
+            was + '\n<p className="text-zinc-900 text-amber-500">y</p>',
         },
         [
           {
@@ -145,7 +146,7 @@ describe("check-raw-palette — against the line the change is merged onto", () 
         added: [
           { line: 1, text: "text-zinc-900" },
           { line: 2, text: "text-zinc-900" },
-          { line: 2, text: "text-amber-600" },
+          { line: 2, text: "text-amber-500" },
         ],
       },
     ]);
