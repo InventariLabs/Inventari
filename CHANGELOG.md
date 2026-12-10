@@ -62,6 +62,10 @@ says what the release does rather than what changed since them.
 
 - The frontend module SDK exports `useTorchAvailable`, so a module view that
   draws its own torch button reads it without loading the camera reader.
+- The stock API reads one batch by its id, one batch of a product by the name
+  its label carries, and several batches by id in a single read, so a module
+  that knows which batch it needs never lists the product's batches to find
+  it.
 
 ### Changed
 
@@ -89,13 +93,6 @@ says what the release does rather than what changed since them.
   could not be loaded, with a retry, instead of leaving the section blank.
 - The unit picker offers the seeded can, bottle, box and bag, and any other
   unit the catalogue holds for the field, beside the units it already listed.
-
-### Added
-
-- The stock API reads one batch by its id, one batch of a product by the name
-  its label carries, and several batches by id in a single read, so a module
-  that knows which batch it needs never lists the product's batches to find
-  it.
 
 ## v0.14.0 - 2026-12-09
 
