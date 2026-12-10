@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, cast
 from uuid import UUID
 
+from fastapi import status as http_status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,7 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
     catalogue_refusal,
+    catalogue_status_refusal,
 )
 from app.core.logging import get_logger
 from app.i18n.service import get_current_lang, get_error_message
@@ -52,6 +54,27 @@ async def _drop_org_role_links(
             dropped,
             user_id,
             organization_id,
+        )
+
+
+async def _refuse_admin_level_from_custom_role(
+    db: AsyncSession, actor_user_id: UUID, role: str | None
+) -> None:
+    """Only a built-in administrator hands out the built-in administrator level.
+
+    A custom role carrying ``admin:access`` reaches the administration
+    endpoints, but it does not make its holder a built-in administrator
+    (docs/subsystems/ROLES.md). Letting that holder grant the level would be a
+    way past the role catalogue and the person who delegated to them: the
+    level short-circuits every permission check, and the grant could not be
+    taken back by the custom role's own holder.
+    """
+    if role != 'admin':
+        return
+    actor = await db.get(User, actor_user_id)
+    if actor is None or actor.role != 'admin':
+        raise catalogue_status_refusal(
+            'builtin_admin_required', http_status.HTTP_403_FORBIDDEN
         )
 
 
@@ -159,6 +182,7 @@ async def create_invitation_code(
     send one person the invitation meant for another, bound to that other
     person's address.
     """
+    await _refuse_admin_level_from_custom_role(db, user_id, role)
     role_label = role
     if role_id is not None:
         from app.models.role import Role
@@ -687,6 +711,32 @@ async def leave_organization(
 
 
 async def remove_member(db: AsyncSession, user_to_remove: User) -> None:
+    """Take a member out of their organization.
+
+    Refuses to remove the organization's last built-in administrator: an
+    organization whose every administrator is gone cannot manage its modules,
+    members or approvals, and nothing short of database access gets it back.
+    The guard sits in the service so every caller reaches it — the custom-role
+    administrator who could otherwise remove the one account that holds the
+    built-in level is refused here, not only when they remove themselves.
+    """
+    if user_to_remove.role == 'admin' and user_to_remove.organization_id is not None:
+        other_admins = await db.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(
+                User.organization_id == user_to_remove.organization_id,
+                User.id != user_to_remove.id,
+                User.role == 'admin',
+            )
+        )
+        if not other_admins:
+            raise ConflictException(
+                code='SOLE_ADMINISTRATOR',
+                message=get_error_message(
+                    'sole_administrator_cannot_be_removed', get_current_lang()
+                ),
+            )
     if user_to_remove.organization_id is not None:
         await _drop_org_role_links(
             db, user_to_remove.id, user_to_remove.organization_id
@@ -800,6 +850,7 @@ async def change_member_role_audited(
         raise catalogue_refusal(
             'invalid_role', roles=', '.join(sorted(VALID_MEMBER_ROLES))
         )
+    await _refuse_admin_level_from_custom_role(db, actor_user_id, role)
     if member_id == actor_user_id:
         raise catalogue_refusal('cannot_change_own_role')
 

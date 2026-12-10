@@ -539,6 +539,23 @@ class TestRemoveMember:
         assert async_test_user2.organization_id is None
         assert async_test_user2.role == 'user'
 
+    async def test_remove_member_refuses_the_last_administrator(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household,
+        async_test_user,
+    ):
+        from app.core.exceptions import ConflictException
+
+        db = real_async_db_session
+        with pytest.raises(ConflictException) as refused:
+            await remove_member(db, async_test_user)
+
+        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        await db.refresh(async_test_user)
+        assert async_test_user.organization_id == async_test_household.id
+        assert async_test_user.role == 'admin'
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio

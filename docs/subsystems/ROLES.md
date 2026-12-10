@@ -44,11 +44,14 @@ Three consequences worth stating plainly:
 - **The scope is the permission catalogue, not the built-in bypass.** A
   custom role carrying `admin:access` grants the permission; it does not turn
   its holder into a built-in administrator, and `require_permission` keeps its
-  admin short-circuit for `User.role == 'admin'` alone. The distinction
-  changes nothing about the paragraph above — the catalogue lets the holder
-  grant themselves any *permission* an endpoint asks for — but it is what the
-  code does, and a reader comparing the two should not find the document
-  claiming more.
+  admin short-circuit for `User.role == 'admin'` alone. The catalogue still
+  lets the holder grant themselves any *permission* an endpoint asks for, but
+  the built-in level is not a permission: only a member whose `User.role` is
+  `admin` may give it, by inviting somebody as an administrator or by changing
+  their role, and a custom-role holder who tries is refused. The same level is
+  what the last-administrator guard counts: the organization's last built-in
+  administrator cannot be removed or lowered by anyone, custom administrator
+  included.
 
 The alternative — capping role creation at the creator's own permission set,
 the way sudo-style delegation usually works — is a product decision, not a

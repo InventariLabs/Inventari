@@ -258,7 +258,7 @@ async def user_from_refresh_cookie(
     # The organization is not needed to serve a file (its id is a column of
     # the user), so the eager load that comes with the model is skipped.
     user = await db.get(User, user_id, options=[lazyload(User.organization)])
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_blocked:
         return None
     return user
 
