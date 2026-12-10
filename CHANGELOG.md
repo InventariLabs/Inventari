@@ -24,7 +24,9 @@ says what the release does rather than what changed since them.
 - A custom role holding administrator access can no longer invite a built-in
   administrator or promote a member to that level; only a member with the
   built-in administrator role can. The organization's last built-in
-  administrator can no longer be removed.
+  administrator can no longer be removed or demoted, and cannot leave it.
+  Moving to another organization through an invitation is refused too, unless
+  they are the organization's only member.
 - A blocked account's refresh cookie no longer serves the organization's
   uploaded files; the media route refuses it like every other authenticated
   request.

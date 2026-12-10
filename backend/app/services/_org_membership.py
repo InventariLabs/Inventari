@@ -549,7 +549,11 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         current_org = await db.scalar(
             select(Organization).where(Organization.id == old_organization_id)
         )
-        if current_org and current_org.created_by == user.id:
+        # The level, not the founder, decides: a successor administrator can
+        # be the last one too, and moving would leave the organization with
+        # members and nobody who can administer it. The sole member may still
+        # move, which is how an empty organization is left behind.
+        if current_org and user.role == 'admin':
             other_admins = await db.scalar(
                 select(func.count())
                 .select_from(User)
@@ -669,7 +673,10 @@ async def leave_organization(
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
     )
-    if org and org.created_by == user.id:
+    # The level, not the founder, decides: a successor administrator can be
+    # the last one too, and leaving would strand the organization. Refused
+    # for every administrator, whoever created the organization.
+    if org and user.role == 'admin':
         other_admins = await db.scalar(
             select(func.count())
             .select_from(User)

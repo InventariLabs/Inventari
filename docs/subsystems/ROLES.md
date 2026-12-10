@@ -49,9 +49,11 @@ Three consequences worth stating plainly:
   the built-in level is not a permission: only a member whose `User.role` is
   `admin` may give it, by inviting somebody as an administrator or by changing
   their role, and a custom-role holder who tries is refused. The same level is
-  what the last-administrator guard counts: the organization's last built-in
-  administrator cannot be removed or lowered by anyone, custom administrator
-  included.
+  what the last-administrator guard counts: nobody, custom administrator
+  included, can remove or lower the organization's last built-in
+  administrator, and that administrator cannot leave it. Opening another
+  organization's invitation is refused the same way unless they are the
+  organization's only member.
 
 The alternative — capping role creation at the creator's own permission set,
 the way sudo-style delegation usually works — is a product decision, not a

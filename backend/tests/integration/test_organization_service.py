@@ -487,6 +487,63 @@ class TestJoinOrganization:
         assert invitation.used_by_user_id is None
         assert invitation.used_at is None
 
+    async def test_a_sole_admin_who_did_not_create_the_organization_cannot_move(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household,
+        async_test_user,
+        async_test_user2,
+    ):
+        """Opening another organization's invitation is the other way out."""
+        from app.core.exceptions import ConflictException
+
+        db = real_async_db_session
+        async_test_household.created_by = async_test_user2.id
+        await db.flush()
+        await db.refresh(async_test_household)
+        destination = Organization(name='Destination', enabled_modules=[])
+        db.add(destination)
+        await db.flush()
+        code_result = await create_invitation_code(
+            db, destination.id, async_test_user2.id
+        )
+
+        with pytest.raises(ConflictException) as refused:
+            await join_organization(db, code_result['code'], async_test_user.id)
+
+        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        await db.refresh(async_test_user)
+        assert async_test_user.organization_id == async_test_household.id
+        assert async_test_user.role == 'admin'
+        invitation = await db.scalar(
+            select(OrganizationInvitation).where(
+                OrganizationInvitation.code == code_result['code']
+            )
+        )
+        assert invitation is not None
+        assert invitation.is_used is False
+
+    async def test_a_sole_member_administrator_may_still_move(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household,
+        async_test_user,
+    ):
+        """An organization's only member can leave it behind by joining another."""
+        db = real_async_db_session
+        destination = Organization(name='Destination', enabled_modules=[])
+        db.add(destination)
+        await db.flush()
+        code_result = await create_invitation_code(
+            db, destination.id, async_test_user.id
+        )
+
+        result = await join_organization(db, code_result['code'], async_test_user.id)
+
+        assert result.id == destination.id
+        await db.refresh(async_test_user)
+        assert async_test_user.organization_id == destination.id
+
 
 @pytest.mark.integration
 @pytest.mark.asyncio
@@ -522,6 +579,29 @@ class TestLeaveOrganization:
 
         with pytest.raises(ConflictException):
             await leave_organization(db, async_test_user.id, async_test_household.id)
+
+    async def test_sole_admin_who_did_not_create_the_organization_cannot_leave(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household,
+        async_test_user,
+        async_test_user2,
+    ):
+        """The last administrator is protected whoever founded the organization."""
+        from app.core.exceptions import ConflictException
+
+        db = real_async_db_session
+        async_test_household.created_by = async_test_user2.id
+        await db.flush()
+        await db.refresh(async_test_household)
+
+        with pytest.raises(ConflictException) as refused:
+            await leave_organization(db, async_test_user.id, async_test_household.id)
+
+        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
+        await db.refresh(async_test_user)
+        assert async_test_user.organization_id == async_test_household.id
+        assert async_test_user.role == 'admin'
 
 
 @pytest.mark.integration
