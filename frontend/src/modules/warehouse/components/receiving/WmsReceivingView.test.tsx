@@ -1476,8 +1476,8 @@ describe("WmsReceivingView", () => {
             line_id: "receive-line-1",
             product_name: "Widget",
             lot_name: "LOT-A1",
-            expiry_date: "2031-05-01",
-            known_expiry_date: "2031-03-01",
+            expiry_date: "2020-05-01",
+            known_expiry_date: "2020-03-01",
             received_quantity: 1,
             expected_quantity: 5,
             uom_symbol: "pcs",
@@ -1498,7 +1498,7 @@ describe("WmsReceivingView", () => {
       const question = await screen.findByRole("dialog", {
         name: "Which expiry date is right?",
       });
-      expect(question).toHaveTextContent(/LOT-A1.*Widget.*2031.*2031/);
+      expect(question).toHaveTextContent(/LOT-A1.*Widget.*2020.*2020/);
       await userEvent.click(
         within(question).getByRole("button", { name: /^Change to / }),
       );
@@ -1508,8 +1508,8 @@ describe("WmsReceivingView", () => {
       expect(bodies[1]).toMatchObject({
         barcode: "5901234123457",
         batch_number: "LOT-A1",
-        expiry_date: "2031-05-01",
-        rejected_expiry_date: "2031-03-01",
+        expiry_date: "2020-05-01",
+        rejected_expiry_date: "2020-03-01",
       });
     });
   });

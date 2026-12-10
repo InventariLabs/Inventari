@@ -724,7 +724,10 @@
         "consumption_rule": "Otra cantidad que en la fórmula",
         "expected_loss_pct": "Merma de proceso esperada",
         "good_batch": "Lote especialmente bueno",
-        "group_name": "Clase"
+        "group_name": "Clase",
+        "document_number": "Número de documento",
+        "previous_expiry_date": "Fecha de caducidad anterior",
+        "rejected_expiry_date": "Fecha descartada"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",

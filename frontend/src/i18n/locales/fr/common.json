@@ -724,7 +724,10 @@
         "consumption_rule": "Autre quantité que dans la formule",
         "expected_loss_pct": "Perte de fabrication attendue",
         "good_batch": "Lot particulièrement réussi",
-        "group_name": "Classe"
+        "group_name": "Classe",
+        "document_number": "Numéro du document",
+        "previous_expiry_date": "Date de péremption précédente",
+        "rejected_expiry_date": "Date écartée"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",

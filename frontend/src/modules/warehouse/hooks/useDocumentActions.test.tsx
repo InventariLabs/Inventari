@@ -520,8 +520,8 @@ describe("useDocumentActions receipt expiry", () => {
                 line_number: 2,
                 product: "Butter",
                 lot_name: "LOT-2",
-                expiry_date: "2027-05-01",
-                known_expiry_date: "2027-03-01",
+                expiry_date: "2020-05-01",
+                known_expiry_date: "2020-03-01",
               },
             ],
           },
@@ -533,26 +533,26 @@ describe("useDocumentActions receipt expiry", () => {
     act(() => utils.result.current.setConfirmAction("postNow"));
     act(() => utils.result.current.handleAction());
     act(() => m.postNowMutate.mock.calls[0][1].onError(undated));
-    act(() => utils.result.current.receiptExpiry?.onConfirm("", "2027-04-01"));
+    act(() => utils.result.current.receiptExpiry?.onConfirm("", "2020-04-01"));
     act(() => m.postNowMutate.mock.calls[1][1].onError(otherDate));
 
     expect(utils.result.current.receiptExpiry?.prompt.conflict).toEqual({
       lotName: "LOT-2",
-      known: "2027-03-01",
-      stated: "2027-05-01",
+      known: "2020-03-01",
+      stated: "2020-05-01",
     });
     act(() =>
-      utils.result.current.receiptExpiry?.onChoose("2027-05-01", "2027-03-01"),
+      utils.result.current.receiptExpiry?.onChoose("2020-05-01", "2020-03-01"),
     );
 
     expect(m.postNowMutate.mock.calls[2][0].data).toEqual({
       lines: [
-        { line_id: "l1", expiry_date: "2027-04-01" },
+        { line_id: "l1", expiry_date: "2020-04-01" },
         {
           line_id: "l2",
           batch_number: "LOT-2",
-          expiry_date: "2027-05-01",
-          rejected_expiry_date: "2027-03-01",
+          expiry_date: "2020-05-01",
+          rejected_expiry_date: "2020-03-01",
         },
       ],
     });

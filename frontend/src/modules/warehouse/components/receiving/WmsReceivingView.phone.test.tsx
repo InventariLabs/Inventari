@@ -1557,7 +1557,7 @@ describe("a line that arrived in several lots", () => {
           product_name: "Damson Plums",
           lot_name: "L-2",
           expiry_date: null,
-          known_expiry_date: "2031-03-01",
+          known_expiry_date: "2020-03-01",
           received_quantity: 10,
           expected_quantity: 10,
           uom_symbol: "pcs",
@@ -1648,7 +1648,7 @@ describe("a line that arrived in several lots", () => {
     expect(first.rejected_expiry_date).toBeNull();
     expect(other).toMatchObject({
       batch_number: "L-2",
-      expiry_date: "2031-03-01",
+      expiry_date: "2020-03-01",
     });
   });
 });
@@ -1666,7 +1666,7 @@ describe("the lots a line is in", () => {
                 { batch_number: "L-1", quantity: "4" },
                 {
                   batch_number: "L-2",
-                  expiry_date: "2031-03-01",
+                  expiry_date: "2020-03-01",
                   quantity: "3",
                 },
               ],
@@ -1683,6 +1683,6 @@ describe("the lots a line is in", () => {
     });
     const [first, second] = within(lots).getAllByRole("listitem");
     expect(first).toHaveTextContent("L-1 · 4 pcs.");
-    expect(second).toHaveTextContent(/L-2 · expires .*2031.* · 3 pcs\./);
+    expect(second).toHaveTextContent(/L-2 · expires .*2020.* · 3 pcs\./);
   });
 });

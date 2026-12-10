@@ -24,6 +24,10 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    AS_SCANNED,
+    ask_to_complete,
+)
 from app.modules.warehouse.tests.integration.test_receiving_asks_lot_and_expiry import (
     _confirmed_receipt,
     _scan,
@@ -33,8 +37,8 @@ from app.modules.warehouse.tests.integration.test_receiving_asks_lot_and_expiry 
 
 pytestmark = pytest.mark.integration
 
-MARCH = '2027-03-31'
-MAY = '2027-05-31'
+MARCH = '2020-03-31'
+MAY = '2020-05-31'
 
 
 @pytest.fixture
@@ -101,12 +105,8 @@ class _Receiving:
             for part in self.line()['parts']
         ]
 
-    def complete(self, **body: Any) -> Any:
-        return self.client.patch(
-            f'/api/v1/warehouse/documents/{self.doc_id}/complete',
-            headers=self.headers,
-            json=body or None,
-        )
+    def complete(self) -> Any:
+        return ask_to_complete(self.client, self.headers, self.doc_id, AS_SCANNED)
 
     def document_lines(self) -> list[dict[str, Any]]:
         resp = self.client.get(

@@ -2351,8 +2351,8 @@ describe("ReceiveGoodsPage", () => {
                   line_number: 1,
                   product: "Jasmine Rice",
                   lot_name: "L-1",
-                  expiry_date: "2031-05-01",
-                  known_expiry_date: "2031-03-01",
+                  expiry_date: "2020-05-01",
+                  known_expiry_date: "2020-03-01",
                 },
               ],
             },
@@ -2371,7 +2371,7 @@ describe("ReceiveGoodsPage", () => {
       const question = await screen.findByRole("dialog", {
         name: "Which expiry date is right?",
       });
-      expect(question).toHaveTextContent(/L-1.*Jasmine Rice.*2031.*2031/);
+      expect(question).toHaveTextContent(/L-1.*Jasmine Rice.*2020.*2020/);
       await user.click(
         within(question).getByRole("button", { name: /^Keep / }),
       );
@@ -2379,8 +2379,8 @@ describe("ReceiveGoodsPage", () => {
       await waitFor(() => expect(state.postNew).toHaveBeenCalledTimes(2));
       expect(state.postNew.mock.calls[1][0].data.lines[0]).toMatchObject({
         batch_number: "L-1",
-        expiry_date: "2031-03-01",
-        rejected_expiry_date: "2031-05-01",
+        expiry_date: "2020-03-01",
+        rejected_expiry_date: "2020-05-01",
       });
     });
   });
