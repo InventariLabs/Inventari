@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Coins, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -123,6 +123,10 @@ export function PricingCalculator({
 
   const [marginInput, setMarginInput] = useState<string>("30");
   const [qtyInput, setQtyInput] = useState<string>(producedQty);
+  // The stored margin seeds the field once per opening. It must not be
+  // reapplied when the reader types "30" — that is the field's own default,
+  // not a request for the stored value.
+  const storedMarginAppliedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -138,10 +142,19 @@ export function PricingCalculator({
   }, [templateId, open, resetCompute]);
 
   useEffect(() => {
-    if (storedMargin && !marginLoading && marginInput === "30") {
-      setMarginInput(storedMargin.target_margin_pct);
+    if (!open) {
+      storedMarginAppliedFor.current = null;
+      return;
     }
-  }, [storedMargin, marginLoading, marginInput]);
+    if (!templateId) {
+      storedMarginAppliedFor.current = null;
+      return;
+    }
+    if (!storedMargin || marginLoading) return;
+    if (storedMarginAppliedFor.current === templateId) return;
+    storedMarginAppliedFor.current = templateId;
+    setMarginInput(storedMargin.target_margin_pct);
+  }, [open, storedMargin, marginLoading, templateId]);
 
   const margin = clamp(Number(marginInput), 0, 95);
   const qty = clamp(Number(qtyInput), 0, 9999);

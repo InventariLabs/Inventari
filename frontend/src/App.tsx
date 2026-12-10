@@ -9,6 +9,7 @@ import {
   type RouteObject,
 } from "react-router-dom";
 import {
+  Fragment,
   useEffect,
   Suspense,
   lazy,
@@ -342,6 +343,20 @@ function App({ initialEntries }: AppProps = {}) {
 }
 
 /**
+ * A route page starts fresh when its address changes.
+ *
+ * A route element is reused when only its parameters change, so a detail page
+ * kept the previous record's open sheets and half-typed notes while the new
+ * record loaded. The path is the page's identity: a different record, a
+ * different page. The query string is not — it narrows the same page — so it
+ * stays outside the key.
+ */
+export function RouteFreshAtPath({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <Fragment key={pathname}>{children}</Fragment>;
+}
+
+/**
  * The application's route tree, as the elements it is declared in.
  *
  * This is the seam the error screen is tested at: `createAppRoutes` turns this
@@ -415,9 +430,11 @@ export function appRouteTree(
               {mod.routes.map((route) => {
                 const rel = relPath(route.path, base);
                 const element = (
-                  <RouteGate requiresModules={route.requiresModules}>
-                    <route.component />
-                  </RouteGate>
+                  <RouteFreshAtPath>
+                    <RouteGate requiresModules={route.requiresModules}>
+                      <route.component />
+                    </RouteGate>
+                  </RouteFreshAtPath>
                 );
                 if (rel === "") {
                   return (
@@ -438,7 +455,11 @@ export function appRouteTree(
             path={
               route.path.startsWith("/") ? route.path.substring(1) : route.path
             }
-            element={<route.component />}
+            element={
+              <RouteFreshAtPath>
+                <route.component />
+              </RouteFreshAtPath>
+            }
           />
         ))}
 

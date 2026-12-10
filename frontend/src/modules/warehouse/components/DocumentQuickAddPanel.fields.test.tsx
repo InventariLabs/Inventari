@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from "@/test/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
+import {
+  lookupProductByBarcode,
+  type ProductTemplateLookupResult,
+} from "@/modules/shared/lib/productLookup";
 import { DocumentQuickAddPanel } from "./DocumentQuickAddPanel";
 import { createEmptyQuickAddLineDraft } from "./documentFormShared";
 
@@ -170,5 +173,66 @@ describe("DocumentQuickAddPanel — a scanned code fills what the catalogue know
     });
     expect(lookupProductByBarcode).toHaveBeenCalledTimes(1);
     expect(lookupProductByBarcode).toHaveBeenCalledWith("222");
+  });
+
+  it("drops an answer that arrives after the reader typed a name", async () => {
+    let resolveLookup!: (value: ProductTemplateLookupResult) => void;
+    vi.mocked(lookupProductByBarcode).mockReturnValue(
+      new Promise<ProductTemplateLookupResult>((resolve) => {
+        resolveLookup = resolve;
+      }),
+    );
+    const props = makeProps({ barcode: "5901234" });
+    const { rerender } = render(<DocumentQuickAddPanel {...props} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(lookupProductByBarcode).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocumentQuickAddPanel
+        {...props}
+        value={{ ...props.value, name: "My flour" }}
+      />,
+    );
+    await act(async () => {
+      resolveLookup({
+        name: "Rye flour",
+        brand: null,
+        barcode: null,
+        uom_id: null,
+        uom_symbol: null,
+        image_url: null,
+        description: null,
+        weight_value: null,
+        source: "local",
+        product_template_id: "pt-1",
+      });
+    });
+
+    // The reader's name wins over the catalogue's, even when the catalogue
+    // answered second.
+    expect(props.onChange).not.toHaveBeenCalled();
+  });
+
+  it("does not look the same code up again when only the name changes", async () => {
+    vi.mocked(lookupProductByBarcode).mockResolvedValue(null);
+    const props = makeProps({ barcode: "5901234" });
+    const { rerender } = render(<DocumentQuickAddPanel {...props} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(lookupProductByBarcode).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DocumentQuickAddPanel
+        {...props}
+        value={{ ...props.value, name: "My flour" }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(lookupProductByBarcode).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,6 +12,19 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Fixed
+
+- The pricing calculator keeps the margin you type; a stored margin only
+  fills the field when the calculator opens.
+- Moving from one record to another starts its detail page fresh, so a note
+  that failed to save no longer follows you to the next document.
+- Quick add keeps a name you type while a barcode lookup is running, and asks
+  the catalogue about each barcode once.
+- A custom description typed in the label print preview survives a refresh of
+  the label pool.
+- The rental return form accepts a unit that joins the booking after the form
+  has opened.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,

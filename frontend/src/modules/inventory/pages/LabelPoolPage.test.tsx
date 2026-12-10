@@ -1,4 +1,5 @@
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -17,6 +18,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { toast } from "sonner";
 import { mockPhoneViewport } from "@/test/viewport";
+import { queryKeys } from "@/hooks/queries/keys";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -347,6 +349,66 @@ describe("LabelPoolPage", () => {
       );
 
       await waitFor(() => expect(exported).toEqual(["1", "2"]));
+    });
+
+    it("keeps a description typed in the preview when the pool refetches", async () => {
+      captureExport();
+      let calls = 0;
+      let refreshed = false;
+      server.use(
+        http.get("/api/v1/labels/pool", () => {
+          calls += 1;
+          return HttpResponse.json({
+            items: [
+              {
+                id: "1",
+                short_code: "STM-0001",
+                label_type: "GENERIC",
+                is_assigned: false,
+                printed_at: null,
+                is_item_deleted: false,
+                description: refreshed
+                  ? "Refreshed description"
+                  : "Cold storage batch",
+                created_at: new Date().toISOString(),
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+            has_more: false,
+          });
+        }),
+      );
+
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /Print Preview/i }))[0],
+      );
+
+      const description = await screen.findByLabelText(
+        "Label Description (on PNG)",
+      );
+      expect(description).toHaveValue("Cold storage batch");
+      fireEvent.change(description, { target: { value: "Grandma's jam" } });
+
+      refreshed = true;
+      await act(async () => {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.labels.all,
+        });
+      });
+      expect(
+        (await screen.findAllByText("Refreshed description")).length,
+      ).toBeGreaterThan(0);
+      expect(calls).toBeGreaterThan(1);
+
+      // The refresh brings a new label object; the description the reader
+      // typed belongs to the preview, not to the list response.
+      expect(screen.getByLabelText("Label Description (on PNG)")).toHaveValue(
+        "Grandma's jam",
+      );
     });
 
     it("says the operation's size in labels, copies included", async () => {

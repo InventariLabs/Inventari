@@ -377,6 +377,40 @@ describe("PricingCalculator", () => {
     expect(bodies[0]).not.toHaveProperty("from_ingredients");
   });
 
+  it("applies the stored margin once, so typing 30 is not undone", async () => {
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "25",
+          is_default: true,
+        }),
+      ),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="10"
+      />,
+    );
+
+    const margin = await screen.findByRole("spinbutton", {
+      name: "Target margin (%)",
+    });
+    await waitFor(() => expect(margin).toHaveValue(25));
+
+    // 30 is the field's starting value, not a request to restore the stored
+    // one: the reader is allowed to choose it.
+    fireEvent.change(margin, { target: { value: "30" } });
+    await waitFor(() => expect(margin).toHaveValue(30));
+
+    fireEvent.change(margin, { target: { value: "30.5" } });
+    expect(margin).toHaveValue(30.5);
+  });
+
   it("drops the previous product's result when the product changes", async () => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     server.use(

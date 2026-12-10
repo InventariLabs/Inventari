@@ -2,7 +2,7 @@ import { act, useState, type ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -11,6 +11,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import DocumentDetailPage from "./DocumentDetailPage";
+import { RouteFreshAtPath } from "@/App";
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as documentApprovalHooks from "@/modules/warehouse/hooks/useDocumentApproval";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -304,15 +305,32 @@ let locationRequests: URLSearchParams[] = [];
 
 /** The page reads this document, already loaded; overrides shape a failed
  * refresh of it without a second unchecked cast in every test. */
+function documentAnswer(
+  data: WarehouseDocument,
+  overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
+) {
+  return {
+    data,
+    isLoading: false,
+    ...overrides,
+  } as unknown as ReturnType<typeof documentHooks.useDocument>;
+}
+
 function showDocument(
   data: WarehouseDocument,
   overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
 ) {
-  vi.mocked(documentHooks.useDocument).mockReturnValue({
-    data,
-    isLoading: false,
-    ...overrides,
-  } as unknown as ReturnType<typeof documentHooks.useDocument>);
+  vi.mocked(documentHooks.useDocument).mockReturnValue(
+    documentAnswer(data, overrides),
+  );
+}
+
+/** The note save the page calls on blur, shaped once for every test. */
+function showUpdateDocument(mutate: ReturnType<typeof vi.fn>) {
+  vi.mocked(documentHooks.useUpdateDocument).mockReturnValue({
+    mutate,
+    isPending: false,
+  } as unknown as ReturnType<typeof documentHooks.useUpdateDocument>);
 }
 
 describe("DocumentDetailPage", () => {
@@ -1660,10 +1678,7 @@ describe("DocumentDetailPage", () => {
 
   it("sends a note the reader emptied as null, not as a key that is missing", async () => {
     const mutate = vi.fn();
-    vi.mocked(documentHooks.useUpdateDocument).mockReturnValue({
-      mutate,
-      isPending: false,
-    } as unknown as ReturnType<typeof documentHooks.useUpdateDocument>);
+    showUpdateDocument(mutate);
 
     vi.mocked(
       documentApprovalHooks.useDocumentApprovalRequirement,
@@ -1693,6 +1708,65 @@ describe("DocumentDetailPage", () => {
       { id: "doc-1", data: { notes: null } },
       expect.anything(),
     );
+  });
+
+  it("starts fresh when the route moves to another document, so a note is not carried over", async () => {
+    const mutate = vi.fn();
+    showUpdateDocument(mutate);
+    const first = buildDocument({
+      id: "doc-1",
+      type: "CORRECTION",
+      number: "MM/2026/001",
+      notes: "First note",
+    });
+    const second = buildDocument({
+      id: "doc-2",
+      type: "CORRECTION",
+      number: "MM/2026/002",
+      notes: "Second note",
+    });
+    vi.mocked(documentHooks.useDocument).mockImplementation((id) =>
+      documentAnswer(id === "doc-2" ? second : first),
+    );
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+          <Routes>
+            <Route
+              path="/warehouse/documents/:id"
+              element={
+                <RouteFreshAtPath>
+                  <ShellWrapper>
+                    <DocumentDetailPage />
+                    <Link to="/warehouse/documents/doc-2">
+                      Open next document
+                    </Link>
+                  </ShellWrapper>
+                </RouteFreshAtPath>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    fireEvent.change(notes, { target: { value: "Unsaved note" } });
+    fireEvent.blur(notes);
+    expect(mutate).toHaveBeenCalledWith(
+      { id: "doc-1", data: { notes: "Unsaved note" } },
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Open next document" }));
+
+    // The failed save leaves the typed note in the old page's state; the new
+    // document must show its own note, not the one that was never saved.
+    expect(await screen.findByDisplayValue("Second note")).toBeInTheDocument();
   });
 
   it("names every place it prints by its path", async () => {

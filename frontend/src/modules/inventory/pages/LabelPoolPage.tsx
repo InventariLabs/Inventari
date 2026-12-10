@@ -162,18 +162,6 @@ export default function LabelPoolPage() {
   const labels = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
 
-  useEffect(() => {
-    if (previewIds.length === 1 && labels) {
-      const label = labels.find((l) => l.id === previewIds[0]);
-      setPrintSettings((prev) => ({
-        ...prev,
-        customDescription: label?.description || "",
-      }));
-    } else {
-      setPrintSettings((prev) => ({ ...prev, customDescription: "" }));
-    }
-  }, [previewIds, labels]);
-
   // A page of freshly generated labels has neither descriptions nor items:
   // rather than a column of dashes, drop the column.
   const showDescription = labels.some(
@@ -215,10 +203,27 @@ export default function LabelPoolPage() {
     [confirm, deleteMutation, labels, t],
   );
 
-  const handlePreviewSingle = useCallback((id: string) => {
-    setPreviewIds([id]);
-    setShowPreview(true);
-  }, []);
+  // The description belongs to the label the preview opens on. Seed it when
+  // the window opens, not whenever the list refetches: a refresh must not
+  // overwrite what the reader typed into the preview.
+  const openPreview = useCallback(
+    (ids: string[]) => {
+      const label =
+        ids.length === 1 ? labels.find((l) => l.id === ids[0]) : undefined;
+      setPrintSettings((prev) => ({
+        ...prev,
+        customDescription: label?.description || "",
+      }));
+      setPreviewIds(ids);
+      setShowPreview(true);
+    },
+    [labels],
+  );
+
+  const handlePreviewSingle = useCallback(
+    (id: string) => openPreview([id]),
+    [openPreview],
+  );
 
   const handleDownloadPreview = async () => {
     if (previewIds.length === 0) return;
@@ -274,10 +279,7 @@ export default function LabelPoolPage() {
               });
             }
           }}
-          onPreviewSelected={() => {
-            setPreviewIds(selectedIds);
-            setShowPreview(true);
-          }}
+          onPreviewSelected={() => openPreview(selectedIds)}
           t={t}
         />
       )}
