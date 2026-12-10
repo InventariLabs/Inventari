@@ -94,6 +94,7 @@ export function announceScanResult(
   } else if (
     result.status === "identified" ||
     result.status === "needs_lot_expiry" ||
+    result.status === "lot_expiry_conflict" ||
     result.status === "needs_surplus_confirmation" ||
     result.status === "short_receive_confirmed" ||
     result.status === "short"

@@ -68,6 +68,7 @@ function renderRow(props: {
           onFocusHandled={vi.fn()}
           onUpdate={props.onUpdate ?? vi.fn()}
           onRemove={vi.fn()}
+          onAddLot={vi.fn()}
           onQuantityEnter={vi.fn()}
         />
       </tbody>

@@ -85,7 +85,15 @@ import {
   type ReceiveDraftLine,
   type ReceiveSource,
   type RowPatch,
+  withAnotherLot,
+  withChosenDates,
+  type ChosenLotDate,
 } from "@/modules/warehouse/components/receive/receiveDraft";
+import LotDateQuestion from "@/modules/warehouse/components/LotDateQuestion";
+import {
+  lotDateConflictsFrom,
+  type LotDateConflict,
+} from "@/modules/warehouse/components/lotDateConflicts";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type {
   DocumentCreate,
@@ -624,11 +632,17 @@ function totalQuantity(totals: {
 }
 
 function patchRow(lines: ReceiveDraftLine[], key: string, patch: RowPatch) {
-  return lines.map((row) =>
-    row.key === key
-      ? { ...row, ...(typeof patch === "function" ? patch(row) : patch) }
-      : row,
-  );
+  return lines.map((row) => {
+    if (row.key !== key) return row;
+    const change = typeof patch === "function" ? patch(row) : patch;
+    // Another lot or another date is no longer the one that was asked about.
+    const restated = "batchNumber" in change || "expiryDate" in change;
+    return {
+      ...row,
+      ...(restated && { rejectedExpiryDate: undefined }),
+      ...change,
+    };
+  });
 }
 
 function dropRow(lines: ReceiveDraftLine[], key: string) {
@@ -795,7 +809,14 @@ function useSheetPresses(args: {
   /** The previous refusal belongs to the previous press. */
   clearRefusals: () => void;
   runBeforeSubmit: () => Promise<void>;
-  payload: () => DocumentCreate;
+  /** The sheet as it is sent, with the dates chosen for lots asked about. */
+  payload: (dates?: ChosenLotDate[]) => DocumentCreate;
+  /** Put the server's question about a lot's date to the reader, if the
+   *  refusal asks one; false otherwise. */
+  askLotDates: (
+    error: unknown,
+    resend: (dates: ChosenLotDate[]) => void,
+  ) => boolean;
   save: (input: {
     data: DocumentCreate;
     key: string;
@@ -829,6 +850,7 @@ function useSheetPresses(args: {
     clearRefusals,
     runBeforeSubmit,
     payload,
+    askLotDates,
     save,
     send,
     askSurplus,
@@ -847,7 +869,7 @@ function useSheetPresses(args: {
   const draftPress = useRef<Press | null>(null);
 
   const post = useCallback(
-    async (confirmSurplus = false) => {
+    async (confirmSurplus = false, dates: ChosenLotDate[] = []) => {
       if (!canWrite || result || submitting.current) return;
       const refusal = budgetProblem();
       if (refusal) {
@@ -858,7 +880,7 @@ function useSheetPresses(args: {
       submitting.current = true;
       try {
         await runBeforeSubmit();
-        const data = payload();
+        const data = payload(dates);
         // A surplus the server asked about wrote nothing, so the answer goes
         // under the same key: it is the same press, now confirmed.
         const document = await sendOnePress(press, data, (key) =>
@@ -867,9 +889,12 @@ function useSheetPresses(args: {
         onPosted(postedReceipt(document, totals, order, shortCount));
       } catch (error) {
         if (extractApiErrorCode(error) === SURPLUS_ASKED) {
-          askSurplus(extractApiError(error, ""), () => post(true));
+          askSurplus(extractApiError(error, ""), () => post(true, dates));
           return;
         }
+        const resend = (more: ChosenLotDate[]) =>
+          void post(confirmSurplus, [...dates, ...more]);
+        if (askLotDates(error, resend)) return;
         if (onRowRefusal(error)) return;
         onPostError(
           extractApiError(error, t("receive.errors.postFailed")),
@@ -880,6 +905,7 @@ function useSheetPresses(args: {
       }
     },
     [
+      askLotDates,
       askSurplus,
       budgetProblem,
       canWrite,
@@ -1133,6 +1159,60 @@ function useRowAnswers(
   );
 }
 
+/**
+ * A lot that is on record with another expiry date than the sheet states.
+ * Each such lot is asked about in turn; the last answer puts the chosen dates
+ * on the rows and sends the receipt again.
+ */
+function useLotDates(setLines: Dispatch<SetStateAction<ReceiveDraftLine[]>>) {
+  const [asked, setAsked] = useState<{
+    conflicts: LotDateConflict[];
+    dates: ChosenLotDate[];
+    resend: (dates: ChosenLotDate[]) => void;
+  } | null>(null);
+
+  const ask = useCallback(
+    (error: unknown, resend: (dates: ChosenLotDate[]) => void) => {
+      const conflicts = lotDateConflictsFrom(error);
+      if (conflicts.length === 0) return false;
+      setAsked({ conflicts, dates: [], resend });
+      return true;
+    },
+    [],
+  );
+
+  const current = asked?.conflicts[asked.dates.length];
+  const choose = (chosen: string, rejected: string) => {
+    if (!asked || !current) return;
+    const dates = [
+      ...asked.dates,
+      { lineNumber: current.lineNumber, chosen, rejected },
+    ];
+    if (dates.length < asked.conflicts.length) {
+      setAsked({ ...asked, dates });
+      return;
+    }
+    setAsked(null);
+    setLines((lines) => withChosenDates(lines, dates));
+    asked.resend(dates);
+  };
+
+  const dialog = current ? (
+    <LotDateQuestion
+      key={current.lineId}
+      product={current.product}
+      lotName={current.lotName}
+      known={current.known}
+      stated={current.stated}
+      zIndex="modal"
+      onChoose={choose}
+      onCancel={() => setAsked(null)}
+    />
+  ) : null;
+
+  return { ask, dialog };
+}
+
 /** The order the reader chose, or the first one the supplier has open. */
 function chosenOf<T extends { id: string }>(orders: T[], id: string | null) {
   return orders.find((order) => order.id === id) ?? orders[0] ?? null;
@@ -1182,6 +1262,7 @@ export default function ReceiveGoodsPage() {
   // The server's question about a surplus past the tolerance, for a reader
   // who may receive over it; yes sends the same receipt again.
   const { ask: askSurplus, dialog: surplusDialog } = useSurplusQuestion();
+  const lotDates = useLotDates(setLines);
   const scanRef = useRef<HTMLInputElement>(null);
   // Both doors build the same receipt; a held key repeats before React re-renders.
   const submitting = useRef(false);
@@ -1294,13 +1375,13 @@ export default function ReceiveGoodsPage() {
   }, []);
 
   const payload = useCallback(
-    () =>
+    (dates: ChosenLotDate[] = []) =>
       toDocumentCreate({
         docType,
         partnerId: partnersEnabled && source !== "internal" ? partnerId : null,
         targetLocationId,
         externalReference,
-        lines,
+        lines: withChosenDates(lines, dates),
         includePrices: showPrices,
         metaData: documentMeta.metaData,
       }),
@@ -1327,6 +1408,7 @@ export default function ReceiveGoodsPage() {
     clearRefusals,
     runBeforeSubmit: extensions.runBeforeSubmit,
     payload,
+    askLotDates: lotDates.ask,
     save: createDraft.mutateAsync,
     send: postNew.mutateAsync,
     askSurplus,
@@ -1357,6 +1439,12 @@ export default function ReceiveGoodsPage() {
   useReceiveHeader(result?.document ?? null);
 
   usePostShortcut(post, result, importOpen);
+
+  const addLot = (key: string) => {
+    const added = withAnotherLot(lines, key);
+    setLines(added.lines);
+    setFocusLineKey(added.focusKey);
+  };
 
   if (result) {
     return (
@@ -1455,6 +1543,7 @@ export default function ReceiveGoodsPage() {
             onFocusHandled={() => setFocusLineKey(null)}
             onUpdate={goods.onUpdate}
             onRemove={goods.onRemove}
+            onAddLot={addLot}
             onQuantityEnter={quantityEnter}
             onOpenImport={() => setImportOpen(true)}
             onTogglePrices={() => setPricesChoice(!showPrices)}
@@ -1493,6 +1582,7 @@ export default function ReceiveGoodsPage() {
       )}
 
       {surplusDialog}
+      {lotDates.dialog}
 
       <ImportSheet
         open={importOpen}

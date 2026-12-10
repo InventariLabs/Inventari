@@ -1463,6 +1463,20 @@
     "shelf": {
       "confirmed": "Local confirmado",
       "toScan": "Escaneie o local para confirmar"
+    },
+    "lots": {
+      "open": "Vários lotes",
+      "title": "Lotes desta entrega",
+      "hint": "Informe a validade e a quantidade de cada lote.",
+      "group": "Lote nº {{number}}",
+      "quantity": "Quantidade",
+      "add": "Adicionar outro lote",
+      "remove": "Remover o lote {{name}}",
+      "quantityRequired": "Informe quanto chegou de cada lote.",
+      "total": "No total: {{quantity}}",
+      "confirm": "Receber",
+      "noNumber": "Sem número de lote",
+      "expires": "vence em {{date}}"
     }
   },
   "scanSession": {
@@ -2237,7 +2251,9 @@
       "extra": "Chegou algo que não está no pedido? Escaneie ou busque pelo nome e informe quantos vieram; ele é recebido junto com a mercadoria do pedido.",
       "onOrder": "{{product}} está no pedido: conte-o quando o recebimento começar."
     },
-    "unpricedLines": "Linhas sem preço: {{total}}. Elas serão lançadas sem valor e ficarão fora dos totais do registro."
+    "unpricedLines": "Linhas sem preço: {{total}}. Elas serão lançadas sem valor e ficarão fora dos totais do registro.",
+    "addLot": "Adicionar outro lote",
+    "addLotFor": "Adicionar outro lote de {{product}}"
   },
   "posted": {
     "pendingTitle": "Enviado para aprovação",
@@ -2386,5 +2402,11 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
+  },
+  "lotDate": {
+    "title": "Qual data de validade está certa?",
+    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. Esta entrega informa {{stated}}. O lote ficará com a data que você escolher.",
+    "keep": "Manter {{date}}",
+    "change": "Mudar para {{date}}"
   }
 }

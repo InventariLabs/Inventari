@@ -64,6 +64,7 @@ function line(
     received_quantity: 0,
     product_name: name,
     lot_name: null,
+    parts: [],
     expected_quantity: 10,
     uom_symbol: "pcs",
     from_order: true,
@@ -1533,5 +1534,155 @@ describe("a scan the delivery does not take, on a phone", () => {
       "No product has the code 0000000000000",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("a line that arrived in several lots", () => {
+  const delivery = () => session([line("plums", "Damson Plums")]);
+
+  function serve(bodies: Record<string, unknown>[], conflict = false) {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(delivery())),
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(delivery())),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({
+          status:
+            conflict && bodies.length === 1
+              ? "lot_expiry_conflict"
+              : "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: "L-2",
+          expiry_date: null,
+          known_expiry_date: "2031-03-01",
+          received_quantity: 10,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          session_complete: false,
+          message: "",
+        });
+      }),
+    );
+  }
+
+  async function shareOut() {
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(sheet).getAllByRole("group");
+    const count = (group: HTMLElement) =>
+      within(group).getByRole("spinbutton", { name: /Quantity/ });
+    await userEvent.type(within(first).getByLabelText("Lot"), "L-1");
+    await userEvent.clear(count(first));
+    await userEvent.type(count(first), "6");
+    await userEvent.type(within(second).getByLabelText("Lot"), "L-2");
+    return { sheet, second: count(second) };
+  }
+
+  it("sends each lot with its quantity, and their sum as the count", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies);
+
+    const { sheet, second } = await shareOut();
+    await userEvent.type(second, "4");
+    expect(within(sheet).getByRole("status")).toHaveTextContent(
+      "In total: 10 pcs.",
+    );
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      received_quantity: 10,
+      replace_scans: true,
+      parts: [
+        { batch_number: "L-1", quantity: "6" },
+        { batch_number: "L-2", quantity: "4" },
+      ],
+    });
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  });
+
+  it("sends nothing while a lot has no quantity", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies);
+
+    const { sheet } = await shareOut();
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+
+    expect(within(sheet).getByRole("alert")).toHaveTextContent(
+      "Enter how many arrived in each lot.",
+    );
+    expect(bodies).toHaveLength(0);
+  });
+
+  it("puts the chosen date on the one lot that was asked about", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies, true);
+
+    const { sheet, second } = await shareOut();
+    await userEvent.type(second, "4");
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+    const question = await screen.findByRole("dialog", {
+      name: "Which expiry date is right?",
+    });
+    await userEvent.click(
+      within(question).getByRole("button", { name: /^Keep / }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    const [first, other] = bodies[1].parts as Record<string, unknown>[];
+    expect(first.rejected_expiry_date).toBeNull();
+    expect(other).toMatchObject({
+      batch_number: "L-2",
+      expiry_date: "2031-03-01",
+    });
+  });
+});
+
+describe("the lots a line is in", () => {
+  it("are listed on its card with their dates and quantities", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums", {
+              received_quantity: 7,
+              parts: [
+                { batch_number: "L-1", quantity: "4" },
+                {
+                  batch_number: "L-2",
+                  expiry_date: "2031-03-01",
+                  quantity: "3",
+                },
+              ],
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const lots = await screen.findByRole("list", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(lots).getAllByRole("listitem");
+    expect(first).toHaveTextContent("L-1 · 4 pcs.");
+    expect(second).toHaveTextContent(/L-2 · expires .*2031.* · 3 pcs\./);
   });
 });

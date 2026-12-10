@@ -76,6 +76,7 @@ const receiveLine: WmsReceiveLine = {
   received_quantity: 3,
   product_name: "Kawa mielona Jacobs",
   lot_name: null,
+  parts: [],
   expected_quantity: 4,
   uom_symbol: "pcs",
 };

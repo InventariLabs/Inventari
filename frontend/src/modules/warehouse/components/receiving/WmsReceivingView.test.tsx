@@ -89,6 +89,7 @@ function buildSession(): WmsReceiveSession {
         received_quantity: 0,
         product_name: "Widget",
         lot_name: null,
+        parts: [],
         expected_quantity: 5,
         uom_symbol: "pcs",
       },
@@ -1456,6 +1457,61 @@ describe("WmsReceivingView", () => {
     await waitFor(() =>
       expect(screen.queryByText(/in quarantine/)).not.toBeInTheDocument(),
     );
+  });
+
+  describe("a lot that is on record with another date", () => {
+    const SCAN_PATH = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`;
+
+    it("asks which date is right, naming both, and sends the scan again with the answer", async () => {
+      const bodies: Record<string, unknown>[] = [];
+      server.use(
+        http.post(START_PATH, () => HttpResponse.json(buildSession())),
+        http.post(SCAN_PATH, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          bodies.push(body);
+          return HttpResponse.json({
+            status: body.rejected_expiry_date
+              ? "received"
+              : "lot_expiry_conflict",
+            line_id: "receive-line-1",
+            product_name: "Widget",
+            lot_name: "LOT-A1",
+            expiry_date: "2031-05-01",
+            known_expiry_date: "2031-03-01",
+            received_quantity: 1,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            session_complete: false,
+            message: "",
+          });
+        }),
+      );
+
+      render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+      await screen.findByText("Widget — 5 pcs.");
+      await userEvent.type(
+        screen.getByPlaceholderText("Scan product barcode…"),
+        "5901234123457",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+      const question = await screen.findByRole("dialog", {
+        name: "Which expiry date is right?",
+      });
+      expect(question).toHaveTextContent(/LOT-A1.*Widget.*2031.*2031/);
+      await userEvent.click(
+        within(question).getByRole("button", { name: /^Change to / }),
+      );
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toMatchObject({
+        barcode: "5901234123457",
+        batch_number: "LOT-A1",
+        expiry_date: "2031-05-01",
+        rejected_expiry_date: "2031-03-01",
+      });
+    });
   });
 
   describe("a product that is received by earliest expiry", () => {

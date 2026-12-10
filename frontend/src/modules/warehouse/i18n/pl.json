@@ -1583,6 +1583,20 @@
     "shelf": {
       "confirmed": "Miejsce potwierdzone",
       "toScan": "Zeskanuj miejsce, aby potwierdzić"
+    },
+    "lots": {
+      "open": "Kilka partii",
+      "title": "Partie w tej dostawie",
+      "hint": "Podaj dla każdej partii jej datę „ważne do” i ilość.",
+      "group": "Partia nr {{number}}",
+      "quantity": "Ilość",
+      "add": "Dodaj kolejną partię",
+      "remove": "Usuń partię {{name}}",
+      "quantityRequired": "Wpisz, ile przyszło w każdej partii.",
+      "total": "Razem: {{quantity}}",
+      "confirm": "Przyjmij",
+      "noNumber": "Bez numeru partii",
+      "expires": "ważne do {{date}}"
     }
   },
   "scanSession": {
@@ -2411,7 +2425,9 @@
       "extra": "Przyszło coś, czego nie ma w zamówieniu? Zeskanuj to albo wyszukaj po nazwie i ustaw, ile przyszło — przyjmiesz to razem z towarem z zamówienia.",
       "onOrder": "{{product}} jest w zamówieniu: policzysz go, gdy zaczniesz przyjęcie."
     },
-    "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze."
+    "unpricedLines": "Pozycje bez ceny: {{total}}. Zostaną przyjęte bez wartości i nie wejdą do sum w rejestrze.",
+    "addLot": "Dodaj kolejną partię",
+    "addLotFor": "Dodaj kolejną partię produktu {{product}}"
   },
   "posted": {
     "pendingTitle": "Wysłano do akceptacji",
@@ -2570,5 +2586,11 @@
     "submit": "Zaksięguj sprzedaż",
     "settled": "Sprzedaż zaksięgowana jako {{number}}",
     "failed": "Nie udało się zaksięgować rozliczenia"
+  },
+  "lotDate": {
+    "title": "Która data „ważne do” jest właściwa?",
+    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Ta dostawa podaje {{stated}}. Partia dostanie datę, którą wybierzesz.",
+    "keep": "Zostaw {{date}}",
+    "change": "Zmień na {{date}}"
   }
 }
