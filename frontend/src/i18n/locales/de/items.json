@@ -311,7 +311,13 @@
     "itemDeleted_other": "{{count}} Produkte gelöscht",
     "confirmBulkDeleteBody": "Die Produkte kommen ins Archiv und können wiederhergestellt werden.",
     "confirmBulkDeleteBody_one": "Das Produkt kommt ins Archiv und kann wiederhergestellt werden.",
-    "confirmBulkDeleteBody_other": "Die Produkte kommen ins Archiv und können wiederhergestellt werden."
+    "confirmBulkDeleteBody_other": "Die Produkte kommen ins Archiv und können wiederhergestellt werden.",
+    "bulkDeleteDone_one": "{{count}} Produkt gelöscht",
+    "bulkDeleteDone_other": "{{count}} Produkte gelöscht",
+    "bulkDeleteRefused_one": "{{count}} Produkt abgelehnt",
+    "bulkDeleteRefused_other": "{{count}} Produkte abgelehnt",
+    "bulkDeleteMore_one": "und ein weiteres",
+    "bulkDeleteMore_other": "und {{count}} weitere"
   },
   "itemWeight": "Nettogewicht",
   "addToShoppingList": "Zur Einkaufsliste hinzufügen",

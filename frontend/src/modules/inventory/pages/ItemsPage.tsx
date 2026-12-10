@@ -235,6 +235,29 @@ export default function ItemsPage() {
 
   const filters = useItemFilters();
 
+  // The selection covers the rows on screen. A page, a filter, the sort or
+  // the search that changes which rows those are must not leave ids selected
+  // where the reader cannot see them, behind a count that still says they are
+  // coming on the next bulk action.
+  useEffect(() => {
+    setSelectedItemIds((prev) => (prev.length === 0 ? prev : []));
+  }, [
+    filters.search,
+    filters.storageFilter,
+    filters.categoryFilter,
+    filters.expiringFilter,
+    filters.expiredFilter,
+    filters.lowStockFilter,
+    filters.usedUpFilter,
+    filters.attentionFilter,
+    filters.skip,
+    filters.limit,
+    filters.sortBy,
+    filters.sortOrder,
+    activeModuleFilters,
+    moduleFilters.templateIds,
+  ]);
+
   const [editingItemId, setEditingItemId] = useOpenProductParam(
     filters.writeParams,
   );
@@ -604,11 +627,15 @@ export default function ItemsPage() {
         selectedIds={selectedItemIds}
         totalInResult={exactTotal ?? 0}
         enabledModules={enabledModules}
-        isPendingDelete={deleteMutation.isPending}
+        isPendingDelete={deleteMutation.isPending || bulkDelete.isPending}
         onClearSelection={() => setSelectedItemIds([])}
         onBulkEdit={() => setShowBulkEdit(true)}
         onBulkDelete={() =>
-          handleBulkDelete(selectedItemIds, () => setSelectedItemIds([]))
+          handleBulkDelete(selectedItemIds, (deletedIds) =>
+            setSelectedItemIds((prev) =>
+              prev.filter((id) => !deletedIds.includes(id)),
+            ),
+          )
         }
       />
 

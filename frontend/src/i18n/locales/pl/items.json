@@ -356,7 +356,19 @@
     "confirmBulkDeleteBody_one": "Produkt trafi do archiwum i można go przywrócić.",
     "confirmBulkDeleteBody_few": "Produkty trafią do archiwum i można je przywrócić.",
     "confirmBulkDeleteBody_many": "Produkty trafią do archiwum i można je przywrócić.",
-    "confirmBulkDeleteBody_other": "Produkty trafią do archiwum i można je przywrócić."
+    "confirmBulkDeleteBody_other": "Produkty trafią do archiwum i można je przywrócić.",
+    "bulkDeleteDone_one": "Usunięto {{count}} produkt",
+    "bulkDeleteDone_few": "Usunięto {{count}} produkty",
+    "bulkDeleteDone_many": "Usunięto {{count}} produktów",
+    "bulkDeleteDone_other": "Usunięto {{count}} produktów",
+    "bulkDeleteRefused_one": "Odrzucono {{count}} produkt",
+    "bulkDeleteRefused_few": "Odrzucono {{count}} produkty",
+    "bulkDeleteRefused_many": "Odrzucono {{count}} produktów",
+    "bulkDeleteRefused_other": "Odrzucono {{count}} produktów",
+    "bulkDeleteMore_one": "i jeszcze jeden",
+    "bulkDeleteMore_few": "i jeszcze {{count}}",
+    "bulkDeleteMore_many": "i jeszcze {{count}}",
+    "bulkDeleteMore_other": "i jeszcze {{count}}"
   },
   "addToShoppingList": "Dodaj do listy zakupów",
   "validation": {

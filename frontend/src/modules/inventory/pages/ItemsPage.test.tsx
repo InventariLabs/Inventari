@@ -1298,6 +1298,65 @@ describe("ItemsPage — bulk selection", () => {
     expect(reasons).toEqual(["EXPIRED", "EXPIRED"]);
   });
 
+  it("keeps only the refused rows selected after a partly refused delete", async () => {
+    const deleted: string[] = [];
+    const rows = ["Alpha", "Beta", "Gamma"].map((name, index) => ({
+      id: String.fromCharCode(97 + index),
+      name,
+      quantity: 1,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }));
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json({ items: rows, total: rows.length }),
+      ),
+      http.delete("/api/v1/items/:id", ({ params }) => {
+        if (params.id === "b") {
+          return HttpResponse.json(
+            { detail: "Product is locked" },
+            { status: 409 },
+          );
+        }
+        deleted.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+    await screen.findAllByText("Alpha");
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    fireEvent.click(checkboxes[1]);
+    fireEvent.click(checkboxes[2]);
+    fireEvent.click(checkboxes[3]);
+
+    const bar = await screen.findByRole("toolbar", {
+      name: /selected|zaznacz/i,
+    });
+    fireEvent.click(within(bar).getByRole("button", { name: /delete|usuń/i }));
+
+    const reason = await screen.findByTestId("deletion-reason");
+    fireEvent.change(reason, { target: { value: "EXPIRED" } });
+    const confirmButtons = screen.getAllByRole("button", {
+      name: /^delete$|^usuń$/i,
+    });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    // The rows that went leave the selection; the refused one stays, alone,
+    // so a retry sends only that id.
+    await waitFor(() => expect(deleted.sort()).toEqual(["a", "c"]));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("toolbar", { name: /selected|zaznacz/i }),
+      ).toHaveAccessibleName(/1 selected on this page of 3|1 zaznaczony/i),
+    );
+  });
+
   it("offers actions once rows are selected", async () => {
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
