@@ -12,6 +12,11 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Added
+
+- The frontend module SDK exports `useTorchAvailable`, so a module view that
+  draws its own torch button reads it without loading the camera reader.
+
 ### Changed
 
 - The start path downloads only the reader's own language: English is fetched
