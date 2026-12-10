@@ -239,7 +239,12 @@ export const invalidation = {
     queryClient.invalidateQueries({
       queryKey: queryKeys.equipment.campaigns.list,
     });
-    queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    // Retiring, archiving, purging, restoring and importing assets are item
+    // writes: the register, the archived list and every statistics answer
+    // read the records they change. The item helper carries all of those, so
+    // a write through here cannot leave the statistics on the figures from
+    // before it.
+    this.items(queryClient);
     if (itemId) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.equipment.assets.detail(itemId),
@@ -317,12 +322,16 @@ export const invalidation = {
     });
   },
 
-  /** Invalidate stock take caches. */
+  /** Invalidate stock take caches.
+   *
+   * Completing a take posts its count corrections as stock moves, so the take
+   * is also a stock write: the items and every statistics answer read the
+   * quantities it corrected, not the ones from before it. */
   stockTakes(queryClient: QueryClient, id?: string) {
     queryClient.invalidateQueries({
       queryKey: queryKeys.stockTakes.all,
     });
-    this.stockMoves(queryClient);
+    this.items(queryClient);
     if (id) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.stockTakes.detail(id),

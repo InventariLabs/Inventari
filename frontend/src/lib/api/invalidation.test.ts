@@ -161,6 +161,8 @@ describe("invalidation helpers", () => {
         (qc: QueryClient) => invalidation.storageDeleted(qc, "s-1"),
       ],
       ["stats", (qc: QueryClient) => invalidation.stats(qc)],
+      ["stockTakes", (qc: QueryClient) => invalidation.stockTakes(qc)],
+      ["equipment", (qc: QueryClient) => invalidation.equipment(qc)],
     ])("%s marks every statistics answer stale", (_name, write) => {
       const qc = new QueryClient({
         defaultOptions: { queries: { staleTime: 300_000 } },
@@ -576,6 +578,27 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.stockTakes.detail("st-1"));
+    });
+
+    it("marks the stock a completed count corrected stale, not only the take", () => {
+      // Completing a take posts count corrections: the quantity on an open
+      // item card, the archived list and every statistics answer read the
+      // corrected stock, not the one from before the completion.
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const itemDetail = queryKeys.items.detail("it-1");
+      const archived = queryKeys.items.archived;
+      const byCategory = queryKeys.stats.byCategory;
+      for (const key of [itemDetail, archived, byCategory]) {
+        qc.setQueryData(key, {});
+      }
+
+      invalidation.stockTakes(qc, "st-1");
+
+      for (const key of [itemDetail, archived, byCategory]) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
     });
   });
 
