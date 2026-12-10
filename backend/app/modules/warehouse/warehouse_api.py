@@ -938,7 +938,12 @@ class WarehouseAPI:
         ``expected_quantity`` but are not yet reflected in ``quantity_received``
         (which only counts COMPLETED receipts). Used by the over-receipt guard so
         two receipts created before the first completes cannot over-receive.
+
+        Each quantity is expressed in its order line's own unit, the unit
+        ``quantity_ordered`` and ``quantity_received`` are kept in: a receipt
+        expecting 10 kg reserves 10000 of a line written in grams.
         """
+        from ._po_receipt_guard import order_line_units_async, quantity_in_unit_async
         from .models import Document, DocumentLine
 
         if not po_line_ids:
@@ -948,6 +953,8 @@ class WarehouseAPI:
             select(
                 DocumentLine.source_po_line_id,
                 DocumentLine.expected_quantity,
+                DocumentLine.product_template_id,
+                DocumentLine.uom_id,
             )
             .join(Document, DocumentLine.document_id == Document.id)
             .where(
@@ -957,12 +964,19 @@ class WarehouseAPI:
             )
         )
         rows = result.all()
+        order_units = await order_line_units_async(db, org_id, po_line_ids)
 
         totals: dict[UUID, Decimal] = {}
-        for po_line_id, expected_qty in rows:
-            totals[po_line_id] = totals.get(po_line_id, Decimal('0')) + (
-                expected_qty or Decimal('0')
+        for po_line_id, expected_qty, template_id, uom_id in rows:
+            quantity = await quantity_in_unit_async(
+                db,
+                org_id,
+                template_id,
+                expected_qty or Decimal('0'),
+                uom_id,
+                order_units.get(po_line_id),
             )
+            totals[po_line_id] = totals.get(po_line_id, Decimal('0')) + quantity
         return totals
 
     async def in_flight_inbound_map_async(
@@ -1059,7 +1073,12 @@ class WarehouseAPI:
 
         Only COMPLETED receipt documents represent goods physically received.
         CONFIRMED receipts are pending and excluded.
+
+        Each quantity is expressed in its order line's own unit, the unit
+        ``quantity_ordered`` and ``quantity_received`` are kept in: a receipt
+        that brought 10 kg counts 10000 against a line written in grams.
         """
+        from ._po_receipt_guard import order_line_units_async, quantity_in_unit_async
         from .models import Document, DocumentLine
 
         if not po_line_ids:
@@ -1069,6 +1088,8 @@ class WarehouseAPI:
             select(
                 DocumentLine.source_po_line_id,
                 DocumentLine.done_quantity,
+                DocumentLine.product_template_id,
+                DocumentLine.uom_id,
             )
             .join(Document, DocumentLine.document_id == Document.id)
             .where(
@@ -1078,14 +1099,21 @@ class WarehouseAPI:
             )
         )
         rows = result.all()
+        order_units = await order_line_units_async(db, org_id, po_line_ids)
 
         totals: dict[UUID, Decimal] = {}
-        for po_line_id, done_qty in rows:
+        for po_line_id, done_qty, template_id, uom_id in rows:
             # Held goods are delivered goods: the order stops waiting for
             # them and the quarantine decides what happens to them.
-            totals[po_line_id] = totals.get(po_line_id, Decimal('0')) + (
-                done_qty or Decimal('0')
+            quantity = await quantity_in_unit_async(
+                db,
+                org_id,
+                template_id,
+                done_qty or Decimal('0'),
+                uom_id,
+                order_units.get(po_line_id),
             )
+            totals[po_line_id] = totals.get(po_line_id, Decimal('0')) + quantity
         return totals
 
     async def search_document_ids_by_number_async(

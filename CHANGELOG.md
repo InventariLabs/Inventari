@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A purchase order counts what its receipts brought in the order line's own
+  unit. Ten kilograms received against a line of 10 000 g now completes it,
+  and 5 000 g against a line of 10 kg leaves it half received; the receipt
+  panel's pending figure and the quantities planning sees as still coming
+  follow the same count. Orders stored with a mixed-unit receipt are
+  recounted when the instance upgrades. The partner report also adds each
+  product's sales up in its stock unit, whatever unit the dispatch lines
+  named.
 - A receipt line that names a purchase-order line of another organization is
   refused when the document is saved, with the same answer as a line that does
   not exist; completing or cancelling a document no longer recalculates
