@@ -70,6 +70,11 @@ says what the release does rather than what changed since them.
   screen. Document screens load the camera reader when the camera opens, not
   when the screen does, which takes about 149 KiB off the start, issue and
   history screens.
+- The sign-in, registration, invitation and password-reset pages download only
+  the translations they share with every screen, not those of every module:
+  about 120 KiB less for a Polish reader, and half a second sooner on a slow
+  phone. The equipment confirmation page opened from an e-mail adds the
+  equipment translations alone.
 
 ## v0.14.0 - 2026-12-09
 

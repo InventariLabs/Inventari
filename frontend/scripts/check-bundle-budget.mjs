@@ -6,17 +6,20 @@
  * ~389 KiB gzip of translations alone and grew linearly with the number of
  * modules, and nothing in the build failed when it did. This script reads
  * `dist/` the way a browser does — index.html, then the closure of its
- * static imports — and fails the build when the two paid paths outgrow
- * their budgets:
+ * static imports — and fails the build when the paid paths outgrow their
+ * budgets:
  *
- *   initial      — what a signed-out visitor downloads before anything
- *                  renders: index.html plus the closure of the entry chunk.
- *   appFirstPaint — the same plus the App tree's closure and the language
- *                  chunk i18next preloads before the first render: the
- *                  reader's own. English is the fallback and is fetched only
- *                  when a key misses, so a non-English reader does not pay
- *                  for it; the report prints both readers' figures, and the
- *                  budget covers the heavier one.
+ *   initial      — index.html plus the closure of the entry chunk.
+ *   signIn       — what a page reached without an account downloads before it
+ *                  renders, short of the page's own chunk: initial, the App
+ *                  tree's closure and the reader's core translations.
+ *   appFirstPaint — the signed-in start: signIn plus every module's catalog
+ *                  in the reader's language.
+ *
+ * A reader pays for one language, their own. English is the fallback and is
+ * fetched only when a key misses, so a non-English reader does not pay for
+ * it; the report prints both readers' figures, and a budget covers the
+ * heavier one.
  *
  * Chunk sizes drift a few KiB between builds; the budgets sit one step
  * above the measured values so ordinary churn stays green and a regression
@@ -987,9 +990,23 @@ const dist = join(root, "dist");
  * five, to 565, 520 and 535; the others stand as they were (login 426.4 of
  * 430, launcher 441.3 of 445, receive 510.4 of 515, products 541.8 of 695,
  * initial 197.8 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that loads each module's translations
+ * apart from the core's. One language was one chunk, 172 KiB gz in Polish, and
+ * a sign-in page waited for all of it; now it fetches the core's 51 and the
+ * signed-in app fetches the core's and every module's catalog. Before, on the
+ * same tree: initial 197.9, app first paint 421.6, login 426.6, launcher
+ * 441.5, start 563.2, receive 510.6, issue 514.8, history 534.0, products
+ * 542.5. After: initial 198.9 (the entry names 126 more files), sign-in 301.8,
+ * app first paint 423.4 (files compressed apart share less), login 306.8,
+ * launcher 443.3, start 565.0, receive 512.4, issue 516.6, history 535.8,
+ * products 544.3. The sign-in budget is new, 305; the login phone budget moves
+ * down to 310; start and history, which stood within 2 KiB of theirs, move a
+ * step of five, to 570 and 540.
  */
 const BUDGETS = {
   initial: 245,
+  signIn: 305,
   appFirstPaint: 425,
 };
 
@@ -1065,46 +1082,66 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// One language's files are preloaded before the first render: the reader's
-// own. English is fetched only when a key misses, so the fallback is not in
-// this figure for another language — and the worst non-English reader, not
-// the single heaviest file, is the honest one.
-const languageFiles = readdirSync(distDir)
-  .filter((name) => /^i18n-[a-z]{2,3}-[\w-]+\.js$/.test(name))
-  .map((name) => ({
-    name,
-    language: name.match(/^i18n-([a-z]{2,3})-/)[1],
-    gzip: gz(join(distDir, name)),
-  }));
-const languageKib = {};
-for (const file of languageFiles) {
-  languageKib[file.language] = (languageKib[file.language] ?? 0) + file.gzip;
+// One language's files are fetched before the first render: the reader's own.
+// The core's chunk is what every page waits for; the signed-in application
+// waits for each module's catalog on top (vite.config.ts names both).
+const catalogKib = { core: {}, module: {} };
+for (const name of readdirSync(distDir)) {
+  const match = name.match(/^i18n-(core|module)-([a-z]{2,3})-.+\.js$/);
+  if (!match) continue;
+  const [, part, language] = match;
+  catalogKib[part][language] =
+    (catalogKib[part][language] ?? 0) + gz(join(distDir, name));
 }
-const englishKib = languageKib.en ?? 0;
-const [worstLanguage, worstLanguageKib] = Object.entries(languageKib)
-  .filter(([language]) => language !== "en")
-  .sort((a, b) => b[1] - a[1])[0] ?? ["en", englishKib];
+if (Object.keys(catalogKib.core).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-core-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// Modules ship catalogs too; without them in chunks, the two starts would be
+// priced the same and the split this script measures would have been undone.
+if (Object.keys(catalogKib.module).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-module-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
 
 const initialKib = initialFiles.reduce((sum, f) => sum + gz(join(dist, f)), 0);
 const appOnlyKib = appFiles
   .filter((f) => !initialFiles.includes(f))
   .reduce((sum, f) => sum + gz(join(dist, f)), 0);
-const englishFirstPaintKib = initialKib + appOnlyKib + englishKib;
-const nonEnglishFirstPaintKib = initialKib + appOnlyKib + worstLanguageKib;
-const appFirstPaintKib = Math.max(
-  englishFirstPaintKib,
-  nonEnglishFirstPaintKib,
-);
 
-// A screen's price is the signed-in first paint plus the closure of its own
-// lazy chunks — the part nothing else on the way in had already paid for.
+// A start's price for the English reader and for the worst other one: not the
+// single heaviest file, but the language whose files together cost the most.
+function startKib(parts) {
+  const priced = (language) =>
+    initialKib +
+    appOnlyKib +
+    parts.reduce((sum, part) => sum + (catalogKib[part][language] ?? 0), 0);
+  const english = priced("en");
+  const [language, other] = Object.keys(catalogKib.core)
+    .filter((code) => code !== "en")
+    .map((code) => [code, priced(code)])
+    .sort((a, b) => b[1] - a[1])[0] ?? ["en", english];
+  return { english, language, other, worst: Math.max(english, other) };
+}
+const signIn = startKib(["core"]);
+const signedIn = startKib(["core", "module"]);
+
+// A screen's price is the start that leads to it — `signedOut` screens in
+// phone-budget.json take the sign-in one — plus the closure of its own lazy
+// chunks: the part nothing else on the way in had already paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),
   );
 const screenKib = {};
 const screenErrors = [];
-for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
+for (const [screen, { chunks, signedOut }] of Object.entries(
+  PHONE_BUDGET.screens,
+)) {
   const paid = new Set([...initialFiles, ...appFiles]);
   let own = 0;
   for (const prefix of chunks) {
@@ -1119,7 +1156,7 @@ for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
       own += gz(join(dist, file));
     }
   }
-  screenKib[screen] = appFirstPaintKib + own;
+  screenKib[screen] = (signedOut ? signIn : signedIn).worst + own;
 }
 
 const report = (label, value, budget) => {
@@ -1130,12 +1167,20 @@ const report = (label, value, budget) => {
 };
 
 console.log("check-bundle-budget:");
-report("initial", initialKib, BUDGETS.initial);
-report("appFirstPaint", appFirstPaintKib, BUDGETS.appFirstPaint);
+const totals = {
+  initial: initialKib,
+  signIn: signIn.worst,
+  appFirstPaint: signedIn.worst,
+};
+for (const [name, value] of Object.entries(totals)) {
+  report(name, value, BUDGETS[name]);
+}
+const readers = ({ english, language, other }) =>
+  `English ${english.toFixed(1)} KiB gz; ${language} ${other.toFixed(1)} KiB gz`;
+console.log(`         sign-in, one language per reader: ${readers(signIn)}`);
+console.log(`         signed in, one language per reader: ${readers(signedIn)}`);
 console.log(
-  `         one language per reader: English ${englishFirstPaintKib.toFixed(1)} KiB gz; ` +
-    `${worstLanguage} ${nonEnglishFirstPaintKib.toFixed(1)} KiB gz; App chunk ` +
-    `${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
+  `         App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
 );
 
 console.log(
@@ -1145,10 +1190,9 @@ for (const [screen, kibValue] of Object.entries(screenKib)) {
   report(screen, kibValue, PHONE_BUDGET.screens[screen].budget.jsKiB);
 }
 
-const breaches = Object.entries({
-  initial: initialKib,
-  appFirstPaint: appFirstPaintKib,
-}).filter(([name, value]) => value > BUDGETS[name]);
+const breaches = Object.entries(totals).filter(
+  ([name, value]) => value > BUDGETS[name],
+);
 
 const screenBreaches = Object.entries(screenKib).filter(
   ([screen, value]) => value > PHONE_BUDGET.screens[screen].budget.jsKiB,
