@@ -12,6 +12,13 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Fixed
+
+- A receipt line that names a purchase-order line of another organization is
+  refused when the document is saved, with the same answer as a line that does
+  not exist; completing or cancelling a document no longer recalculates
+  another organization's order lines.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,
