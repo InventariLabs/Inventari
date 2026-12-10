@@ -208,6 +208,45 @@ class TestPasswordReset:
         )
         assert new_login.status_code == 200
 
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_confirming_a_reset_clears_the_lockout(
+        self,
+        client: TestClient,
+        test_user,
+        db_session,
+    ) -> None:
+        """A reset is the way out of a lock, not another way into it.
+
+        The failed count survived the reset, so the first wrong password after
+        it locked the account again and the new password was no way back in.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        from app.services.auth_service import MAX_FAILED_ATTEMPTS
+
+        test_user.failed_login_count = MAX_FAILED_ATTEMPTS
+        test_user.locked_until = datetime.now(UTC) + timedelta(minutes=30)
+        db_session.commit()
+
+        token = create_password_reset_token(test_user.id)
+        new_password = 'NewStrong123'
+        response = client.post(
+            '/api/v1/auth/password-reset/confirm',
+            json={'token': token, 'new_password': new_password},
+        )
+        assert response.status_code == 200, response.text
+
+        db_session.expire_all()
+        db_session.refresh(test_user)
+        assert test_user.failed_login_count == 0
+        assert test_user.locked_until is None
+
+        login = client.post(
+            '/api/v1/auth/login',
+            data={'username': test_user.email, 'password': new_password},
+        )
+        assert login.status_code == 200, login.text
+
     def test_confirm_with_invalid_token_returns_400(
         self, client: TestClient, test_user
     ) -> None:

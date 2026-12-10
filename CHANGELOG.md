@@ -18,6 +18,22 @@ says what the release does rather than what changed since them.
   refused when the document is saved, with the same answer as a line that does
   not exist; completing or cancelling a document no longer recalculates
   another organization's order lines.
+#### Accounts and access
+
+- A temporary account lock now starts a fresh allowance when it runs out:
+  after the thirty minutes one wrong password no longer locks the account
+  again, and a completed password reset clears both the failed attempts and
+  the lock. An unknown address, a wrong password and a locked account still
+  answer with the same refusal.
+- A custom role holding administrator access can no longer invite a built-in
+  administrator or promote a member to that level; only a member with the
+  built-in administrator role can. The organization's last built-in
+  administrator can no longer be removed or demoted, and cannot leave it.
+  Moving to another organization through an invitation is refused too, unless
+  they are the organization's only member.
+- A blocked account's refresh cookie no longer serves the organization's
+  uploaded files; the media route refuses it like every other authenticated
+  request.
 
 ## v0.14.0 - 2026-12-09
 

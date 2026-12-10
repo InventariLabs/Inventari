@@ -276,6 +276,7 @@ apart.
 | `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line. |
 | `BRIDGE_YIELD_DIFFERS` | A recipe made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that recipe first. |
 | `BRIDGE_YIELD_REQUIRED` | This product is kept in {unit}, so the number of servings cannot stand for the batch yield; enter how much one batch makes in {unit}. |
+| `BUILTIN_ADMIN_REQUIRED` | Only a built-in administrator can grant the administrator level |
 | `CAMPAIGN_CLOSED` | This attestation campaign has been closed — your confirmation can no longer be recorded. If you still hold the equipment, please contact your organisation. |
 | `CAMPAIGN_DEADLINE_PAST` | Campaign deadline must be today or later |
 | `CAMPAIGN_NOT_FOUND` | Campaign not found |

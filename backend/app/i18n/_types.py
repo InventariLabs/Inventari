@@ -702,6 +702,7 @@ class ErrorMessages(TypedDict):
     organization_name_required: str
     invalid_currency_code: str
     admin_permissions_required: str
+    builtin_admin_required: str
     invalid_url_missing_host: str
     url_must_be_public: str
     invalid_url_scheme: str
@@ -1032,6 +1033,7 @@ class ErrorMessages(TypedDict):
     storage_delete_blocked_by_references: str
     storage_delete_concurrent_movements: str
     sole_administrator_cannot_leave: str
+    sole_administrator_cannot_be_removed: str
     sole_administrator_role_locked: str
     organization_member_limit: str
     registration_failed: str
