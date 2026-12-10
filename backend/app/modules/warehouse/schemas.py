@@ -146,6 +146,10 @@ class DocumentLineCreate(BaseModel):
     held_quantity: Decimal | None = Field(default=None, ge=0)
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = Field(default=None, max_length=500)
+    #: The answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is the date
+    #: chosen for the lot and this is the one turned down. Only ``POST
+    #: /documents/post`` reads it.
+    rejected_expiry_date: date | None = None
 
     @classmethod
     def carrying(cls, unit_price: Decimal | None, **fields: Any) -> Self:
@@ -273,6 +277,10 @@ class DocumentLineExecution(BaseModel):
     #: line carries no date of its own yet.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: Sent with the answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is
+    #: the date chosen for lot ``batch_number`` and replaces the line's own,
+    #: and this is the date turned down.
+    rejected_expiry_date: date | None = None
 
 
 class DocumentComplete(BaseModel):
@@ -316,6 +324,8 @@ class DocumentLineTracking(BaseModel):
     line_id: UUID
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: The answer to ``LOT_EXPIRY_CONFLICT``, as on a completion.
+    rejected_expiry_date: date | None = None
 
 
 class DocumentTracking(BaseModel):

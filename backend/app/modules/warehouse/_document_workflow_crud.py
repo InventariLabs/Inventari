@@ -25,6 +25,7 @@ from ._document_workflow_helpers import (  # noqa: F401
     _check_document_period_open,
     _freeze_print_details,
 )
+from ._lot_parts import without_lot_record
 from ._order_side import order_side_async
 from ._stock_executor_helpers import (
     _is_a_release_door,
@@ -821,7 +822,8 @@ async def duplicate_document(
             notes=line.notes,
             unit_price=line.unit_price,
             tax_rate=line.tax_rate,
-            meta_data=line.meta_data,
+            # The lots a receiving session recorded belong to that delivery.
+            meta_data=without_lot_record(line.meta_data),
         )
         for line in source.lines
     ]

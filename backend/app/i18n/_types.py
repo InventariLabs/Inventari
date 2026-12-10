@@ -679,6 +679,10 @@ class ErrorMessages(TypedDict):
     document_complete_unanswered_lines: str
     document_complete_skipped_lines: str
     document_receipt_lines_need_expiry: str
+    document_lot_expiry_conflict: str
+    wms_lot_parts_do_not_add_up: str
+    wms_lot_part_needs_expiry: str
+    document_held_quantity_needs_one_lot: str
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str

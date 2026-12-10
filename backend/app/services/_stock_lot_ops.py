@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +26,7 @@ from app.core.contracts import (
     LotStatusEventDTO,
     StockLotDetailDTO,
 )
+from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot, effective_status_expression
 from app.models.stock_quants_from_records import stock_quants_from_records
@@ -277,6 +278,60 @@ async def release_lot_async(
         await _journal_status_async(
             db, lot, previous_status, reason=None, user_id=user_id
         )
+    await db.flush()
+    return lot
+
+
+async def set_lot_expiry_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_id: UUID,
+    expiry_date: date,
+    *,
+    rejected_expiry_date: date | None = None,
+    document_number: str | None = None,
+    user_id: UUID | None = None,
+) -> StockLot | None:
+    """Set the date a batch expires on, and move its records with it.
+
+    A record of the batch carries a copy of the date, which the expiry lists
+    read, so the ones holding the old date are restated here; a record with a
+    date of its own (an opened package) keeps it. The choice is journalled
+    even when the date stays: a delivery claimed otherwise and was overruled.
+    """
+    lot = await _locked_lot_async(db, organization_id, lot_id)
+    if lot is None:
+        return None
+    previous = lot.expiry_date
+    if previous != expiry_date:
+        lot.expiry_date = expiry_date
+        await db.execute(
+            update(Item)
+            .where(
+                Item.organization_id == organization_id,
+                Item.lot_id == lot_id,
+                Item.expiry_date.is_not_distinct_from(previous),
+            )
+            .values(expiry_date=expiry_date)
+            .execution_options(synchronize_session='fetch')
+        )
+    await log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.STOCK_LOT,
+        target_id=lot.id,
+        snapshot={
+            'lot_name': lot.name,
+            'previous_expiry_date': previous and previous.isoformat(),
+            'expiry_date': expiry_date.isoformat(),
+            'rejected_expiry_date': rejected_expiry_date
+            and rejected_expiry_date.isoformat(),
+            'document_number': document_number,
+        },
+        reason='lot_expiry_chosen',
+    )
     await db.flush()
     return lot
 

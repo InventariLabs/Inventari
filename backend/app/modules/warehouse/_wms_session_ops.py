@@ -29,6 +29,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._lot_parts import forget_parts
 from ._over_receipt import SURPLUS_CODE, is_surplus
 from ._po_receipt_guard import assert_line_over_receipt_allowed_async
 from ._wms_direction import PICKING, RECEIVING, WmsDirection
@@ -539,6 +540,7 @@ async def undo_line_async(
         doc_line.held_quantity = Decimal('0')
         doc_line.discrepancy_code = None
         doc_line.discrepancy_reason = None
+        forget_parts(doc_line)
 
     await db.flush()
     await db.refresh(line)
@@ -583,6 +585,7 @@ async def skip_line_async(
     if doc_line:
         doc_line.done_quantity = Decimal('0')
         doc_line.held_quantity = Decimal('0')
+        forget_parts(doc_line)
         # A skip is put off, not declared short, on either side: the summary
         # asks what it becomes, so nothing is written until somebody answers.
         doc_line.discrepancy_code = None

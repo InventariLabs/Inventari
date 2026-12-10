@@ -29,11 +29,17 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import (
+    answer_lot_expiry,
     assert_receipt_lines_dated_async,
     assert_receipt_over_receipts_allowed_async,
     build_document_event_payload,
     keep_line_tracking,
 )
+from ._lot_expiry_question import (
+    assert_lot_expiries_agree_async,
+    write_lot_answers_async,
+)
+from ._lot_parts import split_lines_by_lot_async
 from ._order_side import order_side_async
 from ._stock_executor_deltas import require_correction_fits_records
 from ._stock_executor_outbound import refuse_another_partners_place
@@ -554,6 +560,13 @@ async def _post_the_stock_of(
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
 
+    # A lot arriving with another date than it is on record with is asked
+    # about before anything is written; then each line that arrived in several
+    # lots becomes one line per lot, which is what stock is booked from.
+    lot_answers = await assert_lot_expiries_agree_async(db, org_id, doc)
+    await split_lines_by_lot_async(db, doc)
+    await write_lot_answers_async(db, doc, lot_answers, user_id)
+
     await execute_stock_operations(
         db,
         doc,
@@ -930,6 +943,13 @@ def _apply_line_tracking(doc: Document, tracking: DocumentTracking) -> None:
         if line is None:
             raise ServiceRejectionError('document_execution_line_foreign')
         keep_line_tracking(line, entry.batch_number, entry.expiry_date)
+        answer_lot_expiry(
+            doc,
+            line,
+            entry.batch_number,
+            entry.expiry_date,
+            entry.rejected_expiry_date,
+        )
 
 
 #: What a one-step press is told when the document it names has already left
@@ -1015,6 +1035,7 @@ async def post_document_now(
         # the press that has the reader, and let the answer stay on the
         # lines the approval posts.
         await assert_receipt_lines_dated_async(db, org_id, doc, as_planned=True)
+        await assert_lot_expiries_agree_async(db, org_id, doc, as_planned=True)
         # Nor can the approval be asked which goods were held back: the
         # answers stay on the lines, which complete as planned from them.
         if answers:
@@ -1059,6 +1080,10 @@ async def post_new_document(
     doc = await create_document(db, org_id, data, user_id, currency=currency)
     if post_key:
         doc.post_key = post_key
+    for line, sent in zip(doc.lines, data.lines, strict=True):
+        answer_lot_expiry(
+            doc, line, sent.batch_number, sent.expiry_date, sent.rejected_expiry_date
+        )
     return await post_document_now(
         db,
         org_id,

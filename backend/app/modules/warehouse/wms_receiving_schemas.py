@@ -17,6 +17,17 @@ from .models import DocumentDiscrepancyCode
 ReceiveLineStatus = Literal['pending', 'received', 'short', 'skipped']
 
 
+class WmsReceiveLotPart(BaseModel):
+    """One lot's share of what arrived on a line."""
+
+    batch_number: str | None = Field(default=None, max_length=100)
+    expiry_date: date | None = None
+    quantity: Decimal = Field(gt=0)
+    #: Sent with the answer to ``lot_expiry_conflict``: ``expiry_date`` is the
+    #: date chosen for the lot and this is the one turned down.
+    rejected_expiry_date: date | None = None
+
+
 class WmsReceiveLineOut(BaseModel):
     id: UUID
     document_line_id: UUID
@@ -25,6 +36,9 @@ class WmsReceiveLineOut(BaseModel):
     received_quantity: float
     product_name: str | None = None
     lot_name: str | None = None
+    #: What has arrived of the line, by lot and expiry; empty while nothing
+    #: has arrived with either.
+    parts: list[WmsReceiveLotPart] = []
     expected_quantity: float
     uom_symbol: str | None = None
     #: Of what has been received, how much is held back — damaged or on a
@@ -94,11 +108,13 @@ class WmsReceiveScanRequest(BaseModel):
     #: the card — a scan that counted would receive a one-unit line, close
     #: the session and leave the card with nothing to confirm.
     identify: bool = False
-    #: What the first scan of a dated product answers the
-    #: ``needs_lot_expiry`` question with; they ride on the same scan, sent
-    #: again, and land on the document line the delivery is received from.
+    #: The lot and expiry of the goods scanned; also what answers the
+    #: ``needs_lot_expiry`` question, on the same scan sent again. Another lot
+    #: or date than the line holds opens a part of its own.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: Sent with the answer to ``lot_expiry_conflict``, as on a part.
+    rejected_expiry_date: date | None = None
 
 
 class WmsReceiveScanResponse(BaseModel):
@@ -112,6 +128,12 @@ class WmsReceiveScanResponse(BaseModel):
     #: line waits at.
     shelf: str | None = None
     shelf_id: UUID | None = None
+    #: ``lot_expiry_conflict``: the lot, the date the delivery states and the
+    #: date the lot is on record with. Nothing is recorded until the same call
+    #: comes again with one of them chosen.
+    lot_name: str | None = None
+    expiry_date: date | None = None
+    known_expiry_date: date | None = None
     message: str = ''
     session_complete: bool = False
 
@@ -134,10 +156,16 @@ class WmsReceiveShortRequest(BaseModel):
     #: meant to replace it — a count that supersedes a mistaken scan.
     replace_scans: bool = False
     #: What a dated product's ``needs_lot_expiry`` answer is sent again with,
-    #: as on the scan: the lot is optional, the expiry lands on the document
-    #: line the delivery is received from.
+    #: as on the scan: the lot is optional. What the count adds to the line
+    #: arrived under them.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    rejected_expiry_date: date | None = None
+    #: The whole count by lot, replacing what was recorded of the line so far.
+    #: The quantities add up to ``received_quantity``.
+    parts: list[WmsReceiveLotPart] | None = Field(
+        default=None, min_length=1, max_length=50
+    )
 
 
 class WmsReceiveSessionOut(BaseModel):
