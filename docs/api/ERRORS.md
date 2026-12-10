@@ -779,6 +779,7 @@ apart.
 | `STOCK_LAYER_UNIT_COST_ABOVE_CEILING` | The cost of {product} comes to {cost} per stock unit, and a cost layer keeps at most {ceiling}. |
 | `STOCK_LAYER_VALUE_ABOVE_CEILING` | The value of {product} comes to {value}, and a cost layer keeps at most {ceiling}. |
 | `STOCK_LOT_NOT_CONSUMABLE` | Batch {lot} is {status} and cannot be consumed or reserved |
+| `STOCK_LOT_NOT_FOUND` | Stock lot not found |
 | `STOCK_MOVES_EXPORT_TOO_MANY` | {total} movements match — more than the {limit} one sheet carries. Narrow the dates, the place or the product and export again. |
 | `STOCK_PRODUCT_NOT_FOUND` | The product {product} was not found. |
 | `STOCK_RECORD_NOT_FOUND` | The record {item} was not found. |
