@@ -289,6 +289,7 @@ export function ReceiveLineRow({
                 disabled={!canWrite}
                 error={expiryMissing ? t("receive.expiryNeeded") : undefined}
                 onChange={(value) => onUpdate(line.key, { expiryDate: value })}
+                wrapperClassName="w-56"
               />
               <Button
                 type="button"

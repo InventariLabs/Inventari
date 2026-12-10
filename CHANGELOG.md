@@ -66,6 +66,17 @@ says what the release does rather than what changed since them.
   its label carries, and several batches by id in a single read, so a module
   that knows which batch it needs never lists the product's batches to find
   it.
+- One receipt line can be received in several lots, each with its own expiry
+  date and quantity: **Add another lot** on the receive form, **Several lots**
+  on the phone. Each lot arrives in stock on its own, and a short or over
+  delivery is judged on their sum.
+- A lot that arrives with another expiry date than the one it is known with is
+  asked about, naming both dates. The lot carries the chosen date, and the
+  audit log records the choice. An API client that posts such a receipt is
+  refused with `LOT_EXPIRY_CONFLICT`, one row per line in `detail.lines`, and
+  sends the call again with the chosen `expiry_date` and the other as
+  `rejected_expiry_date`. Modules restate a lot's date with
+  `core_api.stock.set_lot_expiry_async`.
 
 ### Changed
 
@@ -93,6 +104,9 @@ says what the release does rather than what changed since them.
   could not be loaded, with a retry, instead of leaving the section blank.
 - The unit picker offers the seeded can, bottle, box and bag, and any other
   unit the catalogue holds for the field, beside the units it already listed.
+- A receiving scan that carries another lot or expiry date than its line
+  already holds is kept as a further lot of the line. It used to be added to
+  the quantity, and the lot and date it carried were dropped.
 
 ## v0.14.0 - 2026-12-09
 

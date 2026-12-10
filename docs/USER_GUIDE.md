@@ -1286,6 +1286,27 @@ on which nothing was picked has no destination to confirm.
   records nothing until you give them. Later scans of the same line do not ask
   again, and a line whose date was already entered on the document is never
   asked.
+- **Several lots of one product.** Each lot arrives in stock on its own, with
+  its own expiry date and quantity.
+  - On **Receive goods**, open **Lot and expiry** under the product and press
+    **Add another lot**: a row for the next lot appears below, against the same
+    order line.
+  - On a phone, press **Several lots** on the item's card, give each lot its
+    number, expiry date and quantity, and press **Receive**. The quantities add
+    up to what arrived on the line, so a short or over delivery is judged on
+    the total.
+  - A scan that brings another lot or another expiry date than the line holds
+    starts a new part of the line; a scan that names neither counts towards the
+    lot booked last. When the receipt is posted, the line is written as one
+    line per lot.
+  - A **Quarantined** quantity cannot be entered on a line in several lots,
+    because it would not say which lot it means. Receive the goods and put the
+    batch on hold from its page, or enter each lot on a line of its own.
+- **A lot that comes with another date.** A lot has one expiry date. When a
+  delivery states a different one for a lot the product already has, you are
+  asked **Which expiry date is right?** with both dates named. The lot carries
+  the date you choose once the receipt is posted, and the audit log records
+  the choice. Goods coming back as a return are not asked about.
 
 - **Reason codes on a receipt.** The code on a line that ended short says
   why the rest never arrived; a separate **Quarantined** field says how much of
@@ -1634,7 +1655,9 @@ that types like a keyboard is supported too, without setup (chapter 4).
 **1. Receive.** A confirmed receipt planned for today or earlier appears
 under **To do** with a **Receive** button. **Scan receiving** counts the goods
 in by scanning each pack. A product taken by earliest expiry asks for its lot
-and expiry date on the first scan of its line, so it never arrives undated.
+and expiry date on the first scan of its line, so it never arrives undated, and
+a delivery in several lots keeps each with its own date (10.3, *Several lots of
+one product*).
 **Record received quantity** records a line that came short. Closing the
 summary with **Complete and post stock** books the stock into the location each line is planned for (10.6), each
 line at its own cost.
