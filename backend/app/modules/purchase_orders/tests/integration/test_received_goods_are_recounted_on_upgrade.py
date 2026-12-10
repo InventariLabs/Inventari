@@ -1,9 +1,10 @@
 """The upgrade recounts orders whose receipts named another unit.
 
-``quantity_received`` used to be a sum of receipt numbers as written, so an
-order that received 10 kg against a line of 10000 g read ten and one that
-received 5000 g against 10 kg read five thousand. The running code converts
-before adding; the migration repairs what was already stored.
+``quantity_received`` holds the goods received, counted in the unit its order
+line names. A receipt line can name another unit, so the migration reads the
+number back from the completed receipts, converts each into the order line's
+unit and adds those: an order that received 10 kg against a line of 10000 g
+reads 10000. The running readers do the same count when a receipt completes.
 """
 
 from __future__ import annotations
