@@ -294,9 +294,7 @@ async def _assign_pick_group_async(
             # The row names the batch it plans, so the picker reads what to
             # look for; a batch the document line names itself is read from
             # there.
-            fields['planned_lot_name'] = await _lot_name_async(
-                db, org_id, template_id, group.lot_id
-            )
+            fields['planned_lot_name'] = await _lot_name_async(db, org_id, group.lot_id)
         else:
             # No batch gives the whole line: none is planned, so none is
             # picked and booked, and the strategy serves the line across
@@ -306,11 +304,9 @@ async def _assign_pick_group_async(
     return fields
 
 
-async def _lot_name_async(
-    db: AsyncSession, org_id: UUID, template_id: UUID, lot_id: UUID
-) -> str | None:
-    lots = await core_api.stock.list_lots_async(db, org_id, template_id)
-    return next((lot.name for lot in lots if lot.id == lot_id), None)
+async def _lot_name_async(db: AsyncSession, org_id: UUID, lot_id: UUID) -> str | None:
+    lot = await core_api.stock.get_lot_async(db, org_id, lot_id)
+    return lot.name if lot is not None else None
 
 
 class WalkedLine(NamedTuple):

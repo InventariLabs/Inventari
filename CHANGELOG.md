@@ -90,6 +90,13 @@ says what the release does rather than what changed since them.
 - The unit picker offers the seeded can, bottle, box and bag, and any other
   unit the catalogue holds for the field, beside the units it already listed.
 
+### Added
+
+- The stock API reads one batch by its id, one batch of a product by the name
+  its label carries, and several batches by id in a single read, so a module
+  that knows which batch it needs never lists the product's batches to find
+  it.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,

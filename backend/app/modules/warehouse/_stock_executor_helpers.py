@@ -616,15 +616,13 @@ async def _resolve_lot(
         return None
     if not create_if_missing:
         # For outbound docs, look up existing lot but do not create phantom lots
-        existing = await core_api.stock.list_lots_async(
+        existing = await core_api.stock.get_lot_by_name_async(
             db,
             organization_id=doc.organization_id,
             product_template_id=template_id,
+            name=lot_name,
         )
-        for lot in existing:
-            if lot.name == lot_name:
-                return lot.id
-        return None
+        return existing.id if existing is not None else None
     return await core_api.stock.get_or_create_lot_async(
         db,
         organization_id=doc.organization_id,

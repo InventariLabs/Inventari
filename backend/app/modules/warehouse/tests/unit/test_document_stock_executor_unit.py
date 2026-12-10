@@ -696,7 +696,11 @@ class TestExecuteCorrection:
     # ------------------------------------------------------------------
     @pytest.mark.asyncio
     async def test_correction_does_not_create_phantom_lot(self) -> None:
-        """_resolve_lot with create_if_missing=False; no get_or_create."""
+        """_resolve_lot with create_if_missing=False; no get_or_create.
+
+        The batch is found by its name, one row: a correction neither opens a
+        batch nor reads the product's history to find an existing one.
+        """
         db = _make_async_db()
         user_id = uuid4()
         loc_id = uuid4()
@@ -726,13 +730,15 @@ class TestExecuteCorrection:
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.items.update_quantity_async = AsyncMock(return_value=item)
-        mock_core.stock.list_lots_async = AsyncMock(return_value=[])
+        mock_core.stock.get_lot_by_name_async = AsyncMock(return_value=None)
+        mock_core.stock.list_lots_async = AsyncMock()
         mock_core.stock.get_or_create_lot_async = AsyncMock()
         mock_core.valuation.record_receipt_async = AsyncMock()
         with _patch_core_api(mock_core):
             await _execute_correction(db, doc, user_id)
         mock_core.stock.get_or_create_lot_async.assert_not_awaited()
-        mock_core.stock.list_lots_async.assert_awaited_once()
+        mock_core.stock.get_lot_by_name_async.assert_awaited_once()
+        mock_core.stock.list_lots_async.assert_not_awaited()
 
     # ------------------------------------------------------------------
     # A correction lands where the original landed, not on the record's

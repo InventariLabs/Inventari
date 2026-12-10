@@ -424,8 +424,10 @@ async def _the_batch_the_line_names_async(
     lot_name = line.serial_number or line.batch_number
     if not lot_name or not line.product_template_id:
         return None
-    lots = await core_api.stock.list_lots_async(db, org_id, line.product_template_id)
-    return next((lot.id for lot in lots if lot.name == lot_name), None)
+    lot = await core_api.stock.get_lot_by_name_async(
+        db, org_id, line.product_template_id, lot_name
+    )
+    return lot.id if lot is not None else None
 
 
 class CheckoutPlaceStorageGuard(StorageInterceptor):

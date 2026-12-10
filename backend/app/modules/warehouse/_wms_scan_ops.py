@@ -107,6 +107,11 @@ async def _lot_the_scan_names_async(
     quantity picked from no batch cannot be relabelled. Once the quantity
     picked is all accounted for by batches, another batch is the next one
     the line is picked from, and completion books each.
+
+    The exact name is the read of the unique key's row. A code typed in
+    another case still names the same batch, so only a code that misses the
+    key reads the product's names, to keep the case-insensitive entry a
+    handheld scanner has always been allowed.
     """
     code = lot_code.strip().casefold()
     if not code or code == (line.lot_name or '').casefold():
@@ -115,8 +120,18 @@ async def _lot_the_scan_names_async(
         return False, None
     if unnamed_quantity > 0:
         return False, None
-    lots = await core_api.stock.list_lots_async(db, org_id, template_id)
-    named = next((lot for lot in lots if lot.name.casefold() == code), None)
+    named = await core_api.stock.get_lot_by_name_async(
+        db, org_id, template_id, lot_code.strip()
+    )
+    if named is None:
+        named = next(
+            (
+                lot
+                for lot in await core_api.stock.list_lots_async(db, org_id, template_id)
+                if lot.name.casefold() == code
+            ),
+            None,
+        )
     return named is not None, named
 
 

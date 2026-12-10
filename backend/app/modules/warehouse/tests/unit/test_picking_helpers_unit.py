@@ -186,8 +186,8 @@ class TestAssignPickGroupAsync:
             mock_api.stock.find_best_pick_group_for_picking_async = AsyncMock(
                 return_value=group
             )
-            mock_api.stock.list_lots_async = AsyncMock(
-                return_value=[SimpleNamespace(id=group.lot_id, name='LOT-7')]
+            mock_api.stock.get_lot_async = AsyncMock(
+                return_value=SimpleNamespace(id=group.lot_id, name='LOT-7')
             )
             result = await _assign_pick_group_async(db, uuid4(), line, doc)
         assert result == {
