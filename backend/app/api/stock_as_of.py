@@ -34,7 +34,7 @@ from app.core.deps import (
 from app.core.exceptions import ValidationException, catalogue_refusal
 from app.core.public_api import core_api
 from app.core.work_in_progress import work_in_progress_value_async
-from app.core.xlsx_export import to_xlsx_response
+from app.core.xlsx_export import xlsx_response_async
 from app.i18n.service import get_current_lang
 from app.services.analytics._common import (
     VALUE_FROM_LAYERS,
@@ -260,7 +260,7 @@ async def stock_as_of_xlsx(
         db, org_id, as_of, location_id, search=search
     )
     show_value = await _shows_inventory_value_async(db, org_id)
-    return to_xlsx_response(
+    return await xlsx_response_async(
         rows_to_export_frame(report, show_value=show_value),
         sheet_name='Stock',
         filename_stem=f'inventari_stock_{report.as_of.date().isoformat()}',
@@ -534,7 +534,7 @@ async def stock_value_movement_xlsx(
         ],
         columns=['Line', 'Value'],
     )
-    return to_xlsx_response(
+    return await xlsx_response_async(
         frame,
         sheet_name='Value movement',
         filename_stem=(

@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Exporting the movement ledger, the stock on a date, the value statement or
+  a batch trace no longer stalls the rest of the application while the
+  spreadsheet is written. A 50,000-row movement export took about eight
+  seconds, and every other request of that worker waited for the file; the
+  workbook is now built beside the request, so the screens keep answering,
+  and the file itself is unchanged.
 - A purchase order counts what its receipts brought in the order line's own
   unit. Ten kilograms received against a line of 10 000 g now completes it,
   and 5 000 g against a line of 10 kg leaves it half received; the receipt
