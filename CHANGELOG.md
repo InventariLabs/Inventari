@@ -12,6 +12,17 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Fixed
+
+- A purchase order counts what its receipts brought in the order line's own
+  unit. Ten kilograms received against a line of 10 000 g now completes it,
+  and 5 000 g against a line of 10 kg leaves it half received; the receipt
+  panel's pending figure and the quantities planning sees as still coming
+  follow the same count. Orders stored with a mixed-unit receipt are
+  recounted when the instance upgrades. The partner report also adds each
+  product's sales up in its stock unit, whatever unit the dispatch lines
+  named.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,

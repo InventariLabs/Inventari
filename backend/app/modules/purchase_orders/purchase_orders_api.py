@@ -534,6 +534,44 @@ class PurchaseOrdersAPI:
             line_id: Decimal(str(quantity or 0)) for line_id, quantity in rows.all()
         }
 
+    async def get_order_line_units_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, UUID | None]:
+        """``{po_line_id: uom_id}`` — the unit each order line is stated in.
+
+        A line that names no unit is kept in the product's stock unit, so its
+        value is ``None`` and a caller converts to the stock unit instead. A
+        reader adding receipt quantities to ``quantity_ordered`` or
+        ``quantity_received`` needs this: those columns are numbers in the
+        order line's own unit, while a receipt line may name another.
+        """
+        from sqlalchemy import select
+
+        from app.modules.purchase_orders.models import (
+            PurchaseOrder,
+            PurchaseOrderLine,
+        )
+
+        if not po_line_ids:
+            return {}
+        rows = await db.execute(
+            select(PurchaseOrderLine.id, PurchaseOrderLine.uom_id)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrderLine.id.in_(po_line_ids),
+                PurchaseOrder.organization_id == org_id,
+            )
+        )
+        units: dict[UUID, UUID | None] = {}
+        for line_id, uom_id in rows.all():
+            units[line_id] = uom_id
+        return units
+
     async def outstanding_ordered_quantities_async(
         self,
         db: AsyncSession,
