@@ -131,7 +131,7 @@ export function BorrowerSection({
           ))}
         </NativeSelect>
       ) : (
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
             label={t("form.name")}
             value={name}
@@ -241,7 +241,7 @@ export function WindowSection({
   return (
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2 text-sm font-semibold">{t("form.when")}</legend>
-      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+      <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DateTimeField
           id="rental-start"
           label={t("form.pickup")}

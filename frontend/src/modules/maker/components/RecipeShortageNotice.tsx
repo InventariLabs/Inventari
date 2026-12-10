@@ -517,7 +517,7 @@ function StockEntryRow({
           })}
         </span>
       </div>
-      <div className="grid grid-cols-2 items-end gap-2">
+      <div className="field-row grid grid-cols-2 gap-2">
         <Input
           type="number"
           inputMode="decimal"

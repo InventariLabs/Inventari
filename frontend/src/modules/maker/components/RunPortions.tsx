@@ -120,7 +120,7 @@ export function RunPortions({
       )}
       {canWrite && canMoveStock && (
         <div className="space-y-3">
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+          <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Input
               label={t("progress.portionQty")}
               suffix={unitLabel(t, order.output_uom_symbol) || undefined}

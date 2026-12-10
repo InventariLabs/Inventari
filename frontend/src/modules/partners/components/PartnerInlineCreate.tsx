@@ -127,7 +127,7 @@ export function PartnerInlineCreate({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
           ref={nameRef}
           label={t("fields.name")}

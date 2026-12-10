@@ -226,7 +226,7 @@ function BlockSheet({
               </option>
             ))}
           </NativeSelect>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DateTimeField
               id="block-start"
               label={t("blocks.from")}

@@ -749,7 +749,7 @@ function UnitReturnBlock({
             })}
           </div>
           {value.condition === "NEEDS_REPAIR" ? (
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+            <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-1">
                 <Input
                   label={t("detail.whatHappened")}

@@ -230,7 +230,7 @@ export default function ModelEditModal({
             {t("models.metadataSection", "Equipment Metadata")}
           </p>
 
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="field-row grid grid-cols-2 gap-3">
             <div>
               <Input
                 label={t("models.model", "Model number")}

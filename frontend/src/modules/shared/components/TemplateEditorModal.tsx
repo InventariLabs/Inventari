@@ -253,7 +253,7 @@ export function TemplateEditorModal({
         </div>
 
         <div className="flex-1 overflow-auto p-4 space-y-4">
-          <div className="grid grid-cols-1 items-end md:grid-cols-3 gap-3">
+          <div className="field-row grid grid-cols-1 md:grid-cols-3 gap-3">
             <div
               className={
                 documentTypes.length > 1 ? "md:col-span-2" : "md:col-span-3"
