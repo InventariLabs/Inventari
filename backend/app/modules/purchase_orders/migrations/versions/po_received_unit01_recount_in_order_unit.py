@@ -7,12 +7,14 @@ in grams counted five thousand against an order in kilograms. The running
 code now converts every receipt line into the order line's unit; the figures
 already stored were computed the old way and have to be counted again.
 
-An order line with a receipt line whose unit does not convert is left as it
-was: guessing a number for it would be worse than the figure the old count
-wrote, and the receipt itself was refused or is waiting for its unit to be
-corrected. Orders whose lines now all read received move to COMPLETED, and a
-completed order that still expects goods moves back to CONFIRMED, the same
-two transitions the running recount makes.
+A receipt line that names no unit, or whose order line names none, keeps the
+number as written: the running readers pass it through too, because there is
+nothing to convert from or into. An order line with a receipt line whose unit
+does not convert is left as it was: guessing a number for it would be worse
+than the figure the old count wrote, and the receipt itself was refused or is
+waiting for its unit to be corrected. Orders whose lines now all read received
+move to COMPLETED, and a completed order that still expects goods moves back
+to CONFIRMED, the same two transitions the running recount makes.
 
 * Upgrade — recounts ``quantity_received`` for every order line from its
   completed receipts and repairs the status of open and completed orders.
@@ -40,26 +42,20 @@ _RECOUNT = sa.text(
     WITH receipt_lines AS (
         SELECT
             dl.source_po_line_id AS po_line_id,
-            (
-                su.id IS NULL
-                OR tu.id IS NULL
-                OR tu.factor = 0
-                OR su.category_id = tu.category_id
-            ) AS convertible,
-            ROUND(
-                dl.done_quantity
-                * COALESCE(su.factor, 1)
-                / NULLIF(COALESCE(tu.factor, 1), 0),
-                3
-            ) AS converted
+            -- A receipt line whose unit, or whose order line's unit, is
+            -- unstated keeps the number as written: the running readers pass
+            -- it through too, since there is nothing to convert from or into.
+            CASE
+                WHEN su.id IS NULL OR tu.id IS NULL THEN dl.done_quantity
+                WHEN su.category_id = tu.category_id AND tu.factor <> 0
+                    THEN ROUND(dl.done_quantity * su.factor / tu.factor, 3)
+            END AS converted
         FROM document_lines dl
         JOIN documents d ON d.id = dl.document_id
         JOIN purchase_order_lines pol ON pol.id = dl.source_po_line_id
         JOIN purchase_orders po ON po.id = pol.purchase_order_id
         LEFT JOIN product_templates doc_template
-            ON doc_template.id = COALESCE(
-                dl.product_template_id, pol.product_template_id
-            )
+            ON doc_template.id = dl.product_template_id
         LEFT JOIN product_templates order_template
             ON order_template.id = pol.product_template_id
         LEFT JOIN uoms su ON su.id = COALESCE(dl.uom_id, doc_template.uom_id)
@@ -72,7 +68,7 @@ _RECOUNT = sa.text(
         SELECT
             pol.id AS line_id,
             CASE
-                WHEN COUNT(rl.po_line_id) FILTER (WHERE NOT rl.convertible) = 0
+                WHEN COUNT(rl.po_line_id) FILTER (WHERE rl.converted IS NULL) = 0
                 THEN COALESCE(SUM(rl.converted), 0)
             END AS received
         FROM purchase_order_lines pol

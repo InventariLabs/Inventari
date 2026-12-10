@@ -49,8 +49,8 @@ def _order_with_a_wrong_count(
     org: Organization,
     user: User,
     template: ProductTemplate,
-    order_uom: Uom,
-    receipt_uom: Uom,
+    order_uom: Uom | None,
+    receipt_uom: Uom | None,
     ordered: str,
     wrong_received: str,
     received: str,
@@ -72,7 +72,7 @@ def _order_with_a_wrong_count(
         name=template.name,
         quantity_ordered=Decimal(ordered),
         quantity_received=Decimal(wrong_received),
-        uom_id=order_uom.id,
+        uom_id=order_uom.id if order_uom is not None else None,
         line_number=1,
     )
     db.add(line)
@@ -91,7 +91,7 @@ def _order_with_a_wrong_count(
             done_quantity=Decimal(received),
             product_template_id=template.id,
             source_po_line_id=line.id,
-            uom_id=receipt_uom.id,
+            uom_id=receipt_uom.id if receipt_uom is not None else None,
             line_number=1,
         )
     )
@@ -212,3 +212,59 @@ def test_a_receipt_whose_unit_cannot_convert_keeps_the_stored_figure(
     db_session.refresh(order)
     assert line.quantity_received == Decimal('3')
     assert order.status == 'CONFIRMED'
+
+
+def test_a_line_whose_unit_is_unstated_on_one_side_keeps_the_number_as_written(
+    db_session: Session,
+    po_org: Organization,
+    po_user: User,
+    po_template: ProductTemplate,
+    po_uom_kg: Uom,
+) -> None:
+    """A number with no unit on one side is not converted on a guessed one.
+
+    The running readers pass such a figure through, so the recount must read
+    the same: a product with no stock unit that received 10 against an order
+    line in kilograms still reads 10, not 0.010 from the base gram; a product
+    with no stock unit whose order line names no unit either still reads 10,
+    not 10 000.
+    """
+    kg_order, kg_line = _order_with_a_wrong_count(
+        db_session,
+        org=po_org,
+        user=po_user,
+        template=po_template,
+        order_uom=po_uom_kg,
+        receipt_uom=None,
+        ordered='10',
+        wrong_received='10',
+        received='10',
+        status='COMPLETED',
+        number='PO-MIG-RECEIPT-NO-UNIT',
+    )
+    unitless_order, unitless_line = _order_with_a_wrong_count(
+        db_session,
+        org=po_org,
+        user=po_user,
+        template=po_template,
+        order_uom=None,
+        receipt_uom=po_uom_kg,
+        ordered='10',
+        wrong_received='10',
+        received='10',
+        status='COMPLETED',
+        number='PO-MIG-ORDER-NO-UNIT',
+    )
+
+    migration = _load_migration()
+    migration._recount(db_session.connection())
+
+    db_session.expire_all()
+    db_session.refresh(kg_line)
+    db_session.refresh(kg_order)
+    db_session.refresh(unitless_line)
+    db_session.refresh(unitless_order)
+    assert kg_line.quantity_received == Decimal('10')
+    assert kg_order.status == 'COMPLETED'
+    assert unitless_line.quantity_received == Decimal('10')
+    assert unitless_order.status == 'COMPLETED'
