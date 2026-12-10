@@ -151,7 +151,7 @@ describe("oneRunSettles", () => {
     expect(oneRunSettles(11000, 6631)).toBe(true);
   });
 
-  it("measures a screen at the margin again", () => {
+  it("settles a first run exactly at the margin and measures one past it again", () => {
     expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN)).toBe(true);
     expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN + 1)).toBe(false);
   });

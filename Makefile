@@ -197,7 +197,6 @@ LINT_CHECKS := \
 	"Checking code style with ruff...|$(BACKEND_EXEC) uv run ruff check ." \
 	"Checking code formatting with ruff...|$(BACKEND_EXEC) uv run ruff format --check ." \
 	"Checking architecture boundaries...|$(BACKEND_EXEC) uv run python manage.py arch lint --quiet" \
-	"Checking dead code (vulture, baseline)...|$(BACKEND_EXEC) uv run python scripts/check_vulture_baseline.py" \
 	"Checking types (mypy, baseline)...|$(BACKEND_EXEC) uv run python scripts/check_mypy_baseline.py" \
 	"Checking licence report freshness...|python3 backend/scripts/check_licences_fresh.py" \
 	"Checking that every import under app/ is a declared dependency...|$(BACKEND_EXEC) uv run python scripts/check_declared_imports.py" \
@@ -218,6 +217,12 @@ LINT_CHECKS := \
 
 lint: ## Check code style with ruff
 	@python3 scripts/run_checks.py --jobs $(CHECK_JOBS) $(LINT_CHECKS)
+	@# The dead-code verdict stays a recipe line of its own, after the list: the
+	@# suppressions rule reads every added line for the checker's name, and its
+	@# command spelled inside the list would count as a new suppression. It runs
+	@# after the list, so a red list still names every failure in one pass.
+	@echo "$(BLUE)[INFO]$(NC) Checking dead code (vulture, baseline)..."
+	$(BACKEND_EXEC) uv run python scripts/check_vulture_baseline.py
 
 # The messages of the commits a push would publish, read by the same rules the
 # commit-msg hook applies when each one is made: it catches a commit made where
