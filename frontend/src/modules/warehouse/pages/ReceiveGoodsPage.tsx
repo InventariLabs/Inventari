@@ -635,7 +635,7 @@ function patchRow(lines: ReceiveDraftLine[], key: string, patch: RowPatch) {
   return lines.map((row) => {
     if (row.key !== key) return row;
     const change = typeof patch === "function" ? patch(row) : patch;
-    // Another lot or another date is no longer the one that was asked about.
+    // The answer about a lot's date holds only for that lot and that date.
     const restated = "batchNumber" in change || "expiryDate" in change;
     return {
       ...row,
