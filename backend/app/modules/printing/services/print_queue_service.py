@@ -472,12 +472,18 @@ async def product_labels_async(
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, list({i.template_id for i in items if i.template_id})
     )
-    lots: dict[UUID, StockLotDTO] = {}
-    for template_id in {i.template_id for i in items if i.lot_id and i.template_id}:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            lots[lot.id] = lot
+    lots: dict[UUID, StockLotDTO] = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                item.lot_id
+                for item in items
+                if item.lot_id is not None and item.template_id is not None
+            ],
+        )
+    }
     lang = get_current_lang()
     labels: list[ProductLabel] = []
     without_code = 0

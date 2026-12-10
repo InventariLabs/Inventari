@@ -466,6 +466,13 @@ class CoreStockAPI:
         organization_id: UUID,
         product_template_id: UUID | None = None,
     ) -> list[StockLotDTO]:
+        """Every batch of the organization, or of one product, in one list.
+
+        That is the product's whole batch history, which grows with every run
+        it makes. A caller that knows which batch it needs asks
+        ``get_lot_async`` by id, ``get_lot_by_name_async`` by the name on its
+        label, or ``get_lots_by_ids_async`` for several at once.
+        """
         from app.services._stock_lot_ops import list_lots_async as svc_list_lots_async
 
         return [
@@ -473,6 +480,70 @@ class CoreStockAPI:
             for lot in await svc_list_lots_async(
                 db, organization_id, product_template_id
             )
+        ]
+
+    @reads
+    async def get_lot_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_id: UUID,
+    ) -> StockLotDTO | None:
+        """One batch by its id, or None when this organization has none of it.
+
+        For a caller that knows which batch it needs: reading the product's
+        batches to find it costs the product's whole batch history, which a
+        receipt, a dispatch and a scan paid per line.
+        """
+        from app.services._stock_lot_ops import get_lot_async as svc_get_lot_async
+
+        lot = await svc_get_lot_async(db, organization_id, lot_id)
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
+    @reads
+    async def get_lot_by_name_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        name: str,
+    ) -> StockLotDTO | None:
+        """One batch of a product by the name its label carries, or None.
+
+        The name the (organization, product, name) key holds, so the read is
+        one row through that index. A caller that has a code off a label and
+        not the batch's id asks this instead of listing the product.
+        """
+        from app.services._stock_lot_ops import (
+            get_lot_by_name_async as svc_get_lot_by_name_async,
+        )
+
+        lot = await svc_get_lot_by_name_async(
+            db, organization_id, product_template_id, name
+        )
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
+    @reads
+    async def get_lots_by_ids_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_ids: Sequence[UUID],
+    ) -> list[StockLotDTO]:
+        """The batches those ids name, read in one statement.
+
+        A draw names the batches it took (``QuantConsumptionDTO.lot_id``) and
+        the line it fed needs their names and dates: that is this read, not
+        every batch of each product drawn on. An id of another
+        organization's, or one no batch carries, is simply absent.
+        """
+        from app.services._stock_lot_ops import (
+            get_lots_by_ids_async as svc_get_lots_by_ids_async,
+        )
+
+        return [
+            StockLotDTO.model_validate(lot)
+            for lot in await svc_get_lots_by_ids_async(db, organization_id, lot_ids)
         ]
 
     @reads

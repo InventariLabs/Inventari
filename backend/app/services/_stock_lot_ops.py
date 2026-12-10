@@ -9,6 +9,7 @@ consumption).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -92,10 +93,80 @@ async def list_lots_async(
     organization_id: UUID,
     product_template_id: UUID | None = None,
 ) -> list[StockLot]:
+    """Every batch of the organization, or of one product; the whole list.
+
+    A caller that knows which batch it needs asks for that one instead —
+    ``get_lot_async`` or ``get_lot_by_name_async`` — and one that knows
+    several ids asks ``get_lots_by_ids_async``; this read grows with the
+    product's batch history and a hot path pays it per line.
+    """
     stmt = select(StockLot).where(StockLot.organization_id == organization_id)
     if product_template_id:
         stmt = stmt.where(StockLot.product_template_id == product_template_id)
     result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_lot_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_id: UUID,
+) -> StockLot | None:
+    """One batch by its id, or None when this organization has no such batch."""
+    return cast(
+        StockLot | None,
+        await db.scalar(
+            select(StockLot).where(
+                StockLot.id == lot_id,
+                StockLot.organization_id == organization_id,
+            )
+        ),
+    )
+
+
+async def get_lot_by_name_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_id: UUID,
+    name: str,
+) -> StockLot | None:
+    """One batch of a product by the name its label carries.
+
+    The name is the one the (organization, product, name) key holds, so the
+    read is that index's one row rather than the product's batch history. A
+    name that differs only in case is no name it answers: the key does not
+    fold case either.
+    """
+    return cast(
+        StockLot | None,
+        await db.scalar(
+            select(StockLot).where(
+                StockLot.organization_id == organization_id,
+                StockLot.product_template_id == product_template_id,
+                StockLot.name == name,
+            )
+        ),
+    )
+
+
+async def get_lots_by_ids_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_ids: Sequence[UUID],
+) -> list[StockLot]:
+    """The batches those ids name, read in one statement.
+
+    An id of another organization's answers nothing, as if it did not exist;
+    a caller with no ids reads nothing.
+    """
+    if not lot_ids:
+        return []
+    result = await db.execute(
+        select(StockLot).where(
+            StockLot.organization_id == organization_id,
+            StockLot.id.in_(lot_ids),
+        )
+    )
     return list(result.scalars().all())
 
 

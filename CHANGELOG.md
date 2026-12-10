@@ -19,6 +19,13 @@ says what the release does rather than what changed since them.
   not exist; completing or cancelling a document no longer recalculates
   another organization's order lines.
 
+### Added
+
+- The stock API reads one batch by its id, one batch of a product by the name
+  its label carries, and several batches by id in a single read, so a module
+  that knows which batch it needs never lists the product's batches to find
+  it.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,

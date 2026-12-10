@@ -613,7 +613,10 @@ async def _line_details_async(
     await _load(db, doc, 'source_location', 'target_location')
     _place(doc.source_location, doc.source_location_id, known)
     _place(doc.target_location, doc.target_location_id, known)
-    lots: dict[UUID | None, list[Any]] = {}
+    # Batches by id and by name, each read once and shared down the lines:
+    # a subscriber's payload names the batch each line moved, not the
+    # product's whole batch history.
+    named_batches: dict[tuple[UUID, str], Any] = {}
     for line in doc.lines:
         await _load(
             db,
@@ -625,6 +628,21 @@ async def _line_details_async(
             'source_location',
         )
     drawn = await _lots_drawn_by_line(db, org_id, doc)
+    wanted_ids = {
+        lot_id
+        for line in doc.lines
+        for lot_id in [
+            *(drawn_lot_id for drawn_lot_id, _ in drawn.get(line.id, [])),
+            line.item.lot_id if line.item is not None else None,
+        ]
+        if lot_id is not None
+    }
+    batches = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db, org_id, list(wanted_ids)
+        )
+    }
     details: list[list[dict[str, Any]]] = []
     for line in doc.lines:
         _place(line.executed_location, line.executed_location_id, known)
@@ -654,19 +672,16 @@ async def _line_details_async(
                     (None, typed) if typed else (record_lot_id, None)
                 )
             lot = None
-            if product_id is not None and (wanted_id or wanted_name):
-                if product_id not in lots:
-                    lots[product_id] = await core_api.stock.list_lots_async(
-                        db, org_id, product_id
-                    )
-                lot = next(
-                    (
-                        candidate
-                        for candidate in lots[product_id]
-                        if candidate.id == wanted_id or candidate.name == wanted_name
-                    ),
-                    None,
-                )
+            if product_id is not None:
+                if wanted_id is not None:
+                    lot = batches.get(wanted_id)
+                elif wanted_name:
+                    key = (product_id, wanted_name)
+                    if key not in named_batches:
+                        named_batches[key] = await core_api.stock.get_lot_by_name_async(
+                            db, org_id, product_id, wanted_name
+                        )
+                    lot = named_batches[key]
             detail: dict[str, Any] = {
                 'product_id': str(product_id) if product_id else None,
                 'product_code': line.sku,

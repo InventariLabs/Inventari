@@ -40,7 +40,8 @@ class ShoppingList(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('organizations.id', ondelete='CASCADE')
+        ForeignKey('organizations.id', ondelete='CASCADE'),
+        index=True,
     )
 
     name: Mapped[str] = mapped_column(
@@ -89,7 +90,7 @@ class ShoppingListItem(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
 
     shopping_list_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('shopping_lists.id', ondelete='CASCADE')
+        ForeignKey('shopping_lists.id', ondelete='CASCADE'), index=True
     )
 
     # Link to product (optional - if auto-suggestion)

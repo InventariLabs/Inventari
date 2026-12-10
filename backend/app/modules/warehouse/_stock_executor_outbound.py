@@ -233,20 +233,31 @@ async def dispatch_item(
     # What the line took, per line it now stands on: a date split below hands
     # the goods to siblings, and each is valued by what it took.
     taken_by_line = [(line, executed_quantity)]
-    lots = (
-        await core_api.stock.list_lots_async(db, doc.organization_id, stock_template_id)
+    # Only the batches the draw named — the line's own and the parts it took.
+    # This runs on every posted line, with the line's row locks held, so the
+    # read names the rows it needs instead of the product's batch history.
+    named_ids = {c.lot_id for c in consumed if c.lot_id is not None}
+    if lot_id is not None:
+        named_ids.add(lot_id)
+    batches = (
+        {
+            lot.id: lot
+            for lot in await core_api.stock.get_lots_by_ids_async(
+                db, doc.organization_id, list(named_ids)
+            )
+        }
         if consumed
-        else []
+        else {}
     )
     if lot_id is None and consumed:
         taken_by_line = await _split_line_by_goods_taken(
-            db, doc, line, consumed, {lot.id: lot for lot in lots}
+            db, doc, line, consumed, batches
         )
     elif lot_id is not None and consumed:
         # A line that names its batch says the date of that batch.
-        line.expiry_date = next(
-            (lot.expiry_date for lot in lots if lot.id == lot_id), line.expiry_date
-        )
+        lot = batches.get(lot_id)
+        if lot is not None:
+            line.expiry_date = lot.expiry_date
     if stock_template_id and dispatch_location:
         for taken_line, taken_quantity in taken_by_line:
             await core_api.valuation.record_delivery_async(
@@ -393,11 +404,17 @@ async def scrap_item(
     if lot_id is None and consumed:
         # A write-off that drew across batches stands on one line per batch,
         # so its undo puts each one back instead of one batchless quantity.
-        lots = await core_api.stock.list_lots_async(
-            db, doc.organization_id, stock_template_id
-        )
+        # The batches are the ones the draw named, not the product's history.
+        batches = {
+            lot.id: lot
+            for lot in await core_api.stock.get_lots_by_ids_async(
+                db,
+                doc.organization_id,
+                [c.lot_id for c in consumed if c.lot_id is not None],
+            )
+        }
         taken_by_line = await _split_line_by_goods_taken(
-            db, doc, line, consumed, {lot.id: lot for lot in lots}
+            db, doc, line, consumed, batches
         )
     if stock_template_id and scrap_location:
         for taken_line, taken_quantity in taken_by_line:

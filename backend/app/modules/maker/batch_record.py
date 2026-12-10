@@ -125,12 +125,6 @@ async def build_batch_record(
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, [*template_ids, order.output_template_id]
     )
-    lots = {}
-    for template_id in template_ids:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            lots[lot.id] = lot
     moves = await _all_moves(db, organization_id, order_id)
     # What a run that stands kept: its draws less what its finish gave back.
     # A run taken back reads its draws as they were made.
@@ -140,6 +134,21 @@ async def build_batch_record(
         else moves,
         order.output_template_id,
     )
+    # The batches the draws named, not every batch of every ingredient: the
+    # histories grow with the producer and the record names a handful.
+    lots = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                lot_id
+                for per_lot in taken.values()
+                for lot_id, _expiry in per_lot
+                if lot_id is not None
+            ],
+        )
+    }
 
     # A recipe may reach one product on more than one line — directly and
     # through a sub-recipe, say — and the movements name the product, not the

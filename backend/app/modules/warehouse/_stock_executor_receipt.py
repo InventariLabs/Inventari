@@ -73,11 +73,11 @@ async def _proposed_expiry_async(
     )
     if card is None or not card.shelf_life_days:
         return None
-    if lot_named and any(
-        lot.name == lot_named
-        for lot in await core_api.stock.list_lots_async(
-            db, doc.organization_id, template_id
+    if lot_named and (
+        await core_api.stock.get_lot_by_name_async(
+            db, doc.organization_id, template_id, lot_named
         )
+        is not None
     ):
         return None
     return keeps_until(
@@ -403,10 +403,8 @@ async def _hold_the_batch_back_async(
     journaled either way: the receipt still held that quantity back.
     """
     await _journal_the_hold_async(db, doc, line, user_id)
-    lots = await core_api.stock.list_lots_async(
-        db, doc.organization_id, line.product_template_id
-    )
-    if any(lot.id == lot_id and lot.status != 'active' for lot in lots):
+    lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
+    if lot is not None and lot.status != 'active':
         return
     await core_api.stock.set_lot_status_async(
         db,

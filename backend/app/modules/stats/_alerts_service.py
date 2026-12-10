@@ -42,21 +42,22 @@ async def _lot_names_async(
 ) -> dict[UUID, str]:
     """The batch name of every record among *items* that has one.
 
-    Read per product, through the batches the core lists for it: the records
-    an alert names are a week's worth of dates, so the products are few.
+    The names of the batches those records carry, read by id in one
+    statement: the records an alert names are a week's worth of dates, and
+    each product's batch history is not what the alert is about.
     """
-    names: dict[UUID, str] = {}
-    products = {
-        item.template_id
-        for item in items
-        if item.lot_id is not None and item.template_id is not None
+    return {
+        lot.id: lot.name
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                item.lot_id
+                for item in items
+                if item.lot_id is not None and item.template_id is not None
+            ],
+        )
     }
-    for product_id in products:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, product_id
-        ):
-            names[lot.id] = lot.name
-    return names
 
 
 async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
