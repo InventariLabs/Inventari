@@ -192,7 +192,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
       >
         <div className="flex-1 min-h-0 space-y-4 overflow-y-auto p-5">
           {/* Name + Type */}
-          <div className="grid grid-cols-1 items-end sm:grid-cols-2 gap-3">
+          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
                 id={NAME_FIELD_ID}
@@ -230,7 +230,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
           {/* Tax ID and private person — hidden for employees */}
           {!isEmployee && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+              <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Input
                     label={t("fields.taxId")}
@@ -272,7 +272,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
           )}
 
           {/* Email + Phone */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
                 id={EMAIL_FIELD_ID}

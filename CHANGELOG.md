@@ -20,6 +20,10 @@ says what the release does rather than what changed since them.
   seconds, and every other request of that worker waited for the file; the
   workbook is now built beside the request, so the screens keep answering,
   and the file itself is unchanged.
+- Form fields standing side by side stay level when one of them has a hint or
+  an error message under it. In a new purchase order, for instance, the
+  scheduled date sat lower than the supplier next to it until a supplier was
+  chosen.
 - A purchase order counts what its receipts brought in the order line's own
   unit. Ten kilograms received against a line of 10 000 g now completes it,
   and 5 000 g against a line of 10 kg leaves it half received; the receipt

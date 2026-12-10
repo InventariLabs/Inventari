@@ -35,7 +35,7 @@ export function ProductionListFilters({
   return (
     <div
       data-testid="maker-list-filters"
-      className="grid grid-cols-1 items-end sm:grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
+      className="field-row grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
     >
       <div>
         <NativeSelect

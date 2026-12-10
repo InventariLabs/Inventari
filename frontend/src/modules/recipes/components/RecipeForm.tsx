@@ -693,7 +693,7 @@ function RecipeFormContent({
           </div>
 
           {/* Servings + PrepTime */}
-          <div className="grid grid-cols-2 gap-3 items-end">
+          <div className="field-row grid grid-cols-2 gap-3">
             <div className="flex items-end gap-2">
               <Input
                 label={t("form.servings")}

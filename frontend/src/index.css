@@ -183,6 +183,19 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* A row of form fields. Bottoms line the controls up under labels of any
+     height. A hint or an error under one field makes its column taller, which
+     would push the neighbouring controls down, so a row that has one lines up
+     by the tops. A field marks its hint with `data-field-note`. */
+  .field-row {
+    align-items: end;
+  }
+  .field-row:has([data-field-note], [role="alert"]) {
+    align-items: start;
+  }
+}
+
 @layer utilities {
   /* A name, address or date that identifies a record keeps its whole text in
      a row that also carries controls. The text shrinks to the room the

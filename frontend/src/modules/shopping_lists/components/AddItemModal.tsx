@@ -152,7 +152,7 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-2 items-end gap-4">
+          <div className="field-row grid grid-cols-2 gap-4">
             <div>
               {/* The unit decides the step. It is picked in the field beside
                   this one, so until it is, the input stays permissive and

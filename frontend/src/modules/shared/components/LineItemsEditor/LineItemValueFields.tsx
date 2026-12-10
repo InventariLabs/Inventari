@@ -78,10 +78,8 @@ export function LineItemValueFieldsMobile({
   error,
   onUpdate,
 }: LineItemValueFieldsProps) {
-  // Bottoms line the controls up under labels of any height; a message under
-  // one of them would push its neighbours down to it.
   return (
-    <div className="mt-3 grid grid-cols-2 items-end gap-3 has-[[role=alert]]:items-start sm:grid-cols-3 xl:hidden">
+    <div className="field-row mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:hidden">
       <UnitPriceInput
         id={`${unitPriceFieldId}-mobile`}
         uomId={line.uom_id}

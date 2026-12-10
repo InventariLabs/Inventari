@@ -192,7 +192,7 @@ export function PricelistFormModal({
 
         {/* One column on a phone: two 44px fields side by side inside a sheet
             left each about 130px wide, and a date reads as "12 Sep…". */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <UnitPriceInput
             label={priceLabel}
             aria-required="true"

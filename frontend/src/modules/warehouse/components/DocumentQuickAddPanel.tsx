@@ -103,7 +103,7 @@ export function DocumentQuickAddPanel({
         placeholder={t("picker.itemNamePlaceholder")}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
           id="document-quick-add-brand"
           type="text"
@@ -123,7 +123,7 @@ export function DocumentQuickAddPanel({
         />
       </div>
 
-      <div className="grid grid-cols-2 items-end sm:grid-cols-4 gap-3">
+      <div className="field-row grid grid-cols-2 sm:grid-cols-4 gap-3">
         <QuantityInput
           id="document-quick-add-quantity"
           uomId={value.uom_id}
