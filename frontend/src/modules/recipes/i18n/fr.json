@@ -891,6 +891,7 @@
   },
   "leftovers": {
     "open": "Ranger les restes",
+    "open_named": "Ranger les restes : cuisiné le {{date}}",
     "title": "Ranger les restes",
     "product": "Entre en stock sous",
     "product_placeholder": "Chercher ou ajouter le plat",

@@ -172,6 +172,11 @@ export default function RecipeCookingHistory({
                   variant="link"
                   size="contentSm"
                   className="min-h-11 md:min-h-0 px-0"
+                  aria-label={t("leftovers.open_named", {
+                    date: session.cooked_at
+                      ? formatDateMedium(session.cooked_at)
+                      : "—",
+                  })}
                 >
                   {t("leftovers.open")}
                 </Button>

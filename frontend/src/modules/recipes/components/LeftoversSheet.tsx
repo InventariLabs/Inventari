@@ -52,7 +52,7 @@ function useDishProduct(recipeId: string) {
   const recipe = useRecipe(recipeId);
   const rememberedId = recipe.data?.dish_template_id ?? undefined;
   const remembered = useQuery({
-    queryKey: ["recipes", "dish-product", rememberedId],
+    queryKey: queryKeys.productTemplates.detail(rememberedId ?? ""),
     queryFn: () => productTemplatesApi.get(rememberedId!),
     enabled: !!rememberedId,
   });

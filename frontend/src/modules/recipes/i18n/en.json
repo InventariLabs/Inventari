@@ -890,6 +890,7 @@
   },
   "leftovers": {
     "open": "Put leftovers away",
+    "open_named": "Put leftovers away: cooked {{date}}",
     "title": "Put leftovers away",
     "product": "Goes into stock as",
     "product_placeholder": "Find or add the dish",

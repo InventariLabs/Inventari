@@ -890,6 +890,7 @@
   },
   "leftovers": {
     "open": "Reste wegräumen",
+    "open_named": "Reste wegräumen: gekocht am {{date}}",
     "title": "Reste wegräumen",
     "product": "Kommt in den Bestand als",
     "product_placeholder": "Gericht suchen oder anlegen",

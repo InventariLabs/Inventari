@@ -891,6 +891,7 @@
   },
   "leftovers": {
     "open": "Guardar las sobras",
+    "open_named": "Guardar las sobras: cocinado el {{date}}",
     "title": "Guardar las sobras",
     "product": "Entra en existencias como",
     "product_placeholder": "Buscar o añadir el plato",

@@ -123,12 +123,14 @@ describe("RecipeCookingHistory — leftovers", () => {
     fireEvent.click(screen.getByText("Cooking history"));
   };
 
-  it("offers to put away what is left of a cook", () => {
+  it("offers to put away what is left of a cook, naming which one", () => {
     open("1.000");
 
     expect(screen.getByText("1 portion put away")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Put leftovers away" }),
+      screen.getByRole("button", {
+        name: /^Put leftovers away: cooked .*2026/,
+      }),
     ).toBeInTheDocument();
   });
 
@@ -137,7 +139,7 @@ describe("RecipeCookingHistory — leftovers", () => {
 
     expect(screen.getByText("2 portions put away")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Put leftovers away" }),
+      screen.queryByRole("button", { name: /put leftovers away/i }),
     ).not.toBeInTheDocument();
   });
 });

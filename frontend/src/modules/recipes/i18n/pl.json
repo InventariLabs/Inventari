@@ -985,6 +985,7 @@
   },
   "leftovers": {
     "open": "Odłóż resztki",
+    "open_named": "Odłóż resztki: gotowanie {{date}}",
     "title": "Odłóż resztki",
     "product": "Trafi na stan jako",
     "product_placeholder": "Znajdź lub dodaj danie",
