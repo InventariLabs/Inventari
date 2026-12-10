@@ -111,6 +111,8 @@ vi.mock("../../i18n/config", () => ({
   // import time. The mock's resources are loaded eagerly, so no catalog ever
   // lands through this path in tests.
   onCatalogLoaded: () => () => {},
+  // Every catalog is already in the instance above.
+  loadModuleCatalogs: () => Promise.resolve(true),
   // The real module derives this from the same two globs above; answer from
   // the resources already loaded, so a gate can ask which namespaces a
   // catalog could land in.

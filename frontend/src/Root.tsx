@@ -6,6 +6,7 @@ import ManualCopyHost from "./components/ManualCopyHost";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LoadingSpinner from "./components/LoadingSpinner";
 import { queryClient } from "./lib/queryClient";
+import { loadModuleCatalogs } from "./i18n/config";
 import { isPublicPath } from "./publicRoutes";
 
 // Two trees, and the choice is made here rather than by the router, because it
@@ -13,7 +14,20 @@ import { isPublicPath } from "./publicRoutes";
 // `App`, so a visitor with no account is not handed the whole application.
 // Both are lazy so the bundler can keep them apart.
 const App = lazy(() => import("./App"));
-const PublicApp = lazy(() => import("./PublicApp"));
+// The attestation page is the equipment module's, so it reads that one catalog
+// beside the core's.
+const PublicApp = lazy(async () => {
+  const [tree, translated] = await Promise.all([
+    import("./PublicApp"),
+    loadModuleCatalogs(["equipment"]),
+  ]);
+  // Worded as the browser words a lost chunk, so the error screen offers the
+  // reload that fetches it again instead of drawing a page of keys.
+  if (!translated) {
+    throw new TypeError("Failed to fetch dynamically imported module");
+  }
+  return tree;
+});
 
 const isPublic = isPublicPath(window.location.pathname);
 
