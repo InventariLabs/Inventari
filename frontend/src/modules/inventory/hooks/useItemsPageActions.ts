@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { itemsApi } from "@/lib/api/items";
@@ -123,6 +123,14 @@ export function useItemsPageActions({
     [consumeMutation],
   );
 
+  /** Names the list has shown, kept after their row leaves the page: a
+   *  selected row can go (deleted elsewhere, or by its own action) before the
+   *  batch answers, and a result names products, never their ids. */
+  const knownNames = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const item of items) knownNames.current.set(item.id, item.name);
+  }, [items]);
+
   /** Deleting a whole selection asks why once, for the batch, in the dialog
    * the single delete uses: every archived row then carries the reason it was
    * given instead of none. */
@@ -138,11 +146,11 @@ export function useItemsPageActions({
       if (ids.length === 0) return;
       setBulk({
         ids,
-        nameById: new Map(items.map((item) => [item.id, item.name])),
+        nameById: new Map(knownNames.current),
         onDeleted,
       });
     },
-    [items],
+    [],
   );
   const { mutateAsync: deleteItems, isPending: deleteItemsPending } =
     useDeleteItems();

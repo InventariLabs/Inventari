@@ -1357,6 +1357,119 @@ describe("ItemsPage — bulk selection", () => {
     );
   });
 
+  it("drops a refused row from the selection once the list no longer shows it", async () => {
+    const deleted: string[] = [];
+    let rows = ["Alpha", "Beta", "Gamma"].map((name, index) => ({
+      id: String.fromCharCode(97 + index),
+      name,
+      quantity: 1,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }));
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json({ items: rows, total: rows.length }),
+      ),
+      http.delete("/api/v1/items/:id", ({ params }) => {
+        if (params.id === "b") {
+          // Gone in another tab: the list refresh drops it, exactly as the
+          // server's refusal says.
+          rows = rows.filter((row) => row.id !== "b");
+          return HttpResponse.json(
+            { detail: "Item is already deleted" },
+            { status: 400 },
+          );
+        }
+        deleted.push(String(params.id));
+        rows = rows.filter((row) => row.id !== params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+    await screen.findAllByText("Alpha");
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    fireEvent.click(checkboxes[1]);
+    fireEvent.click(checkboxes[2]);
+    fireEvent.click(checkboxes[3]);
+
+    const bar = await screen.findByRole("toolbar", {
+      name: /selected|zaznacz/i,
+    });
+    fireEvent.click(within(bar).getByRole("button", { name: /delete|usuń/i }));
+
+    const reason = await screen.findByTestId("deletion-reason");
+    fireEvent.change(reason, { target: { value: "EXPIRED" } });
+    const confirmButtons = screen.getAllByRole("button", {
+      name: /^delete$|^usuń$/i,
+    });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => expect(deleted.sort()).toEqual(["a", "c"]));
+    // The refused row was already gone, so it leaves the selection with the
+    // refresh instead of sitting there under a count no row can clear.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("toolbar", { name: /selected|zaznacz/i }),
+      ).toBeNull(),
+    );
+  });
+
+  it("drops a row from the selection when its own action deletes it", async () => {
+    let rows = ["Alpha", "Beta"].map((name, index) => ({
+      id: String.fromCharCode(97 + index),
+      name,
+      quantity: 1,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }));
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json({ items: rows, total: rows.length }),
+      ),
+      http.delete("/api/v1/items/:id", ({ params }) => {
+        rows = rows.filter((row) => row.id !== params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+    await screen.findByText("Beta");
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    fireEvent.click(checkboxes[2]);
+
+    const bar = await screen.findByRole("toolbar", {
+      name: /selected|zaznacz/i,
+    });
+    expect(bar).toHaveAccessibleName(/1 selected|1 zaznaczony/i);
+
+    const beta = screen.getByText("Beta").closest("tr") as HTMLElement;
+    fireEvent.click(within(beta).getByRole("button", { name: /^Delete Beta/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.change(within(dialog).getByTestId("deletion-reason"), {
+      target: { value: "EXPIRED" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Delete$/ }));
+
+    await waitFor(() => expect(screen.queryByText("Beta")).toBeNull());
+    // The row is gone from the list, so it goes from the selection too.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("toolbar", { name: /selected|zaznacz/i }),
+      ).toBeNull(),
+    );
+  });
+
   it("offers actions once rows are selected", async () => {
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>

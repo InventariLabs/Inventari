@@ -386,4 +386,53 @@ describe("useItemsPageActions — a swipe books the exit, a bulk delete asks onc
     expect(toastWarning).not.toHaveBeenCalled();
     expect(result.current.bulkDelete.ids).toEqual(["item-1"]);
   });
+
+  it("still names a refused row after the list stops showing it", async () => {
+    const refusal = new AxiosError(
+      "already gone",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 400,
+        data: { detail: "Item is already deleted" },
+      } as AxiosResponse,
+    );
+    mocks.deleteItemsMutateAsync.mockResolvedValueOnce({
+      deletedIds: [],
+      failures: [{ itemId: "item-2", error: refusal }],
+    });
+    const { result, rerender } = renderHook(
+      ({ items }: { items: ReturnType<typeof buildItem>[] }) =>
+        useItemsPageActions({
+          items,
+          storageFilter: "",
+          exportParams: {},
+          setConsumeDialogItem: vi.fn(),
+          setDeleteReasonItem: vi.fn(),
+        }),
+      {
+        initialProps: {
+          items: [
+            buildItem({ id: "item-1", name: "Flour" }),
+            buildItem({ id: "item-2", name: "Sugar" }),
+          ],
+        },
+        wrapper: ({ children }: { children: React.ReactNode }) => (
+          <MemoryRouter>{children}</MemoryRouter>
+        ),
+      },
+    );
+
+    // The list has shown Sugar; the refresh drops it because another tab
+    // deleted it, while its id is still selected for the retry.
+    rerender({ items: [buildItem({ id: "item-1", name: "Flour" })] });
+    act(() => {
+      result.current.handleBulkDelete(["item-2"]);
+    });
+
+    const attempt = result.current.bulkDelete.mutateAsync("LOST", "note");
+    await expect(attempt).rejects.toBeInstanceOf(ReadableError);
+    await expect(attempt).rejects.toThrow("Sugar — Item is already deleted");
+  });
 });

@@ -317,6 +317,20 @@ export default function ItemsPage() {
   const isNarrowed = filters.isNarrowed || activeModuleFilters.length > 0;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
+  // The selection covers the rows on screen. A row that leaves the list — its
+  // own delete, or one gone before a batch answer arrived — goes from the
+  // selection too, so the bar cannot claim a row no checkbox can clear.
+  const visibleItemIds = useMemo(
+    () => new Set(items.map((item) => item.id)),
+    [items],
+  );
+  useEffect(() => {
+    if (selectedItemIds.length === 0) return;
+    setSelectedItemIds((prev) => {
+      const next = prev.filter((id) => visibleItemIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [visibleItemIds, selectedItemIds.length]);
   const rowPlaces = useRowPlaces(items, filters.storageFilter);
   // Footer sums over the whole filtered set — the same params as the list
   // above minus the paging, so the two can never disagree.
