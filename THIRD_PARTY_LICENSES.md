@@ -78,9 +78,9 @@ and the static assets the frontend serves.
 | `fonttools` | 4.63.0 | MIT |  |
 | `frozenlist` | 1.8.0 | Apache-2.0 |  |
 | `google-auth` | 2.56.2 | Apache-2.0 |  |
-| `google-genai` | 2.34.0 | Apache-2.0 |  |
+| `google-genai` | 3.9.0 | Apache-2.0 |  |
 | `greenlet` | 3.5.4 | MIT AND PSF-2.0 |  |
-| `gunicorn` | 26.2.0 | MIT |  |
+| `gunicorn` | 27.0.1 | MIT |  |
 | `h11` | 0.16.0 | MIT |  |
 | `httpcore` | 1.0.9 | BSD-3-Clause |  |
 | `httpcore2` | 2.16.0 | BSD-3-Clause |  |
