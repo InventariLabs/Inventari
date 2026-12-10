@@ -2,11 +2,30 @@
 Integration tests for organizations API endpoints.
 """
 
+from uuid import uuid4
+
 import pytest
 from fastapi import status
 
 from app.core.exceptions import ConflictException
 from app.core.testing import auth_headers_for
+
+
+def _grant_custom_admin(db_session, user, organization_id):
+    """Give *user* an organization-scoped role carrying ``admin:access``."""
+    from app.models.role import Role, UserRole
+
+    role = Role(
+        organization_id=organization_id,
+        name=f'Org Administrator {uuid4().hex[:8]}',
+        permissions=['admin:access'],
+        is_system=False,
+    )
+    db_session.add(role)
+    db_session.flush()
+    db_session.add(UserRole(user_id=user.id, role_id=role.id))
+    db_session.commit()
+    return role
 
 
 @pytest.mark.integration
@@ -628,6 +647,94 @@ class TestOrganizationMemberRole:
         assert response.status_code == status.HTTP_200_OK, response.text
         db_session.refresh(target)
         assert target.role == 'manager'
+
+    def test_a_custom_administrator_cannot_promote_a_member_to_admin(
+        self, client, auth_headers_user2, db_session, test_user, test_user2
+    ):
+        """``admin:access`` reaches the screen; it does not hand out the level.
+
+        The built-in level short-circuits every permission check, so a
+        custom-role holder who could grant it could promote somebody past the
+        catalogue and past the person who delegated to them.
+        """
+        from app.models.user import User
+        from app.services.token_service import get_password_hash
+
+        _grant_custom_admin(db_session, test_user2, test_user.organization_id)
+        target = User(
+            email=f'promote_target_{uuid4().hex[:8]}@example.com',
+            hashed_password=get_password_hash('pass'),
+            organization_id=test_user.organization_id,
+            role='user',
+            is_active=True,
+        )
+        db_session.add(target)
+        db_session.commit()
+
+        response = client.patch(
+            f'/api/v1/organizations/my/members/{target.id}/role',
+            headers=auth_headers_user2,
+            json={'role': 'admin'},
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
+        assert response.json()['detail']['code'] == 'BUILTIN_ADMIN_REQUIRED'
+        db_session.refresh(target)
+        assert target.role == 'user'
+
+    def test_a_builtin_admin_can_still_promote_a_member_to_admin(
+        self, client, auth_headers, db_session, test_user2
+    ):
+        response = client.patch(
+            f'/api/v1/organizations/my/members/{test_user2.id}/role',
+            headers=auth_headers,
+            json={'role': 'admin'},
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        db_session.refresh(test_user2)
+        assert test_user2.role == 'admin'
+
+    def test_a_custom_administrator_cannot_invite_an_admin(
+        self, client, auth_headers_user2, db_session, test_user, test_user2
+    ):
+        """An invitation is the other door to the built-in level."""
+        from app.models.organization import OrganizationInvitation
+
+        _grant_custom_admin(db_session, test_user2, test_user.organization_id)
+        invited_email = f'invited_admin_{uuid4().hex[:8]}@example.com'
+
+        response = client.post(
+            '/api/v1/organizations/my/invitation-code',
+            headers=auth_headers_user2,
+            json={'role': 'admin', 'email': invited_email},
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
+        assert response.json()['detail']['code'] == 'BUILTIN_ADMIN_REQUIRED'
+        assert (
+            db_session.query(OrganizationInvitation)
+            .filter_by(organization_id=test_user.organization_id, role='admin')
+            .count()
+            == 0
+        )
+
+    def test_a_custom_administrator_cannot_remove_the_last_admin(
+        self, client, auth_headers_user2, db_session, test_user, test_user2
+    ):
+        """Removing the last built-in administrator strands the organization."""
+        _grant_custom_admin(db_session, test_user2, test_user.organization_id)
+
+        response = client.post(
+            f'/api/v1/organizations/my/remove-member/{test_user.id}',
+            headers=auth_headers_user2,
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+        assert response.json()['detail']['code'] == 'SOLE_ADMINISTRATOR'
+        db_session.refresh(test_user)
+        assert test_user.organization_id is not None
+        assert test_user.role == 'admin'
 
 
 @pytest.mark.integration

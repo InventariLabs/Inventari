@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache_invalidate_org_queries
+from app.core.context import ModuleContext
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
@@ -27,10 +28,12 @@ from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
 from ._stock_relocation import carry_record_stock_async, shelf_change_keys
 from ._unit_choice import log_unit_chosen_over_template_async
 from ._update import (
+    _announce_update_async,
     _apply_field_updates,
-    _apply_meta_data,
+    _build_context,
     _capture_old_values,
     _changed_fields,
+    _prepare_update_async,
     _reference_names,
     _sync_template_fields,
     _validate_quantity_and_currency,
@@ -186,8 +189,9 @@ async def bulk_update_items(
     # The confirmation has no column to land in. It is spent on the unit
     # guard below, as the single edit spends it; the batch does not set it on
     # the record, where ``hasattr`` would drop it, so the batch takes a unit on
-    # the same confirmation as the single edit.
-    confirmed_unit = _take_unit_confirmation(update_dict)
+    # the same confirmation as the single edit. The flag is read here from a
+    # copy, so each record keeps it for its own opening steps.
+    confirmed_unit = _take_unit_confirmation(dict(update_dict))
 
     if not update_dict:
         return 0
@@ -215,10 +219,9 @@ async def bulk_update_items(
     # record or the request is incoherent — and nothing in the loop catches,
     # so a refusal halfway would answer 400 for one row after committing the
     # rows before it.
-    template_units: dict[UUID, UUID | None] = {}
     for item in items:
-        template_units[item.id] = await _validate_quantity_and_currency(
-            db, item, update_dict, user, confirmed=confirmed_unit
+        await _validate_quantity_and_currency(
+            db, item, dict(update_dict), user, confirmed=confirmed_unit
         )
 
     quantity_changed = 'quantity' in update_dict
@@ -240,19 +243,13 @@ async def bulk_update_items(
     if items and (location_changed or quantity_changed):
         await _lock_the_batch_stock_async(db, items, update_dict)
 
+    context = _build_context(db, user)
     updated_count = 0
     for item in items:
         # Wrap each item in a savepoint so a single bad row rolls back
         # only itself instead of poisoning the whole batch.
         async with db.begin_nested():
-            await _update_one_async(
-                db,
-                item,
-                dict(update_dict),
-                user,
-                confirmed_unit=confirmed_unit,
-                template_uom_id=template_units[item.id],
-            )
+            await _update_one_async(db, item, dict(update_dict), user, context)
             updated_count += 1
 
     await db.flush()
@@ -269,17 +266,18 @@ async def _update_one_async(
     item: Item,
     data: dict[str, Any],
     user: UserContextDTO,
-    *,
-    confirmed_unit: bool,
-    template_uom_id: UUID | None,
+    context: ModuleContext,
 ) -> None:
     """One record of the batch, taken through the single edit's own steps.
 
-    The batch does not ``setattr`` every field ``hasattr`` lets through: four
-    fields of the schema are not the record's columns: the low-stock
-    threshold (a read-only property), the unit weight, and a freeze date. The
-    single edit routes each of them by name, and the batch calls the same
-    helpers. They take the fields they route off *data*, which is this
+    The opening steps — the before hooks, the metadata, the custom fields and
+    the unit and currency rules — run through ``_prepare_update_async``,
+    which the single edit calls too, so both doors answer the same request
+    the same way. The batch does not ``setattr`` every field ``hasattr``
+    lets through: four fields of the schema are not the record's columns: the
+    low-stock threshold (a read-only property), the unit weight, and a freeze
+    date. The single edit routes each of them by name, and the batch calls the
+    same helpers. They take the fields they route off *data*, which is this
     record's own copy of the payload.
     """
     version_read = item.version
@@ -288,7 +286,9 @@ async def _update_one_async(
         for field in LEGACY_DATE_FIELDS
         if field in data
     }
-    _apply_meta_data(item, data)
+    data, confirmed_unit, template_uom_id = await _prepare_update_async(
+        db, item, data, user, context
+    )
     chosen_uom_id = data.get('uom_id')
     entered_quantity = data.get('quantity')
     await keep_record_in_card_unit_async(db, item, data, template_uom_id)
@@ -337,6 +337,7 @@ async def _update_one_async(
     changed = _changed_fields(old_values, data) | date_changes | template_changes
     if changed:
         await _trace_async(db, item, changed, old_values, data, user)
+        await _announce_update_async(db, item, data, user, context)
 
 
 async def _trace_async(

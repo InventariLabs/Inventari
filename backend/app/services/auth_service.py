@@ -3,7 +3,7 @@ from functools import partial
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select, text, update
+from sqlalchemy import and_, case, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -106,8 +106,22 @@ async def _record_failed_attempt_async(
     ``set_committed_value``: a plain assignment would mark it dirty, and this
     session's next flush would then write its stale count over a concurrent
     increment — the very loss the atomic statement is here to prevent.
+
+    An expired lock leaves no strike behind. Its count still sits at the
+    threshold, so counting from it would lock the account again on the first
+    wrong password after the thirty minutes were up — one attempt every half
+    hour kept any known address locked for good. The same statement that
+    notices the expiry starts the fresh allowance at one.
     """
-    new_count = func.coalesce(User.failed_login_count, 0) + 1
+    now = datetime.now(UTC)
+    lock_expired = and_(
+        User.locked_until.is_not(None),
+        User.locked_until <= now,
+    )
+    new_count = case(
+        (lock_expired, 1),
+        else_=func.coalesce(User.failed_login_count, 0) + 1,
+    )
     result = await db.execute(
         update(User)
         .where(User.id == user.id)
@@ -116,8 +130,9 @@ async def _record_failed_attempt_async(
             locked_until=case(
                 (
                     new_count >= MAX_FAILED_ATTEMPTS,
-                    datetime.now(UTC) + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
+                    now + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
                 ),
+                (lock_expired, None),
                 else_=User.locked_until,
             ),
         )
@@ -795,6 +810,12 @@ class AuthService:
         user.hashed_password = await run_sync_in_thread(
             partial(get_password_hash, new_password)
         )
+        # A reset is also the way out of a lock: the person proved control of
+        # the mailbox the account is bound to, so the failed attempts that
+        # locked it are spent. Left in place, the old count would lock the
+        # account again on the first wrong password after the reset.
+        user.failed_login_count = 0
+        user.locked_until = None
         await db.flush()
         await db.refresh(user)
         # A reset is the incident-response path — every session issued

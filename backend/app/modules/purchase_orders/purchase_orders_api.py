@@ -27,6 +27,7 @@ from app.core.contracts import (
     WorkItemDTO,
     WorkItemQueryDTO,
 )
+from app.core.exceptions import ServiceRejectionError
 
 
 class PurchaseOrdersAPI:
@@ -436,6 +437,39 @@ class PurchaseOrdersAPI:
         for line_id, currency in rows.all():
             currencies[line_id] = currency
         return currencies
+
+    async def ensure_lines_visible_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> None:
+        """Refuse order-line ids that name no line of this organization's orders.
+
+        An order line carries no organization of its own; its order does.
+        ``source_po_line_id`` reaches a document line from the request body,
+        so the write door must ask before storing it: another organization's
+        line is refused as ``po_line_not_found``, exactly as an id no order
+        line has. The refusal names the id the caller sent and says nothing
+        about whether it exists elsewhere.
+        """
+        from app.core.db_utils import ensure_org_visible_ids_async
+        from app.modules.purchase_orders.models import (
+            PurchaseOrder,
+            PurchaseOrderLine,
+        )
+
+        await ensure_org_visible_ids_async(
+            db,
+            org_id,
+            po_line_ids,
+            id_column=PurchaseOrderLine.id,
+            owner_column=PurchaseOrder.organization_id,
+            joins=(PurchaseOrder,),
+            not_found=lambda line_id: ServiceRejectionError(
+                'po_line_not_found', po_line_id=line_id
+            ),
+        )
 
     async def get_ordered_quantities_async(
         self,

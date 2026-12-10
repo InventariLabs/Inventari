@@ -159,6 +159,24 @@ class TestMediaCookieAuth:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.headers['content-type'] == 'image/png'
 
+    def test_a_blocked_users_refresh_cookie_is_refused(
+        self, client, db_session, test_item, test_user
+    ):
+        """Blocking is not partial: the media door closes with every other one."""
+        from app.services.token_service import create_refresh_token
+
+        image_url = _upload_item_cover(client, test_item, test_user)
+        test_user.is_blocked = True
+        db_session.commit()
+
+        refresh = create_refresh_token(
+            {'sub': str(test_user.id), 'sid': 'media-blocked'}
+        )
+        resp = client.get(image_url, cookies={'refresh_token': refresh})
+
+        assert resp.status_code == status.HTTP_401_UNAUTHORIZED
+        assert resp.json()['detail']['code'] == 'NOT_AUTHENTICATED'
+
     def test_no_cookie_no_header_is_401(self, client, test_item, test_user):
         """A request with neither Bearer nor cookie is rejected."""
         resp = client.get(
