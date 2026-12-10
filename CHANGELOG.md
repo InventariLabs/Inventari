@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A production deployment stops cleanly when Docker asks it to: the server
+  drains in-flight requests and exits instead of holding the container until
+  the grace period runs out and it is killed.
 - A purchase order counts what its receipts brought in the order line's own
   unit. Ten kilograms received against a line of 10 000 g now completes it,
   and 5 000 g against a line of 10 kg leaves it half received; the receipt
