@@ -34,6 +34,10 @@ says what the release does rather than what changed since them.
 - A blocked account's refresh cookie no longer serves the organization's
   uploaded files; the media route refuses it like every other authenticated
   request.
+- Editing products in bulk now does what editing them one at a time does: the
+  modules' update hooks run, a custom-field value the category does not allow
+  is refused, and every changed product is announced as `item.updated`, so a
+  bulk move or quantity change reaches webhooks and modules.
 
 ## v0.14.0 - 2026-12-09
 
