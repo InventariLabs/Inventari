@@ -147,7 +147,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
               wasted_amount: 3,
               suggestion: "Freeze half",
             },
-          ] as never,
+          ],
         })}
       />,
     );
@@ -181,7 +181,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
               wasted_amount: 12.5,
               suggestion: "Buy smaller packs",
             },
-          ] as never,
+          ],
         })}
       />,
     );
@@ -200,7 +200,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
           monthly_trend: [
             { month: "2026-08", spent: 100, wasted: 0 },
             { month: "2026-09", spent: 80, wasted: 15 },
-          ] as never,
+          ],
         })}
       />,
     );
