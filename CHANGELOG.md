@@ -12,15 +12,6 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Added
-
-- Inventari installs as an app from Chrome and Edge: the browser offers
-  **Install**, the installed app has its own icon and opens in its own window
-  without the address bar, on desktop and on Android. On an iPhone, *Add to
-  Home Screen* opens it without Safari's interface. It is online only: there
-  is no offline mode and no precache, and every open loads the current
-  version from the server.
-
 ### Fixed
 
 - A purchase order counts what its receipts brought in the order line's own
@@ -81,6 +72,12 @@ says what the release does rather than what changed since them.
   its label carries, and several batches by id in a single read, so a module
   that knows which batch it needs never lists the product's batches to find
   it.
+- Inventari installs as an app from Chrome and Edge: the browser offers
+  **Install**, the installed app has its own icon and opens in its own window
+  without the address bar, on desktop and on Android. On an iPhone, *Add to
+  Home Screen* opens it without Safari's interface. It is online only: there
+  is no offline mode and no precache, and every open loads the current
+  version from the server.
 
 ### Changed
 
