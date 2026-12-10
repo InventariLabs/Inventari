@@ -14,8 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- The pricing calculator keeps the margin you type; a stored margin only
-  fills the field when the calculator opens.
+- The pricing calculator keeps the margin you type, even when you type it
+  before the stored default has loaded.
+- Choosing a location keeps the tree's search and the branches you opened.
 - Moving from one record to another starts its detail page fresh, so a note
   that failed to save no longer follows you to the next document.
 - Quick add keeps a name you type while a barcode lookup is running, and asks

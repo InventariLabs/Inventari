@@ -125,8 +125,11 @@ export function PricingCalculator({
   const [qtyInput, setQtyInput] = useState<string>(producedQty);
   // The stored margin seeds the field once per opening. It must not be
   // reapplied when the reader types "30" — that is the field's own default,
-  // not a request for the stored value.
+  // not a request for the stored value — nor after the reader has chosen a
+  // margin before the answer arrived: a default is a starting point, not an
+  // override of a number already on screen.
   const storedMarginAppliedFor = useRef<string | null>(null);
+  const marginTouchedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -142,19 +145,24 @@ export function PricingCalculator({
   }, [templateId, open, resetCompute]);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !templateId) {
       storedMarginAppliedFor.current = null;
-      return;
-    }
-    if (!templateId) {
-      storedMarginAppliedFor.current = null;
+      marginTouchedFor.current = null;
       return;
     }
     if (!storedMargin || marginLoading) return;
     if (storedMarginAppliedFor.current === templateId) return;
+    // The reader's own number stands, even when it arrived before the stored
+    // one did.
+    if (marginTouchedFor.current === templateId) return;
     storedMarginAppliedFor.current = templateId;
     setMarginInput(storedMargin.target_margin_pct);
   }, [open, storedMargin, marginLoading, templateId]);
+
+  const changeMargin = (value: string) => {
+    if (templateId) marginTouchedFor.current = templateId;
+    setMarginInput(value);
+  };
 
   const margin = clamp(Number(marginInput), 0, 95);
   const qty = clamp(Number(qtyInput), 0, 9999);
@@ -262,7 +270,7 @@ export function PricingCalculator({
             max={95}
             step={0.5}
             value={Number(marginInput)}
-            onChange={(e) => setMarginInput(e.target.value)}
+            onChange={(e) => changeMargin(e.target.value)}
             className="w-full accent-accent-600"
             data-testid="maker-pricing-slider"
           />
@@ -276,7 +284,7 @@ export function PricingCalculator({
             max="95"
             aria-labelledby="maker-pricing-margin-label"
             value={marginInput}
-            onChange={(e) => setMarginInput(e.target.value)}
+            onChange={(e) => changeMargin(e.target.value)}
             className="text-right tabular-nums"
           />
         </div>

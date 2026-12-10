@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import StoragesPage from "./StoragesPage";
+import { RouteFreshAtPath } from "@/App";
 import { useAuthStore } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -238,14 +239,29 @@ describe("StoragesPage — one screen", () => {
             <MemoryRouter initialEntries={[entry]}>
               <Routes>
                 <Route path="/settings" element={<h1>Settings page</h1>} />
-                <Route path="/inventory/locations" element={<StoragesPage />} />
+                <Route
+                  path="/inventory/locations"
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
+                />
                 <Route
                   path="/inventory/locations/zone/:zoneId"
-                  element={<StoragesPage />}
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
                 />
                 <Route
                   path="/inventory/locations/:id"
-                  element={<StoragesPage />}
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
                 />
               </Routes>
             </MemoryRouter>
@@ -894,6 +910,27 @@ describe("StoragesPage — one screen", () => {
       within(results).queryByRole("button", { name: /Freezer/ }),
     ).toBeNull();
     expect(locationRequests.some((r) => r.get("q") === "Shelf A")).toBe(true);
+  });
+
+  it("keeps the tree's search when the reader opens a result", async () => {
+    renderPage("/inventory/locations/zone");
+
+    const search = await screen.findByLabelText("Search by name or code");
+    await userEvent.type(search, "Shelf A");
+    const results = await screen.findByRole("list", { name: "Locations" });
+    await userEvent.click(
+      within(results).getByRole("button", { name: /Shelf A/ }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Shelf A" }),
+    ).toBeInTheDocument();
+    // Choosing where to go is not a reason to throw away what was typed to
+    // find it: the same screen, a different selection. Read the field again —
+    // a remount would leave a detached node with the old text.
+    expect(screen.getByLabelText("Search by name or code")).toHaveValue(
+      "Shelf A",
+    );
   });
 
   it("selects the location a scanned label names", async () => {

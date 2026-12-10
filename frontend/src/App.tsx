@@ -350,9 +350,23 @@ function App({ initialEntries }: AppProps = {}) {
  * record loaded. The path is the page's identity: a different record, a
  * different page. The query string is not — it narrows the same page — so it
  * stays outside the key.
+ *
+ * One component can also serve several paths as one screen: the location tree
+ * with its selection, the statistics tabs. That screen owns its own selection,
+ * so `keepMounted` leaves it running across those paths instead of restarting
+ * it — otherwise choosing a location would clear the tree's search and close
+ * the branches the reader opened.
  */
-export function RouteFreshAtPath({ children }: { children: ReactNode }) {
+export function RouteFreshAtPath({
+  children,
+  keepMounted = false,
+}: {
+  children: ReactNode;
+  /** One component, several paths, one screen that survives a path change. */
+  keepMounted?: boolean;
+}) {
   const { pathname } = useLocation();
+  if (keepMounted) return <>{children}</>;
   return <Fragment key={pathname}>{children}</Fragment>;
 }
 
@@ -370,6 +384,21 @@ export function appRouteTree(
   flatRoutes: ModuleRoute[],
   settingsSections: SettingsSection[],
 ) {
+  // A component on more than one path is one screen with several addresses.
+  // Counted once over the whole tree, so no page has to say it again.
+  const routesPerComponent = new Map<ModuleRoute["component"], number>();
+  for (const route of [
+    ...flatRoutes,
+    ...shellModules.flatMap((mod) => mod.routes),
+  ]) {
+    routesPerComponent.set(
+      route.component,
+      (routesPerComponent.get(route.component) ?? 0) + 1,
+    );
+  }
+  const keepMounted = (component: ModuleRoute["component"]) =>
+    (routesPerComponent.get(component) ?? 0) > 1;
+
   return (
     <>
       {/* Public routes */}
@@ -430,7 +459,7 @@ export function appRouteTree(
               {mod.routes.map((route) => {
                 const rel = relPath(route.path, base);
                 const element = (
-                  <RouteFreshAtPath>
+                  <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
                     <RouteGate requiresModules={route.requiresModules}>
                       <route.component />
                     </RouteGate>
@@ -456,7 +485,7 @@ export function appRouteTree(
               route.path.startsWith("/") ? route.path.substring(1) : route.path
             }
             element={
-              <RouteFreshAtPath>
+              <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
                 <route.component />
               </RouteFreshAtPath>
             }

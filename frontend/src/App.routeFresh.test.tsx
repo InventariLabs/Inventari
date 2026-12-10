@@ -4,6 +4,10 @@
  * so the page's own state survives a step from one document to the next —
  * including a note that was never saved.
  *
+ * A component on several paths is the other case: it is one screen whose
+ * paths name its own selection (the location tree, the stats tabs), so it
+ * stays mounted and keeps what the reader has open.
+ *
  * The shell is stubbed down to its outlet: this is about the route element,
  * not about the navigation frame around it.
  */
@@ -14,6 +18,7 @@ import {
   createMemoryRouter,
   Link,
   RouterProvider,
+  useLocation,
   useParams,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -45,11 +50,52 @@ function RecordPage() {
   );
 }
 
+function TabsPage() {
+  const { pathname } = useLocation();
+  const [filter, setFilter] = useState("");
+  return (
+    <div>
+      <p>{pathname}</p>
+      <label>
+        Filter
+        <input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      </label>
+      <Link to="/inventory/tabs/second">Open second tab</Link>
+    </div>
+  );
+}
+
 const shellModule: FrontendModule = {
   name: "inventory",
   moduleNav: { basePath: "/inventory", items: [] },
-  routes: [{ path: "/inventory/things/:id", component: RecordPage }],
+  routes: [
+    { path: "/inventory/things/:id", component: RecordPage },
+    { path: "/inventory/tabs", component: TabsPage },
+    { path: "/inventory/tabs/second", component: TabsPage },
+  ],
 };
+
+function renderApp(initialEntry: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  const router = createMemoryRouter(createAppRoutes([shellModule], [], []), {
+    initialEntries: [initialEntry],
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModulesProvider>
+        <RouterProvider router={router} />
+      </ModulesProvider>
+    </QueryClientProvider>,
+  );
+}
 
 describe("a route page and its path parameters", () => {
   beforeEach(() => {
@@ -84,22 +130,7 @@ describe("a route page and its path parameters", () => {
   });
 
   it("starts fresh when only the record in the path changes", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    const router = createMemoryRouter(createAppRoutes([shellModule], [], []), {
-      initialEntries: ["/inventory/things/first"],
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ModulesProvider>
-          <RouterProvider router={router} />
-        </ModulesProvider>
-      </QueryClientProvider>,
-    );
+    renderApp("/inventory/things/first");
 
     expect(await screen.findByText("first")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Note"), {
@@ -109,5 +140,20 @@ describe("a route page and its path parameters", () => {
 
     expect(await screen.findByText("second")).toBeInTheDocument();
     expect(screen.getByLabelText("Note")).toHaveValue("");
+  });
+
+  it("stays mounted when one component serves several paths", async () => {
+    renderApp("/inventory/tabs");
+
+    expect(await screen.findByText("/inventory/tabs")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Filter"), {
+      target: { value: "pantry" },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "Open second tab" }));
+
+    expect(
+      await screen.findByText("/inventory/tabs/second"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Filter")).toHaveValue("pantry");
   });
 });
