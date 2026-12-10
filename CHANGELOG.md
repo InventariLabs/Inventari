@@ -28,6 +28,9 @@ says what the release does rather than what changed since them.
   another organization's order lines.
 - Saving a recipe ingredient or an "Always at home" entry that names another
   organization's product or custom unit is refused, with the same "not found"
+- Saving a reorder rule, a supplier price, a purchase-order line or a counted
+  stock-take row that names another organization's product, location,
+  supplier, custom unit, batch or user is refused, with the same "not found"
   answer as an id that does not exist. Built-in units and shared products work
   as before.
 #### Accounts and access

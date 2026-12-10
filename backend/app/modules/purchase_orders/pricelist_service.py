@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictException, ServiceRejectionError
 from app.i18n.service import get_current_lang, get_error_message
+from app.modules.purchase_orders._references import ensure_references_visible
 from app.modules.purchase_orders._service_settings import UNSET, _Unset
 from app.modules.purchase_orders.models import PartnerPricelist
 
@@ -152,6 +153,13 @@ async def create_async(
             'pricelist_min_quantity_not_positive', min_quantity=min_quantity
         )
 
+    await ensure_references_visible(
+        db,
+        organization_id,
+        partner_id=partner_id,
+        template_id=product_template_id,
+        uom_ids=[uom_id],
+    )
     await _reject_a_second_price_for_the_same_offer(
         db,
         organization_id=organization_id,
@@ -426,6 +434,7 @@ async def update_async(
     if currency is not None:
         entry.currency = currency
     if not isinstance(uom_id, _Unset):
+        await ensure_references_visible(db, organization_id, uom_ids=[uom_id])
         entry.uom_id = uom_id
     if not isinstance(min_quantity, _Unset):
         if min_quantity is not None and min_quantity <= 0:
