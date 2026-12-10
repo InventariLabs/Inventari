@@ -133,6 +133,8 @@
     "failedToLoadCategoryDistribution": "Error al cargar la distribución por categoría",
     "failedToLoadExpiryForecast": "Error al cargar la previsión de caducidad",
     "failedToLoadCostAnalysis": "Error al cargar el análisis de costes",
+    "failedToLoadExpenseForecast": "Error al cargar la previsión de gastos",
+    "failedToLoadPurchasePatterns": "Error al cargar los patrones de compra",
     "failedToLoadReconciliation": "No se pudo cargar la conciliación de existencias"
   },
   "health": {

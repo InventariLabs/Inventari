@@ -266,13 +266,20 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   const selectedUom = allUoms.find((u) => u.id === value);
   const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
-  // Build ordered arrays from COMMON_ORDER / RARE_ORDER
-  const commonUoms = COMMON_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
-  const rareUoms = RARE_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
+  // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
+  // offered: a unit the catalogue answers for this field and neither list
+  // names (the seeded can, bottle, box and bag, or one the organization
+  // added) joins the default grid after the named common ones. Reading the
+  // lists as the whole catalogue left those units unpickable.
+  const inOrder = (order: string[]) =>
+    order.flatMap((sym) => allUoms.filter((u) => u.symbol === sym));
+  const commonOrdered = inOrder(COMMON_ORDER);
+  const rareUoms = inOrder(RARE_ORDER);
+  const orderedIds = new Set([...commonOrdered, ...rareUoms].map((u) => u.id));
+  const commonUoms = [
+    ...commonOrdered,
+    ...allUoms.filter((u) => !orderedIds.has(u.id)),
+  ];
   const recentUoms = recentIds
     .map((id) => allUoms.find((u) => u.id === id))
     .filter((u): u is Uom => Boolean(u));

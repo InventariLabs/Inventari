@@ -96,6 +96,9 @@ export const queryKeys = {
   },
 
   stats: {
+    /** Every statistics answer — what a stock write invalidates. The
+     * siblings below are reached through this prefix, not one by one. */
+    all: ["stats"] as const,
     overview: ["stats", "overview"] as const,
     byStorage: ["stats", "by-storage"] as const,
     byCategory: ["stats", "by-category"] as const,

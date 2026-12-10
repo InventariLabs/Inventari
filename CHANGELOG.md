@@ -81,6 +81,14 @@ says what the release does rather than what changed since them.
   the label pool.
 - The rental return form accepts a unit that joins the booking after the form
   has opened.
+- Every statistics answer follows a stock write, not only the overview:
+  the split by location and by category, the expiry forecast, the cost
+  analysis, purchase patterns and reconciliation no longer keep showing the
+  stock from before the write for five minutes.
+- The Analytics tab says when the spend forecast or the purchase patterns
+  could not be loaded, with a retry, instead of leaving the section blank.
+- The unit picker offers the seeded can, bottle, box and bag, and any other
+  unit the catalogue holds for the field, beside the units it already listed.
 
 ## v0.14.0 - 2026-12-09
 

@@ -39,7 +39,7 @@ describe("invalidation.documents() — what a document write touches", () => {
     expect(keys).toContainEqual(queryKeys.documents.all);
     expect(keys).toContainEqual(queryKeys.items.all);
     expect(keys).toContainEqual(queryKeys.items.allStorageItems);
-    expect(keys).toContainEqual(queryKeys.stats.overview);
+    expect(keys).toContainEqual(queryKeys.stats.all);
     expect(keys.map((k) => (k as string[])[0])).toContain("stock-quants");
     expect(keys.map((k) => (k as string[])[0])).toContain("stock-lots");
   });

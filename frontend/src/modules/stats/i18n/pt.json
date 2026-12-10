@@ -133,6 +133,8 @@
     "failedToLoadCategoryDistribution": "Não foi possível carregar a distribuição por categoria",
     "failedToLoadExpiryForecast": "Não foi possível carregar a previsão de vencimentos",
     "failedToLoadCostAnalysis": "Não foi possível carregar a análise de custos",
+    "failedToLoadExpenseForecast": "Não foi possível carregar a previsão de gastos",
+    "failedToLoadPurchasePatterns": "Não foi possível carregar os padrões de compra",
     "failedToLoadReconciliation": "Não foi possível carregar a conciliação de estoque"
   },
   "health": {
