@@ -116,18 +116,12 @@ async def update_item(
             db, update_data['storage_location_id'], user.organization_id
         )
     context = _build_context(db, user)
-    update_data = await _run_before_interceptors(item.id, update_data, context)
-    _apply_meta_data(item, update_data)
-    # The confirmation is spent before anything is applied: it has no column
-    # to land in, and the unit guard below is the only reader of it.
-    confirmed_unit = _take_unit_confirmation(update_data)
-    await _validate_custom_fields(db, item, update_data)
-    template_uom_id = await _validate_quantity_and_currency(
+    update_data, confirmed_unit, template_uom_id = await _prepare_update_async(
         db,
         item,
         update_data,
         user,
-        confirmed=confirmed_unit,
+        context,
         quantity_as_named=item_in.quantity_as_named,
     )
     chosen_uom_id = update_data.get('uom_id')
@@ -262,6 +256,44 @@ async def _run_before_interceptors(
     return await interceptor_pipeline.run_before_item_update(
         item_id, update_data, context
     )
+
+
+async def _prepare_update_async(
+    db: AsyncSession,
+    item: Item,
+    update_data: dict[str, Any],
+    user: UserContextDTO,
+    context: ModuleContext,
+    *,
+    quantity_as_named: Decimal | None = None,
+) -> tuple[dict[str, Any], bool, UUID | None]:
+    """The opening steps of an edit, for one record or for each of a batch.
+
+    The before hooks come first, so a module shapes the payload that is then
+    checked. The metadata is normalized into the record, the unit
+    confirmation is spent, and the custom fields and the unit and currency
+    rules are enforced against the payload the hooks answered with. The batch
+    calls this for every record instead of restating the steps, so both doors
+    refuse the same values and write the same shape.
+
+    Returns the payload to write, whether the caller confirmed a unit that
+    differs from its card's, and the card's unit when the edit moves it.
+    """
+    update_data = await _run_before_interceptors(item.id, update_data, context)
+    _apply_meta_data(item, update_data)
+    # The confirmation is spent before anything is applied: it has no column
+    # to land in, and the unit guard below is the only reader of it.
+    confirmed_unit = _take_unit_confirmation(update_data)
+    await _validate_custom_fields(db, item, update_data)
+    template_uom_id = await _validate_quantity_and_currency(
+        db,
+        item,
+        update_data,
+        user,
+        confirmed=confirmed_unit,
+        quantity_as_named=quantity_as_named,
+    )
+    return update_data, confirmed_unit, template_uom_id
 
 
 def _apply_meta_data(item: Item, update_data: dict[str, Any]) -> None:
@@ -808,6 +840,23 @@ async def _log_and_emit(
             },
             meta_data={'bulk': True} if bulk else None,
         )
+    await _announce_update_async(db, item, update_data, user, context)
+
+
+async def _announce_update_async(
+    db: AsyncSession,
+    item: Item,
+    update_data: dict[str, Any],
+    user: UserContextDTO,
+    context: ModuleContext,
+) -> None:
+    """Announce an edit to every listener and run the after hooks.
+
+    The event rides the caller's transaction through the outbox, so a
+    rollback withdraws it and a commit delivers it exactly once. The after
+    hooks run on the flushed row, before the commit. Every door calls this,
+    so no door writes a record nobody was told about.
+    """
     await event_bus.emit_transactional(
         db,
         SystemEvent.ITEM_UPDATED,
