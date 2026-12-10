@@ -14,6 +14,7 @@ from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._journal import edit_state, journal_order_act
+from ._references import ensure_references_visible
 from .models import PurchaseOrder, PurchaseOrderLine, ReorderRule
 from .schemas import (
     OrderLineTally,
@@ -131,6 +132,9 @@ async def create_purchase_order(
     # validate line product_template_ids belong to org (400, not 500)
     await _validate_line_templates(db, org_id, data.lines)
     await _validate_source_rules(db, org_id, data.lines)
+    await ensure_references_visible(
+        db, org_id, uom_ids=[line.uom_id for line in data.lines]
+    )
 
     number = await generate_po_number(db, org_id, document_date=data.scheduled_date)
 
@@ -403,6 +407,9 @@ async def update_purchase_order(
         # validate replacement line template_ids belong to org
         await _validate_line_templates(db, org_id, data.lines)
         await _validate_source_rules(db, org_id, data.lines)
+        await ensure_references_visible(
+            db, org_id, uom_ids=[line.uom_id for line in data.lines]
+        )
 
         lines: list[PurchaseOrderLine] = []
         for i, line_data in enumerate(data.lines, 1):

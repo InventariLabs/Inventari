@@ -467,6 +467,35 @@ def refuse_a_count_the_column_cannot_hold(quantity: Decimal | None) -> None:
     )
 
 
+async def refuse_references_of_another_organization(
+    db: AsyncSession,
+    count_data: StockTakeItemCountUpdate,
+    organization_id: UUID,
+) -> None:
+    """The assignee and the batch a count names belong to the organization.
+
+    Both ids come from the request body, and the batch travels on to the
+    records and movements when the count closes. Another organization's id
+    is refused as an unknown one is.
+    """
+    if (
+        count_data.assignee_id is not None
+        and await core_api.users.get_by_id_in_org_async(
+            db, count_data.assignee_id, organization_id
+        )
+        is None
+    ):
+        raise ServiceRejectionError('user_not_found')
+    if (
+        count_data.lot_id is not None
+        and await core_api.stock.get_lot_detail_async(
+            db, organization_id, count_data.lot_id
+        )
+        is None
+    ):
+        raise ServiceRejectionError('stock_lot_not_found')
+
+
 async def count_item_and_commit(
     db: AsyncSession,
     stock_take_item: StockTakeItem,
@@ -482,6 +511,7 @@ async def count_item_and_commit(
     await refuse_a_count_the_unit_cannot_hold(
         db, stock_take_item, count_data.counted_quantity, organization_id
     )
+    await refuse_references_of_another_organization(db, count_data, organization_id)
     record_counting_pass(stock_take_item, count_data.counted_quantity, user_id)
     # The number the row already carried is read before the count overwrites
     # it — the entry exists to show what the count replaced.
@@ -558,6 +588,9 @@ async def bulk_count_items_and_commit(
         refuse_a_count_the_column_cannot_hold(update_data.counted_quantity)
         await refuse_a_count_the_unit_cannot_hold(
             db, target, update_data.counted_quantity, organization_id
+        )
+        await refuse_references_of_another_organization(
+            db, update_data, organization_id
         )
         record_counting_pass(target, update_data.counted_quantity, user_id)
         apply_item_count(

@@ -18,6 +18,11 @@ says what the release does rather than what changed since them.
   refused when the document is saved, with the same answer as a line that does
   not exist; completing or cancelling a document no longer recalculates
   another organization's order lines.
+- Saving a reorder rule, a supplier price, a purchase-order line or a counted
+  stock-take row that names another organization's product, location,
+  supplier, custom unit, batch or user is refused, with the same "not found"
+  answer as an id that does not exist. Built-in units and shared products work
+  as before.
 #### Accounts and access
 
 - A temporary account lock now starts a fresh allowance when it runs out:
