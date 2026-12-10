@@ -312,7 +312,13 @@
     "itemDeleted_other": "{{count}} produits supprimés",
     "confirmBulkDeleteBody": "Les produits vont aux archives et peuvent être restaurés.",
     "confirmBulkDeleteBody_one": "Le produit va aux archives et peut être restauré.",
-    "confirmBulkDeleteBody_other": "Les produits vont aux archives et peuvent être restaurés."
+    "confirmBulkDeleteBody_other": "Les produits vont aux archives et peuvent être restaurés.",
+    "bulkDeleteDone_one": "{{count}} produit supprimé",
+    "bulkDeleteDone_other": "{{count}} produits supprimés",
+    "bulkDeleteRefused_one": "{{count}} produit refusé",
+    "bulkDeleteRefused_other": "{{count}} produits refusés",
+    "bulkDeleteMore_one": "et un autre",
+    "bulkDeleteMore_other": "et {{count}} autres"
   },
   "itemWeight": "Poids net",
   "addToShoppingList": "Ajouter à la liste de courses",

@@ -311,7 +311,13 @@
     "itemDeleted_other": "{{count}} products deleted",
     "confirmBulkDeleteBody": "The products go to the archive and can be restored.",
     "confirmBulkDeleteBody_one": "The product goes to the archive and can be restored.",
-    "confirmBulkDeleteBody_other": "The products go to the archive and can be restored."
+    "confirmBulkDeleteBody_other": "The products go to the archive and can be restored.",
+    "bulkDeleteDone_one": "{{count}} product deleted",
+    "bulkDeleteDone_other": "{{count}} products deleted",
+    "bulkDeleteRefused_one": "{{count}} product refused",
+    "bulkDeleteRefused_other": "{{count}} products refused",
+    "bulkDeleteMore_one": "and one more",
+    "bulkDeleteMore_other": "and {{count}} more"
   },
   "itemWeight": "Net weight",
   "addToShoppingList": "Add to shopping list",

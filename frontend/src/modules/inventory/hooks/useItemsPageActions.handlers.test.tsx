@@ -26,6 +26,10 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: undefined,
   }),
+  useDeleteItems: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
   useConsumeItem: () => ({
     mutate: mocks.consumeMutate,
     mutateAsync: mocks.consumeMutateAsync,

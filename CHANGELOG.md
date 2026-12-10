@@ -38,6 +38,11 @@ says what the release does rather than what changed since them.
   modules' update hooks run, a custom-field value the category does not allow
   is refused, and every changed product is announced as `item.updated`, so a
   bulk move or quantity change reaches webhooks and modules.
+- Deleting a selection of products now says how many were deleted and names
+  the ones that were refused, with the reason. Only the rows that were
+  deleted leave the selection, so a retry covers just the rest, and the list
+  refreshes once for the whole batch. Changing the page, a filter or the
+  search clears a selection of rows that are no longer on screen.
 
 ## v0.14.0 - 2026-12-09
 

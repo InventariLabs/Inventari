@@ -235,6 +235,29 @@ export default function ItemsPage() {
 
   const filters = useItemFilters();
 
+  // The selection covers the rows on screen. A page, a filter, the sort or
+  // the search that changes which rows those are must not leave ids selected
+  // where the reader cannot see them, behind a count that still says they are
+  // coming on the next bulk action.
+  useEffect(() => {
+    setSelectedItemIds((prev) => (prev.length === 0 ? prev : []));
+  }, [
+    filters.search,
+    filters.storageFilter,
+    filters.categoryFilter,
+    filters.expiringFilter,
+    filters.expiredFilter,
+    filters.lowStockFilter,
+    filters.usedUpFilter,
+    filters.attentionFilter,
+    filters.skip,
+    filters.limit,
+    filters.sortBy,
+    filters.sortOrder,
+    activeModuleFilters,
+    moduleFilters.templateIds,
+  ]);
+
   const [editingItemId, setEditingItemId] = useOpenProductParam(
     filters.writeParams,
   );
@@ -294,6 +317,20 @@ export default function ItemsPage() {
   const isNarrowed = filters.isNarrowed || activeModuleFilters.length > 0;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
+  // The selection covers the rows on screen. A row that leaves the list — its
+  // own delete, or one gone before a batch answer arrived — goes from the
+  // selection too, so the bar cannot claim a row no checkbox can clear.
+  const visibleItemIds = useMemo(
+    () => new Set(items.map((item) => item.id)),
+    [items],
+  );
+  useEffect(() => {
+    if (selectedItemIds.length === 0) return;
+    setSelectedItemIds((prev) => {
+      const next = prev.filter((id) => visibleItemIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [visibleItemIds, selectedItemIds.length]);
   const rowPlaces = useRowPlaces(items, filters.storageFilter);
   // Footer sums over the whole filtered set — the same params as the list
   // above minus the paging, so the two can never disagree.
@@ -604,11 +641,15 @@ export default function ItemsPage() {
         selectedIds={selectedItemIds}
         totalInResult={exactTotal ?? 0}
         enabledModules={enabledModules}
-        isPendingDelete={deleteMutation.isPending}
+        isPendingDelete={deleteMutation.isPending || bulkDelete.isPending}
         onClearSelection={() => setSelectedItemIds([])}
         onBulkEdit={() => setShowBulkEdit(true)}
         onBulkDelete={() =>
-          handleBulkDelete(selectedItemIds, () => setSelectedItemIds([]))
+          handleBulkDelete(selectedItemIds, (deletedIds) =>
+            setSelectedItemIds((prev) =>
+              prev.filter((id) => !deletedIds.includes(id)),
+            ),
+          )
         }
       />
 

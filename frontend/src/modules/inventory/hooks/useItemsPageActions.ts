@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { itemsApi } from "@/lib/api/items";
@@ -6,11 +6,14 @@ import {
   onePreparedAtATime,
   showExportProgress,
 } from "@/modules/shared/lib/exportProgress";
-import { extractApiError } from "@/lib/errors";
+import { ReadableError, extractApiError } from "@/lib/errors";
 import {
   useDeleteItem,
+  useDeleteItems,
   useAddItemQuantity,
+  type ItemDeleteFailure,
 } from "@/modules/inventory/hooks/useItemMutations";
+import type { TranslateFn } from "@/types/i18n";
 import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -18,6 +21,35 @@ import type { Item, StorageLocationSummary } from "@/types";
 import type { ItemAggregatesParams } from "./useItems";
 import { useStockExit } from "./useStockExit";
 import type { SwipeExit } from "../components/items/useSwipeExit";
+
+/** How many refused rows a result names before counting the rest. */
+const MAX_NAMED_REFUSALS = 3;
+
+/**
+ * Which rows a batch refused and why, in the reader's terms: products by
+ * name, not by id. A long batch names the first few and counts the rest; the
+ * selection still holds every one of them.
+ */
+function refusedDetail(
+  failures: ItemDeleteFailure[],
+  nameById: Map<string, string>,
+  t: TranslateFn,
+): string {
+  const named = failures
+    .slice(0, MAX_NAMED_REFUSALS)
+    .map(({ itemId, error }) => {
+      const label = nameById.get(itemId) ?? itemId;
+      return `${label} — ${extractApiError(
+        error,
+        t("items:messages.deleteFailed"),
+      )}`;
+    });
+  const rest = failures.length - named.length;
+  if (rest > 0) {
+    named.push(t("items:messages.bulkDeleteMore", { count: rest }));
+  }
+  return named.join("; ");
+}
 
 interface UseItemsPageActionsParams {
   items: Item[];
@@ -91,41 +123,75 @@ export function useItemsPageActions({
     [consumeMutation],
   );
 
+  /** Names the list has shown, kept after their row leaves the page: a
+   *  selected row can go (deleted elsewhere, or by its own action) before the
+   *  batch answers, and a result names products, never their ids. */
+  const knownNames = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const item of items) knownNames.current.set(item.id, item.name);
+  }, [items]);
+
   /** Deleting a whole selection asks why once, for the batch, in the dialog
    * the single delete uses: every archived row then carries the reason it was
    * given instead of none. */
   const [bulk, setBulk] = useState<{
     ids: string[];
-    onDone?: () => void;
+    /** The rows' names as the selection was made, so the result can name a
+     *  row even if a refresh changes the page before the answer arrives. */
+    nameById: Map<string, string>;
+    onDeleted?: (deletedIds: string[]) => void;
   } | null>(null);
-  const handleBulkDelete = useCallback((ids: string[], onDone?: () => void) => {
-    if (ids.length > 0) setBulk({ ids, onDone });
-  }, []);
-  /** The batch's delete, run once the reason is chosen. A refusal propagates,
-   * so the dialog stays up with the reason and note as typed. */
+  const handleBulkDelete = useCallback(
+    (ids: string[], onDeleted?: (deletedIds: string[]) => void) => {
+      if (ids.length === 0) return;
+      setBulk({
+        ids,
+        nameById: new Map(knownNames.current),
+        onDeleted,
+      });
+    },
+    [],
+  );
+  const { mutateAsync: deleteItems, isPending: deleteItemsPending } =
+    useDeleteItems();
+  /** The batch's delete, run once the reason is chosen. A batch where every
+   * row was refused propagates, so the dialog stays up with the reason and
+   * note as typed and names each refusal; a partly refused batch closes with
+   * the result and leaves only the refused rows selected for a retry. */
   const bulkDelete = useMemo(
     () => ({
       ids: bulk?.ids ?? null,
+      isPending: deleteItemsPending,
       cancel: () => setBulk(null),
       mutateAsync: async (reason: string, notes: string) => {
         if (!bulk) return;
-        await Promise.all(
-          bulk.ids.map((itemId) =>
-            deleteItemMutation.mutateAsync({
-              itemId,
-              reason,
-              notes: notes || undefined,
-            }),
-          ),
-        );
-        toast.success(
-          t("items:messages.itemDeleted", { count: bulk.ids.length }),
-        );
-        bulk.onDone?.();
+        const { deletedIds, failures } = await deleteItems({
+          itemIds: bulk.ids,
+          reason,
+          notes: notes || undefined,
+        });
+        if (deletedIds.length === 0 && failures.length > 0) {
+          throw new ReadableError(refusedDetail(failures, bulk.nameById, t));
+        }
+        if (failures.length > 0) {
+          toast.warning(
+            `${t("items:messages.bulkDeleteDone", {
+              count: deletedIds.length,
+            })}, ${t("items:messages.bulkDeleteRefused", {
+              count: failures.length,
+            })}`,
+            { description: refusedDetail(failures, bulk.nameById, t) },
+          );
+        } else {
+          toast.success(
+            t("items:messages.itemDeleted", { count: deletedIds.length }),
+          );
+        }
+        bulk.onDeleted?.(deletedIds);
         setBulk(null);
       },
     }),
-    [bulk, t, deleteItemMutation],
+    [bulk, t, deleteItems, deleteItemsPending],
   );
 
   const addQuantityMutation = useAddItemQuantity();

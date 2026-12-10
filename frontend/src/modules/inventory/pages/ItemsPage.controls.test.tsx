@@ -183,6 +183,40 @@ describe("ItemsPage — the controls change what the list asks for", () => {
       expect(screen.queryByRole("toolbar", { name: /selected/i })).toBeNull(),
     );
   });
+
+  it("forgets the selection when the page, the search or a filter changes", async () => {
+    serveLongList(120);
+    const user = userEvent.setup();
+    renderWithHeader();
+    await screen.findAllByText("Beta");
+
+    const selectSome = async () => {
+      const [selectAll] = screen.getAllByRole("checkbox");
+      await user.click(selectAll!);
+      await screen.findByRole("toolbar", { name: /selected/i });
+    };
+    const selectionGone = () =>
+      waitFor(() =>
+        expect(screen.queryByRole("toolbar", { name: /selected/i })).toBeNull(),
+      );
+
+    // A page of other rows: the ids selected on the last one are not there.
+    await selectSome();
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    await selectionGone();
+
+    // A search narrows the list to another set of rows.
+    await selectSome();
+    await user.type(screen.getByTestId("list-search-input"), "Beta");
+    await selectionGone();
+
+    // A chip filters the rows the same way.
+    await selectSome();
+    await user.click(
+      await screen.findByRole("button", { name: /running low/i }),
+    );
+    await selectionGone();
+  });
 });
 
 /**
