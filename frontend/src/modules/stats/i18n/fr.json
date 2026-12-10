@@ -133,6 +133,8 @@
     "failedToLoadCategoryDistribution": "Échec du chargement de la répartition par catégorie",
     "failedToLoadExpiryForecast": "Échec du chargement des prévisions d'expiration",
     "failedToLoadCostAnalysis": "Échec du chargement de l’analyse des coûts",
+    "failedToLoadExpenseForecast": "Échec du chargement des dépenses prévues",
+    "failedToLoadPurchasePatterns": "Échec du chargement des habitudes d'achat",
     "failedToLoadReconciliation": "Impossible de charger le rapprochement des stocks"
   },
   "health": {

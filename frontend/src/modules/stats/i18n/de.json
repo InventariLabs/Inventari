@@ -128,6 +128,8 @@
     "failedToLoadCategoryDistribution": "Verteilung nach Kategorie konnte nicht geladen werden",
     "failedToLoadExpiryForecast": "Ablaufprognose konnte nicht geladen werden",
     "failedToLoadCostAnalysis": "Kostenanalyse konnte nicht geladen werden",
+    "failedToLoadExpenseForecast": "Ausgabenprognose konnte nicht geladen werden",
+    "failedToLoadPurchasePatterns": "Einkaufsmuster konnten nicht geladen werden",
     "failedToLoadReconciliation": "Bestandsabgleich konnte nicht geladen werden"
   },
   "health": {

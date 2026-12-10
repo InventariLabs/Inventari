@@ -14,9 +14,11 @@ import { queryKeys } from "@/hooks/queries/keys";
  * `setQueryData` / `getQueryData` / `fetchQuery` are not read. Files that still hold a local registry are
  * listed, with an owner and an expiry, in `invalidation-keys-baseline.json`.
  *
- * Stats note: the `["stats"]` prefix covers `["stats", "overview"]` and its
- * siblings. No flat `["stats-overview"]` key exists: nothing reads one, so an
- * invalidation addressed to it would reach a cache entry that does not exist.
+ * Stats note: every statistics answer sits under the `["stats"]` prefix —
+ * `["stats", "overview"]` and its siblings — so a stock write invalidates
+ * `queryKeys.stats.all` and reaches all of them. No flat `["stats-overview"]`
+ * key exists: nothing reads one, so an invalidation addressed to it would
+ * reach a cache entry that does not exist.
  */
 export const invalidation = {
   /** Invalidate the movement ledger — the answer to "what just happened to
@@ -49,7 +51,7 @@ export const invalidation = {
   items(queryClient: QueryClient, storageId?: string) {
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.archived });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
     this.stockMoves(queryClient);
     // A created template changes "is the catalog empty" — without this the
     // pricelist/reorder-rule CTAs stay disabled until staleTime expires
@@ -82,7 +84,7 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.tree });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
     if (storageId) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.storages.detail(storageId),
@@ -109,12 +111,12 @@ export const invalidation = {
       predicate: namesOther,
     });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
   },
 
-  /** Invalidate stats and overview. */
+  /** Invalidate every statistics answer, overview included. */
   stats(queryClient: QueryClient) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
   },
 
   /** Invalidate shopping list caches. */

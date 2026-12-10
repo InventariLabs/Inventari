@@ -148,6 +148,8 @@
     "failedToLoadCategoryDistribution": "Nie udało się załadować podziału według kategorii",
     "failedToLoadExpiryForecast": "Nie udało się załadować prognozy terminów",
     "failedToLoadCostAnalysis": "Nie udało się załadować analizy kosztów",
+    "failedToLoadExpenseForecast": "Nie udało się załadować prognozy wydatków",
+    "failedToLoadPurchasePatterns": "Nie udało się załadować wzorców zakupowych",
     "failedToLoadReconciliation": "Nie udało się wczytać uzgodnienia stanu"
   },
   "health": {
