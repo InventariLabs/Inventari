@@ -13,7 +13,7 @@ import {
 } from "./useScanCamera";
 import { useTorchAvailable } from "./useTorchAvailable";
 import { logger } from "@/utils/logger";
-import { fakeClock, nextTurn, passTime } from "@/test/time";
+import { fakeClock, nextTurn, passTime, until } from "@/test/time";
 
 const { jsQrMock } = vi.hoisted(() => ({ jsQrMock: vi.fn() }));
 vi.mock("jsqr", () => ({ default: jsQrMock }));
@@ -160,9 +160,7 @@ describe("useScanCamera", () => {
     await passTime(600);
     // The camera libraries arrive through a dynamic import on the real timer
     // queue, which the fake clock does not move.
-    await act(async () => {
-      await nextTurn(5);
-    });
+    await until(() => result.current.scannerError !== null);
 
     expect(result.current.scannerError).toBe(
       "Camera access was blocked. Allow camera permission in your browser settings to scan codes.",
@@ -197,6 +195,7 @@ describe("useScanCamera", () => {
       });
       await passTime(600);
 
+      await until(() => result.current.scannerError !== null);
       expect(result.current.scannerError).toBe(
         "Ta kamera nie spełnia wymagań skanera. Wybierz inną kamerę albo wpisz kod ręcznie poniżej.",
       );
@@ -225,6 +224,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
 
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -253,6 +253,7 @@ describe("useScanCamera", () => {
         );
       const logged = vi.spyOn(logger, "error").mockImplementation(() => {});
       return {
+        start,
         fail: (error: unknown) => fail(error),
         logged,
         restore: () => {
@@ -277,6 +278,7 @@ describe("useScanCamera", () => {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(600);
         });
+        await until(() => pending.start.mock.calls.length === 1);
         expect(result.current.isCameraRunning).toBe(false);
 
         // A restart tears that run down; the second run starts and delivers.
@@ -289,6 +291,7 @@ describe("useScanCamera", () => {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(600);
         });
+        await until(() => result.current.isCameraRunning);
         expect(result.current.isCameraRunning).toBe(true);
 
         // The first run's start now fails. It must not blank the second
@@ -322,6 +325,7 @@ describe("useScanCamera", () => {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(600);
         });
+        await until(() => pending.start.mock.calls.length === 1);
 
         unmount();
         // Rejecting into an unmounted hook must end in the log and nowhere
@@ -356,6 +360,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
     expect(result.current.isCameraRunning).toBe(true);
     expect(start).toHaveBeenCalledTimes(1);
 
@@ -372,6 +377,7 @@ describe("useScanCamera", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -401,6 +407,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
     expect(result.current.isCameraRunning).toBe(true);
 
     await act(async () => setVisibility("hidden"));
@@ -408,6 +415,7 @@ describe("useScanCamera", () => {
 
     await act(async () => setVisibility("visible"));
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -436,6 +444,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => start.mock.calls.length === 1);
     expect(start).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -443,6 +452,7 @@ describe("useScanCamera", () => {
     });
     await passTime(200);
     await passTime(600);
+    await until(() => result.current.isCameraRunning);
     expect(start).toHaveBeenCalledTimes(2);
     expect(result.current.isCameraRunning).toBe(true);
 
@@ -465,6 +475,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => start.mock.calls.length > 0);
 
     const config = start.mock.calls[0][1] as {
       qrbox: (w: number, h: number) => { width: number; height: number };
@@ -493,6 +504,7 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => start.mock.calls.length > 0);
 
     const config = start.mock.calls[0][1] as {
       videoConstraints: { width: { ideal: number } };
@@ -569,6 +581,7 @@ describe("useScanCamera — one presence is one read", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => start.mock.calls.length > 0);
 
     const current = () => {
       const call = start.mock.calls[start.mock.calls.length - 1] as unknown as [
@@ -747,6 +760,7 @@ describe("useScanCamera — one presence is one read", () => {
     // The camera comes back on the reader's own delay; wait for the start
     // rather than for a guess at how long that is.
     await passTime(1000);
+    await until(() => scanner.start.mock.calls.length === 2);
     expect(scanner.start).toHaveBeenCalledTimes(2);
 
     const reopened = scanner.current();
@@ -786,6 +800,7 @@ describe("useScanCamera — one presence is one read", () => {
       // its scope closes: one scope for the cooldown, another for the start.
       await passTime(200);
       await passTime(1000);
+      await until(() => scanner.start.mock.calls.length === 2);
       expect(scanner.start).toHaveBeenCalledTimes(2);
 
       const turned = scanner.current();
@@ -836,6 +851,7 @@ describe("useScanCamera — one presence is one read", () => {
       });
       await passTime(600);
       // The library sizes its box once, at start, through this callback.
+      await until(() => start.mock.calls.length > 0);
       const qrbox = (
         start.mock.calls[0][1] as {
           qrbox: (w: number, h: number) => unknown;
@@ -1151,6 +1167,7 @@ describe("useScanCamera — the flashlight", () => {
       hook.result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => hook.result.current.isCameraRunning);
     expect(hook.result.current.isCameraRunning).toBe(true);
     return hook;
   }
@@ -1269,6 +1286,7 @@ describe("absorbReaderPlayAbort", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    await until(() => start.mock.calls.length > 0);
     expect(start).toHaveBeenCalled();
     // Node reports an unhandled rejection after the microtask queue drains.
     await nextTurn(2);

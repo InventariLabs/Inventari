@@ -204,7 +204,19 @@ export async function initI18n(): Promise<typeof i18n> {
       // the handler never asks for English when English is the miss.
       saveMissing: true,
       saveMissingTo: "current",
-      missingKeyHandler: (languages) => {
+      missingKeyHandler: (
+        languages,
+        _namespace,
+        key,
+        _fallbackValue,
+        _updateMissing,
+        options,
+      ) => {
+        // An empty key asks for no text at all — a module page without a
+        // subtitle renders one — and a caller that passed `defaultValue` has
+        // already chosen what the reader sees (a custom unit keeps its symbol,
+        // an unknown category its name). Neither is a gap for English.
+        if (!key || options?.defaultValue !== undefined) return;
         if (!languages.includes("en")) void loadEnglish();
       },
       // The screens read their namespaces synchronously; everything they can

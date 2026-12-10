@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { nextTurn } from "@/test/time";
+
 /**
  * English is the fallback, but a reader of another language does not download
  * it before the first screen.
@@ -43,6 +45,30 @@ describe("English behind the reader's language", () => {
 
     expect(english.loads).toBe(0);
     expect(i18n.t("errors.reloadPage")).toBe("Odśwież stronę");
+  });
+
+  it("is not requested for an empty key or a lookup with a default", async () => {
+    window.localStorage.setItem("i18nextLng", "pl");
+    const { initI18n } =
+      await vi.importActual<typeof import("../config")>("../config");
+
+    const i18n = await initI18n();
+    expect(english.loads).toBe(0);
+
+    // A module page with no subtitle asks for the empty key, and a custom unit
+    // or category is looked up with `defaultValue`: neither leaves a hole for
+    // the English catalogue to fill.
+    expect(i18n.t("")).toBe("");
+    expect(i18n.t("common:units.handful", { defaultValue: "handful" })).toBe(
+      "handful",
+    );
+    expect(i18n.t("categories:codes.custom", { defaultValue: "Custom" })).toBe(
+      "Custom",
+    );
+
+    // A fallback fetch would have started by now.
+    await nextTurn(2);
+    expect(english.loads).toBe(0);
   });
 
   it("is requested when a key misses, and answers that key", async () => {

@@ -29,6 +29,17 @@ describe("visible notifications and a language change", () => {
     expect(toast.dismiss).toHaveBeenCalled();
   });
 
+  it("keeps them when English lands behind the language already shown", () => {
+    unsubscribers.push(dismissToastsOnLanguageChange());
+
+    // Loading the fallback late re-renders the screens through
+    // `languageChanged`, but the language on screen did not change: the
+    // notification was composed in the one still shown, so it is not stale.
+    i18n.emit("languageChanged", i18n.language);
+
+    expect(toast.dismiss).not.toHaveBeenCalled();
+  });
+
   it("stops clearing once the subscription is dropped", async () => {
     const stop = dismissToastsOnLanguageChange();
     stop();
