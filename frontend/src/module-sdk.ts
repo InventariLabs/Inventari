@@ -208,6 +208,10 @@ export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 export { scanLookupError } from "@/lib/scan/toastScanError";
+// Whether the running camera has a torch to switch, for a view that draws its
+// own button. It lives beside the camera hook rather than in it, so a screen
+// that only needs the button does not load the reader libraries.
+export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 
 // Where goods stand. A screen never holds the organization's locations: it
 // searches them (LocationCombobox), names the ones its rows stand in by id,

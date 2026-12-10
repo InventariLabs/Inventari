@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useTorchAvailable } from "@/hooks/useScanCamera";
+import { useTorchAvailable } from "@/module-sdk";
 import {
   LineItemsEditor,
   type LineItem,

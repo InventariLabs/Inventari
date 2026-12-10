@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
-import { useScanCamera, useTorchAvailable } from "@/hooks/useScanCamera";
+import { useScanCamera } from "@/hooks/useScanCamera";
+import { useTorchAvailable } from "@/module-sdk";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import {

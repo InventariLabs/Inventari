@@ -158,6 +158,11 @@ describe("useScanCamera", () => {
       result.current.setIsCameraActive(true);
     });
     await passTime(600);
+    // The camera libraries arrive through a dynamic import on the real timer
+    // queue, which the fake clock does not move.
+    await act(async () => {
+      await nextTurn(5);
+    });
 
     expect(result.current.scannerError).toBe(
       "Camera access was blocked. Allow camera permission in your browser settings to scan codes.",

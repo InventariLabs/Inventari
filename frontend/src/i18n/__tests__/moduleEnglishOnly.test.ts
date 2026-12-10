@@ -63,6 +63,10 @@ describe("a module that ships English only", () => {
   it("is held by the fallback the app's own i18n config sets", () => {
     const config = fs.readFileSync(path.resolve(HERE, "../config.ts"), "utf8");
 
-    expect(config).toMatch(/fallbackLng:\s*"en"/);
+    // English is the fallback, but it arrives when a key misses rather than
+    // with the reader's own language: the config keeps it out of the
+    // hierarchy until `missingKeyHandler` asks for it.
+    expect(config).toMatch(/fallbackLng:\s*\(\)\s*=>/);
+    expect(config).toMatch(/missingKeyHandler/);
   });
 });
