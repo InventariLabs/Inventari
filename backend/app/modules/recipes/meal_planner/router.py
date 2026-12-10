@@ -38,6 +38,7 @@ from app.modules.recipes._meal_plan import (
     update_meal_plan_async,
 )
 from app.modules.recipes._name_matching import match_key
+from app.modules.recipes._references import ensure_references_visible
 from app.modules.recipes.models import MealSlot
 from app.modules.recipes.schemas import (
     BulkEntriesSave,
@@ -118,6 +119,7 @@ async def create_exclusion(
 
     from app.modules.recipes.models import ShoppingExclusion
 
+    await ensure_references_visible(db, org_id, template_ids=[data.template_id])
     name_normalized = match_key(data.name)
 
     # TOCTOU guard: lock the (org, name) slot so concurrent requests
