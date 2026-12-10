@@ -287,6 +287,7 @@ ERRORS_FR: ErrorMessages = {
     'demo_sandbox_pool_empty': 'Toutes les copies de la démo sont prises pour le moment ; de nouvelles sont en préparation. Réessayez dans une minute',
     'barcode_or_sku_required': 'Le paramètre barcode ou sku est requis',
     'barcode_names_one_record': 'Un code-barres ne peut pas désigner {count} enregistrements : {barcode}',
+    'serial_names_one_record': 'Un numéro de série ne peut pas désigner {count} enregistrements : {serial_number}',
     'storage_no_short_code': "L'emplacement n'a pas de code court. Générez-en un d'abord.",
     'refresh_token_expired_grace': "Jeton d'actualisation expiré au-delà du délai de grâce",
     'refresh_token_revoked': "Jeton d'actualisation révoqué",

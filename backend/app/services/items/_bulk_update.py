@@ -4,6 +4,7 @@ Extracted from bulk_service.py to keep the aggregator under the 400-LOC
 module guideline.
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -24,6 +25,7 @@ from app.services._stock_quant_ops import lock_stock_async
 from app.services.audit_service import log_action_async
 
 from ._date_meta import LEGACY_DATE_FIELDS, legacy_date_in_meta
+from ._module_owner import resolve_module_owner
 from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
 from ._stock_relocation import carry_record_stock_async, shelf_change_keys
 from ._unit_choice import log_unit_chosen_over_template_async
@@ -126,6 +128,37 @@ async def _ensure_barcode_names_one_record_async(
     await _ensure_barcode_unique_async(db, org_id, barcode, exclude_item_id=items[0].id)
 
 
+async def _ensure_serial_names_one_record_async(
+    db: AsyncSession,
+    update_dict: dict[str, Any],
+    items: list[Item],
+    org_id: UUID | None,
+) -> None:
+    """The single edit's serial rule, stated for a whole batch.
+
+    A serial number names one live record, so a batch of more than one
+    record asking for one serial is self-contradictory whatever the
+    database holds, and is refused before anything is written. A batch of
+    one is the single edit's own shape and runs the single edit's own
+    check, so a taken serial answers with the same refusal on both doors
+    instead of reaching the unique index as a raw 500.
+    """
+    serial = update_dict.get('serial_number')
+    if not serial or not serial.strip() or not items:
+        return
+    serial = serial.strip()
+    if len(items) > 1:
+        raise ServiceRejectionError(
+            'serial_names_one_record', count=len(items), serial_number=serial
+        )
+    if org_id is None:
+        return
+
+    from ._create import _ensure_serial_unique_async
+
+    await _ensure_serial_unique_async(db, org_id, serial, exclude_item_id=items[0].id)
+
+
 async def _lock_the_batch_stock_async(
     db: AsyncSession, items: list[Item], update_dict: dict[str, Any]
 ) -> None:
@@ -192,17 +225,25 @@ async def bulk_update_items(
     # the same confirmation as the single edit. The flag is read here from a
     # copy, so each record keeps it for its own opening steps.
     confirmed_unit = _take_unit_confirmation(dict(update_dict))
+    # The quantity the caller typed, before the schema cuts it to the store's
+    # three places. The unit's precision gate measures this number, as the
+    # single edit's does, so 2.5 entered against a counted unit is refused
+    # rather than written as the rounded value.
+    quantity_as_named = bulk_data.update_data.quantity_as_named
 
     if not update_dict:
         return 0
 
     await _ensure_referenced_ids_are_own(db, update_dict, user.organization_id)
 
-    # The same barcode rule the single edit runs, once for the whole batch:
-    # one code names one record, so a batch of many asking for one code is
-    # refused as incoherent before the loop — the same fail-fast place the
-    # category, location and unit gates take.
+    # The same barcode and serial rules the single edit runs, once for the
+    # whole batch: one code names one record, so a batch of many asking for
+    # one code is refused as incoherent before the loop — the same
+    # fail-fast place the category, location and unit gates take.
     await _ensure_barcode_names_one_record_async(
+        db, update_dict, items, user.organization_id
+    )
+    await _ensure_serial_names_one_record_async(
         db, update_dict, items, user.organization_id
     )
 
@@ -221,7 +262,12 @@ async def bulk_update_items(
     # rows before it.
     for item in items:
         await _validate_quantity_and_currency(
-            db, item, dict(update_dict), user, confirmed=confirmed_unit
+            db,
+            item,
+            dict(update_dict),
+            user,
+            confirmed=confirmed_unit,
+            quantity_as_named=quantity_as_named,
         )
 
     quantity_changed = 'quantity' in update_dict
@@ -249,7 +295,14 @@ async def bulk_update_items(
         # Wrap each item in a savepoint so a single bad row rolls back
         # only itself instead of poisoning the whole batch.
         async with db.begin_nested():
-            await _update_one_async(db, item, dict(update_dict), user, context)
+            await _update_one_async(
+                db,
+                item,
+                dict(update_dict),
+                user,
+                context,
+                quantity_as_named=quantity_as_named,
+            )
             updated_count += 1
 
     await db.flush()
@@ -267,18 +320,22 @@ async def _update_one_async(
     data: dict[str, Any],
     user: UserContextDTO,
     context: ModuleContext,
+    *,
+    quantity_as_named: Decimal | None = None,
 ) -> None:
     """One record of the batch, taken through the single edit's own steps.
 
     The opening steps — the before hooks, the metadata, the custom fields and
     the unit and currency rules — run through ``_prepare_update_async``,
     which the single edit calls too, so both doors answer the same request
-    the same way. The batch does not ``setattr`` every field ``hasattr``
-    lets through: four fields of the schema are not the record's columns: the
-    low-stock threshold (a read-only property), the unit weight, and a freeze
-    date. The single edit routes each of them by name, and the batch calls the
-    same helpers. They take the fields they route off *data*, which is this
-    record's own copy of the payload.
+    the same way. *quantity_as_named* is the number the caller typed, before
+    the schema rounded it to the store's places, so the precision gate
+    measures what was asked for. The batch does not ``setattr`` every field
+    ``hasattr`` lets through: four fields of the schema are not the record's
+    columns: the low-stock threshold (a read-only property), the unit weight,
+    and a freeze date. The single edit routes each of them by name, and the
+    batch calls the same helpers. They take the fields they route off *data*,
+    which is this record's own copy of the payload.
     """
     version_read = item.version
     dates_before = {
@@ -287,7 +344,7 @@ async def _update_one_async(
         if field in data
     }
     data, confirmed_unit, template_uom_id = await _prepare_update_async(
-        db, item, data, user, context
+        db, item, data, user, context, quantity_as_named=quantity_as_named
     )
     chosen_uom_id = data.get('uom_id')
     entered_quantity = data.get('quantity')
@@ -317,6 +374,10 @@ async def _update_one_async(
             user_id=user.id,
             internal=True,
         )
+    # Ownership follows the namespaces the record actually carries, as the
+    # single edit resolves it, so a module namespace added through the batch
+    # is reflected on the record rather than frozen at its creation answer.
+    item.module_name = resolve_module_owner(item.meta_data)
     if confirmed_unit:
         await log_unit_chosen_over_template_async(
             db,

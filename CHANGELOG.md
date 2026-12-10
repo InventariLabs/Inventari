@@ -37,7 +37,10 @@ says what the release does rather than what changed since them.
 - Editing products in bulk now does what editing them one at a time does: the
   modules' update hooks run, a custom-field value the category does not allow
   is refused, and every changed product is announced as `item.updated`, so a
-  bulk move or quantity change reaches webhooks and modules.
+  bulk move or quantity change reaches webhooks and modules. A quantity its
+  unit cannot hold is refused instead of saved, a taken serial number is
+  refused by name instead of answering a server error, and a product given a
+  module's data is filed under that module.
 - Deleting a selection of products now says how many were deleted and names
   the ones that were refused, with the reason. Only the rows that were
   deleted leave the selection, so a retry covers just the rest, and the list

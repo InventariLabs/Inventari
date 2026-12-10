@@ -291,6 +291,7 @@ ERRORS_DE: ErrorMessages = {
     'demo_sandbox_pool_empty': 'Alle Demo-Kopien sind gerade vergeben, neue werden vorbereitet. Versuchen Sie es in einer Minute erneut',
     'barcode_or_sku_required': 'Entweder barcode- oder sku-Parameter ist erforderlich',
     'barcode_names_one_record': 'Ein Barcode kann nicht {count} Datensätze benennen: {barcode}',
+    'serial_names_one_record': 'Eine Seriennummer kann nicht {count} Datensätze benennen: {serial_number}',
     'storage_no_short_code': 'Lagerort hat keinen Kurzcode. Generieren Sie zuerst einen.',
     'refresh_token_expired_grace': 'Refresh-Token außerhalb der Kulanzzeit abgelaufen',
     'refresh_token_revoked': 'Refresh-Token wurde widerrufen',
