@@ -9,7 +9,8 @@
  * two numbers per screen:
  *
  *   loadMs — from the navigation until the screen's heading is on the page
- *            (the receive dialog for `receive`), the median of several runs.
+ *            (the receive dialog for `receive`), the median of several runs
+ *            (one, when the first is well under the budget).
  *   wireKiB — what the scripts weighed on the wire, gzip, as the production
  *            server sends them, until the network went idle. Information
  *            only: it moves with the data, so no budget is read against it
@@ -27,13 +28,18 @@
  * alone. The time half is enforced here, and `make check-frontend` runs it as
  * its last step (`make perf-phone` on its own) against the running stack. The
  * load-time budgets sit 1.5x above what was measured, because a timing,
- * unlike a byte count, drifts. A shared host drifts it most: with the fleet's
- * suites running beside it, a screen that is not slower has measured twice its
- * median. So a screen over its budget is measured once more and keeps the
- * better median, and the report names the host's load next to the figures —
- * a failure on a loaded host is to be read against `origin/dev` on that same
- * host before it is read as a regression. The byte budgets know no such
- * allowance. It puts the stack it is pointed at on the warehouse profile:
+ * unlike a byte count, drifts. A screen whose first run is well under its
+ * budget keeps that one run: with that much headroom a second and third run
+ * only pay for the host's noise. One near or over the budget earns the median
+ * of three (`oneRunSettles` in `phone-profile.mjs`), because there a median is
+ * what tells a slow host from a slower screen, and a recording (`--record`)
+ * always measures all three. A shared host drifts a timing most: with the
+ * fleet's suites running beside it, a screen that is not slower has measured
+ * twice its median. So a screen over its budget is measured once more and
+ * keeps the better median, and the report names the host's load next to the
+ * figures — a failure on a loaded host is to be read against `origin/dev` on
+ * that same host before it is read as a regression. The byte budgets know no
+ * such allowance. It puts the stack it is pointed at on the warehouse profile:
  * the onboarding setup for a fresh database, and a profile switch for an
  * organization that completed onboarding on another one.
  */
@@ -45,6 +51,7 @@ import {
   hostLoad,
   login,
   median,
+  oneRunSettles,
   PHONE_CONTEXT,
   scriptBytes,
   serve,
@@ -150,18 +157,25 @@ try {
 
   for (const screen of Object.keys(SCREENS)) {
     const context = SCREENS[screen].signedIn ? signedIn : anonymous;
+    const limit = budget.screens[screen].budget.loadMs;
     const measureScreen = async () => {
       const runs = [];
       for (let i = 0; i < RUNS; i++) {
         runs.push(await measureWithRetry(context, origin, screen));
+        // A recording is the baseline's median, and a screen near or over its
+        // budget earns the median too; only a screen with headroom stops here.
+        if (!record && runs.length === 1 && oneRunSettles(limit, runs[0].loadMs)) {
+          break;
+        }
       }
       return {
         loadMs: median(runs.map((r) => r.loadMs)),
         wireKiB: Number(median(runs.map((r) => r.wireKiB)).toFixed(1)),
+        runs: runs.length,
       };
     };
     results[screen] = await measureScreen();
-    if (results[screen].loadMs > budget.screens[screen].budget.loadMs) {
+    if (results[screen].loadMs > limit) {
       // One outlier median on a busy host is not a slower screen; a second
       // one over the budget is what fails the gate.
       retried.add(screen);
@@ -178,7 +192,8 @@ if (after.load > host.load) host = after;
 
 let failed = false;
 console.log(
-  `perf:phone (${budget.profile.device}; ${budget.profile.network}; median of ${RUNS}; ` +
+  `perf:phone (${budget.profile.device}; ${budget.profile.network}; ` +
+    `${record ? `median of ${RUNS}` : `median of ${RUNS}, one run when well under the budget`}; ` +
     `host load ${host.load.toFixed(1)} on ${host.cores} cores${host.loaded ? ", LOADED" : ""}):`,
 );
 for (const [screen, got] of Object.entries(results)) {
@@ -188,6 +203,7 @@ for (const [screen, got] of Object.entries(results)) {
   console.log(
     `  ${over ? "OVER" : "ok  "}  ${screen.padEnd(10)} ${String(got.loadMs).padStart(6)} ms ` +
       `(budget ${limit})  ${got.wireKiB.toFixed(1).padStart(6)} KiB js on the wire` +
+      (got.runs === 1 ? "  (one run, well under the budget)" : "") +
       (retried.has(screen) ? "  (measured twice, the better median)" : ""),
   );
 }

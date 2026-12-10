@@ -38,6 +38,11 @@ YELLOW := \033[1;33m
 RED := \033[0;31m
 NC := \033[0m # No Color
 
+# How many of a target's independent checks run at once. The count comes from
+# the same script the suites ask (scripts/test-workers.py checks), so a target
+# holds no number picked on one machine; override per run with CHECK_JOBS=<n>.
+CHECK_JOBS ?= $(shell python3 scripts/test-workers.py checks)
+
 ##@ Bootstrap
 
 dev-up: ## One-command bootstrap (env + build + migrate + seed system data + admin, verified)
@@ -183,46 +188,36 @@ help: ## Display help
 # Internal ids: scans the whole public tree, tests, migrations, scripts and data
 # files included; the roots are computed by public_tree_roots() in
 # check_internal_ids.py so this target and the unit test read the same set.
+# The checks read the same tree and share nothing else, so they run side by
+# side (scripts/run_checks.py). Run in a row, each pays its own process start
+# and its own tree scan, and those add up; the helper keeps one block per check
+# in the log, and still runs them all when one is red, so a failure names every
+# check that broke instead of the first.
+LINT_CHECKS := \
+	"Checking code style with ruff...|$(BACKEND_EXEC) uv run ruff check ." \
+	"Checking code formatting with ruff...|$(BACKEND_EXEC) uv run ruff format --check ." \
+	"Checking architecture boundaries...|$(BACKEND_EXEC) uv run python manage.py arch lint --quiet" \
+	"Checking dead code (vulture, baseline)...|$(BACKEND_EXEC) uv run python scripts/check_vulture_baseline.py" \
+	"Checking types (mypy, baseline)...|$(BACKEND_EXEC) uv run python scripts/check_mypy_baseline.py" \
+	"Checking licence report freshness...|python3 backend/scripts/check_licences_fresh.py" \
+	"Checking that every import under app/ is a declared dependency...|$(BACKEND_EXEC) uv run python scripts/check_declared_imports.py" \
+	"Checking module purpose cards...|python3 backend/scripts/check_purpose_cards.py" \
+	"Checking the edge forwards /public/* and keeps its security headers...|python3 backend/scripts/check_edge_public_routes.py" \
+	"Checking documentation paths...|python3 backend/scripts/check_docs_paths.py" \
+	"Checking the test worker budget (CPU and memory limits)...|python3 scripts/test_test_workers.py" \
+	"Checking the picker of the tests a change can affect...|python3 scripts/test_select_tests.py" \
+	"Checking the parallel gate checks keep their blocks...|python3 scripts/test_run_checks.py" \
+	"Checking for identifiers that point at private material...|python3 backend/scripts/check_internal_ids.py --public-tree" \
+	"Checking tests for dates that the clock will overtake...|python3 backend/scripts/check_time_bombs.py" \
+	"Checking tests for copies of the shared test helpers...|python3 backend/scripts/check_test_helper_copies.py" \
+	"Checking that backend tests read the held clock (baseline)...|python3 backend/scripts/check_wall_clock_reads.py" \
+	"Checking that refusals do not print a stored status or type (baseline)...|python3 backend/scripts/check_raw_stored_values_in_refusals.py" \
+	"Checking that backend comments describe the code as it is (baseline)...|python3 backend/scripts/check_history_comments.py --tree backend" \
+	"Checking the size budget of the agent instruction files...|python3 backend/scripts/check_agents_md_budget.py" \
+	"Auditing dependencies (uv audit)...|$(MAKE) --no-print-directory audit"
+
 lint: ## Check code style with ruff
-	@echo "$(BLUE)[INFO]$(NC) Checking code style with ruff..."
-	$(BACKEND_EXEC) uv run ruff check .
-	@echo "$(BLUE)[INFO]$(NC) Checking code formatting with ruff..."
-	$(BACKEND_EXEC) uv run ruff format --check .
-	@echo "$(BLUE)[INFO]$(NC) Checking architecture boundaries..."
-	$(BACKEND_EXEC) uv run python manage.py arch lint --quiet
-	@echo "$(BLUE)[INFO]$(NC) Checking dead code (vulture, baseline)..."
-	$(BACKEND_EXEC) uv run python scripts/check_vulture_baseline.py
-	@echo "$(BLUE)[INFO]$(NC) Checking types (mypy, baseline)..."
-	$(BACKEND_EXEC) uv run python scripts/check_mypy_baseline.py
-	@echo "$(BLUE)[INFO]$(NC) Checking licence report freshness..."
-	@python3 backend/scripts/check_licences_fresh.py
-	@echo "$(BLUE)[INFO]$(NC) Checking that every import under app/ is a declared dependency..."
-	$(BACKEND_EXEC) uv run python scripts/check_declared_imports.py
-	@echo "$(BLUE)[INFO]$(NC) Checking module purpose cards..."
-	@python3 backend/scripts/check_purpose_cards.py
-	@echo "$(BLUE)[INFO]$(NC) Checking the edge forwards /public/* and keeps its security headers..."
-	@python3 backend/scripts/check_edge_public_routes.py
-	@echo "$(BLUE)[INFO]$(NC) Checking documentation paths..."
-	@python3 backend/scripts/check_docs_paths.py
-	@echo "$(BLUE)[INFO]$(NC) Checking the test worker budget (CPU and memory limits)..."
-	@python3 scripts/test_test_workers.py
-	@echo "$(BLUE)[INFO]$(NC) Checking the picker of the tests a change can affect..."
-	@python3 scripts/test_select_tests.py
-	@echo "$(BLUE)[INFO]$(NC) Checking for identifiers that point at private material..."
-	@python3 backend/scripts/check_internal_ids.py --public-tree
-	@echo "$(BLUE)[INFO]$(NC) Checking tests for dates that the clock will overtake..."
-	@python3 backend/scripts/check_time_bombs.py
-	@echo "$(BLUE)[INFO]$(NC) Checking tests for copies of the shared test helpers..."
-	@python3 backend/scripts/check_test_helper_copies.py
-	@echo "$(BLUE)[INFO]$(NC) Checking that backend tests read the held clock (baseline)..."
-	@python3 backend/scripts/check_wall_clock_reads.py
-	@echo "$(BLUE)[INFO]$(NC) Checking that refusals do not print a stored status or type (baseline)..."
-	@python3 backend/scripts/check_raw_stored_values_in_refusals.py
-	@echo "$(BLUE)[INFO]$(NC) Checking that backend comments describe the code as it is (baseline)..."
-	@python3 backend/scripts/check_history_comments.py --tree backend
-	@echo "$(BLUE)[INFO]$(NC) Checking the size budget of the agent instruction files..."
-	@python3 backend/scripts/check_agents_md_budget.py
-	@$(MAKE) --no-print-directory audit
+	@python3 scripts/run_checks.py --jobs $(CHECK_JOBS) $(LINT_CHECKS)
 
 # The messages of the commits a push would publish, read by the same rules the
 # commit-msg hook applies when each one is made: it catches a commit made where
@@ -256,131 +251,83 @@ lint-frontend: ## Check frontend code style with eslint
 # onto. The gates name it in DIFF_BASE_REF or FLOTA_BASE; by hand, origin/dev.
 RAW_PALETTE_BASE ?= $(or $(DIFF_BASE_REF),$(FLOTA_BASE),origin/dev)
 
-check-frontend: ## Run frontend eslint + prettier, typecheck + production build, and the baseline gates
-	@echo "$(BLUE)[INFO]$(NC) Checking frontend code style with eslint (the pre-commit hook's copy)..."
-	docker compose exec frontend npm run lint
-	@echo "$(BLUE)[INFO]$(NC) Checking frontend formatting with prettier (the pre-commit hook's copy)..."
-	docker compose exec frontend npm run format:check
-	@echo "$(BLUE)[INFO]$(NC) Auditing the npm lock for known vulnerabilities (ci.yml's copy)..."
-	docker compose exec frontend npm audit --package-lock-only
-	@echo "$(BLUE)[INFO]$(NC) Running frontend typecheck + production build..."
-	docker compose exec frontend npm run build:check
-	@echo "$(BLUE)[INFO]$(NC) Checking i18n key usage against catalogs..."
-	docker compose exec frontend npm run check:i18n
-	@echo "$(BLUE)[INFO]$(NC) Checking orphan i18n keys (unused, baseline)..."
-	docker compose exec frontend npm run check:i18n:unused
-	@echo "$(BLUE)[INFO]$(NC) Checking every journal field name has a translation (baseline)..."
-	docker compose exec frontend npm run check:audit-fields
-	@$(MAKE) --no-print-directory check-audit-fields-fresh
-	@echo "$(BLUE)[INFO]$(NC) Checking the English catalogs spell it one way..."
-	docker compose exec frontend npm run check:en-spelling
-	@echo "$(BLUE)[INFO]$(NC) Checking the English catalogs use no retired domain word (baseline)..."
-	docker compose exec frontend npm run check:vocabulary
-	@echo "$(BLUE)[INFO]$(NC) Checking warehouse and purchase-order texts are sentence case (baseline)..."
-	docker compose exec frontend npm run check:title-case
-	@echo "$(BLUE)[INFO]$(NC) Checking route reachability (baseline)..."
-	docker compose exec frontend npm run check:routes
-	@echo "$(BLUE)[INFO]$(NC) Checking focus-mode reachability of core sections (baseline)..."
-	docker compose exec frontend npm run check:focus-reachability
-	@echo "$(BLUE)[INFO]$(NC) Checking dead code (knip, baseline)..."
-	docker compose exec frontend npm run check:dead:baseline
-	@echo "$(BLUE)[INFO]$(NC) Checking file reachability from production roots (baseline)..."
-	docker compose exec frontend npm run check:reachable
-	@echo "$(BLUE)[INFO]$(NC) Checking module boundaries (baseline)..."
-	docker compose exec frontend npm run check:boundaries
-	@echo "$(BLUE)[INFO]$(NC) Checking the anonymous tree stays out of the app bundle..."
-	docker compose exec frontend npm run check:public-bundle
-	@echo "$(BLUE)[INFO]$(NC) Checking the edge's 404 rules spare the app's routes and built files..."
-	docker compose exec frontend npm run check:edge-probes
-	@echo "$(BLUE)[INFO]$(NC) Checking every dialog has an accessible name and a way out..."
-	docker compose exec frontend npm run check:dialogs
-	@echo "$(BLUE)[INFO]$(NC) Checking every form control has an accessible name (baseline)..."
-	docker compose exec frontend npm run check:field-names
-	@echo "$(BLUE)[INFO]$(NC) Checking every location query states its scope (baseline)..."
-	docker compose exec frontend npm run check:storage-scope
-	@echo "$(BLUE)[INFO]$(NC) Checking every category query states its scope (baseline)..."
-	docker compose exec frontend npm run check:category-scope
-	@echo "$(BLUE)[INFO]$(NC) Checking no failed or loading read renders as an answer (baseline)..."
-	docker compose exec frontend npm run check:query-error-read
-	@echo "$(BLUE)[INFO]$(NC) Checking no dialog closes before the server accepted (baseline)..."
-	docker compose exec frontend npm run check:dialog-close
-	@echo "$(BLUE)[INFO]$(NC) Checking every row action names its row (baseline)..."
-	docker compose exec frontend npm run check:row-action-names
-	@echo "$(BLUE)[INFO]$(NC) Checking every mutateAsync refusal reaches the reader (baseline)..."
-	docker compose exec frontend npm run check:mutate-async
-	@echo "$(BLUE)[INFO]$(NC) Checking no unit symbol reaches the screen unresolved (baseline)..."
-	docker compose exec frontend npm run check:quantity-render
-	@echo "$(BLUE)[INFO]$(NC) Checking the form's quantity bounds match the store's constants..."
-	docker compose exec frontend npm run check:quantity-bounds
-	@echo "$(BLUE)[INFO]$(NC) Checking for raw machine values in reader text (baseline)..."
-	docker compose exec frontend npm run check:raw-machine-values
-	@echo "$(BLUE)[INFO]$(NC) Checking the type scale and one job per weight..."
-	docker compose exec frontend npm run check:type-scale
-	@echo "$(BLUE)[INFO]$(NC) Checking every page empty state carries a description..."
-	docker compose exec frontend npm run check:empty-state
-	@echo "$(BLUE)[INFO]$(NC) Checking every colour class resolves in the theme..."
-	docker compose exec frontend npm run check:theme-colors
-	@echo "$(BLUE)[INFO]$(NC) Checking no module screen gains a raw palette colour against $(RAW_PALETTE_BASE)..."
-	@# The container has no git: the host writes the touched files as they
-	@# were at the base, and the check counts them against the files now.
-	@node frontend/scripts/raw-palette-base.mjs --base "$(RAW_PALETTE_BASE)" --out frontend/.raw-palette-base.json
-	docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json
-	@echo "$(BLUE)[INFO]$(NC) Checking primaryTabs stay a fixed set, not a network collection..."
-	docker compose exec frontend npm run check:primary-tabs
-	@echo "$(BLUE)[INFO]$(NC) Checking test code casts no more than it did (baseline)..."
-	docker compose exec frontend npm run check:test-casts
-	@echo "$(BLUE)[INFO]$(NC) Checking unit tests wait on a real timer no more than they did (baseline)..."
-	docker compose exec frontend npm run check:test-real-timers
-	@echo "$(BLUE)[INFO]$(NC) Checking every E2E test opens a page..."
-	docker compose exec frontend npm run check:e2e-opens-page
-	@echo "$(BLUE)[INFO]$(NC) Checking E2E specs do not sleep more than they did (baseline)..."
-	docker compose exec frontend npm run check:e2e-waits
-	@echo "$(BLUE)[INFO]$(NC) Checking no E2E spec still looks for a catalog text the branch removed..."
-	@node frontend/scripts/check-e2e-catalog-text.mjs
-	@echo "$(BLUE)[INFO]$(NC) Checking no count is pasted next to a translated noun..."
-	docker compose exec frontend npm run check:plurals
-	@echo "$(BLUE)[INFO]$(NC) Checking every API route has a caller or a recorded reason..."
-	docker compose exec frontend npm run check:consumers
-	@echo "$(BLUE)[INFO]$(NC) Checking every invalidated key belongs to a real query..."
-	docker compose exec frontend npm run check:invalidation
-	@echo "$(BLUE)[INFO]$(NC) Checking every onError handler reads the refusal it was handed..."
-	docker compose exec frontend npm run check:onerror
-	@echo "$(BLUE)[INFO]$(NC) Checking hand-written types that claim to mirror the wire..."
-	docker compose exec frontend npm run check:mirrors
-	@echo "$(BLUE)[INFO]$(NC) Checking no hand-written copy keeps a backend schema's name (baseline)..."
-	docker compose exec frontend npm run check:api-types-mirror
-	@echo "$(BLUE)[INFO]$(NC) Checking the backend's unit-label mirror against the screen..."
-	docker compose exec frontend npm run check:units-labels
-	@echo "$(BLUE)[INFO]$(NC) Checking every suppression has an owner and a reason..."
-	docker compose exec frontend npm run check:suppressions
-	@echo "$(BLUE)[INFO]$(NC) Checking no baselined function grew past its frozen complexity or length..."
-	docker compose exec frontend npm run check:function-baseline
-	@echo "$(BLUE)[INFO]$(NC) Checking that frontend comments describe the code as it is (baseline)..."
-	@python3 backend/scripts/check_history_comments.py --tree frontend
-	@echo "$(BLUE)[INFO]$(NC) Checking frontend tests for dates that the clock will overtake..."
-	@python3 backend/scripts/check_time_bombs.py
-	@echo "$(BLUE)[INFO]$(NC) Checking for identifiers that point at private material..."
-	@python3 backend/scripts/check_internal_ids.py --public-tree
-	@echo "$(BLUE)[INFO]$(NC) Checking no accessibility finding was added to a relaxed file (jsx-a11y baseline)..."
-	docker compose exec frontend npm run check:a11y-baseline
-	@echo "$(BLUE)[INFO]$(NC) Checking module settings snapshot..."
-	docker compose exec frontend npm run check:modules
-	@echo "$(BLUE)[INFO]$(NC) Checking every backend module reaches the store..."
-	docker compose exec frontend npm run check:modules:catalog
-	@echo "$(BLUE)[INFO]$(NC) Checking the frontend module contract and the guide's slot table..."
-	@node frontend/scripts/check-module-contract.mjs
-	@echo "$(BLUE)[INFO]$(NC) Checking hardcoded user-facing strings bypass i18n..."
-	docker compose exec frontend npm run lint:i18n
-	@echo "$(BLUE)[INFO]$(NC) Checking tests assert what the product renders, not raw keys..."
-	docker compose exec frontend npm run lint:tests
-	@echo "$(BLUE)[INFO]$(NC) Checking every category emoji has a self-hosted SVG and a manifest entry..."
-	docker compose exec frontend npm run check:emoji
-	@echo "$(BLUE)[INFO]$(NC) Checking UI conventions..."
-	docker compose exec frontend npm run lint:ui
-	@$(MAKE) --no-print-directory check-openapi-fresh
-	@$(MAKE) --no-print-directory check-api-types
-	@$(MAKE) --no-print-directory perf-phone
+# The checks read one tree and share no file, so they run side by side
+# (scripts/run_checks.py): each is mostly a process start and a tree scan, and
+# in a row those add up. The helper keeps one block per check in the log and
+# names every failure, not only the first.
+#
+# Two dependencies hold: the edge probes read the built `dist/`, and the phone
+# profile measures it, so both run after `build:check` in the list below, once
+# the rest of the stage has finished. The palette check compares against the
+# base tree, which the host script writes first (the container has no git).
+FRONTEND_CHECKS := \
+	"Checking frontend code style with eslint (the pre-commit hook's copy)...|docker compose exec frontend npm run lint" \
+	"Checking frontend formatting with prettier (the pre-commit hook's copy)...|docker compose exec frontend npm run format:check" \
+	"Auditing the npm lock for known vulnerabilities (ci.yml's copy)...|docker compose exec frontend npm audit --package-lock-only" \
+	"Running frontend typecheck + production build...|docker compose exec frontend npm run build:check" \
+	"Checking i18n key usage against catalogs...|docker compose exec frontend npm run check:i18n" \
+	"Checking orphan i18n keys (unused, baseline)...|docker compose exec frontend npm run check:i18n:unused" \
+	"Checking every journal field name has a translation (baseline)...|docker compose exec frontend npm run check:audit-fields && $(MAKE) --no-print-directory check-audit-fields-fresh" \
+	"Checking the English catalogs spell it one way...|docker compose exec frontend npm run check:en-spelling" \
+	"Checking the English catalogs use no retired domain word (baseline)...|docker compose exec frontend npm run check:vocabulary" \
+	"Checking warehouse and purchase-order texts are sentence case (baseline)...|docker compose exec frontend npm run check:title-case" \
+	"Checking route reachability (baseline)...|docker compose exec frontend npm run check:routes" \
+	"Checking focus-mode reachability of core sections (baseline)...|docker compose exec frontend npm run check:focus-reachability" \
+	"Checking dead code (knip, baseline)...|docker compose exec frontend npm run check:dead:baseline" \
+	"Checking file reachability from production roots (baseline)...|docker compose exec frontend npm run check:reachable" \
+	"Checking module boundaries (baseline)...|docker compose exec frontend npm run check:boundaries" \
+	"Checking the anonymous tree stays out of the app bundle...|docker compose exec frontend npm run check:public-bundle" \
+	"Checking every dialog has an accessible name and a way out...|docker compose exec frontend npm run check:dialogs" \
+	"Checking every form control has an accessible name (baseline)...|docker compose exec frontend npm run check:field-names" \
+	"Checking every location query states its scope (baseline)...|docker compose exec frontend npm run check:storage-scope" \
+	"Checking every category query states its scope (baseline)...|docker compose exec frontend npm run check:category-scope" \
+	"Checking no failed or loading read renders as an answer (baseline)...|docker compose exec frontend npm run check:query-error-read" \
+	"Checking no dialog closes before the server accepted (baseline)...|docker compose exec frontend npm run check:dialog-close" \
+	"Checking every row action names its row (baseline)...|docker compose exec frontend npm run check:row-action-names" \
+	"Checking every mutateAsync refusal reaches the reader (baseline)...|docker compose exec frontend npm run check:mutate-async" \
+	"Checking no unit symbol reaches the screen unresolved (baseline)...|docker compose exec frontend npm run check:quantity-render" \
+	"Checking the form's quantity bounds match the store's constants...|docker compose exec frontend npm run check:quantity-bounds" \
+	"Checking for raw machine values in reader text (baseline)...|docker compose exec frontend npm run check:raw-machine-values" \
+	"Checking the type scale and one job per weight...|docker compose exec frontend npm run check:type-scale" \
+	"Checking every page empty state carries a description...|docker compose exec frontend npm run check:empty-state" \
+	"Checking every colour class resolves in the theme...|docker compose exec frontend npm run check:theme-colors" \
+	"Checking no module screen gains a raw palette colour against $(RAW_PALETTE_BASE)...|node frontend/scripts/raw-palette-base.mjs --base "$(RAW_PALETTE_BASE)" --out frontend/.raw-palette-base.json && docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json" \
+	"Checking primaryTabs stay a fixed set, not a network collection...|docker compose exec frontend npm run check:primary-tabs" \
+	"Checking test code casts no more than it did (baseline)...|docker compose exec frontend npm run check:test-casts" \
+	"Checking unit tests wait on a real timer no more than they did (baseline)...|docker compose exec frontend npm run check:test-real-timers" \
+	"Checking every E2E test opens a page...|docker compose exec frontend npm run check:e2e-opens-page" \
+	"Checking E2E specs do not sleep more than they did (baseline)...|docker compose exec frontend npm run check:e2e-waits" \
+	"Checking no E2E spec still looks for a catalog text the branch removed...|node frontend/scripts/check-e2e-catalog-text.mjs" \
+	"Checking no count is pasted next to a translated noun...|docker compose exec frontend npm run check:plurals" \
+	"Checking every API route has a caller or a recorded reason...|docker compose exec frontend npm run check:consumers" \
+	"Checking every invalidated key belongs to a real query...|docker compose exec frontend npm run check:invalidation" \
+	"Checking every onError handler reads the refusal it was handed...|docker compose exec frontend npm run check:onerror" \
+	"Checking hand-written types that claim to mirror the wire...|docker compose exec frontend npm run check:mirrors" \
+	"Checking no hand-written copy keeps a backend schema's name (baseline)...|docker compose exec frontend npm run check:api-types-mirror" \
+	"Checking the backend's unit-label mirror against the screen...|docker compose exec frontend npm run check:units-labels" \
+	"Checking every suppression has an owner and a reason...|docker compose exec frontend npm run check:suppressions" \
+	"Checking no baselined function grew past its frozen complexity or length...|docker compose exec frontend npm run check:function-baseline" \
+	"Checking that frontend comments describe the code as it is (baseline)...|python3 backend/scripts/check_history_comments.py --tree frontend" \
+	"Checking no accessibility finding was added to a relaxed file (jsx-a11y baseline)...|docker compose exec frontend npm run check:a11y-baseline" \
+	"Checking module settings snapshot...|docker compose exec frontend npm run check:modules" \
+	"Checking every backend module reaches the store...|docker compose exec frontend npm run check:modules:catalog" \
+	"Checking the frontend module contract and the guide's slot table...|node frontend/scripts/check-module-contract.mjs" \
+	"Checking hardcoded user-facing strings bypass i18n...|docker compose exec frontend npm run lint:i18n" \
+	"Checking tests assert what the product renders, not raw keys...|docker compose exec frontend npm run lint:tests" \
+	"Checking every category emoji has a self-hosted SVG and a manifest entry...|docker compose exec frontend npm run check:emoji" \
+	"Checking UI conventions...|docker compose exec frontend npm run lint:ui" \
+	"Checking the API types and docs/api/openapi.json against the backend's schema...|$(MAKE) --no-print-directory check-openapi-fresh && $(MAKE) --no-print-directory check-api-types"
 
+check-frontend: ## Run frontend eslint + prettier, typecheck + production build, and the baseline gates
+	@python3 scripts/run_checks.py --jobs $(CHECK_JOBS) $(FRONTEND_CHECKS)
+	@# The test-tree scans stay recipe lines of this target, not entries of the
+	@# list above: a frontend-only branch reaches them here and not through
+	@# `make lint`, and tests read this recipe to keep it that way.
+	@python3 backend/scripts/check_time_bombs.py
+	@python3 backend/scripts/check_internal_ids.py --public-tree
+	@echo "$(BLUE)[INFO]$(NC) Checking the edge's 404 rules spare the app's routes and built files (needs the build)..."
+	docker compose exec frontend npm run check:edge-probes
+	@$(MAKE) --no-print-directory perf-phone
 # ─── frontend/package.json targets NO make target calls ───────────────────
 # Measured: 92 scripts, 56 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
