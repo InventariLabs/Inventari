@@ -11,11 +11,11 @@
  *
  * A colour class is raw when the colour it names resolves, in the Tailwind
  * theme as configured, to a literal value rather than a CSS variable:
- * `bg-white`, `text-zinc-500`, `border-teal-700`, `text-red-700` (red's
- * 50–200 tints are variables, its higher steps are not), and an arbitrary
- * value that spells a colour (`bg-[#fff]`, a gradient of hex stops). The
- * answer is read from tailwind.config.js, so a ramp turned into variables
- * starts passing without this script learning its name.
+ * `bg-white`, `text-zinc-500`, `border-teal-700`, `text-red-900` (red's
+ * 50–200 tints and 600–800 text steps are variables, its other steps are
+ * not), and an arbitrary value that spells a colour (`bg-[#fff]`, a gradient
+ * of hex stops). The answer is read from tailwind.config.js, so a ramp turned
+ * into variables starts passing without this script learning its name.
  *
  * Scope: module screens, `src/modules/` outside tests. A print preview draws
  * paper, which is white in either theme, so its file is listed in `PRINT`

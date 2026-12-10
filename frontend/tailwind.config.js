@@ -169,6 +169,20 @@ export default {
           primary:
             "rgb(var(--on-primary, var(--color-primary-700)) / <alpha-value>)",
         },
+        // Error and warning text keeps the ramp's step in light and takes the
+        // ramp's light end in dark — see the STATUS TEXT STEPS block in
+        // index.css. Only `text-*` flips: `bg-*` and `border-*` keep the fixed
+        // steps, so a filled destructive button and a red border do not move.
+        red: {
+          600: "rgb(var(--text-red-600) / <alpha-value>)",
+          700: "rgb(var(--text-red-700) / <alpha-value>)",
+          800: "rgb(var(--text-red-800) / <alpha-value>)",
+        },
+        amber: {
+          600: "rgb(var(--text-amber-600) / <alpha-value>)",
+          700: "rgb(var(--text-amber-700) / <alpha-value>)",
+          800: "rgb(var(--text-amber-800) / <alpha-value>)",
+        },
       },
       borderColor: {
         border: "rgb(var(--border-default) / <alpha-value>)",

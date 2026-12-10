@@ -12,6 +12,12 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Fixed
+
+- Error and warning text in red and amber stays readable in the dark theme:
+  the 600–800 text steps now follow the theme instead of staying at their
+  light values, while filled red buttons and red borders keep their colour.
+
 ## v0.14.0 - 2026-12-09
 
 The third release under the two-week rhythm. Most of it is a new module,
