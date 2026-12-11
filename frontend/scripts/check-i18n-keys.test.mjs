@@ -605,6 +605,90 @@ describe("a plural family whose sentence changed in some forms only", () => {
   });
 });
 
+describe("a plural family missing one of its language's forms", () => {
+  // Russian counts use four categories: one (1, 21, 31…), few (2-4),
+  // many (0, 5-20) and other (fractions). A catalogue that carries only the
+  // two English categories leaves `_few` and `_many` to i18next's fallback,
+  // so a Russian reader meets English for most counts in the module. The
+  // catalogues here are fixtures, not the tree's own Russian translation.
+  const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_plural_forms_fixture__");
+
+  function writeCatalog(lang, catalog) {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    writeFileSync(
+      join(MODULE_DIR, `i18n/${lang}.json`),
+      `${JSON.stringify(catalog, null, 2)}\n`,
+    );
+  }
+
+  afterEach(() => {
+    rmSync(MODULE_DIR, { recursive: true, force: true });
+    rmSync(resolve(SANDBOX, "i18n"), { recursive: true, force: true });
+  });
+
+  it("fails a Russian family with _one and _other only, and names it", () => {
+    writeCatalog("ru", {
+      lines_one: "Строк: {{count}}",
+      lines_other: "Строк: {{count}}",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL __i18n_plural_forms_fixture__:lines");
+    expect(out).toMatch(/__i18n_plural_forms_fixture__\/i18n\/ru\.json/);
+    expect(out).toContain("ru missing: _few,_many");
+    expect(code).toBe(1);
+  });
+
+  it("reports a family in a core catalogue as well", () => {
+    const coreDir = resolve(SANDBOX, "i18n/locales/ru");
+    mkdirSync(coreDir, { recursive: true });
+    writeFileSync(
+      join(coreDir, "plural_fixture.json"),
+      `${JSON.stringify({
+        metrics: {
+          rows_one: "Строк: {{count}}",
+          rows_other: "Строк: {{count}}",
+        },
+      })}\n`,
+    );
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL plural_fixture:metrics.rows");
+    expect(out).toMatch(/i18n\/locales\/ru\/plural_fixture\.json/);
+    expect(out).toContain("ru missing: _few,_many");
+    expect(code).toBe(1);
+  });
+
+  it("passes once every form Russian needs is present", () => {
+    writeCatalog("ru", {
+      lines_one: "Строк: {{count}}",
+      lines_few: "Строк: {{count}}",
+      lines_many: "Строк: {{count}}",
+      lines_other: "Строк: {{count}}",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).not.toContain("PLURAL __i18n_plural_forms_fixture__");
+    expect(code).toBe(0);
+  });
+
+  it("reports a catalogue language the required-forms table does not name", () => {
+    writeCatalog("xx", {
+      lines_one: "{{count}} line",
+      lines_other: "{{count}} lines",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL-LANGUAGE xx");
+    expect(out).toContain("not named in REQUIRED_PLURAL_FORMS");
+    expect(code).toBe(1);
+  });
+});
+
 describe("three dots in a catalogue string", () => {
   const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_ellipsis_fixture__");
   const CATALOG = resolve(MODULE_DIR, "i18n/pl.json");

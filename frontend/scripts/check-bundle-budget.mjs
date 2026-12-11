@@ -1036,11 +1036,21 @@ const dist = join(root, "dist");
  * ceiling kept that room; 145 of it comes back, from 695 to 550 — a step of
  * five above the 544.8 build. The eager English fallback never entered a screen
  * budget, so it is not the source of this room.
+ *
+ * Re-measured 2026-12-11 on the merge of the Polish plural forms with the
+ * development line: the line alone measures app first paint 424.961 of 425,
+ * 0.039 KiB of headroom, and the forms the key check now demands — ten unit
+ * names in the core catalogue and `results_other` in the recipes one — add
+ * 0.075 KiB gz of the Polish file the first paint loads. The merge measures
+ * 425.036. Ordinary builds drift by tenths, so a ceiling with no room
+ * left fails its next copy change; app first paint moves one step, 425 to
+ * 430. The phone screens stand under theirs (login 307.7, launcher 444.9,
+ * start 567.9, receive 516.5, issue 519.6, history 538.7, products 545.8).
  */
 const BUDGETS = {
   initial: 245,
   signIn: 305,
-  appFirstPaint: 425,
+  appFirstPaint: 430,
 };
 
 /**
