@@ -126,6 +126,8 @@ export const queryKeys = {
   webhooks: {
     all: ["webhooks"] as const,
     events: ["webhook-events"] as const,
+    /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
+    deliveriesAll: ["webhook-deliveries"] as const,
     deliveries: (webhookId: string, cursor: string | null) =>
       ["webhook-deliveries", webhookId, cursor] as const,
   },

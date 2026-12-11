@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The delivery log of a webhook shows what the server holds each time it is
+  opened, including the delivery a test just made. It kept the first answer
+  for five minutes, so the toast of a failed test sent the reader to a log
+  that still showed the rows from before it; a test, a reactivation and an
+  edit now refresh the log as well.
 - A shelf label request for locations that exist but have no code now says
   that and where to give one, instead of claiming no label was found.
   Warehouse → Locations names the selected places without a code before it

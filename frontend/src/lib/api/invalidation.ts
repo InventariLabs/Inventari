@@ -166,6 +166,13 @@ export const invalidation = {
   /** Invalidate webhook caches. */
   webhooks(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all });
+    // A test is a delivery, and its toast sends the reader here when it
+    // fails. The delivery pages sit under `["webhook-deliveries", …]`, a root
+    // of their own, so the prefix above never reaches them and a cached page
+    // outlives the test — or the reactivation or edit — the reader just made.
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.webhooks.deliveriesAll,
+    });
   },
 
   /** Invalidate organization caches. */

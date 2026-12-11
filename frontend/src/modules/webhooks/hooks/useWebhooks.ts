@@ -36,6 +36,13 @@ export function useWebhookDeliveries(
     queryKey: queryKeys.webhooks.deliveries(webhookId, cursor),
     queryFn: () => webhooksApi.getDeliveries(webhookId, cursor, pageSize),
     placeholderData: keepPreviousData,
+    // A person opens this log to find out why deliveries stopped, often
+    // because the toast of a failed test sent them here. The open must answer
+    // with the server's rows: under the application's five-minute staleTime a
+    // cached answer hides the delivery the failed test just made, and that is
+    // the row the toast points at. Paging keeps its cached pages;
+    // `keepPreviousData` shows the last page while the new one arrives.
+    staleTime: 0,
   });
 }
 
