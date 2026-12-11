@@ -144,7 +144,7 @@ No spec calls the check. The shared `page` fixture measures every dialog and
 sheet with two or more fields that a spec opens, and the accessibility scan
 measures its screens, each at 1440 and 390 px in Polish and French (the
 longest labels), then puts the page back. Only Chromium measures; the WebKit
-projects would repeat it. The code is `helpers/form-rows.ts`, and
+projects would repeat it. The code is `tests/e2e/helpers/form-rows.ts`, and
 `form-rows-gate.spec.ts` tests the check itself.
 
 A dialog is measured the first time a worker meets it, and not while a picker
