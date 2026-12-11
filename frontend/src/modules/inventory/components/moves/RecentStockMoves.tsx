@@ -21,6 +21,7 @@ import { useStockMoves } from "../../hooks/useStockMoves";
 import { StockMovesTable } from "../StockMovesTable";
 import { StockMoveCards } from "../StockMoveCards";
 import { useKeysetPaging } from "@/hooks/useKeysetPaging";
+import { TableOrCards } from "@/module-sdk";
 import type { StockMoveFilters } from "@/lib/api/stockMoves";
 import { pageTotal } from "../../utils/pageTotal";
 
@@ -88,12 +89,10 @@ export function RecentStockMoves({
         />
       ) : (
         <>
-          <div className="hidden md:block">
-            <StockMovesTable moves={moves} showProduct={showProduct} />
-          </div>
-          <div className="md:hidden">
-            <StockMoveCards moves={moves} showProduct={showProduct} />
-          </div>
+          <TableOrCards
+            table={<StockMovesTable moves={moves} showProduct={showProduct} />}
+            cards={<StockMoveCards moves={moves} showProduct={showProduct} />}
+          />
           {total > PAGE_SIZE && (
             <Pagination
               skip={paging.page * PAGE_SIZE}

@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, Columns3 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Columns3 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Table, Th } from "@/module-sdk";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type {
   EquipmentAssetItem,
@@ -65,27 +65,6 @@ const columnLabel = (
       return t("table.columns.status");
   }
 };
-
-const SORTABLE_COLUMNS: EquipmentSortKey[] = [
-  "name",
-  "warranty_until",
-  "location",
-];
-
-function SortArrow({
-  active,
-  dir,
-}: {
-  active: boolean;
-  dir: EquipmentSortDir;
-}) {
-  if (!active) return null;
-  return dir === "asc" ? (
-    <ArrowUp size={12} className="inline-block ml-1" aria-hidden="true" />
-  ) : (
-    <ArrowDown size={12} className="inline-block ml-1" aria-hidden="true" />
-  );
-}
 
 interface AssetTableProps {
   items: EquipmentAssetItem[];
@@ -224,57 +203,34 @@ export function AssetTable({
         </details>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[640px]">
+        <Table caption={t("list.title")} className="min-w-[640px]">
           <thead>
-            <tr className="border-b border-border text-left">
+            <tr>
               {selectable && (
-                <th className="w-10 px-3 py-2.5">
+                <Th className="w-10">
                   <Checkbox
                     checked={allSelected}
                     onChange={onToggleSelectAll}
                     aria-label={t("actions.select_all")}
                     className="h-6 w-6 text-primary-600 focus:ring-primary-500"
                   />
-                </th>
+                </Th>
               )}
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="px-3 py-2.5 font-medium text-on-secondary"
-                  // Which column the rows are ordered by, and which way. A
-                  // screen reader otherwise announces four identical column
-                  // buttons with no way to tell which one is in effect.
-                  aria-sort={
-                    col.sortable && sort === col.sortable
-                      ? sortDir === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : undefined
-                  }
-                >
-                  {col.sortable && SORTABLE_COLUMNS.includes(col.sortable) ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="contentSm"
-                      onClick={() =>
-                        onSortChange(col.sortable as EquipmentSortKey)
-                      }
-                      className="px-0 py-2 min-h-11 md:min-h-10 uppercase text-xs tracking-wide text-on-secondary hover:text-on"
-                      aria-label={t("table.sortBy", { column: col.label })}
-                    >
-                      {col.label}
-                      <SortArrow active={sort === col.sortable} dir={sortDir} />
-                    </Button>
-                  ) : (
-                    // The same 40px box the sort buttons beside it occupy, so
-                    // a plain label and a sortable one share one text top.
-                    <span className="inline-flex min-h-10 items-center uppercase text-xs tracking-wide">
-                      {col.label}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const key = col.sortable;
+                return (
+                  <Th
+                    key={col.key}
+                    sort={key && sort === key ? sortDir : undefined}
+                    onSort={key ? () => onSortChange(key) : undefined}
+                    sortLabel={
+                      key ? t("table.sortBy", { column: col.label }) : undefined
+                    }
+                  >
+                    {col.label}
+                  </Th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -286,7 +242,7 @@ export function AssetTable({
                   className="border-b border-border last:border-0 hover:bg-surface-muted"
                 >
                   {selectable && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-2.5">
                       <Checkbox
                         checked={selectedIds.has(item.id)}
                         onChange={() => onToggleSelect(item.id)}
@@ -295,7 +251,7 @@ export function AssetTable({
                       />
                     </td>
                   )}
-                  <td className="px-3 py-2.5 text-sm font-semibold text-on">
+                  <td className="px-4 py-2.5 text-sm font-semibold text-on">
                     {/* The row's primary target is a real link, not a
                         click on the row: the asset is reachable by
                         keyboard, the middle button opens it in a new tab,
@@ -313,18 +269,18 @@ export function AssetTable({
                     </Link>
                   </td>
                   {columns.some((c) => c.key === "serial") && (
-                    <td className="px-3 py-2.5 text-on-muted font-mono text-xs">
+                    <td className="px-4 py-2.5 text-on-muted font-mono text-xs">
                       {meta.serial_number ?? meta.asset_tag ?? "—"}
                     </td>
                   )}
                   {columns.some((c) => c.key === "location") && (
-                    <td className="px-3 py-2.5 text-on-muted">
+                    <td className="px-4 py-2.5 text-on-muted">
                       {locationLabel(item.location_id, item.location_name) ??
                         "—"}
                     </td>
                   )}
                   {columns.some((c) => c.key === "assigned_to") && (
-                    <td className="px-3 py-2.5 text-on-muted">
+                    <td className="px-4 py-2.5 text-on-muted">
                       {/* A place is in the Location column: the list reports
                           the place an asset is checked out to as where it is. */}
                       {(item.holder_kind !== "location" && item.holder_name) ||
@@ -332,10 +288,10 @@ export function AssetTable({
                     </td>
                   )}
                   {columns.some((c) => c.key === "warranty") && (
-                    <td className="px-3 py-2.5">{warrantyCell(item)}</td>
+                    <td className="px-4 py-2.5">{warrantyCell(item)}</td>
                   )}
                   {columns.some((c) => c.key === "status") && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-2.5">
                       <AssetStatusBadge status={meta.status} />
                     </td>
                   )}
@@ -343,7 +299,7 @@ export function AssetTable({
               );
             })}
           </tbody>
-        </table>
+        </Table>
       </div>
     </Card>
   );

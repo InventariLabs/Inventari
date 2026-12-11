@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { renderRouted as render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import PartnersPage from "./PartnersPage";
@@ -226,5 +226,42 @@ describe("PartnersPage — register actions", () => {
       within(dialog).getByRole("button", { name: "Deactivate" }),
     );
     await waitFor(() => expect(calls.deactivate[0]?.[0]).toBe("p-1"));
+  });
+});
+
+describe("PartnersPage — the list lives in the address", () => {
+  beforeEach(() => {
+    calls.list = [];
+    calls.partners = [partner("p-1", "ACME")];
+    calls.total = 60;
+  });
+
+  it("asks the server once for a typed phrase, after the typing pauses", async () => {
+    const user = userEvent.setup();
+    const { search } = renderPage();
+
+    await user.type(screen.getByRole("textbox"), "acme");
+
+    await waitFor(() => expect(calls.list.at(-1)?.search).toBe("acme"));
+    expect(new Set(calls.list.map((params) => params.search))).toEqual(
+      new Set([undefined, "acme"]),
+    );
+    expect(search()).toBe("search=acme");
+  });
+
+  it("opens on the search, tab and page the address names", () => {
+    render(
+      <Shell>
+        <PartnersPage />
+      </Shell>,
+      { address: "/partners?search=zed&status=inactive&page=2" },
+    );
+
+    expect(calls.list[0]).toMatchObject({
+      search: "zed",
+      is_active: false,
+      offset: 25,
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("zed");
   });
 });

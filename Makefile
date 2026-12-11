@@ -298,6 +298,7 @@ FRONTEND_CHECKS := \
 	"Checking every colour class resolves in the theme...|docker compose exec frontend npm run check:theme-colors" \
 	"Checking no module screen gains a raw palette colour against $(RAW_PALETTE_BASE)...|node frontend/scripts/raw-palette-base.mjs --base "$(RAW_PALETTE_BASE)" --out frontend/.raw-palette-base.json && docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json" \
 	"Checking primaryTabs stay a fixed set, not a network collection...|docker compose exec frontend npm run check:primary-tabs" \
+	"Checking no new table is built by hand (baseline)...|docker compose exec frontend npm run check:hand-built-tables" \
 	"Checking test code casts no more than it did (baseline)...|docker compose exec frontend npm run check:test-casts" \
 	"Checking unit tests wait on a real timer no more than they did (baseline)...|docker compose exec frontend npm run check:test-real-timers" \
 	"Checking every E2E test opens a page...|docker compose exec frontend npm run check:e2e-opens-page" \
@@ -387,6 +388,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #   check:a11y-baseline:write /
 #   check:api-types-mirror:baseline /
 #   check:e2e-waits:baseline /
+#   check:hand-built-tables:baseline /
 #   check:test-casts:baseline /
 #   check:test-real-timers:baseline /
 #   check:e2e-opens-page:baseline /

@@ -1,7 +1,7 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { renderRouted as render, screen, waitFor, within } from "@/test/utils";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
@@ -24,7 +24,7 @@ function desktop(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: matches && query === "(min-width: 1024px)",
+      matches: !matches && query === "(max-width: 1023px)",
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -105,6 +105,25 @@ describe("ItemsPage — the controls change what the list asks for", () => {
   });
 
   afterEach(() => signOut());
+
+  it("orders by the column heading pressed, and turns round on a second press", async () => {
+    const asks = serveLongList();
+    const user = userEvent.setup();
+    const { search } = renderWithHeader();
+    await screen.findAllByText("Beta");
+    const heading = () =>
+      within(screen.getByRole("columnheader", { name: "Product" })).getByRole(
+        "button",
+      );
+
+    await user.click(heading());
+    await waitFor(() => expect(last(asks).get("sort_by")).toBe("name"));
+    expect(last(asks).get("sort_order")).toBe("asc");
+
+    await user.click(heading());
+    await waitFor(() => expect(last(asks).get("sort_order")).toBe("desc"));
+    expect(search()).toBe("sort_by=name");
+  });
 
   it("asks for the chosen sort", async () => {
     const asks = serveLongList();

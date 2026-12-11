@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Copy, Mail, MailPlus, Trash2 } from "lucide-react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
@@ -116,24 +117,29 @@ export default function InvitationsList({
           {t("settings.organization.noLiveInvitations")}
         </p>
       ) : (
-        <>
-          <InvitationCards
-            invitations={visible}
-            roleLabel={roleLabel}
-            canResend={canResend}
-            onCopy={onCopy}
-            onResend={onResend}
-            onRevoke={onRevoke}
-          />
-          <InvitationTable
-            invitations={visible}
-            roleLabel={roleLabel}
-            canResend={canResend}
-            onCopy={onCopy}
-            onResend={onResend}
-            onRevoke={onRevoke}
-          />
-        </>
+        <TableOrCards
+          below="sm"
+          cards={
+            <InvitationCards
+              invitations={visible}
+              roleLabel={roleLabel}
+              canResend={canResend}
+              onCopy={onCopy}
+              onResend={onResend}
+              onRevoke={onRevoke}
+            />
+          }
+          table={
+            <InvitationTable
+              invitations={visible}
+              roleLabel={roleLabel}
+              canResend={canResend}
+              onCopy={onCopy}
+              onResend={onResend}
+              onRevoke={onRevoke}
+            />
+          }
+        />
       )}
     </div>
   );
@@ -293,7 +299,7 @@ function InvitationTable({
     t("settings.organization.invitationColumns.status"),
   ];
   return (
-    <div className="relative hidden sm:block overflow-x-auto">
+    <div className="relative overflow-x-auto">
       {/* Percentages rather than `fr`: a table has no grid track sizing, and
           `table-fixed` scales the columns the same way (§14.1). */}
       <table
@@ -371,10 +377,7 @@ function InvitationCards({
 }: InvitationsListProps) {
   const { t } = useTranslation("common");
   return (
-    <div
-      data-testid="invitations-cards"
-      className="flex flex-col gap-2 sm:hidden"
-    >
+    <div data-testid="invitations-cards" className="flex flex-col gap-2">
       {invitations.map((invitation) => (
         <div
           key={invitation.id}

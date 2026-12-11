@@ -2,6 +2,7 @@ import { Fragment, memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Table, Th } from "@/module-sdk";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { ItemTableRow } from "./ItemTableRow";
@@ -10,13 +11,7 @@ import { groupItemsByCategory } from "./groupItemsByCategory";
 
 /** Sort keys the list offers; only some of them have a column of their own. */
 type ItemSortBy = "created_at" | "name" | "quantity" | "expiry_date";
-
-/** Column key → the sort key that orders by it. */
-const SORTABLE_COLUMNS: Record<string, ItemSortBy> = {
-  product: "name",
-  quantity: "quantity",
-  expiry: "expiry_date",
-};
+type ColumnSortBy = Exclude<ItemSortBy, "created_at">;
 
 interface ItemTableProps {
   items: Item[];
@@ -26,6 +21,8 @@ interface ItemTableProps {
   /** What the list is ordered by — reflected as `aria-sort` on that column. */
   sortBy?: ItemSortBy;
   sortOrder?: "asc" | "desc";
+  /** Given, the headings of the sortable columns are buttons. */
+  onSortChange?: (by: ColumnSortBy, order: "asc" | "desc") => void;
   /** Group rows under per-category header rows. Off by default. */
   groupByCategory?: boolean;
   onItemClick: (item: Item) => void;
@@ -75,6 +72,7 @@ export default memo(function ItemTable({
   enabledModules,
   sortBy,
   sortOrder,
+  onSortChange,
   groupByCategory = false,
   onItemClick,
   onConsume,
@@ -168,13 +166,18 @@ export default memo(function ItemTable({
     });
   }, [extraBeforeName, extraBeforeActions, showFreezeDate, showExpiryDate]);
 
-  /** `aria-sort` for a column, or undefined when the list is ordered elsewhere. */
-  const ariaSort = (columnKey: string) =>
-    sortBy && SORTABLE_COLUMNS[columnKey] === sortBy
-      ? sortOrder === "asc"
-        ? ("ascending" as const)
-        : ("descending" as const)
-      : undefined;
+  /** A column's sort state, and the press that orders the list by it: the
+   *  column already in charge turns round, another one starts ascending. */
+  const sortProps = (column: ColumnSortBy) => ({
+    sort: sortBy === column ? sortOrder : undefined,
+    onSort: onSortChange
+      ? () =>
+          onSortChange(
+            column,
+            sortBy === column && sortOrder === "asc" ? "desc" : "asc",
+          )
+      : undefined,
+  });
 
   // The list scrolls with the page, not inside it: a scrollable box within a
   // scrollable page meant the wheel acted on whichever one the pointer
@@ -192,10 +195,8 @@ export default memo(function ItemTable({
 
   // Sticky on the cells, not on `<thead>`: with `border-separate` the section
   // element is not a sticky containing block in every browser, the cells are.
-  // Column headings survived the first scroll as text; the point is that they
-  // survive it on screen too, now that the list scrolls with the page.
-  const headerCellClass =
-    "sticky top-0 z-10 bg-surface px-4 py-2 border-b border-border";
+  // The list scrolls with the page, and the headings stay on screen.
+  const headerCellClass = "sticky top-0 z-10";
 
   const virtualRows = virtualizer.getVirtualItems();
   const paddingTop = virtualRows.length
@@ -240,7 +241,7 @@ export default memo(function ItemTable({
   );
 
   return (
-    <div className="hidden lg:block">
+    <div>
       {allContributors
         .filter((c) => c.useHasValues)
         .map((c) => (
@@ -253,15 +254,18 @@ export default memo(function ItemTable({
           />
         ))}
 
-      <table className="w-full table-fixed border-separate border-spacing-y-0">
+      <Table
+        caption={t("title")}
+        className="table-fixed border-separate border-spacing-y-0"
+      >
         <colgroup>
           {columnWidths.map((width, i) => (
             <col key={i} style={{ width }} />
           ))}
         </colgroup>
         <thead>
-          <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
-            <th scope="col" className={`${headerCellClass} text-left`}>
+          <tr>
+            <Th className={headerCellClass}>
               <Checkbox
                 checked={allSelected}
                 onChange={() =>
@@ -272,59 +276,38 @@ export default memo(function ItemTable({
                   defaultValue: "Select all",
                 })}
               />
-            </th>
-            <th
-              scope="col"
-              aria-sort={ariaSort("product")}
-              className={`${headerCellClass} text-left`}
-            >
+            </Th>
+            <Th {...sortProps("name")} className={headerCellClass}>
               {t("table.product")}
-            </th>
+            </Th>
             {extraBeforeName.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className={`${headerCellClass} text-left`}
-              >
+              <Th key={c.key} className={headerCellClass}>
                 {t(c.label)}
-              </th>
+              </Th>
             ))}
-            <th scope="col" className={`${headerCellClass} text-left`}>
-              {t("table.location")}
-            </th>
-            <th
-              scope="col"
-              aria-sort={ariaSort("quantity")}
+            <Th className={headerCellClass}>{t("table.location")}</Th>
+            <Th
+              {...sortProps("quantity")}
               className={`${headerCellClass} text-right`}
             >
               {t("table.quantity")}
-            </th>
+            </Th>
             {showFreezeDate && (
-              <th scope="col" className={`${headerCellClass} text-left`}>
-                {t("table.freezeDate")}
-              </th>
+              <Th className={headerCellClass}>{t("table.freezeDate")}</Th>
             )}
             {showExpiryDate && (
-              <th
-                scope="col"
-                aria-sort={ariaSort("expiry")}
-                className={`${headerCellClass} text-left`}
-              >
+              <Th {...sortProps("expiry_date")} className={headerCellClass}>
                 {t("table.expiryDate")}
-              </th>
+              </Th>
             )}
             {extraBeforeActions.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className={`${headerCellClass} text-left`}
-              >
+              <Th key={c.key} className={headerCellClass}>
                 {t(c.label)}
-              </th>
+              </Th>
             ))}
-            <th scope="col" className={`${headerCellClass} text-right pr-4`}>
+            <Th className={`${headerCellClass} text-right`}>
               {t("table.actions")}
-            </th>
+            </Th>
           </tr>
         </thead>
         <tbody ref={listRef}>
@@ -394,7 +377,7 @@ export default memo(function ItemTable({
             ))
           )}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 });

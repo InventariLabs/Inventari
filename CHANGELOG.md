@@ -79,6 +79,9 @@ says what the release does rather than what changed since them.
   light values, while filled red buttons and red borders keep their colour.
 ### Added
 
+- The frontend module SDK exports `Table` and `Th` for a list's table and its
+  sortable headings, `TableOrCards` for the switch to cards on a phone, and
+  `useFilteredList` for search, filters and page held in the address.
 - The frontend module SDK exports `useTorchAvailable`, so a module view that
   draws its own torch button reads it without loading the camera reader.
 - The stock API reads one batch by its id, one batch of a product by the name
@@ -105,6 +108,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The lists of products, stock levels, stock moves, batches, archived
+  products, partners, purchase orders, equipment, maker recipes and
+  production runs keep their search, filters, order and page in the address,
+  so Back returns a list as it was left and a copied link opens the same
+  view. Their column headings share one style, and the columns a list can be
+  ordered by there can be clicked. Searching partners waits until the typing
+  pauses instead of asking the server at every key.
 - The start path downloads only the reader's own language: English is fetched
   when a key is missing, which takes about 148 KiB off a Polish reader's first
   screen. Document screens load the camera reader when the camera opens, not

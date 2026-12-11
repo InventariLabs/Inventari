@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Boxes } from "lucide-react";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryResult } from "@/components/ui/QueryResult";
+import { TableOrCards } from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/module-sdk";
 import { useDebounce } from "@/module-sdk";
@@ -40,12 +41,13 @@ export default function BackgroundStockPanel() {
             />
           ) : (
             <>
-              <div className="hidden sm:block">
-                <StockQuantsTable rows={page.items} linkToBatches={false} />
-              </div>
-              <div className="sm:hidden">
-                <StockQuantCards rows={page.items} />
-              </div>
+              <TableOrCards
+                below="sm"
+                table={
+                  <StockQuantsTable rows={page.items} linkToBatches={false} />
+                }
+                cards={<StockQuantCards rows={page.items} />}
+              />
               <Pagination
                 skip={offset}
                 limit={25}

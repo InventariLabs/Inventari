@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FileText, Plus } from "lucide-react";
@@ -30,7 +30,7 @@ import type {
   PurchaseOrder,
   PurchaseOrderRow,
 } from "@/modules/purchase_orders/types/purchase-orders";
-import { useQueuedSearchParams } from "@/module-sdk";
+import { useFilteredList } from "@/module-sdk";
 
 const PAGE_SIZE = 50;
 const STATUS_FILTERS: Array<"ALL" | POStatus> = [
@@ -56,6 +56,21 @@ function useOrderOnce(
     if (id !== null && isError) onFailed(error);
   }, [id, isError, error, onFailed]);
   return id !== null && data?.id === id ? data : null;
+}
+
+/** The list's search, filters and page, as the address holds them. */
+function useOrderListAddress() {
+  const list = useFilteredList(
+    {
+      status: { default: "ALL" },
+      // Reached from a partner card as ?partner_id=….
+      partner: { default: "", urlKey: "partner_id" },
+    },
+    { searchDebounceMs: 400, limit: PAGE_SIZE },
+  );
+  const statusFilter =
+    STATUS_FILTERS.find((status) => status === list.values.status) ?? "ALL";
+  return { list, statusFilter, partnerId: list.values.partner || null };
 }
 
 export default function PurchaseOrdersPage() {
@@ -94,10 +109,7 @@ export default function PurchaseOrdersPage() {
   // approval flag is not the whole answer, so neither screen may hand the
   // reader a condition it has already resolved for them.
   const confirmMessage = usePOConfirmMessage(actionPO);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | POStatus>("ALL");
-  const [offset, setOffset] = useState(0);
-  const deferredSearch = useDeferredValue(search.trim());
+  const { list, statusFilter, partnerId } = useOrderListAddress();
 
   useEffect(() => {
     setHeader({
@@ -114,35 +126,18 @@ export default function PurchaseOrdersPage() {
     });
   }, [t, setHeader, canWrite]);
 
-  // reached from a partner card as ?partner_id=…, so the filter lives
-  // in the URL and survives a reload.
-  const [searchParams, writeParams] = useQueuedSearchParams();
-  const partnerId = searchParams.get("partner_id");
-  const clearPartnerFilter = () =>
-    writeParams((next) => next.delete("partner_id"));
-
   const { data, isLoading, isError, error, refetch } = usePurchaseOrders({
-    search: deferredSearch || undefined,
+    search: list.search.trim() || undefined,
     status: statusFilter === "ALL" ? undefined : statusFilter,
     partner_id: partnerId ?? undefined,
-    limit: PAGE_SIZE,
-    offset,
+    limit: list.limit,
+    offset: list.skip,
   });
   const purchaseOrders = data?.items ?? [];
   const total = data?.total ?? 0;
   const confirmMutation = useConfirmPurchaseOrder();
   const cancelMutation = useCancelPurchaseOrder();
   const showConfirmRefusal = usePOConfirmRefusalToast();
-
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-    setOffset(0);
-  };
-
-  const handleStatusChange = (value: string) => {
-    setStatusFilter(value as "ALL" | POStatus);
-    setOffset(0);
-  };
 
   const handleAction = (po: PurchaseOrderRow, type: "confirm" | "cancel") => {
     setActionId(po.id);
@@ -172,20 +167,20 @@ export default function PurchaseOrdersPage() {
     }
   };
 
-  const hasFilters = Boolean(search || statusFilter !== "ALL");
+  const hasFilters = Boolean(list.searchInput || statusFilter !== "ALL");
 
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
       <ListControlBar
         search={{
-          value: search,
-          onChange: handleSearchChange,
+          value: list.searchInput,
+          onChange: list.setSearchInput,
           placeholder: t("searchPlaceholder"),
         }}
         primaryTabs={{
           value: statusFilter,
-          onChange: handleStatusChange,
+          onChange: (value) => list.setFilter("status", value),
           options: STATUS_FILTERS.map((status) => ({
             value: status,
             label: status === "ALL" ? t("statusAll") : t(`status.${status}`),
@@ -197,7 +192,7 @@ export default function PurchaseOrdersPage() {
       <PartnerFilterBanner
         partnerId={partnerId}
         label={(name) => t("filters.partnerFilter", { name })}
-        onClear={clearPartnerFilter}
+        onClear={() => list.setFilter("partner", "")}
       />
 
       {isLoading && !data ? (
@@ -225,15 +220,13 @@ export default function PurchaseOrdersPage() {
         />
       )}
 
-      {total > PAGE_SIZE && (
+      {total > list.limit && (
         <Pagination
-          skip={offset}
-          limit={PAGE_SIZE}
+          skip={list.skip}
+          limit={list.limit}
           total={total}
-          onPrev={() =>
-            setOffset((current) => Math.max(0, current - PAGE_SIZE))
-          }
-          onNext={() => setOffset((current) => current + PAGE_SIZE)}
+          onPrev={list.onPrev}
+          onNext={list.onNext}
         />
       )}
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
@@ -139,176 +140,186 @@ export default function ApiKeysPage() {
         />
       ) : (
         <>
-          {/* Mobile: card list */}
-          <div className="flex flex-col gap-3 sm:hidden">
-            {ordered.map((key) => (
-              <Card
-                key={key.id}
-                data-testid="api-key-row"
-                className="p-4 space-y-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="font-medium text-on truncate">
-                      {key.name}
-                    </span>
-                    <ApiKeyBadges apiKey={key} />
-                  </span>
-                  <span className="text-xs text-on-muted text-right">
-                    {key.created_by_email ?? t("table.issuedByUnknown")}
-                  </span>
-                </div>
-                <code className="block text-xs bg-surface-raised rounded px-2 py-1.5 font-mono break-all text-on-secondary">
-                  {key.key_prefix}…
-                </code>
-                <ApiKeyPermissionsLine apiKey={key} titled />
-                <div className="grid grid-cols-3 gap-2 text-xs text-on-secondary">
-                  <div>
-                    <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
-                      {t("table.created")}
-                    </p>
-                    <p>{formatDateMedium(key.created_at)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
-                      {t("table.lastUsed")}
-                    </p>
-                    <p>
-                      {key.last_used_at
-                        ? formatDateMedium(key.last_used_at)
-                        : t("table.notUsedYet")}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
-                      {key.expires_at && isKeyExpired(key.expires_at)
-                        ? t("table.expiredOn")
-                        : t("table.expires")}
-                    </p>
-                    <p>
-                      {key.expires_at
-                        ? formatDateMedium(key.expires_at)
-                        : t("table.noExpiry")}
-                    </p>
-                  </div>
-                </div>
-                {canWrite && (
-                  <Button
-                    data-testid="api-key-revoke-btn"
-                    aria-label={t("revokeNamed", { name: key.name })}
-                    variant="ghostDanger"
-                    size="sm"
-                    leftIcon={<Trash2 size={14} />}
-                    className="w-full justify-center"
-                    onClick={() =>
-                      setModal({ type: "revoke", id: key.id, name: key.name })
-                    }
+          <TableOrCards
+            below="sm"
+            cards={
+              <div className="flex flex-col gap-3">
+                {ordered.map((key) => (
+                  <Card
+                    key={key.id}
+                    data-testid="api-key-row"
+                    className="p-4 space-y-3"
                   >
-                    {t("revoke")}
-                  </Button>
-                )}
-              </Card>
-            ))}
-          </div>
-
-          {/* Desktop: table */}
-          <Card className="hidden sm:block">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    {(
-                      [
-                        "name",
-                        "key",
-                        "permissions",
-                        "issuedBy",
-                        "created",
-                        "lastUsed",
-                        "expires",
-                      ] as const
-                    ).map((col) => (
-                      <th
-                        key={col}
-                        className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-on-secondary"
-                      >
-                        {t(`table.${col}`)}
-                      </th>
-                    ))}
-                    <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-on-secondary">
-                      {t("table.actions")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ordered.map((key) => (
-                    <tr
-                      key={key.id}
-                      data-testid="api-key-row"
-                      className="border-b border-border last:border-0 hover:bg-surface"
-                    >
-                      <td className="px-4 py-3 font-medium text-on">
-                        <span className="flex items-center gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="font-medium text-on truncate">
                           {key.name}
-                          <ApiKeyBadges apiKey={key} />
                         </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <code className="text-xs bg-surface-raised rounded px-2 py-0.5 font-mono">
-                          {key.key_prefix}…
-                        </code>
-                      </td>
-                      <td className="px-4 py-3 min-w-64">
-                        <ApiKeyPermissionsLine apiKey={key} />
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary">
+                        <ApiKeyBadges apiKey={key} />
+                      </span>
+                      <span className="text-xs text-on-muted text-right">
                         {key.created_by_email ?? t("table.issuedByUnknown")}
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary">
-                        {formatDateMedium(key.created_at)}
-                      </td>
-                      <td className="px-4 py-3 text-on-secondary">
-                        {key.last_used_at
-                          ? formatDateMedium(key.last_used_at)
-                          : t("table.notUsedYet")}
-                      </td>
-                      <td
-                        className={
-                          isKeyExpired(key.expires_at)
-                            ? "px-4 py-3 text-on-muted"
-                            : "px-4 py-3 text-on-secondary"
+                      </span>
+                    </div>
+                    <code className="block text-xs bg-surface-raised rounded px-2 py-1.5 font-mono break-all text-on-secondary">
+                      {key.key_prefix}…
+                    </code>
+                    <ApiKeyPermissionsLine apiKey={key} titled />
+                    <div className="grid grid-cols-3 gap-2 text-xs text-on-secondary">
+                      <div>
+                        <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
+                          {t("table.created")}
+                        </p>
+                        <p>{formatDateMedium(key.created_at)}</p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
+                          {t("table.lastUsed")}
+                        </p>
+                        <p>
+                          {key.last_used_at
+                            ? formatDateMedium(key.last_used_at)
+                            : t("table.notUsedYet")}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
+                          {key.expires_at && isKeyExpired(key.expires_at)
+                            ? t("table.expiredOn")
+                            : t("table.expires")}
+                        </p>
+                        <p>
+                          {key.expires_at
+                            ? formatDateMedium(key.expires_at)
+                            : t("table.noExpiry")}
+                        </p>
+                      </div>
+                    </div>
+                    {canWrite && (
+                      <Button
+                        data-testid="api-key-revoke-btn"
+                        aria-label={t("revokeNamed", { name: key.name })}
+                        variant="ghostDanger"
+                        size="sm"
+                        leftIcon={<Trash2 size={14} />}
+                        className="w-full justify-center"
+                        onClick={() =>
+                          setModal({
+                            type: "revoke",
+                            id: key.id,
+                            name: key.name,
+                          })
                         }
                       >
-                        {key.expires_at
-                          ? formatDateMedium(key.expires_at)
-                          : t("table.noExpiry")}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {canWrite && (
-                          <Button
-                            data-testid="api-key-revoke-btn"
-                            aria-label={t("revokeNamed", { name: key.name })}
-                            variant="ghostDanger"
-                            size="sm"
-                            leftIcon={<Trash2 size={14} />}
-                            onClick={() =>
-                              setModal({
-                                type: "revoke",
-                                id: key.id,
-                                name: key.name,
-                              })
+                        {t("revoke")}
+                      </Button>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            }
+            table={
+              <Card>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border">
+                        {(
+                          [
+                            "name",
+                            "key",
+                            "permissions",
+                            "issuedBy",
+                            "created",
+                            "lastUsed",
+                            "expires",
+                          ] as const
+                        ).map((col) => (
+                          <th
+                            key={col}
+                            className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-on-secondary"
+                          >
+                            {t(`table.${col}`)}
+                          </th>
+                        ))}
+                        <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-on-secondary">
+                          {t("table.actions")}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ordered.map((key) => (
+                        <tr
+                          key={key.id}
+                          data-testid="api-key-row"
+                          className="border-b border-border last:border-0 hover:bg-surface"
+                        >
+                          <td className="px-4 py-3 font-medium text-on">
+                            <span className="flex items-center gap-2">
+                              {key.name}
+                              <ApiKeyBadges apiKey={key} />
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <code className="text-xs bg-surface-raised rounded px-2 py-0.5 font-mono">
+                              {key.key_prefix}…
+                            </code>
+                          </td>
+                          <td className="px-4 py-3 min-w-64">
+                            <ApiKeyPermissionsLine apiKey={key} />
+                          </td>
+                          <td className="px-4 py-3 text-on-secondary">
+                            {key.created_by_email ?? t("table.issuedByUnknown")}
+                          </td>
+                          <td className="px-4 py-3 text-on-secondary">
+                            {formatDateMedium(key.created_at)}
+                          </td>
+                          <td className="px-4 py-3 text-on-secondary">
+                            {key.last_used_at
+                              ? formatDateMedium(key.last_used_at)
+                              : t("table.notUsedYet")}
+                          </td>
+                          <td
+                            className={
+                              isKeyExpired(key.expires_at)
+                                ? "px-4 py-3 text-on-muted"
+                                : "px-4 py-3 text-on-secondary"
                             }
                           >
-                            {t("revoke")}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                            {key.expires_at
+                              ? formatDateMedium(key.expires_at)
+                              : t("table.noExpiry")}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {canWrite && (
+                              <Button
+                                data-testid="api-key-revoke-btn"
+                                aria-label={t("revokeNamed", {
+                                  name: key.name,
+                                })}
+                                variant="ghostDanger"
+                                size="sm"
+                                leftIcon={<Trash2 size={14} />}
+                                onClick={() =>
+                                  setModal({
+                                    type: "revoke",
+                                    id: key.id,
+                                    name: key.name,
+                                  })
+                                }
+                              >
+                                {t("revoke")}
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            }
+          />
 
           {/* The list holds active keys only, so a status column could say
               one thing and a revoked key vanished without a word. The trace

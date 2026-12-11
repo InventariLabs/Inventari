@@ -182,6 +182,11 @@ While the next page loads, the previous rows stay on screen
 (`keepPreviousData`); their cursor must not be taken for the new page's, so
 the screens ignore "next" while `isPlaceholderData`.
 
+A list page whose search and filters live in the address (`useFilteredList`)
+keeps the cursors there too, as `cursor` / `goNext` / `goPrev`, so Back returns
+to the page the reader left. The address holds the latest twenty; going back
+past the oldest one returns to the first page.
+
 ## Migrating the next list
 
 For each list still on offset (the `paginate_async` callers whose tables
@@ -193,7 +198,8 @@ grow):
    (modules read services through `core_api`, so only add, never rename).
 3. Return `KeysetPaginatedResponse.from_keyset` from the endpoint, with the
    cursor from `app.core.cursor`.
-4. On the screen, replace the page state with `useKeysetPaging`.
+4. On the screen, replace the page state with the cursor of `useFilteredList`,
+   or with `useKeysetPaging` for a list inside another screen.
 5. Add the tests every keyset list has: a walk that sees every row once across
    ties (`test_the_ledger_pages_by_the_last_row.py`), and a plan-shape test that
    compares the rows a deep page reads from the table with the first page's,

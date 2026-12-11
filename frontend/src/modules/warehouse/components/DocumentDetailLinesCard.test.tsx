@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
@@ -19,6 +20,17 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { api } from "@/lib/api/client";
 import { serveLocations } from "@/test/serveLocations";
 import type { UomCategory } from "@/types";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
 
 // The weight and volume units a price is read in, so a gram or millilitre
 // rate is shown as the kilogram or litre figure a buyer knows.

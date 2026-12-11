@@ -1,31 +1,14 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useFilteredList } from "@/hooks/useFilteredList";
 
-type ItemSortBy = "created_at" | "name" | "quantity" | "expiry_date";
+const SORT_KEYS = ["created_at", "name", "quantity", "expiry_date"] as const;
+export type ItemSortBy = (typeof SORT_KEYS)[number];
 type ItemSortOrder = "asc" | "desc";
 
-/** The sort an address names; a part it does not name or names wrongly is absent. */
-function sortFromAddress(params: URLSearchParams): {
-  by?: ItemSortBy;
-  order?: ItemSortOrder;
-} {
-  const by = params.get("sort_by");
-  const order = params.get("sort_order");
-  return {
-    by:
-      by && ["created_at", "name", "quantity", "expiry_date"].includes(by)
-        ? (by as ItemSortBy)
-        : undefined,
-    order: order === "asc" || order === "desc" ? order : undefined,
-  };
-}
-
 /**
- * Item list filters — thin wrapper over the generic `useFilteredList` factory.
- *
- * Preserves the original flat return interface so `ItemsPage.tsx` needs
- * zero changes.
+ * Item list filters — thin wrapper over the generic `useFilteredList` factory,
+ * with a flat interface for the page.
  */
 export function useItemFilters() {
   const [searchParams] = useSearchParams();
@@ -57,42 +40,27 @@ export function useItemFilters() {
         urlKey: "filter",
         urlValue: "needs-attention",
       },
+      // The chips enabled modules add, by key, comma-separated.
+      moduleFilters: { default: "", urlKey: "module_filter" },
+      // The default order stays out of the address.
+      sortBy: { default: "created_at", urlKey: "sort_by", narrows: false },
+      sortOrder: { default: "desc", urlKey: "sort_order", narrows: false },
     },
-    // The narrowing is part of the address, so a screen opened from the list
-    // and left with Back finds the list as it was, not the full one.
-    {
-      searchDebounceMs: 400,
-      limit: 50,
-      syncToUrl: true,
-      urlSearchKey: "search",
-    },
+    { searchDebounceMs: 400, limit: 50 },
   );
 
-  // The sort the address names, read at the first render so a list reopened
-  // with Back asks for its order once, not for the default order first.
-  const [sortBy, setSortByState] = useState<ItemSortBy>(
-    () => sortFromAddress(searchParams).by ?? "created_at",
-  );
-  const [sortOrder, setSortOrderState] = useState<ItemSortOrder>(
-    () => sortFromAddress(searchParams).order ?? "desc",
-  );
+  // An address is typed by hand too: an order the list does not know reads
+  // as the default one rather than as a refused request.
+  const sortBy =
+    SORT_KEYS.find((key) => key === f.values.sortBy) ?? "created_at";
+  const sortOrder: ItemSortOrder =
+    f.values.sortOrder === "asc" ? "asc" : "desc";
 
-  // Follow the address when it changes under the screen (Back, a link).
-  useEffect(() => {
-    const { by, order } = sortFromAddress(searchParams);
-    if (by) setSortByState(by);
-    if (order) setSortOrderState(order);
-  }, [searchParams]);
-
-  // Reset pagination when sort changes.
-  //
-  // Depend on the setter, not on the filter object: `useFilteredList` rebuilds
-  // that object on every render, so listing it here re-ran the reset after
-  // every render and the list could never leave the first page.
-  const { setSkip } = f;
-  useEffect(() => {
-    setSkip(0);
-  }, [sortBy, sortOrder, setSkip]);
+  const moduleFilterParam = String(f.values.moduleFilters);
+  const activeModuleFilters = useMemo(
+    () => moduleFilterParam.split(",").filter(Boolean),
+    [moduleFilterParam],
+  );
 
   // showFilters is pure UI state — not a data filter.
   // Auto-open the filter panel when the URL sets a value that only the panel
@@ -123,16 +91,7 @@ export function useItemFilters() {
      * were found. The empty state offers it whenever any one of them is on,
      * so it clears every control this hook owns in one click.
      */
-    clearFilters: () => {
-      f.setSearchInput("");
-      f.setFilter("storageFilter", "");
-      f.setFilter("categoryFilter", "");
-      f.setFilter("expiringFilter", false);
-      f.setFilter("expiredFilter", false);
-      f.setFilter("lowStockFilter", false);
-      f.setFilter("usedUpFilter", false);
-      f.setFilter("attentionFilter", false);
-    },
+    clearFilters: f.clearFilters,
     // Search
     searchInput: f.searchInput,
     setSearchInput: f.setSearchInput,
@@ -161,27 +120,25 @@ export function useItemFilters() {
     setUsedUpFilter: (v: boolean) => f.setFilter("usedUpFilter", v),
     attentionFilter: f.values.attentionFilter as boolean,
     setAttentionFilter: (v: boolean) => f.setFilter("attentionFilter", v),
+    // Module chips
+    activeModuleFilters,
+    toggleModuleFilter: (key: string) =>
+      f.setFilter(
+        "moduleFilters",
+        (activeModuleFilters.includes(key)
+          ? activeModuleFilters.filter((k) => k !== key)
+          : [...activeModuleFilters, key]
+        ).join(","),
+      ),
     // Sorting
     sortBy,
     sortOrder,
     // The order is part of the address like the narrowing: a product opened
     // from the list and left with Back finds the rows where the reader had
-    // put them, not in the default order under the same scroll offset. The
-    // default order stays out of the address.
-    // It goes through the list's own writes, so a chip tapped in the same
-    // moment stays in the address beside it.
+    // put them, not in the default order under the same scroll offset.
     setSort: (by: ItemSortBy, order: ItemSortOrder) => {
-      setSortByState(by);
-      setSortOrderState(order);
-      f.writeParams((next) => {
-        if (by === "created_at" && order === "desc") {
-          next.delete("sort_by");
-          next.delete("sort_order");
-        } else {
-          next.set("sort_by", by);
-          next.set("sort_order", order);
-        }
-      });
+      f.setFilter("sortBy", by);
+      f.setFilter("sortOrder", order);
     },
     /** The list's address write queue, for a param of the screen's own. */
     writeParams: f.writeParams,
@@ -192,9 +149,6 @@ export function useItemFilters() {
     skip: f.skip,
     setSkip: f.setSkip,
     limit: f.limit,
-    setLimit: (next: number) => {
-      f.setLimit(next);
-      f.setSkip(0);
-    },
+    setLimit: f.setLimit,
   };
 }

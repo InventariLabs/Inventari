@@ -139,7 +139,7 @@
   "frontend/src/modules/equipment/__tests__/oneNameForAttestation.test.ts": 1,
   "frontend/src/modules/equipment/__tests__/useLocationLabel.test.tsx": 1,
   "frontend/src/modules/equipment/components/attestation/StatusDisplay.tsx": 1,
-  "frontend/src/modules/equipment/hooks/useAssetListActions.ts": 3,
+  "frontend/src/modules/equipment/hooks/useAssetListActions.ts": 2,
   "frontend/src/modules/equipment/pages/AssetListPage.tsx": 1,
   "frontend/src/modules/equipment/pages/AttestationPublicPage.tsx": 1,
   "frontend/src/modules/inventory/__tests__/inventoryDashboardComposition.test.tsx": 1,

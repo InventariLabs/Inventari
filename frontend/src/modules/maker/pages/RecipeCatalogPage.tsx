@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FlaskConical, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { showListControls } from "@/hooks/useFilteredList";
+import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
@@ -44,9 +44,12 @@ export default function RecipeCatalogPage() {
   // completed. Without it the catalog is the read both views show.
   const canWrite = useCanWrite("maker");
 
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
-  const [skip, setSkip] = useState(0);
+  const list = useFilteredList(
+    { sort: { default: "newest", narrows: false } },
+    { searchDebounceMs: 300, limit: PAGE_LIMIT },
+  );
+  const { search, skip } = list;
+  const sort = SORTS.find((key) => key === list.values.sort) ?? "newest";
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     VIEW_STORAGE_KEY,
     "grid",
@@ -59,14 +62,14 @@ export default function RecipeCatalogPage() {
     search || undefined,
     sort,
     skip,
-    PAGE_LIMIT,
+    list.limit,
   );
   // A page kept from before a failed refetch must not keep paging.
   const total = query.isError ? 0 : (query.data?.total ?? 0);
   const controlsVisible = showListControls({
     isLoading: query.isLoading,
     total,
-    isNarrowed: search.trim().length > 0 || sort !== "newest",
+    isNarrowed: list.searchInput.trim().length > 0 || sort !== "newest",
   });
 
   useEffect(() => {
@@ -116,11 +119,8 @@ export default function RecipeCatalogPage() {
       {controlsVisible && (
         <ListControlBar
           search={{
-            value: search,
-            onChange: (value) => {
-              setSearch(value);
-              setSkip(0);
-            },
+            value: list.searchInput,
+            onChange: list.setSearchInput,
             placeholder: t("catalog.searchPlaceholder"),
           }}
           // Search was the only tool on a catalog that can hold hundreds of
@@ -130,10 +130,7 @@ export default function RecipeCatalogPage() {
             key,
             label: sortLabels[key],
             active: sort === key,
-            onToggle: () => {
-              setSort(key);
-              setSkip(0);
-            },
+            onToggle: () => list.setFilter("sort", key),
           }))}
           viewToggle={{ mode: viewMode, onChange: setViewMode }}
           resultCount={total > 0 ? total : undefined}
@@ -169,6 +166,9 @@ export default function RecipeCatalogPage() {
             <RecipeTable
               recipes={data.items}
               sort={sort}
+              onSortByName={() =>
+                list.setFilter("sort", sort === "name" ? "newest" : "name")
+              }
               onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
             />
           ) : (
@@ -190,10 +190,10 @@ export default function RecipeCatalogPage() {
 
       <Pagination
         skip={skip}
-        limit={PAGE_LIMIT}
+        limit={list.limit}
         total={total}
-        onPrev={() => setSkip(Math.max(0, skip - PAGE_LIMIT))}
-        onNext={() => setSkip(skip + PAGE_LIMIT)}
+        onPrev={list.onPrev}
+        onNext={list.onNext}
       />
 
       <ProductionCreateSheet

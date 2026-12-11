@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { renderRouted as render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import PartnersPage from "./PartnersPage";
 import type { Partner } from "@/types";
@@ -59,16 +59,6 @@ let mockListParams: Record<string, unknown> | undefined;
 let mockPartners: Partner[] = manyPartners;
 let mockTotal = 30;
 let mockDetailPartner: Partner | undefined;
-let mockSearch = "";
-
-// The test environment keeps window.location fixed, so the query a link
-// carries is handed to the page here.
-vi.mock("react-router-dom", async () => ({
-  ...(await vi.importActual<typeof import("react-router-dom")>(
-    "react-router-dom",
-  )),
-  useSearchParams: () => [new URLSearchParams(mockSearch)],
-}));
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
   usePartnerStock: () => ({ data: undefined, isError: false }),
@@ -324,15 +314,13 @@ describe("PartnersPage — a finished action is confirmed in the past tense", ()
 
 describe("PartnersPage opened from a link", () => {
   afterEach(() => {
-    mockSearch = "";
     mockDetailPartner = undefined;
   });
 
   it("opens the form of the partner the link names", async () => {
     mockPartners = manyPartners;
     mockDetailPartner = makePartner("p-1", "Partner 1");
-    mockSearch = "?edit=p-1";
-    render(<PartnersPage />);
+    render(<PartnersPage />, { address: "/partners?edit=p-1" });
     await screen.findByText("Partner 1");
     expect(
       await screen.findByRole("button", { name: "Save" }),
