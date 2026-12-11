@@ -24,6 +24,8 @@ interface ItemsModalsContainerProps {
   showBulkEdit: boolean;
   setShowBulkEdit: (show: boolean) => void;
   selectedItemIds: string[];
+  /** The places those records stand in, for the price the bulk edit offers. */
+  selectedLocationIds: string[];
   setSelectedItemIds: (ids: string[]) => void;
   showImportModal: boolean;
   setShowImportModal: (show: boolean) => void;
@@ -37,6 +39,7 @@ export default function ItemsModalsContainer({
   showBulkEdit,
   setShowBulkEdit,
   selectedItemIds,
+  selectedLocationIds,
   setSelectedItemIds,
   showImportModal,
   setShowImportModal,
@@ -63,6 +66,7 @@ export default function ItemsModalsContainer({
         <Suspense fallback={null}>
           <BulkEditModal
             itemIds={selectedItemIds}
+            locationIds={selectedLocationIds}
             onClose={() => setShowBulkEdit(false)}
             onSuccess={() => {
               setShowBulkEdit(false);

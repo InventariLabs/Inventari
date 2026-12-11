@@ -160,7 +160,7 @@
     "enableAnalytics": "Analytik aktivieren",
     "enableAnalyticsDescription": "Analytik-Tab anzeigen (Rotation, Ausgabenprognosen, Einkaufsmuster). Für kleine Haushaltsbestände deaktivieren, bei denen nicht genügend Verlaufsdaten für aussagekräftige Analysen vorliegen.",
     "showInventoryValue": "Inventarwert anzeigen",
-    "showInventoryValueDescription": "Bestandswerte in der gesamten App anzeigen: in der Statistikübersicht, auf den Produktseiten sowie in Exporten und Ausdrucken. Eine betriebliche Kennzahl — für Haushaltsbestände deaktivieren, die keine Einkaufspreise speichern, aus denen er aufsummiert werden könnte."
+    "showInventoryValueDescription": "Summierte Bestandswerte in der gesamten App anzeigen: in der Statistikübersicht, auf den Produktseiten sowie in Exporten und Ausdrucken. Eine betriebliche Kennzahl — für Haushaltsbestände deaktivieren, die keine Einkaufspreise speichern, aus denen er aufsummiert werden könnte. Der Einkaufspreis eines einzelnen Produkts hängt nicht von diesem Schalter ab: Er folgt den Feldern, die seine Lagerstelle verfolgt — eine Lagerstelle, die Preis verfolgt, fragt ihn weiterhin ab."
   },
   "navigation": {
     "settings": "Statistiken"

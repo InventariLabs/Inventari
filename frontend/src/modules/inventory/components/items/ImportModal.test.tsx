@@ -143,7 +143,32 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
-  it("neither offers nor sends the price where the inventory value is not shown", async () => {
+  it("offers and sends the price with the inventory value off where a location tracks it", async () => {
+    inventoryValue.shown = false;
+    storages.list = [
+      makeStorageSummary({
+        id: "shelf",
+        context_schema: ["notes"],
+        inherited_context_schema: [
+          { key: "price", from_id: "rack", from_name: "Rack" },
+        ],
+      }),
+    ];
+    analyzeImport.mockResolvedValue(priceSheet);
+    mutateAsync.mockResolvedValue(imported);
+    await reachMappingStep();
+
+    expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
+    expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
+    expect(mutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mapping: expect.objectContaining({ purchase_price: PRICE_HEADER }),
+      }),
+    );
+  });
+
+  it("neither offers nor sends the price where the inventory value is off and no location tracks it", async () => {
     // The column is suggested from the header on its own, so hiding the
     // row alone would still have imported the price behind the reader's back.
     inventoryValue.shown = false;

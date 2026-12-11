@@ -319,6 +319,17 @@ export default function ItemsPage() {
     () => new Set(items.map((item) => item.id)),
     [items],
   );
+  // The places the selected records stand in, so a bulk change can offer a
+  // field a location tracks even where the inventory-value switch hides the
+  // aggregated figure.
+  const selectedLocationIds = useMemo(
+    () =>
+      items
+        .filter((item) => selectedItemIds.includes(item.id))
+        .map((item) => item.location_id)
+        .filter((id): id is string => Boolean(id)),
+    [items, selectedItemIds],
+  );
   useEffect(() => {
     if (selectedItemIds.length === 0) return;
     setSelectedItemIds((prev) => {
@@ -649,6 +660,7 @@ export default function ItemsPage() {
         showBulkEdit={showBulkEdit}
         setShowBulkEdit={setShowBulkEdit}
         selectedItemIds={selectedItemIds}
+        selectedLocationIds={selectedLocationIds}
         setSelectedItemIds={setSelectedItemIds}
         showImportModal={showImportModal}
         setShowImportModal={setShowImportModal}

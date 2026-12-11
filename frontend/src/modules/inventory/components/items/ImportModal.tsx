@@ -13,6 +13,7 @@ import type { MappingField } from "@/components/import/types";
 import { useImportItems } from "@/modules/inventory/hooks/useItemMutations";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
+import { locationTracksPrice } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import type { LabelMatchMode } from "@/lib/api/items";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import type {
@@ -140,13 +141,12 @@ export default function ImportModal({ onClose }: Props) {
     countAsOne: false,
   });
 
-  // The price feeds the stock value; where that value is not shown, the
-  // item form drops the field, and the import neither offers the column nor
-  // sends it — the header suggestion would otherwise map it unseen.
+  // A product's own purchase price follows the fields its location tracks,
+  // not the "Show inventory value" switch: with the switch off the column is
+  // still offered where any location the import can reach tracks Price, and
+  // the price is sent only then — the header suggestion would otherwise map
+  // it unseen.
   const showInventoryValue = useShowInventoryValue();
-  const offered = showInventoryValue
-    ? MAPPING_FIELDS
-    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
 
   // The product fields the locations and categories set become columns of the
   // mapping, so
@@ -174,6 +174,11 @@ export default function ImportModal({ onClose }: Props) {
   // Grocy writes no export: its tile reads Grocy's own database file and
   // reviews it in place of a sheet's columns.
   const grocy = useGrocySource(allCategories);
+  const priceOffered =
+    showInventoryValue || (storages ?? []).some(locationTracksPrice);
+  const offered = priceOffered
+    ? MAPPING_FIELDS
+    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
   const fields: MappingField[] = [
@@ -239,9 +244,7 @@ export default function ImportModal({ onClose }: Props) {
       run={(file, mapping, onProgress) =>
         importMutation.mutateAsync({
           file,
-          mapping: showInventoryValue
-            ? mapping
-            : { ...mapping, purchase_price: "" },
+          mapping: priceOffered ? mapping : { ...mapping, purchase_price: "" },
           createLocations: canWriteStorages && createLocations,
           createCategories: canWriteCategories && createCategories,
           onLabelMatch,

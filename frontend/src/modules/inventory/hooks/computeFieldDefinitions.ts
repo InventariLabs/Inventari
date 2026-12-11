@@ -64,6 +64,27 @@ const TRACKED_FIELD_ALIASES: Record<string, string> = {
   price: "purchase_price",
 };
 
+/**
+ * The product fields a location asks for: its own tracked-field toggles and
+ * those a level above sets, in the product form's words.
+ */
+function trackedFieldKeys(
+  location: StorageLocationSummary | undefined,
+): string[] {
+  return [
+    ...(location?.context_schema ?? []),
+    ...(location?.inherited_context_schema ?? []).map((field) => field.key),
+  ].map((key) => TRACKED_FIELD_ALIASES[key] ?? key);
+}
+
+/** Whether a location asks for the product's purchase price — itself or on
+ *  a level above. */
+export function locationTracksPrice(
+  location: StorageLocationSummary | undefined,
+): boolean {
+  return trackedFieldKeys(location).includes("purchase_price");
+}
+
 export function computeFieldDefinitions({
   selectedCategory,
   selectedStorage,
@@ -92,10 +113,7 @@ export function computeFieldDefinitions({
   // The tracked keys arrive in the storage screens' words ("Notes", "Price")
   // and are translated to the product's field keys where the schema is read
   // as the list of visible fields.
-  const storageSchema = [
-    ...(selectedStorage?.context_schema ?? []),
-    ...(selectedStorage?.inherited_context_schema ?? []).map((f) => f.key),
-  ].map((key) => TRACKED_FIELD_ALIASES[key] ?? key);
+  const storageSchema = trackedFieldKeys(selectedStorage);
   const storageFields: FieldDefinition[] = [
     ...(selectedStorage?.field_definitions ?? []),
     ...(selectedStorage?.inherited_field_definitions ?? []).map(

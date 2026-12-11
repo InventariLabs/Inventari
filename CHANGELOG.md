@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- With **Show inventory value** off, editing products in bulk and importing
+  them still offer the purchase price where the records' location, or a
+  location above it, tracks Price, and an imported price is kept instead of
+  dropped. The switch's description now says that it hides aggregated stock
+  values, not a product's own purchase price.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight
