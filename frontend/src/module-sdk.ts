@@ -162,8 +162,19 @@ export { formatQuantityLocalized } from "@/lib/i18nHelpers";
 export { Badge } from "@/components/ui/Badge";
 export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
-export { AttentionCard } from "@/components/ui/AttentionCard";
-export type { AttentionItem } from "@/components/ui/AttentionCard";
+export {
+  AttentionCard,
+  AttentionUnavailable,
+  sortBySeverity,
+} from "@/components/ui/AttentionCard";
+export type {
+  AttentionItem,
+  AttentionUnavailableState,
+} from "@/components/ui/AttentionCard";
+export { FigureTabs } from "@/components/ui/FigureTabs";
+export type { FigureTab, FigureLink } from "@/components/ui/FigureTabs";
+export { FigureRows } from "@/components/ui/FigureRows";
+export type { FigureRow } from "@/components/ui/FigureRows";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
@@ -179,6 +190,7 @@ export { NativeSelect } from "@/components/ui/NativeSelect";
 export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
+export { QueryFailure } from "@/components/ui/QueryResult";
 export { CompositionBar } from "@/components/ui/CompositionBar";
 export { Textarea } from "@/components/ui/Textarea";
 // A quantity field, and the step a unit's precision allows: the same floor

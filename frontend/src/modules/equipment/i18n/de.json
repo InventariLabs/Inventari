@@ -46,11 +46,8 @@
     "total_assets": "In der Flotte",
     "active_assignments": "Ausgeliehen",
     "in_maintenance": "In Wartung",
-    "retired": "Ausgemustert",
     "add_asset": "Gerät hinzufügen",
     "attention": {
-      "heading_one": "{{count}} Gerät braucht Aufmerksamkeit",
-      "heading_other": "{{count}} Geräte brauchen Aufmerksamkeit",
       "quiet": "Flotte unter Kontrolle",
       "unavailable": "Konnte nicht prüfen, was Aufmerksamkeit braucht.",
       "return_overdue": "Rückgabe überfällig",
@@ -63,10 +60,6 @@
       "warranty_ended": "Garantie endete am {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} Gerät",
-      "assets_other": "{{count}} Geräte",
-      "issued_one": "{{count}} ausgeliehen",
-      "issued_other": "{{count}} ausgeliehen",
       "retired_total": "ausgemustert: {{n}}"
     },
     "fleet": {
@@ -74,26 +67,17 @@
       "link": "Geräte",
       "uncategorised": "Ohne Kategorie",
       "empty": "Die Flotte enthält noch keine Geräte.",
-      "allRetired": "Alle erfassten Geräte sind ausgemustert, die Flotte ist leer.",
-      "in_service_one": "{{count}} in Wartung",
-      "in_service_other": "{{count}} in Wartung",
-      "warranty_ending_one": "{{count}} im Bestand, Garantie läuft aus",
-      "warranty_ending_other": "{{count}} im Bestand, Garantie läuft aus"
-    },
-    "legend": {
-      "label": "Legende",
-      "ok": "im Bestand",
-      "issued": "ausgeliehen",
-      "warn": "im Bestand, Garantie läuft aus",
-      "service": "in Wartung"
+      "allRetired": "Alle erfassten Geräte sind ausgemustert, die Flotte ist leer."
     },
     "journal": {
-      "title": "Letzte Ausleihen",
-      "link": "Alle ausgeliehenen",
-      "issued_to": "ausgeliehen an {{holder}}",
-      "placed_in": "aufgestellt → {{holder}}"
+      "link": "Alle ausgeliehenen"
     },
-    "view_all": "Alle Geräte ({{n}})"
+    "figures": {
+      "label": "Kennzahlen der Flotte",
+      "none_in_service": "Nichts ist in Wartung.",
+      "overdue_one": "{{count}} überfällig",
+      "overdue_other": "{{count}} überfällig"
+    }
   },
   "assignments": {
     "checkout": "Ausleihen",

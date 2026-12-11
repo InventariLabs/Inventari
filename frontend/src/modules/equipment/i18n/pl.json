@@ -48,13 +48,8 @@
     "total_assets": "W flocie",
     "active_assignments": "Wydane",
     "in_maintenance": "W serwisie",
-    "retired": "Wycofane",
     "add_asset": "Dodaj zasób",
     "attention": {
-      "heading_one": "{{count}} zasób wymaga uwagi",
-      "heading_few": "{{count}} zasoby wymagają uwagi",
-      "heading_many": "{{count}} zasobów wymaga uwagi",
-      "heading_other": "{{count}} zasobu wymaga uwagi",
       "quiet": "Flota pod kontrolą",
       "unavailable": "Nie udało się sprawdzić, co wymaga uwagi.",
       "return_overdue": "zwrot po terminie",
@@ -71,14 +66,6 @@
       "warranty_ended": "gwarancja skończyła się {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} zasób",
-      "assets_few": "{{count}} zasoby",
-      "assets_many": "{{count}} zasobów",
-      "assets_other": "{{count}} zasobu",
-      "issued_one": "{{count}} wydany",
-      "issued_few": "{{count}} wydane",
-      "issued_many": "{{count}} wydanych",
-      "issued_other": "{{count}} wydanego",
       "retired_total": "wycofanych: {{n}}"
     },
     "fleet": {
@@ -86,30 +73,19 @@
       "link": "Zasoby",
       "uncategorised": "Bez kategorii",
       "empty": "Flota nie ma jeszcze żadnych zasobów.",
-      "allRetired": "Wszystkie zasoby w rejestrze są wycofane, więc flota jest pusta.",
-      "in_service_one": "{{count}} w serwisie",
-      "in_service_few": "{{count}} w serwisie",
-      "in_service_many": "{{count}} w serwisie",
-      "in_service_other": "{{count}} w serwisie",
-      "warranty_ending_one": "{{count}} na stanie, gwarancja się kończy",
-      "warranty_ending_few": "{{count}} na stanie, gwarancja się kończy",
-      "warranty_ending_many": "{{count}} na stanie, gwarancja się kończy",
-      "warranty_ending_other": "{{count}} na stanie, gwarancja się kończy"
-    },
-    "legend": {
-      "label": "Legenda",
-      "ok": "na stanie",
-      "issued": "wydane",
-      "warn": "na stanie, gwarancja się kończy",
-      "service": "w serwisie"
+      "allRetired": "Wszystkie zasoby w rejestrze są wycofane, więc flota jest pusta."
     },
     "journal": {
-      "title": "Ostatnie wydania",
-      "link": "Wszystkie wydane",
-      "issued_to": "wydanie → {{holder}}",
-      "placed_in": "rozstawienie → {{holder}}"
+      "link": "Wszystkie wydane"
     },
-    "view_all": "Wszystkie zasoby ({{n}})"
+    "figures": {
+      "label": "Liczby floty",
+      "none_in_service": "Nic nie jest w serwisie.",
+      "overdue_one": "{{count}} po terminie",
+      "overdue_few": "{{count}} po terminie",
+      "overdue_many": "{{count}} po terminie",
+      "overdue_other": "{{count}} po terminie"
+    }
   },
   "assignments": {
     "checkout": "Wydaj",

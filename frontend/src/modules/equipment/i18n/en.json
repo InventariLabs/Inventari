@@ -46,11 +46,8 @@
     "total_assets": "In the fleet",
     "active_assignments": "Checked Out",
     "in_maintenance": "In Maintenance",
-    "retired": "Retired",
     "add_asset": "Add Asset",
     "attention": {
-      "heading_one": "{{count}} asset needs attention",
-      "heading_other": "{{count}} assets need attention",
       "quiet": "Fleet under control",
       "unavailable": "Could not check what needs attention.",
       "return_overdue": "return overdue",
@@ -63,10 +60,6 @@
       "warranty_ended": "warranty ended {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} asset",
-      "assets_other": "{{count}} assets",
-      "issued_one": "{{count}} checked out",
-      "issued_other": "{{count}} checked out",
       "retired_total": "retired: {{n}}"
     },
     "fleet": {
@@ -74,26 +67,17 @@
       "link": "Assets",
       "uncategorised": "No category",
       "empty": "The fleet has no assets yet.",
-      "allRetired": "Every asset on record is retired, so none is in the fleet.",
-      "in_service_one": "{{count}} in maintenance",
-      "in_service_other": "{{count}} in maintenance",
-      "warranty_ending_one": "{{count}} available, warranty ending",
-      "warranty_ending_other": "{{count}} available, warranty ending"
-    },
-    "legend": {
-      "label": "Legend",
-      "ok": "available",
-      "issued": "checked out",
-      "warn": "available, warranty ending",
-      "service": "in maintenance"
+      "allRetired": "Every asset on record is retired, so none is in the fleet."
     },
     "journal": {
-      "title": "Recent check-outs",
-      "link": "All checked out",
-      "issued_to": "checked out to {{holder}}",
-      "placed_in": "checked out → {{holder}}"
+      "link": "All checked out"
     },
-    "view_all": "All assets ({{n}})"
+    "figures": {
+      "label": "Fleet figures",
+      "none_in_service": "Nothing is in maintenance.",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue"
+    }
   },
   "assignments": {
     "checkout": "Check Out",

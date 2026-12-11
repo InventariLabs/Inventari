@@ -46,11 +46,8 @@
     "total_assets": "Na frota",
     "active_assignments": "Entregues",
     "in_maintenance": "Em manutenção",
-    "retired": "Baixados",
     "add_asset": "Adicionar equipamento",
     "attention": {
-      "heading_one": "{{count}} equipamento precisa de atenção",
-      "heading_other": "{{count}} equipamentos precisam de atenção",
       "quiet": "Frota sob controle",
       "unavailable": "Não foi possível verificar o que precisa de atenção.",
       "return_overdue": "devolução atrasada",
@@ -63,10 +60,6 @@
       "warranty_ended": "garantia encerrada em {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} equipamento",
-      "assets_other": "{{count}} equipamentos",
-      "issued_one": "{{count}} entregue",
-      "issued_other": "{{count}} entregues",
       "retired_total": "baixados: {{n}}"
     },
     "fleet": {
@@ -74,26 +67,17 @@
       "link": "Equipamentos",
       "uncategorised": "Sem categoria",
       "empty": "A frota ainda não tem equipamentos.",
-      "in_service_one": "{{count}} em manutenção",
-      "in_service_other": "{{count}} em manutenção",
-      "warranty_ending_one": "{{count}} disponível, garantia terminando",
-      "warranty_ending_other": "{{count}} disponíveis, garantia terminando",
       "allRetired": "Todos os equipamentos registrados estão aposentados, então nenhum está na frota."
     },
-    "legend": {
-      "label": "Legenda",
-      "ok": "disponível",
-      "issued": "entregue",
-      "warn": "disponível, garantia terminando",
-      "service": "em manutenção"
-    },
     "journal": {
-      "title": "Entregas recentes",
-      "link": "Todos os entregues",
-      "issued_to": "entregue a {{holder}}",
-      "placed_in": "alocado → {{holder}}"
+      "link": "Todos os entregues"
     },
-    "view_all": "Todos os equipamentos ({{n}})"
+    "figures": {
+      "label": "Números da frota",
+      "none_in_service": "Nada está em manutenção.",
+      "overdue_one": "{{count}} em atraso",
+      "overdue_other": "{{count}} em atraso"
+    }
   },
   "assignments": {
     "checkout": "Entregar",

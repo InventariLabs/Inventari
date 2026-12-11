@@ -8,7 +8,7 @@ export type StatTone =
 // The value takes the colour, the label never does: a figure that means
 // something says so once, in the one place the eye lands. `text-on-*` is the
 // half of each pair that flips with the theme (UI_GUIDELINES §1.1).
-const TONE: Record<StatTone, string> = {
+export const STAT_TONE: Record<StatTone, string> = {
   default: "text-on",
   info: "text-on-info",
   warning: "text-on-warning",
@@ -58,7 +58,7 @@ function Cell({ item }: { item: StatItem }) {
       <span
         className={cn(
           "text-xl font-semibold tabular-nums leading-tight",
-          TONE[item.tone ?? "default"],
+          STAT_TONE[item.tone ?? "default"],
         )}
       >
         {item.value}

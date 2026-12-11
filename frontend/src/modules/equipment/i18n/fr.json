@@ -46,12 +46,8 @@
     "total_assets": "Dans le parc",
     "active_assignments": "Empruntés",
     "in_maintenance": "En maintenance",
-    "retired": "Retiré",
     "add_asset": "Ajouter un actif",
     "attention": {
-      "heading_one": "{{count}} actif demande votre attention",
-      "heading_many": "{{count}} d'actifs demandent votre attention",
-      "heading_other": "{{count}} actifs demandent votre attention",
       "quiet": "Parc sous contrôle",
       "unavailable": "Impossible de vérifier ce qui demande votre attention.",
       "return_overdue": "retour en retard",
@@ -66,12 +62,6 @@
       "warranty_ended": "garantie terminée le {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} actif",
-      "assets_many": "{{count}} d'actifs",
-      "assets_other": "{{count}} actifs",
-      "issued_one": "{{count}} emprunté",
-      "issued_many": "{{count}} empruntés",
-      "issued_other": "{{count}} empruntés",
       "retired_total": "retirés : {{n}}"
     },
     "fleet": {
@@ -79,28 +69,18 @@
       "link": "Actifs",
       "uncategorised": "Sans catégorie",
       "empty": "Le parc ne contient encore aucun actif.",
-      "allRetired": "Tous les actifs enregistrés sont retirés, le parc est donc vide.",
-      "in_service_one": "{{count}} en maintenance",
-      "in_service_many": "{{count}} en maintenance",
-      "in_service_other": "{{count}} en maintenance",
-      "warranty_ending_one": "{{count}} en stock, garantie en fin",
-      "warranty_ending_many": "{{count}} en stock, garantie en fin",
-      "warranty_ending_other": "{{count}} en stock, garantie en fin"
-    },
-    "legend": {
-      "label": "Légende",
-      "ok": "en stock",
-      "issued": "empruntés",
-      "warn": "en stock, garantie en fin",
-      "service": "en maintenance"
+      "allRetired": "Tous les actifs enregistrés sont retirés, le parc est donc vide."
     },
     "journal": {
-      "title": "Derniers prêts",
-      "link": "Tous les prêts",
-      "issued_to": "prêt → {{holder}}",
-      "placed_in": "déployé → {{holder}}"
+      "link": "Tous les prêts"
     },
-    "view_all": "Tous les actifs ({{n}})"
+    "figures": {
+      "label": "Chiffres du parc",
+      "none_in_service": "Rien n'est en maintenance.",
+      "overdue_one": "{{count}} en retard",
+      "overdue_many": "{{count}} en retard",
+      "overdue_other": "{{count}} en retard"
+    }
   },
   "assignments": {
     "checkout": "Emprunter",

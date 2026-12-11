@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -142,7 +143,11 @@ function serve({
       HttpResponse.json({
         total_assets: totals.total_assets,
         active_assignments: totals.active,
-        in_maintenance: 0,
+        in_maintenance: assets.filter(
+          (a) =>
+            (a as ReturnType<typeof asset>).metadata.equipment
+              .equipment_status === "MAINTENANCE",
+        ).length,
         retired: totals.retired,
         by_status: {},
         by_category: [],
@@ -208,13 +213,32 @@ function actAs(role: string) {
   });
 }
 
+/** The panel under the figures: the list of the selected one. */
+const panel = () => screen.getByRole("tabpanel");
+
+const lateReturn = (n: number, extra = {}) => ({
+  assignment_id: `asg-${n}`,
+  item_id: `late-${n}`,
+  item_name: `Laptop ${n}`,
+  item_barcode: null,
+  item_serial: null,
+  item_asset_tag: null,
+  holder_name: "K. Nowak",
+  holder_kind: "person",
+  assigned_to_email: null,
+  checked_out_at: "2026-09-01T08:00:00Z",
+  expected_return_at: "2026-09-19T08:00:00Z",
+  days_overdue: n,
+  ...extra,
+});
+
 describe("the equipment overview", () => {
   beforeEach(() => {
     canWrite = true;
     actAs("admin");
   });
 
-  it("leads with what needs attention, most urgent first, each row to its asset", async () => {
+  it("opens on what needs attention, most urgent first, each row to its asset", async () => {
     serve({
       assets: [
         asset("hp", printers, { status: "MAINTENANCE", serial: "SN-9001" }),
@@ -224,32 +248,23 @@ describe("the equipment overview", () => {
       ],
       expired: [warranty("old", "Old Server", -300)],
       overdue: [
-        {
-          assignment_id: "asg-mac",
+        lateReturn(3, {
           item_id: "mac",
           item_name: "MacBook Pro 14",
-          item_barcode: null,
           item_serial: "C02XYZ",
-          item_asset_tag: null,
-          holder_name: "K. Nowak",
-          holder_kind: "person",
-          assigned_to_email: null,
-          checked_out_at: "2026-09-01T08:00:00Z",
-          expected_return_at: "2026-09-19T08:00:00Z",
-          days_overdue: 3,
-        },
+        }),
       ],
       totals: { total_assets: 47, retired: 0, active: 25 },
     });
     renderPage();
 
-    const heading = await screen.findByRole("heading", {
-      name: "4 assets need attention",
+    const attention = await screen.findByRole("tab", {
+      name: /Needs attention/,
     });
-    expect(screen.getByText("47 assets · 25 checked out")).toBeInTheDocument();
+    expect(attention).toHaveAttribute("aria-selected", "true");
+    await within(attention).findByText("4");
 
-    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
-    const rows = within(card).getAllByRole("listitem");
+    const rows = within(panel()).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining("return overdue by 3 days"),
       expect.stringContaining("warranty ends in 12 days"),
@@ -257,42 +272,36 @@ describe("the equipment overview", () => {
       expect.stringContaining("warranty ended"),
     ]);
     expect(
-      within(card).getByRole("link", { name: "MacBook Pro 14 · C02XYZ" }),
+      within(panel()).getByRole("link", { name: "MacBook Pro 14 · C02XYZ" }),
     ).toHaveAttribute("href", "/equipment/mac");
     expect(
-      within(card).getByRole("link", { name: "Asset hp · SN-9001" }),
+      within(panel()).getByRole("link", { name: "Asset hp · SN-9001" }),
     ).toHaveAttribute("href", "/equipment/hp");
     expect(rows[1]).toHaveTextContent("M. Zielińska");
     expect(screen.queryByText("Fleet under control")).toBeNull();
+    // The other figures read from the dashboard's own totals.
+    expect(screen.getByRole("tab", { name: /Checked Out/ })).toHaveTextContent(
+      "25",
+    );
     await settle();
   });
 
-  it("counts every late return, past the first twenty, in the heading and the rows", async () => {
-    const late = (n: number) => ({
-      assignment_id: `asg-${n}`,
-      item_id: `late-${n}`,
-      item_name: `Laptop ${n}`,
-      item_barcode: null,
-      item_serial: null,
-      item_asset_tag: null,
-      holder_name: "K. Nowak",
-      holder_kind: "person",
-      assigned_to_email: null,
-      checked_out_at: "2026-09-01T08:00:00Z",
-      expected_return_at: "2026-09-19T08:00:00Z",
-      days_overdue: n,
-    });
+  it("counts every late return, past the first twenty, in the figure and the rows", async () => {
     serve({
-      overdue: Array.from({ length: 27 }, (_, i) => late(i + 1)),
+      overdue: Array.from({ length: 27 }, (_, i) => lateReturn(i + 1)),
       totals: { total_assets: 30, retired: 0, active: 27 },
     });
     renderPage();
 
-    expect(
-      await screen.findByRole("heading", { name: "27 assets need attention" }),
-    ).toBeInTheDocument();
-    // The rows behind "Show all" are the 27 the heading counts.
-    fireEvent.click(screen.getByRole("button", { name: "Show all 27" }));
+    const attention = await screen.findByRole("tab", {
+      name: /Needs attention/,
+    });
+    await within(attention).findByText("27");
+    // Eight rows to begin with; the rest are behind "Show all", and they
+    // are the 27 the figure counts.
+    expect(within(panel()).getAllByRole("listitem")).toHaveLength(8);
+    expect(screen.queryByText("Laptop 27")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show all 27" }));
     expect(screen.getByText("Laptop 27")).toBeInTheDocument();
     await settle();
   });
@@ -314,35 +323,31 @@ describe("the equipment overview", () => {
 
   it("leaves a retired asset's lapsed warranty out of it", async () => {
     // An old fleet has many of these, and none of them is work for today:
-    // counted, they would keep the card from ever going quiet.
+    // counted, they would keep the list from ever going quiet.
     serve({
       assets: [asset("old", laptops, { status: "RETIRED" })],
       expired: [warranty("old", "Old Server", -300)],
     });
     renderPage();
 
-    expect(
-      await screen.findByRole("heading", { name: "Fleet under control" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Fleet under control")).toBeInTheDocument();
     expect(screen.queryByText("Old Server")).toBeNull();
     await settle();
   });
 
-  it("folds to one line on a quiet day, still saying what the fleet holds", async () => {
+  it("goes quiet when nothing needs attention, still saying what the fleet holds", async () => {
     serve({
       assets: [asset("a", laptops), asset("b", laptops, { holder: "Ann" })],
       totals: { total_assets: 3, retired: 1, active: 1 },
     });
     renderPage();
 
-    expect(
-      await screen.findByRole("heading", { name: "Fleet under control" }),
-    ).toBeInTheDocument();
-    // Retired assets are out of the fleet in the sentence as in the bars, and
-    // the sentence names them so the "All assets (3)" link beside it adds up.
-    expect(
-      screen.getByText("2 assets · 1 checked out · retired: 1"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Fleet under control")).toBeInTheDocument();
+    // Retired assets are out of the fleet in the figure as in the chips, and
+    // the cell names them so its link, which opens all three, adds up.
+    const fleet = screen.getByRole("link", { name: /In the fleet/ });
+    expect(fleet).toHaveTextContent("2");
+    expect(fleet).toHaveTextContent("retired: 1");
     await settle();
   });
 
@@ -360,15 +365,37 @@ describe("the equipment overview", () => {
 
     await turns();
     expect(screen.queryByText("Fleet under control")).toBeNull();
+    // A count that has not arrived is a dash, never a zero.
+    expect(
+      screen.getByRole("tab", { name: /Needs attention/ }),
+    ).toHaveTextContent("—");
 
     answer();
-    expect(
-      await screen.findByRole("heading", { name: "Fleet under control" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Fleet under control")).toBeInTheDocument();
     await settle();
   });
 
-  it("draws the fleet by category, each bar said in words and each name a filter", async () => {
+  it("shows a dash and an alert, not a zero, when the dashboard cannot be read", async () => {
+    serve({ assets: [asset("l1", laptops)] });
+    server.use(
+      http.get("/api/v1/equipment/dashboard", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: /Needs attention/ }),
+    ).toHaveTextContent("—");
+    expect(screen.getByRole("tab", { name: /Checked Out/ })).toHaveTextContent(
+      "—",
+    );
+    expect(screen.queryByText("Fleet under control")).toBeNull();
+    await settle();
+  });
+
+  it("draws the fleet by category, one chip each with its count and a filter on its name", async () => {
     serve({
       assets: [
         asset("l1", laptops, { holder: "Ann" }),
@@ -378,114 +405,131 @@ describe("the equipment overview", () => {
         asset("gone", laptops, { status: "RETIRED" }),
         asset("loose", null),
       ],
-      // l1 is held: it counts as checked out, and its warranty is the
-      // attention card's business, not the bar's.
-      ending: [warranty("l1", "Asset l1", 9), warranty("l2", "Asset l2", 10)],
     });
     renderPage();
 
-    expect(
-      await screen.findByRole("img", {
-        name: "3 assets: 1 checked out, 1 available, warranty ending",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "1 asset: 1 in maintenance" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Laptops" })).toHaveAttribute(
+    const laptopChip = await screen.findByRole("link", { name: /Laptops/ });
+    expect(laptopChip).toHaveAttribute(
       "href",
       "/equipment/assets?category=cat-laptops&hide_retired=1",
+    );
+    // The retired laptop is out of the fleet, so out of the chip.
+    expect(laptopChip).toHaveTextContent("3");
+    expect(screen.getByRole("link", { name: /Printers/ })).toHaveTextContent(
+      "1",
     );
     expect(screen.getByText("No category")).toBeInTheDocument();
     await settle();
   });
 
-  it("lists the latest check-outs by unit, and sends the rest to the filtered asset list", async () => {
+  it("lists what is checked out under its figure, late returns first, and sends the rest to the filtered asset list", async () => {
     serve({
       assignments: [
         assignment("a", "SN-0001"),
         assignment("b", null, { item_asset_tag: "TAG-77" }),
-        ...["c", "d", "e", "f"].map((id) => assignment(id, `SN-${id}`)),
+        ...["c", "d", "e", "f", "g", "h", "i", "j"].map((id) =>
+          assignment(id, `SN-${id}`),
+        ),
+      ],
+      overdue: [lateReturn(2, { item_id: "item-c" })],
+      totals: { total_assets: 10, retired: 0, active: 10 },
+    });
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("tab", { name: /Checked Out/ }),
+    );
+    const rows = within(panel()).getAllByRole("listitem");
+    // Eight rows: the late one first, then the newest out.
+    expect(rows).toHaveLength(8);
+    expect(rows[0]).toHaveTextContent("OptiPlex 7010 · SN-c");
+    expect(rows[0]).toHaveTextContent("return overdue by 2 days");
+    expect(rows[1]).toHaveTextContent("OptiPlex 7010 · SN-0001");
+    expect(within(panel()).getByText(/TAG-77/)).toBeInTheDocument();
+    expect(within(panel()).getAllByText("John Doe")).toHaveLength(8);
+    expect(screen.getByRole("tab", { name: /Checked Out/ })).toHaveTextContent(
+      "1 overdue",
+    );
+    expect(
+      within(panel()).getByRole("link", { name: /All checked out/ }),
+    ).toHaveAttribute("href", "/equipment/assets?checked_out=1");
+    await userEvent.click(screen.getByRole("button", { name: "Show all 10" }));
+    expect(within(panel()).getAllByRole("listitem")).toHaveLength(10);
+    await settle();
+  });
+
+  it("says plainly that nothing is checked out or in maintenance", async () => {
+    serve({ assets: [asset("l1", laptops)] });
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("tab", { name: /Checked Out/ }),
+    );
+    expect(
+      await screen.findByText("No active assignments"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /In Maintenance/ }));
+    expect(
+      await screen.findByText("Nothing is in maintenance."),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it("lists what is in maintenance under its figure, held or not", async () => {
+    serve({
+      assets: [
+        asset("hp", printers, { status: "MAINTENANCE", serial: "SN-9001" }),
+        asset("held", laptops, { status: "MAINTENANCE", holder: "Ann" }),
+        asset("fine", laptops),
       ],
     });
     renderPage();
 
-    expect(await screen.findByText("SN-0001")).toBeInTheDocument();
-    expect(screen.getByText("TAG-77")).toBeInTheDocument();
-    expect(screen.getAllByText("checked out to John Doe")).toHaveLength(5);
-    expect(screen.queryByText("SN-f")).toBeNull();
-    expect(
-      screen.getByRole("link", { name: /All checked out/ }),
-    ).toHaveAttribute("href", "/equipment/assets?checked_out=1");
-    await settle();
-  });
-
-  it("gives the check-outs the full width when there is nothing to value", async () => {
-    serve({ assignments: [assignment("a", "SN-0001")], valued: 0 });
-    const { container } = renderPage();
-    await screen.findByText("SN-0001");
-    await settle();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
-    expect(grid.className).not.toContain("lg:grid-cols");
-  });
-
-  it("stacks on a track that can shrink below lg, not an auto one", async () => {
-    serve({ assignments: [assignment("a", "SN-0001")], valued: 3 });
-    const { container } = renderPage();
-    await screen.findByText("SN-0001");
-    await settle();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
-    // Below lg the single column is implicit `auto`, which sizes to the
-    // valuation table's min-content and pushes both cards past a phone
-    // screen (the root's overflow-x-hidden then clips them unreachable).
-    // Only a zero-min track lets the cards take the viewport's width.
-    expect(grid.className).toContain("grid-cols-[minmax(0,1fr)]");
-  });
-
-  it("sits the valuation beside the check-outs when the fleet carries value", async () => {
-    serve({ assignments: [assignment("a", "SN-0001")], valued: 3 });
-    const { container } = renderPage();
-    await screen.findByText("SN-0001");
-    await screen.findByText(/Fleet Valuation/);
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
-    expect(grid.className).toContain(
-      "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+    await userEvent.click(
+      await screen.findByRole("tab", { name: /In Maintenance/ }),
     );
+    const rows = await within(panel()).findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Asset hp · SN-9001");
+    expect(rows[1]).toHaveTextContent("Ann");
+    await settle();
+  });
+
+  it("shows the valuation to those who run the fleet, when it carries value", async () => {
+    serve({ valued: 3 });
+    renderPage();
+    expect(await screen.findByText(/Fleet Valuation/)).toBeInTheDocument();
+    await settle();
+  });
+
+  it("draws no valuation when there is nothing to value", async () => {
+    serve({ valued: 0 });
+    renderPage();
+    await screen.findByRole("tab", { name: /Needs attention/ });
+    await settle();
+    expect(screen.queryByText(/Fleet Valuation/)).not.toBeInTheDocument();
   });
 
   it("keeps the fleet's purchase prices from a plain member", async () => {
     // The member borrows and returns equipment; the organization's book
     // value is for those who run it. The request is not even made.
     actAs("user");
-    serve({ assignments: [assignment("a", "SN-0001")], valued: 3 });
-    const { container } = renderPage();
-    await screen.findByText("SN-0001");
+    serve({ valued: 3 });
+    renderPage();
+    await screen.findByRole("tab", { name: /Needs attention/ });
     await settle();
     expect(screen.queryByText(/Fleet Valuation/)).not.toBeInTheDocument();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
-    expect(grid.className).not.toContain("lg:grid-cols-");
   });
 
-  it("shows the fleet totals on the equipment overview, not on stock", async () => {
-    serve({ totals: { total_assets: 12, retired: 2, active: 4 } });
-    renderPage();
-    // These four numbers belong to the equipment overview, not the inventory
-    // overview, where a stock reader would meet warranties and check-outs.
-    expect(await screen.findByText("In the fleet")).toBeInTheDocument();
-    expect(screen.getByText("Retired")).toBeInTheDocument();
-    await settle();
-  });
-
-  it("counts the fleet once: the sentence and the first tile agree", async () => {
+  it("counts the fleet once, and the cell that opens the register names what it leaves out", async () => {
     serve({ totals: { total_assets: 80, retired: 1, active: 4 } });
     renderPage();
-    // Retired assets are out of the fleet in both places. The sentence said
-    // 79 while the tile said 80 on the same screen.
-    expect(
-      await screen.findByText("79 assets · 4 checked out · retired: 1"),
-    ).toBeInTheDocument();
-    const tile = screen.getByText("In the fleet").nextElementSibling;
-    expect(tile).toHaveTextContent("79");
+    // Retired assets are out of the fleet figure; the register behind the
+    // link lists them too, so the cell says how many there are.
+    const fleet = await screen.findByRole("link", { name: /In the fleet/ });
+    await within(fleet).findByText("79");
+    expect(fleet).toHaveTextContent("retired: 1");
+    expect(fleet).toHaveAttribute("href", "/equipment/assets");
     await settle();
   });
 
@@ -493,23 +537,11 @@ describe("the equipment overview", () => {
     serve({ totals: { total_assets: 0, retired: 0, active: 0 } });
     renderPage();
     // "Fleet under control" over zero assets is a claim about nothing.
-    expect(await screen.findByText("In the fleet")).toBeInTheDocument();
-    expect(screen.queryByText("Fleet under control")).toBeNull();
-    await settle();
-  });
-
-  it("names what its link opens: the whole asset list, and how long it is", async () => {
-    serve({
-      assets: [asset("hp", printers, { status: "MAINTENANCE", serial: "S1" })],
-      totals: { total_assets: 2, retired: 1, active: 0 },
-    });
-    renderPage();
-    // The list behind the link shows the retired asset too: 2, not the fleet's 1.
-    const link = await screen.findByRole("link", { name: "All assets (2)" });
-    expect(link).toHaveAttribute("href", "/equipment/assets");
     expect(
-      screen.queryByRole("link", { name: "View all" }),
-    ).not.toBeInTheDocument();
+      await screen.findByText("The fleet has no assets yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Fleet under control")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
     await settle();
   });
 
@@ -527,7 +559,7 @@ describe("the equipment overview", () => {
     canWrite = false;
     serve({ assets: [asset("l1", laptops)] });
     renderPage();
-    await screen.findByRole("heading", { name: "Fleet under control" });
+    await screen.findByText("Fleet under control");
     expect(screen.queryByTestId("header-actions")).toBeNull();
   });
 });

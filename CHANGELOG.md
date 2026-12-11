@@ -15,18 +15,28 @@ says what the release does rather than what changed since them.
 ### Changed
 
 - The overview pages of the modules read as one product. The figures at the
-  top of Equipment, Statistics and a stock take's report are one ruled strip
-  with the label above the number and everything aligned left, instead of
-  grey boxes with centred captions, coloured tints and icons. The "needs
-  attention" list on the Inventory and Equipment overviews is a plain card
-  with coloured dots, not a yellow slab, and the Equipment overview no longer
-  repeats its warranty and maintenance counts in two banners under the strip.
-  The bars of "My locations" and "Fleet by category" stop at a readable
-  length with the count right beside them, instead of running across the whole
-  card with the number at the far edge.
+  top of Statistics and a stock take's report are one ruled strip with the
+  label above the number and everything aligned left, instead of grey boxes
+  with centred captions, coloured tints and icons. The "needs attention" list
+  on the Inventory overview is a plain card with coloured dots, not a yellow
+  slab, and the bars of "My locations" stop at a readable length with the
+  count right beside them.
+- The Equipment overview is one card of four figures: what needs attention,
+  what is checked out, what is in maintenance and the size of the fleet. The
+  first three are tabs, and the list under them is the selected one, so a long
+  list of late returns or ending warranties no longer pushes the rest of the
+  page down. The fleet figure opens the asset list. Late returns, warranties and
+  assets in service are told apart by a coloured dot, and the fleet by
+  category is a row of chips with the number of assets in each, instead of bars.
+  The two banners that repeated the warranty and maintenance counts, and the
+  separate "Recent check-outs" card, are gone; what they said is in the tabs.
+  A figure that could not be read shows a dash, not a zero.
 
 ### Fixed
 
+- The Equipment overview's fleet by category showed only the six largest
+  categories with nothing to say there were more. It shows twelve and links to
+  the asset list for the rest.
 - In Polish and the other languages that write a decimal comma, an
   ingredient's price, a recipe's processing loss, what a batch made and what
   it used now show and take the comma while you type.

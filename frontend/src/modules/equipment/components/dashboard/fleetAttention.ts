@@ -18,7 +18,7 @@ interface FleetAttentionSources {
 }
 
 /** "OptiPlex 7010 · SN-0001": the model names a kind, the number a unit. */
-function unitTitle(name: string, identifier: string | null) {
+export function unitTitle(name: string, identifier: string | null) {
   return identifier ? `${name} · ${identifier}` : name;
 }
 

@@ -3,7 +3,6 @@
   "note": "Failed or still-loading reads rendered as answers. One entry per file and site; a plain run fails on any entry the tree no longer holds as well as on a new one, and --write-baseline is the only writer.",
   "sites": {
     "modules/announcements/components/NotificationTray.tsx :: NotificationTray :: unreadCount>0": 1,
-    "modules/equipment/pages/EquipmentDashboardPage.tsx :: EquipmentDashboardPage :: attention.length": 1,
     "modules/equipment/pages/EquipmentLocationsPage.tsx :: EquipmentLocationsPage :: paged list empty state without isPlaceholderData": 1,
     "modules/inventory/components/labels/PrintQueuePanel.tsx :: PrintQueuePanel :: jobList.length": 1,
     "modules/inventory/pages/InventoryDashboard.tsx :: InventoryDashboard :: storageZones.length": 1,

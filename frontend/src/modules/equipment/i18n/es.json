@@ -46,12 +46,8 @@
     "total_assets": "En la flota",
     "active_assignments": "Prestados",
     "in_maintenance": "En mantenimiento",
-    "retired": "Retirado",
     "add_asset": "Agregar activo",
     "attention": {
-      "heading_one": "{{count}} activo requiere atención",
-      "heading_many": "{{count}} de activos requieren atención",
-      "heading_other": "{{count}} activos requieren atención",
       "quiet": "Flota bajo control",
       "unavailable": "No se pudo comprobar qué requiere atención.",
       "return_overdue": "devolución atrasada",
@@ -66,12 +62,6 @@
       "warranty_ended": "la garantía venció el {{date}}"
     },
     "summary": {
-      "assets_one": "{{count}} activo",
-      "assets_many": "{{count}} de activos",
-      "assets_other": "{{count}} activos",
-      "issued_one": "{{count}} prestado",
-      "issued_many": "{{count}} prestados",
-      "issued_other": "{{count}} prestados",
       "retired_total": "retirados: {{n}}"
     },
     "fleet": {
@@ -79,28 +69,18 @@
       "link": "Activos",
       "uncategorised": "Sin categoría",
       "empty": "La flota aún no tiene activos.",
-      "allRetired": "Todos los activos registrados están retirados, así que la flota está vacía.",
-      "in_service_one": "{{count}} en mantenimiento",
-      "in_service_many": "{{count}} en mantenimiento",
-      "in_service_other": "{{count}} en mantenimiento",
-      "warranty_ending_one": "{{count}} en stock, garantía por vencer",
-      "warranty_ending_many": "{{count}} en stock, garantía por vencer",
-      "warranty_ending_other": "{{count}} en stock, garantía por vencer"
-    },
-    "legend": {
-      "label": "Leyenda",
-      "ok": "en stock",
-      "issued": "prestados",
-      "warn": "en stock, garantía por vencer",
-      "service": "en mantenimiento"
+      "allRetired": "Todos los activos registrados están retirados, así que la flota está vacía."
     },
     "journal": {
-      "title": "Últimos préstamos",
-      "link": "Todos los prestados",
-      "issued_to": "préstamo → {{holder}}",
-      "placed_in": "desplegado → {{holder}}"
+      "link": "Todos los prestados"
     },
-    "view_all": "Todos los activos ({{n}})"
+    "figures": {
+      "label": "Cifras de la flota",
+      "none_in_service": "Nada está en mantenimiento.",
+      "overdue_one": "{{count}} con retraso",
+      "overdue_many": "{{count}} con retraso",
+      "overdue_other": "{{count}} con retraso"
+    }
   },
   "assignments": {
     "checkout": "Prestar",

@@ -4,14 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { AttentionCard, useHasRole } from "@/module-sdk";
 import { buttonVariants } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
 import { allForbidden } from "@/lib/errors";
-import { EquipmentDashboardWidget } from "@/modules/equipment/components/EquipmentDashboardWidget";
+import { useHasRole } from "@/module-sdk";
 import { FleetValuationWidget } from "@/modules/equipment/components/FleetValuationWidget";
-import { FleetCompositionCard } from "@/modules/equipment/components/dashboard/FleetCompositionCard";
-import { RecentAssignments } from "@/modules/equipment/components/dashboard/RecentAssignments";
+import { FleetCategories } from "@/modules/equipment/components/dashboard/FleetCategories";
+import { FleetFigures } from "@/modules/equipment/components/dashboard/FleetFigures";
 import { toFleetAttention } from "@/modules/equipment/components/dashboard/fleetAttention";
 import {
   fleetSize,
@@ -25,37 +23,30 @@ import {
   bucketFleet,
   useFleetAssets,
 } from "@/modules/equipment/hooks/useFleetComposition";
-import { useFleetValuation } from "@/modules/equipment/hooks/useValuation";
 
 /**
  * EquipmentDashboardPage — the overview at /equipment.
  *
- * The same skeleton as the inventory overview: what needs attention (or one
- * line saying nothing does), the fleet by category, then the latest
- * check-outs beside the fleet's valuation. The list of assignments with its
- * search lives on the asset list, filtered to what is checked out.
+ * One card of four figures (what needs attention, what is checked out, what
+ * is in maintenance, the size of the fleet) with the list of the selected
+ * figure under it, then the fleet by category and, for those who run the
+ * organization, its valuation. The list of assignments with its search lives
+ * on the asset list, filtered to what is checked out.
  */
 export default function EquipmentDashboardPage() {
   const { t } = useTranslation("equipment");
   useAddAssetHeader();
 
   const dashboard = useEquipmentDashboard();
-  // Every late return, not a first page: the heading, the rows and "Show
-  // all" count the same assets only when the card holds all of them.
+  // Every late return, not a first page: the figure, the rows and "Show
+  // all" count the same assets only when the list holds all of them.
   const overdue = useOverdueAssignments();
   const fleet = useFleetAssets();
-  // The widget's own query, read here only for the layout: with nothing to
-  // value it draws nothing, and the check-outs take the full width.
   // The fleet's purchase prices and book value are the organization's
   // finances, not what a member needs to hand out or return a laptop: only
   // administrators and managers see the roll-up (a member still sees the
   // value of one asset on its own page).
   const canSeeValuation = useHasRole(["admin", "manager"]);
-  const valuation = useFleetValuation(canSeeValuation).data;
-  const hasValuation =
-    canSeeValuation &&
-    valuation != null &&
-    (valuation.asset_count > 0 || valuation.excluded_count > 0);
 
   const warrantyEnding = dashboard.data?.warranty_alerts;
   const rows = useMemo(
@@ -89,58 +80,32 @@ export default function EquipmentDashboardPage() {
     t,
   );
 
-  // A count that did not arrive is left out of the sentence, never read as
-  // zero. Retired assets are out of the fleet, as they are out of the bars.
   const d = dashboard.data;
-  const summary = d
-    ? [
-        t("dashboard.summary.assets", { count: fleetSize(d) }),
-        t("dashboard.summary.issued", { count: d.active_assignments }),
-        // "All assets (n)" beside it counts the retired ones too; the
-        // sentence names them rather than leave two totals unexplained.
-        d.retired > 0 && t("dashboard.summary.retired_total", { n: d.retired }),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : undefined;
-
   const failed = dashboard.isError || overdue.isError || fleet.isError;
   // "Under control" is a claim about assets. Before the first one is added
-  // there is nothing to control, and the fleet card below says so itself.
+  // there is nothing to control, and the categories line says so itself.
   const noAssetsYet = d != null && fleetSize(d) === 0 && !failed;
 
   return (
     <div className="space-y-6">
       {!noAssetsYet && (
-        <AttentionCard
-          items={attention}
-          attentionLabel={t("dashboard.attention.heading", {
-            count: attention.length,
-          })}
-          summary={summary}
-          // The link opens the whole register, retired assets included (the
-          // list shows them), so the label carries total_assets, not the
-          // fleet size the sentence above it counts.
-          linkLabel={
+        <FleetFigures
+          // A retired asset is out of the fleet, as it is out of the chips.
+          totals={
             d
-              ? t("dashboard.view_all", { n: d.total_assets })
-              : t("dashboard.fleet.link")
+              ? {
+                  inFleet: fleetSize(d),
+                  checkedOut: d.active_assignments,
+                  inMaintenance: d.in_maintenance,
+                  retired: d.retired,
+                }
+              : undefined
           }
-          linkHref="/equipment/assets"
-          // Its link opens every asset, not the ones counted here, so the rows
-          // past the first few have nowhere else to be read.
-          showAllLabel={t("common:dashboard.attention.showAll", {
-            count: attention.length,
-          })}
-          quiet={{
-            okText: t("dashboard.attention.quiet"),
-            linkLabel: t("dashboard.fleet.link"),
-            linkHref: "/equipment/assets",
-          }}
+          attention={attention}
           // Pending, not loading: a query held back while the module list
           // loads is neither, yet has not answered.
           loading={dashboard.isPending || overdue.isPending || fleet.isPending}
-          unavailable={
+          failure={
             failed
               ? {
                   message: t("dashboard.attention.unavailable"),
@@ -159,15 +124,11 @@ export default function EquipmentDashboardPage() {
                 }
               : undefined
           }
+          overdue={overdue.data ?? []}
         />
       )}
 
-      {/* The fleet's totals, one strip of four numbers: they belong on the
-          equipment overview, not the inventory one, where a stock reader
-          meets warranties. */}
-      <EquipmentDashboardWidget />
-
-      <FleetCompositionCard
+      <FleetCategories
         rows={rows}
         isLoading={fleet.isPending}
         error={fleet.error}
@@ -180,19 +141,7 @@ export default function EquipmentDashboardPage() {
         }
       />
 
-      <div
-        className={cn(
-          // A bare `auto` track (no grid-cols below lg) sizes itself to the
-          // valuation table's min-content and pushes both cards past a phone
-          // screen, where the root's overflow-x-hidden clips them out of
-          // reach. A zero-min track is what lets the cards shrink instead.
-          "grid grid-cols-[minmax(0,1fr)] gap-6",
-          hasValuation && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
-        )}
-      >
-        <RecentAssignments />
-        {canSeeValuation && <FleetValuationWidget />}
-      </div>
+      {canSeeValuation && <FleetValuationWidget />}
     </div>
   );
 }

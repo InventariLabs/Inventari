@@ -21,7 +21,7 @@ const SEVERITY_RANK: Record<AttentionSeverity, number> = {
   info: 3,
 };
 
-const SEVERITY_DOT: Record<AttentionSeverity, string> = {
+export const SEVERITY_DOT: Record<AttentionSeverity, string> = {
   expired: "bg-red-500",
   expiring: "bg-amber-500",
   low: "bg-blue-600",
@@ -30,7 +30,7 @@ const SEVERITY_DOT: Record<AttentionSeverity, string> = {
 
 // Coloured row text uses the `text-on-*` half of each pair (UI_GUIDELINES
 // §1.1) and needs no `dark:` override.
-const SEVERITY_TEXT: Record<AttentionSeverity, string> = {
+export const SEVERITY_TEXT: Record<AttentionSeverity, string> = {
   expired: "text-on-danger",
   expiring: "text-on-warning",
   low: "text-on-info",
@@ -61,6 +61,24 @@ export function sortBySeverity(items: readonly AttentionItem[]) {
     .map(({ item }) => item);
 }
 
+/**
+ * What a card says when the request behind its rows failed, or part of it did.
+ * It reads the missing answer as a missing answer, never as "nothing to report".
+ */
+export interface AttentionUnavailableState {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+  /**
+   * Every request that failed was refused (403): the notice then says the
+   * account may not read this, and offers no retry, because a refusal
+   * repeats itself.
+   */
+  forbidden?: boolean;
+  /** Heading without a number: a count built from a failed source is not one. */
+  partialLabel?: string;
+}
+
 interface AttentionCardProps {
   items: readonly AttentionItem[];
   /** The busy heading, already counted: "3 items need attention". */
@@ -76,19 +94,7 @@ interface AttentionCardProps {
    * so instead of reading the missing answer as "nothing to report" — on the
    * one screen whose job is to answer exactly that.
    */
-  unavailable?: {
-    message: string;
-    retryLabel: string;
-    onRetry: () => void;
-    /**
-     * Every request that failed was refused (403): the card then says the
-     * account may not read this, and offers no retry, because a refusal
-     * repeats itself.
-     */
-    forbidden?: boolean;
-    /** Heading without a number: a count built from a failed source is not one. */
-    partialLabel?: string;
-  };
+  unavailable?: AttentionUnavailableState;
   /**
    * Some request behind the rows has not answered yet. The rows are empty
    * until it does, and an empty list is what the quiet line is drawn from —
@@ -125,7 +131,6 @@ export function AttentionCard({
   maxItems = 5,
   showAllLabel,
 }: AttentionCardProps) {
-  const { t } = useTranslation("common");
   const [showAll, setShowAll] = useState(false);
   const sorted = sortBySeverity(items);
   const rows = showAll ? sorted : sorted.slice(0, maxItems);
@@ -182,27 +187,10 @@ export function AttentionCard({
         />
       )}
       {unavailable && (
-        <div
-          role="alert"
-          className={cn(
-            "flex items-center justify-between gap-3",
-            busy && "mt-3",
-          )}
-        >
-          {unavailable.forbidden ? (
-            <p className="text-sm text-on-warning">
-              <span className="font-medium">{t("access.denied")}.</span>{" "}
-              {t("access.deniedHint")}
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-on-warning">{unavailable.message}</p>
-              <Button variant="outline" size="sm" onClick={unavailable.onRetry}>
-                {unavailable.retryLabel}
-              </Button>
-            </>
-          )}
-        </div>
+        <AttentionUnavailable
+          unavailable={unavailable}
+          className={busy ? "mt-3" : undefined}
+        />
       )}
       {busy && (
         <ul className="mt-3 divide-y divide-border border-t border-border">
@@ -222,6 +210,37 @@ export function AttentionCard({
         </Button>
       )}
     </Card>
+  );
+}
+
+/** The failed-request notice: says so, and offers a retry unless it was a refusal. */
+export function AttentionUnavailable({
+  unavailable,
+  className,
+}: {
+  unavailable: AttentionUnavailableState;
+  className?: string;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <div
+      role="alert"
+      className={cn("flex items-center justify-between gap-3", className)}
+    >
+      {unavailable.forbidden ? (
+        <p className="text-sm text-on-warning">
+          <span className="font-medium">{t("access.denied")}.</span>{" "}
+          {t("access.deniedHint")}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-on-warning">{unavailable.message}</p>
+          <Button variant="outline" size="sm" onClick={unavailable.onRetry}>
+            {unavailable.retryLabel}
+          </Button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -283,7 +302,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       <span
         aria-hidden="true"
         className={cn(
-          "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+          "mt-7 h-2 w-2 shrink-0 rounded-full md:mt-2.5",
           SEVERITY_DOT[item.severity],
         )}
       />
