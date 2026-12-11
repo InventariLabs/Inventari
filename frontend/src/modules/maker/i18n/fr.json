@@ -645,6 +645,7 @@
     "addStockTitle": "Ajouter ce que vous avez",
     "addStockHint": "Combien vous en avez et ce que cela a coûté. Le coût d'un lot en est déduit ; vous pouvez omettre le prix.",
     "location": "Emplacement",
+    "locationPlaceholder": "Choisir un emplacement",
     "noLocations": "Aucun emplacement disponible",
     "quantity": "Quantité",
     "paid": "Payé",

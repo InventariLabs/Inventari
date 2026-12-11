@@ -15,6 +15,7 @@ import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
 import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
 import {
+  coarserUnitOf,
   finerUnitOf,
   fromFinerQty,
   readableQty,
@@ -350,8 +351,10 @@ function AddIngredientStockSheet({
     (item) => !savedIds.includes(item.child_template_id),
   );
 
+  // A single place is the answer; among several, the person says where each
+  // delivery went, and the first one in the list is not taken for them.
   useEffect(() => {
-    if (locationId !== "" || locations.length === 0) return;
+    if (locationId !== "" || locations.length !== 1) return;
     setLocationId(locations[0].id);
   }, [locationId, locations]);
 
@@ -424,12 +427,16 @@ function AddIngredientStockSheet({
           disabled={locationsLoading || locations.length === 0}
           data-testid="maker-add-stock-location"
         >
-          {locations.length === 0 && (
+          {locations.length === 0 ? (
             <option value="">
               {locationsFailed
                 ? t("shortage.locationsFailed")
                 : t("shortage.noLocations")}
             </option>
+          ) : (
+            locationId === "" && (
+              <option value="">{t("shortage.locationPlaceholder")}</option>
+            )
           )}
           {locations.map((location) => (
             <option key={location.id} value={location.id}>
@@ -501,6 +508,13 @@ function StockEntryRow({
   // counts in.
   const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
   const rate = ratePer(row.paid, entry.stocked(row.quantity));
+  // A gram's price reads per kilogram, as a receipt and the stock screens
+  // quote it: 6.99 for 1000 g is 6.99 a kilogram, not 0.00699 a gram.
+  const coarse = coarserUnitOf(entry.stockUnit);
+  const shownRate =
+    rate !== null && coarse !== null
+      ? String(Number((Number(rate) * coarse.factor).toFixed(6)))
+      : rate;
   const paidNegative = negativePaid(row);
   return (
     <div
@@ -508,7 +522,10 @@ function StockEntryRow({
       data-testid="maker-add-stock-row"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm text-on truncate">
+        {/* The whole name, broken at a space or a hyphen first and inside a
+            token only where it does not fit: a quantity typed against the
+            wrong ingredient is stock in the wrong product. */}
+        <span className="text-sm text-on min-w-0 [overflow-wrap:anywhere]">
           {item.child_template_name ?? item.child_template_id}
         </span>
         <span className="text-xs text-on-muted shrink-0">
@@ -542,17 +559,21 @@ function StockEntryRow({
           data-testid="maker-add-stock-paid"
         />
       </div>
-      {rate !== null && (
-        <p
-          className="text-xs text-on-muted tabular-nums"
-          data-testid="maker-add-stock-rate"
-        >
-          {t("shortage.rate", {
-            price: formatUnitPrice(rate, currency, language),
-            unit: unitLabel(t, entry.stockUnit),
-          })}
-        </p>
-      )}
+      {/* The line keeps its height with no price yet, so the centred sheet
+          does not re-centre itself under the pointer as rows grow one. */}
+      <div className="min-h-4">
+        {shownRate !== null && (
+          <p
+            className="text-xs text-on-muted tabular-nums"
+            data-testid="maker-add-stock-rate"
+          >
+            {t("shortage.rate", {
+              price: formatUnitPrice(shownRate, currency, language),
+              unit: unitLabel(t, coarse?.symbol ?? entry.stockUnit),
+            })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -645,6 +645,7 @@
     "addStockTitle": "Add what you have",
     "addStockHint": "How much you have and what it cost. The cost of a batch is worked out from it; you may leave the price out.",
     "location": "Location",
+    "locationPlaceholder": "Choose a location",
     "noLocations": "No location available",
     "quantity": "Quantity",
     "paid": "Paid",
