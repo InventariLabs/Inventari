@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
 import { readJson, writeJson } from "@/lib/localStorage";
-import { useInitStatus } from "@/module-sdk";
-import { useOrganization } from "@/modules/settings/hooks/useOrganization";
+import {
+  useIsDemo,
+  useOrganization,
+} from "@/modules/settings/hooks/useOrganization";
 
 /** One flag per person: the welcome is for the first visit on this device. */
 const greetedKey = (userId: string) => `inventari:greeted:${userId}`;
@@ -64,7 +66,7 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
   const orgName = org?.name ?? user?.organization_name ?? undefined;
 
   const [firstVisit] = useState(() => isFirstVisit(userId));
-  const isDemo = useInitStatus().data?.is_demo === true;
+  const isDemo = useIsDemo();
   // Right after onboarding the organization is refetched; until that settles
   // the cached copy may still say onboarding is open.
   const settled = !!org && !isFetching && org.onboarding_completed !== false;

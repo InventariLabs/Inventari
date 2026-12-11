@@ -271,9 +271,6 @@ export { DateInput } from "@/components/ui/DateInput";
 // A row of chips or a wide grid that scrolls inside its own box on a phone.
 export { ScrollRow } from "@/components/ui/ScrollRow";
 export { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
-// What the installation is, read before and after signing in: a public demo
-// says so, and a screen may greet its visitor differently.
-export { useInitStatus } from "@/hooks/useInitStatus";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";

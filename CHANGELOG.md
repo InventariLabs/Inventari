@@ -78,8 +78,6 @@ says what the release does rather than what changed since them.
   Home Screen* opens it without Safari's interface. It is online only: there
   is no offline mode and no precache, and every open loads the current
   version from the server.
-- The frontend module SDK exports `useInitStatus`, which tells a module
-  whether the installation is a public demo.
 
 ### Changed
 
