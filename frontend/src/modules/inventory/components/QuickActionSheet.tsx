@@ -39,7 +39,7 @@ export default function QuickActionSheet({
   onViewDetails,
   onMove,
 }: Props) {
-  const { t } = useTranslation(["labels", "common", "items", "equipment"]);
+  const { t } = useTranslation(["labels", "common", "items"]);
   const navigate = useNavigate();
   // The grid above comes from a hook that asks the same question, but this
   // button was written beside it without one: a reader's shortcut offered
