@@ -28,7 +28,6 @@ from app.core.deps import (
 from app.core.exceptions import (
     AppException,
     map_service_errors,
-    refusal_exception,
 )
 from app.core.interceptors import InterceptorError
 from app.core.public_api import core_api
@@ -266,5 +265,3 @@ async def bulk_update_items(
             code='INTERCEPTOR_ERROR',
             message=exc.message,
         ) from exc
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc

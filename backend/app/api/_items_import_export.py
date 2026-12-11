@@ -30,7 +30,6 @@ from app.core.deps import (
 from app.core.exceptions import (
     ForbiddenException,
     catalogue_refusal,
-    refusal_exception,
 )
 from app.core.file_import import analyze_import_file as analyze_sheet
 from app.core.file_import import refuse_founding_without_permission
@@ -117,12 +116,9 @@ async def check_import(
     require_org(current_user)
     mapping = _sheet_mapping(mapping_json)
     content = await read_import_file(file)
-    try:
-        return await count_rows_in_stock_async(
-            db, content, file.filename or '', mapping, current_user, count_as_one
-        )
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await count_rows_in_stock_async(
+        db, content, file.filename or '', mapping, current_user, count_as_one
+    )
 
 
 @router.post(
@@ -169,23 +165,20 @@ async def import_items(
 
     content = await read_import_file(file)
     filename = file.filename or ''
-    try:
-        rows = len(read_rows(content, filename))
-        if rows <= import_jobs.INLINE_ROW_LIMIT:
-            return await import_items_service(
-                db=db,
-                file_content=content,
-                filename=filename,
-                mapping=mapping,
-                user=current_user,
-                create_missing_locations=create_missing_locations,
-                create_missing_categories=create_missing_categories,
-                on_label_match=on_label_match,
-                location_slash=location_slash,
-                count_as_one=count_as_one,
-            )
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    rows = len(read_rows(content, filename))
+    if rows <= import_jobs.INLINE_ROW_LIMIT:
+        return await import_items_service(
+            db=db,
+            file_content=content,
+            filename=filename,
+            mapping=mapping,
+            user=current_user,
+            create_missing_locations=create_missing_locations,
+            create_missing_categories=create_missing_categories,
+            on_label_match=on_label_match,
+            location_slash=location_slash,
+            count_as_one=count_as_one,
+        )
 
     job = await import_jobs.start_job_async(db, current_user, filename, rows)
     # Committed before the task starts: it reads the job from its own session.
@@ -218,10 +211,7 @@ async def _read_grocy_upload(file: UploadFile) -> GrocyFile:
     any name, and the file's own header says what it is.
     """
     content = await read_capped_upload(file)
-    try:
-        return read_grocy_file(content)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return read_grocy_file(content)
 
 
 def _category_matches(text: str) -> dict[str, UUID]:

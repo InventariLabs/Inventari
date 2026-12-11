@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock, paginate_async
-from app.core.exceptions import PeriodClosedError, ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, PeriodClosedError
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
@@ -200,7 +200,7 @@ async def close_period(
 ) -> dict[str, Any]:
     period = await get_period(db, org_id, year, month)
     if period_is_closed(period):
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'period_already_closed', period=period_label(year, month)
         )
     period.closed_at = datetime.now(UTC)
@@ -221,7 +221,7 @@ async def reopen_period(
 ) -> dict[str, Any]:
     period = await get_period(db, org_id, year, month)
     if not period_is_closed(period):
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'period_not_closed', period=period_label(year, month)
         )
     period.reopened_at = datetime.now(UTC)

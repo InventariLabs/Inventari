@@ -15,11 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.exceptions import (
-    NotFoundException,
+    EntityNotFoundError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
-from app.i18n.service import get_current_lang
 from app.models.storage_location import StorageLocation
 from app.schemas.storage_location import StorageHierarchyCreate, StorageLocationCreate
 
@@ -78,7 +76,7 @@ async def _get_in_org(db: AsyncSession, organization_id: Any, node_id: Any) -> A
     )
     node = result.first()
     if node is None:
-        raise NotFoundException('storage', get_current_lang())
+        raise EntityNotFoundError('storage')
     return node.id
 
 
@@ -126,7 +124,7 @@ async def _walk_steps(
             continue
         name = (step.name or '').strip()
         if not name:
-            raise catalogue_refusal('location_chain_step_incomplete')
+            raise ServiceRejectionError('location_chain_step_incomplete')
         existing = await _find_child_by_name(db, user.organization_id, name, parent_id)
         parent_id = (
             existing.id
@@ -175,12 +173,12 @@ async def create_storage_hierarchy(
         parent_id = await _get_in_org(db, user.organization_id, last.id)
         node = await db.get(StorageLocation, parent_id)
         if node is None:
-            raise NotFoundException('storage', get_current_lang())
+            raise EntityNotFoundError('storage')
         return node
 
     leaf_name = (last.name or '').strip()
     if not leaf_name:
-        raise catalogue_refusal('location_chain_step_incomplete')
+        raise ServiceRejectionError('location_chain_step_incomplete')
 
     # 3. Resolve or create StorageType
     storage_type_id = data.location_type_id

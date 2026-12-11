@@ -434,7 +434,7 @@ class TestDocumentsStateMachine:
 
         # Confirming a COMPLETED document is refused, not repeated: the
         # idempotent early return covers CONFIRMED only, so the transition
-        # guard raises and map_service_errors turns that into a 400.
+        # guard raises, and the application answers that with a 400.
         resp = client.patch(
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
             headers=doc_auth_headers,

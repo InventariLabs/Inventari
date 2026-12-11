@@ -322,6 +322,13 @@ class TestRawValueErrorSentences:
                 )
                 is_service_rejection = isinstance(func, ast.Name) and func.id in (
                     'ServiceRejectionError',
+                    'FieldRejectionError',
+                    'UnauthenticatedRejectionError',
+                    'ForbiddenRejectionError',
+                    'NotFoundRejectionError',
+                    'ConflictRejectionError',
+                    'CodedRejectionError',
+                    'CodedConflictError',
                     'catalogue_refusal',
                 )
                 if not (is_get_error or is_translated or is_service_rejection):

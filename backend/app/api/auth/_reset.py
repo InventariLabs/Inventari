@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.deps import get_async_db
-from app.core.exceptions import NotFoundException, catalogue_refusal
+from app.core.exceptions import NotFoundException
 from app.core.limiter import limiter
 from app.i18n.service import get_current_lang
 from app.schemas.auth import EmailDeliveryCoverage, PasswordResetRequestOut
@@ -90,10 +90,7 @@ async def check_password_reset_token(
     The reset page asks this on arrival; a link from an old e-mail is the
     usual way to land there with a token that is spent or expired.
     """
-    try:
-        await AuthService.check_password_reset_token_async(db, data.token)
-    except ValueError as exc:
-        raise catalogue_refusal('invalid_reset_token') from exc
+    await AuthService.check_password_reset_token_async(db, data.token)
 
 
 @router.post('/password-reset/confirm', response_model=None)
@@ -104,12 +101,7 @@ async def confirm_password_reset(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> dict[str, str]:
     """Verify a reset token and replace the user's password."""
-    try:
-        await AuthService.confirm_password_reset_async(
-            db, data.token, data.new_password
-        )
-    except ValueError as exc:
-        raise catalogue_refusal('invalid_reset_token') from exc
+    await AuthService.confirm_password_reset_async(db, data.token, data.new_password)
     return {'status': 'success'}
 
 

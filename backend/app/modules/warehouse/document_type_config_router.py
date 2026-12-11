@@ -11,12 +11,11 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.core.settings_diff import journal_config_change, record_settings
-from app.i18n.service import get_current_lang
 
 from . import document_type_config_service as _svc
 from . import document_types as dt
@@ -133,10 +132,7 @@ async def delete_type_config(
     normalized = dt.normalize(document_type)
     previous = await _svc.get_type_config(db, org_id, normalized)
     before = await _reading(db, org_id, previous) if previous is not None else {}
-    try:
-        await _svc.delete_type_config(db, org_id, normalized)
-    except ValueError as exc:
-        raise NotFoundException('document_type_config', get_current_lang()) from exc
+    await _svc.delete_type_config(db, org_id, normalized)
     await journal_config_change(
         db,
         org_id,

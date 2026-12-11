@@ -8,13 +8,9 @@ from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context, require_org
 from app.core.exceptions import (
     AppException,
-    ConflictException,
+    ConflictRejectionError,
     NotFoundException,
-    catalogue_refusal,
     map_service_errors,
-    refusal_code,
-    refusal_exception,
-    refusal_text,
 )
 from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
@@ -70,10 +66,7 @@ async def create_storage(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Create new storage location."""
-    try:
-        return await svc_create_storage(db, storage_in, current_user)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await svc_create_storage(db, storage_in, current_user)
 
 
 async def update_storage(
@@ -87,13 +80,7 @@ async def update_storage(
     storage_model = await svc_get_storage(db, org_id, location_id)
     if storage_model is None:
         raise NotFoundException('storage', get_current_lang())
-    try:
-        return await svc_update_storage(db, storage_model, storage_in, current_user)
-    except ValueError as exc:
-        # A name or short-code collision arrives already typed as a 409
-        # from the service, so what is left here is ordinary invalid input,
-        # never a conflict.
-        raise refusal_exception(exc) from exc
+    return await svc_update_storage(db, storage_model, storage_in, current_user)
 
 
 async def reorg_storages(
@@ -129,10 +116,7 @@ async def archive_storage(
     storage_model = await svc_get_storage(db, org_id, location_id)
     if storage_model is None:
         raise NotFoundException('storage', lang)
-    try:
-        return await svc_archive_storage(db, storage_model, data, current_user)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await svc_archive_storage(db, storage_model, data, current_user)
 
 
 async def unarchive_storage(
@@ -146,10 +130,7 @@ async def unarchive_storage(
     storage_model = await svc_get_storage(db, org_id, location_id)
     if storage_model is None:
         raise NotFoundException('storage', lang)
-    try:
-        return await svc_unarchive_storage(db, storage_model, current_user)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await svc_unarchive_storage(db, storage_model, current_user)
 
 
 async def delete_storage(
@@ -168,7 +149,7 @@ async def delete_storage(
         db, org_id, [location_id]
     )
     if items_count.get(location_id, 0) > 0:
-        raise catalogue_refusal('storage_delete_failed_items')
+        raise ConflictRejectionError('storage_delete_failed_items')
 
     try:
         await svc_delete_storage(db, storage_model, current_user)
@@ -181,18 +162,6 @@ async def delete_storage(
             code=exc.error_code or 'INTERCEPTOR_ERROR',
             message=exc.message,
             extra=exc.details,
-        ) from exc
-    except ValueError as exc:
-        # Service layer raises ValueError for business-rule violations:
-        # - Items still in location
-        # - StockMove ledger references this storage (audit immutability)
-        # - Concurrent transaction inserted stock moves between our check
-        #   and the DELETE (TOCTOU)
-        # Map to a 409 Conflict so the client gets a structured error
-        # instead of a 500.
-        raise ConflictException(
-            code=refusal_code(exc, 'STORAGE_HAS_DEPENDENCIES'),
-            message=refusal_text(exc),
         ) from exc
     return None
 

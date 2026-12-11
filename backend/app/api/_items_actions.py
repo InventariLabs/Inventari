@@ -19,8 +19,6 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    ConflictException,
-    PeriodClosedError,  # inventory period lock mapping
     ServiceRejectionError,
     map_service_errors,
 )
@@ -157,16 +155,13 @@ async def _update_item_quantity(
             item.organization_id,
             allow_open_remainder=is_open(item),
         )
-    try:
-        return await update_quantity(
-            db=db,
-            item=item,
-            quantity_update=quantity_update,
-            user_id=current_user.id,
-            source_document_id=source_document_id,
-        )
-    except PeriodClosedError as exc:
-        raise ConflictException('PERIOD_CLOSED', str(exc)) from exc
+    return await update_quantity(
+        db=db,
+        item=item,
+        quantity_update=quantity_update,
+        user_id=current_user.id,
+        source_document_id=source_document_id,
+    )
 
 
 @router.patch('/{item_id}/add', response_model=ItemSchema)
@@ -218,16 +213,13 @@ async def _add_to_item_quantity(
             quantity_add.quantity_as_named or quantity_add.quantity,
             item.organization_id,
         )
-    try:
-        return await add_to_quantity(
-            db,
-            item,
-            quantity_add,
-            user_id=current_user.id,
-            source_document_id=source_document_id,
-        )
-    except PeriodClosedError as exc:
-        raise ConflictException('PERIOD_CLOSED', str(exc)) from exc
+    return await add_to_quantity(
+        db,
+        item,
+        quantity_add,
+        user_id=current_user.id,
+        source_document_id=source_document_id,
+    )
 
 
 @router.patch('/{item_id}/move', response_model=ItemSchema)

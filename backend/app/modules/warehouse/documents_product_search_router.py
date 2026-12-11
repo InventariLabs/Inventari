@@ -13,10 +13,7 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    ConflictException,
     ServiceRejectionError,
-    refusal_code,
-    refusal_text,
 )
 from app.core.public_api import core_api
 
@@ -102,29 +99,23 @@ async def product_quick_create(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     org_id = require_org(current_user)
-    try:
-        tpl = await quick_create_stub_async(
-            db, org_id, data.name, data.barcode, current_user.id
-        )
-        is_stub = tpl.meta_data.get('is_stub', False) if tpl.meta_data else False
-        uom_symbol = None
-        if tpl.uom_id:
-            uom_dto = await core_api.uoms.get_async(db, tpl.uom_id, org_id)
-            if uom_dto:
-                uom_symbol = uom_dto.symbol
-        return ProductSearchResult(
-            product_template_id=str(tpl.id),
-            name=tpl.name,
-            sku=tpl.sku,
-            barcode=tpl.barcode,
-            brand=tpl.brand,
-            uom_id=str(tpl.uom_id) if tpl.uom_id else None,
-            uom_symbol=uom_symbol,
-            image_url=tpl.image_url,
-            is_stub=is_stub,
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            code=refusal_code(exc, 'STUB_CREATION_FAILED'),
-            message=refusal_text(exc),
-        ) from exc
+    tpl = await quick_create_stub_async(
+        db, org_id, data.name, data.barcode, current_user.id
+    )
+    is_stub = tpl.meta_data.get('is_stub', False) if tpl.meta_data else False
+    uom_symbol = None
+    if tpl.uom_id:
+        uom_dto = await core_api.uoms.get_async(db, tpl.uom_id, org_id)
+        if uom_dto:
+            uom_symbol = uom_dto.symbol
+    return ProductSearchResult(
+        product_template_id=str(tpl.id),
+        name=tpl.name,
+        sku=tpl.sku,
+        barcode=tpl.barcode,
+        brand=tpl.brand,
+        uom_id=str(tpl.uom_id) if tpl.uom_id else None,
+        uom_symbol=uom_symbol,
+        image_url=tpl.image_url,
+        is_stub=is_stub,
+    )

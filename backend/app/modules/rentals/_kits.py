@@ -18,6 +18,7 @@ from sqlalchemy.orm import selectinload
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock
 from app.core.module_sdk import (
+    ConflictRejectionError,
     NotFoundException,
     ServiceRejectionError,
     get_current_lang,
@@ -209,7 +210,7 @@ async def create_kit(
         )
     ).scalar()
     if clash is not None:
-        raise ServiceRejectionError('rental_kit_name_taken')
+        raise ConflictRejectionError('rental_kit_name_taken')
     kit_id = uuid.uuid4()
     kit = RentalKit(
         id=kit_id,
@@ -259,7 +260,7 @@ async def update_kit(
         )
     ).scalar()
     if clash is not None:
-        raise ServiceRejectionError('rental_kit_name_taken')
+        raise ConflictRejectionError('rental_kit_name_taken')
     kit.name = name
     kit.note = (data.note or '').strip() or None
     for member in list(kit.members):

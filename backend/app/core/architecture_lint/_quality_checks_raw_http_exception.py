@@ -11,6 +11,12 @@ would be keyed ``path::qualname@N`` (the Nth raw raise inside that function),
 and a new one has to be a conscious act: answer through a typed exception, or
 move the baseline and the size ratchet in the same reviewable diff.
 
+Services are held to more: they raise domain errors only
+(``ServiceRejectionError`` and its subclasses, ``EntityNotFoundError``), which
+the handlers in ``app.main`` turn into responses. So a file under
+``app/services`` may not import anything that is, or builds, an HTTP error —
+there is no baseline for that.
+
 The scan is AST-based, so a ``raise HTTPException`` named in a docstring or
 a comment is prose, not a finding.
 """
@@ -24,6 +30,23 @@ from pathlib import Path
 from ._constants import _is_test_file, _rel_parts
 from ._quality_checks_transaction_ownership import _enclosing_qualname
 from ._run_cache import once_per_run
+
+#: What a service may not import: the HTTP exception classes, and the helpers
+#: that return or raise one.
+_HTTP_ERROR_NAMES = frozenset(
+    {
+        'HTTPException',
+        'AppException',
+        'NotFoundException',
+        'ForbiddenException',
+        'ConflictException',
+        'ValidationException',
+        'UnprocessableException',
+        'catalogue_refusal',
+        'catalogue_status_refusal',
+        'get_org_owned_or_404_async',
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -94,10 +117,35 @@ def _collect_raw_http_exceptions(roots: list[Path]) -> list[RawHttpExceptionSite
     return sites
 
 
+def _check_http_errors_in_services(roots: list[Path]) -> list[str]:
+    """Emit ``::error`` per HTTP error a file under ``services/`` imports."""
+    entries: list[str] = []
+    for root in roots:
+        for py_file in sorted((root / 'services').rglob('*.py')):
+            rel = '/'.join(_rel_parts(py_file, root))
+            if _is_test_file(py_file, root) or '__pycache__' in rel:
+                continue
+            tree = ast.parse(py_file.read_text(encoding='utf-8'))
+            entries += [
+                f'::error {rel}:{node.lineno}: a service imports {alias.name} — '
+                f'services raise domain errors only (ServiceRejectionError or a '
+                f'subclass, EntityNotFoundError); app.main turns them into the '
+                f'response (docs/api/ERRORS.md).'
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom)
+                for alias in node.names
+                if alias.name in _HTTP_ERROR_NAMES
+            ]
+    return entries
+
+
 def _check_raw_http_exceptions(
     roots: list[Path], baseline: set[str] | None = None
 ) -> list[str]:
     """Emit ``::error``/``::notice`` per raw ``raise HTTPException``.
+
+    The HTTP errors imported by services are reported with them
+    (:func:`_check_http_errors_in_services`).
 
     Args:
         roots: the directories to scan (``app/``).
@@ -107,7 +155,7 @@ def _check_raw_http_exceptions(
         list[str]: GitHub-PR-formatted annotations.
     """
     accepted = baseline or set()
-    entries: list[str] = []
+    entries = _check_http_errors_in_services(roots)
     for site in _collect_raw_http_exceptions(roots):
         is_baselined = site.key in accepted
         entries.append(

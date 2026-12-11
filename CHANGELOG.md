@@ -12,6 +12,28 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking** (API clients): a name that is already taken answers 409 for
+  every kind of record, as partners, storage locations and recipes do. Creating
+  or renaming a category, a role, a storage type or a rental kit with a taken
+  name answered 400, and so did a product barcode that another product holds.
+  Deleting a location that still has items in it answers 409, like the other
+  reasons a location cannot be deleted, and so does every write refused by a
+  closed inventory period and a partner refused for a taken name wherever it
+  is created. A client that branched on 400 for these must accept 409; the
+  `code` in the body is unchanged, except that a closed period that answered
+  `VALIDATION_ERROR` now says `PERIOD_CLOSED`.
+- **Breaking** (module authors): the core's services raise domain errors, not
+  HTTP exceptions. A module that catches `NotFoundException`,
+  `ConflictException`, `ValidationException` or `HTTPException` around a
+  `core_api` call catches `EntityNotFoundError` or `ServiceRejectionError`
+  (whose `status_code` says which refusal it is) instead, and a spent AI
+  budget raises `LimitReachedError`. A plain `ValueError('…')` no longer
+  shows its text to the user: raise `ServiceRejectionError`,
+  `ConflictRejectionError` or a `ValueError` subclass of the module's own.
+  All of these come from `app.core.module_sdk`.
+
 ### Fixed
 
 - Exporting the movement ledger, the stock on a date, the value statement or

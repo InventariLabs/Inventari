@@ -15,14 +15,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.db_utils import get_org_owned_or_404
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.money import quantise
 from app.core.product_template_metadata import (
     get_template_nutrition,
     set_template_nutrition,
 )
-from app.i18n.service import get_current_lang
 from app.models.category import Category
 from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
@@ -52,7 +53,7 @@ async def resolve_template_by_id_async(
     """
     template = await db.get(ProductTemplate, template_id)
     if template is None or template.organization_id not in (None, org_id):
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     return template
 
 
@@ -445,14 +446,14 @@ def update_product_template_nutrition(
 ) -> ProductTemplate:
     """Update nutrition_info on a ProductTemplate scoped to the organization."""
 
-    template = get_org_owned_or_404(
-        db,
-        ProductTemplate,
-        template_id,
-        org_id,
-        resource='template',
-        lang=get_current_lang(),
+    template = db.scalar(
+        select(ProductTemplate).where(
+            ProductTemplate.id == template_id,
+            ProductTemplate.organization_id == org_id,
+        )
     )
+    if template is None:
+        raise EntityNotFoundError('template')
 
     set_template_nutrition(template, nutrition_info)
     db.flush()

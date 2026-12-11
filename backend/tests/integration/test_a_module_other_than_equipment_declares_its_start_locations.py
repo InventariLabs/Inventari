@@ -200,7 +200,7 @@ class TestAModuleSeedMeetsANameAlreadyTaken:
         seed_org: Organization,
         seed_user: User,
     ) -> None:
-        from app.core.exceptions import ConflictException
+        from app.core.exceptions import CodedConflictError
 
         db = real_async_db_session
         # Archived: it never offers itself as the untagged place the seed
@@ -216,11 +216,11 @@ class TestAModuleSeedMeetsANameAlreadyTaken:
         )
         await db.commit()
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await _enable(db, seed_org, seed_user, 'en')
 
-        assert refused.value.detail['code'] == 'STORAGE_CONFLICT'
-        assert 'Bakery Dock' in refused.value.detail['message']
+        assert refused.value.answer().detail['code'] == 'STORAGE_CONFLICT'
+        assert 'Bakery Dock' in refused.value.answer().detail['message']
 
     async def test_a_row_whose_new_name_is_taken_keeps_its_old_one(
         self,

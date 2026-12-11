@@ -10,7 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
-from app.core.exceptions import ServiceRejectionError, catalogue_refusal
+from app.core.exceptions import (
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.module_registry import module_registry
 from app.core.module_safety import (
@@ -335,7 +337,7 @@ def _chosen_modules(profile: ProductProfile, selection: list[str] | None) -> lis
         offered = set(profile.default_modules) | set(profile.suggested_modules)
         refused = sorted(set(selection) - offered)
         if refused:
-            raise catalogue_refusal(
+            raise ServiceRejectionError(
                 'onboarding_modules_not_offered',
                 profile=profile.id,
                 modules=', '.join(refused),

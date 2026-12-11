@@ -2600,6 +2600,33 @@ class TestRawHttpExceptionRatchet:
         assert len(entries) == 1
         assert entries[0].startswith('::notice ')
 
+    def test_a_service_that_imports_an_http_error_is_an_error(self, tmp_path):
+        """Services raise domain errors; the same import in a router is fine."""
+        from app.core.architecture_lint._quality_checks_raw_http_exception import (
+            _check_raw_http_exceptions,
+        )
+
+        root = self._tree(tmp_path)
+        (root / 'services').mkdir()
+        (root / 'services' / 'doors.py').write_text(
+            'from app.core.exceptions import (\n'
+            '    EntityNotFoundError,\n'
+            '    NotFoundException,\n'
+            '    catalogue_refusal,\n'
+            ')\n',
+            encoding='utf-8',
+        )
+        (root / 'router.py').write_text(
+            'from app.core.exceptions import NotFoundException\n', encoding='utf-8'
+        )
+
+        entries = _check_raw_http_exceptions([root])
+
+        assert [entry.split(' — ')[0] for entry in entries] == [
+            '::error services/doors.py:1: a service imports NotFoundException',
+            '::error services/doors.py:1: a service imports catalogue_refusal',
+        ]
+
     def test_a_second_raise_in_a_baselined_function_is_not_covered(self, tmp_path):
         """The key is per site: ``@1`` doesn't shelter ``@2``."""
         from app.core.architecture_lint._quality_checks_raw_http_exception import (

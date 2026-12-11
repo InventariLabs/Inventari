@@ -35,8 +35,6 @@ from app.core.exceptions import (
     ServiceRejectionError,
     catalogue_refusal,
     catalogue_status_refusal,
-    refusal_code,
-    refusal_text,
 )
 from app.core.file_signature import validate_signature
 from app.core.limiter import limiter
@@ -435,15 +433,12 @@ async def resend_invitation(
     if not email_service.is_configured(smtp_config):
         raise catalogue_refusal('smtp_not_configured')
 
-    try:
-        invitation = await resend_invitation_service(
-            db,
-            current_user.organization_id,
-            invitation_id,
-            actor_user_id=current_user.id,
-        )
-    except ValueError as exc:
-        raise NotFoundException('invitation', lang) from exc
+    invitation = await resend_invitation_service(
+        db,
+        current_user.organization_id,
+        invitation_id,
+        actor_user_id=current_user.id,
+    )
 
     invitation['email_sent'] = await _mail_the_invitation(db, current_user, invitation)
     return invitation
@@ -464,12 +459,9 @@ async def revoke_invitation(
     if not current_user.organization_id:
         raise NotFoundException('organization', lang)
 
-    try:
-        invitation = await revoke_invitation_service(
-            db, current_user.organization_id, invitation_id
-        )
-    except ValueError as exc:
-        raise NotFoundException('invitation', lang) from exc
+    invitation = await revoke_invitation_service(
+        db, current_user.organization_id, invitation_id
+    )
 
     # The row leaves the list on revocation, so "who took this invitation
     # back" has nowhere else to live. The code stays out of the snapshot for
@@ -513,15 +505,11 @@ async def join_organization(
     try:
         organization = await join_organization_service(db, code, current_user.id)
     except ServiceRejectionError as exc:
-        # A live link opened by a different account is not a dead link: the
-        # reader is told to sign out and open it again, not to ask for a new one.
-        if exc.key == 'invitation_other_address':
-            raise ConflictException(
-                code=refusal_code(exc, 'INVITATION_OTHER_ADDRESS'),
-                message=refusal_text(exc),
-            ) from exc
-        raise NotFoundException('organization', get_current_lang()) from exc
-    except ValueError as exc:
+        # A conflict keeps its own answer: a live link opened by a different
+        # account is not a dead link, and the last administrator is told why
+        # they cannot leave. Every dead code gets one answer.
+        if exc.status_code != 400:
+            raise
         raise NotFoundException('organization', get_current_lang()) from exc
 
     # Deferred columns; the response model reads them, and a lazy load at
@@ -755,14 +743,7 @@ async def leave_organization(
     if not current_user.organization_id:
         raise catalogue_refusal('organization_not_found')
 
-    try:
-        await leave_organization_service(
-            db, current_user.id, current_user.organization_id
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            code=refusal_code(exc, 'LEAVE_ORG_FAILED'), message=refusal_text(exc)
-        ) from exc
+    await leave_organization_service(db, current_user.id, current_user.organization_id)
     return MessageResponse(message='Left organization successfully')
 
 

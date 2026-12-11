@@ -1,8 +1,8 @@
 """Shared database utilities: pagination, org-scoped 404 lookups, after-commit work.
 
-The pagination and lookup helpers exist in sync (``Session``) and async (``AsyncSession``)
-variants. Services that paginate or fetch a single org-owned row should use
-these instead of duplicating the count/limit/offset or id+org query pattern.
+Use these instead of duplicating the count/limit/offset or id+org query
+pattern. Pagination exists in sync (``Session``) and async (``AsyncSession``)
+variants; the lookup that answers 404 is for routers and modules.
 """
 
 from collections.abc import Awaitable, Callable, Iterable
@@ -305,7 +305,7 @@ def _require_org_id(org_id: UUID | None) -> UUID:
     """
     if org_id is None:
         raise RuntimeError(
-            'get_org_owned_or_404 requires an organization id; None would '
+            'get_org_owned_or_404_async requires an organization id; None would '
             'query for rows with organization_id IS NULL. Resolve the tenant '
             'first (require_org), or query global rows explicitly.'
         )
@@ -335,31 +335,6 @@ async def get_org_owned_or_404_async(  # noqa: UP047
     """
     org_id = _require_org_id(org_id)
     result = await db.execute(
-        select(model_cls).where(
-            model_cls.id == item_id,
-            model_cls.organization_id == org_id,
-        )
-    )
-    obj = result.scalar_one_or_none()
-    if obj is None:
-        raise NotFoundException(
-            resource or _resource_name_from_table(model_cls.__tablename__), lang
-        )
-    return cast(M, obj)
-
-
-def get_org_owned_or_404(  # noqa: UP047
-    db: Session,
-    model_cls: type[M],
-    item_id: UUID,
-    org_id: UUID,
-    *,
-    resource: str | None = None,
-    lang: Language | None = None,
-) -> M:
-    """Sync variant of ``get_org_owned_or_404_async``."""
-    org_id = _require_org_id(org_id)
-    result = db.execute(
         select(model_cls).where(
             model_cls.id == item_id,
             model_cls.organization_id == org_id,

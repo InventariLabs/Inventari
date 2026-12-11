@@ -41,14 +41,13 @@ from app.schemas.module import (
 from app.schemas.pagination import PaginatedResponse
 from app.services.focus_mode_service import (
     FocusModeApplyError,
-    FocusModeError,
     enter_focus_mode,
     exit_focus_mode,
     load_org_for_focus_async,
     preview_focus_mode,
 )
 from app.services.module_service import ModuleService
-from app.services.profile_switch_planner import ProfileSwitchError, ProfileSwitchPlan
+from app.services.profile_switch_planner import ProfileSwitchPlan
 
 logger = get_logger(__name__)
 
@@ -578,12 +577,7 @@ async def preview_focus_mode_endpoint(
 ) -> Any:
     """Dry-run single-module focus mode: the diff without any writes. Admin only."""
     organization = await _load_org_for_focus(db, current_user)
-    try:
-        plan = preview_focus_mode(
-            organization=organization, focus_module=body.module_name
-        )
-    except (FocusModeError, ProfileSwitchError) as exc:
-        raise exc.conflict() from exc
+    plan = preview_focus_mode(organization=organization, focus_module=body.module_name)
     return FocusModeResponse(
         applied=False,
         focus_module=body.module_name,
@@ -607,8 +601,6 @@ async def enter_focus_mode_endpoint(
             focus_module=body.module_name,
             user=current_user,
         )
-    except (FocusModeError, ProfileSwitchError) as exc:
-        raise exc.conflict() from exc
     except FocusModeApplyError:
         logger.exception('Entering focus mode failed')
         raise AppException(
@@ -651,8 +643,6 @@ async def exit_focus_mode_endpoint(
         restored = await exit_focus_mode(
             db=db, organization=organization, user=current_user
         )
-    except FocusModeError as exc:
-        raise exc.conflict() from exc
     except FocusModeApplyError:
         logger.exception('Leaving focus mode failed')
         raise AppException(

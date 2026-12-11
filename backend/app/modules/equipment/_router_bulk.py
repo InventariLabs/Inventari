@@ -15,6 +15,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     AppException,
+    EntityNotFoundError,
     ServiceRejectionError,
     map_service_errors,
 )
@@ -64,7 +65,13 @@ async def _for_each(
         try:
             await act(item_id)
             done += 1
-        except (HTTPException, InterceptorError, ValueError, SQLAlchemyError) as exc:
+        except (
+            HTTPException,
+            EntityNotFoundError,
+            InterceptorError,
+            ValueError,
+            SQLAlchemyError,
+        ) as exc:
             # A checked-out asset (interceptor veto) or a bad state
             # transition is reported per row, like every other rejection.
             errors.append({'item_id': str(item_id), **row_error(exc)})

@@ -4,13 +4,16 @@ from uuid import UUID, uuid4
 
 import bcrypt
 import jwt
-from fastapi import status
 from jwt.exceptions import PyJWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.exceptions import ServiceRejectionError, catalogue_status_refusal
+from app.core.exceptions import (
+    ForbiddenRejectionError,
+    ServiceRejectionError,
+    UnauthenticatedRejectionError,
+)
 from app.i18n.service import get_current_lang, get_error_message
 from app.models.user import User
 from app.schemas.user import PASSWORD_MAX_BYTES, TokenData
@@ -185,7 +188,7 @@ def read_password_reset_claims(token: str) -> tuple[UUID, str, datetime] | None:
 async def verify_token_async(
     token: str, db: AsyncSession, *, expected_type: str = ACCESS_TOKEN_TYPE
 ) -> User:
-    """Resolve the user behind *token*, or raise 401.
+    """Resolve the user behind *token*, or refuse it (401).
 
     ``expected_type`` is enforced: a refresh token sent as
     ``Authorization: Bearer`` does not authenticate a request, as that would
@@ -193,11 +196,7 @@ async def verify_token_async(
     machinery. A token carrying no ``type`` claim is rejected too, rather
     than trusted as either kind.
     """
-    credentials_exception = catalogue_status_refusal(
-        'token_invalid',
-        status.HTTP_401_UNAUTHORIZED,
-        headers={'WWW-Authenticate': 'Bearer'},
-    )
+    credentials_exception = UnauthenticatedRejectionError('token_invalid')
     try:
         payload = jwt.decode(
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
@@ -242,9 +241,8 @@ async def verify_token_async(
 
     # Check if user is blocked (admin/SaaS block — fail-fast with a reason)
     if user.is_blocked:
-        raise catalogue_status_refusal(
+        raise ForbiddenRejectionError(
             'user_blocked',
-            status.HTTP_403_FORBIDDEN,
             reason=user.blocking_reason
             or get_error_message('user_blocked_no_reason', get_current_lang()),
         )
@@ -253,10 +251,6 @@ async def verify_token_async(
     # API access via an already-issued token until natural expiry. Login checks
     # is_active separately; this enforces it on every authenticated request.
     if not user.is_active:
-        raise catalogue_status_refusal(
-            'token_invalid',
-            status.HTTP_401_UNAUTHORIZED,
-            headers={'WWW-Authenticate': 'Bearer'},
-        )
+        raise UnauthenticatedRejectionError('token_invalid')
 
     return user

@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
+    EntityNotFoundError,
+    NotFoundException,
     ServiceRejectionError,
     is_reader_facing_value_error,
     refusal_code_of,
@@ -41,7 +43,7 @@ CHECKOUT_REFUSALS: dict[str, str] = {
 def row_error(exc: Exception) -> dict[str, str]:
     """The ``error`` a per-row result carries for a caught exception, and its ``code``.
 
-    A refusal this codebase wrote (a plain or app-defined ``ValueError``, an
+    A refusal this codebase wrote (an app-defined ``ValueError``, an
     interceptor veto, an envelope a nested call raised) is the reader's to
     see, with the code it was raised with when it has one — a client tells a
     checked-out asset from a missing one by the code, not the sentence.
@@ -49,6 +51,8 @@ def row_error(exc: Exception) -> dict[str, str]:
     hexadecimal UUID string``, a database error carrying SQL — is logged with
     its traceback and answered with the translated generic sentence.
     """
+    if isinstance(exc, EntityNotFoundError):
+        exc = NotFoundException(exc.resource)
     if isinstance(exc, HTTPException):
         detail = exc.detail
         text = (

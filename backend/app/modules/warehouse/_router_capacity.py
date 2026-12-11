@@ -34,7 +34,6 @@ from app.core.exceptions import (
     NotFoundException,
     ServiceRejectionError,
     map_service_errors,
-    refusal_exception,
 )
 from app.core.module_sdk import (
     PaginatedResponse,
@@ -122,10 +121,7 @@ async def _capacity_for_update(
 async def _validate_location(db: AsyncSession, org_id: UUID, location_id: UUID) -> None:
     from .document_validation_service import validate_location_async
 
-    try:
-        await validate_location_async(db, org_id, location_id)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    await validate_location_async(db, org_id, location_id)
 
 
 async def _validate_product(
@@ -155,12 +151,9 @@ async def _validate_precision(
     uom_id = template.uom_id
     if uom_id is None:
         return
-    try:
-        await core_api.uoms.validate_quantity_precision_async(
-            db, uom_id, max_quantity, org_id
-        )
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    await core_api.uoms.validate_quantity_precision_async(
+        db, uom_id, max_quantity, org_id
+    )
 
 
 async def _reorder_side(

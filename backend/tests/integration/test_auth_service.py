@@ -14,10 +14,11 @@ from uuid import uuid4
 
 import jwt
 import pytest
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.exceptions import ServiceRejectionError
 from app.services.token_service import (
     create_access_token,
     create_refresh_token,
@@ -219,7 +220,7 @@ class TestAuthService:
         self, real_async_db_session: AsyncSession
     ):
         """Test that invalid JWT format raises exception."""
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async('not.a.valid.jwt.format', real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -231,7 +232,7 @@ class TestAuthService:
         data = {'some_field': 'value'}
         token = jwt.encode(data, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -243,7 +244,7 @@ class TestAuthService:
         data = {'sub': str(async_test_user.id)}
         expired_token = create_access_token(data, expires_delta=timedelta(seconds=-1))
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(expired_token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -256,7 +257,7 @@ class TestAuthService:
         data = {'sub': str(fake_user_id)}
         token = create_access_token(data)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -272,7 +273,7 @@ class TestAuthService:
         data = {'sub': str(async_test_user.id)}
         token = create_access_token(data)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
@@ -288,13 +289,13 @@ class TestAuthService:
         data = {'sub': str(async_test_user.id)}
         token = create_access_token(data)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
         # Should use default "No reason provided"
-        assert exc_info.value.detail['code'] == 'USER_BLOCKED'
-        assert 'No reason provided' in exc_info.value.detail['message']
+        assert exc_info.value.answer().detail['code'] == 'USER_BLOCKED'
+        assert 'No reason provided' in exc_info.value.answer().detail['message']
 
     async def test_verify_token_inactive_user_rejected(
         self, real_async_db_session: AsyncSession, async_test_user
@@ -311,7 +312,7 @@ class TestAuthService:
         data = {'sub': str(async_test_user.id)}
         token = create_access_token(data)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -328,7 +329,7 @@ class TestAuthService:
         data = {'sub': str(async_test_user.id)}
         refresh_token = create_refresh_token(data)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ServiceRejectionError) as exc_info:
             await verify_token_async(refresh_token, real_async_db_session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED

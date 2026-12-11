@@ -32,14 +32,14 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.exceptions import CodedRejectionError
+from app.core.exceptions import CodedConflictError
 
 if TYPE_CHECKING:
     from app.core._base_module import BaseModule
     from app.core.product_profiles import ProductProfile
 
 
-class ProfileSwitchError(CodedRejectionError):
+class ProfileSwitchError(CodedConflictError):
     """Raised when a profile switch cannot be planned.
 
     Attributes:

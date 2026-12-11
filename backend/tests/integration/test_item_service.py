@@ -15,7 +15,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
@@ -286,7 +286,7 @@ class TestItemServiceLayer:
             quantity=1,
         )
 
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await create_item(real_async_db_session, item_in, async_test_user)
 
     async def test_create_item_rejects_unknown_template(
@@ -300,7 +300,7 @@ class TestItemServiceLayer:
             quantity=1,
         )
 
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await create_item(real_async_db_session, item_in, async_test_user)
 
     # ============ what a named or matched card takes from a payload ============

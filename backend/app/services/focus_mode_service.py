@@ -35,7 +35,7 @@ from sqlalchemy.orm import undefer
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import after_commit
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import CodedRejectionError
+from app.core.exceptions import CodedConflictError
 from app.core.module_registry import module_registry
 from app.core.module_safety import (
     ALWAYS_ON_MODULES,
@@ -86,7 +86,7 @@ async def load_org_for_focus_async(
     ).scalar_one_or_none()
 
 
-class FocusModeError(CodedRejectionError):
+class FocusModeError(CodedConflictError):
     """Raised when focus mode cannot be entered or left.
 
     Attributes:

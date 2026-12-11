@@ -3,21 +3,19 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, cast
 from uuid import UUID
 
-from fastapi import status as http_status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
-    ConflictException,
-    NotFoundException,
+    CodedConflictError,
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ForbiddenRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
-    catalogue_status_refusal,
 )
 from app.core.logging import get_logger
-from app.i18n.service import get_current_lang, get_error_message
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
 from app.services.audit_service import log_action_async
@@ -73,9 +71,7 @@ async def _refuse_admin_level_from_custom_role(
         return
     actor = await db.get(User, actor_user_id)
     if actor is None or actor.role != 'admin':
-        raise catalogue_status_refusal(
-            'builtin_admin_required', http_status.HTTP_403_FORBIDDEN
-        )
+        raise ForbiddenRejectionError('builtin_admin_required')
 
 
 # Crockford-style base32: no 0/O or 1/I, so a code read out loud or copied off
@@ -378,7 +374,7 @@ async def resend_invitation(
         .with_for_update()
     )
     if invitation is None or not invitation.invited_email:
-        raise ServiceRejectionError('invitation_not_found')
+        raise EntityNotFoundError('invitation')
 
     old_expires_at = invitation.expires_at
     invitation.expires_at = datetime.now(UTC) + INVITE_TTL
@@ -441,7 +437,7 @@ async def revoke_invitation(
         .with_for_update()
     )
     if invitation is None:
-        raise ServiceRejectionError('invitation_not_found')
+        raise EntityNotFoundError('invitation')
 
     invitation.revoked_at = datetime.now(UTC)
     await db.flush()
@@ -524,7 +520,7 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
             'Invitation %s refused: issued for another address',
             invitation.id,
         )
-        raise ServiceRejectionError('invitation_other_address')
+        raise ConflictRejectionError('invitation_other_address')
 
     # Already one of them. The invitation names the role of an arrival, and
     # nobody arrives here: writing it over the member's own role would let
@@ -570,11 +566,8 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
                     .where(User.organization_id == old_organization_id)
                 )
                 if (members_count or 0) > 1:
-                    raise ConflictException(
-                        code='SOLE_ADMINISTRATOR',
-                        message=get_error_message(
-                            'sole_administrator_cannot_leave', get_current_lang()
-                        ),
+                    raise CodedConflictError(
+                        'sole_administrator_cannot_leave', code='SOLE_ADMINISTRATOR'
                     )
 
     old_role = user.role
@@ -668,7 +661,7 @@ async def leave_organization(
 ) -> None:
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user:
-        raise ServiceRejectionError('user_not_found')
+        raise ConflictRejectionError('user_not_found')
 
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
@@ -687,11 +680,8 @@ async def leave_organization(
             )
         )
         if other_admins == 0:
-            raise ConflictException(
-                code='SOLE_ADMINISTRATOR',
-                message=get_error_message(
-                    'sole_administrator_cannot_leave', get_current_lang()
-                ),
+            raise CodedConflictError(
+                'sole_administrator_cannot_leave', code='SOLE_ADMINISTRATOR'
             )
 
     old_role = user.role
@@ -738,11 +728,8 @@ async def remove_member(db: AsyncSession, user_to_remove: User) -> None:
             )
         )
         if not other_admins:
-            raise ConflictException(
-                code='SOLE_ADMINISTRATOR',
-                message=get_error_message(
-                    'sole_administrator_cannot_be_removed', get_current_lang()
-                ),
+            raise CodedConflictError(
+                'sole_administrator_cannot_be_removed', code='SOLE_ADMINISTRATOR'
             )
     if user_to_remove.organization_id is not None:
         await _drop_org_role_links(
@@ -793,11 +780,8 @@ async def change_member_role(
             )
         )
         if not other_admins:
-            raise ConflictException(
-                code='SOLE_ADMINISTRATOR',
-                message=get_error_message(
-                    'sole_administrator_role_locked', get_current_lang()
-                ),
+            raise CodedConflictError(
+                'sole_administrator_role_locked', code='SOLE_ADMINISTRATOR'
             )
 
     if role is not None:
@@ -852,18 +836,17 @@ async def change_member_role_audited(
     from app.services.permissions_service import org_role_map_async
     from app.services.user_service import UserService
 
-    lang = get_current_lang()
     if role is not None and role not in VALID_MEMBER_ROLES:
-        raise catalogue_refusal(
+        raise ServiceRejectionError(
             'invalid_role', roles=', '.join(sorted(VALID_MEMBER_ROLES))
         )
     await _refuse_admin_level_from_custom_role(db, actor_user_id, role)
     if member_id == actor_user_id:
-        raise catalogue_refusal('cannot_change_own_role')
+        raise ServiceRejectionError('cannot_change_own_role')
 
     member = await UserService.get_by_id_in_org_async(db, member_id, organization_id)
     if not member:
-        raise NotFoundException('member', lang)
+        raise EntityNotFoundError('member')
 
     previous_role = member.role
     # Both paths remove a custom role — a built-in level and another custom
@@ -883,10 +866,12 @@ async def change_member_role_audited(
             role_id=role_id,
             actor_user_id=actor_user_id,
         )
+    except CodedConflictError:
+        raise  # the last administrator keeps the role: a reason of its own
     except ValueError as exc:
         # A role_id that does not exist here or belongs to another
         # organization (assign_role_async refuses both).
-        raise catalogue_refusal('role_not_in_organization') from exc
+        raise ServiceRejectionError('role_not_in_organization') from exc
     # The side the member landed on is named the way the side they left is: a
     # role is deletable and the journal is opened months later, so the name is
     # written with the entry (`role_name` beside `role_id`,

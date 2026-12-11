@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, Request, status
+from fastapi import Depends, Request
 from fastapi.security import APIKeyHeader, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
@@ -17,7 +17,10 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.datetimes import set_request_country
-from app.core.exceptions import AppException, catalogue_status_refusal
+from app.core.exceptions import (
+    ForbiddenRejectionError,
+    UnauthenticatedRejectionError,
+)
 from app.core.token_blacklist import token_blacklist
 from app.database import get_async_db
 from app.i18n.service import get_current_lang, get_error_message
@@ -44,11 +47,7 @@ class _SessionToken(OAuth2PasswordBearer):
             return None
         token = await super().__call__(request)
         if token is None:
-            raise catalogue_status_refusal(
-                'not_authenticated',
-                status.HTTP_401_UNAUTHORIZED,
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
+            raise UnauthenticatedRejectionError('not_authenticated')
         return token
 
 
@@ -64,6 +63,24 @@ api_key_header = APIKeyHeader(
 
 #: Where an API-key request's user carries the key's permission list.
 _API_KEY_PERMISSIONS_ATTR = '_api_key_permissions'
+
+
+class InvalidApiKeyError(UnauthenticatedRejectionError):
+    """Always ``INVALID_API_KEY``; the sentence says what is wrong with the key.
+
+    A typo, a lapsed key and a revoked one each get their own sentence
+    (*reason*); any other refusal keeps the general one.
+    """
+
+    def __init__(self, reason: str | None) -> None:
+        super().__init__('invalid_api_key')
+        if reason:
+            self.key = f'api_key_{reason}'
+            self.args = (self.sentence(get_current_lang()),)
+
+    @property
+    def code(self) -> str:
+        return 'INVALID_API_KEY'
 
 
 async def resolve_notification_user(
@@ -113,7 +130,6 @@ async def get_current_user(
     ``Deprecation`` header (``app._middleware``) — and recognised there by its
     prefix, the only way to tell it from a JWT in that header.
     """
-    lang = get_current_lang()
     # Without the key's own header the scheme has already refused a request
     # carrying no bearer token, so ``token`` is a string from here on.
     credential = api_key or token or ''
@@ -128,57 +144,33 @@ async def get_current_user(
 
         identity = await resolve_api_key(db, credential)
         if identity is None:
-            # A typo, a lapsed key and a revoked one each get their own
-            # sentence; any other refusal keeps the general one.
-            reason = await explain_api_key_refusal(db, credential)
-            raise AppException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                code='INVALID_API_KEY',
-                message=get_error_message(
-                    f'api_key_{reason}' if reason else 'invalid_api_key', lang
-                ),
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
+            raise InvalidApiKeyError(await explain_api_key_refusal(db, credential))
         # A key issued for one job (a print agent, say) reaches only the
         # endpoints that guard its scopes' permissions — refused here, before
         # any route runs, because most reads ask for no permission at all.
         if identity.scopes and not api_key_scopes_admit(
             identity.scopes, request.scope.get('route')
         ):
-            raise AppException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                code='API_KEY_SCOPE_REFUSED',
-                message=get_error_message(
-                    'api_key_scope_refused', lang, scope=', '.join(identity.scopes)
-                ),
+            raise ForbiddenRejectionError(
+                'api_key_scope_refused', scope=', '.join(identity.scopes)
             )
         user = await db.get(User, identity.user_id)
         if not user or not user.is_active:
-            raise AppException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                code='API_KEY_OWNER_INACTIVE',
-                message=get_error_message('api_key_owner_inactive', lang),
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
+            raise UnauthenticatedRejectionError('api_key_owner_inactive')
         # A blocked account keeps no credentials, machine ones included: the
         # JWT path refuses it, so leaving API keys alive would make blocking a
         # compromised account a partial measure.
         if user.is_blocked:
-            raise catalogue_status_refusal(
+            raise ForbiddenRejectionError(
                 'user_blocked',
-                status.HTTP_403_FORBIDDEN,
                 reason=user.blocking_reason
-                or get_error_message('user_blocked_no_reason', lang),
+                or get_error_message('user_blocked_no_reason', get_current_lang()),
             )
         # Enforce user-level revocation even for API keys: an admin who
         # revokes a user's token family (e.g. on compromise) must also block
         # API-key-authenticated requests, not only JWT ones.
         if await token_blacklist.is_user_revoked(str(user.id)):
-            raise catalogue_status_refusal(
-                'token_invalid',
-                status.HTTP_401_UNAUTHORIZED,
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
+            raise UnauthenticatedRejectionError('token_invalid')
         # Hand get_current_user_context what the key may do: the request acts
         # with the key's own list, not its owner's. Not a mapped column, so it
         # goes on the instance itself and dies with the request's session.
@@ -192,11 +184,7 @@ async def get_current_user(
 
     # --- Standard JWT flow ---
     if await token_blacklist.is_revoked(credential):
-        raise catalogue_status_refusal(
-            'token_invalid',
-            status.HTTP_401_UNAUTHORIZED,
-            headers={'WWW-Authenticate': 'Bearer'},
-        )
+        raise UnauthenticatedRejectionError('token_invalid')
     user = await verify_token_async(credential, db)
     _note_request_country(user)
     return user

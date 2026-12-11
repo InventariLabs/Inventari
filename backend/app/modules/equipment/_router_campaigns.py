@@ -11,7 +11,7 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import NotFoundException
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import SUPPORTED_LANGUAGES, get_current_lang
 
@@ -207,10 +207,7 @@ async def cancel_campaign(
     """Call off a launched campaign, voiding the links already sent."""
     from .attestation_service import cancel_campaign as svc_cancel
 
-    try:
-        return await svc_cancel(db, campaign_id, org_id, user_id=current_user.id)
-    except ServiceRejectionError as exc:
-        raise NotFoundException('campaign', get_current_lang()) from exc
+    return await svc_cancel(db, campaign_id, org_id, user_id=current_user.id)
 
 
 @router.delete('/campaigns/{campaign_id}', status_code=204)
@@ -224,7 +221,4 @@ async def delete_campaign(
     """Remove a campaign that was never launched."""
     from .attestation_service import delete_campaign as svc_delete
 
-    try:
-        await svc_delete(db, campaign_id, org_id, user_id=current_user.id)
-    except ServiceRejectionError as exc:
-        raise NotFoundException('campaign', get_current_lang()) from exc
+    await svc_delete(db, campaign_id, org_id, user_id=current_user.id)
