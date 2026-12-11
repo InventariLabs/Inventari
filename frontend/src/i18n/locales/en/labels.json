@@ -134,7 +134,7 @@
   },
   "stockActions": {
     "inStock": "In Stock",
-    "consume": "Remove {{amount}} (first to expire)",
+    "consume": "Remove {{amount}} (opened pack first)",
     "viewDetails": "View all details",
     "firstExpiry": "First expiry: {{date}}",
     "outOfStock": "Out of stock",

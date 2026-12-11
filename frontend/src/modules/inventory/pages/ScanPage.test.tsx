@@ -474,9 +474,9 @@ describe("ScanPage", () => {
   });
 
   /**
-   * The sheet's primary button says "Remove 1 kg (first to expire)" and takes
-   * one unit from the record that expires first, never the whole of it. The
-   * per-location "−" beside it takes one.
+   * The sheet's primary button says "Remove 1 kg (opened pack first)" and
+   * takes one unit from the record that leaves first, never the whole of it.
+   * The per-location "−" beside it takes one.
    */
   it("takes one unit from the first-expiring record when the button names the amount and unit", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
@@ -519,7 +519,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (first to expire)",
+      name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
 
@@ -530,7 +530,8 @@ describe("ScanPage", () => {
 
   /**
    * Every stock draw takes an opened pack before a sealed one, even when the
-   * sealed one expires first; the sheet's button asks the same question.
+   * sealed one expires first; the sheet's button asks the same question, and
+   * its name says which pack leaves first rather than which date is earliest.
    */
   it("takes from the opened pack even when a sealed one expires sooner", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
@@ -574,7 +575,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (first to expire)",
+      name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
 
@@ -629,7 +630,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (first to expire)",
+      name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
 
@@ -682,7 +683,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (first to expire)",
+      name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
 
