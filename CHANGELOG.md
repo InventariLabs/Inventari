@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A shelf label request for locations that exist but have no code now says
+  that and where to give one, instead of claiming no label was found.
+  Warehouse → Locations names the selected places without a code before it
+  opens a label sheet, while a mixed selection still prints the places that
+  have one and counts the rest.
+- Delete Selected in the label pool leaves labels in use out of both the
+  confirmation and the deletion, keeps deleting after another label is
+  refused, and says how many were deleted and which stayed, with the reason.
+  Deleting a label assigned to a product now points at Free label, which
+  keeps the product, instead of only at deleting the product.
 - Exporting the movement ledger, the stock on a date, the value statement or
   a batch trace no longer stalls the rest of the application while the
   spreadsheet is written. A 50,000-row movement export took about eight

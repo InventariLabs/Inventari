@@ -1263,7 +1263,9 @@
         "saveFailed": "Die Codevorlage konnte nicht gespeichert werden",
         "printLabels": "Etiketten drucken",
         "giveCodes": "Regalcodes vergeben",
-        "printList": "Etiketten dieser Liste drucken"
+        "printList": "Etiketten dieser Liste drucken",
+        "printNeedsCode_one": "Nichts zu drucken: {{names}} hat keinen Code. Vergeben Sie einen in den Einstellungen des Lagerorts.",
+        "printNeedsCode_other": "Nichts zu drucken: {{names}} haben keinen Code. Vergeben Sie jedem Lagerort einen Code in seinen Einstellungen."
       }
     },
     "receiving": {

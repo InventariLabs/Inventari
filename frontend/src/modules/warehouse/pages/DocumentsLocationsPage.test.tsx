@@ -1326,6 +1326,112 @@ describe("DocumentsLocationsPage — codes and shelf labels", () => {
     );
   });
 
+  it("says which selected locations have no code instead of opening an empty sheet", async () => {
+    const previewed: unknown[] = [];
+    serveOverview({
+      tree: [
+        {
+          ...warehouse,
+          name: "Main Warehouse",
+          short_code: null,
+          children: [
+            {
+              ...shelfA,
+              id: "it-storage",
+              name: "IT Storage",
+              short_code: null,
+              parent_id: "w1",
+            },
+          ],
+        },
+      ],
+    });
+    server.use(
+      http.post("/api/v1/printing/location-labels/png", async ({ request }) => {
+        previewed.push(await request.json());
+        return new HttpResponse(new Uint8Array([0x89, 0x50]), {
+          headers: { "Content-Type": "image/png" },
+        });
+      }),
+      http.get("/api/v1/printing/agents", () => HttpResponse.json([])),
+    );
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    render(<DocumentsLocationsPage />);
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select Main Warehouse" }),
+    );
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select IT Storage" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Print labels" }));
+
+    expect(error).toHaveBeenCalledWith(
+      "Nothing to print: Main Warehouse, IT Storage have no code. Give each location a code in its settings.",
+    );
+    expect(previewed).toEqual([]);
+    expect(
+      screen.queryByRole("heading", { name: "Location labels" }),
+    ).toBeNull();
+    error.mockRestore();
+  });
+
+  it("prints a location whose code was given after it was ticked", async () => {
+    const previewed: unknown[] = [];
+    const shelf = { ...shelfA, short_code: null as string | null };
+    serveOverview({
+      tree: [{ ...warehouse, children: [shelf] }],
+    });
+    server.use(
+      http.post("/api/v1/locations/:id/number", () => {
+        shelf.short_code = "A-01";
+        return HttpResponse.json({
+          changes: [
+            {
+              id: "shelf-a",
+              name: "Shelf A",
+              old_code: null,
+              new_code: "A-01",
+            },
+          ],
+          codes: shelfCodes,
+        });
+      }),
+      http.post("/api/v1/printing/location-labels/png", async ({ request }) => {
+        previewed.push(await request.json());
+        return new HttpResponse(new Uint8Array([0x89, 0x50]), {
+          headers: { "Content-Type": "image/png" },
+        });
+      }),
+      http.get("/api/v1/printing/agents", () => HttpResponse.json([])),
+    );
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    render(<DocumentsLocationsPage />);
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select Shelf A" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Renumber by template" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Renumber by template",
+      }),
+    );
+
+    // The refetched row carries the code; the tick stays with it.
+    expect(await screen.findByText("A-01")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Print labels" }));
+
+    await waitFor(() => expect(previewed.length).toBeGreaterThan(0));
+    expect(previewed.at(-1)).toMatchObject({ location_ids: ["shelf-a"] });
+    expect(error).not.toHaveBeenCalledWith(
+      expect.stringContaining("has no code"),
+    );
+    error.mockRestore();
+  });
+
   it("prints the labels of the whole list without selecting a row first", async () => {
     const previewed: unknown[] = [];
     serveOverview();

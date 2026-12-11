@@ -20531,7 +20531,7 @@
           "Label Printing"
         ],
         "summary": "Location Labels Png",
-        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nA location with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were.",
+        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nA location with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were. When none of the chosen locations has a code, the\nrefusal says so and how to give one.",
         "operationId": "location_labels_png_api_v1_printing_location_labels_png_post",
         "requestBody": {
           "content": {
