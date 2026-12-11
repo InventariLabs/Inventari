@@ -24,6 +24,10 @@ says what the release does rather than what changed since them.
   for five minutes, so the toast of a failed test sent the reader to a log
   that still showed the rows from before it; a test, a reactivation and an
   edit now refresh the log as well.
+- A receipt whose short delivery arrived in several lots names the missing
+  quantity on the lot's line, so its plan no longer reads as if that lot alone
+  were planned for it; a receipt still being worked does not call the rest of
+  its plan a shortage. The stock and the backorder are unchanged.
 - Adding the stock a recipe is short of asks which location it goes to instead
   of taking the first one for every ingredient, keeps long ingredient names
   whole on a phone, and reads the amount paid back as a price per kilogram or

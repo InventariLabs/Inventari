@@ -14,6 +14,7 @@ import {
   isRaisedTypedCount,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
+  shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
@@ -184,6 +185,22 @@ export function DocumentDetailLinesCard({
                       documentHasExecution(document) &&
                       doneQuantity !== expectedQuantity &&
                       !raisedTypedCount;
+                    const shortfall = shortfallOnLot(
+                      line,
+                      doneQuantity,
+                      expectedQuantity,
+                      document.status,
+                    );
+                    const executionSummary = shortfall
+                      ? t("detail.executionSummaryShortOnLot", {
+                          done: formatQuantity(doneQuantity),
+                          expected: formatQuantity(expectedQuantity),
+                          short: formatQuantity(shortfall),
+                        })
+                      : t("detail.executionSummary", {
+                          done: formatQuantity(doneQuantity),
+                          expected: formatQuantity(expectedQuantity),
+                        });
                     const discrepancyLabel = line.discrepancy_code
                       ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
                       : null;
@@ -234,10 +251,7 @@ export function DocumentDetailLinesCard({
                                       prose. */}
                               {owesExecutionSummary && (
                                 <span className="font-sans text-xs text-on-secondary">
-                                  {t("detail.executionSummary", {
-                                    done: formatQuantity(doneQuantity),
-                                    expected: formatQuantity(expectedQuantity),
-                                  })}
+                                  {executionSummary}
                                 </span>
                               )}
                               {/* Only while execution is genuinely part-done. An
@@ -252,11 +266,7 @@ export function DocumentDetailLinesCard({
                                     aria-valuemin={0}
                                     aria-valuemax={expectedQuantity}
                                     aria-valuenow={doneQuantity}
-                                    aria-label={t("detail.executionSummary", {
-                                      done: formatQuantity(doneQuantity),
-                                      expected:
-                                        formatQuantity(expectedQuantity),
-                                    })}
+                                    aria-label={executionSummary}
                                     className="mt-1.5 h-1 w-12 bg-surface-inset rounded-full overflow-hidden"
                                   >
                                     <div
